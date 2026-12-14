@@ -24,18 +24,9 @@
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="*,Auto,Auto"
+        ColumnDefinitions="*,Auto">
         <GroupBox
             Grid.Row="0"
             Grid.Column="0"
@@ -47,18 +38,7 @@
 
         <StackPanel Grid.Row="0" Grid.Column="1" Width="255">
             <GroupBox Header="{tombLib:Localize NewDimensionsGroup}">
-                <Grid Margin="0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
+                <Grid Margin="0" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto,*">
                     <controls:NumericUpDown
                         Grid.Row="0"
                         Grid.Column="1"

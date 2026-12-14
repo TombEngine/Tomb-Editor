@@ -19,29 +19,15 @@
 
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="*,Auto">
         <GroupBox Header="{tombLib:Localize SoundToPlay}">
             <spaced:SpacedGrid
                 Margin="{StaticResource Metric_SmallThickness}"
                 ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-                RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
+                RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+                RowDefinitions="Auto,*,Auto"
+                ColumnDefinitions="*,Auto">
                 <TextBox
                     Grid.Row="0"
                     Grid.Column="0"
@@ -80,13 +66,8 @@
                 <Grid
                     Grid.Row="2"
                     Grid.Column="0"
-                    Grid.ColumnSpan="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
+                    Grid.ColumnSpan="2"
+                    ColumnDefinitions="Auto,*,Auto">
                     <Label
                         Grid.Column="0"
                         VerticalAlignment="Center"

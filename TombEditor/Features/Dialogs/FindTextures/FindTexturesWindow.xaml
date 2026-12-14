@@ -16,15 +16,8 @@
 
 	<spaced:SpacedGrid
 		Margin="{StaticResource Metric_MediumThickness}"
-		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-		<Grid.RowDefinitions>
-			<RowDefinition Height="*" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowDefinitions="*,Auto,Auto,Auto">
 		<DataGrid
 			Grid.Row="0"
 			AutoGenerateColumns="False"
@@ -52,12 +45,8 @@
 
 		<spaced:SpacedGrid
 			Grid.Row="1"
+			ColumnDefinitions="Auto,*"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="*" />
-			</Grid.ColumnDefinitions>
-
 			<Label
 				Grid.Column="0"
 				VerticalAlignment="Center"
@@ -72,13 +61,8 @@
 
 		<spaced:SpacedGrid
 			Grid.Row="2"
+			ColumnDefinitions="*,Auto,Auto"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
 			<CheckBox
 				Grid.Column="0"
 				VerticalAlignment="Center"

@@ -32,20 +32,9 @@
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,*,Auto"
+        ColumnDefinitions="*,Auto,*,Auto">
         <Label Grid.Row="0" Grid.Column="0" Content="{tombLib:Localize AvailableHeader}" />
         <Label Grid.Row="0" Grid.Column="2" Content="{tombLib:Localize CurrentHeader}" />
 
@@ -60,11 +49,8 @@
         <spaced:SpacedGrid
             Grid.Row="1"
             Grid.Column="1"
+            RowDefinitions="*,*"
             RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
             <Button
                 Grid.Row="0"
                 Width="30"
@@ -116,11 +102,8 @@
         <Grid
             Grid.Row="2"
             Grid.Column="0"
-            Grid.ColumnSpan="4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+            Grid.ColumnSpan="4"
+            ColumnDefinitions="Auto,*">
             <Button
                 Grid.Column="0"
                 Width="{StaticResource Metric_StandardButtonWidth}"

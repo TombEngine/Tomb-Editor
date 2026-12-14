@@ -17,19 +17,8 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
 
-    <spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
+    <spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*,Auto">
+        <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="*,Auto">
             <controls:SearchableComboBox
                 x:Name="GeometriesCombo"
                 DisplayMemberPath="DisplayName"
@@ -61,14 +50,7 @@
             </Button>
         </Grid>
 
-        <spaced:SpacedGrid Grid.Row="2" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
+        <spaced:SpacedGrid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button
                 Grid.Column="1"
                 Command="{Binding LocateCommand}"

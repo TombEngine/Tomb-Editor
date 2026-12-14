@@ -24,12 +24,8 @@
 
         <spaced:SpacedGrid
             Margin="{StaticResource Metric_TinyThickness}"
-            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="280" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+            ColumnDefinitions="280,*">
             <tombLibControls:WadTreeView
                 x:Name="wadTree"
                 Grid.Column="0"

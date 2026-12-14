@@ -18,19 +18,9 @@
         MinWidth="240"
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="80" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,Auto,Auto"
+        ColumnDefinitions="Auto,80,*">
         <!--  Glide timer  -->
         <Label
             Grid.Row="0"

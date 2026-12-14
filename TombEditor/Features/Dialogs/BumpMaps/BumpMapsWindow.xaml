@@ -19,15 +19,8 @@
 
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,*,Auto,Auto">
         <DockPanel Grid.Row="0">
 <Button Style="{DynamicResource ButtonWithIconOnly}" Width="23" Margin="2,0,0,0" Command="{x:Static tombLib:ComboSearch.OpenCommand}" CommandParameter="{Binding ElementName=textureCombo}" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
 <controls:SearchableComboBox
@@ -44,12 +37,8 @@
 
         <spaced:SpacedGrid
             Grid.Row="2"
+            ColumnDefinitions="Auto,*"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
             <CheckBox
                 Grid.Column="0"
                 VerticalAlignment="Center"
@@ -69,13 +58,8 @@
 
         <spaced:SpacedGrid
             Grid.Row="3"
+            ColumnDefinitions="*,Auto,Auto"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
             <ComboBox
                 Grid.Column="0"
                 VerticalAlignment="Center"

@@ -26,23 +26,12 @@
 
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,*,Auto,Auto">
         <spaced:SpacedGrid
             Grid.Row="0"
+            ColumnDefinitions="Auto,*,Auto"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
             <Label
                 Grid.Column="0"
                 VerticalAlignment="Center"
@@ -155,13 +144,8 @@
 
         <spaced:SpacedGrid
             Grid.Row="3"
+            ColumnDefinitions="Auto,*,Auto,Auto"
             ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
             <Button
                 Grid.Column="0"
                 Width="160"

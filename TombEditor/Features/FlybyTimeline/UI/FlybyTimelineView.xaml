@@ -16,19 +16,8 @@
     UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}"
     mc:Ignorable="d">
 
-    <spaced:SpacedGrid Margin="6,2,6,2" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-
-        <spaced:SpacedGrid Grid.Column="0" RowSpacing="{StaticResource Metric_TinyThicknessWidth}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
+    <spaced:SpacedGrid Margin="6,2,6,2" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="Auto,*,Auto">
+        <spaced:SpacedGrid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="{StaticResource Metric_TinyThicknessWidth}">
             <TextBlock
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"

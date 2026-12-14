@@ -13,30 +13,10 @@
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d">
 
-	<spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="Auto" />
-			<ColumnDefinition />
-		</Grid.ColumnDefinitions>
-
-		<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto" />
-				<RowDefinition />
-			</Grid.RowDefinitions>
-
-			<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.RowDefinitions>
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-				</Grid.RowDefinitions>
-
-				<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
-
+	<spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="Auto,*">
+		<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*">
+			<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,Auto">
+				<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="*,Auto">
 					<ComboBox SelectedIndex="{Binding SelectedLightType}" ToolTip="{tombLib:Localize LightTypeTooltip}">
 						<ComboBoxItem Style="{DynamicResource ComboBoxItemWithIconAndText}">
 							<StackPanel Orientation="Horizontal">
@@ -105,20 +85,10 @@
 
 			<spaced:SpacedGrid
 				Grid.Row="1"
+				RowDefinitions="Auto,Auto,Auto,*"
+				ColumnDefinitions="*,*"
 				ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}"
 				RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition />
-					<ColumnDefinition />
-				</Grid.ColumnDefinitions>
-
-				<Grid.RowDefinitions>
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition />
-				</Grid.RowDefinitions>
-
 				<CheckBox
 					Content="{tombLib:Localize Enabled}"
 					IsChecked="{Binding LightEnabled}"
@@ -160,22 +130,7 @@
 			</spaced:SpacedGrid>
 		</spaced:SpacedGrid>
 
-		<spaced:SpacedGrid Grid.Column="1" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition />
-			</Grid.ColumnDefinitions>
-
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition />
-			</Grid.RowDefinitions>
-
+		<spaced:SpacedGrid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,*" ColumnDefinitions="Auto,*,Auto,*" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Label
 				HorizontalAlignment="Right"
 				Content="{tombLib:Localize Color}"

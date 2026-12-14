@@ -16,27 +16,9 @@
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d">
 
-	<Grid Margin="{StaticResource Metric_SmallThickness}">
-		<Grid.RowDefinitions>
-			<RowDefinition />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
-		<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
-			<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.RowDefinitions>
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition />
-				</Grid.RowDefinitions>
-
+	<Grid Margin="{StaticResource Metric_SmallThickness}" RowDefinitions="*,Auto">
+		<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="*,Auto">
+			<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,Auto,Auto,Auto,*">
 				<controls:SearchableComboBox
 					x:Name="RoomSearchComboBox"
 					FilterIgnoredString="{tombLib:Localize EmptyRoom}"
@@ -52,12 +34,7 @@
 					</ComboBox.ItemsPanel>
 				</controls:SearchableComboBox>
 
-				<spaced:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition />
-					</Grid.ColumnDefinitions>
-
+				<spaced:SpacedGrid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Label VerticalAlignment="Center" Content="{tombLib:Localize Tags}" />
 					<controls:AutoCompleteBox
 						Grid.Column="1"
@@ -67,18 +44,7 @@
 						ToolTip="{tombLib:Localize TagsTooltip}" />
 				</spaced:SpacedGrid>
 
-				<spaced:SpacedGrid Grid.Row="2" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition />
-						<ColumnDefinition Width="58" />
-						<ColumnDefinition />
-					</Grid.ColumnDefinitions>
-
-					<Grid.RowDefinitions>
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="Auto" />
-					</Grid.RowDefinitions>
-
+				<spaced:SpacedGrid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="*,58,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Label Content="{tombLib:Localize RoomType}" />
 					<ComboBox
 						Grid.Row="1"
@@ -104,21 +70,13 @@
 
 				<spaced:SpacedGrid
 					Grid.Row="3"
+					RowDefinitions="Auto,Auto,Auto"
+					ColumnDefinitions="*,*,Auto"
 					ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 					RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.Margin>
 						<Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
 					</Grid.Margin>
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition />
-						<ColumnDefinition />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
-					<Grid.RowDefinitions>
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="Auto" />
-					</Grid.RowDefinitions>
 
 					<CheckBox
 						Content="{tombLib:Localize Skybox}"
@@ -168,13 +126,7 @@
 						ToolTip="{editor:CommandToolTip SetRoomNoCaustics, Key=NoCausticsTooltip}" />
 				</spaced:SpacedGrid>
 
-				<spaced:SpacedGrid Grid.Row="4" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="60" />
-						<ColumnDefinition Width="70" />
-						<ColumnDefinition />
-					</Grid.ColumnDefinitions>
-
+				<spaced:SpacedGrid Grid.Row="4" ColumnDefinitions="60,70,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Label VerticalAlignment="Bottom" Content="{tombLib:Localize Ambient}" />
 					<Label
 						Grid.Column="1"
@@ -189,23 +141,10 @@
 
 			<spaced:SpacedGrid
 				Grid.Column="1"
+				RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
+				ColumnDefinitions="Auto,Auto"
 				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 				RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="Auto" />
-				</Grid.ColumnDefinitions>
-				<Grid.RowDefinitions>
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-					<RowDefinition />
-				</Grid.RowDefinitions>
-
 				<Button
 					Command="{Binding EditRoomNameCommand}"
 					Style="{DynamicResource ButtonWithIconOnly}"
@@ -295,14 +234,7 @@
 			</spaced:SpacedGrid>
 		</spaced:SpacedGrid>
 
-		<spaced:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="60" />
-				<ColumnDefinition Width="70" />
-				<ColumnDefinition />
-				<ColumnDefinition Width="40" />
-			</Grid.ColumnDefinitions>
-
+		<spaced:SpacedGrid Grid.Row="1" ColumnDefinitions="60,70,*,40" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<controls:ColorPickerButton
 				Width="60"
 				Command="{Binding EditAmbientLightCommand}"

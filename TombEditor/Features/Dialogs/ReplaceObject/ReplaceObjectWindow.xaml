@@ -34,24 +34,9 @@
 		<spaced:SpacedGrid
 			Margin="{StaticResource Metric_MediumThickness}"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-			RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="*" />
-				<RowDefinition Height="Auto" />
-			</Grid.RowDefinitions>
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
+			RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+			RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto"
+			ColumnDefinitions="*,Auto,Auto">
 			<Label
 				Grid.Row="0"
 				Grid.Column="0"
@@ -89,11 +74,8 @@
 				Grid.Row="2"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
+				ColumnDefinitions="Auto,*"
 				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="*" />
-				</Grid.ColumnDefinitions>
 				<Label
 					Grid.Column="0"
 					Width="76"
@@ -144,11 +126,8 @@
 				Grid.Row="5"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
+				ColumnDefinitions="Auto,*"
 				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="*" />
-				</Grid.ColumnDefinitions>
 				<Label
 					Grid.Column="0"
 					Width="76"
@@ -166,16 +145,8 @@
 				Grid.Row="7"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
+				ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"
 				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="*" />
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="Auto" />
-				</Grid.ColumnDefinitions>
-
 				<CheckBox
 					Grid.Column="0"
 					VerticalAlignment="Center"
