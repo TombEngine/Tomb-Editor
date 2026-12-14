@@ -43,9 +43,10 @@ public class NgReferenceCatalogSourceTests
 	private static string[] MoveableSlotsOf(NgReferenceCatalogSource source)
 		=> [.. source.GetCatalogs().Single(catalog => catalog.Id == "moveableSlotIndices").Rows.Select(static row => row.Values[2])];
 
-	// Parity recheck P9: the compiler reads the Objects.h of the program (TIDE\NGC\VGE) when the project has none, so the catalog and the completion list the same slots.
+	// Parity recheck P9, a guard and not a fix: the compiler reads the Objects.h of the program (TIDE\NGC\VGE) when the project has none, and the catalog and the completion of a binding
+	// read it through the same option (NgScripterOptionsBuilder), so they list the same slots. This test passes without any change of the parity lane.
 	[TestMethod]
-	public void GetCatalogs_WithoutAnObjectsHeaderInTheProject_ListsTheSlotsOfTheStockHeaderOfTheProgram_AndTheHeaderOfTheProjectWins()
+	public void GetCatalogs_ForAProjectWithoutAnObjectsHeader_ListTheSlotsOfTheStockHeaderOfTheProgram_AndTheHeaderOfTheProjectWins()
 	{
 		using var project = new NgProjectFixture();
 
@@ -69,18 +70,6 @@ public class NgReferenceCatalogSourceTests
 
 		CollectionAssert.Contains(own, "MY_SLOT");
 		CollectionAssert.DoesNotContain(own, "KAYAK", "The header of the project replaces the stock one, it does not add to it.");
-	}
-
-	[TestMethod]
-	public void TheDefaultSource_ReadsTheStockHeaderOfTheProgramToo()
-	{
-		using var project = new NgProjectFixture();
-
-		string program = CreateProgramFolder(project.Root);
-		var options = TombLib.Scripting.IrisScript.ReferenceData.IrisScriptReferenceSource.CreateDefaultOptions(program, string.Empty);
-
-		Assert.AreEqual(Path.Combine(program, "TIDE", "NGC", "VGE", "Objects.h"), options.DefaultObjectsHeaderPath);
-		Assert.IsNull(TombLib.Scripting.IrisScript.ReferenceData.IrisScriptReferenceSource.CreateDefaultOptions(Path.Combine(project.Root, "Nowhere"), string.Empty).DefaultObjectsHeaderPath, "A program folder without the header names none.");
 	}
 
 	[TestMethod]

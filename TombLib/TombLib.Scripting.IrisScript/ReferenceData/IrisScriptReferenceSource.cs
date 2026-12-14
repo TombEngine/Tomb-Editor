@@ -4,7 +4,6 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
-using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.IrisScript.Compilers;
 
 namespace TombLib.Scripting.IrisScript.ReferenceData;
@@ -142,18 +141,13 @@ public sealed class IrisScriptReferenceSource
 	}
 
 	private static IrisScriptReferenceSource CreateDefault()
-		=> new(() => CreateDefaultOptions(AppContext.BaseDirectory, Volatile.Read(ref s_defaultPluginDirectory)));
-
-	// The slots come from the stock Objects.h of the program, as the compiler and the sources of the bindings read them, so a caller without a binding lists the same names (parity recheck P9).
-	internal static IrisScriptCompilerOptions CreateDefaultOptions(string programDirectory, string pluginDirectory)
-		=> new()
+		=> new(() => new IrisScriptCompilerOptions
 		{
 			EngineDirectory = string.Empty,
 			ScriptDirectory = string.Empty,
-			ConstantsFilePath = Path.Combine(programDirectory, "scripter_constants.txt"),
-			PluginDirectory = pluginDirectory,
-			DefaultObjectsHeaderPath = ObjectsHeader.GetDefaultPath(programDirectory)
-		};
+			ConstantsFilePath = Path.Combine(AppContext.BaseDirectory, "scripter_constants.txt"),
+			PluginDirectory = Volatile.Read(ref s_defaultPluginDirectory)
+		});
 
 	// Runs under the lock.
 	private bool IsTrusted()
