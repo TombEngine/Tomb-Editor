@@ -44,14 +44,16 @@
 			<spaced:SpacedDockPanel Grid.Column="0" VerticalSpacing="6">
 
 				<!--  Animation set selector (top)  -->
-				<spaced:SpacedGrid ColumnDefinitions="80,*,Auto" ColumnSpacing="6" DockPanel.Dock="Top">
-					<TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{tombLib:Localize AnimationSet}" />
-					<ComboBox
-						Grid.Column="1"
-						ItemsSource="{Binding Sets}"
-						SelectedItem="{Binding SelectedSet, Mode=TwoWay}" />
+				<spaced:SpacedGrid ColumnDefinitions="*,Auto" ColumnSpacing="6" DockPanel.Dock="Top">
+					<Grid ColumnDefinitions="86,*">
+						<TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{tombLib:Localize AnimationSet}" />
+						<ComboBox
+							Grid.Column="1"
+							ItemsSource="{Binding Sets}"
+							SelectedItem="{Binding SelectedSet, Mode=TwoWay}" />
+					</Grid>
 					<spaced:SpacedStackPanel
-						Grid.Column="2"
+						Grid.Column="1"
 						Orientation="Horizontal"
 						Spacing="{StaticResource Metric_SmallThicknessWidth}">
 						<Button Command="{Binding RenameSetCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize RenameSetTooltip}">
