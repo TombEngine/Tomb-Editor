@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombEditor.Commands;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -418,18 +419,18 @@ public partial class RoomOptionsViewModel : ObservableObject
 
         _commandArgs = new CommandArgs(WPFUtils.GetWindowOwner(), _editor);
 
-        EditRoomNameCommand = CommandHandler.GetCommand("EditRoomName", _commandArgs);
-        AddNewRoomCommand = CommandHandler.GetCommand("AddNewRoom", _commandArgs);
-        DuplicateRoomCommand = CommandHandler.GetCommand("DuplicateRoom", _commandArgs);
-        DeleteRoomsCommand = CommandHandler.GetCommand("DeleteRooms", _commandArgs);
-        CropRoomCommand = CommandHandler.GetCommand("CropRoom", _commandArgs);
-        MoveRoomUpCommand = CommandHandler.GetCommand("MoveRoomUp", _commandArgs);
-        SplitRoomCommand = CommandHandler.GetCommand("SplitRoom", _commandArgs);
-        MoveRoomDownCommand = CommandHandler.GetCommand("MoveRoomDown", _commandArgs);
-        SelectPreviousRoomCommand = CommandHandler.GetCommand("SelectPreviousRoom", _commandArgs);
-        LockRoomCommand = CommandHandler.GetCommand("LockRoom", _commandArgs);
-        HideRoomCommand = CommandHandler.GetCommand("HideRoom", _commandArgs);
-        EditAmbientLightCommand = CommandHandler.GetCommand("EditAmbientLight", _commandArgs);
+        EditRoomNameCommand = HostedCommands.GetCommand("EditRoomName", _editor);
+        AddNewRoomCommand = HostedCommands.GetCommand("AddNewRoom", _editor);
+        DuplicateRoomCommand = HostedCommands.GetCommand("DuplicateRoom", _editor);
+        DeleteRoomsCommand = HostedCommands.GetCommand("DeleteRooms", _editor);
+        CropRoomCommand = HostedCommands.GetCommand("CropRoom", _editor);
+        MoveRoomUpCommand = HostedCommands.GetCommand("MoveRoomUp", _editor);
+        SplitRoomCommand = HostedCommands.GetCommand("SplitRoom", _editor);
+        MoveRoomDownCommand = HostedCommands.GetCommand("MoveRoomDown", _editor);
+        SelectPreviousRoomCommand = HostedCommands.GetCommand("SelectPreviousRoom", _editor);
+        LockRoomCommand = HostedCommands.GetCommand("LockRoom", _editor);
+        HideRoomCommand = HostedCommands.GetCommand("HideRoom", _editor);
+        EditAmbientLightCommand = HostedCommands.GetCommand("EditAmbientLight", _editor);
     }
 
     public void Cleanup()

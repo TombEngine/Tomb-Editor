@@ -7,11 +7,11 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
+using TombEditor.Commands;
 using TombEditor.Features.DockableViews.ResourcePreview;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
-using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.ItemBrowser;
 
@@ -100,13 +100,9 @@ public partial class ItemBrowserViewModel : ObservableObject
         Preview = new ResourcePreviewViewModel(editor, importedGeometry: false);
         _editor.EditorEventRaised += OnEditorEventRaised;
 
-        AddCommand = CommandHandler.GetCommand(
-            "AddItem",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        AddCommand = HostedCommands.GetCommand("AddItem", _editor);
 
-        LocateCommand = CommandHandler.GetCommand(
-            "LocateItem",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        LocateCommand = HostedCommands.GetCommand("LocateItem", _editor);
 
         PreviousCommand = new RelayCommand(SelectPrevious, () => Items.Count > 0);
         NextCommand = new RelayCommand(SelectNext, () => Items.Count > 0);
