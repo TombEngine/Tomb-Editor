@@ -51,7 +51,9 @@ public static class TombEditorServiceCollectionExtensions
     /// The key bindings are declared (<see cref="TombEditorKeyContributor"/>) and loaded on demand. <see cref="TombEditorKeys.StartAsync"/>, which the main window calls, loads them, attaches the
     /// router (the only path of a key) and starts the shortcut texts (<see cref="ShortcutTexts"/>), the keys of the split highlight (<see cref="SplitHighlightKeys"/>) and the reporter of the commands
     /// that fail (<see cref="CommandFailureReporter"/>). The commands of the host (<see cref="LegacyCommandContributor"/>) are what the menu, the toolbar, the view models and the context menus run (<see cref="EditorSurfaceBindings"/>,
-    /// <see cref="HostedCommands"/>); the rules of their state are <see cref="LegacyCommandStates"/>, and <see cref="CommandStateRelay"/> tells the surfaces when to ask them again. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
+    /// <see cref="HostedCommands"/>); the rules of their state are <see cref="LegacyCommandStates"/>, and <see cref="CommandStateRelay"/> tells the surfaces when to ask them again.
+    /// <see cref="TombEditorUndoContributor"/> gives the host <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor (the legacy <c>Undo</c> and <c>Redo</c> play the same history), and makes
+    /// every command run of the host one undo step. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
     /// </para>
     /// </remarks>
     public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null)
@@ -64,6 +66,7 @@ public static class TombEditorServiceCollectionExtensions
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddCommandContributor<LegacyCommandContributor>();
+        services.AddCommandContributor<TombEditorUndoContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
