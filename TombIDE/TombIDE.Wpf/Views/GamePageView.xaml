@@ -1,6 +1,7 @@
 <UserControl
 	x:Class="TombIDE.Wpf.Views.GamePageView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
@@ -36,19 +37,20 @@
 								BorderBrush="Transparent"
 								BorderThickness="0,0,0,2"
 								CornerRadius="{StaticResource Metric_CornerRadius_Control}">
-								<StackPanel
+								<spaced:SpacedStackPanel
 									VerticalAlignment="Center"
-									Orientation="Horizontal">
+									Orientation="Horizontal"
+									Spacing="{StaticResource Metric_MediumThicknessWidth}">
 									<TextBlock
 										x:Name="Label"
 										VerticalAlignment="Center"
 										Foreground="{DynamicResource Brush_Text_Muted}"
 										Text="{Binding Title}" />
-									<StackPanel
-										Margin="8,0,0,0"
+									<spaced:SpacedStackPanel
 										VerticalAlignment="Center"
 										AutomationProperties.AutomationId="{Binding Id, StringFormat=JumpProblems.{0}}"
 										Orientation="Horizontal"
+										Spacing="{StaticResource Metric_SmallThicknessWidth}"
 										Visibility="{Binding HasProblems, Converter={StaticResource VisibleIfTrue}}">
 										<Image
 											Width="12"
@@ -56,11 +58,10 @@
 											RenderOptions.BitmapScalingMode="HighQuality"
 											Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 										<TextBlock
-											Margin="4,0,0,0"
 											VerticalAlignment="Center"
 											Text="{Binding ProblemCount}" />
-									</StackPanel>
-								</StackPanel>
+									</spaced:SpacedStackPanel>
+								</spaced:SpacedStackPanel>
 							</darkUI:ControlChrome>
 							<ControlTemplate.Triggers>
 								<DataTrigger Binding="{Binding IsCurrent}" Value="True">
@@ -86,12 +87,7 @@
 		heading and the jump bar sit in it too. The jump bar underlines the section in view (the scroll spy), jumps on a click and shows the number of problems of each section. The sections are
 		Project, Launcher icon, Splash screen and In-game images, 24 px apart. The notice that the project file was converted is the first thing in the column.
 	-->
-	<Grid>
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-		</Grid.RowDefinitions>
-
+	<Grid RowDefinitions="Auto,*">
 		<Border
 			Grid.Row="0"
 			BorderBrush="{DynamicResource Brush_Border}"
@@ -100,9 +96,10 @@
 				MaxWidth="872"
 				Margin="16,0"
 				HorizontalAlignment="Stretch">
-				<StackPanel
+				<spaced:SpacedStackPanel
 					Height="52"
-					Orientation="Horizontal">
+					Orientation="Horizontal"
+					Spacing="12">
 					<Image
 						Width="20"
 						Height="20"
@@ -110,20 +107,18 @@
 						RenderOptions.BitmapScalingMode="HighQuality"
 						Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
 					<TextBlock
-						Margin="12,0,0,0"
 						VerticalAlignment="Center"
 						AutomationProperties.AutomationId="GameHeading"
 						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="SemiBold"
 						Text="{Binding Title}" />
 					<TextBlock
-						Margin="12,0,0,0"
 						VerticalAlignment="Center"
 						AutomationProperties.AutomationId="GameContext"
 						FontSize="{StaticResource Metric_LargeFontSize}"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding Context}" />
-				</StackPanel>
+				</spaced:SpacedStackPanel>
 				<ItemsControl
 					Height="32"
 					Margin="-12,0,0,0"
@@ -148,33 +143,33 @@
 			Focusable="False"
 			HorizontalScrollBarVisibility="Disabled"
 			VerticalScrollBarVisibility="Auto">
-			<StackPanel
+			<spaced:SpacedStackPanel
 				x:Name="Column"
 				MaxWidth="872"
 				Margin="16,16,16,32"
-				HorizontalAlignment="Stretch">
-				<ContentControl
-					Content="{Binding Notice}"
-					Focusable="False"
-					IsTabStop="False" />
+				HorizontalAlignment="Stretch"
+				Spacing="{StaticResource Metric_ExtraLargeThicknessWidth}">
+				<StackPanel>
+					<ContentControl
+						Content="{Binding Notice}"
+						Focusable="False"
+						IsTabStop="False" />
 
-				<views:GameProjectSectionView
-					x:Name="ProjectSection"
-					DataContext="{Binding Project}" />
+					<views:GameProjectSectionView
+						x:Name="ProjectSection"
+						DataContext="{Binding Project}" />
+				</StackPanel>
 				<views:GameIconSectionView
 					x:Name="IconSection"
-					Margin="0,24,0,0"
 					DataContext="{Binding Icon}" />
 				<views:GameSplashSectionView
 					x:Name="SplashSection"
-					Margin="0,24,0,0"
 					DataContext="{Binding Splash}" />
 				<views:GameImagesSectionView
 					x:Name="ImagesSection"
-					Margin="0,24,0,0"
 					DataContext="{Binding Images}"
 					Visibility="{Binding DataContext.Images.IsVisible, RelativeSource={RelativeSource AncestorType={x:Type views:GamePageView}}, Converter={StaticResource VisibleIfTrue}}" />
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 		</ScrollViewer>
 	</Grid>
 </UserControl>

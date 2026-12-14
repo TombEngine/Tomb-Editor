@@ -47,7 +47,7 @@ public sealed class ShellShortcutSources : IShortcutSourceProvider
 		// Another TombIDE on this configuration folder may have written either file since this one read it: the table starts from the files as they are now.
 		WorkbenchKeyBindings shell = await _shellKeys().GetAsync(cancellationToken).ConfigureAwait(true);
 
-		_ = await shell.Service.ReloadAsync(cancellationToken).ConfigureAwait(true);
+		_ = await shell.ReloadAsync(cancellationToken).ConfigureAwait(true);
 
 		List<IShortcutSource> sources = [ShellShortcutSource.Create(shell, _commands())];
 
@@ -55,7 +55,7 @@ public sealed class ShellShortcutSources : IShortcutSourceProvider
 		{
 			WorkbenchKeyBindings studio = await studios.GetKeyBindingsAsync(cancellationToken).ConfigureAwait(true);
 
-			_ = await studio.Service.ReloadAsync(cancellationToken).ConfigureAwait(true);
+			_ = await studio.ReloadAsync(cancellationToken).ConfigureAwait(true);
 
 			sources.Add(StudioShortcutCommands.CreateSource(studio, _localization, studios.ReloadKeyBindingsAsync));
 		}

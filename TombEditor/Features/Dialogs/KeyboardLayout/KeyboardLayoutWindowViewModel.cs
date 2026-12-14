@@ -3,10 +3,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Keys = TombLib.Input.EditorKey;
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
+using TombEditor.Commands;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using TombLib.WPF.Services;
@@ -14,6 +17,9 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.KeyboardLayout;
 
+/// <summary>
+/// The keyboard dialog. It edits the keys of the key bindings through a <see cref="KeyBindingEditSession"/>, and OK writes the commands that changed through the key binding service.
+/// </summary>
 public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 {
     public partial class HotkeyRow : ObservableObject
@@ -25,11 +31,11 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         [ObservableProperty] private bool _isConflicting;
     }
 
-    private readonly Editor _editor;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
-    private HotkeySets _currConfig;
+    private readonly KeyBindingEditSession _session;
+
     private HotkeyRow? _listeningTarget;
     private bool _listeningClearAfterwards;
     private Keys _listeningKeys = Keys.None;
@@ -44,15 +50,13 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
     public ObservableCollection<HotkeyRow> Rows { get; } = new();
 
     public KeyboardLayoutWindowViewModel(
-        Editor editor,
+        KeyBindingEditSession session,
         IMessageService? messageService = null,
         ILocalizationService? localizationService = null)
     {
-        _editor = editor;
+        _session = session;
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
-
-        _currConfig = _editor.Configuration.UI_Hotkeys.Clone();
 
         foreach (var cmd in CommandHandler.Commands)
             Rows.Add(new HotkeyRow { Command = cmd });
@@ -63,17 +67,13 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
     private void RefreshAllRows()
     {
         foreach (var row in Rows)
-            row.HotkeysText = string.Join(", ", _currConfig[row.Command].Select(h => h.ToString()));
+            row.HotkeysText = _session.GetText(row.Command.Name);
 
-        // Conflict detection mirrors the previous FormKeyboardLayout: any two commands
-        // sharing at least one hotkey are flagged.
-        var conflictPairs = new List<(string, string)>();
-        var entries = _currConfig.ToList();
-        for (int i = 0; i < entries.Count; i++)
-            for (int j = i + 1; j < entries.Count; j++)
-                if (entries[i].Value.Intersect(entries[j].Value).Any())
-                    conflictPairs.Add((entries[i].Key, entries[j].Key));
+        ShowConflicts([.. _session.FindConflicts().Select(static conflict => (conflict.First, conflict.Second))]);
+    }
 
+    private void ShowConflicts(List<(string, string)> conflictPairs)
+    {
         var conflictingNames = new HashSet<string>(conflictPairs.SelectMany(p => new[] { p.Item1, p.Item2 }), StringComparer.OrdinalIgnoreCase);
         foreach (var row in Rows)
             row.IsConflicting = conflictingNames.Contains(row.Command.Name);
@@ -154,9 +154,18 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
             return;
         }
 
+        // The key bindings cannot hold every key of the old table (the lock keys, the Windows key).
+        if (!EditorKeyMap.TryCreateStroke(_listeningKeys, out KeyStroke stroke))
+        {
+            _messageService.ShowError(_localizationService["KeyNotSupported"]);
+            StopListening();
+            return;
+        }
+
         if (_listeningClearAfterwards)
-            _currConfig[_listeningTarget.Command.Name]?.Clear();
-        _currConfig[_listeningTarget.Command.Name].Add(_listeningKeys);
+            _session.Replace(_listeningTarget.Command.Name, new KeyChord(stroke));
+        else
+            _session.Add(_listeningTarget.Command.Name, new KeyChord(stroke));
 
         RefreshAllRows();
         StopListening();
@@ -168,7 +177,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         if (row is null)
             return;
 
-        _currConfig[row.Command].Clear();
+        _session.Clear(row.Command.Name);
         RefreshAllRows();
     }
 
@@ -214,17 +223,46 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         if (!_messageService.ShowConfirmation(_localizationService["RestoreDefaultsConfirm"]))
             return;
 
-        _currConfig = new HotkeySets();
+        _session.RestoreDefaults();
         RefreshAllRows();
     }
 
     [RelayCommand]
-    private void Ok()
+    private async Task OkAsync()
     {
-        _editor.Configuration.UI_Hotkeys = _currConfig;
-        _editor.ConfigurationChange(true);
-        RequestClose(true);
+        // The key bindings hold one command for a key, so a key that two commands share keeps the dialog open: the user takes it from one of them.
+        KeyBindingEditResult result = await _session.ApplyAsync();
+
+        if (result.Succeeded)
+        {
+            RequestClose(true);
+            return;
+        }
+
+        if (result.Conflicts.Count > 0)
+        {
+            KeyBindingConflict conflict = result.Conflicts[0];
+
+            _messageService.ShowError(_localizationService.Format("ConflictBlocked", GetFriendlyName(conflict.First), GetFriendlyName(conflict.Second)));
+            return;
+        }
+
+        _messageService.ShowError(_localizationService.Format("SaveFailed", DescribeFailure(result)));
     }
+
+    // The reason that the key file was refused is the message of the key service; the words of an outcome come from the language file.
+    private string DescribeFailure(KeyBindingEditResult result)
+    {
+        if (result.Reason is not null)
+            return result.Reason;
+
+        string words = _localizationService[result.FailureKey];
+
+        return result.FailedCommand is null ? words : _localizationService.Format("SaveFailedCommand", words, result.FailedCommand);
+    }
+
+    private static string GetFriendlyName(string commandName)
+        => CommandHandler.Commands.FirstOrDefault(command => command.Name == commandName)?.FriendlyName ?? commandName;
 
     [RelayCommand]
     private void Cancel() => RequestClose(false);

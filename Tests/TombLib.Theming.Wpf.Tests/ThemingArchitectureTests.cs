@@ -46,6 +46,7 @@ public class ThemingArchitectureTests
     [DataTestMethod]
     [DataRow("WadTool", "WadTool.csproj")]
     [DataRow("SoundTool", "SoundTool.csproj")]
+    [DataRow("TombEditor", "TombEditor.csproj")]
     public void TheProjectClosureOfAToolThatHasNoEditor_HasNoScriptingProjectNoEditorPackageAndNoAvalonEdit(string folder, string file)
     {
         string root = FindRepositoryRoot();

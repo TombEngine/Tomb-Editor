@@ -14,7 +14,10 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using TombEditor.BatchBuild;
+using TombEditor.Commands;
+using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
+using TombEditor.Settings;
 using TombLib.Graphics;
 using TombLib.NG;
 using TombLib.Services;
@@ -63,6 +66,11 @@ public static class Program
         configuration.MigrateLegacyColorTheme();
         configuration.MigrateLegacyBrightness();
 
+        // The keys of the XML configuration move to the file of the key bindings once, before anything rewrites the XML (the theme store and the first save do). From here on that file is the
+        // only store of the keys: nothing reads or writes UI_Hotkeys any more, and the element stays in the XML only so that an older version finds its keys.
+        if (!doBatchCompile)
+            HotkeyMigrationStartup.RunWhenMissing(configuration.GetDefaultPath(), TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
+
         // Tomb Editor keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
 
@@ -80,6 +88,7 @@ public static class Program
         var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) }, EditorDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
+        services.AddTombEditor();
         ServiceLocator.Configure(services.BuildServiceProvider());
 
         if (configuration.Editor_AllowMultipleInstances || doBatchCompile || InstanceMutex.WaitOne(TimeSpan.Zero, true))

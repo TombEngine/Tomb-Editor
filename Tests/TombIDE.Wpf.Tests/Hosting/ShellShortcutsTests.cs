@@ -6,6 +6,7 @@ using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
+using TombLib.WPF.Services;
 
 namespace TombIDE.Wpf.Tests.Hosting;
 
@@ -140,15 +141,15 @@ public class ShellShortcutsTests
 		WpfTestHost.Run(() =>
 		{
 			// Two TombIDE processes on one configuration folder: each starts, reads the file, and keeps its own picture of the shortcuts.
-			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
 
 			// The second process has not read the file since: a store that wrote its own picture would take the first rebind back.
 			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
 
-			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.AreEqual("Ctrl+F6", third.Texts.Get(ShellCommandIds.LaunchGame), "The rebind of the first process is still there.");
 			Assert.AreEqual("Ctrl+F7", third.Texts.Get(ShellCommandIds.OpenProjectFolder), "And the one of the second.");
@@ -163,15 +164,15 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
 			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
 
 			WpfTestHost.Await(first.ResetAsync(ShellCommandIds.LaunchGame).ContinueWith(static _ => true));
 
-			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.AreEqual("F4", third.Texts.Get(ShellCommandIds.LaunchGame), "The reset of the first process holds.");
 			Assert.AreEqual("Ctrl+F7", third.Texts.Get(ShellCommandIds.OpenProjectFolder), "The rebind of the second process is not taken back.");
@@ -188,8 +189,8 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Task<KeyBindingOutcome>[] changes =
 			[
@@ -199,7 +200,7 @@ public class ShellShortcutsTests
 
 			WpfTestHost.Await(Task.WhenAll(changes));
 
-			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.IsTrue(third.IsCustomized(ShellCommandIds.LaunchGame), "A rebind of the first process is in the file.");
 			Assert.IsTrue(third.IsCustomized(ShellCommandIds.OpenProjectFolder), "A rebind of the second process is in the file.");
@@ -219,7 +220,7 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			var store = new SharedKeyBindingOverrideStore(file);
+			var store = new ShellKeyBindingOverrideStore(file);
 			Shell registry = WpfTestHost.Await(StartAsync(parts, file, store));
 
 			Assert.IsNotNull(store.RejectionReason);
@@ -240,7 +241,7 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			var store = new SharedKeyBindingOverrideStore(file);
+			var store = new ShellKeyBindingOverrideStore(file);
 
 			using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
 			{
@@ -254,6 +255,73 @@ public class ShellShortcutsTests
 			_ = WpfTestHost.Await(store.LoadAsync());
 
 			Assert.IsNull(store.RejectionReason, "A later load that reads the file lifts the refusal.");
+		});
+	}
+
+	[TestMethod]
+	public void AFileThatGivesOneKeyToTwoCommandsKeepsTheDefaultsAndRefusesEverySave()
+	{
+		using ShellParts parts = new();
+		string file = NewFile();
+
+		WpfTestHost.Run(() =>
+		{
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
+
+			// A hand edit makes the second command take the key of the first: the key service refuses the document, which parses.
+			string edited = File.ReadAllText(file).Replace("F7", "F6", StringComparison.Ordinal);
+
+			File.WriteAllText(file, edited);
+
+			var store = new ShellKeyBindingOverrideStore(file);
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, store));
+
+			Assert.IsNotNull(store.RejectionReason, "The refusal of the service is the reason, for the store of TombIDE as well.");
+			Assert.AreEqual("F4", second.Texts.Get(ShellCommandIds.LaunchGame), "The defaults apply, and the shell starts.");
+			Assert.AreNotEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F8")), "The save is refused.");
+			Assert.AreEqual(edited, File.ReadAllText(file), "The file stays as the user wrote it.");
+		});
+	}
+
+	[TestMethod]
+	public void ARefusedFileStaysRefusedWhenTheTableReadsItAgainAndNoChangeOfTheTableWritesOverIt()
+	{
+		using ShellParts parts = new();
+		string file = NewFile();
+
+		WpfTestHost.Run(() =>
+		{
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
+
+			string edited = File.ReadAllText(file).Replace("F7", "F6", StringComparison.Ordinal);
+
+			File.WriteAllText(file, edited);
+
+			var contributor = new ShellCommandContributor(parts.Shell, parts.Text);
+			var host = new CommandHost();
+
+			host.Register(contributor);
+
+			var store = new ShellKeyBindingOverrideStore(file);
+			var keys = new WorkbenchKeyBindingsFactory(host, [contributor], new NoEditor(), file, overridesStore: store);
+			var sources = new ShellShortcutSources(() => keys, () => parts.Shell.Commands, () => null, new LocalizationService());
+
+			// The start refuses the file. The table opens and reads the file again, which the service refuses once more, so the refusal stays.
+			Assert.IsNotNull(WpfTestHost.Await(keys.GetAsync()).RejectionReason);
+
+			IShortcutSource source = WpfTestHost.Await(sources.GetSourcesAsync(CancellationToken.None))[0];
+
+			Assert.IsNotNull(store.RejectionReason, "The reload of the table keeps the refusal of the file.");
+
+			Assert.IsTrue(WpfTestHost.Await(keys.GetAsync()).Parser.TryParseChord("Ctrl+F8", out KeyChord chord));
+			Assert.AreNotEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(source.ApplyAsync(ShellCommandIds.LaunchGame, [chord], CancellationToken.None)), "The write of the table is refused.");
+			Assert.AreEqual(edited, File.ReadAllText(file), "The file stays as the user wrote it.");
 		});
 	}
 }

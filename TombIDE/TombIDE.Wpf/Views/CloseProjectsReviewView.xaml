@@ -5,18 +5,16 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	d:DataContext="{d:DesignInstance Type=shell:CloseProjectsReviewViewModel}"
 	MinWidth="420"
 	mc:Ignorable="d">
 
 	<!-- The content of the Close Projects review; the frame of the dialog service adds the title and the buttons. -->
-	<Grid Margin="{StaticResource Metric_MediumThickness}">
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
+	<spaced:SpacedGrid
+		Margin="{StaticResource Metric_MediumThickness}"
+		RowDefinitions="Auto,Auto,Auto"
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 		<TextBlock
 			Grid.Row="0"
 			Foreground="{DynamicResource Brush_Text}"
@@ -27,9 +25,6 @@
 			Grid.Row="1"
 			Focusable="False"
 			ItemsSource="{Binding Items}">
-			<ItemsControl.Margin>
-				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-			</ItemsControl.Margin>
 			<ItemsControl.ItemTemplate>
 				<DataTemplate DataType="{x:Type shell:CloseProjectItem}">
 					<Grid>
@@ -68,10 +63,6 @@
 			Grid.Row="2"
 			Foreground="{DynamicResource Brush_Text_Muted}"
 			Text="{Binding UnsavedNote}"
-			TextWrapping="Wrap">
-			<TextBlock.Margin>
-				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-			</TextBlock.Margin>
-		</TextBlock>
-	</Grid>
+			TextWrapping="Wrap" />
+	</spaced:SpacedGrid>
 </UserControl>
