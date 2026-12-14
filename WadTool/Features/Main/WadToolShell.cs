@@ -344,9 +344,9 @@ public sealed class WadToolShell : IDisposable
             WadMeshParts.Polygons);
     }
 
-    /// <summary>Removes objects from the destination wad and clears the main selection.</summary>
+    /// <summary>Removes objects from the destination wad; the main selection is cleared when it names one of them, and stays otherwise.</summary>
     /// <param name="ids">The objects.</param>
-    /// <returns>The number of objects that were removed; the wad is reported as changed and the selected object is cleared only when it is not zero.</returns>
+    /// <returns>The number of objects that were removed; the wad is reported as changed, and the selection is cleared when it names a removed object, only when it is not zero.</returns>
     /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has been removed.</exception>
     public int RemoveObjects(IReadOnlyList<IWadObjectId> ids)

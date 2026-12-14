@@ -2,10 +2,10 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
-using Microsoft.Extensions.Logging;
 using NLog;
 using NLog.Extensions.Logging;
 using System;

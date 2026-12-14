@@ -22,6 +22,9 @@ public sealed class InMemoryWadToolSettingsStore : IWadToolSettingsStore
     public string? FilePath => null;
 
     /// <inheritdoc />
+    public bool HasUnwrittenChanges => false;
+
+    /// <inheritdoc />
     public WadToolSettings Current
     {
         get

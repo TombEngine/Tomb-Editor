@@ -5,6 +5,7 @@ using NLog;
 using System;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
@@ -195,8 +196,17 @@ public sealed class WadToolAgentController : IDisposable
     // Another window that turns the bridge off writes the file, and this window learns of it without waiting for an agent call: the file is read again on the UI thread.
     private void WatchSettingsFile()
     {
-        if (!_switch.WatchesFile || _settings.FilePath is not { } path || Path.GetDirectoryName(path) is not { Length: > 0 } folder || !Directory.Exists(folder))
+        if (!_switch.WatchesFile || _settings.FilePath is not { } path || Path.GetDirectoryName(path) is not { Length: > 0 } folder)
             return;
+
+        if (!Directory.Exists(folder))
+        {
+            s_logger.Warn("The folder of the settings file {0} does not exist, so it is not watched; the switch of the agent bridge is read at the next call of an agent.", folder);
+
+            return;
+        }
+
+        _watcher?.Dispose();
 
         try
         {
@@ -209,6 +219,7 @@ public sealed class WadToolAgentController : IDisposable
             _watcher.Changed += HandleFileChanged;
             _watcher.Created += HandleFileChanged;
             _watcher.Renamed += HandleFileChanged;
+            _watcher.Error += HandleWatcherError;
         }
         catch (Exception exception) when (exception is IOException or ArgumentException or UnauthorizedAccessException)
         {
@@ -216,14 +227,26 @@ public sealed class WadToolAgentController : IDisposable
         }
     }
 
+    // A buffer overflow or a removed folder ends the watching silently: it is logged, the watcher is made again, and the read of the file in between is the one of the next call of an agent.
+    private void HandleWatcherError(object sender, ErrorEventArgs e)
+    {
+        s_logger.Warn(e.GetException(), "The watcher of the settings file failed; it is started again.");
+
+        _dispatcher.Post(() =>
+        {
+            if (_isStarted)
+                WatchSettingsFile();
+        });
+    }
+
     private void HandleFileChanged(object sender, FileSystemEventArgs e)
     {
         // One read answers the events that come together (the atomic write makes several).
-        if (System.Threading.Interlocked.Exchange(ref _verifyPosted, 1) == 0)
+        if (Interlocked.Exchange(ref _verifyPosted, 1) == 0)
         {
             _dispatcher.Post(() =>
             {
-                _ = System.Threading.Interlocked.Exchange(ref _verifyPosted, 0);
+                _ = Interlocked.Exchange(ref _verifyPosted, 0);
 
                 if (_isStarted && _bridge.IsRunning)
                     _ = _switch.Verify();

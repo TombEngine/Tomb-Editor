@@ -34,6 +34,10 @@ namespace WadTool.Features.Dialogs.Options
         private readonly ILocalizationService _localizationService;
         private readonly AgentBridgeUserRequest? _agentRequest;
 
+        // What each row showed when the dialog opened, and after each write. Only a row that differs from it is the user's change: the configuration changes under an open dialog (the save of
+        // the theme takes back what another window wrote, and so does the watcher of the agent bridge), and a stale row must never write its old value back (DECISIONS-SUITE G.26).
+        private readonly Dictionary<OptionItem, object?> _shown = [];
+
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
         /// <summary>The theme picker that the General tab shows; Apply and OK store its selection, and closing the dialog shows the stored theme again.</summary>
@@ -61,6 +65,7 @@ namespace WadTool.Features.Dialogs.Options
 
             BuildSchema();
             ReadConfigIntoItems(_config);
+            RememberShownValues();
             SelectedTab = Tabs.FirstOrDefault();
         }
 
@@ -162,15 +167,28 @@ namespace WadTool.Features.Dialogs.Options
             }
         }
 
-        private void WriteConfigFromItems()
+        private void RememberShownValues()
         {
-            bool bridgeWasOn = _config.Tool_AgentBridgeEnabled;
+            _shown.Clear();
 
             foreach (var item in ConfigItems())
+                _shown[item] = item.Value;
+        }
+
+        private bool IsChanged(OptionItem item)
+            => !_shown.TryGetValue(item, out var shown) || !Equals(shown, item.Value);
+
+        private void WriteConfigFromItems()
+        {
+            bool bridgeChanged = false;
+
+            foreach (var item in ConfigItems().Where(IsChanged))
             {
                 var option = GetOption(_config, item.ConfigName);
                 if (option is null)
                     continue;
+
+                bridgeChanged |= item.ConfigName == nameof(Configuration.Tool_AgentBridgeEnabled);
 
                 switch (option)
                 {
@@ -195,10 +213,12 @@ namespace WadTool.Features.Dialogs.Options
                 }
             }
 
-            // Mirrors the legacy WriteConfigFromControls override. Only a write in which the user changed the check box of the agent bridge is the user's request, which tells the bridge that
-            // a start that fails is shown; a value that the save merged in from another window is not (DECISIONS-SUITE G.26).
-            using (_config.Tool_AgentBridgeEnabled != bridgeWasOn ? _agentRequest?.Begin() : null)
+            // Mirrors the legacy WriteConfigFromControls override, for the rows that the user changed. Only a write in which the user changed the check box of the agent bridge is the user's
+            // request, which tells the bridge that a start that fails is shown; a value that the save merged in from another window is not (DECISIONS-SUITE G.26).
+            using (bridgeChanged ? _agentRequest?.Begin() : null)
                 _settings.Save();
+
+            RememberShownValues();
         }
 
         // Search filtering.

@@ -13,6 +13,9 @@ public interface IWadToolSettingsStore
     /// <summary>Gets the path of the settings file, or <see langword="null"/> for a store that has none.</summary>
     string? FilePath { get; }
 
+    /// <summary>Gets a value indicating whether a change is in <see cref="Current"/> and not in the file, because the write of it failed.</summary>
+    bool HasUnwrittenChanges { get; }
+
     /// <summary>Raised after every change, on the thread that made it, once the new settings are in <see cref="Current"/>.</summary>
     event EventHandler? Changed;
 
@@ -28,7 +31,7 @@ public interface IWadToolSettingsStore
     /// <summary>
     /// Reads the settings that the file holds now, with no cache: the values that another instance wrote are in them, whether or not this instance has written since.
     /// </summary>
-    /// <returns>The settings of the file; the current settings for a store that has no file; <see langword="null"/> when the file cannot be read now (it is in use, damaged or of a newer version).</returns>
+    /// <returns>The settings of the file; the current settings for a store that has no file; <see langword="null"/> when the file cannot be read now (it is missing for a moment, in use, damaged or of a newer version).</returns>
     /// <remarks>The agent bridge reads its switch here, so a window in which the user turned it off stops the window that serves (DECISIONS-SUITE G.26).</remarks>
     WadToolSettings? ReadPersisted();
 

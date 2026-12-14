@@ -199,26 +199,27 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
                 return null;
         }
 
+        // A missing file is "cannot tell" too: another window that saves publishes the file with a replace, which may leave no file for a moment (DECISIONS-SUITE G.26).
+        if (ReadFile(out JsonObject? root) is not FileState.Read || root is null)
+            return null;
+
         try
         {
-            if (!File.Exists(FilePath))
-                return new WadToolSettings();
-
-            ReadOnlySpan<byte> bytes = File.ReadAllBytes(FilePath);
-
-            if (bytes.StartsWith(Encoding.UTF8.Preamble))
-                bytes = bytes[Encoding.UTF8.Preamble.Length..];
-
-            var root = JsonNode.Parse(bytes) as JsonObject;
-
-            if (root is null || (root["version"] is JsonValue version && version.TryGetValue(out long number) && number > Upgrades.Count))
-                return null;
-
             return root.Deserialize((JsonTypeInfo<WadToolSettings>)s_options.GetTypeInfo(typeof(WadToolSettings))) is { } settings ? Normalize(settings) : null;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        catch (JsonException)
         {
             return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool HasUnwrittenChanges
+    {
+        get
+        {
+            lock (_gate)
+                return _unwritten.Count > 0;
         }
     }
 
@@ -229,16 +230,6 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
         {
             if (!_isReadOnly && _unwritten.Count > 0)
                 Write();
-        }
-    }
-
-    /// <summary>Gets a value indicating whether a change is in <see cref="Current"/> and not in the file, because the write of it failed.</summary>
-    public bool HasUnwrittenChanges
-    {
-        get
-        {
-            lock (_gate)
-                return _unwritten.Count > 0;
         }
     }
 
@@ -308,22 +299,47 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     // The file is of a newer version when its "version" is more than the steps of this build. The Toolkit store reads such a file under the merge policy, which this program does not want.
     // A file that cannot be parsed is not told: the load that follows decides whether it is damaged.
     private bool FileIsOfANewerVersion()
+        => ReadFile(out _) is FileState.Newer;
+
+    private enum FileState
     {
+        Missing,
+        Unreadable,
+        Newer,
+        Read
+    }
+
+    // The one parse of the file for the checks that look at it from outside the Toolkit store: the version is read, and the steps of Upgrades that the file has not been through are applied to
+    // the tree, so a later step that moves a property is seen by every reader.
+    private FileState ReadFile(out JsonObject? root)
+    {
+        root = null;
+
         try
         {
             if (!File.Exists(FilePath))
-                return false;
+                return FileState.Missing;
 
             ReadOnlySpan<byte> bytes = File.ReadAllBytes(FilePath);
 
-            return JsonNode.Parse(bytes.StartsWith(Encoding.UTF8.Preamble) ? bytes[Encoding.UTF8.Preamble.Length..] : bytes) is JsonObject root
-                && root["version"] is JsonValue version
-                && version.TryGetValue(out long number)
-                && number > Upgrades.Count;
+            if (JsonNode.Parse(bytes.StartsWith(Encoding.UTF8.Preamble) ? bytes[Encoding.UTF8.Preamble.Length..] : bytes) is not JsonObject parsed)
+                return FileState.Unreadable;
+
+            long version = parsed["version"] is JsonValue value && value.TryGetValue(out long number) ? number : 0;
+
+            if (version > Upgrades.Count)
+                return FileState.Newer;
+
+            for (int step = (int)Math.Max(0, version); step < Upgrades.Count; step++)
+                Upgrades[step](parsed);
+
+            root = parsed;
+
+            return FileState.Read;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            return false;
+            return FileState.Unreadable;
         }
     }
 

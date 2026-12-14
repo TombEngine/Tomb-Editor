@@ -28,12 +28,21 @@ public sealed class WadToolAgentSwitch
     /// Gets or sets a value indicating whether the bridge controller watches the settings file, so a window in which the bridge was turned off stops the serving window at once and
     /// not at the next call of an agent. A test that checks the read at the call turns it off.
     /// </summary>
-    public bool WatchesFile { get; set; } = true;
+    internal bool WatchesFile { get; set; } = true;
 
     /// <summary>Reads the file and turns the bridge off here when the file says off.</summary>
     /// <returns><see langword="false"/> when the bridge is off in the file, and the call of the agent must be refused; <see langword="true"/> when it is on, or when the file cannot be read now.</returns>
+    /// <remarks>
+    /// A change of this window that the file does not hold yet (the write failed) is written again first; when it still cannot be written, the file says nothing about this window's choice and
+    /// the check does not override it.
+    /// </remarks>
     public bool Verify()
     {
+        _session.Store.Flush();
+
+        if (_session.Store.HasUnwrittenChanges)
+            return true;
+
         var persisted = _session.Store.ReadPersisted();
 
         if (persisted is null || persisted.AgentBridgeEnabled)
