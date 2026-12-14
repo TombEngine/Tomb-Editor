@@ -96,10 +96,14 @@ internal static class CollapseAll
             if (node is FrameworkElement { TemplatedParent: null } element)
             {
                 string type = Family(element.GetType().Name);
-                int next = counts.GetValueOrDefault(type);
+                bool isPanel = element is Panel && s_families.ContainsKey(element.GetType().Name);
 
-                counts[type] = next + 1;
-                ordinals[element] = "~k" + type + next;
+                // A panel is named after the first automation id below it when it has one (the ordinals of the panels move when a panel is added), and by the order of its type otherwise.
+                string group = isPanel && FirstAutomationId(element) is { Length: > 0 } id ? type + "@" + id.Trim() : type;
+                int next = counts.GetValueOrDefault(group);
+
+                counts[group] = next + 1;
+                ordinals[element] = "~k" + group + (group == type || next > 0 ? next.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
 
                 if (element is Panel panel && s_families.ContainsKey(element.GetType().Name))
                     panels.Add(panel);
@@ -132,7 +136,8 @@ internal static class CollapseAll
             RenderHost.Settle();
 
             (Panel panel, FrameworkElement child, _) = FindTargets(view).First(target => target.Key == key);
-            string note = panel.GetType().Name + " child " + child.GetType().Name + (child.Name.Length > 0 ? "#" + child.Name : string.Empty) + "@" + Grid.GetRow(child) + "," + Grid.GetColumn(child);
+            string note = panel.GetType().Name + " child " + child.GetType().Name + (child.Name.Length > 0 ? "#" + child.Name : string.Empty) + "@" + Grid.GetRow(child) + "," + Grid.GetColumn(child)
+                + (CanCollapse(child) ? " collapsible" : " never-collapsed") + FirstAutomationId(child);
 
             child.Visibility = Visibility.Collapsed;
 
@@ -150,6 +155,53 @@ internal static class CollapseAll
         {
             Release(view);
         }
+    }
+
+    // Whether the product itself can collapse the element: its Visibility is bound, or a style or a trigger of the style sets it. A collapsed state of any other element is not one that a person reaches.
+    private static bool CanCollapse(FrameworkElement element)
+    {
+        if (DependencyPropertyHelper.GetValueSource(element, UIElement.VisibilityProperty).IsExpression)
+            return true;
+
+        for (Style? style = element.Style; style is not null; style = style.BasedOn)
+        {
+            if (style.Setters.OfType<Setter>().Any(static setter => setter.Property == UIElement.VisibilityProperty))
+                return true;
+
+            foreach (TriggerBase trigger in style.Triggers)
+            {
+                IEnumerable<SetterBase> setters = trigger switch
+                {
+                    Trigger single => single.Setters,
+                    DataTrigger data => data.Setters,
+                    MultiDataTrigger multi => multi.Setters,
+                    MultiTrigger multiple => multiple.Setters,
+                    _ => []
+                };
+
+                if (setters.OfType<Setter>().Any(static setter => setter.Property == UIElement.VisibilityProperty))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The first automation id at or below the element, which tells a panel apart from another when the names of the panels move.
+    private static string FirstAutomationId(DependencyObject element)
+    {
+        if (System.Windows.Automation.AutomationProperties.GetAutomationId(element) is { Length: > 0 } id)
+            return " id=" + id;
+
+        int count = element is Visual or Visual3D ? VisualTreeHelper.GetChildrenCount(element) : 0;
+
+        for (int i = 0; i < count; i++)
+        {
+            if (FirstAutomationId(VisualTreeHelper.GetChild(element, i)) is { Length: > 0 } found)
+                return found;
+        }
+
+        return string.Empty;
     }
 
     private static void Release(FrameworkElement? view)

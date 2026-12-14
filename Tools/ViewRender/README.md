@@ -72,7 +72,7 @@ For a change that moves the spacing of siblings from margins to spaced panels, w
 "only in the changed render" for every picture). Here every visible child of every panel that the XAML of the view declares (`StackPanel`, `Grid`, `DockPanel`, `WrapPanel`,
 `UniformGrid` and the spaced ones; not the panels of a control template or an item template) is collapsed, one picture each, named `<view>~k<Type><n>` after the collapsed element
 (the n-th element of its type in the order of the visual tree, a spaced panel counting as the plain panel it replaces). The names of the elements that are not panels do not move when
-a panel is replaced or a wrapper panel is added; a panel that is a child of a panel that was added or removed has a name that moves, so its picture is not comparable.
+a panel is replaced or a wrapper panel is added. A panel is named after the first automation id below it (`~kStackPanel@id=NewBack`) when it has one, and by the order of its type otherwise, so a wrapper that is added has no picture on the other side ("only in the changed render"). The note of a picture says whether the product can collapse the element (its Visibility is bound or set by a style or trigger: `collapsible`) or never does (`never-collapsed`): a difference in the collapsed state of an element that is never collapsed is the gap that the plain panel left for a child that is not there, which the spaced panels do not.
 
 ## Coverage
 
