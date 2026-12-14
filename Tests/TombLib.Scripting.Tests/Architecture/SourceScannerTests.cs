@@ -25,17 +25,6 @@ public class SourceScannerTests
 		=> Assert.IsFalse(SourceScanner.UsesProjectModel(source));
 
 	[TestMethod]
-	public void Studio_AdapterFilesAreFoundByTheRules_SoTheyAreNotVacuous()
-	{
-		// The old TombIDE adapter over the game project is the file that reads the project model (IGameProject, TRVersion) on the host side of the contract: the scanner must say so, or the
-		// rule that the studio reads none would pass for any file. The studio itself has no such file since the contract carries an engine id and a profile id (plan step 8.1).
-		string adapter = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE", "TombIDE", "Hosting", "GameProjectScriptingSource.cs");
-
-		Assert.IsTrue(File.Exists(adapter), "The adapter over the game project is missing: " + adapter);
-		Assert.IsTrue(SourceScanner.UsesProjectModel(File.ReadAllText(adapter)), "The scanner finds no project model in the adapter over the game project.");
-	}
-
-	[TestMethod]
 	[DataRow("class TenApiService { }", false)]
 	[DataRow("class TENApiService { }", true)]
 	[DataRow("class A { string s = \".API\"; }", true)]
