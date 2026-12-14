@@ -156,20 +156,6 @@ internal sealed class BookmarkFeature : IDisposable
 	}
 
 	/// <summary>
-	/// Puts the bookmarks on the given lines at once and saves them, instead of what the editor has or what a restore that is still running would bring: the numbers are the ones of the text
-	/// that the editor shows now.
-	/// </summary>
-	/// <param name="lineNumbers">The one-based numbers of the lines.</param>
-	public void Replace(IReadOnlyList<int> lineNumbers)
-	{
-		// The clear counts as a change of the user, so the tracker drops a restore that is still in flight.
-		_tracker.ClearBookmarks();
-		_tracker.RestoreBookmarks(lineNumbers);
-
-		_pendingSave = SaveAsync();
-	}
-
-	/// <summary>
 	/// Adds a bookmark to the caret line, or removes the one that is there.
 	/// </summary>
 	public void Toggle()

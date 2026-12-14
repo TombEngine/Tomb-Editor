@@ -460,7 +460,7 @@
 		"QuickFix": "Quick Fix...",
 		"ReloadFromDisk": "Reload from disk",
 		"RenameNotFollowedCaption": "File renamed",
-		"RenameNotFollowedPrompt": "{0} was renamed to {1} by another program, but its tab could not be moved to the new file. The tab stays where it is and keeps its text.",
+		"RenameNotFollowedPrompt": "{0} was renamed to {1} by another program, but its tab could not follow. The tab stays where it is and keeps its text; saving it writes to {0}, not to {1}.",
 		"ReopenCaption": "Reopen with encoding",
 		"ReopenFailedPrompt": "{0} could not be read with {1}.",
 		"ReopenUnsavedPrompt": "{0} has unsaved changes. Save them before the file is read again with {1}?\n\nYes saves them, No drops them.",

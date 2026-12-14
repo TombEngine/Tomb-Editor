@@ -12,6 +12,7 @@ using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting;
@@ -139,63 +140,46 @@ public class ReloadTests
 		Assert.IsNull(documents.Layout.FindTab(tab.DocumentUri), "No tab shows the old path.");
 	});
 
+	// Owner decision, 2026-12-13 (review 4): a document with unsaved text is not followed, so nothing that the user typed moves between two sets of views. The old tab keeps its text, undo
+	// history, caret and bookmarks, and the user is told that saving writes to the old path.
 	[TestMethod]
-	public void ADirtyTab_FollowsTheRenamedFile_WithItsUnsavedText_StillDirty() => WpfTestHost.RunAsync(async () =>
+	public void ADirtyTab_IsNotFollowed_KeepsItsTextUndoAndBookmarks_AndTheUserIsTold() => WpfTestHost.RunAsync(async () =>
 	{
-		var messages = new ScriptedMessageBox();
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		(EditorTab tab, string path) = await OpenOtherAsync(studio);
-		string moved = Path.Combine(studio.ScriptFolder, "Moved.txt");
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Dirty.txt", "one\r\ntwo\r\n");
+		string moved = Path.Combine(studio.Root, "DirtyMoved.txt");
+		ScriptEditorView view = DocumentSession.GetView(tab)!;
 
-		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
-		await DocumentSession.GetView(tab)!.DocumentView.PublishPendingEditsAsync();
-
-		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
-
-		await LetTheWatcherKnowTheFileAsync(studio, path);
+		view.Editor.CaretOffset = view.Editor.Document.GetLineByNumber(2).Offset;
+		view.ToggleBookmark();
+		view.Editor.Document.Insert(0, "typed ");
+		view.Editor.CaretOffset = 3;
+		await view.DocumentView.PublishPendingEditsAsync();
 
 		File.Move(path, moved);
 
-		await WpfTestHost.WaitUntilAsync(() => TitlesOf(documents).Contains("Moved.txt") && !TitlesOf(documents).Contains("Other.txt"), "the tab to follow the file", 15000);
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
 
-		EditorTab followed = documents.Layout.FindTab(DocumentUri.FromLocalPath(moved))!;
-
-		Assert.AreEqual("typed other file\r\n", DocumentSession.GetView(followed)!.Editor.Text, "The unsaved text came along.");
-
-		await DocumentSession.GetView(followed)!.DocumentView.PublishPendingEditsAsync();
-
-		Assert.IsTrue(documents.IsModified(followed.DocumentUri), "And it is still unsaved.");
-		Assert.AreEqual("other file\r\n", File.ReadAllText(moved), "The file holds what it held.");
-	});
-
-	[TestMethod]
-	public void ADirtyTab_DoesNotFollowAFileThatIsNotTheRenamedOne_AndKeepsItsText() => WpfTestHost.RunAsync(async () =>
-	{
-		await using StudioHarness studio = await StudioHarness.StartAsync();
-
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		(EditorTab tab, string path) = await OpenOtherAsync(studio);
-		string other = Path.Combine(studio.ScriptFolder, "Another.txt");
-
-		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
-		await DocumentSession.GetView(tab)!.DocumentView.PublishPendingEditsAsync();
-
-		// A file of another length stands at the new path: it is not the file that held the text.
-		await File.WriteAllTextAsync(other, "something else entirely\r\n");
-
-		Assert.IsFalse(await documents.FollowRenameAsync(path, other));
-		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "The tab stays at the old path.");
-		Assert.AreEqual("typed other file\r\n", DocumentSession.GetView(tab)!.Editor.Text);
+		Assert.AreSame(tab, documents.Layout.FindTab(tab.DocumentUri), "The old tab stays.");
+		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)), "No tab shows the new path.");
+		Assert.AreEqual("typed one\r\ntwo\r\n", view.Editor.Text);
+		Assert.AreEqual(3, view.Editor.CaretOffset);
+		Assert.IsTrue(view.Editor.Document.UndoStack.CanUndo, "The undo history is the one it was.");
+		CollectionAssert.AreEqual(new[] { 2 }, view.BookmarkedLines.ToArray());
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
-		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(other)));
+
+		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
+		StringAssert.Contains(messages.Questions[0].Message, "Dirty.txt");
+		StringAssert.Contains(messages.Questions[0].Message, "DirtyMoved.txt");
 	});
 
 	// Review S1: the new tab opens first, and the old one goes only when the new one is there, so unsaved text survives a file that cannot be opened.
 	[TestMethod]
-	public void ATabWhoseNewFileCannotBeOpened_StaysWhereItIs_WithItsText_AndTheUserIsTold() => WpfTestHost.RunAsync(async () =>
+	public void ATabWhoseNewFileCannotBeOpened_StaysWhereItIs_AndTheUserIsTold() => WpfTestHost.RunAsync(async () =>
 	{
 		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
 
@@ -204,9 +188,6 @@ public class ReloadTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Held.txt", "held\r\n");
 		string moved = Path.Combine(studio.Root, "HeldMoved.txt");
-
-		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
-		await DocumentSession.GetView(tab)!.DocumentView.PublishPendingEditsAsync();
 
 		File.Move(path, moved);
 
@@ -217,8 +198,8 @@ public class ReloadTests
 
 		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "The old tab stays.");
 		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)), "No half-opened tab is left behind.");
-		Assert.AreEqual("typed held\r\n", DocumentSession.GetView(tab)!.Editor.Text);
-		Assert.IsTrue(documents.IsModified(tab.DocumentUri), "The text is still unsaved.");
+		Assert.AreEqual("held\r\n", DocumentSession.GetView(tab)!.Editor.Text);
+		Assert.IsFalse(documents.IsModified(tab.DocumentUri));
 
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
 		StringAssert.Contains(messages.Questions[0].Message, "HeldMoved.txt");
@@ -227,7 +208,7 @@ public class ReloadTests
 		hold.Dispose();
 
 		Assert.IsTrue(await documents.FollowRenameAsync(path, moved), "The second follow onto the same path works.");
-		Assert.AreEqual("typed held\r\n", DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)))?.Editor.Text);
+		Assert.AreEqual("held\r\n", DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)))?.Editor.Text);
 	});
 
 	// Review S-D: a preview tab is not replaced by a follow that fails.
@@ -276,18 +257,19 @@ public class ReloadTests
 			=> _release.TrySetResult();
 	}
 
-	// Review M-A: what the user types into the old tab after the new one opened and before the old one closes goes along.
+	// Review M-A, owner decision 2026-12-13: what the user types into the old tab after the follow began stops the follow. Nothing moves, the old tab keeps the text, and the user is told.
 	[TestMethod]
-	public void TextTypedIntoTheOldTabWhileTheNewOneIsOpen_GoesAlongToTheNewTab() => WpfTestHost.RunAsync(async () =>
+	public void TextTypedIntoTheOldTabWhileTheNewOneIsOpen_StopsTheFollow_AndStaysInTheOldTab() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StudioHarness.StartAsync();
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Typing.txt", "typing\r\n");
 		string moved = Path.Combine(studio.Root, "TypingMoved.txt");
-		ScriptEditorView? oldView = DocumentSession.GetView(tab);
-
-		Assert.IsNotNull(oldView);
+		var movedUri = DocumentUri.FromLocalPath(moved);
+		ScriptEditorView oldView = DocumentSession.GetView(tab)!;
 
 		documents.FollowCheckpoint = () =>
 		{
@@ -298,13 +280,15 @@ public class ReloadTests
 
 		File.Move(path, moved);
 
-		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
 
-		EditorTab? followed = documents.Layout.FindTab(DocumentUri.FromLocalPath(moved));
+		Assert.AreSame(tab, documents.Layout.FindTab(tab.DocumentUri));
+		Assert.AreEqual("typed typing\r\n", oldView.Editor.Text, "The text is where it was typed.");
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+		Assert.IsNull(documents.Layout.FindTab(movedUri), "The new tab, which held only the text of the file, is closed.");
+		Assert.IsFalse(documents.Store.TryGetSnapshot(movedUri, out _), "And its document is gone from the store.");
 
-		Assert.IsNotNull(followed);
-		Assert.AreEqual("typed typing\r\n", DocumentSession.GetView(followed)?.Editor.Text, "The text typed while the file opened is in the new tab.");
-		Assert.IsTrue(documents.IsModified(followed.DocumentUri), "And it is unsaved.");
+		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
 	});
 
 	// Review S-A: a write of the old path that lands while the new tab is open is caught by the last look, and the follow is undone.
@@ -320,8 +304,6 @@ public class ReloadTests
 		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Race.txt", "race\r\n");
 		string moved = Path.Combine(studio.Root, "RaceMoved.txt");
 
-		DocumentSession.GetView(tab)?.Editor.Document.Insert(0, "typed ");
-
 		Assert.IsTrue(bookmarks.TrySave(tab.DocumentUri, [1]));
 
 		File.Move(path, moved);
@@ -336,8 +318,8 @@ public class ReloadTests
 		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
 
 		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "The old tab stays.");
-		Assert.AreEqual("typed race\r\n", DocumentSession.GetView(tab)?.Editor.Text);
-		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+		Assert.AreEqual("race\r\n", DocumentSession.GetView(tab)?.Editor.Text);
+		Assert.IsFalse(documents.IsModified(tab.DocumentUri));
 		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
 		Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(moved), out _), "The new document is not left in the store.");
 		Assert.IsTrue(bookmarks.TryLoad(tab.DocumentUri, out IReadOnlyList<int> lines));
@@ -412,96 +394,6 @@ public class ReloadTests
 		Assert.IsTrue(await follow);
 	});
 
-	// A store of bookmarks in memory whose load of one document waits until the test lets it go: the restore of the new view is then in flight while the follow runs.
-	private sealed class GatedBookmarkStore : IBookmarkStore
-	{
-		private readonly Dictionary<DocumentUri, IReadOnlyList<int>> _lines = [];
-		private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		private readonly TaskCompletionSource _saved = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-		public DocumentUri? GatedUri { get; set; }
-
-		public Task FirstSave => _saved.Task;
-
-		public void Release()
-			=> _gate.TrySetResult();
-
-		public bool TrySave(DocumentUri documentUri, IReadOnlyList<int> bookmarkLineNumbers)
-		{
-			lock (_lines)
-				_lines[documentUri] = bookmarkLineNumbers;
-
-			_saved.TrySetResult();
-
-			return true;
-		}
-
-		public bool TryLoad(DocumentUri documentUri, out IReadOnlyList<int> bookmarkLineNumbers)
-		{
-			lock (_lines)
-				return _lines.TryGetValue(documentUri, out bookmarkLineNumbers!) || (bookmarkLineNumbers = []) is { };
-		}
-
-		public bool TryRename(DocumentUri oldDocumentUri, DocumentUri newDocumentUri)
-		{
-			lock (_lines)
-			{
-				if (_lines.Remove(oldDocumentUri, out IReadOnlyList<int>? lines))
-					_lines[newDocumentUri] = lines;
-			}
-
-			return true;
-		}
-
-		public async Task<BookmarkLoadResult> LoadAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
-		{
-			if (documentUri == GatedUri)
-				await _gate.Task.ConfigureAwait(false);
-
-			return new BookmarkLoadResult(TryLoad(documentUri, out IReadOnlyList<int> lines), lines);
-		}
-	}
-
-	// Review S-E, S-3: the bookmarks of a document with unsaved text land on the lines that they have now, not on the lines of the last toggle (a line was inserted above one), and a restore
-	// of the new view that is still in flight does not move them. The load of the store is held until the follow is over, so the order is not left to chance.
-	[TestMethod]
-	public void ADirtyTabsBookmarks_LandOnTheirLinesNow_WhileTheRestoreOfTheNewViewIsStillInFlight() => WpfTestHost.RunAsync(async () =>
-	{
-		var store = new GatedBookmarkStore();
-
-		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IBookmarkStore>(store));
-
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Marks.txt", "a\r\nb\r\nc\r\n");
-		string moved = Path.Combine(studio.Root, "MarksMoved.txt");
-		ScriptEditorView? view = DocumentSession.GetView(tab);
-
-		Assert.IsNotNull(view);
-
-		view.Editor.CaretOffset = view.Editor.Document.GetLineByNumber(3).Offset;
-		view.ToggleBookmark();
-		await store.FirstSave;
-		view.Editor.Document.Insert(0, "typed\r\n");
-
-		CollectionAssert.AreEqual(new[] { 4 }, view.BookmarkedLines.ToArray(), "The store holds line 3 (the toggle), the editor line 4.");
-
-		store.GatedUri = DocumentUri.FromLocalPath(moved);
-		File.Move(path, moved);
-
-		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
-
-		ScriptEditorView? followed = DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
-
-		Assert.IsNotNull(followed);
-		Assert.AreEqual("typed\r\na\r\nb\r\nc\r\n", followed.Editor.Text);
-		CollectionAssert.AreEqual(new[] { 4 }, followed.BookmarkedLines.ToArray(), "The bookmark is on the line that it marked, before the restore of the store ran.");
-
-		store.Release();
-		WpfTestHost.Flush();
-
-		CollectionAssert.AreEqual(new[] { 4 }, followed.BookmarkedLines.ToArray(), "The restore that was in flight changes nothing.");
-	});
-
 	private static Task<StudioHarness> StartWithALanguageFileAsync()
 		=> StudioHarness.StartAsync(seed: studio =>
 		{
@@ -524,53 +416,33 @@ public class ReloadTests
 		return (table, text, path, Path.Combine(studio.ScriptFolder, "Moved.txt"));
 	}
 
-	// Review M-B: text typed into the second view of a document, which has not published it, is in the new document.
+	// Review S-4: every group shows again the tab that it showed, not only the group that had the focus.
 	[TestMethod]
-	public void TextTypedIntoTheSecondViewOfTheDocument_GoesAlongToTheNewTabs() => WpfTestHost.RunAsync(async () =>
+	public void EveryGroupShowsTheFollowedTabThatItShowed_AndTheActiveGroupKeepsTheFocus() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StartWithALanguageFileAsync();
+		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		(EditorTab table, EditorTab text, string path, string moved) = await OpenTableAndTextAsync(studio);
+		(EditorTab first, _) = await OpenUnwatchedAsync(studio, "GroupOne.txt", "one\r\n");
+		(EditorTab other, _) = await OpenUnwatchedAsync(studio, "GroupOther.txt", "other\r\n");
+		(EditorTab target, string path) = await OpenUnwatchedAsync(studio, "GroupTarget.txt", "target\r\n");
+		string moved = Path.Combine(studio.Root, "GroupMoved.txt");
 
-		documents.FollowCheckpoint = () =>
-		{
-			DocumentSession.GetView(text)?.Editor.Document.Insert(0, "typed ");
+		// The second group holds the other file and the target, and shows the target; the first group has the focus.
+		EditorGroup second = documents.Layout.MoveToNewGroup(other, first.Group!, EditorSplitDirection.Right);
 
-			return Task.CompletedTask;
-		};
+		documents.Layout.Move(target, second);
+		documents.Layout.Activate(first);
 
-		File.Move(path, moved);
+		Assert.AreSame(target, second.ActiveTab, "The second group shows the target.");
+		Assert.AreSame(first, documents.Layout.ActiveTab);
 
-		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
-
-		IReadOnlyList<EditorTab> followed = documents.Layout.FindTabs(DocumentUri.FromLocalPath(moved));
-
-		Assert.AreEqual(2, followed.Count, "Both views of the document followed.");
-		Assert.IsNull(documents.Layout.FindTab(table.DocumentUri), "No tab shows the old path.");
-
-		EditorTab? code = followed.FirstOrDefault(static tab => DocumentSession.GetView(tab) is not null);
-
-		Assert.IsNotNull(code);
-		Assert.AreEqual("typed [Strings]\r\nOne\r\nTwo\r\n", DocumentSession.GetView(code)?.Editor.Text);
-		Assert.IsTrue(documents.IsModified(code.DocumentUri), "And it is unsaved.");
-	});
-
-	// Review M-B: a new tab is not shown before the step that closes the old one, so nothing is typed into it.
-	[TestMethod]
-	public void TheNewTabsAreNotShownWhileTheOldOnesAreTypedInto_AndTheShownTabIsShownAgainAfterTheStep() => WpfTestHost.RunAsync(async () =>
-	{
-		await using StudioHarness studio = await StartWithALanguageFileAsync();
-
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		(EditorTab table, EditorTab text, string path, string moved) = await OpenTableAndTextAsync(studio);
 		var movedUri = DocumentUri.FromLocalPath(moved);
 		bool? oldTabWasShown = null;
 
-		documents.Layout.Activate(text);
 		documents.FollowCheckpoint = () =>
 		{
-			oldTabWasShown = ReferenceEquals(documents.Layout.ActiveTab, text) || ReferenceEquals(documents.Layout.ActiveTab, table);
+			oldTabWasShown = ReferenceEquals(second.ActiveTab, target) && ReferenceEquals(documents.Layout.ActiveTab, first);
 
 			return Task.CompletedTask;
 		};
@@ -578,10 +450,194 @@ public class ReloadTests
 		File.Move(path, moved);
 
 		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
-		Assert.AreEqual(true, oldTabWasShown, "While the new tabs were open, an old tab was the shown one.");
-		Assert.IsNotNull(documents.Layout.ActiveTab);
-		Assert.AreEqual(movedUri, documents.Layout.ActiveTab.DocumentUri);
-		Assert.IsNotNull(DocumentSession.GetView(documents.Layout.ActiveTab), "The text tab, which was shown, is shown again.");
+		Assert.AreEqual(true, oldTabWasShown, "While the new tab was open, the old tab was the shown one, and the first group had the focus.");
+
+		EditorTab followed = documents.Layout.FindTab(movedUri)!;
+
+		Assert.AreSame(second, followed.Group);
+		Assert.AreSame(followed, second.ActiveTab, "The second group shows the followed tab.");
+		Assert.AreSame(first, documents.Layout.ActiveTab, "The focus stays in the first group.");
+	});
+
+	// Owner decision, 2026-12-13: the three ways in which a new tab can be shown before the step (a click on its header, an open of the new path from the explorer or the quick open, and the close
+	// of the old tab, after which the group falls back to the twin), with text typed into it. A tab whose document the user edited is never closed, and nothing typed is lost.
+	[TestMethod]
+	public void ANewTabThatIsShownByItsHeader_AndTypedInto_KeepsTheText_WhenTheFollowFinishes() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Header.txt", "header\r\n");
+		string moved = Path.Combine(studio.Root, "HeaderMoved.txt");
+		var movedUri = DocumentUri.FromLocalPath(moved);
+
+		documents.FollowCheckpoint = () =>
+		{
+			EditorTab twin = documents.Layout.FindTab(movedUri)!;
+
+			documents.Layout.Activate(twin);
+			DocumentSession.GetView(twin)!.Editor.Document.Insert(0, "new ");
+
+			return Task.CompletedTask;
+		};
+
+		File.Move(path, moved);
+
+		Assert.IsTrue(await documents.FollowRenameAsync(path, moved), "The old tab was clean, so the follow finishes.");
+		Assert.IsNull(documents.Layout.FindTab(tab.DocumentUri));
+		Assert.AreEqual("new header\r\n", DocumentSession.GetView(documents.Layout.FindTab(movedUri))!.Editor.Text);
+		Assert.IsTrue(documents.IsModified(movedUri), "And the edit is unsaved.");
+	});
+
+	[TestMethod]
+	public void ANewPathThatIsOpenedFromTheExplorerDuringTheFollow_ShowsOneTab_AndKeepsWhatIsTypedInto() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Explorer.txt", "explorer\r\n");
+		string moved = Path.Combine(studio.Root, "ExplorerMoved.txt");
+		var movedUri = DocumentUri.FromLocalPath(moved);
+		EditorTab? shown = null;
+
+		documents.FollowCheckpoint = async () =>
+		{
+			shown = await documents.OpenAsync(moved);
+			DocumentSession.GetView(shown)!.Editor.Document.Insert(0, "new ");
+		};
+
+		File.Move(path, moved);
+
+		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
+		Assert.IsNotNull(shown);
+		Assert.AreEqual(1, documents.Layout.FindTabs(movedUri).Count, "One tab shows the new path.");
+		Assert.AreSame(shown, documents.Layout.FindTab(movedUri), "It is the tab that the user typed into.");
+		Assert.AreEqual("new explorer\r\n", DocumentSession.GetView(shown)!.Editor.Text);
+		Assert.IsNull(documents.Layout.FindTab(tab.DocumentUri));
+	});
+
+	[TestMethod]
+	public void TheOldTabThatIsClosedDuringTheFollow_LeavesTheTwinThatIsTypedInto_Open() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Closed.txt", "closed\r\n");
+		string moved = Path.Combine(studio.Root, "ClosedMoved.txt");
+		var movedUri = DocumentUri.FromLocalPath(moved);
+
+		documents.FollowCheckpoint = () =>
+		{
+			documents.Layout.Remove(tab);
+
+			EditorTab twin = documents.Layout.FindTab(movedUri)!;
+
+			// The group shows the twin now (the user closed the old tab and went on to the neighbor).
+			documents.Layout.Activate(twin);
+			DocumentSession.GetView(twin)!.Editor.Document.Insert(0, "new ");
+
+			return Task.CompletedTask;
+		};
+
+		File.Move(path, moved);
+
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved), "No old tab is left to move.");
+		Assert.AreEqual("new closed\r\n", DocumentSession.GetView(documents.Layout.FindTab(movedUri))?.Editor.Text, "The twin stays open with the text that was typed.");
+		Assert.IsTrue(documents.IsModified(movedUri));
+	});
+
+	[TestMethod]
+	public void TextTypedIntoTheOldTabAndTheNewTab_IsKeptInBoth_WhenTheFollowStops() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Both.txt", "both\r\n");
+		string moved = Path.Combine(studio.Root, "BothMoved.txt");
+		var movedUri = DocumentUri.FromLocalPath(moved);
+
+		documents.FollowCheckpoint = () =>
+		{
+			documents.Layout.Activate(documents.Layout.FindTab(movedUri)!);
+			DocumentSession.GetView(documents.Layout.FindTab(movedUri))!.Editor.Document.Insert(0, "new ");
+			DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "old ");
+
+			return Task.CompletedTask;
+		};
+
+		File.Move(path, moved);
+
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
+		Assert.AreEqual("old both\r\n", DocumentSession.GetView(tab)!.Editor.Text);
+		Assert.AreEqual("new both\r\n", DocumentSession.GetView(documents.Layout.FindTab(movedUri))?.Editor.Text, "The new tab was edited, so it is a document of its own and stays.");
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+		Assert.IsTrue(documents.IsModified(movedUri));
+	});
+
+	// Review S-2: a new file that is gone again when the step looks at it ends the follow quietly, and the next follow works.
+	[TestMethod]
+	public void ANewFileThatVanishesDuringTheFollow_EndsItWithoutAnException_AndTheNextFollowWorks() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Vanish.txt", "vanish\r\n");
+		(EditorTab next, string nextPath) = await OpenUnwatchedAsync(studio, "Next.txt", "next\r\n");
+		string moved = Path.Combine(studio.Root, "VanishMoved.txt");
+		string nextMoved = Path.Combine(studio.Root, "NextMoved.txt");
+
+		documents.FollowCheckpoint = () =>
+		{
+			File.Delete(moved);
+
+			return Task.CompletedTask;
+		};
+
+		File.Move(path, moved);
+
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
+		Assert.AreSame(tab, documents.Layout.FindTab(tab.DocumentUri), "The old tab stays, as for a deleted file.");
+		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
+
+		documents.FollowCheckpoint = null;
+		File.Move(nextPath, nextMoved);
+
+		Assert.IsTrue(await documents.FollowRenameAsync(nextPath, nextMoved));
+		Assert.IsNull(documents.Layout.FindTab(next.DocumentUri));
+	});
+
+	// The designers hand their edits over before the look: a file that a designer made dirty is not followed.
+	[TestMethod]
+	public void AnEditThroughTheDesigner_MakesTheFileDirty_SoItIsNotFollowed() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			configure: services => services.AddSingleton<IMessageBoxService>(messages),
+			seed: harness =>
+			{
+				File.WriteAllText(Path.Combine(harness.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
+				File.WriteAllText(Path.Combine(harness.ScriptFolder, "English.txt"), "[Strings]\r\nOne\r\nTwo\r\n");
+			});
+
+		(EditorTab table, EditorTab text, string path, string moved) = await OpenTableAndTextAsync(studio);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var designer = (StringTableEditor)DocumentSession.EditorOf(table)!;
+
+		designer.ViewModel.Sections[0].Rows[1].Text = "Changed";
+
+		File.Move(path, moved);
+
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
+		Assert.IsNotNull(documents.Layout.FindTab(table.DocumentUri), "The tabs stay at the old path.");
+		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
+		Assert.IsTrue(documents.IsModified(table.DocumentUri));
+		StringAssert.Contains(DocumentSession.GetView(text)!.Editor.Text, "Changed");
+
+		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tabs");
 	});
 
 	// Review S-2: a tab that the user closes while the new ones open is left out, and the others still follow.
@@ -609,60 +665,6 @@ public class ReloadTests
 		Assert.AreEqual(1, followed.Count, "Only the tab that is still open followed.");
 		Assert.IsNotNull(DocumentSession.GetView(followed[0]));
 		Assert.IsNull(documents.Layout.FindTab(text.DocumentUri), "The old path has no tab.");
-	});
-
-	// Review S-4: a document that was clean when the follow began and was typed into since gets the check of the file as well.
-	[TestMethod]
-	public void ATabTypedIntoDuringTheOpen_IsNotCarriedOntoAFileThatIsNotTheRenamedOne() => WpfTestHost.RunAsync(async () =>
-	{
-		await using StudioHarness studio = await StudioHarness.StartAsync();
-
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Other.txt", "other\r\n");
-		string moved = Path.Combine(studio.Root, "OtherMoved.txt");
-		ScriptEditorView? view = DocumentSession.GetView(tab);
-
-		Assert.IsNotNull(view);
-
-		File.Move(path, moved);
-
-		documents.FollowCheckpoint = () =>
-		{
-			view.Editor.Document.Insert(0, "typed ");
-			File.WriteAllText(moved, "a file that somebody else put here\r\n");
-
-			return Task.CompletedTask;
-		};
-
-		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
-		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "The old tab stays with its text.");
-		Assert.AreEqual("typed other\r\n", view.Editor.Text);
-		Assert.AreEqual("a file that somebody else put here\r\n", File.ReadAllText(moved), "The other file is not overwritten.");
-	});
-
-	// Review S2: a save that wrote the old path again after the rename holds the newest text, so the tab stays on it.
-	[TestMethod]
-	public void ATabWhoseFileWasSavedAgainAfterTheRename_DoesNotMoveOntoTheOlderText() => WpfTestHost.RunAsync(async () =>
-	{
-		await using StudioHarness studio = await StudioHarness.StartAsync();
-
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Saved.txt", "saved\r\n");
-		string moved = Path.Combine(studio.Root, "SavedMoved.txt");
-
-		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "newest ");
-
-		File.Move(path, moved);
-
-		// A write of the old path after the rename (what a save or an autosave of a program does; a save of the studio did not write a file that is gone in this
-		// harness), so the test makes the write that the guard is about.
-		await File.WriteAllTextAsync(path, "newest saved\r\n");
-
-		Assert.IsTrue(File.Exists(path), "The old path holds a file again.");
-		Assert.IsFalse(await documents.FollowRenameAsync(path, moved), "The tab holds the newest text, so it stays.");
-		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri));
-		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
-		Assert.AreEqual("newest saved\r\n", File.ReadAllText(path));
 	});
 
 	// Review S3: the tab comes back where it stood, with the caret and the bookmarks it had.
