@@ -85,13 +85,13 @@ public class TrxVersionTests
 	}
 
 	[TestMethod]
-	[DataRow(EngineIds.Tr1x)]
-	[DataRow(EngineIds.Tr2x)]
-	[DataRow(EngineIds.Tr3x)]
-	public void ARealTrxExecutableOfAPresetArchiveHasAVersionThatIsRead(string engineId)
+	[DataRow(EngineIds.Tr1x, "TR1.zip")]
+	[DataRow(EngineIds.Tr2x, "TR2X.zip")]
+	[DataRow(EngineIds.Tr3x, "TR3X.zip")]
+	public void ARealTrxExecutableOfAPresetArchiveHasAVersionThatIsRead(string engineId, string archiveName)
 	{
-		// The tracked preset archives hold the real executable of the TRX engine; its version text is "TRX 1.12", with no game in it.
-		string archive = Path.Combine(NewProjects.RepositoryRoot, "TombIDE", "TombIDE.Wpf", "TIDE", "Templates", "Presets", "TR2X.zip");
+		// The tracked preset archives hold the real executable of the TRX engine; its version text is "TRX 1.12", with no game in it. Each game has its own archive.
+		string archive = Path.Combine(NewProjects.RepositoryRoot, "TombIDE", "TombIDE.Wpf", "TIDE", "Templates", "Presets", archiveName);
 
 		using var workspace = new FixtureWorkspace();
 		string engineRoot = workspace.PathOf("Engine");
@@ -132,12 +132,33 @@ public class TrxVersionTests
 	}
 
 	[TestMethod]
-	public void TheTrxExecutableNameFollowsAPriorityOrder()
+	public void TheTenExecutableOfTheX86FolderIsUsedWhenThereIsNoX64Folder()
+	{
+		// Item 5: Bin/x64 on a 64-bit system when it exists, otherwise Bin/x86, and the engine folder itself when neither exists.
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Ten);
+		EngineDefinition engine = EngineCatalog.BuiltIn.Get(EngineIds.Ten);
+
+		FixtureProjects.WriteText(fixture.Root, "Engine/Bin/x86/TombEngine.exe");
+
+		Assert.AreEqual(
+			Environment.Is64BitOperatingSystem ? fixture.Absolute("Engine/Bin/x64/TombEngine.exe") : fixture.Absolute("Engine/Bin/x86/TombEngine.exe"),
+			EngineExecutables.Find(engine, fixture.Absolute("Engine")));
+
+		Directory.Delete(fixture.Absolute("Engine/Bin/x64"), recursive: true);
+
+		Assert.AreEqual(fixture.Absolute("Engine/Bin/x86/TombEngine.exe"), EngineExecutables.Find(engine, fixture.Absolute("Engine")), "Only the x86 folder is left.");
+	}
+
+	[TestMethod]
+	[DataRow(EngineIds.Tr1x, "TRX.exe|TR1X.exe|Tomb1Main.exe")]
+	[DataRow(EngineIds.Tr2x, "TRX.exe|TR2X.exe")]
+	public void TheTrxExecutableNameFollowsAPriorityOrder(string engineId, string namesInPriorityOrderText)
 	{
 		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = workspace.CreateProject(EngineIds.Tr1x);
-		EngineDefinition engine = EngineCatalog.BuiltIn.Get(EngineIds.Tr1x);
-		string[] namesInPriorityOrder = ["TRX.exe", "TR1X.exe", "Tomb1Main.exe"];
+		FixtureProject fixture = workspace.CreateProject(engineId);
+		EngineDefinition engine = EngineCatalog.BuiltIn.Get(engineId);
+		string[] namesInPriorityOrder = namesInPriorityOrderText.Split('|');
 
 		foreach (string name in namesInPriorityOrder)
 			FixtureProjects.WriteText(fixture.Root, "Engine/" + name);

@@ -46,6 +46,37 @@ public class ProjectModelTests
 	}
 
 	[TestMethod]
+	[DataRow(EngineIds.Ten)]
+	[DataRow(EngineIds.Trng)]
+	public void TheMainScriptIsOnlyFoundAtTheTopOfTheScriptFolder_AndItsNameIsMatchedWithoutCase(string engineId)
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(engineId);
+		Project project = Documents.ProjectOf(fixture);
+		string? found = project.FindMainScript();
+
+		Assert.IsNotNull(found, "The fixture has its main script.");
+
+		string mainScript = found;
+
+		File.Delete(mainScript);
+
+		// A file of the same name below the top of the script folder is not the main script.
+		_ = FixtureProjects.WriteText(project.ScriptDirectory, "sub/" + Path.GetFileName(mainScript), "-- below the top");
+
+		Assert.IsNull(project.FindMainScript());
+		Assert.AreEqual(ProjectProblem.MainScriptMissing, project.FindProblem());
+
+		// At the top it counts, whatever the case of its name.
+		string upperCase = Path.Combine(project.ScriptDirectory, Path.GetFileName(mainScript).ToUpperInvariant());
+
+		File.WriteAllText(upperCase, "-- at the top");
+
+		Assert.AreEqual(upperCase, project.FindMainScript(), ignoreCase: true);
+		Assert.IsNull(project.FindProblem());
+	}
+
+	[TestMethod]
 	[DynamicData(nameof(SummaryKeys))]
 	public void AProjectOfAFixtureHasTheExpectedModel(string key)
 	{
