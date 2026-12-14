@@ -43,6 +43,9 @@ public class CommandEffectsThroughTheHostTests
 
         Assert.AreEqual(0, refused.Length, $"The command {command} tried to open a window ({string.Join("; ", refused)}) when the host ran it.");
 
+        // The normalizer hides the number of notices (the legacy command raised one for each push, the host raises one for the run), so the count is checked here.
+        Assert.AreEqual(UndoNoticeNormalizer.CountNotices(expected) > 0 ? 1 : 0, UndoNoticeNormalizer.CountNotices(text), $"{commandCase} run by the host raises one notice of the undo stack, as one step, when the legacy command raised any.");
+
         string normalizedExpected = UndoNoticeNormalizer.Normalize(expected);
         string normalizedActual = UndoNoticeNormalizer.Normalize(Golden.Normalize(text));
 
@@ -59,6 +62,8 @@ public class CommandEffectsThroughTheHostTests
         const string Changed = "outcome: completed\nevents: \n  SuspendRenderingEvent\n  RoomPropertiesChangedEvent room 0\n  UndoStackChangedEvent undo=True redo=False\nconfiguration changes: none\n";
         const string NoNotice = "outcome: completed\nevents: \n  SuspendRenderingEvent\n  RoomGeometryChangedEvent room 0\nconfiguration changes: none\n";
 
+        Assert.AreEqual(2, UndoNoticeNormalizer.CountNotices(TwoPushes));
+        Assert.AreEqual(1, UndoNoticeNormalizer.CountNotices(Host));
         Assert.AreEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(Host));
         Assert.AreEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(TwoPushes), "One notice or two is the place of a push, not a difference of the effect.");
         Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(Changed), "Another event is a difference.");
