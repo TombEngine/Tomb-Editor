@@ -70,9 +70,19 @@ reached.
 
 For a change that moves the spacing of siblings from margins to spaced panels, where the baseline has plain panels and `collapse` finds nothing to collapse there (a compare would say
 "only in the changed render" for every picture). Here every visible child of every panel that the XAML of the view declares (`StackPanel`, `Grid`, `DockPanel`, `WrapPanel`,
-`UniformGrid` and the spaced ones; not the panels of a control template or an item template) is collapsed, one picture each, named `<view>~k<Type><n>` after the collapsed element
-(the n-th element of its type in the order of the visual tree, a spaced panel counting as the plain panel it replaces). The names of the elements that are not panels do not move when
-a panel is replaced or a wrapper panel is added. A panel is named after the first automation id below it (`~kStackPanel@id=NewBack`) when it has one, and by the order of its type otherwise, so a wrapper that is added has no picture on the other side ("only in the changed render"). The note of a picture says whether the product can collapse the element (its Visibility is bound or set by a style or trigger: `collapsible`) or never does (`never-collapsed`): a difference in the collapsed state of an element that is never collapsed is the gap that the plain panel left for a child that is not there, which the spaced panels do not.
+`UniformGrid` and the spaced ones; not the panels of a control template or an item template) is collapsed, one picture each.
+
+* A child that is not a panel is named `<view>~k<Type><n>`: the n-th element of its type in the order of the visual tree. Panels do not count, so replacing a panel (a spaced panel is the
+  plain panel it replaces) or adding a wrapper moves no name.
+* A panel is a picture only when the product can collapse it (its own Visibility is bound, or set by a style or a trigger): `<view>~kP<Family>(<first named element below it>)`. A wrapper that
+  has no visibility of its own is no target, so it cannot be taken for the panel that it holds; a panel that one side has and the other has not (the rename name row that became a dock panel)
+  is "only in the baseline" or "only in the change".
+* A child whose ancestor is collapsed in the view is left out (the picture of a hidden part is the same with or without it); the render prints how many, per view, as "hidden by an ancestor".
+* The note of a picture says whether the product can collapse the element (`collapsible`) or never does (`never-collapsed`). A difference in the collapsed state of a `never-collapsed` element is
+  the gap that the plain panel left for a child that is not there, which the spaced panels do not leave; only a difference of a `collapsible` element needs a look.
+
+A host with a theme draws thousands of pictures, so a run with several themes starts one process per theme (60 minutes each), and a call should name one group of views with `--filter`
+(the manifest of a call replaces the one of the same host and theme, so give each group its own `--output`). `Compare-ViewRender.ps1` runs one such group, with `-Filter`.
 
 ## Coverage
 

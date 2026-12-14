@@ -36,6 +36,7 @@ internal static class IdeScenes
     private static FixtureProject? s_freshGame;
     private static FixtureProject? s_ambiguousGame;
     private static string? s_levelFile;
+    private static bool s_shipped;
 
     /// <summary>Finds the scenes of the IDE host.</summary>
     /// <param name="filters">The words that a name must contain (any of them), or none.</param>
@@ -107,6 +108,7 @@ internal static class IdeScenes
         s_freshGame = null;
         s_ambiguousGame = null;
         s_levelFile = null;
+        s_shipped = false;
     }
 
     private static ShellParts Parts()
@@ -208,8 +210,13 @@ internal static class IdeScenes
     {
         ShellParts parts = Parts();
 
-        foreach (EngineDefinition engine in EngineCatalog.BuiltIn.Engines.Where(static engine => engine.OfferedForNewProjects))
-            parts.ShipPackage(engine.Id);
+        if (!s_shipped)
+        {
+            foreach (EngineDefinition engine in EngineCatalog.BuiltIn.Engines.Where(static engine => engine.OfferedForNewProjects))
+                parts.ShipPackage(engine.Id);
+
+            s_shipped = true;
+        }
 
         NewProjectViewModel page = parts.CreateNewProjectPage();
 
@@ -327,7 +334,8 @@ internal static class IdeScenes
     {
         if (s_levelFile is null)
         {
-            string folder = Path.Combine(Path.GetDirectoryName(Session().Session.Project.Root)!, "Elsewhere", "Glass Observatory");
+            string parent = Path.GetDirectoryName(Session().Session.Project.Root) ?? throw new InvalidOperationException("The project has no parent folder.");
+            string folder = Path.Combine(parent, "Elsewhere", "Glass Observatory");
 
             _ = Directory.CreateDirectory(folder);
 
