@@ -1,0 +1,106 @@
+#nullable enable
+
+using TombLib.LevelData;
+
+namespace TombEditor.Commands;
+
+/// <summary>
+/// The cores of the Rooms commands: each one works on rooms that are named by their slot in <c>Level.Rooms</c>, with explicit arguments. A core reads no selection (but for the commands that
+/// are about the selection itself), shows no dialog and no toast, and pushes the undo instances that the legacy command pushed.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A core throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/> for a slot that holds no room, an area that is not inside the room or an argument out of range, and
+/// <see cref="CommandRefusedException"/> for a state that cannot take the change (a locked room, a feature that the game version lacks, a level that has no free slot). The legacy wrapper
+/// of the command turns the refusal into the toast that the old command showed.
+/// </para>
+/// <para>
+/// <b>What a core does beyond the rooms that it is given.</b> The cores do what the commands of the menu do, so some of them reach further than their arguments:
+/// </para>
+/// <list type="bullet">
+/// <item><description><see cref="Add"/> and <see cref="Duplicate"/> select the new room, and so does <see cref="CreateAdjoining"/> when the room that it is given is the selected room (or its flip room).</description></item>
+/// <item><description><see cref="Delete"/> removes the triggers in other rooms that point at the rooms, moves the selection to the previous room or to the first room that is left, and rebuilds the rooms that the deleted rooms were connected to.</description></item>
+/// <item><description><see cref="Transform"/> selects the rooms that it made (the rotated rooms are new rooms in the same slots) and resets the camera.</description></item>
+/// <item><description><see cref="Merge"/> empties the slots of the rooms that were merged into the first one, with the slots of their flip rooms.</description></item>
+/// <item><description><see cref="Split"/> also splits the flip room, which takes a second slot (its slot is in the answer), and clears the selection of sectors when the room is the selected one.</description></item>
+/// <item><description><see cref="Crop"/> moves or clears the selection of sectors of the room, and <see cref="Move"/> rebuilds the rooms that are connected to the rooms that move vertically.</description></item>
+/// <item><description><see cref="SelectConnected"/>, <see cref="SelectWhere"/>, <see cref="SelectByTags"/>, <see cref="SelectPrevious"/> and <see cref="SwitchFlip"/> only change the selection of the editor (and may reset the camera). They are no step of the undo history.</description></item>
+/// </list>
+/// <para>
+/// A slot is free again after a delete or a merge, and <see cref="Add"/>, <see cref="Duplicate"/>, <see cref="Split"/> and <see cref="CreateAdjoining"/> take the first free slot. An address that was
+/// read before such a command can name another room afterwards, so an agent reads the answers again.
+/// </para>
+/// <para>
+/// Every command that makes a room is refused as unavailable when the level has no free slot, before it changes anything.
+/// </para>
+/// </remarks>
+public interface IRoomServices
+{
+    /// <summary>Gets the slot of a room in the level.</summary>
+    /// <param name="room">The room, which must be a room of the level.</param>
+    /// <returns>The slot.</returns>
+    int GetSlot(Room room);
+
+    /// <summary>Adds a new room in a free slot, and selects it.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResult Add(AddRoomArguments arguments);
+
+    /// <summary>Deletes rooms with their flip rooms, and the triggers that point at them.</summary>
+    /// <param name="arguments">The arguments.</param>
+    DeleteRoomsResult Delete(DeleteRoomsArguments arguments);
+
+    /// <summary>Copies a room into a free slot, and selects the copy.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResult Duplicate(RoomArguments arguments);
+
+    /// <summary>Moves rooms, with their flip rooms.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomsResult Move(MoveRoomsArguments arguments);
+
+    /// <summary>Rotates or mirrors rooms together, and selects them.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomsResult Transform(TransformRoomsArguments arguments);
+
+    /// <summary>Merges rooms side by side into the first one.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResult Merge(MergeRoomsArguments arguments);
+
+    /// <summary>Splits an area off a room into a new room, and a flip room off its flip room.</summary>
+    /// <param name="arguments">The arguments.</param>
+    SplitRoomResult Split(SplitRoomArguments arguments);
+
+    /// <summary>Crops a room to an area.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResult Crop(CropRoomArguments arguments);
+
+    /// <summary>Creates a room next to a room, connected by a portal.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResult CreateAdjoining(CreateAdjoiningRoomArguments arguments);
+
+    /// <summary>Sets or toggles a flag of a room.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomFlagResult SetFlag(SetRoomFlagArguments arguments);
+
+    /// <summary>Renames a room.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResult Rename(RenameRoomArguments arguments);
+
+    /// <summary>Selects the rooms that are connected to rooms.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomsResult SelectConnected(RoomsArguments arguments);
+
+    /// <summary>Selects the rooms of a kind; the selection stays as it is when there are none.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomsResult SelectWhere(SelectRoomsWhereArguments arguments);
+
+    /// <summary>Selects the rooms that have tags; the selection stays as it is when there are none.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomsResult SelectByTags(SelectRoomsByTagsArguments arguments);
+
+    /// <summary>Selects the room that was selected before the current one.</summary>
+    RoomResult SelectPrevious();
+
+    /// <summary>Selects the flip room of a room, or the base room of a flip room; nothing changes for a room that has no flip room.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResult SwitchFlip(RoomArguments arguments);
+}

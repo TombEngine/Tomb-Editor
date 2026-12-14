@@ -1,4 +1,6 @@
 using System.Numerics;
+using TombEditor.Commands;
+using TombEditor.Composition;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -70,7 +72,8 @@ public class RoomStructureStepUndoTests
 
         var before = LevelFingerprint.Of(level);
 
-        EditorActions.AddPortal(lower, new RectangleInt2(5, 5, 6, 6), UndoTestSupport.Owner);
+        // The command that the menu runs: the core, which has one candidate here and so needs no destination.
+        new SectorServices(new EditorAccessor(() => editor)).AddPortal(new AddPortalArguments(0, new SectorRect(5, 5, 6, 6)));
 
         var after = LevelFingerprint.Of(level);
 

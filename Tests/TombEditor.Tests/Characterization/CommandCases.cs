@@ -162,6 +162,38 @@ public static class CommandCases
             Add(command, "tr2", Selection.Legacy);
         }
 
+        // Cases of the groups that moved, one anchor for each lane, so that the lanes do not edit the same lines.
+
+        // Geometry and Sectors (W5a).
+
+        // Rooms (W5b).
+
+        // Refusals of the Rooms wrappers: the toast of the old command, now the refusal of a core that the wrapper shows.
+        // The hall is connected to the annex, so it may not move sideways.
+        Add("MoveRoomLeft", "connected", Selection.InRoom);
+
+        // A room at a side must touch the border of the room.
+        Add("NewRoomLeft", "inside", Selection.InSectors);
+
+        // The area around a corner is too small to split.
+        Add("SplitRoom", "corner", Selection.Area("corner", new RectangleInt2(0, 0, 0, 0)));
+
+        // A level with no free slot refuses the commands that make a room, with the toast of the command that adds one (decision H.45).
+        Add("AddNewRoom", "full", Selection.InRoom, setup: static (editor, _) => RoomSlots.Fill(editor));
+        Add("DuplicateRoom", "full", Selection.InRoom, setup: static (editor, _) => RoomSlots.Fill(editor));
+        Add("SplitRoom", "full", Selection.InSectors, setup: static (editor, _) => RoomSlots.Fill(editor));
+        Add("NewRoomUp", "full", Selection.InSectors, setup: static (editor, _) => RoomSlots.Fill(editor));
+
+        // Objects (W5c).
+
+        // The refusals of the Objects commands: a toast with the text and the kind of the old command, or no reaction, and no change of the level that is not in the golden.
+        Add("AddItem", "no-item", Selection.InRoom);
+        Add("AddItem", "flipped-room", new Selection("flipped-room-item", EditorMode.Geometry, [FixtureLevel.FlippedSlot], null, null, ChosenItem: true));
+        Add("MoveObjectToCurrentRoom", "same-room", Selection.Object("Door"));
+        Add("AddGhostBlocksToSelection", "no-free-sector", Selection.Area("ghost-sector", new RectangleInt2(4, 3, 4, 3)));
+        Add("RotateObjectUp", "static", Selection.Object("Statue"));
+        Add("MoveObjectUp", "portal", Selection.Object("WallPortal"));
+
         return table;
     }
 

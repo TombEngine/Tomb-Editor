@@ -8,6 +8,7 @@ using NLog;
 using NLog.Extensions.Logging;
 using System;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Settings;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
@@ -67,6 +68,22 @@ public static class TombEditorServiceCollectionExtensions
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddCommandContributor<LegacyCommandContributor>();
         services.AddCommandContributor<TombEditorUndoContributor>();
+
+        // The command groups that moved to the suite architecture. A group declares the legacy ids of its commands itself and the legacy contributor leaves those ids out
+        // (services.AddCommandGroup<TGroup>()). Each lane registers its groups under its own comment, so that the lanes do not edit the same lines.
+
+        // Geometry and Sectors (W5a).
+        services.AddSingleton<ISectorServices, SectorServices>();
+        services.AddCommandGroup<GeometryCommandContributor>();
+        services.AddCommandGroup<SectorsCommandContributor>();
+
+        // Rooms (W5b).
+        services.AddSingleton<IRoomServices, RoomServices>();
+        services.AddCommandGroup<RoomsCommandContributor>();
+
+        // Objects (W5c).
+        services.AddSingleton<IObjectServices, ObjectServices>();
+        services.AddCommandGroup<ObjectsCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();

@@ -4,11 +4,9 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using TombEditor.Composition;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
-using TombLib.WPF;
 
 namespace TombEditor.Commands;
 
@@ -28,11 +26,15 @@ namespace TombEditor.Commands;
 /// commands by what they ask is a decision for each command group, taken when the group gets its own commands with arguments. Until then the agent bridge cannot
 /// reach any of these. The editor is read when a command runs, never when the commands are created, so the contributor can be resolved before the editor exists.
 /// </para>
+/// <para>
+/// A command that a command group (<see cref="ICommandGroup"/>) claims is left out: the group declares that id itself, with the same descriptor, so the catalog holds each id once.
+/// </para>
 /// </remarks>
 public sealed class LegacyCommandContributor : ICommandContributor
 {
     private readonly EditorAccessor _editor;
     private readonly LegacyCommandStates _states;
+    private readonly IEnumerable<ICommandGroup> _groups;
     private readonly Func<IWindowOwner?> _getWindowOwner;
 
     /// <summary>
@@ -40,16 +42,18 @@ public sealed class LegacyCommandContributor : ICommandContributor
     /// </summary>
     /// <param name="editor">Gives the editor that the legacy commands run on.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
+    /// <param name="groups">The command groups; the commands that they claim are not declared here.</param>
     /// <param name="getWindowOwner">
-    /// Returns the window that owns the dialogs of a command, or <see langword="null"/> for none; the default is the window of the moment (<see cref="WPFUtils.GetWindowOwner"/>),
+    /// Returns the window that owns the dialogs of a command, or <see langword="null"/> for none; the default is the window of the moment (<see cref="TombLib.WPF.WPFUtils.GetWindowOwner"/>),
     /// which is what the main menu passes. A command that asks the user only when it has an owner (the delete of objects and of rooms) is silent with <see langword="null"/>,
     /// which is what the characterization tests pass. The container gives this seam when a test registers it.
     /// </param>
-    public LegacyCommandContributor(EditorAccessor editor, LegacyCommandStates states, Func<IWindowOwner?>? getWindowOwner = null)
+    public LegacyCommandContributor(EditorAccessor editor, LegacyCommandStates states, IEnumerable<ICommandGroup> groups, Func<IWindowOwner?>? getWindowOwner = null)
     {
         _editor = editor;
         _states = states;
-        _getWindowOwner = getWindowOwner ?? (static () => WPFUtils.GetWindowOwner());
+        _groups = groups;
+        _getWindowOwner = LegacyCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
     }
 
     /// <inheritdoc />
@@ -57,33 +61,13 @@ public sealed class LegacyCommandContributor : ICommandContributor
 
     /// <inheritdoc />
     public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
-        => [.. CommandHandler.Commands.Select(CreateCommand)];
-
-    private CommandDescriptor CreateCommand(CommandObj command)
     {
-        CommandDescriptor descriptor = CommandDescriptor.CreateWithoutResult(
-                command.Name,
-                CommandKind.Interactive,
-                (_, _) =>
-                {
-                    Run(command);
+        HashSet<string> claimed = [.. _groups.SelectMany(static group => group.ClaimedIds)];
 
-                    return Task.CompletedTask;
-                })
-            .WithTitle(command.FriendlyName)
-            .WithCategory(command.Type.ToString());
-
-        // A toggle shows whether it is on. Nothing else about the state of a command is declared here: see LegacyCommandStates for why the availability stays with the surfaces.
-        return _states.IsCheckable(command.Name) ? descriptor.WithChecked(() => _states.IsChecked(command.Name)) : descriptor;
+        return [.. CommandHandler.Commands.Where(command => !claimed.Contains(command.Name)).Select(command => LegacyCommandDescriptors.Create(command, _states, Run))];
     }
 
     // The arguments of the main menu: the editor, and the window that owns the dialogs of the moment. The key is not given: a command reads the modifier keys live.
     private void Run(CommandObj command)
-    {
-        command.Execute?.Invoke(new CommandArgs
-        {
-            Editor = _editor.Current,
-            Window = _getWindowOwner()
-        });
-    }
+        => LegacyCommandDescriptors.Run(command, _editor, _getWindowOwner);
 }

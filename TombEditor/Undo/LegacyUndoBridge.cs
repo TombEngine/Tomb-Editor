@@ -300,6 +300,8 @@ public sealed class LegacyUndoBridge
         }
     }
 
+    // Only ExecuteAsync acts on this flag, so it is the one path that keeps the legacy rule. A play that something else starts (a direct History.RedoAsync, a palette of the Toolkit) would
+    // leave the half-redone entry on the undo list; the editor registers no such caller, and the flag is reset before every play of this bridge, so it never goes stale.
     internal void EndUndoListAfterPlay()
         => _endUndoListAfterPlay = true;
 

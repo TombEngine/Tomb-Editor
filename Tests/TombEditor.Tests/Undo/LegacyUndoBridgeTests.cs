@@ -598,6 +598,10 @@ public class LegacyUndoBridgeTests
         });
 
         editor.UndoManager.Undo();
+
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(editor.UndoManager.RedoReversible, "The redo of this step has no way back, so the redo list says so.");
+
         editor.UndoManager.Redo();
 
         Assert.AreEqual(1, value);
@@ -761,6 +765,84 @@ public class LegacyUndoBridgeTests
         Assert.AreEqual(1, warnings.Count);
         StringAssert.Contains(warnings[0], "history was cleared");
         StringAssert.Contains(warnings[0], "The older step failed.");
+    }
+
+    [TestMethod]
+    public void AnUndoThatIsRequestedWhileAStepPlaysIsRefusedAndChangesNothing()
+    {
+        // An undo action that pumps messages could deliver a second undo while the first step plays. The play refuses it: the history and the level stay as the first step leaves them.
+        using var editor = UndoTestSupport.CreateEditor();
+        var older = new Cell();
+        var newer = new Cell();
+        var warnings = new List<string>();
+
+        editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.MessageEvent { Type: PopupType.Warning } message)
+                warnings.Add(message.Message);
+        };
+
+        older.Set(1);
+        editor.UndoManager.Push(older.Instance(0));
+        newer.Set(1);
+        editor.UndoManager.Push(newer.Instance(0, onUndo: () => editor.UndoManager.Undo()));
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, newer.Value, "The step that played did its change.");
+        Assert.AreEqual(1, older.Value, "The older step was not undone underneath the play.");
+        CollectionAssert.AreEqual(new[] { "Undo and redo are unavailable while a command is running." }, warnings);
+        Assert.AreEqual(1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The older step is still the one to undo.");
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, older.Value, "The older step plays when it is asked for after the play.");
+    }
+
+    [TestMethod]
+    public void ARedoThatLosesAWayBackKeepsTheRedoListOfTheNewerSteps()
+    {
+        // The undo list ends (legacy: the counter stack was cleared), but the steps that were undone before it are still to be redone.
+        using var editor = UndoTestSupport.CreateEditor();
+        var older = new Cell();
+        var newer = new Cell();
+        int first = 0;
+        int second = 0;
+
+        older.Set(1);
+        editor.UndoManager.Push(older.Instance(0));
+
+        using (editor.UndoManager.Bridge.BeginRun("Run"))
+        {
+            first = 1;
+            second = 1;
+            editor.UndoManager.Push(new PlainInstance { UndoAction = () => first = 0, RedoInstance = () => new PlainInstance { UndoAction = () => first = 1, RedoInstance = () => new PlainInstance { UndoAction = () => first = 0 } } });
+            editor.UndoManager.Push(new PlainInstance { UndoAction = () => second = 0, RedoInstance = () => new PlainInstance { UndoAction = () => second = 1 } });
+        }
+
+        newer.Set(1);
+        editor.UndoManager.Push(newer.Instance(0));
+
+        // The newest step is undone first, so it waits under the run in the redo list.
+        editor.UndoManager.Undo();
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, newer.Value);
+        Assert.AreEqual(0, first);
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(1, first);
+        Assert.AreEqual(1, second);
+        Assert.IsFalse(editor.UndoManager.UndoPossible, "The undo list ended: neither the half step nor the older step is left.");
+        Assert.AreEqual(0, editor.UndoManager.Bridge.History.UndoDescriptions.Count);
+        Assert.IsTrue(editor.UndoManager.RedoPossible, "The step that was undone before the run is still in the redo list.");
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(1, newer.Value, "The kept redo list plays.");
+        Assert.IsFalse(editor.UndoManager.RedoPossible);
     }
 
     [TestMethod]
