@@ -1,6 +1,5 @@
 using Nickelony.Toolkit.KeyBindings;
 using System;
-using System.IO;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -22,9 +21,4 @@ public sealed record StudioWorkbenchOptions(string KeyBindingsFile, string Layou
 	/// studios and shortcut table write the file side by side (TombIDE) gives a store that takes a lock around its saves and merges with what the file holds then.
 	/// </summary>
 	public Func<string, IKeyBindingOverrideStore>? KeyBindingsStore { get; init; }
-
-	/// <summary>Gets the options for the configs folder of the application.</summary>
-	public static StudioWorkbenchOptions Default { get; } = new(
-		Path.Combine(DefaultPaths.ConfigsDirectory, KeyBindingsFileName),
-		Path.Combine(DefaultPaths.ConfigsDirectory, LayoutsFileName));
 }

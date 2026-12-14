@@ -84,16 +84,19 @@ public sealed class LauncherUpdater : ILauncherUpdater
 
 	private readonly IdeResources _resources;
 	private readonly ILauncherFiles _files;
+	private readonly IShellChangeNotifier _shell;
 
 	/// <summary>
 	/// Creates the updater.
 	/// </summary>
 	/// <param name="resources">The folders of the program, for the bundled launcher.</param>
 	/// <param name="files">The files, for the facts and the replacement.</param>
-	public LauncherUpdater(IdeResources resources, ILauncherFiles files)
+	/// <param name="shell">The shell, told about the new file so that Explorer refreshes its icon.</param>
+	public LauncherUpdater(IdeResources resources, ILauncherFiles files, IShellChangeNotifier shell)
 	{
 		_resources = resources;
 		_files = files;
+		_shell = shell;
 	}
 
 	/// <inheritdoc/>
@@ -119,6 +122,9 @@ public sealed class LauncherUpdater : ILauncherUpdater
 		{
 			_files.ReplaceKeepingIcons(launcher, bundled);
 
+			// The new file has the icons of the old one, but Explorer keeps showing the icon that it cached for the old file until the shell is told that the item changed.
+			NotifyShell(launcher);
+
 			s_logger.Info("Updated the launcher of the project {0} from {1} to {2}.", project.Name, installed, latest);
 
 			return new LauncherUpdateResult(LauncherUpdateStatus.Updated);
@@ -129,6 +135,19 @@ public sealed class LauncherUpdater : ILauncherUpdater
 			s_logger.Warn(exception, "The launcher of the project {0} could not be updated.", project.Name);
 
 			return new LauncherUpdateResult(LauncherUpdateStatus.Failed, exception);
+		}
+	}
+
+	private void NotifyShell(string launcher)
+	{
+		try
+		{
+			_shell.NotifyItemUpdated(launcher);
+		}
+		catch (Exception exception) when (exception is Win32Exception or DllNotFoundException or EntryPointNotFoundException)
+		{
+			// Only the icon in Explorer stays stale; the launcher itself was updated.
+			s_logger.Warn(exception, "The shell could not be told that the launcher {0} changed.", launcher);
 		}
 	}
 }

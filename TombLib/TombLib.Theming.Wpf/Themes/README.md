@@ -39,8 +39,8 @@ Drop files in the folder, not in its subfolders. The folder is created when a to
 
 | Tool | The folder |
 | --- | --- |
-| Tomb Editor, Wad Tool, Sound Tool, TombIDE (the one with the WinForms start window) | `Configs\Themes` beside the program, shared by all of them: drop a theme once and every tool lists it |
-| The new TombIDE (`TombIDE.Wpf.exe`) | `Themes` inside its configuration folder: `%APPDATA%\TombIDE\WpfPreview` unless you start it with `--config-dir <folder>` or set `TOMBIDE_WPF_CONFIG_DIR` |
+| Tomb Editor, Wad Tool, Sound Tool | `Configs\Themes` beside the program, shared by all of them: drop a theme once and every tool lists it |
+| TombIDE (`TombIDE.Wpf.exe`) | `Themes` inside its configuration folder: `%APPDATA%\TombIDE\WpfPreview` unless you start it with `--config-dir <folder>` or set `TOMBIDE_WPF_CONFIG_DIR` |
 
 Two kinds of file are read:
 
@@ -121,11 +121,10 @@ after the update; a brighter setting stays on Dark. The old value is then ignore
 ## What does not follow the theme
 
 The windows that are drawn with WPF follow the theme: the Scripting Studio, the options windows and most dialogs of the tools. The windows that
-are still Windows Forms do not: the frame of the WinForms TombIDE (its start window and shell), the Windows Forms dialogs of the tools that are
+are still Windows Forms do not: the Windows Forms dialogs of the tools that are
 built with the TombLib.Forms controls, and the Windows Forms panels inside the Tomb Editor window. They keep the DarkUI colors of Windows Forms,
 which are always dark. That is on purpose: the Windows Forms colors are derived from one base color and
-their images are drawn for a dark background, so a light theme would not look right there. The Theme page of the WinForms TombIDE says
-so under its picker. The windows that are being moved to WPF join the theme as they move.
+their images are drawn for a dark background, so a light theme would not look right there. The windows that are being moved to WPF join the theme as they move.
 
 ## For maintainers
 

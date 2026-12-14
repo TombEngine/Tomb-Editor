@@ -25,6 +25,14 @@
     <ProjectReference Include="..\..\SoundTool\SoundTool.csproj" />
     <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
     <ProjectReference Include="..\..\TombIDE\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <ProjectReference Include="StudioViews\StudioViews.csproj" />
+  </ItemGroup>
+
+  <!-- The studio scenes are a project of their own (StudioViews, named like the studio test assembly, which the studio lets see its internals); its files are not this tool's. -->
+  <ItemGroup>
+    <Compile Remove="StudioViews\**" />
+    <EmbeddedResource Remove="StudioViews\**" />
+    <None Remove="StudioViews\**" />
   </ItemGroup>
 
   <!-- The shell scenarios (ShellScenarios.cs) draw the TombIDE shell over the fakes and the fixtures of the shell tests of Core, linked as TombIDE.Wpf.Tests links them. The files

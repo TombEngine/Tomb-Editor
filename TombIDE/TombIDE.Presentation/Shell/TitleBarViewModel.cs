@@ -81,7 +81,7 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// <summary>Gets the tooltip of Launch Game: "Launch the game of Verdant Temple (F4)".</summary>
 	public string LaunchGameTooltip => _text.Format("TombIDE.Shell.TitleBar.LaunchGameTooltip", ActiveSession?.Name ?? string.Empty, _shortcuts.Get(ShellCommandIds.LaunchGame));
 
-	/// <summary>Gets the tooltip of Open Project Folder: "Open Project Folder: Verdant Temple (F3)".</summary>
+	/// <summary>Gets the tooltip of Open Project Folder: "Open Project Folder: Verdant Temple (Shift+Alt+R)".</summary>
 	public string OpenProjectFolderTooltip => _text.Format("TombIDE.Shell.TitleBar.OpenFolderTooltip", ActiveSession?.Name ?? string.Empty, _shortcuts.Get(ShellCommandIds.OpenProjectFolder));
 
 	/// <summary>Goes back in the navigation history of the project in front (design V07b); it cannot run without history.</summary>

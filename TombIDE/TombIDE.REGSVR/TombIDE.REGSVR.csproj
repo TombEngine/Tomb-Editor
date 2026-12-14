@@ -18,7 +18,4 @@
     <EmbeddedResource Include="COM\PicFormat32.ocx" />
     <EmbeddedResource Include="COM\Richtx32.ocx" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\TombIDE.Shared\TombIDE.Shared.csproj" />
-  </ItemGroup>
 </Project>

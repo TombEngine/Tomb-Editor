@@ -302,7 +302,7 @@ public class KeyBindingMigrationsTests
 			services.AddSingleton<ILocalizationService, LocalizationService>();
 			services.AddSingleton(WpfTestHost.Themes);
 			services.AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent());
-			_ = services.AddTombIdeStudio(new AppEnvironment(configs, Path.Combine(configs, "TombIDE.exe"), configs, null, "test"));
+			_ = services.AddTombIdeStudio(new AppEnvironment(configs, Path.Combine(configs, "TombIDE.Wpf.exe"), configs, null, "test"));
 
 			ServiceProvider shell = services.BuildServiceProvider();
 			var studios = shell.GetRequiredService<StudioContainers>();

@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System.Windows.Forms;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -24,8 +23,8 @@ public class StartupStepTests
 					services.AddScoped<IStudioStartupStep>(_ => new Step("second", calls));
 				});
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			host.Mount(container, owner);
 
@@ -53,8 +52,8 @@ public class StartupStepTests
 				services.AddScoped<IStudioStartupStep>(_ => new Step("after", calls));
 			});
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			host.Mount(container, owner);
 			StaTest.Pump(((ScriptingStudioHost)host).Startup);
@@ -72,8 +71,8 @@ public class StartupStepTests
 			var step = new CancellableStep();
 			using ServiceProvider provider = BuildProvider(services => services.AddScoped<IStudioStartupStep>(_ => step));
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 			host.Mount(container, owner);
 			Assert.IsTrue(step.Started.Wait(TimeSpan.FromSeconds(5)));
 
@@ -99,8 +98,8 @@ public class StartupStepTests
 				services.AddScoped<IStudioStopStep>(_ => new RecordingStopStep(stopped));
 			});
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			((ScriptingStudioHost)host).StartupStopLimit = TimeSpan.FromMilliseconds(300);
 			host.Mount(container, owner);
@@ -133,8 +132,8 @@ public class StartupStepTests
 				services.AddScoped<IStudioStopStep>(_ => new RecordingStopStep([]));
 			});
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			host.Mount(container, owner);
 			StaTest.Pump(((ScriptingStudioHost)host).Startup);
@@ -153,8 +152,8 @@ public class StartupStepTests
 			var step = new TokenKeepingStep();
 			using ServiceProvider provider = BuildProvider(services => services.AddScoped<IStudioStartupStep>(_ => step));
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			host.Mount(container, owner);
 			Assert.IsTrue(step.Started.Wait(TimeSpan.FromSeconds(5)));

@@ -33,6 +33,7 @@ public sealed class NgCenterBuilder : IScriptBuilder
 	private readonly ILogger _logger;
 	private readonly IrisScriptCompilerPaths _paths;
 	private readonly IProcessRunner _processRunner;
+	private readonly Func<NgCenterSetupException, string>? _describeSetupProblem;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NgCenterBuilder"/> class.
@@ -40,8 +41,9 @@ public sealed class NgCenterBuilder : IScriptBuilder
 	/// <param name="workspace">The workspace to build.</param>
 	/// <param name="useNewIncludeMethod">Whether NG Center merges the <c>#INCLUDE</c> files before it compiles ("Use New #INCLUDE Method").</param>
 	/// <param name="logger">The logger, or <see langword="null"/> to log nothing.</param>
-	public NgCenterBuilder(ScriptWorkspace workspace, bool useNewIncludeMethod, ILogger? logger = null)
-		: this(workspace, useNewIncludeMethod, new IrisScriptCompilerPaths(workspace.Resources.ProgramDirectory), new ProcessRunner(), logger)
+	/// <param name="describeSetupProblem">Makes the sentence for an install that NG Center cannot work in (in the language of the host), or <see langword="null"/> for the English message of the exception.</param>
+	public NgCenterBuilder(ScriptWorkspace workspace, bool useNewIncludeMethod, ILogger? logger = null, Func<NgCenterSetupException, string>? describeSetupProblem = null)
+		: this(workspace, useNewIncludeMethod, new IrisScriptCompilerPaths(workspace.Resources.ProgramDirectory), new ProcessRunner(), logger, describeSetupProblem)
 	{ }
 
 	internal NgCenterBuilder(
@@ -49,13 +51,15 @@ public sealed class NgCenterBuilder : IScriptBuilder
 		bool useNewIncludeMethod,
 		IrisScriptCompilerPaths paths,
 		IProcessRunner processRunner,
-		ILogger? logger = null)
+		ILogger? logger = null,
+		Func<NgCenterSetupException, string>? describeSetupProblem = null)
 	{
 		_workspace = workspace;
 		_useNewIncludeMethod = useNewIncludeMethod;
 		_paths = paths;
 		_processRunner = processRunner;
 		_logger = logger ?? NullLogger.Instance;
+		_describeSetupProblem = describeSetupProblem;
 	}
 
 	/// <summary>
@@ -102,6 +106,17 @@ public sealed class NgCenterBuilder : IScriptBuilder
 			_logger.LogWarning(exception, "A script file holds a character that Windows-1252 lacks.");
 
 			return new ScriptBuildResult(false, [ScriptEncodingProblem.Create(exception, Source)], stopwatch.Elapsed);
+		}
+		catch (NgCenterSetupException exception)
+		{
+			// NG Center cannot work in this install: the build says so on its own output, as an error line, in the language of the host.
+			_logger.LogWarning(exception, "NG Center cannot work in this install ({Problem}).", exception.Problem);
+
+			string message = _describeSetupProblem?.Invoke(exception) ?? exception.Message;
+
+			progress.Report(new ScriptBuildOutputLine(ErrorPrefix + " " + message, CodeKitSeverity.Error));
+
+			return new ScriptBuildResult(false, [new ScriptProblem(null, null, CodeKitSeverity.Error, message, Source)], stopwatch.Elapsed);
 		}
 		catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
 		{

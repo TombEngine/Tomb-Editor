@@ -114,7 +114,7 @@ public class StudioKeysTests
 
 			Assert.AreEqual(1, parts.Starter.Programs.Count);
 
-			// F3 is the studio's (find the next match): a press that the studio lets through does not open the project folder from inside the studio.
+			// F3 is the studio's (find the next match): F3 never opened the folder since Shift+Alt+R became its key, and the studio's own Shift+Alt+R does that inside the studio.
 			Press(editor, Key.F3);
 			WpfTestHost.Flush();
 

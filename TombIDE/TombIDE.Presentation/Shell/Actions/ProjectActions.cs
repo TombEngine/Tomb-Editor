@@ -8,7 +8,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Shell.Actions;
 
 /// <summary>
-/// What a project can do from the title bar and from the keyboard (F3 and F4): launch its game through the launch gate, and show its folder. The actions belong to one project; the shell
+/// What a project can do from the title bar and from the keyboard (Shift+Alt+R and F4): launch its game through the launch gate, and show its folder. The actions belong to one project; the shell
 /// runs those of the project in front.
 /// </summary>
 public sealed class ProjectActions

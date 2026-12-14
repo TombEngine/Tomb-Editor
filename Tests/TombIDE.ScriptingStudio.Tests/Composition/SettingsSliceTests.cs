@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Reflection;
-using System.Windows.Forms;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
@@ -92,8 +91,8 @@ public class SettingsSliceTests
 			var changed = new List<string>();
 			settings.SettingChanged += (_, e) => changed.Add(e.Id);
 			_ = settings.Get(StudioSettings.DocumentsAutoSave);
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			host.Mount(container, owner);
 			StaTest.Pump(((ScriptingStudioHost)host).Startup);

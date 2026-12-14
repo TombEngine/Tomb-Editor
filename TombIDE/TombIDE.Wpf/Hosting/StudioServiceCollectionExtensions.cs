@@ -72,6 +72,8 @@ public static class StudioServiceCollectionExtensions
 			studio.AddSingleton(provider.GetRequiredService<IUiDispatcher>());
 			// The keyboard page of the Options window lists the one shortcut table of TombIDE (F47); it is asked for when a studio opens its Options, after the shell exists.
 			studio.AddSingleton<IShortcutSourceProvider>(_ => provider.GetRequiredService<ShellShortcutSources>());
+			// The page "Startup" of the Options window shows what the shell keeps about how the IDE starts.
+			studio.AddSingleton<IStartupPreferences>(_ => provider.GetRequiredService<StartupPreferences>());
 			_ = studio.AddStudioLogging();
 		}));
 

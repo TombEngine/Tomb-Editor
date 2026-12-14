@@ -1,7 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.ComponentModel;
-using System.Windows.Forms;
-using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.WPF.Services.Abstract;
@@ -36,23 +34,20 @@ public class ScriptingStudioHostTests
 	}
 
 	[TestMethod]
-	public void Mount_FillsTheContainerWithAnElementHostAndRecordsTheOwnerHandle()
+	public void Mount_FillsTheContainerWithTheContentAndRecordsTheOwnerHandle()
 	{
 		StaTest.Run(() =>
 		{
 			using ServiceProvider provider = CreateProvider();
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
-			_ = owner.Handle;
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			host.Mount(container, owner);
 
-			var elementHost = container.Controls.OfType<ElementHost>().Single();
-			Assert.AreEqual(DockStyle.Fill, elementHost.Dock);
-			Assert.IsNotNull(elementHost.Child);
+			Assert.IsNotNull(container.Child);
 			Assert.AreNotEqual(IntPtr.Zero, ProjectScopeOf(host).OwnerHandle);
-			Assert.AreEqual(owner.Handle, ProjectScopeOf(host).OwnerHandle);
+			Assert.AreEqual(new System.Windows.Interop.WindowInteropHelper(owner).Handle, ProjectScopeOf(host).OwnerHandle);
 		});
 	}
 
@@ -63,8 +58,8 @@ public class ScriptingStudioHostTests
 		{
 			using ServiceProvider provider = CreateProvider();
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			host.Mount(container, owner);
 
@@ -86,18 +81,20 @@ public class ScriptingStudioHostTests
 	}
 
 	[TestMethod]
-	public void Mount_Twice_Throws()
+	public void Mount_IntoTheSameContainerTwice_IsHarmless()
 	{
 		StaTest.Run(() =>
 		{
 			using ServiceProvider provider = CreateProvider();
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			host.Mount(container, owner);
+			host.Mount(container, owner);
 
-			Assert.ThrowsException<InvalidOperationException>(() => host.Mount(container, owner));
+			Assert.IsNotNull(container.Child);
+			Assert.IsTrue(host.IsMounted);
 		});
 	}
 
@@ -108,14 +105,14 @@ public class ScriptingStudioHostTests
 		{
 			using ServiceProvider provider = CreateProvider();
 			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			using var container = new Panel();
-			using var owner = new Form();
+			var container = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 			host.Mount(container, owner);
 			_ = ScopeProviderOf(host).GetRequiredService<CountingService>();
 
 			host.StopAsync().GetAwaiter().GetResult();
 
-			Assert.AreEqual(0, container.Controls.Count);
+			Assert.IsNull(container.Child);
 			Assert.AreEqual(1, CountingService.Disposed);
 		});
 	}

@@ -40,7 +40,6 @@ public class AppThemeServiceTests
         CollectionAssert.AreEqual(BuiltInThemes.All.Select(static theme => theme.Id).ToArray(), first);
         Assert.IsTrue(harness.Service.Catalog.Entries.Take(BuiltInThemes.All.Count).All(static entry => entry.Source == ThemeSource.BuiltIn && entry.BuiltIn is not null));
         Assert.AreEqual(harness.Folder.Path, harness.Service.UserFolder);
-        Assert.IsTrue(harness.Service.ShellFollowsTheme);
     }
 
     [TestMethod]

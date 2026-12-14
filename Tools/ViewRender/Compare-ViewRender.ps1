@@ -24,7 +24,8 @@
     The themes to draw, comma separated: Dark, Black, Light, WinRoomEdit.
 
 .PARAMETER States
-    none (the default), or collapse: every child of a spaced panel is also drawn collapsed, one picture each.
+    none (the default), or collapse: every child of a spaced panel is also drawn collapsed, one picture each. collapse-all: the same for every child of every panel that
+    the XAML of a view declares (plain panels too), named after the collapsed element, for a change that moves the spacing of siblings from margins to spaced panels.
 
 .PARAMETER Filter
     Draw only the views whose full name contains one of these words, comma separated.
@@ -57,7 +58,7 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
     [string]$Themes = 'Dark',
-    [ValidateSet('none', 'collapse')]
+    [ValidateSet('none', 'collapse', 'collapse-all')]
     [string]$States = 'none',
     [string]$Filter,
     [string]$Output,

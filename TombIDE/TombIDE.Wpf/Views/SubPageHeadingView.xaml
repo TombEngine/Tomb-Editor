@@ -5,6 +5,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:headings="clr-namespace:TombIDE.Presentation.Shell.Headings;assembly=TombIDE.Presentation"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	d:DataContext="{d:DesignInstance Type=headings:SubPageHeadingViewModel}"
 	mc:Ignorable="d">
 
@@ -22,11 +23,10 @@
 		breadcrumb that ends in the title (16 px semibold, a 12 px chevron with 8 px on each side) and, under the title, the muted line of the step. The block is centered on the row, so the Back button is
 		centered on the title and the muted line together.
 	-->
-	<Grid Height="52">
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="Auto" />
-			<ColumnDefinition Width="*" />
-		</Grid.ColumnDefinitions>
+	<spaced:SpacedGrid
+		Height="52"
+		ColumnDefinitions="Auto,*"
+		ColumnSpacing="12">
 
 		<Button
 			Width="32"
@@ -46,10 +46,10 @@
 				Source="{Binding Source=Actions/back, Converter={StaticResource IconImage}}" />
 		</Button>
 
-		<StackPanel
+		<spaced:SpacedStackPanel
 			Grid.Column="1"
-			Margin="12,0,0,0"
-			VerticalAlignment="Center">
+			VerticalAlignment="Center"
+			Spacing="2">
 			<StackPanel Orientation="Horizontal">
 				<ItemsControl
 					Focusable="False"
@@ -86,10 +86,9 @@
 					Text="{Binding Title}" />
 			</StackPanel>
 			<TextBlock
-				Margin="0,2,0,0"
 				Foreground="{DynamicResource Brush_Text_Muted}"
 				Text="{Binding Detail}"
 				Visibility="{Binding HasDetail, Converter={StaticResource VisibleIfTrue}}" />
-		</StackPanel>
-	</Grid>
+		</spaced:SpacedStackPanel>
+	</spaced:SpacedGrid>
 </UserControl>

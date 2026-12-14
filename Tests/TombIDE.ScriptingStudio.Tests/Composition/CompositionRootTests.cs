@@ -138,6 +138,7 @@ public class CompositionRootTests
 		var services = new ServiceCollection();
 		services.AddSingleton<ILocalizationService, StubLocalization>();
 		services.AddSingleton(WpfTestHost.Themes);
+		services.AddStudioTestOptions();
 		compose(services);
 		services.TryAddSingleton<IUiDispatcher>(new UiDispatcherStub());
 		services.AddLogging();

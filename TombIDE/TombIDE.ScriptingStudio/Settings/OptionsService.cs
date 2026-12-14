@@ -43,7 +43,8 @@ internal sealed class OptionsService(
 	ProjectScope scope,
 	ILogger<OptionsService> logger,
 	ILogger<ShortcutTableViewModel> keyboardLogger,
-	IShortcutSourceProvider? hostShortcuts = null)
+	IShortcutSourceProvider? hostShortcuts = null,
+	IStartupPreferences? startup = null)
 {
 	private const string TrngProfile = "trng";
 
@@ -86,7 +87,7 @@ internal sealed class OptionsService(
 				ConfirmReset = title => messages.ConfirmAsync(DescribeReset(title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
 				PageOrder = PageOrderOf,
 				IsPageAvailable = static page => !string.Equals(page, FindWidgetSettings.PageId, StringComparison.Ordinal),
-				CustomPages = [themePage, new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger)],
+				CustomPages = CreateCustomPages(themePage, sources),
 				GetAvailability = GetAvailability,
 				CreatePagePreview = (pageId, owner) => CreatePreview(pageId, owner)
 			},
@@ -192,6 +193,14 @@ internal sealed class OptionsService(
 			return null;
 
 		return new SettingsPreview(previews, languages, owner, themes.CodeTheme);
+	}
+
+	// The page "Startup" is the shell's: a studio that stands alone has no shell, so it has no page.
+	private IOptionsCustomPage[] CreateCustomPages(ThemeOptionsPage themePage, IReadOnlyList<IShortcutSource> sources)
+	{
+		var keyboardPage = new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger);
+
+		return startup is null ? [themePage, keyboardPage] : [themePage, new StartupOptionsPage(startup, localization), keyboardPage];
 	}
 
 	private OptionsLabels CreateLabels()

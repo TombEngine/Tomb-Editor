@@ -73,7 +73,11 @@ public sealed class IrisScriptBuilderFactory
 			return new NgScripterBuilder(workspace, options, _loggerFactory?.CreateLogger<NgScripterBuilder>());
 
 		if (effective == IrisScriptIds.NgCenterBuilder)
-			return new NgCenterBuilder(workspace, _getSettings().UseNewIncludeMethod, _loggerFactory?.CreateLogger<NgCenterBuilder>());
+		{
+			IrisScriptBuildSettings settings = _getSettings();
+
+			return new NgCenterBuilder(workspace, settings.UseNewIncludeMethod, _loggerFactory?.CreateLogger<NgCenterBuilder>(), settings.DescribeNgCenterSetupProblem);
+		}
 
 		if (effective == IrisScriptIds.Tr4ScriptBuilder)
 			return new Tr4ScriptBuilder(workspace, options, _loggerFactory?.CreateLogger<Tr4ScriptBuilder>());

@@ -6,7 +6,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// What a project does from the title bar and from F3 and F4 (plan step 4.2a): the launch gate, its messages, and the explorer.
+/// What a project does from the title bar and from Shift+Alt+R and F4 (plan step 4.2a): the launch gate, its messages, and the explorer.
 /// </summary>
 [TestClass]
 public class ProjectActionsTests

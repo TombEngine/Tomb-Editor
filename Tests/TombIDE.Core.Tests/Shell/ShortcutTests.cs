@@ -36,7 +36,7 @@ public class ShortcutTests
 	public void ThePrimaryActionsHaveTheShortcutsOfTheDesign()
 	{
 		Assert.AreEqual("F4", ShellShortcuts.GetDefaultText(ShellCommandIds.LaunchGame));
-		Assert.AreEqual("F3", ShellShortcuts.GetDefaultText(ShellCommandIds.OpenProjectFolder));
+		Assert.AreEqual("Shift+Alt+R", ShellShortcuts.GetDefaultText(ShellCommandIds.OpenProjectFolder));
 		Assert.AreEqual("Ctrl+Alt+P", ShellShortcuts.GetDefaultText(ShellCommandIds.SwitchProject));
 		Assert.AreEqual("Ctrl+O", ShellShortcuts.GetDefaultText(ShellCommandIds.OpenProjectFile));
 		Assert.AreEqual("Ctrl+P", ShellShortcuts.GetDefaultText(ShellCommandIds.GoToAnything));

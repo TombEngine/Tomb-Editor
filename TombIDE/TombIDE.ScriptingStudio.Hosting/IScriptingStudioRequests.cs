@@ -7,7 +7,7 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Hosting;
 
 /// <summary>
-/// The requests that TombIDE (ProjectMaster) makes of the studio: one asynchronous API that replaces the <c>IDE.ScriptEditor_*</c> events (plan T27).
+/// The requests that the TombIDE shell makes of the studio: one asynchronous API that replaces the <c>IDE.ScriptEditor_*</c> events (plan T27).
 /// </summary>
 /// <remarks>
 /// <para>

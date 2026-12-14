@@ -104,6 +104,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IRecentProjectSummaryReader, RecentProjectSummaryReader>();
 		services.AddSingleton<IGameLauncher, GameLauncher>();
 		services.AddSingleton<ILauncherFiles, WindowsLauncherFiles>();
+		services.AddSingleton<IShellChangeNotifier, WindowsShellChangeNotifier>();
 		services.AddSingleton<ILauncherUpdater, LauncherUpdater>();
 		services.AddSingleton<IProjectRenamer, ProjectRenamer>();
 		services.AddSingleton<ProjectFolderService>();
@@ -174,6 +175,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<CodeEditorWorkflow>();
 		services.AddSingleton<WpfApplicationHost>();
 		services.AddSingleton<IApplicationHost>(provider => provider.GetRequiredService<WpfApplicationHost>());
+		services.AddSingleton<PluginSetup>();
 		services.AddSingleton<IProjectPreparation, EngineProjectPreparation>();
 		services.AddSingleton<ExternalChangeReview>();
 		services.AddSingleton<ProjectRenameFlow>();
@@ -243,6 +245,8 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<StartPageViewModel>();
 		services.AddSingleton<StartPageHostViewModel>();
 		services.AddSingleton<ShellViewModel>();
+		services.AddSingleton<LastProjectTracker>();
+		services.AddSingleton<StartupPreferences>();
 
 		services.AddSingleton<ShellWindow>();
 		services.AddSingleton<JumpListService>();

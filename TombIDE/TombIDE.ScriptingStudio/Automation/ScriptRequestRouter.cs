@@ -18,7 +18,7 @@ using TombLib.Scripting.Languages;
 namespace TombIDE.ScriptingStudio.Automation;
 
 /// <summary>
-/// Answers the requests of ProjectMaster: each goes to the script integration of the engine profile of the project or, for the plugin
+/// Answers the requests of the shell: each goes to the script integration of the engine profile of the project or, for the plugin
 /// change, to the parts of the studio that follow the plugins (plan T27, T33).
 /// </summary>
 /// <remarks>

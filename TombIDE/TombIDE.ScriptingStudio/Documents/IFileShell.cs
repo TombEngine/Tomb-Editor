@@ -7,7 +7,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// What the studio asks of the shell of the operating system: showing a file in its folder.
 /// </summary>
 /// <remarks>
-/// A seam, so the tests do not start Explorer. The studio never reaches for <c>TombIDE.Shared.SharedMethods</c> (T27).
+/// A seam, so the tests do not start Explorer.
 /// </remarks>
 internal interface IFileShell
 {

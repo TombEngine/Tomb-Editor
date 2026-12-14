@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using TombIDE.Core;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Sessions;
+using TombIDE.Presentation.PluginManager;
 
 namespace TombIDE.Presentation.Shell.Studio;
 
@@ -20,16 +21,19 @@ public sealed class EngineProjectPreparation : IProjectPreparation
 
 	private readonly IEngineQuirkProvider _quirks;
 	private readonly IdeResources _resources;
+	private readonly PluginSetup _plugins;
 
 	/// <summary>
 	/// Creates the preparation.
 	/// </summary>
 	/// <param name="quirks">Gives the quirks of the engine of a project.</param>
 	/// <param name="resources">The files of the IDE.</param>
-	public EngineProjectPreparation(IEngineQuirkProvider quirks, IdeResources resources)
+	/// <param name="plugins">Sets up the plugins of a project that has them (TRNG).</param>
+	public EngineProjectPreparation(IEngineQuirkProvider quirks, IdeResources resources, PluginSetup plugins)
 	{
 		_quirks = quirks;
 		_resources = resources;
+		_plugins = plugins;
 	}
 
 	/// <inheritdoc/>
@@ -48,5 +52,8 @@ public sealed class EngineProjectPreparation : IProjectPreparation
 			// The project opens without the API completion; nothing else depends on the files.
 			s_logger.Warn(exception, "The files of the project {0} could not be completed.", session.DisplayName);
 		}
+
+		// A plugin that was added or updated outside the IDE is copied into the engine folder now, not when the Plugins page is first shown. It never stops the project from opening.
+		await _plugins.RunAtStartAsync(session.Project, session.DisplayName, cancellationToken);
 	}
 }
