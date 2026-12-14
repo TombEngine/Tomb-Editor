@@ -6,7 +6,8 @@ namespace TombLib.Workbench.Keys;
 /// <remarks>
 /// The key service refuses a file that parses but that it cannot apply (a key that two commands claim, two entries for one command, a prefix conflict, a schema version that it does not read).
 /// <see cref="WorkbenchKeyBindings"/> then starts with the default keys over an empty document, tells the store through <see cref="Reject"/>, and exposes the reason
-/// (<see cref="WorkbenchKeyBindings.RejectionReason"/>).
+/// (<see cref="WorkbenchKeyBindings.RejectionReason"/>). The guarantee that no save falls between a reload that read the file and the verdict on it belongs to <see cref="WorkbenchKeyBindings"/>, which
+/// runs reloads and saves one at a time; a store does not enforce it.
 /// </remarks>
 public interface IKeyBindingStoreRejection
 {

@@ -54,11 +54,11 @@ public sealed class WorkbenchShortcutSource : IShortcutSource
 
 	/// <inheritdoc/>
 	public Task<KeyBindingOutcome> ApplyAsync(string commandId, IReadOnlyList<KeyChord> chords, CancellationToken cancellationToken)
-		=> _keys.Service.ApplyAsync(commandId, chords, KeyBindingConflictPolicy.Replace, cancellationToken);
+		=> _keys.ApplyAsync(commandId, chords, KeyBindingConflictPolicy.Replace, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<KeyBindingOutcome> ResetAsync(string commandId, CancellationToken cancellationToken)
-		=> _keys.Service.ResetAsync(commandId, cancellationToken);
+		=> _keys.ResetAsync(commandId, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task NotifyAppliedAsync(CancellationToken cancellationToken)

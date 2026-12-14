@@ -10,7 +10,6 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands;
@@ -32,9 +31,10 @@ public static class KeyboardDialogLauncher
     /// <param name="owner">The owner window of the dialog.</param>
     /// <param name="keys">The key bindings.</param>
     /// <param name="messages">Tells the user a failure.</param>
+    /// <param name="localization">The localization service, which words what the user is told.</param>
     /// <returns>A task that ends when the dialog is on the screen. It never faults.</returns>
-    public static Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages)
-        => ShowAsync(editor, owner, keys, messages, static (dialog, window) => DialogHost.Show(dialog, window));
+    public static Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, ILocalizationService localization)
+        => ShowAsync(editor, owner, keys, messages, static (dialog, window) => DialogHost.Show(dialog, window), localization);
 
     /// <summary>
     /// Reads the file of the keys again and shows the dialog with a delegate; the delegate of a test does not open a window.
@@ -44,9 +44,9 @@ public static class KeyboardDialogLauncher
     /// <param name="keys">The key bindings.</param>
     /// <param name="messages">Tells the user a failure.</param>
     /// <param name="show">Shows the dialog, modally.</param>
-    /// <param name="localization">The localization service of the dialog, or <see langword="null"/> for the one of the application.</param>
+    /// <param name="localization">The localization service, which words what the user is told and which the dialog uses.</param>
     /// <returns>A task that ends when the dialog was shown. It never faults.</returns>
-    internal static async Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, Action<KeyboardLayoutWindowViewModel, IWindowOwner> show, ILocalizationService? localization = null)
+    internal static async Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, Action<KeyboardLayoutWindowViewModel, IWindowOwner> show, ILocalizationService localization)
     {
         // The reload can wait for the turn on the file, and the dialog is modal: a second command while either is under way would stack a second dialog on the first.
         if (Interlocked.Exchange(ref s_isOpening, 1) == 1)
@@ -64,7 +64,7 @@ public static class KeyboardDialogLauncher
             if (keys.RejectionReason is { } reason)
             {
                 s_logger.Warn("The key file is refused ({0}); the dialog opens over the keys in force and cannot save.", reason);
-                messages.ShowError(ServiceLocator.ResolveService(localization).Format("~TombEditor.KeyboardLayout.RefusedFileNotice", reason));
+                messages.ShowError(localization.Format("~TombEditor.KeyboardLayout.RefusedFileNotice", reason));
             }
 
             show(new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(keys, () => keys.RejectionReason), messages, localization), owner);
@@ -72,11 +72,26 @@ public static class KeyboardDialogLauncher
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             s_logger.Error(exception, "The keyboard dialog could not be opened.");
-            editor.SendMessage("The keyboard dialog could not be opened: " + exception.Message, PopupType.Error);
+            editor.SendMessage(DescribeOpenFailure(localization, exception), PopupType.Error);
         }
         finally
         {
             _ = Interlocked.Exchange(ref s_isOpening, 0);
+        }
+    }
+
+    // The words of the failure come from the language file, and a failure to find them must not fault a task that never faults.
+    private static string DescribeOpenFailure(ILocalizationService localization, Exception exception)
+    {
+        try
+        {
+            return localization.Format("~TombEditor.KeyboardLayout.OpenFailed", exception.Message);
+        }
+        catch (Exception formatting) when (formatting is not OutOfMemoryException)
+        {
+            s_logger.Warn(formatting, "The words of the failure to open the keyboard dialog could not be found.");
+
+            return "The keyboard dialog could not be opened: " + exception.Message;
         }
     }
 }
