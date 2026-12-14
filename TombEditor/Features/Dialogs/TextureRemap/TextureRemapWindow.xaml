@@ -27,33 +27,14 @@
 
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,Auto,*,Auto,Auto">
         <TextBlock
             Grid.Row="0"
             Text="{tombLib:Localize Instructions}"
             TextWrapping="Wrap" />
 
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto,Auto">
             <CheckBox
                 Grid.Row="0"
                 Grid.Column="0"
@@ -101,18 +82,10 @@
 
         <spaced:SpacedGrid
             Grid.Row="2"
+            ColumnDefinitions="*,*"
             ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
             <GroupBox Grid.Column="0" Header="{tombLib:Localize SourceHeader}">
-                <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+                <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*">
                     <DockPanel Grid.Row="0">
 <controls:SearchableComboBox
                         x:Name="sourceCombo"
@@ -130,11 +103,7 @@
                 Grid.Column="1"
                 Header="{tombLib:Localize DestinationHeader}"
                 IsEnabled="{Binding IsDestinationPanelEnabled}">
-                <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+                <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*">
                     <DockPanel Grid.Row="0">
 <controls:SearchableComboBox
                         x:Name="destinationCombo"

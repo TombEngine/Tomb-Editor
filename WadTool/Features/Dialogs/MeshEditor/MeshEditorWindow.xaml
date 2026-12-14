@@ -49,14 +49,10 @@
     <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         <!--  Footer: status + OK/Cancel  -->
-        <Grid DockPanel.Dock="Bottom">
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto">
             <Grid.Margin>
                 <Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
             </Grid.Margin>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
             <TextBlock
                 Grid.Column="0"
                 VerticalAlignment="Center"
@@ -91,11 +87,8 @@
             <controls:SectionHeader Margin="0,0,0,4" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
             <spaced:SpacedGrid
                 DockPanel.Dock="Top"
-                ColumnSpacing="4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                ColumnSpacing="4"
+                ColumnDefinitions="*,Auto">
                 <controls:SearchBox Grid.Column="0" ClearsOnEscape="False" IsSearchIconVisible="False" SubmitCommand="{Binding SearchCommand}" Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Grid.Column="1" Style="{StaticResource TbBtn}" Command="{Binding SearchCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/search}" /></Button>
             </spaced:SpacedGrid>
@@ -168,12 +161,7 @@
             <!--  Editing tools: grids with star columns reproduce the anchoring of the previous form  -->
             <StackPanel DockPanel.Dock="Bottom" IsEnabled="{Binding EditingEnabled}">
                 <controls:SectionHeader DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.EditingTools}" /></controls:SectionHeader>
-                <Grid Margin="0,4,0,4">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <Grid Margin="0,4,0,4" ColumnDefinitions="Auto,*,Auto">
                     <TextBlock Grid.Column="0" Margin="0,0,6,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Mode}" />
                     <ComboBox Grid.Column="1" Margin="0,0,6,0" SelectedIndex="{Binding EditingModeIndex, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.MeshEditorOperationMode}">
                         <ComboBoxItem Content="{tombLib:Localize ~WadTool.MeshEditor.FaceAttributes}" />
@@ -187,23 +175,9 @@
                 </Grid>
 
                 <!--  Face attributes  -->
-                <Grid Visibility="{Binding IsFaceMode, Converter={StaticResource BoolToVis}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <Grid Visibility="{Binding IsFaceMode, Converter={StaticResource BoolToVis}}" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,*,Auto">
                     <CheckBox Grid.Row="0" Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.MeshEditor.Blending}" IsChecked="{Binding ApplyBlend, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ApplyBlendModeAndDouble}" />
-                    <Grid Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                    <Grid Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto">
                         <ComboBox Grid.Column="0" Margin="0,0,6,0" ItemsSource="{Binding BlendModes}" SelectedIndex="{Binding BlendModeIndex, Mode=TwoWay}" />
                         <ToggleButton Grid.Column="1" Width="24" Height="23" Padding="0" IsChecked="{Binding DoubleSided, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ToggleDoubleSidedAttribute}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Texture/DoubleSided_1}" /></ToggleButton>
                     </Grid>
@@ -214,17 +188,7 @@
                 </Grid>
 
                 <!--  Vertex remap  -->
-                <Grid Visibility="{Binding IsRemapMode, Converter={StaticResource BoolToVis}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <Grid Visibility="{Binding IsRemapMode, Converter={StaticResource BoolToVis}}" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto,Auto">
                     <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,6,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.VertexNumber}" />
                     <controls:NumericUpDown Grid.Row="0" Grid.Column="1" Style="{StaticResource Nud}" Width="Auto" Margin="0,0,4,0" Maximum="65535" Minimum="0" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.VertexNumberToOperateWith}" Value="{Binding VertexNum, Mode=TwoWay}"><controls:NumericUpDown.InputBindings><KeyBinding Key="Return" Command="{Binding RemapVertexCommand}" /></controls:NumericUpDown.InputBindings></controls:NumericUpDown>
                     <Button Grid.Row="0" Grid.Column="2" Width="77" Margin="0,0,4,0" Command="{Binding FindVertexCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.JumpTo}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.JumpToSpecifiedVertexNumber}" />
@@ -233,17 +197,7 @@
                 </Grid>
 
                 <!--  Normals and shades  -->
-                <Grid Visibility="{Binding IsColorsMode, Converter={StaticResource BoolToVis}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="94" />
-                        <ColumnDefinition Width="94" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <Grid Visibility="{Binding IsColorsMode, Converter={StaticResource BoolToVis}}" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,94,94">
                     <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,6,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.RecalculateNormals}" />
                     <Button Grid.Row="0" Grid.Column="2" Margin="0,0,4,0" Command="{Binding RecalcNormalsCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Weighted}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.WeightedNormalsRecalculationGivesBetter}" />
                     <Button Grid.Row="0" Grid.Column="3" Command="{Binding RecalcNormalsAvgCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Averaged}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.AveragedNormalsRecalculationIsMore}" />
@@ -253,18 +207,7 @@
                 </Grid>
 
                 <!--  Vertex effects  -->
-                <Grid Visibility="{Binding IsEffectsMode, Converter={StaticResource BoolToVis}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="92" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <Grid Visibility="{Binding IsEffectsMode, Converter={StaticResource BoolToVis}}" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto,*,92">
                     <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,4,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Glow}" />
                     <controls:NumericUpDown Grid.Row="0" Grid.Column="1" Style="{StaticResource Nud}" Width="Auto" Margin="0,0,4,0" Maximum="63" Minimum="0" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ForLegacyEnginesAnyValue}" Value="{Binding Glow, Mode=TwoWay}" />
                     <TextBlock Grid.Row="0" Grid.Column="2" Margin="0,0,4,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Move}" />
@@ -277,19 +220,7 @@
                 </Grid>
 
                 <!--  Vertex weights  -->
-                <Grid Visibility="{Binding IsWeightsMode, Converter={StaticResource BoolToVis}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="30" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <Grid Visibility="{Binding IsWeightsMode, Converter={StaticResource BoolToVis}}" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,*,*,*,30">
                     <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,6,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Bone}" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,4,6,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Value}" />
                     <controls:NumericUpDown Grid.Row="0" Grid.Column="1" Margin="0,0,4,0" Style="{StaticResource Nud}" Width="Auto" Maximum="63" Minimum="0" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.BoneIndex}" Value="{Binding WeightIndex1, Mode=TwoWay}" />
@@ -306,19 +237,7 @@
                 </Grid>
 
                 <!--  Sphere  -->
-                <Grid Visibility="{Binding IsSphereMode, Converter={StaticResource BoolToVis}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <Grid Visibility="{Binding IsSphereMode, Converter={StaticResource BoolToVis}}" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto,*,Auto,*">
                     <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,4,0" Style="{StaticResource Lbl}" Text="X:" />
                     <controls:NumericUpDown Grid.Row="0" Grid.Column="1" Margin="0,0,4,0" Style="{StaticResource Nud}" Width="Auto" Maximum="1000000" Minimum="-1000000" Value="{Binding SphereX, Mode=TwoWay}" />
                     <TextBlock Grid.Row="0" Grid.Column="2" Margin="0,0,4,0" Style="{StaticResource Lbl}" Text="Y:" />

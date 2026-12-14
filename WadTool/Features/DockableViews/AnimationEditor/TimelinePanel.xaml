@@ -10,11 +10,7 @@
     <UserControl.Resources>
         <ResourceDictionary Source="PanelStyles.xaml" />
     </UserControl.Resources>
-        <Grid Margin="2,0,2,2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Grid Margin="2,0,2,2" ColumnDefinitions="*,Auto">
             <Border
                 Height="36"
                 Grid.Column="0"

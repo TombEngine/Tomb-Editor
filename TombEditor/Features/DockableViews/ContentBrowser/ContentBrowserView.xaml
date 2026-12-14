@@ -45,12 +45,7 @@
                     </StackPanel>
                 </Border.ToolTip>
 
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
+                <Grid RowDefinitions="Auto,*">
                     <!--  Thumbnail area  -->
                     <Grid
                         Grid.Row="0"
@@ -182,26 +177,15 @@
         AllowDrop="True"
         DragEnter="ContentBrowser_DragEnter"
         DragOver="ContentBrowser_DragEnter"
-        Drop="ContentBrowser_Drop">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-
+        Drop="ContentBrowser_Drop"
+        RowDefinitions="Auto,*,Auto">
         <!--  Header bar: Search + Category filter  -->
         <Border
             Grid.Row="0"
             Padding="4"
             BorderBrush="{DynamicResource Brush_Border_Subtle}"
             BorderThickness="0,0,0,1">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
+            <Grid ColumnDefinitions="*,Auto">
                 <!--  Search box  -->
                 <controls:SearchBox
                     x:Name="searchTextBox"
@@ -327,13 +311,7 @@
             Padding="4,3"
             BorderBrush="{DynamicResource Brush_Border_Subtle}"
             BorderThickness="0,1,0,0">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
+            <Grid ColumnDefinitions="Auto,*,Auto">
                 <!--  Tile size slider  -->
                 <StackPanel
                     Grid.Column="0"

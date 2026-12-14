@@ -18,21 +18,9 @@
 
 	<spaced:SpacedGrid
 		Margin="{StaticResource Metric_MediumThickness}"
-		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
-		<spaced:SpacedGrid Grid.Row="0" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="*" />
-			</Grid.ColumnDefinitions>
-
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowDefinitions="Auto,Auto,*,Auto">
+		<spaced:SpacedGrid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
 			<GroupBox Grid.Column="0" Header="{tombLib:Localize SearchFor}">
 				<wadTool:AnimCommandEditor x:Name="findCommandEditor" Height="140" />
 			</GroupBox>
@@ -41,16 +29,7 @@
 			</GroupBox>
 		</spaced:SpacedGrid>
 
-		<spaced:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
+		<spaced:SpacedGrid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Button
 				Grid.Column="0"
 				Width="{StaticResource Metric_StandardButtonWidth}"
@@ -111,12 +90,7 @@
 			</DataGrid.Columns>
 		</DataGrid>
 
-		<spaced:SpacedGrid Grid.Row="3" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
+		<spaced:SpacedGrid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
 			<TextBlock
 				Grid.Column="0"
 				VerticalAlignment="Center"

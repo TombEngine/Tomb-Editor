@@ -39,17 +39,7 @@
             <Border.Margin>
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
             </Border.Margin>
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto">
                 <!--  Row 0: assigned model + Assign  -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center" Text="{tombLib:Localize AssignedModel}" />
                 <TextBlock

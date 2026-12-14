@@ -16,18 +16,9 @@
 	<spaced:SpacedGrid
 		Margin="{StaticResource Metric_MediumThickness}"
 		ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="Auto" />
-			<ColumnDefinition Width="*" />
-		</Grid.ColumnDefinitions>
-
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowDefinitions="Auto,Auto,Auto"
+		ColumnDefinitions="Auto,*">
 		<wadControls:BezierCurveEditor
 			x:Name="curveEditor"
 			Grid.Row="0"

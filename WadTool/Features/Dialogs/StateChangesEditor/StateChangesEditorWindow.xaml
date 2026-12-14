@@ -23,14 +23,10 @@
 	<DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
 		<!--  Bottom strip: pending state change announcement + Apply / OK / Cancel  -->
-		<Grid DockPanel.Dock="Bottom">
+		<Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto">
 			<Grid.Margin>
 				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
 			</Grid.Margin>
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
 
 			<TextBlock
 				Grid.Column="0"

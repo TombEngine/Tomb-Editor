@@ -20,21 +20,8 @@
 		<BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 	</UserControl.Resources>
 
-	<spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
-		<spaced:SpacedGrid Grid.Row="0" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
+	<spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*,Auto">
+		<spaced:SpacedGrid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<controls:SearchableComboBox
 				x:Name="TexturesCombo"
 				ItemsSource="{Binding Textures}"
@@ -67,22 +54,8 @@
 
 		<local:MainTextureMapView x:Name="MapView" Grid.Row="1" />
 
-		<spaced:SpacedGrid Grid.Row="2" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-			</Grid.RowDefinitions>
-
-			<spaced:SpacedGrid Grid.Row="0" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition />
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="Auto" />
-				</Grid.ColumnDefinitions>
-
+		<spaced:SpacedGrid Grid.Row="2" RowDefinitions="Auto,Auto,Auto" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<spaced:SpacedGrid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<ToggleButton
 					Grid.Column="0"
 					Command="{Binding SetDoubleSidedCommand}"
@@ -122,13 +95,7 @@
 					ToolTip="Selection tile size" />
 			</spaced:SpacedGrid>
 
-			<spaced:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition />
-					<ColumnDefinition />
-					<ColumnDefinition />
-				</Grid.ColumnDefinitions>
-
+			<spaced:SpacedGrid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Button
 					Grid.Column="0"
 					Command="{Binding EditAnimationRangesCommand}"

@@ -25,7 +25,8 @@
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-        RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+        RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+        ColumnDefinitions="80,50,50,50,50,50,95,*">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="26" />
@@ -45,16 +46,6 @@
             <RowDefinition Height="Auto" />
             <!--  OK / Cancel  -->
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="80" />
-            <ColumnDefinition Width="50" />
-            <ColumnDefinition Width="50" />
-            <ColumnDefinition Width="50" />
-            <ColumnDefinition Width="50" />
-            <ColumnDefinition Width="50" />
-            <ColumnDefinition Width="95" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
 
         <!--  Row 0: Trigger Type + Plugin  -->
         <Label
@@ -174,17 +165,10 @@
             Grid.Row="5"
             Grid.Column="6"
             Grid.ColumnSpan="2"
+            ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"
             VerticalAlignment="Center"
             KeyboardNavigation.TabIndex="12"
             Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
             <Label
                 Grid.Column="0"
                 VerticalAlignment="Center"

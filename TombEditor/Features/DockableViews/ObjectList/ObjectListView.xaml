@@ -11,12 +11,7 @@
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d">
 
-	<spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-		<Grid.RowDefinitions>
-			<RowDefinition />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
+	<spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="*,Auto">
 		<ListBox
 			x:Name="ObjectsList"
 			HorizontalContentAlignment="Stretch"
