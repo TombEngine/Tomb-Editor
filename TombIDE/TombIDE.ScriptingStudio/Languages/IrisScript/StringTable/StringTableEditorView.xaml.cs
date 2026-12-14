@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -63,19 +64,64 @@ internal sealed partial class StringTableEditorView : UserControl
 	public bool IsEditingCell
 		=> Keyboard.FocusedElement is TextBox box && IsAncestorOf(box);
 
-	/// <summary>
-	/// Gets a value indicating whether a cell of the grid is in edit mode, with or without keyboard focus (another application may be in front): the text in the box is not in the row yet.
-	/// </summary>
-	public bool HasOpenEdit
-		=> RowsGrid.CurrentItem is { } item && RowsGrid.CurrentColumn?.GetCellContent(item) is TextBox;
+	// The box of the cell that is in edit mode, with or without keyboard focus (another application may be in front), or null.
+	private TextBox? GetOpenBox()
+		=> RowsGrid.CurrentItem is { } item && RowsGrid.CurrentColumn?.GetCellContent(item) is TextBox box ? box : null;
 
 	/// <summary>
-	/// Commits the cell that is being edited to its row, so the document has its text, and leaves it in edit mode: the user may be typing in it, and the next key must not replace the cell.
+	/// Reads the text of the cell that is in edit mode when it differs from the text of its row, and changes nothing.
+	/// </summary>
+	/// <returns>The text in the box, or <see langword="null"/> when no cell is open or the box holds the text of its row.</returns>
+	public string? PeekOpenText()
+		=> GetOpenBox() is { } box && RowsGrid.CurrentItem is StringTableRowViewModel row && !string.Equals(box.Text, row.Text, StringComparison.Ordinal) ? box.Text : null;
+
+	/// <summary>
+	/// Puts the text of the open cell into the document through the view model. The box stays as it is (the same box, caret, selection and focus).
+	/// </summary>
+	public void PushOpenText()
+	{
+		if (PeekOpenText() is { } text && RowsGrid.CurrentItem is StringTableRowViewModel row)
+			_viewModel.CommitValue(row, text);
+	}
+
+	/// <summary>
+	/// Commits the cell that is being edited to its row and leaves edit mode, as Enter does: a save that the user started writes the text. The keyboard focus stays where it was unless the
+	/// box had it (Save All and Build do not move the focus out of the code tab of another group).
 	/// </summary>
 	public void CommitOpenEdit()
 	{
-		if (HasOpenEdit)
-			_ = RowsGrid.CommitEdit(DataGridEditingUnit.Cell, false);
+		if (GetOpenBox() is not { } box)
+			return;
+
+		bool hadFocus = box.IsKeyboardFocusWithin;
+		IInputElement? keyboard = Keyboard.FocusedElement;
+		DependencyObject scope = FocusManager.GetFocusScope(box);
+		IInputElement? logical = scope is null ? null : FocusManager.GetFocusedElement(scope);
+
+		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Row, true);
+
+		if (hadFocus)
+			return;
+
+		// The cell took the focus on the way out; it goes back to the element that had it, which is not the box that is gone.
+		if (scope is not null && logical is not null && !ReferenceEquals(logical, box) && !ReferenceEquals(FocusManager.GetFocusedElement(scope), logical))
+			FocusManager.SetFocusedElement(scope, logical);
+
+		if (keyboard is not null && !ReferenceEquals(keyboard, box) && !ReferenceEquals(Keyboard.FocusedElement, keyboard))
+			_ = keyboard.Focus();
+	}
+
+	/// <summary>
+	/// Drops the text of the cell that is being edited: the cell shows the value of its row again.
+	/// </summary>
+	public void CancelOpenEdit()
+	{
+		if (GetOpenBox() is null)
+			return;
+
+		_ = RowsGrid.CancelEdit(DataGridEditingUnit.Cell);
+		_ = RowsGrid.CancelEdit(DataGridEditingUnit.Row);
 	}
 
 	private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

@@ -453,40 +453,52 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		=> _coordinator.IsDocumentDirty(documentUri) || HoldsOpenInput(documentUri);
 
 	/// <summary>
-	/// Hands over what every editor of a document holds: first the input that an editor keeps in a box that did not commit it (a cell of the string table that is still being edited),
-	/// then the text of every view, so the store has the text that the user sees. Every read of the text of a document (a save, a build, the prompts at close and exit, the drafts, the
-	/// automation and the follow of a rename) goes through this one flush, so a path that reads the text cannot skip the open input; a test scans the sources for a flush that does not.
+	/// Hands over what every editor of a document holds: the text of every view goes to the store, so the store has the text that the user typed. This one flush is the way to the text of a
+	/// document (the readers that must not change what the user sees go through it; a cell of a designer that is still being edited is only looked at, see <see cref="IStudioEditor.HasPendingEdits"/>),
+	/// and a test scans the sources for a flush that does not go through it.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
 	/// <param name="cancellationToken">A token that cancels the hand-over.</param>
 	/// <returns>What the hand-over did; the snapshot is <see langword="null"/> when an editor could not hand its text over.</returns>
 	public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
-	{
-		CommitInput(documentUri);
-
-		return _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken);
-	}
+		=> _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken);
 
 	/// <summary>
-	/// Hands over the text of every open document, as <see cref="PublishPendingEditsAsync(DocumentUri, CancellationToken)"/> does for one (the drafts are written from the store).
+	/// Hands over the text of every open document, with the text of the cells that are being edited put into the document first (the drafts are written from the store, and a cell that the user
+	/// has not left would be missing from them). The cells are not changed.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the hand-over.</param>
 	/// <returns>A task that completes when every document handed over.</returns>
 	public async Task PublishAllPendingEditsAsync(CancellationToken cancellationToken = default)
 	{
-		foreach (DocumentUri documentUri in Layout.Groups.SelectMany(static group => group.Tabs).Select(static tab => tab.DocumentUri).Distinct(IdentityPolicy.Comparer).ToList())
+		foreach (DocumentUri documentUri in Layout.Groups.SelectMany(static group => group.Tabs).Where(static tab => tab.Tag is IStudioEditor).Select(static tab => tab.DocumentUri).Distinct(IdentityPolicy.Comparer).ToList())
+		{
+			foreach (EditorTab tab in Layout.FindTabs(documentUri))
+				EditorOf(tab)?.PushInput();
+
 			_ = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+		}
 	}
 
-	// A box that is open in an editor of the document (a cell that is being edited) holds text that the document does not have yet.
+	// A box that is open in an editor of the document holds text that the document does not have yet (an open box with the text of its row holds none).
 	private bool HoldsOpenInput(DocumentUri documentUri)
 		=> Layout.FindTabs(documentUri).Any(static tab => EditorOf(tab) is { HasPendingEdits: true });
 
-	// The open input of every editor of the document is committed (the box stays open), so the next read of the text has it.
+	// A save that the user started writes the text of the cells that are being edited: each is committed and left, as Enter does. Only the editors of this document are touched.
 	private void CommitInput(DocumentUri documentUri)
 	{
 		foreach (EditorTab tab in Layout.FindTabs(documentUri))
 			EditorOf(tab)?.CommitInput();
+	}
+
+	/// <summary>
+	/// Drops what the editors of a document hold in a box that is open (a cell that is being edited): "Don't save" must stick, so nothing later (a stop step, a draft) can write it.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	public void CancelInput(DocumentUri documentUri)
+	{
+		foreach (EditorTab tab in Layout.FindTabs(documentUri))
+			EditorOf(tab)?.CancelInput();
 	}
 
 	/// <summary>
@@ -747,6 +759,11 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 	private void HandleTabClosed(object? sender, TabClosedEventArgs e)
 	{
+		// The text of a cell that the user was typing goes into the document before its designer closes, when another tab of the document stays (the last tab was asked about, and the
+		// answer decided).
+		if (!e.IsLastTabOfDocument)
+			EditorOf(e.Tab)?.PushInput();
+
 		DisposeEditor(EditorOf(e.Tab));
 
 		// A document that closes with unsaved text was dropped by the user (the close question came first), so its text goes and the next open

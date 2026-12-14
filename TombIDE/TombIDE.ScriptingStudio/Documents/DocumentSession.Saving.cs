@@ -99,6 +99,9 @@ internal sealed partial class DocumentSession
 	{
 		RaiseSaving(documentUri, origin);
 
+		if (origin == DocumentSaveOrigin.User)
+			CommitInput(documentUri);
+
 		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
 
 		DocumentViewCoordinatorPublicationResult published = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
@@ -166,6 +169,9 @@ internal sealed partial class DocumentSession
 		// The .editorconfig that applies is the one of the new place of the file.
 		RaiseSaving(documentUri, origin, destinationPath);
 
+		if (origin == DocumentSaveOrigin.User)
+			CommitInput(documentUri);
+
 		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
 
 		DocumentViewCoordinatorPublicationResult published = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
@@ -223,6 +229,9 @@ internal sealed partial class DocumentSession
 		CancellationToken cancellationToken)
 	{
 		RaiseSaving(documentUri, origin);
+
+		if (origin == DocumentSaveOrigin.User)
+			CommitInput(documentUri);
 
 		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
 
@@ -306,6 +315,10 @@ internal sealed partial class DocumentSession
 		DocumentSaveOrigin origin,
 		CancellationToken cancellationToken)
 	{
+		// "Keep mine" writes the text of the user, with the cell that is being edited; "Reload" drops it.
+		if (origin == DocumentSaveOrigin.User && mode == DocumentConflictResolutionMode.ResolveWithLogical)
+			CommitInput(documentUri);
+
 		DocumentViewCoordinatorPublicationResult published = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
@@ -351,6 +364,9 @@ internal sealed partial class DocumentSession
 	/// <returns><see langword="true"/> when the document holds the text of its file.</returns>
 	public async Task<bool> DiscardAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 	{
+		// The answer "Don't save" drops what a box holds as well (a cell that is being edited), before any stop step or draft could write it.
+		CancelInput(documentUri);
+
 		var applied = false;
 
 		// A file operation can hold the document at that moment (the reload that the watcher starts for a file that was just written): the discard is asked again for

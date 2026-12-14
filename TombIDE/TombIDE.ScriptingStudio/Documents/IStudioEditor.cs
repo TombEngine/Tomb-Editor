@@ -42,15 +42,26 @@ internal interface IStudioEditor : IDisposable
 	ScriptEditorView? TextView { get; }
 
 	/// <summary>
-	/// Gets a value indicating whether the editor holds a change that it did not publish to the document yet.
+	/// Gets a value indicating whether the editor holds a change that it did not publish to the document yet. A box that is open and holds the text of its row is no change; the question only looks.
 	/// </summary>
 	bool HasPendingEdits { get; }
 
 	/// <summary>
-	/// Commits a change that the editor holds in a box that has not committed it yet (a cell of a grid that is still being edited), so that the text of the editor is the text of the
-	/// document once the editor publishes. An editor with no such box does nothing.
+	/// Commits a change that the editor holds in a box that has not committed it yet (a cell of a grid that is still being edited) and leaves the box, as the Enter key does. It is for a
+	/// save that the user started, which writes the text: the keyboard focus stays where it was unless the box had it. An editor with no such box does nothing.
 	/// </summary>
 	void CommitInput() { }
+
+	/// <summary>
+	/// Puts the text that a box holds (a cell that is being edited) into the document through the view model, and leaves the box as it is: the same box, caret, selection and focus. It is for the
+	/// readers that must not change what the user sees (the drafts, the close of one tab of a document whose other tab stays). An editor with no such box does nothing.
+	/// </summary>
+	void PushInput() { }
+
+	/// <summary>
+	/// Drops the change that a box holds (a cell that is being edited): the answer "Don't save" must stick. An editor with no such box does nothing.
+	/// </summary>
+	void CancelInput() { }
 
 	/// <summary>
 	/// Gets a value indicating whether a box inside the editor is taking the keys (a cell that is being edited): the keys of its own undo and clipboard win over
