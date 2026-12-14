@@ -29,7 +29,8 @@ public interface IWadToolSettingsStore
     void Update(Func<WadToolSettings, WadToolSettings> change);
 
     /// <summary>
-    /// Reads the settings that the file holds now, with no cache: the values that another instance wrote are in them, whether or not this instance has written since.
+    /// Reads the settings that the file holds now, with no cache and with the changes of this instance that the file does not hold yet applied: the document that the next write would make. The values
+    /// that another instance wrote are in it, and so is only a choice of this instance that its own write has not yet put in the file.
     /// </summary>
     /// <returns>The settings of the file; the current settings for a store that has no file; <see langword="null"/> when the file cannot be read now (it is missing for a moment, in use, damaged or of a newer version).</returns>
     /// <remarks>The agent bridge reads its switch here, so a window in which the user turned it off stops the window that serves (DECISIONS-SUITE G.26).</remarks>

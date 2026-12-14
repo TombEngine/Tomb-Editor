@@ -54,7 +54,11 @@ public sealed class WadToolAgentController : IDisposable
     private readonly AgentBridgeUserRequest _request;
     private readonly WadToolAgentSwitch _switch;
 
+    // The watcher is made again after an error, a few times in a row: a share that keeps failing would otherwise make and log it in a loop.
+    private const int MaxWatcherRestarts = 5;
+
     private FileSystemWatcher? _watcher;
+    private int _watcherRestarts;
     private int _verifyPosted;
     private Task _pending = Task.CompletedTask;
     private bool _isStarted;
@@ -199,14 +203,15 @@ public sealed class WadToolAgentController : IDisposable
         if (!_switch.WatchesFile || _settings.FilePath is not { } path || Path.GetDirectoryName(path) is not { Length: > 0 } folder)
             return;
 
+        _watcher?.Dispose();
+        _watcher = null;
+
         if (!Directory.Exists(folder))
         {
             s_logger.Warn("The folder of the settings file {0} does not exist, so it is not watched; the switch of the agent bridge is read at the next call of an agent.", folder);
 
             return;
         }
-
-        _watcher?.Dispose();
 
         try
         {
@@ -230,18 +235,35 @@ public sealed class WadToolAgentController : IDisposable
     // A buffer overflow or a removed folder ends the watching silently: it is logged, the watcher is made again, and the read of the file in between is the one of the next call of an agent.
     private void HandleWatcherError(object sender, ErrorEventArgs e)
     {
-        s_logger.Warn(e.GetException(), "The watcher of the settings file failed; it is started again.");
+        s_logger.Warn(e.GetException(), "The watcher of the settings file failed.");
 
         _dispatcher.Post(() =>
         {
-            if (_isStarted)
-                WatchSettingsFile();
+            if (!_isStarted)
+                return;
+
+            if (++_watcherRestarts > MaxWatcherRestarts)
+            {
+                s_logger.Warn("The watcher of the settings file failed {0} times in a row and is not started again; the switch is read at the next call of an agent.", MaxWatcherRestarts);
+                _watcher?.Dispose();
+                _watcher = null;
+
+                return;
+            }
+
+            WatchSettingsFile();
+
+            // The events that were lost while the watcher was down are not coming: the file is read once now.
+            if (_bridge.IsRunning)
+                _ = _switch.Verify();
         });
     }
 
     private void HandleFileChanged(object sender, FileSystemEventArgs e)
     {
-        // One read answers the events that come together (the atomic write makes several).
+        // One read answers the events that come together (the atomic write makes several). An event shows that the watcher works again.
+        _ = Interlocked.Exchange(ref _watcherRestarts, 0);
+
         if (Interlocked.Exchange(ref _verifyPosted, 1) == 0)
         {
             _dispatcher.Post(() =>

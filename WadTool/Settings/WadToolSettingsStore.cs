@@ -205,7 +205,18 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
 
         try
         {
-            return root.Deserialize((JsonTypeInfo<WadToolSettings>)s_options.GetTypeInfo(typeof(WadToolSettings))) is { } settings ? Normalize(settings) : null;
+            if (root.Deserialize((JsonTypeInfo<WadToolSettings>)s_options.GetTypeInfo(typeof(WadToolSettings))) is not { } settings)
+                return null;
+
+            settings = Normalize(settings);
+
+            // What the next write would make: the file, with the changes of this window that it does not hold yet. Only a change of this window to the same value outranks the file.
+            Func<WadToolSettings, WadToolSettings>[] pending;
+
+            lock (_gate)
+                pending = [.. _unwritten];
+
+            return pending.Aggregate(settings, static (current, change) => Normalize(change(current)));
         }
         catch (JsonException)
         {
@@ -226,11 +237,20 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     /// <inheritdoc />
     public void Flush()
     {
+        bool written = false;
+
         lock (_gate)
         {
             if (!_isReadOnly && _unwritten.Count > 0)
+            {
                 Write();
+                written = _unwritten.Count == 0;
+            }
         }
+
+        // The write of a retry may have merged what another window wrote into the document of the session: whoever follows the settings has to hear of it, as after Update.
+        if (written)
+            Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private static WadToolSettings Normalize(WadToolSettings settings)
@@ -299,7 +319,7 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     // The file is of a newer version when its "version" is more than the steps of this build. The Toolkit store reads such a file under the merge policy, which this program does not want.
     // A file that cannot be parsed is not told: the load that follows decides whether it is damaged.
     private bool FileIsOfANewerVersion()
-        => ReadFile(out _) is FileState.Newer;
+        => ReadFile(out _, applyUpgrades: false) is FileState.Newer;
 
     private enum FileState
     {
@@ -311,7 +331,7 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
 
     // The one parse of the file for the checks that look at it from outside the Toolkit store: the version is read, and the steps of Upgrades that the file has not been through are applied to
     // the tree, so a later step that moves a property is seen by every reader.
-    private FileState ReadFile(out JsonObject? root)
+    private FileState ReadFile(out JsonObject? root, bool applyUpgrades = true)
     {
         root = null;
 
@@ -330,15 +350,19 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
             if (version > Upgrades.Count)
                 return FileState.Newer;
 
-            for (int step = (int)Math.Max(0, version); step < Upgrades.Count; step++)
-                Upgrades[step](parsed);
+            if (applyUpgrades)
+            {
+                for (int step = (int)Math.Max(0, version); step < Upgrades.Count; step++)
+                    Upgrades[step](parsed);
+            }
 
             root = parsed;
 
             return FileState.Read;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception exception) when (!IsCritical(exception))
         {
+            // A file that cannot be read, parsed or upgraded now is "cannot tell", never an exception at the start or in a check of the bridge.
             return FileState.Unreadable;
         }
     }

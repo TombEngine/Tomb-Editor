@@ -218,6 +218,8 @@ namespace WadTool.Features.Dialogs.Options
             using (bridgeChanged ? _agentRequest?.Begin() : null)
                 _settings.Save();
 
+            // The save takes back what the store holds, which may differ from the rows that the user left alone (another window changed them); the dialog shows what is in effect.
+            ReadConfigIntoItems(_config);
             RememberShownValues();
         }
 

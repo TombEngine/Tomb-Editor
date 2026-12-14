@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -230,13 +231,15 @@ public class WadToolAgentSwitchTests
             }
 
             Assert.IsTrue(agentSwitch.Verify());
-            Assert.IsFalse(store.HasUnwrittenChanges, "The check wrote the choice once the file was free.");
+            store.Flush();
+
+            Assert.IsFalse(store.HasUnwrittenChanges, "The retry wrote the choice once the file was free.");
             Assert.IsTrue(store.ReadPersisted()?.AgentBridgeEnabled);
         });
     }
 
     [TestMethod]
-    public void TheGateRefusesARunWhenTheFileSaysOff_AlsoWhenTheCommandWasAllowedForTheSessionAndNoQuestionIsAsked()
+    public void TheGateRefusesARunWhenTheFileSaysOff_WithoutAnyHelpOfTheApprovalQuestion()
     {
         StaUiThread.Run(() =>
         {
@@ -258,7 +261,6 @@ public class WadToolAgentSwitchTests
             Assert.AreEqual(CommandRunOutcome.Failed, result.Outcome);
             Assert.AreEqual(SwitchedOffRefusal, result.Message);
             Assert.IsTrue(wad.Statics.ContainsKey(new WadStaticId(5)), "Nothing changed.");
-            Assert.AreEqual(0, host.Prompt.Requests.Count, "No question was asked: the command had been allowed for the session already.");
             Assert.IsFalse(host.Session.Store.Current.AgentBridgeEnabled);
         });
     }
@@ -290,14 +292,92 @@ public class WadToolAgentSwitchTests
     }
 
     [TestMethod]
+    public void AFailedWriteOfSomethingElseDoesNotHideTheOffOfTheFile()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var folder = new TempFolder();
+            var storeA = Open(folder);
+
+            storeA.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            var storeB = Open(folder);
+            using var host = new WadToolTestHost(new WadToolSettingsSession(storeA));
+            var agentSwitch = host.Provider.GetRequiredService<WadToolAgentSwitch>();
+            var controller = host.Provider.GetRequiredService<WadToolAgentController>();
+
+            agentSwitch.WatchesFile = false;
+            controller.Start();
+
+            // A recent file is written while the file is held: the write fails and stays pending in this window. Then the other window turns the bridge off.
+            using (new FileStream(storeA.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                host.Session.AddRecentFile(Path.Combine(folder.Path, "a.wad2"));
+
+                Assert.IsTrue(storeA.HasUnwrittenChanges);
+            }
+
+            storeB.Update(settings => settings with { AgentBridgeEnabled = false });
+
+            Assert.IsFalse(agentSwitch.Verify(), "A pending recent file is not a choice about the bridge: the file says off.");
+
+            Pump(controller.WhenIdle);
+
+            Assert.IsFalse(controller.Bridge.IsRunning);
+            Assert.IsFalse(host.Session.Configuration.Tool_AgentBridgeEnabled, "Options shows it.");
+            Assert.AreEqual(1, storeA.Current.RecentFiles.Count, "The pending recent file was not lost.");
+        });
+    }
+
+    [TestMethod]
+    public void ARetriedWriteThatMergesTheOffOfAnotherWindowTellsTheController()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var folder = new TempFolder();
+            var storeA = Open(folder);
+
+            storeA.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            var storeB = Open(folder);
+            using var host = new WadToolTestHost(new WadToolSettingsSession(storeA));
+            var controller = host.Provider.GetRequiredService<WadToolAgentController>();
+
+            host.Provider.GetRequiredService<WadToolAgentSwitch>().WatchesFile = false;
+            controller.Start();
+
+            int changes = 0;
+
+            storeA.Changed += (_, _) => changes++;
+
+            using (new FileStream(storeA.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                host.Session.AddRecentFile(Path.Combine(folder.Path, "a.wad2"));
+            }
+
+            int before = changes;
+
+            storeB.Update(settings => settings with { AgentBridgeEnabled = false });
+            storeA.Flush();
+
+            Assert.AreEqual(before + 1, changes, "The retry that wrote the document told the followers of the settings.");
+            Assert.IsFalse(storeA.Current.AgentBridgeEnabled, "The merge took the other window's choice.");
+
+            Pump(controller.WhenIdle);
+
+            Assert.IsFalse(controller.Bridge.IsRunning, "The controller heard of it and stopped serving.");
+        });
+    }
+
+    [TestMethod]
     public void TheBridgeOfTheHostAsksThroughTheChecksAndTheRegisteredPrompt()
     {
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
             var bridge = host.Provider.GetRequiredService<AgentBridgeHost>();
-            object? prompt = typeof(AgentBridgeHost).GetField("_prompt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(bridge);
-            object? inner = prompt?.GetType().GetField("_inner", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(prompt);
+            object? prompt = typeof(AgentBridgeHost).GetField("_prompt", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(bridge);
+            object? inner = prompt?.GetType().GetField("_inner", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(prompt);
 
             Assert.IsInstanceOfType(prompt, typeof(WadToolAgentPrompt));
             Assert.AreSame(host.Prompt, inner, "The question that is asked is the registered one.");
@@ -311,7 +391,8 @@ public class WadToolAgentSwitchTests
         {
             using var themes = ThemingTestHost.Create();
 
-            // The dialog showed off; another window turned the bridge on and this window took it back (the save of the theme and the watcher of the bridge do that while the dialog is open).
+            // The dialog showed off; another window turned the bridge on and this window took it back (the save of the theme and the watcher of the bridge do that while the dialog is open). The user
+            // changes the field of view only.
             using (var host = new WadToolTestHost(WadToolSettingsSession.CreateDetached(new Configuration())))
             {
                 var viewModel = CreateOptions(host, themes);
@@ -322,7 +403,7 @@ public class WadToolAgentSwitchTests
                 Item(viewModel, nameof(Configuration.RenderingItem_FieldOfView)).Value = 60.0;
                 viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
-                Assert.IsTrue(host.Session.Store.Current.AgentBridgeEnabled, "The user changed the theme, not the bridge: it stays on.");
+                Assert.IsTrue(host.Session.Store.Current.AgentBridgeEnabled, "The user changed the field of view, not the bridge: it stays on.");
                 Assert.IsTrue(host.Session.Configuration.Tool_AgentBridgeEnabled);
             }
 

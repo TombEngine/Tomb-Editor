@@ -33,16 +33,11 @@ public sealed class WadToolAgentSwitch
     /// <summary>Reads the file and turns the bridge off here when the file says off.</summary>
     /// <returns><see langword="false"/> when the bridge is off in the file, and the call of the agent must be refused; <see langword="true"/> when it is on, or when the file cannot be read now.</returns>
     /// <remarks>
-    /// A change of this window that the file does not hold yet (the write failed) is written again first; when it still cannot be written, the file says nothing about this window's choice and
-    /// the check does not override it.
+    /// The check decides on the document that the next write of this window would make (the file with this window's unwritten changes applied), so only this window's own unwritten choice
+    /// of the bridge outranks the file, and a failed write of anything else does not.
     /// </remarks>
     public bool Verify()
     {
-        _session.Store.Flush();
-
-        if (_session.Store.HasUnwrittenChanges)
-            return true;
-
         var persisted = _session.Store.ReadPersisted();
 
         if (persisted is null || persisted.AgentBridgeEnabled)
@@ -50,12 +45,12 @@ public sealed class WadToolAgentSwitch
 
         s_logger.Info("The agent bridge was turned off in the settings file, so this window stops serving.");
 
-        // The write is the user's choice made in another window, and the controller follows the change of the value. The session then takes the file back, so Options shows it.
+        // The write is the user's choice made in another window, and the controller follows the change of the value. The session then takes the file back, so Options shows it; the
+        // take-back runs also when the value here is off already (a retried write may have merged it in without a notice), and it writes nothing when nothing differs.
         if (_session.Store.Current.AgentBridgeEnabled)
-        {
             _session.Store.Update(static current => current with { AgentBridgeEnabled = false });
-            _session.Sync();
-        }
+
+        _session.Sync();
 
         return false;
     }
