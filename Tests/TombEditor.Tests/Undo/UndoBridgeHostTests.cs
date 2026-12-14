@@ -157,6 +157,115 @@ public class UndoBridgeHostTests
     }
 
     [TestMethod]
+    public void AResourceChangeThatEndsInsideAnotherCommandIsAStepOfItsOwn_AndOneThatBeganInsideItJoinsIt()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = HostRig.Create(editor);
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            var cell = new Cell();
+            var companion = new Cell();
+            var inside = new Cell();
+
+            // A background reload began before the command (it holds an undo block in production) and posts the end of its scope, which the nested loop of the dialog delivers.
+            var scope = editor.BeginResourceChange();
+
+            scope.AddCompanion(companion.Instance(0));
+
+            rig.Add("test.dialog", "Open a dialog...", () =>
+            {
+                cell.Set(1);
+                editor.UndoManager.Push(cell.Instance(0));
+
+                var frame = new DispatcherFrame();
+
+                dispatcher.BeginInvoke(() => scope.Dispose());
+
+                // A scope of the command itself ends in it.
+                using (var own = editor.BeginResourceChange())
+                    own.AddCompanion(inside.Instance(0));
+
+                dispatcher.BeginInvoke(() => frame.Continue = false, DispatcherPriority.Background);
+                Dispatcher.PushFrame(frame);
+            });
+
+            Assert.AreEqual(CommandRunOutcome.Completed, rig.Run("test.dialog").Outcome);
+            Assert.AreEqual(2, editor.UndoManager.Bridge.History.UndoDescriptions.Count, string.Join(" | ", editor.UndoManager.Bridge.History.UndoDescriptions));
+            Assert.AreEqual("Open a dialog", editor.UndoManager.Bridge.NextUndoDescription);
+
+            editor.UndoManager.Undo();
+
+            Assert.AreEqual(0, cell.Value);
+            Assert.IsTrue(editor.UndoManager.UndoPossible, "The step of the reload is still there: it was not part of the command.");
+        });
+    }
+
+    [TestMethod]
+    public void UndoThroughTheHostIsRefusedWhileACommandIsOpen_WithTheReasonAsTheAnswer()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = HostRig.Create(editor);
+            var cell = new Cell();
+            var warnings = new List<string>();
+            UndoCommandResult? answer = null;
+
+            editor.EditorEventRaised += eventObject =>
+            {
+                if (eventObject is Editor.MessageEvent { Type: PopupType.Warning } message)
+                    warnings.Add(message.Message);
+            };
+
+            cell.Set(1);
+            editor.UndoManager.Push(cell.Instance(0));
+
+            // An agent's undo that arrives while a command waits in a dialog: the host runs it beside the open command.
+            rig.Add("test.open", "Open a dialog...", () =>
+            {
+                cell.Set(2);
+                editor.UndoManager.Push(cell.Instance(1));
+                answer = rig.Run("edit.undo").ReadValue<UndoCommandResult>();
+            });
+
+            Assert.AreEqual(CommandRunOutcome.Completed, rig.Run("test.open").Outcome);
+            Assert.AreEqual(UndoOutcome.Refused, answer?.Outcome);
+            StringAssert.Contains(answer?.Message, "running");
+            Assert.AreEqual(1, warnings.Count);
+            Assert.AreEqual(2, cell.Value, "Nothing was undone underneath the open command.");
+            Assert.AreEqual(2, editor.UndoManager.Bridge.History.UndoDescriptions.Count);
+        });
+    }
+
+    [TestMethod]
+    public void AnUndoThatFailsAfterAChangeIsAFailedRun_AndTheHistoryIsEmpty()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = HostRig.Create(editor);
+            var cell = new Cell();
+
+            rig.Add("test.two", "Two pushes", () =>
+            {
+                editor.UndoManager.Push(new PlainInstance { UndoAction = () => { }, RedoInstance = () => throw new InvalidOperationException("Failed.") });
+                cell.Set(1);
+                editor.UndoManager.Push(cell.Instance(0));
+            });
+
+            rig.Run("test.two");
+
+            CommandRunResult result = rig.Run("edit.undo");
+
+            Assert.AreEqual(CommandRunOutcome.Failed, result.Outcome);
+            Assert.IsInstanceOfType(result.Exception, typeof(InvalidOperationException));
+            Assert.IsFalse(rig.Host.CanRun("edit.undo"));
+            Assert.IsFalse(rig.Host.CanRun("edit.redo"));
+        });
+    }
+
+    [TestMethod]
     public void ARefusedUndoIsAnAnsweredValueAndAWarning_AndTheRunCompletes()
     {
         StaUiThread.Run(() =>
@@ -310,28 +419,5 @@ public class UndoBridgeHostTests
 
         public void Dispose()
             => _provider.Dispose();
-    }
-
-    private sealed class Cell
-    {
-        public int Value { get; private set; }
-
-        public bool Valid { get; set; } = true;
-
-        public void Set(int value)
-            => Value = value;
-
-        public UndoRedoInstance Instance(int restore)
-            => new CellInstance(this, restore);
-
-        private sealed class CellInstance : UndoRedoInstance
-        {
-            public CellInstance(Cell cell, int restore)
-            {
-                Valid = () => cell.Valid;
-                UndoAction = () => cell.Value = restore;
-                RedoInstance = () => new CellInstance(cell, cell.Value);
-            }
-        }
     }
 }

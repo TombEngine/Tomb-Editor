@@ -56,7 +56,11 @@ public partial class LegacyCommandContributorTests
 
             var host = provider.GetRequiredService<CommandHost>();
             // The two undo commands of the Toolkit (TombEditorUndoContributor) are in the catalog beside the legacy commands, which stay.
-            string[] ids = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(static id => !id.StartsWith("edit.", StringComparison.Ordinal))];
+            string[] all = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
+
+            CollectionAssert.IsSubsetOf(new[] { TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId }, all);
+
+            string[] ids = [.. all.Where(static id => id is not (TombEditorUndoContributor.UndoId or TombEditorUndoContributor.RedoId))];
             string[] legacy = [.. CommandHandler.Commands.Select(static command => command.Name)];
             (string Name, string Type, string FriendlyName)[] golden = ReadGoldenCommands(out int goldenCount);
 

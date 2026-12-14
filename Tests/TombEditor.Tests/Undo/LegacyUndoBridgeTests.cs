@@ -1,4 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Localization;
+using TombEditor.Composition;
+using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF;
 
@@ -118,6 +121,7 @@ public class LegacyUndoBridgeTests
     [TestMethod]
     public void APushOfAnotherThreadDuringARunIsAStepOfItsOwn()
     {
+        // The bridge belongs to the UI thread; this is the defense for a push that comes from another one anyway, not a supported use.
         using var editor = UndoTestSupport.CreateEditor();
         var cell = new Cell();
         var other = new Cell();
@@ -270,7 +274,7 @@ public class LegacyUndoBridgeTests
     }
 
     [TestMethod]
-    public void AGrownDepthKeepsTheUndoStepsAndDropsTheRedoList_AndTheSteppsStillPlay()
+    public void AGrownDepthKeepsTheUndoStepsAndDropsTheRedoList_AndTheStepsStillPlay()
     {
         using var editor = UndoTestSupport.CreateEditor();
         var cell = new Cell();
@@ -517,6 +521,245 @@ public class LegacyUndoBridgeTests
         }
     }
 
+    [TestMethod]
+    public void ARunWhoseOlderStepHasNoWayBackEndsTheRedoListWhenItIsUndone()
+    {
+        // A room that was added has no redo instance, and the geometry after it has one: the legacy manager undid the geometry first (a redo entry) and the room second, which cleared the redo list.
+        using var editor = UndoTestSupport.CreateEditor();
+        var irreversible = new Cell();
+        var reversible = new Cell();
+        var newer = new Cell();
+
+        using (editor.UndoManager.Bridge.BeginRun("Add a room and change it"))
+        {
+            irreversible.Set(1);
+            editor.UndoManager.Push(irreversible.Instance(0, reversibleStep: false));
+            reversible.Set(1);
+            editor.UndoManager.Push(reversible.Instance(0));
+        }
+
+        newer.Set(1);
+        editor.UndoManager.Push(newer.Instance(0));
+        editor.UndoManager.Undo();
+
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(editor.UndoManager.UndoReversible, "The icon shows the rule before the undo: one step of the run has no way back.");
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, irreversible.Value);
+        Assert.AreEqual(0, reversible.Value);
+        Assert.IsFalse(editor.UndoManager.RedoPossible, "The step with no way back ended the redo list, as it did when the steps were separate.");
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void ARunThatCanGoBackKeepsTheRedoListThatItBuilt()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var cell = new Cell();
+        var newer = new Cell();
+
+        using (editor.UndoManager.Bridge.BeginRun("Run"))
+        {
+            cell.Set(1);
+            editor.UndoManager.Push(cell.Instance(0));
+            cell.Set(2);
+            editor.UndoManager.Push(cell.Instance(1));
+        }
+
+        newer.Set(1);
+        editor.UndoManager.Push(newer.Instance(0));
+        editor.UndoManager.Undo();
+        editor.UndoManager.Undo();
+
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(editor.UndoManager.RedoReversible);
+
+        editor.UndoManager.Redo();
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(2, cell.Value);
+        Assert.AreEqual(1, newer.Value);
+    }
+
+    [TestMethod]
+    public void ARedoWhoseInstancesHaveNoWayBackLeavesAnEntryThatTheNextUndoDropsWithoutFailing()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var messages = new List<string>();
+        int value = 1;
+
+        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        editor.UndoManager.Push(new PlainInstance
+        {
+            UndoAction = () => value = 0,
+            RedoInstance = () => new PlainInstance { UndoAction = () => value = 1 }
+        });
+
+        editor.UndoManager.Undo();
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(1, value);
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(1, value, "The entry holds nothing that can be undone again.");
+        Assert.IsFalse(editor.UndoManager.UndoPossible, "The entry is dropped.");
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
+    }
+
+    [TestMethod]
+    public void AFailureBeforeAnyChangeRefusesTheUndoAndKeepsTheHistory()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var messages = new List<string>();
+        bool acted = false;
+
+        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        editor.UndoManager.Push(new PlainInstance
+        {
+            UndoAction = () => acted = true,
+            RedoInstance = () => throw new InvalidOperationException("The state could not be read.")
+        });
+
+        editor.UndoManager.Undo();
+
+        Assert.IsFalse(acted, "Nothing changed.");
+        Assert.IsTrue(editor.UndoManager.UndoPossible, "The step is still there to try again.");
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "The state could not be read.");
+        Assert.AreEqual(1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The entry stays on the list.");
+    }
+
+    [TestMethod]
+    public void AFailureAfterAChangeEndsTheHistory_TheExceptionGoesOn_AndTheUserIsTold()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var cell = new Cell();
+        var warnings = new List<string>();
+        int stackEvents = 0;
+
+        using (editor.UndoManager.Bridge.BeginRun("Run"))
+        {
+            // The older step is played second: its redo instance is built after the newer step changed the level.
+            editor.UndoManager.Push(new PlainInstance
+            {
+                UndoAction = () => { },
+                RedoInstance = () => throw new InvalidOperationException("The older step failed.")
+            });
+            cell.Set(1);
+            editor.UndoManager.Push(cell.Instance(0));
+        }
+
+        editor.UndoManager.Push(cell.Instance(0));
+        editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.MessageEvent { Type: PopupType.Warning } message)
+                warnings.Add(message.Message);
+            else if (eventObject is Editor.UndoStackChangedEvent)
+                stackEvents++;
+        };
+
+        editor.UndoManager.Undo();
+        stackEvents = 0;
+
+        var exception = Assert.ThrowsException<InvalidOperationException>(() => editor.UndoManager.Undo());
+
+        Assert.AreEqual("The older step failed.", exception.Message);
+        Assert.AreEqual(1, stackEvents, "One event for the end of the history.");
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.AreEqual(1, warnings.Count);
+        StringAssert.Contains(warnings[0], "history was cleared");
+        StringAssert.Contains(warnings[0], "The older step failed.");
+    }
+
+    [TestMethod]
+    public void UndoAndRedoAreRefusedWhileARunIsOpen_AndWorkAfterIt()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var cell = new Cell();
+        var warnings = new List<string>();
+
+        editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.MessageEvent { Type: PopupType.Warning } message)
+                warnings.Add(message.Message);
+        };
+
+        cell.Set(1);
+        editor.UndoManager.Push(cell.Instance(0));
+
+        using (editor.UndoManager.Bridge.BeginRun("Dialog"))
+        {
+            cell.Set(2);
+            editor.UndoManager.Push(cell.Instance(1));
+            editor.UndoManager.Undo();
+            editor.UndoManager.Redo();
+
+            Assert.AreEqual(2, cell.Value, "Nothing was undone underneath the change of the run.");
+            CollectionAssert.AreEqual(new[] { "Undo and redo are unavailable while a command is running.", "Undo and redo are unavailable while a command is running." }, warnings);
+        }
+
+        Assert.AreEqual(2, editor.UndoManager.Bridge.History.UndoDescriptions.Count);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(1, cell.Value);
+    }
+
+    [TestMethod]
+    public void AChangeThatBeganOutsideTheOpenRunIsAStepOfItsOwn_AndOneThatBeganInsideJoinsIt()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var bridge = editor.UndoManager.Bridge;
+        var inRun = new Cell();
+        var late = new Cell();
+        var early = new Cell();
+        LegacyRunMark beganOutside = bridge.CaptureRun();
+
+        using (bridge.BeginRun("Command"))
+        {
+            LegacyRunMark beganInside = bridge.CaptureRun();
+
+            inRun.Set(1);
+            editor.UndoManager.Push(inRun.Instance(0));
+            bridge.Push([late.Instance(0)], beganOutside);
+            bridge.Push([early.Instance(0)], beganInside);
+        }
+
+        CollectionAssert.AreEqual(new[] { "Command", "Edit" }, bridge.History.UndoDescriptions.ToArray(), "Newest first: the command is one step, and the change of no run was recorded when it came.");
+    }
+
+    [TestMethod]
+    public void TheContributorStopsListeningWhenItIsDisposed()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+
+        services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+        services.AddTombEditor(() => editor);
+
+        var provider = services.BuildServiceProvider();
+        var host = provider.GetRequiredService<TombLib.Workbench.Commands.CommandHost>();
+
+        Assert.IsFalse(host.CanRun("edit.undo"));
+
+        var field = typeof(LegacyUndoBridge).GetField(nameof(LegacyUndoBridge.StackChanged), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The event field was not found.");
+        int Listeners() => ((Delegate?)field.GetValue(editor.UndoManager.Bridge))?.GetInvocationList().Length ?? 0;
+
+        Assert.AreEqual(1, Listeners());
+
+        provider.Dispose();
+
+        Assert.AreEqual(0, Listeners());
+    }
+
     private static int CountUndoSteps(Editor editor)
     {
         int steps = 0;
@@ -528,39 +771,5 @@ public class LegacyUndoBridgeTests
         }
 
         return steps;
-    }
-
-    /// <summary>A number that changes and the steps that put it back, as the instances of the editor do: the redo instance is built before the undo runs.</summary>
-    private sealed class Cell
-    {
-        public int Value { get; private set; }
-
-        public bool Valid { get; set; } = true;
-
-        public List<string> Log { get; } = [];
-
-        public void Set(int value)
-            => Value = value;
-
-        public UndoRedoInstance Instance(int restore, bool reversibleStep = true, Action? onUndo = null)
-            => new CellInstance(this, restore, reversibleStep, onUndo);
-
-        private sealed class CellInstance : UndoRedoInstance
-        {
-            public CellInstance(Cell cell, int restore, bool reversibleStep, Action? onUndo)
-            {
-                Valid = () => cell.Valid;
-                UndoAction = () =>
-                {
-                    cell.Log.Add($"value {cell.Value} -> {restore}");
-                    cell.Value = restore;
-                    onUndo?.Invoke();
-                };
-
-                // Built when the redo is asked for, which is before the undo action runs: the state that it captures is the one that the undo is about to change.
-                if (reversibleStep)
-                    RedoInstance = () => new CellInstance(cell, cell.Value, true, null);
-            }
-        }
     }
 }

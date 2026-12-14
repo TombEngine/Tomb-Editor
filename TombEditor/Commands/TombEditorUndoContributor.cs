@@ -37,7 +37,7 @@ namespace TombEditor.Commands;
 /// The editor does not exist when the host builds its catalog, so every use of the history reads the editor when it is asked, and the surfaces are told of a change from the first use on.
 /// </para>
 /// </remarks>
-public sealed class TombEditorUndoContributor : ICommandContributor
+public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
 {
     /// <summary>The id of the undo command, which is the id that the Toolkit gives (<see cref="UndoCommandSet.UndoCommandId"/>).</summary>
     public const string UndoId = "edit.undo";
@@ -65,8 +65,26 @@ public sealed class TombEditorUndoContributor : ICommandContributor
     {
         _editor = editor;
 
+        // A key that the language file lacks gives no words, so the English words of the bridge stand in (the indexer of the service answers the last segment of the key).
         if (text is not null)
-            _texts.Lookup = key => text["~TombEditor.Undo." + key];
+            _texts.Lookup = key => text.TryGet("~TombEditor.Undo." + key, out string? value) ? value : null;
+    }
+
+    /// <summary>
+    /// Stops listening to the history of the editor, which outlives the host when the container is disposed first (a test builds one host for each case).
+    /// </summary>
+    public void Dispose()
+    {
+        if (_listening is not { } bridge)
+            return;
+
+        bridge.StackChanged -= HandleStackChanged;
+
+        if (bridge.Texts.Lookup == _texts.Lookup)
+            bridge.Texts.Lookup = null;
+
+        _listening = null;
+        _host = null;
     }
 
     /// <inheritdoc />

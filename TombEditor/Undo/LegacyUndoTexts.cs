@@ -31,7 +31,10 @@ public sealed class LegacyUndoTexts
         ["NothingToUndo"] = "There is nothing to undo.",
         ["NothingToRedo"] = "There is nothing to redo.",
         ["NoEditor"] = "No level is open.",
-        ["Cleared"] = "the undo list was cleared"
+        ["Cleared"] = "the undo list was cleared",
+        ["RunOpen"] = "Undo and redo are unavailable while a command is running.",
+        ["CounterFailed"] = "This step cannot be undone or redone right now: {0}",
+        ["HistoryEnded"] = "The undo history was cleared because a step could not be played back: {0}"
     };
 
     /// <summary>

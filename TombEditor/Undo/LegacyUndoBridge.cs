@@ -36,7 +36,17 @@ namespace TombEditor;
 /// are dropped by that move.
 /// </para>
 /// <para>
-/// The steps are played on the thread of the caller (the history has no dispatcher), which is the UI thread: the undo actions change the level and raise editor events.
+/// <b>UI thread only.</b> The bridge is not synchronized and does not marshal: the pushes, the runs, the undo and the redo all belong to the UI thread (as the legacy manager's did), because the
+/// undo actions change the level and raise editor events, and the history has no dispatcher. A push from another thread is not collected by a run and becomes an entry of its own, which is a defense
+/// and no supported use. A change that a background task finishes (a resource reload) posts its push to the UI thread, and it joins a run only when it began in that run (<see cref="CaptureRun"/>).
+/// </para>
+/// <para>
+/// <b>While a run is open</b> (a command is between its start and its end, a modal dialog of it included) undo and redo are refused with a reason: the run holds steps that the history does
+/// not know yet, and an undo of the older step underneath them would lose the redo entry of the one that the run records next.
+/// </para>
+/// <para>
+/// <b>A failing undo.</b> An action that throws after the play changed something ends the history (the Toolkit records a barrier that empties both lists): the exception goes on and the user is told
+/// that the history ended. A failure while the first step of a play is prepared happens before any change; the play is refused and the history stays.
 /// </para>
 /// </remarks>
 public sealed class LegacyUndoBridge
@@ -101,8 +111,20 @@ public sealed class LegacyUndoBridge
     /// <returns>The group, which records the step when it is disposed; or <see langword="null"/> while a step plays or when a run is open already (the pushes then join the open run).</returns>
     public IDisposable? BeginRun(string title)
     {
-        if (_playing > 0 || _run is not null)
+        if (_playing > 0)
             return null;
+
+        if (_run is not null)
+        {
+            // A command that the host starts from inside another command joins the open run on the same thread. A run that another thread left open, or one that never ended (a handler that
+            // awaits for ever), is a defect to find.
+            if (_run.ThreadId == Environment.CurrentManagedThreadId)
+                s_logger.Debug("The command '{0}' began inside the run of '{1}' and joins it.", title, _run.Title);
+            else
+                s_logger.Warn("The command '{0}' began while the run of '{1}' is still open on another thread; the run of '{1}' is open since its handler began.", title, _run.Title);
+
+            return null;
+        }
 
         _run = new LegacyRun(this, title, Environment.CurrentManagedThreadId);
 
@@ -148,7 +170,14 @@ public sealed class LegacyUndoBridge
         return reason is null ? null : string.IsNullOrWhiteSpace(reason) ? Texts.Get("Blocked") : reason;
     }
 
-    internal void Push(List<UndoRedoInstance> instances)
+    /// <summary>
+    /// Takes note of the run that is open now, so that a change which ends later (a background reload that posts its push) joins that run and no other.
+    /// </summary>
+    /// <returns>The mark, which <c>PushLevelSettingsChanged</c> of the manager takes.</returns>
+    public LegacyRunMark CaptureRun()
+        => new(_run);
+
+    internal void Push(List<UndoRedoInstance> instances, LegacyRunMark? mark = null)
     {
         if (_playing > 0)
         {
@@ -160,7 +189,8 @@ public sealed class LegacyUndoBridge
             return;
         }
 
-        if (_run is { } run && run.ThreadId == Environment.CurrentManagedThreadId)
+        // A change that began outside the run that is open now (or in no run) is a step of its own: it is not part of that command.
+        if (_run is { } run && run.ThreadId == Environment.CurrentManagedThreadId && (mark is not { } begun || ReferenceEquals(begun.Run, run)))
         {
             run.Steps.Add(instances);
             return;
@@ -277,16 +307,16 @@ public sealed class LegacyUndoBridge
 
     // The message of a step that the level does not fit goes through the message event of the manager, as it did (a listener of the editor shows it as a warning).
     internal void Warn(string message)
-        => _owner.SendMessage(message);
+        => _owner.RaiseWarning(message);
 
-    internal void Moved(LegacyStepEntry entry, bool toRedoList)
+    internal void MoveEntry(LegacyStepEntry entry, bool toRedoList)
     {
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
         (toRedoList ? _redoEntries : _undoEntries).Add(entry);
     }
 
-    internal void Left(LegacyStepEntry entry)
+    internal void ForgetEntry(LegacyStepEntry entry)
     {
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
@@ -312,7 +342,7 @@ public sealed class LegacyUndoBridge
         }
         catch
         {
-            Left(entry);
+            ForgetEntry(entry);
             throw;
         }
         finally
@@ -323,7 +353,7 @@ public sealed class LegacyUndoBridge
 
     private void EndRun(LegacyRun run)
     {
-        // A clear of the editor ended the run already (the level was replaced).
+        // Only the run that is open ends it: a second disposal of an ended run does nothing. (A clear of the editor does not end the run; it only drops what the run collected.)
         if (!ReferenceEquals(_run, run))
             return;
 
@@ -346,13 +376,25 @@ public sealed class LegacyUndoBridge
             return new UndoResult(UndoOutcome.Refused, null, reason);
         }
 
+        // The run holds steps that the history does not know yet; an undo now would take a step from underneath them (and the record of the run would end the redo list).
+        if (_run is not null)
+        {
+            string openReason = Texts.Get("RunOpen");
+
+            _owner.Editor.SendMessage(openReason, PopupType.Warning);
+
+            return new UndoResult(UndoOutcome.Refused, null, openReason);
+        }
+
         UndoResult result;
 
         BeginQuiet();
 
         try
         {
-            result = redo ? await History.RedoAsync(cancellationToken) : await History.UndoAsync(cancellationToken);
+            // The history has no dispatcher and the steps complete at once, so the await does not leave the thread. It must not wait for the synchronization context of the caller in any case:
+            // the synchronous members below block on this task.
+            result = redo ? await History.RedoAsync(cancellationToken).ConfigureAwait(false) : await History.UndoAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -362,10 +404,14 @@ public sealed class LegacyUndoBridge
         if (result.Outcome is UndoOutcome.Refused && result.Message is { Length: > 0 } message)
             Warn(message);
 
+        // The Toolkit has ended the history with a barrier (both lists are empty): the user learns it from the editor, and the exception goes on to the caller.
+        if (result.Outcome is UndoOutcome.Failed)
+            _owner.Editor.SendMessage(Texts.Format("HistoryEnded", result.Exception?.Message ?? string.Empty), PopupType.Warning);
+
         return result;
     }
 
-    // The members of the legacy manager that return nothing are synchronous: the history has no dispatcher and the steps complete at once, so the wait never blocks.
+    // The members of the legacy manager that return nothing are synchronous: the history has no dispatcher and the steps complete at once, so the wait does not block.
     private static void Finish(ValueTask<UndoResult> task)
     {
         UndoResult result = task.IsCompleted ? task.GetAwaiter().GetResult() : task.AsTask().GetAwaiter().GetResult();
@@ -412,4 +458,15 @@ public sealed class LegacyUndoBridge
         public void Dispose()
             => bridge.EndRun(this);
     }
+}
+
+/// <summary>
+/// Names the run that was open when a change began (<see cref="LegacyUndoBridge.CaptureRun"/>), so that the push of the change joins that run and no other.
+/// </summary>
+public readonly struct LegacyRunMark
+{
+    internal LegacyRunMark(object? run)
+        => Run = run;
+
+    internal object? Run { get; }
 }

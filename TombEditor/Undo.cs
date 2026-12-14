@@ -518,6 +518,8 @@ namespace TombEditor
             MessageSent += (s, e) => Editor.SendMessage(e.Message, TombLib.Utils.PopupType.Warning);
         }
 
+#nullable enable
+
         /// <summary>
         /// The history that holds the steps (the stacks of the base class are not used): see <see cref="LegacyUndoBridge"/>.
         /// </summary>
@@ -531,8 +533,15 @@ namespace TombEditor
         public override bool UndoReversible => Bridge.UndoReversible;
         public override bool RedoReversible => Bridge.RedoReversible;
 
+        /// <summary>
+        /// Takes note of the command run that is open now, for a change that ends later and may be posted to the UI thread while another command is open: its push joins this run and no other.
+        /// </summary>
+        public LegacyRunMark CaptureRun() => Bridge.CaptureRun();
+
         internal void RaiseStackChanged() => RaiseUndoStackChanged();
-        internal void SendMessage(string message) => RaiseMessageSent(message);
+        internal void RaiseWarning(string message) => RaiseMessageSent(message);
+
+#nullable restore
 
         internal void BeginLightingBatch()
         {
@@ -642,9 +651,10 @@ namespace TombEditor
         /// <summary>
         /// Pushes one undo step that restores the level settings, and what applying new settings destroyed, to a snapshot taken before
         /// the new settings were applied. The companions are further steps of the same user action, for example the change of an object.
-        /// They are pushed even if the settings did not change. Returns whether a settings step was pushed.
+        /// They are pushed even if the settings did not change. Returns whether a settings step was pushed. A change that ends in the background gives the mark that
+        /// <see cref="CaptureRun"/> took when it began, so the step does not join another command that is open when the change ends.
         /// </summary>
-        public bool PushLevelSettingsChanged(LevelSettingsSnapshot before, IEnumerable<UndoRedoInstance>? companions = null)
+        public bool PushLevelSettingsChanged(LevelSettingsSnapshot before, IEnumerable<UndoRedoInstance>? companions = null, LegacyRunMark? runMark = null)
         {
             var steps = new List<UndoRedoInstance>();
             bool settingsChanged = !before.IsSameAs(Editor.Level.Settings);
@@ -659,7 +669,7 @@ namespace TombEditor
                 steps.AddRange(companions);
 
             if (steps.Count > 0)
-                Push(steps);
+                Bridge.Push(steps, runMark);
 
             return settingsChanged;
         }

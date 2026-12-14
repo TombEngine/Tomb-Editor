@@ -1,6 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Undo;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,9 +27,14 @@ namespace TombEditor;
 /// </remarks>
 internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 {
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
     private readonly LegacyUndoBridge _bridge;
     private List<List<UndoRedoInstance>> _steps;
     private int _skippedDisposals;
+
+    // The answer of the last undo: whether a step that played had no instance to build its redo from. The history reads CanRedo after the undo has returned, so it has to know.
+    private bool? _lostCounterOnUndo;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LegacyStepEntry"/> class.
@@ -56,11 +62,19 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         => _steps.Count == 0 ? null : _steps[^1];
 
     /// <summary>
-    /// Gets a value indicating whether the entry can be done again after it is undone (or undone again after it is redone): every step has an instance that knows how to go back. A
-    /// step with none ended the redo list of the legacy manager, which is what the history does with an entry that answers <see langword="false"/>.
+    /// Gets a value indicating whether the steps that the entry holds can be played and then played back: every step has an instance that knows how to go back. It is the rule of the icon
+    /// of an irreversible undo (the step that an undo would take has no way back), asked before the play.
+    /// </summary>
+    public bool IsReversible
+        => _steps.Count > 0 && _steps.All(static step => step.Any(static item => item.RedoInstance is not null));
+
+    /// <summary>
+    /// Gets a value indicating whether the entry can be done again. The history asks it for an undo, before and after the play: before, it is <see cref="IsReversible"/>; after, it is
+    /// whether the play built a redo step for every step that it played, because a step with none ended the redo list of the legacy manager, and the history does the same with an entry
+    /// that answers <see langword="false"/> (it drops the entry and the redo list).
     /// </summary>
     public bool CanRedo
-        => _steps.Count > 0 && _steps.All(static step => step.Any(static item => item.RedoInstance is not null));
+        => _lostCounterOnUndo is { } lost ? !lost && _steps.Count > 0 : IsReversible;
 
     /// <inheritdoc />
     public ValueTask<UndoReadiness> CheckUndoAsync(CancellationToken cancellationToken)
@@ -97,7 +111,7 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
             return;
         }
 
-        _bridge.Left(this);
+        _bridge.ForgetEntry(this);
     }
 
     /// <summary>
@@ -113,6 +127,10 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         if (_bridge.GetBlockReason() is { } reason)
             return UndoReadiness.Blocked(reason);
 
+        // A play that built no step (every step had no way back) leaves nothing to play, which is the end of the entry.
+        if (_steps.Count == 0)
+            return UndoReadiness.Obsolete(_bridge.Texts.Get(undo ? "UndoIgnored" : "RedoIgnored"));
+
         var first = undo ? _steps[^1] : _steps[0];
 
         return IsValid(first) ? UndoReadiness.Ready : UndoReadiness.Obsolete(_bridge.Texts.Get(undo ? "UndoIgnored" : "RedoIgnored"));
@@ -122,6 +140,7 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     {
         List<List<UndoRedoInstance>> order = undo ? [.. _steps.AsEnumerable().Reverse()] : [.. _steps];
         List<List<UndoRedoInstance>> produced = [];
+        bool lostCounter = false;
 
         _bridge.BeginPlayback();
 
@@ -138,10 +157,12 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
                 }
 
                 // The instances of the other direction are built before any action of the step runs, so they capture the state that the action is about to change.
-                var counter = step.Where(static item => item.RedoInstance is not null).Select(static item => item.RedoInstance()).ToList();
+                var counter = BuildCounter(step, isFirst: i == 0);
 
                 if (counter.Count > 0)
                     produced.Add(counter);
+                else
+                    lostCounter = true;
 
                 step.ForEach(static item => item.UndoAction?.Invoke());
             }
@@ -155,7 +176,24 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
             produced.Reverse();
 
         _steps = produced;
-        _bridge.Moved(this, toRedoList: undo);
+        _lostCounterOnUndo = undo ? lostCounter : null;
+        _bridge.MoveEntry(this, toRedoList: undo);
+    }
+
+    // The first step is built before anything has changed, so a failure there refuses the play and the history stays as it was (the history keeps an entry that refuses before its first
+    // change). A failure in a later step comes after the changes of the earlier ones, and the history ends: the exception goes on.
+    private List<UndoRedoInstance> BuildCounter(List<UndoRedoInstance> step, bool isFirst)
+    {
+        try
+        {
+            return step.Where(static item => item.RedoInstance is not null).Select(static item => item.RedoInstance()).ToList();
+        }
+        catch (Exception exception) when (isFirst && exception is not OperationCanceledException)
+        {
+            s_logger.Error(exception, "The step could not be prepared for the other direction, so it was not played.");
+
+            throw new UndoRefusedException(UndoReadiness.Blocked(_bridge.Texts.Format("CounterFailed", exception.Message)));
+        }
     }
 
     private static bool IsValid(List<UndoRedoInstance> step)
