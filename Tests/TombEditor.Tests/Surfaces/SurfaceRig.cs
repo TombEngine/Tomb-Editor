@@ -1,0 +1,183 @@
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Dialogs;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using TombEditor.Commands;
+using TombEditor.Composition;
+using TombEditor.Features.Toolbar;
+using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Undo;
+using TombLib.LevelData;
+using TombLib.Workbench.Commands;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Tests.Surfaces;
+
+/// <summary>
+/// The real main window of the editor over a fixture level, built without a graphics device and never shown, with the container of the editor behind it, a clipboard that a test sets, and
+/// the old rules of the menu and the toolbar (<see cref="LegacyMenuStateOracle"/>, <see cref="LegacyToolbarOracle"/>) listening to the same editor.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Nothing is shown, so no popup opens: the menu items exist and carry their commands and state from the moment the window is constructed, and the toolbar is built by a call
+/// (<see cref="EditorToolbarView.BuildToolbar"/>) instead of the event of the window that loads it. The test runs on the UI thread of the test project.
+/// </para>
+/// <para>
+/// The window is never closed: closing the main window ends the application, which the tests of the project share.
+/// </para>
+/// </remarks>
+internal sealed class SurfaceRig : IDisposable
+{
+    private readonly IServiceProvider? _previousProvider = ServiceLocator.Current;
+    private readonly Editor? _previousEditor = Editor.Instance;
+    private static UndoTestSupport.QueuedSynchronizationContext? s_context;
+
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-surface-rig-" + Guid.NewGuid().ToString("N"));
+
+    private SurfaceRig(FixtureKind kind)
+    {
+        // The posted callbacks of the editor wait for the pump, as they do on the UI thread of the program: a callback that runs at once would let the statistics bar rebuild inside its own rebuild.
+        s_context = Context = new UndoTestSupport.QueuedSynchronizationContext();
+
+        (Level level, Handles) = FixtureLevel.CreateLevel(kind);
+
+        var configuration = new Configuration();
+
+        configuration.Window_Layout.ShowStats = false;
+        configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
+        configuration.AutoSave_Enable = false;
+
+        Editor = new Editor(Context, configuration, level) { HasUnsavedChanges = false };
+
+        var services = new ServiceCollection();
+
+        services.AddSingleton<ILocalizationService>(static _ => new LocalizationService());
+        services.AddSingleton(new Mock<IMessageService>().Object);
+        services.AddSingleton(new Mock<IDialogService>().Object);
+        services.AddSingleton<IClipboardQuery>(Clipboard);
+        services.AddTombEditor(() => Editor, Path.Combine(_folder, "TombEditorKeyBindings.json"));
+
+        Provider = services.BuildServiceProvider();
+        ServiceLocator.Configure(Provider);
+
+        Window = new MainWindow(Editor, static _ => null);
+
+        // The 3D view has no device here, so it has no camera either, which its handler of the configuration needs.
+        ((TombEditor.Controls.Panel3D.Panel3D)Window.panel3DHost.Child).ResetCamera(forceNewCamera: true);
+
+        EditorToolbarView toolbar = Window.editorAreaHost.Children.OfType<EditorToolbarView>().Single();
+
+        // Every button of the registry, so the walk covers all of them.
+        Editor.Configuration.UI_ToolbarButtons = [.. ToolbarButtonRegistry.AllTokens];
+        toolbar.BuildToolbar();
+        Toolbar = toolbar;
+
+        Menu = [.. Window.mainMenu.Items.OfType<MenuItem>().SelectMany(static top => Flatten(top, [top.Header?.ToString() ?? string.Empty]))];
+
+        MenuOracle = new LegacyMenuStateOracle(Editor, Clipboard, Menu.Where(static entry => entry.Command is not null).Select(static entry => entry.Command!).Distinct());
+        ToolbarOracle = new LegacyToolbarOracle(Editor, Clipboard);
+    }
+
+    /// <summary>Gets the editor.</summary>
+    public Editor Editor { get; }
+
+    /// <summary>Gets the context of the editor, whose posted callbacks run when the test pumps.</summary>
+    public UndoTestSupport.QueuedSynchronizationContext Context { get; }
+
+    /// <summary>Gets the objects of the fixture level.</summary>
+    public FixtureHandles Handles { get; }
+
+    /// <summary>Gets the clipboard that the rules of paste ask.</summary>
+    public FakeClipboard Clipboard { get; } = new();
+
+    /// <summary>Gets the container of the editor.</summary>
+    public ServiceProvider Provider { get; }
+
+    /// <summary>Gets the main window, which is never shown.</summary>
+    public MainWindow Window { get; }
+
+    /// <summary>Gets the toolbar view of the window, built.</summary>
+    public EditorToolbarView Toolbar { get; }
+
+    /// <summary>Gets the items of the main menu that run a command, with the path of each, in the order of the menu.</summary>
+    public IReadOnlyList<MenuEntry> Menu { get; }
+
+    /// <summary>Gets the old rules of the menu.</summary>
+    public LegacyMenuStateOracle MenuOracle { get; }
+
+    /// <summary>Gets the old rules of the toolbar.</summary>
+    public LegacyToolbarOracle ToolbarOracle { get; }
+
+    /// <summary>Gets the host.</summary>
+    public CommandHost Host => Provider.GetRequiredService<CommandHost>();
+
+    /// <summary>Creates the rig.</summary>
+    /// <param name="kind">The game version of the fixture level.</param>
+    public static SurfaceRig Create(FixtureKind kind = FixtureKind.TombEngine)
+        => new(kind);
+
+    /// <summary>Runs what the dispatcher has queued, so the notices of the relay reach the items.</summary>
+    public static void Pump()
+    {
+        s_context?.RunPending(TimeSpan.Zero);
+
+        var frame = new DispatcherFrame();
+
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
+    }
+
+    public void Dispose()
+    {
+        s_context = null;
+        ToolbarOracle.Dispose();
+        MenuOracle.Dispose();
+        Provider.Dispose();
+        Editor.Dispose();
+
+        if (_previousProvider is not null)
+            ServiceLocator.Configure(_previousProvider);
+
+        Editor.Instance = _previousEditor;
+
+        if (Directory.Exists(_folder))
+            Directory.Delete(_folder, true);
+    }
+
+    // Every menu item that runs a command, with the headers above it as its path.
+    private static IEnumerable<MenuEntry> Flatten(MenuItem item, List<string> path)
+    {
+        foreach (MenuItem child in item.Items.OfType<MenuItem>())
+        {
+            if (EditorMenu.GetCommand(child) is { Length: > 0 } command)
+                yield return new MenuEntry(string.Join(" > ", path), command, child);
+
+            foreach (MenuEntry nested in Flatten(child, [.. path, child.Header?.ToString() ?? string.Empty]))
+                yield return nested;
+        }
+    }
+
+    /// <summary>A menu item that runs a command.</summary>
+    /// <param name="Path">The headers of the menus above the item.</param>
+    /// <param name="Command">The name of the command.</param>
+    /// <param name="Item">The item of the real window.</param>
+    internal sealed record MenuEntry(string Path, string? Command, MenuItem Item);
+
+    /// <summary>A clipboard that a test fills.</summary>
+    internal sealed class FakeClipboard : IClipboardQuery
+    {
+        public bool Objects { get; set; }
+
+        public bool Sectors { get; set; }
+
+        public bool Rooms { get; set; }
+
+        public bool CanPaste(bool roomMode, bool includeSectors)
+            => roomMode ? Rooms : Objects || (includeSectors && Sectors);
+    }
+}
