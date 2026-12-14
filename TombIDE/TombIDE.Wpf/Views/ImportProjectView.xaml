@@ -151,42 +151,40 @@
 						Grid.Row="2"
 						Style="{StaticResource FormLabel}"
 						Text="{loc:Localize ~TombIDE.Shell.ImportProject.EngineLabel}" />
-					<spaced:SpacedStackPanel
+					<StackPanel
 						Grid.Row="2"
 						Grid.Column="1"
-						Margin="0,0,0,12"
-						Spacing="4">
-						<StackPanel>
-							<TextBlock
-								AutomationProperties.AutomationId="ImportEngine"
-								LineHeight="24"
-								Text="{Binding EngineText}"
-								TextWrapping="Wrap">
-								<TextBlock.Style>
-									<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding MustChooseEngine}" Value="True">
-												<Setter Property="Visibility" Value="Collapsed" />
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</TextBlock.Style>
-							</TextBlock>
-							<ComboBox
-								Width="260"
-								HorizontalAlignment="Left"
-								AutomationProperties.AutomationId="ImportEngineChoice"
-								DisplayMemberPath="Name"
-								ItemsSource="{Binding EngineChoices}"
-								SelectedItem="{Binding SelectedEngine, Mode=TwoWay}"
-								Visibility="{Binding MustChooseEngine, Converter={StaticResource VisibleIfTrue}}" />
-						</StackPanel>
+						Margin="0,0,0,12">
 						<TextBlock
+							AutomationProperties.AutomationId="ImportEngine"
+							LineHeight="24"
+							Text="{Binding EngineText}"
+							TextWrapping="Wrap">
+							<TextBlock.Style>
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding MustChooseEngine}" Value="True">
+											<Setter Property="Visibility" Value="Collapsed" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+						<ComboBox
+							Width="260"
+							HorizontalAlignment="Left"
+							AutomationProperties.AutomationId="ImportEngineChoice"
+							DisplayMemberPath="Name"
+							ItemsSource="{Binding EngineChoices}"
+							SelectedItem="{Binding SelectedEngine, Mode=TwoWay}"
+							Visibility="{Binding MustChooseEngine, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							Margin="0,4,0,0"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{Binding EngineNote}"
 							TextWrapping="Wrap"
 							Visibility="{Binding EngineNote, Converter={StaticResource TextToVisibility}}" />
-					</spaced:SpacedStackPanel>
+					</StackPanel>
 
 					<TextBlock
 						Grid.Row="3"
