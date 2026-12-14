@@ -141,6 +141,8 @@ public class KeyboardDialogLauncherTests
 
             Assert.AreEqual(rig.Keys.RejectionReason, notice.Args[0], "The user reads the reason of the service as it is, with no sentence of a log around it.");
             Assert.IsFalse(((string)notice.Args[0]).StartsWith("The reloaded", StringComparison.Ordinal), (string)notice.Args[0]);
+            StringAssert.Contains((string)notice.Args[0], "Undo", "The reason is the one of the service, not the fallback text, which names no command.");
+            StringAssert.Contains((string)notice.Args[0], "Redo");
         });
     }
 

@@ -145,7 +145,7 @@ public partial class KeyFileRefusalTests
     }
 
     [TestMethod]
-    public async Task AFileThatCannotBeParsedAfterAGoodReadKeepsTheKeysInForce_AndRefusesEverySaveUntilItIsReadAgain()
+    public async Task AFileThatCannotBeParsedAfterAGoodReadKeepsTheKeysInForce_AndRefusesEverySave_AndALaterLoadLiftsOnlyTheReason()
     {
         string file = await WriteAsync(("build.run", "F12"));
         var store = new SharedKeyBindingOverrideStore(file);
@@ -165,7 +165,17 @@ public partial class KeyFileRefusalTests
         await WriteAsync(("build.run", "F12"));
         _ = await store.LoadAsync();
 
-        Assert.IsNull(store.RejectionReason, "A load that reads the file lifts the refusal.");
+        Assert.IsNull(store.RejectionReason, "A load that reads the file lifts the reason.");
+        Assert.IsFalse(await store.SaveAsync(Overrides(("edit.comment", "F11"))), "The load is a reload, so saves wait for the verdict of the key service.");
+
+        // Two reloads were read (the unparsable file and the fixed one), and the key service judges each: the first verdict leaves the second one pending.
+        store.LiftRejection();
+
+        Assert.IsFalse(await store.SaveAsync(Overrides(("edit.comment", "F11"))), "The second reload is not judged yet.");
+
+        store.LiftRejection();
+
+        Assert.IsTrue(await store.SaveAsync(Overrides(("edit.comment", "F11"))), "The key service accepted the file.");
     }
 
     [TestMethod]
@@ -205,6 +215,70 @@ public partial class KeyFileRefusalTests
         Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.ReloadAsync());
         Assert.IsNull(keys.RejectionReason);
         Assert.AreEqual("F12", keys.GetDisplayText("build.run"), "The keys come from the file.");
+    }
+
+    [TestMethod]
+    public async Task AReloadThatTheKeyServiceCancelsLeavesTheSavesOpen_WhenNoRefusalWasInForce()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        using var source = new CancellationTokenSource();
+        var store = new FailingStore(file, failingLoad: 2, source);
+        WorkbenchKeyBindings keys = await CreateKeysAsync(store);
+
+        Assert.AreEqual(KeyBindingOutcome.Canceled, await keys.ReloadAsync(source.Token), "The service turns the cancellation into an outcome.");
+        Assert.IsNull(keys.RejectionReason);
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("edit.comment", [new KeyChord(KeyTestKit.F5)], KeyBindingConflictPolicy.Reject), "No reason means that saves are allowed.");
+    }
+
+    [TestMethod]
+    public async Task AReloadThatEndsWithoutAVerdictKeepsTheRefusalThatWasInForce()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        using var source = new CancellationTokenSource();
+        var store = new FailingStore(file, failingLoad: 3, source);
+        WorkbenchKeyBindings keys = await CreateKeysAsync(store);
+
+        await WriteAsync(("build.run", "F12"), ("edit.comment", "F12"));
+
+        Assert.AreEqual(KeyBindingOutcome.InvalidOverrides, await keys.ReloadAsync());
+        Assert.AreEqual(KeyBindingOutcome.Canceled, await keys.ReloadAsync(source.Token));
+        Assert.IsNotNull(keys.RejectionReason, "The cancellation does not lift the refusal.");
+        Assert.AreNotEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("edit.cut", [new KeyChord(KeyTestKit.F5)], KeyBindingConflictPolicy.Reject));
+
+        await WriteAsync(("build.run", "F12"));
+
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.ReloadAsync());
+        Assert.IsNull(keys.RejectionReason);
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("edit.cut", [new KeyChord(KeyTestKit.F5)], KeyBindingConflictPolicy.Reject), "The count of reloads under way is back to none.");
+    }
+
+    [TestMethod]
+    public async Task AReloadThatFailsWithAnExceptionLeavesTheSavesOpen_AsTheStartAfterAFailedCreateDoes()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        var store = new FailingStore(file, failingLoad: 2);
+        WorkbenchKeyBindings keys = await CreateKeysAsync(store);
+
+        // An exception that the service does not turn into an outcome leaves the wrapper too.
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => keys.ReloadAsync());
+
+        Assert.IsNull(keys.RejectionReason);
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("edit.comment", [new KeyChord(KeyTestKit.F5)], KeyBindingConflictPolicy.Reject));
+    }
+
+    [TestMethod]
+    public async Task AStartThatIsTriedAgainWithTheSameStoreIsStillAStart()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        var store = new FailingStore(file, failingLoad: 1);
+
+        // The first start is canceled in its read, as when the factory of the key bindings is asked again after a failed create.
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => CreateKeysAsync(store));
+
+        WorkbenchKeyBindings keys = await CreateKeysAsync(store);
+
+        Assert.AreEqual("F12", keys.GetDisplayText("build.run"));
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("edit.comment", [new KeyChord(KeyTestKit.F5)], KeyBindingConflictPolicy.Reject), "The first save after the second start is not refused.");
     }
 
     [TestMethod]
@@ -282,6 +356,26 @@ public partial class KeyFileRefusalTests
         Assert.AreEqual(2, merged.Entries.Count);
         Assert.AreEqual(1, merged.Entries.Single(static entry => entry.CommandId == "build.run").Bindings.Count, "The other command keeps its second key.");
         Assert.AreEqual("F11", merged.Entries.Single(static entry => entry.CommandId == "build.run").Bindings[0].Strokes[0].KeyName);
+    }
+
+    // A store whose read is canceled in the migration of the load with the given number: by the token when a source is given, else by an exception that no token asked for.
+    private sealed class FailingStore(string file, int failingLoad, CancellationTokenSource? source = null) : SharedKeyBindingOverrideStore(file)
+    {
+        private int _loads;
+
+        protected override Task OnLoadedAsync(JsonKeyBindingOverrideStore store, KeyBindingOverrides loaded, CancellationToken cancellationToken)
+        {
+            if (++_loads != failingLoad)
+                return Task.CompletedTask;
+
+            if (source is null)
+                throw new OperationCanceledException();
+
+            source.Cancel();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return Task.CompletedTask;
+        }
     }
 
     private async Task<string> WriteAsync(params (string Command, string Key)[] entries)

@@ -137,34 +137,48 @@ public sealed partial class WorkbenchKeyBindings
 
         _serviceLog.Clear();
 
-        KeyBindingOutcome outcome = await _service.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        var rejectable = _store as IKeyBindingStoreRejection;
+        bool judged = false;
 
-        if (outcome is KeyBindingOutcome.InvalidOverrides)
+        try
         {
-            // The service says why in the warning that it logs for the refusal, in the form that the start gives it.
-            string reason = _serviceLog.LastReason ?? "The file holds keys that cannot be applied.";
+            KeyBindingOutcome outcome = await _service.ReloadAsync(cancellationToken).ConfigureAwait(false);
 
-            if (_jsonStore is not null)
+            if (outcome is KeyBindingOutcome.InvalidOverrides)
             {
-                _jsonStore.Reject(reason);
-                _rejection.JsonStoreRejected = true;
+                // The service says why in the warning that it logs for the refusal, in the form that the start gives it.
+                string reason = _serviceLog.LastReason ?? "The file holds keys that cannot be applied.";
+
+                if (_jsonStore is not null)
+                {
+                    _jsonStore.Reject(reason);
+                    _rejection.JsonStoreRejected = true;
+                }
+                else if (rejectable is not null)
+                {
+                    rejectable.Reject(reason);
+                    judged = true;
+                }
+                else
+                {
+                    _rejection.Own = reason;
+                }
             }
-            else if (_store is IKeyBindingStoreRejection rejectable)
+            else if (outcome is KeyBindingOutcome.Succeeded)
             {
-                rejectable.Reject(reason);
+                rejectable?.LiftRejection();
+                judged = true;
+                _rejection.Own = null;
             }
-            else
-            {
-                _rejection.Own = reason;
-            }
+
+            return outcome;
         }
-        else if (outcome is KeyBindingOutcome.Succeeded)
+        finally
         {
-            (_store as IKeyBindingStoreRejection)?.LiftRejection();
-            _rejection.Own = null;
+            // A reload that ends with no verdict (canceled, or an exception) is not a reload that the refusal in force was wrong about: the saves are judged by it again.
+            if (!judged)
+                rejectable?.AbandonReload();
         }
-
-        return outcome;
     }
 
     /// <summary>Raised after a rebinding, a reset or a layout change changed what a command shows as its shortcut.</summary>
@@ -297,7 +311,17 @@ public sealed partial class WorkbenchKeyBindings
             LayoutSource = layout
         };
 
-        KeyBindingService service = await CreateServiceAsync(catalog, store, jsonStore, serviceOptions, serviceLog, rejection, cancellationToken).ConfigureAwait(false);
+        KeyBindingService service;
+
+        try
+        {
+            service = await CreateServiceAsync(catalog, store, jsonStore, serviceOptions, serviceLog, rejection, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // A start that is tried again with the same store reads the file a second time, which the store counts as a reload: the start is no reload to be judged.
+            (store as IKeyBindingStoreRejection)?.AbandonReload();
+        }
 
         // A tier consumes a stroke only for the commands that can run, which the dispatcher also asks for the first stroke of a chord.
         var chain = new KeyBindingDispatcherChain(

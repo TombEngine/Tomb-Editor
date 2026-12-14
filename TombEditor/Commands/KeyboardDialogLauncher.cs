@@ -72,11 +72,23 @@ public static class KeyboardDialogLauncher
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             s_logger.Error(exception, "The keyboard dialog could not be opened.");
-            editor.SendMessage(localization.Format("~TombEditor.KeyboardLayout.OpenFailed", exception.Message), PopupType.Error);
+            editor.SendMessage(DescribeOpenFailure(localization, exception), PopupType.Error);
         }
         finally
         {
             _ = Interlocked.Exchange(ref s_isOpening, 0);
+        }
+    }
+    // The words of the failure come from the language file, and a failure to find them must not fault a task that never faults.
+    private static string DescribeOpenFailure(ILocalizationService localization, Exception exception)
+    {
+        try
+        {
+            return localization.Format("~TombEditor.KeyboardLayout.OpenFailed", exception.Message);
+        }
+        catch (Exception formatting) when (formatting is not OutOfMemoryException)
+        {
+            return "The keyboard dialog could not be opened: " + exception.Message;
         }
     }
 }

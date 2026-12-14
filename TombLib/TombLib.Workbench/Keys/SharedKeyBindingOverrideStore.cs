@@ -38,7 +38,7 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     private string? _serviceRefusal;
     private string? _readFailure;
     private int _loads;
-    private volatile bool _awaitsDecision;
+    private int _pendingReloads;
 
     /// <summary>
     /// Creates the store.
@@ -61,25 +61,51 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     /// <inheritdoc/>
     public void Reject(string reason)
     {
+        // The refusal is written before the reload ends, so a save that sees no reload under way sees the refusal.
         _serviceRefusal = reason;
-        _awaitsDecision = false;
+        EndReload();
     }
 
     /// <inheritdoc/>
     public void LiftRejection()
     {
         _serviceRefusal = null;
-        _awaitsDecision = false;
+        EndReload();
     }
+
+    /// <inheritdoc/>
+    public void AbandonReload()
+        => EndReload();
 
     /// <inheritdoc/>
     public async Task<KeyBindingOverrides> LoadAsync(CancellationToken cancellationToken = default)
     {
-        // The first load is the start of the key service. Every later one is a reload, which the key service judges after the load: until it says (Reject or LiftRejection) a save would write over a file that
-        // may be refused, with the file read by the load as the baseline.
-        if (Interlocked.Increment(ref _loads) > 1)
-            _awaitsDecision = true;
+        // The first load is the start of the key service. Every later one is a reload, which the key service judges after the load: until it says (Reject, LiftRejection or AbandonReload) a save would write
+        // over a file that may be refused, with the file read by the load as the baseline. Each reload counts, so the verdict of one does not open the saves of another that is still under way.
+        bool isReload = Interlocked.Increment(ref _loads) > 1;
 
+        if (isReload)
+            _ = Interlocked.Increment(ref _pendingReloads);
+
+        try
+        {
+            return await ReadAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // A load that ends in an exception (a canceled wait for the turn, a canceled migration) has no verdict to wait for, and it did not read anything: it counts as no load, so the baseline and the earlier
+            // verdict stand, and a start that is tried again is still a start.
+            if (isReload)
+                EndReload();
+            else
+                _ = Interlocked.Decrement(ref _loads);
+
+            throw;
+        }
+    }
+
+    private async Task<KeyBindingOverrides> ReadAsync(CancellationToken cancellationToken)
+    {
         try
         {
             // The read takes the turn on the file as a save does, so it never meets the file of another process half written.
@@ -133,7 +159,8 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     /// <inheritdoc/>
     public async Task<bool> SaveAsync(KeyBindingOverrides snapshot, CancellationToken cancellationToken = default)
     {
-        if (RejectionReason is not null || _awaitsDecision)
+        // A reload under way is checked first: its verdict (written in this order, refusal then end) is then in the refusal that is read next.
+        if (Volatile.Read(ref _pendingReloads) > 0 || RejectionReason is not null)
             return false;
 
         try
@@ -195,6 +222,21 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
         TakeSharedKeysFromTheOthers(merged, changed);
 
         return merged;
+    }
+
+    private void EndReload()
+    {
+        int pending = Volatile.Read(ref _pendingReloads);
+
+        while (pending > 0)
+        {
+            int seen = Interlocked.CompareExchange(ref _pendingReloads, pending - 1, pending);
+
+            if (seen == pending)
+                return;
+
+            pending = seen;
+        }
     }
 
     private static void TakeSharedKeysFromTheOthers(KeyBindingOverrides merged, HashSet<string> changed)
