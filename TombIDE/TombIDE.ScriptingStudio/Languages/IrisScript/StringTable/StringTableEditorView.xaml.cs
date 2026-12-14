@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib.Workbench.Wpf.Input;
+using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 
@@ -16,7 +17,6 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 internal sealed partial class StringTableEditorView : UserControl
 {
 	private readonly StringTableViewModel _viewModel;
-
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StringTableEditorView"/> class.
@@ -167,7 +167,7 @@ internal sealed partial class StringTableEditorView : UserControl
 	// The row under the pointer is the row of the menu.
 	private void HandleGridRightMouseDown(object sender, MouseButtonEventArgs e)
 	{
-		if (FindRow(e.OriginalSource) is { } row)
+		if ((e.OriginalSource as DependencyObject).FindAncestorOrSelf<DataGridRow>() is { } row)
 		{
 			// The view model gets the row first, so the menu acts on it whatever the grid does with the press (it keeps a selection that is not changed by the right button).
 			if (row.Item is StringTableRowViewModel model && _viewModel.SelectedSection is { } section)
@@ -181,25 +181,10 @@ internal sealed partial class StringTableEditorView : UserControl
 	// menu, and a menu that the keyboard opens (no place of the pointer) acts on the selected row.
 	private void HandleGridContextMenuOpening(object sender, ContextMenuEventArgs e)
 	{
-		if (e.CursorLeft < 0.0 || FindAncestor<ScrollBar>(e.OriginalSource) is not null)
+		if (e.CursorLeft < 0.0 || (e.OriginalSource as DependencyObject).FindAncestorOrSelf<ScrollBar>() is not null)
 			return;
 
-		e.Handled = FindRow(e.OriginalSource) is null;
-	}
-
-	private static DataGridRow? FindRow(object? source)
-		=> FindAncestor<DataGridRow>(source);
-
-	private static T? FindAncestor<T>(object? source)
-		where T : DependencyObject
-	{
-		for (DependencyObject? current = source as DependencyObject; current is not null; current = VisualTreeHelper.GetParent(current))
-		{
-			if (current is T match)
-				return match;
-		}
-
-		return null;
+		e.Handled = (e.OriginalSource as DependencyObject).FindAncestorOrSelf<DataGridRow>() is null;
 	}
 
 	private void HandleCanCopy(object sender, CanExecuteRoutedEventArgs e)
