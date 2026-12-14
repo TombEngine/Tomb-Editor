@@ -71,9 +71,9 @@ internal sealed partial class DocumentSession
 	public Task<DocumentSessionSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 		=> UnderRenameGateAsync(() => SaveCoreAsync(documentUri, origin, cancellationToken), cancellationToken);
 
-	// Every write of the file of an open document (a save, a save with another format, the answer "keep mine" to a conflict) runs here, one at a time with the follow of a rename, so a tab never
-	// moves to a renamed file while a write of its old path is running, and no write starts on a document that was just closed (parity recheck P5, review S-A). A writer that does not use this
-	// method can write the old path under a tab that moves.
+	// Every write of the file of an open document (a save, a save with another format, the answer "keep mine" to a conflict, Save As and the rename of the studio) runs here, one at a time with the
+	// follow of a rename, so a tab never moves to a renamed file while a write of its old path is running, and no write starts on a document that was just closed (parity recheck P5, review S-A).
+	// A writer that does not use this method (the autosaver, a rename that a workspace edit makes) can write the old path under a tab that moves; the look at the old path in the step catches it.
 	private async Task<TResult> UnderRenameGateAsync<TResult>(Func<Task<TResult>> write, CancellationToken cancellationToken)
 	{
 		// A canceled token throws the plain cancellation, as before the gate (the wait of the gate would throw its subclass).
@@ -208,10 +208,18 @@ internal sealed partial class DocumentSession
 	/// <param name="origin">Who asks for the save.</param>
 	/// <param name="cancellationToken">A token that cancels the save.</param>
 	/// <returns>What the save did. A write that fails (the text holds a character the encoding cannot store, or the file changed on disk) leaves the document in the format it had and the file as it was.</returns>
-	public Task<DocumentSessionSaveResult> SaveWithFormatAsync(DocumentUri documentUri, TextFileFormat format, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	public Task<DocumentSessionSaveResult> SaveWithFormatAsync(
+		DocumentUri documentUri,
+		TextFileFormat format,
+		DocumentSaveOrigin origin = DocumentSaveOrigin.User,
+		CancellationToken cancellationToken = default)
 		=> UnderRenameGateAsync(() => SaveWithFormatCoreAsync(documentUri, format, origin, cancellationToken), cancellationToken);
 
-	private async Task<DocumentSessionSaveResult> SaveWithFormatCoreAsync(DocumentUri documentUri, TextFileFormat format, DocumentSaveOrigin origin, CancellationToken cancellationToken)
+	private async Task<DocumentSessionSaveResult> SaveWithFormatCoreAsync(
+		DocumentUri documentUri,
+		TextFileFormat format,
+		DocumentSaveOrigin origin,
+		CancellationToken cancellationToken)
 	{
 		RaiseSaving(documentUri, origin);
 
@@ -282,10 +290,20 @@ internal sealed partial class DocumentSession
 	/// <see cref="DocumentSessionSaveOutcome.Saved"/> when the document and the file agree again (the file was written, or the text was dropped for the file);
 	/// <see cref="DocumentSessionSaveOutcome.Conflict"/> when the file changed once more; a failure otherwise, with the document as it was.
 	/// </returns>
-	public Task<DocumentSessionSaveResult> ResolveConflictAsync(DocumentUri documentUri, FileStamp observed, DocumentConflictResolutionMode mode, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	public Task<DocumentSessionSaveResult> ResolveConflictAsync(
+		DocumentUri documentUri,
+		FileStamp observed,
+		DocumentConflictResolutionMode mode,
+		DocumentSaveOrigin origin = DocumentSaveOrigin.User,
+		CancellationToken cancellationToken = default)
 		=> UnderRenameGateAsync(() => ResolveConflictCoreAsync(documentUri, observed, mode, origin, cancellationToken), cancellationToken);
 
-	private async Task<DocumentSessionSaveResult> ResolveConflictCoreAsync(DocumentUri documentUri, FileStamp observed, DocumentConflictResolutionMode mode, DocumentSaveOrigin origin, CancellationToken cancellationToken)
+	private async Task<DocumentSessionSaveResult> ResolveConflictCoreAsync(
+		DocumentUri documentUri,
+		FileStamp observed,
+		DocumentConflictResolutionMode mode,
+		DocumentSaveOrigin origin,
+		CancellationToken cancellationToken)
 	{
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
