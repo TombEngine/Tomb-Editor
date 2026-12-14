@@ -1,10 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
-using Nickelony.Toolkit.Commands;
 using System.IO;
 using TestSupport;
-using TombEditor.Composition;
-using TombLib.Services;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -47,7 +42,7 @@ public class CommandEffectsThroughTheHostTests
         CommandCase commandCase = CommandCases.Find(command, caseName);
         string expected = CharacterizationPaths.Read(Path.Combine(CharacterizationPaths.CommandGoldens, commandCase.GoldenName + ".txt"));
 
-        (string text, string[] refused) = CommandRunner.Run(commandCase with { Action = (editor, _) => RunThroughTheHost(editor, command) }, execution => (CommandReport.Create(execution), execution.RefusedWindows));
+        (string text, string[] refused) = CommandRunner.Run(commandCase with { Action = (editor, _) => HostRuns.RunToCompletion(editor, command) }, execution => (CommandReport.Create(execution), execution.RefusedWindows));
 
         Assert.AreEqual(0, refused.Length, $"The command {command} tried to open a window ({string.Join("; ", refused)}) when the host ran it.");
 
@@ -70,21 +65,5 @@ public class CommandEffectsThroughTheHostTests
         Assert.AreEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(TwoPushes), "One notice or two is the place of a push, not a difference of the effect.");
         Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(Changed), "Another event is a difference.");
         Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(NoNotice), "A run with no notice is a difference.");
-    }
-
-    // The command goes through the host like a key or a menu entry (no owner window, as the runner of the goldens gives).
-    private static void RunThroughTheHost(Editor editor, string command)
-    {
-        var services = new ServiceCollection();
-
-        services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-        services.AddTombEditor(() => editor);
-
-        using var provider = services.BuildServiceProvider();
-
-        CommandRunResult result = provider.GetRequiredService<CommandHost>().RunAsync(new CommandRunRequest(command)).GetAwaiter().GetResult();
-
-        if (result.Outcome != CommandRunOutcome.Completed)
-            throw result.Exception ?? new InvalidOperationException(result.Outcome + ": " + result.Message);
     }
 }

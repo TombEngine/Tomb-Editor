@@ -60,7 +60,12 @@ public partial class LegacyCommandContributorTests
 
             CollectionAssert.IsSubsetOf(new[] { TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId }, all);
 
-            string[] ids = [.. all.Where(static id => id is not (TombEditorUndoContributor.UndoId or TombEditorUndoContributor.RedoId))];
+            // The cores of the command groups (their area.action ids) are in the catalog beside the legacy ids; each group has a test of its own table.
+            string[] cores = [.. SectorGroupTable.Rows.Select(static row => row.Id)];
+
+            CollectionAssert.IsSubsetOf(cores, all);
+
+            string[] ids = [.. all.Where(id => id is not (TombEditorUndoContributor.UndoId or TombEditorUndoContributor.RedoId) && !cores.Contains(id))];
             string[] legacy = [.. CommandHandler.Commands.Select(static command => command.Name)];
             (string Name, string Type, string FriendlyName)[] golden = ReadGoldenCommands(out int goldenCount);
 

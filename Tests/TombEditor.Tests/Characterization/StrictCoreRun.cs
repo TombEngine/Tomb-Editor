@@ -1,9 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
-using TombEditor.Composition;
-using TombEditor.Tests.Composition;
-using TombLib.Services;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -54,7 +49,7 @@ internal static class StrictCoreRuns
         using var strict = new StrictDialogServices();
 
         CommandRunResult? result = null;
-        var commandCase = new CommandCase(CarrierCommand, string.Empty, selection, Action: (editor, _) => result = RunOnHost(editor, id, argumentsJson, configure));
+        var commandCase = new CommandCase(CarrierCommand, string.Empty, selection, Action: (editor, _) => result = HostRuns.Run(editor, id, argumentsJson, configure));
 
         return CommandRunner.Run(
             commandCase,
@@ -65,18 +60,5 @@ internal static class StrictCoreRuns
                 strict.Calls,
                 execution.DumpBefore,
                 execution.DumpAfter));
-    }
-
-    private static CommandRunResult RunOnHost(Editor editor, string id, string? argumentsJson, Action<IServiceCollection>? configure)
-    {
-        var services = new ServiceCollection();
-
-        services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-        services.AddTombEditor(() => editor);
-        configure?.Invoke(services);
-
-        using var provider = services.BuildServiceProvider();
-
-        return provider.GetRequiredService<CommandHost>().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
     }
 }
