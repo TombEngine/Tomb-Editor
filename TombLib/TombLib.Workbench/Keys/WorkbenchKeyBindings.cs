@@ -55,6 +55,11 @@ public sealed partial class WorkbenchKeyBindings
     private readonly RejectionState _rejection;
     private readonly ServiceRefusalLog _serviceLog;
     private readonly IReadOnlyDictionary<string, KeyScope> _scopes;
+    private readonly SemaphoreSlim _fileGate = new(1, 1);
+    private readonly object _reloadSync = new();
+
+    private Task<KeyBindingOutcome>? _lastReload;
+    private bool _lastReloadStarted;
 
     private WorkbenchKeyBindings(
         KeyBindingCatalog catalog,
@@ -122,14 +127,128 @@ public sealed partial class WorkbenchKeyBindings
     /// Reads the overrides from the store again and applies them, as <see cref="KeyBindingService.ReloadAsync"/> does, and keeps <see cref="RejectionReason"/> right: a file that the service
     /// refuses now is marked refused, with the reason that the service gives, so no save writes over it, and a file that the service accepts lifts the mark again.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the reload.</param>
-    /// <returns>What the reload did: <see cref="KeyBindingOutcome.Succeeded"/>, or <see cref="KeyBindingOutcome.InvalidOverrides"/> when the file cannot be applied (the keys in force stay).</returns>
+    /// <param name="cancellationToken">Cancels the wait for the reload and the reload that this call started; a reload that this call joined runs with the token of the call that started it.</param>
+    /// <returns>What the reload did: <see cref="KeyBindingOutcome.Succeeded"/>, <see cref="KeyBindingOutcome.InvalidOverrides"/> when the file cannot be applied (the keys in force stay), or <see cref="KeyBindingOutcome.Canceled"/>.</returns>
     /// <remarks>
+    /// <para>
+    /// A reload and a save of this object (<see cref="ApplyAsync"/>, <see cref="ResetAsync"/>, <see cref="ResetAllAsync"/>) run one at a time, the reload together with its verdict, so a save never meets a file that a reload has read and
+    /// that is not judged yet. A reload that is asked for while another one runs waits for it and runs once more after it; every call that asks for a reload while one waits joins that one, so there is never more than one waiting.
+    /// </para>
+    /// <para>
     /// The store of the Toolkit over a file (<see cref="CreateAsync(CommandHost, IEnumerable{WorkbenchKeyBinding}, string, IEditorFocusProbe, WorkbenchKeyBindingsOptions?, CancellationToken)"/>) that refused the file keeps refusing it for
     /// the life of the store and reads it as an empty document from then on, so a reload of it changes nothing and reports <see cref="KeyBindingOutcome.InvalidOverrides"/> until the program starts again.
-    /// A store that implements <see cref="IKeyBindingStoreRejection"/> is marked refused for as long as a reload does not read a file that the service accepts.
+    /// A store that implements <see cref="IKeyBindingStoreRejection"/> is marked refused for as long as a reload does not read a file that the service accepts. A reload that ends with no verdict (canceled, or an
+    /// exception, also one that a handler of the change threw after the file was applied) leaves the refusal in force as it was; the next reload judges the file again.
+    /// </para>
     /// </remarks>
-    public async Task<KeyBindingOutcome> ReloadAsync(CancellationToken cancellationToken = default)
+    public Task<KeyBindingOutcome> ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        lock (_reloadSync)
+        {
+            // A reload that has not started yet reads the file after this call, so it serves this call too.
+            if (_lastReload is { } waiting && !_lastReloadStarted)
+                return waiting.WaitAsync(cancellationToken);
+
+            _lastReloadStarted = false;
+
+            Task<KeyBindingOutcome> reload = ReloadAfterAsync(_lastReload, cancellationToken);
+
+            _lastReload = reload;
+
+            return reload;
+        }
+    }
+
+    /// <summary>
+    /// Gives a command keys and writes the file, one at a time with the reloads and the other saves of this object.
+    /// </summary>
+    /// <param name="commandId">The id of the command to rebind.</param>
+    /// <param name="chords">The keys to store for the command.</param>
+    /// <param name="conflictPolicy">What to do with a command that has one of the keys.</param>
+    /// <param name="cancellationToken">Cancels the wait for the turn and the save.</param>
+    /// <returns>The outcome of <see cref="KeyBindingService.ApplyAsync"/>, or <see cref="KeyBindingOutcome.Canceled"/> when the token was canceled while waiting.</returns>
+    public Task<KeyBindingOutcome> ApplyAsync(string commandId, IReadOnlyList<KeyChord> chords, KeyBindingConflictPolicy conflictPolicy, CancellationToken cancellationToken = default)
+        => SaveAsync(() => _service.ApplyAsync(commandId, chords, conflictPolicy, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// Gives a command its default keys back and writes the file, one at a time with the reloads and the other saves of this object.
+    /// </summary>
+    /// <param name="commandId">The id of the command.</param>
+    /// <param name="cancellationToken">Cancels the wait for the turn and the save.</param>
+    /// <returns>The outcome of <see cref="KeyBindingService.ResetAsync"/>, or <see cref="KeyBindingOutcome.Canceled"/> when the token was canceled while waiting.</returns>
+    public Task<KeyBindingOutcome> ResetAsync(string commandId, CancellationToken cancellationToken = default)
+        => SaveAsync(() => _service.ResetAsync(commandId, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// Gives every command its default keys back and writes the file, one at a time with the reloads and the other saves of this object.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the wait for the turn and the save.</param>
+    /// <returns>The outcome of <see cref="KeyBindingService.ResetAllAsync"/>, or <see cref="KeyBindingOutcome.Canceled"/> when the token was canceled while waiting.</returns>
+    public Task<KeyBindingOutcome> ResetAllAsync(CancellationToken cancellationToken = default)
+        => SaveAsync(() => _service.ResetAllAsync(cancellationToken), cancellationToken);
+
+    private async Task<KeyBindingOutcome> SaveAsync(Func<Task<KeyBindingOutcome>> save, CancellationToken cancellationToken)
+    {
+        // The turn is taken before the service is entered and never inside a callback of the store: the service takes its own gate inside, and the other order would wait for each other.
+        if (!await TakeTurnAsync(cancellationToken).ConfigureAwait(false))
+            return KeyBindingOutcome.Canceled;
+
+        try
+        {
+            return await save().ConfigureAwait(false);
+        }
+        finally
+        {
+            _ = _fileGate.Release();
+        }
+    }
+
+    private async Task<bool> TakeTurnAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _fileGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<KeyBindingOutcome> ReloadAfterAsync(Task<KeyBindingOutcome>? previous, CancellationToken cancellationToken)
+    {
+        if (previous is not null)
+        {
+            // The reload that runs ends first, however it ends; its caller has its outcome or exception.
+            try
+            {
+                _ = await previous.ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                // Not this call's failure.
+            }
+        }
+
+        lock (_reloadSync)
+            _lastReloadStarted = true;
+
+        if (!await TakeTurnAsync(cancellationToken).ConfigureAwait(false))
+            return KeyBindingOutcome.Canceled;
+
+        try
+        {
+            return await ReloadAndJudgeAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ = _fileGate.Release();
+        }
+    }
+
+    private async Task<KeyBindingOutcome> ReloadAndJudgeAsync(CancellationToken cancellationToken)
     {
         // Only a refusal that this wrapper recorded sticks: the reason of the store of the Toolkit is also set by a file that could not be opened at one moment, and that must not outlive a read.
         if (_rejection.JsonStoreRejected)
@@ -137,48 +256,34 @@ public sealed partial class WorkbenchKeyBindings
 
         _serviceLog.Clear();
 
-        var rejectable = _store as IKeyBindingStoreRejection;
-        bool judged = false;
+        KeyBindingOutcome outcome = await _service.ReloadAsync(cancellationToken).ConfigureAwait(false);
 
-        try
+        if (outcome is KeyBindingOutcome.InvalidOverrides)
         {
-            KeyBindingOutcome outcome = await _service.ReloadAsync(cancellationToken).ConfigureAwait(false);
+            // The service says why in the warning that it logs for the refusal, in the form that the start gives it.
+            string reason = _serviceLog.LastReason ?? "The file holds keys that cannot be applied.";
 
-            if (outcome is KeyBindingOutcome.InvalidOverrides)
+            if (_jsonStore is not null)
             {
-                // The service says why in the warning that it logs for the refusal, in the form that the start gives it.
-                string reason = _serviceLog.LastReason ?? "The file holds keys that cannot be applied.";
-
-                if (_jsonStore is not null)
-                {
-                    _jsonStore.Reject(reason);
-                    _rejection.JsonStoreRejected = true;
-                }
-                else if (rejectable is not null)
-                {
-                    rejectable.Reject(reason);
-                    judged = true;
-                }
-                else
-                {
-                    _rejection.Own = reason;
-                }
+                _jsonStore.Reject(reason);
+                _rejection.JsonStoreRejected = true;
             }
-            else if (outcome is KeyBindingOutcome.Succeeded)
+            else if (_store is IKeyBindingStoreRejection rejectable)
             {
-                rejectable?.LiftRejection();
-                judged = true;
-                _rejection.Own = null;
+                rejectable.Reject(reason);
             }
-
-            return outcome;
+            else
+            {
+                _rejection.Own = reason;
+            }
         }
-        finally
+        else if (outcome is KeyBindingOutcome.Succeeded)
         {
-            // A reload that ends with no verdict (canceled, or an exception) is not a reload that the refusal in force was wrong about: the saves are judged by it again.
-            if (!judged)
-                rejectable?.AbandonReload();
+            (_store as IKeyBindingStoreRejection)?.LiftRejection();
+            _rejection.Own = null;
         }
+
+        return outcome;
     }
 
     /// <summary>Raised after a rebinding, a reset or a layout change changed what a command shows as its shortcut.</summary>
@@ -311,17 +416,7 @@ public sealed partial class WorkbenchKeyBindings
             LayoutSource = layout
         };
 
-        KeyBindingService service;
-
-        try
-        {
-            service = await CreateServiceAsync(catalog, store, jsonStore, serviceOptions, serviceLog, rejection, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            // A start that is tried again with the same store reads the file a second time, which the store counts as a reload: the start is no reload to be judged.
-            (store as IKeyBindingStoreRejection)?.AbandonReload();
-        }
+        KeyBindingService service = await CreateServiceAsync(catalog, store, jsonStore, serviceOptions, serviceLog, rejection, cancellationToken).ConfigureAwait(false);
 
         // A tier consumes a stroke only for the commands that can run, which the dispatcher also asks for the first stroke of a chord.
         var chain = new KeyBindingDispatcherChain(

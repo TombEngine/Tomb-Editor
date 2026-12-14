@@ -23,8 +23,7 @@ namespace TombLib.Workbench.Keys;
 /// </para>
 /// <para>
 /// A file that the key service refuses (<see cref="Reject"/>) is left as it is: every save is refused until the service accepts a reload of it (<see cref="LiftRejection"/>), whatever loads happen
-/// meanwhile. A reload is a load after the first one; saves are refused from the moment it starts until the service has judged the file (<see cref="Reject"/> or <see cref="LiftRejection"/>), so a save that
-/// was queued behind it cannot write over a file that is refused. A file that cannot be read at all (not JSON, or of a version that is not read) is left as it is as well, and every save is refused until a later load reads it. Before the first good load
+/// meanwhile. A file that cannot be read at all (not JSON, or of a version that is not read) is left as it is as well, and every save is refused until a later load reads it. Before the first good load
 /// both leave the default shortcuts in force; after one, the keys in force stay in force, and a load that fails returns the overrides that this process last read or wrote, so a later save cannot
 /// reassert what another process changed meanwhile.
 /// </remarks>
@@ -37,8 +36,6 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     private bool _hasLoaded;
     private string? _serviceRefusal;
     private string? _readFailure;
-    private int _loads;
-    private int _pendingReloads;
 
     /// <summary>
     /// Creates the store.
@@ -60,51 +57,14 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
 
     /// <inheritdoc/>
     public void Reject(string reason)
-    {
-        // The refusal is written before the reload ends, so a save that sees no reload under way sees the refusal.
-        _serviceRefusal = reason;
-        EndReload();
-    }
+        => _serviceRefusal = reason;
 
     /// <inheritdoc/>
     public void LiftRejection()
-    {
-        _serviceRefusal = null;
-        EndReload();
-    }
-
-    /// <inheritdoc/>
-    public void AbandonReload()
-        => EndReload();
+        => _serviceRefusal = null;
 
     /// <inheritdoc/>
     public async Task<KeyBindingOverrides> LoadAsync(CancellationToken cancellationToken = default)
-    {
-        // The first load is the start of the key service. Every later one is a reload, which the key service judges after the load: until it says (Reject, LiftRejection or AbandonReload) a save would write
-        // over a file that may be refused, with the file read by the load as the baseline. Each reload counts, so the verdict of one does not open the saves of another that is still under way.
-        bool isReload = Interlocked.Increment(ref _loads) > 1;
-
-        if (isReload)
-            _ = Interlocked.Increment(ref _pendingReloads);
-
-        try
-        {
-            return await ReadAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            // A load that ends in an exception (a canceled wait for the turn, a canceled migration) has no verdict to wait for, and it did not read anything: it counts as no load, so the baseline and the earlier
-            // verdict stand, and a start that is tried again is still a start.
-            if (isReload)
-                EndReload();
-            else
-                _ = Interlocked.Decrement(ref _loads);
-
-            throw;
-        }
-    }
-
-    private async Task<KeyBindingOverrides> ReadAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -159,8 +119,7 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     /// <inheritdoc/>
     public async Task<bool> SaveAsync(KeyBindingOverrides snapshot, CancellationToken cancellationToken = default)
     {
-        // A reload under way is checked first: its verdict (written in this order, refusal then end) is then in the refusal that is read next.
-        if (Volatile.Read(ref _pendingReloads) > 0 || RejectionReason is not null)
+        if (RejectionReason is not null)
             return false;
 
         try
@@ -222,21 +181,6 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
         TakeSharedKeysFromTheOthers(merged, changed);
 
         return merged;
-    }
-
-    private void EndReload()
-    {
-        int pending = Volatile.Read(ref _pendingReloads);
-
-        while (pending > 0)
-        {
-            int seen = Interlocked.CompareExchange(ref _pendingReloads, pending - 1, pending);
-
-            if (seen == pending)
-                return;
-
-            pending = seen;
-        }
     }
 
     private static void TakeSharedKeysFromTheOthers(KeyBindingOverrides merged, HashSet<string> changed)

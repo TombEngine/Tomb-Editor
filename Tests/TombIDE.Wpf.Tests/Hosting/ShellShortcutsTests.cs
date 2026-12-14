@@ -231,7 +231,7 @@ public class ShellShortcutsTests
 	}
 
 	[TestMethod]
-	public void AFileThatAnotherProgramHoldsKeepsTheDefaultsAndRefusesEverySave_AndALaterLoadLiftsOnlyTheReason()
+	public void AFileThatAnotherProgramHoldsKeepsTheDefaultsAndRefusesEverySaveUntilItIsReadAgain()
 	{
 		using ShellParts parts = new();
 		string file = NewFile();
@@ -254,8 +254,7 @@ public class ShellShortcutsTests
 
 			_ = WpfTestHost.Await(store.LoadAsync());
 
-			// The load is a reload of the key service, which judges it: the reason is gone, and the saves are open once the service has accepted the file (LiftRejection).
-			Assert.IsNull(store.RejectionReason, "A later load that reads the file lifts the reason.");
+			Assert.IsNull(store.RejectionReason, "A later load that reads the file lifts the refusal.");
 		});
 	}
 

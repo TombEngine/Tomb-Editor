@@ -79,6 +79,7 @@ public static class KeyboardDialogLauncher
             _ = Interlocked.Exchange(ref s_isOpening, 0);
         }
     }
+
     // The words of the failure come from the language file, and a failure to find them must not fault a task that never faults.
     private static string DescribeOpenFailure(ILocalizationService localization, Exception exception)
     {
@@ -88,6 +89,8 @@ public static class KeyboardDialogLauncher
         }
         catch (Exception formatting) when (formatting is not OutOfMemoryException)
         {
+            s_logger.Warn(formatting, "The words of the failure to open the keyboard dialog could not be found.");
+
             return "The keyboard dialog could not be opened: " + exception.Message;
         }
     }

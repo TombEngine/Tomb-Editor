@@ -71,37 +71,7 @@ public class SharedKeyBindingOverrideStoreTests
 
         Assert.AreEqual(0, (await store.LoadAsync()).Entries.Count);
         Assert.IsNull(store.RejectionReason);
-
-        // The key service accepts the reload, and the saves are open.
-        store.LiftRejection();
-
         Assert.IsTrue(await store.SaveAsync(Overrides(("Undo", "F9"))));
-    }
-
-    [TestMethod]
-    public async Task AReloadThatIsCanceledIsNoReloadToJudge_AndTwoReloadsAreJudgedOneByOne()
-    {
-        string file = Path.Combine(_folder, "keys.json");
-        var store = new CancelingStore(file);
-
-        await store.LoadAsync();
-
-        // A canceled reload has nothing to wait for.
-        store.CancelNextLoad = true;
-
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => store.LoadAsync());
-        Assert.IsTrue(await store.SaveAsync(Overrides(("Undo", "F9"))));
-
-        // Two reloads are under way; the verdict of the first does not open the saves of the second.
-        _ = await store.LoadAsync();
-        _ = await store.LoadAsync();
-        store.LiftRejection();
-
-        Assert.IsFalse(await store.SaveAsync(Overrides(("Undo", "F10"))), "The second reload is not judged yet.");
-
-        store.AbandonReload();
-
-        Assert.IsTrue(await store.SaveAsync(Overrides(("Undo", "F10"))));
     }
 
     [TestMethod]
@@ -166,21 +136,6 @@ public class SharedKeyBindingOverrideStoreTests
         }
 
         return overrides;
-    }
-
-    private sealed class CancelingStore(string file) : SharedKeyBindingOverrideStore(file)
-    {
-        public bool CancelNextLoad { get; set; }
-
-        protected override Task OnLoadedAsync(JsonKeyBindingOverrideStore store, KeyBindingOverrides loaded, CancellationToken cancellationToken)
-        {
-            if (!CancelNextLoad)
-                return Task.CompletedTask;
-
-            CancelNextLoad = false;
-
-            throw new OperationCanceledException();
-        }
     }
 
     private sealed class MigratingStore(string file) : SharedKeyBindingOverrideStore(file)

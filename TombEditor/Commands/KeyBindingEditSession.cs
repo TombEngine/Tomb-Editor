@@ -151,13 +151,13 @@ public sealed class KeyBindingEditSession
             return new KeyBindingEditResult(KeyBindingOutcome.Succeeded, []);
 
         if (_keys.Descriptors.All(descriptor => HasSameChords(_working[descriptor.CommandId], descriptor.DefaultBindings)))
-            return CreateResult(await _keys.Service.ResetAllAsync(), null);
+            return CreateResult(await _keys.ResetAllAsync(), null);
 
         // The final state has no shared key, but the state in between can have one: a command that gives a key to another one is applied before or after it. Replace takes the key from
         // the other command's override for the moment, and that command is written with its own final keys in this same loop.
         foreach (KeyBindingDescriptor descriptor in changed)
         {
-            KeyBindingOutcome outcome = await _keys.Service.ApplyAsync(descriptor.CommandId, _working[descriptor.CommandId], KeyBindingConflictPolicy.Replace);
+            KeyBindingOutcome outcome = await _keys.ApplyAsync(descriptor.CommandId, _working[descriptor.CommandId], KeyBindingConflictPolicy.Replace);
 
             if (outcome is not KeyBindingOutcome.Succeeded)
                 return CreateResult(outcome, descriptor.CommandId);
@@ -166,7 +166,7 @@ public sealed class KeyBindingEditSession
         // A command that ends with its default keys carries no override.
         foreach (KeyBindingDescriptor descriptor in changed.Where(descriptor => HasSameChords(_working[descriptor.CommandId], descriptor.DefaultBindings)))
         {
-            KeyBindingOutcome outcome = await _keys.Service.ResetAsync(descriptor.CommandId);
+            KeyBindingOutcome outcome = await _keys.ResetAsync(descriptor.CommandId);
 
             if (outcome is not KeyBindingOutcome.Succeeded)
                 return CreateResult(outcome, descriptor.CommandId);
