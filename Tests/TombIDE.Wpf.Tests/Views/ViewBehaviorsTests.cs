@@ -2,12 +2,18 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TombIDE.Core.Tests.Shell;
+using TombIDE.Fixtures;
 using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.Features.AnimatedTextures;
+using TombLib.WPF.Views;
 using static TombIDE.Wpf.Tests.Views.LevelViewTestSupport;
+using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Wpf.Tests.Views;
 
@@ -48,7 +54,7 @@ public class ViewBehaviorsTests
 
 			levels.List.CreateCommand.Execute(null);
 
-			var page = (NewLevelPageViewModel)session.CurrentPage!;
+			var page = session.CurrentPageAs<NewLevelPageViewModel>();
 			var view = new NewLevelView { DataContext = page };
 			Window window = Show(view, 1280, 800);
 
@@ -120,6 +126,129 @@ public class ViewBehaviorsTests
 				window.Close();
 			}
 		});
+	}
+
+	[TestMethod]
+	public void TheNewProjectPageGivesTheNameBoxTheFocusAndKeepsTheNameUnselected()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			parts.ShipPackage(EngineIds.Ten);
+			parts.Shell.ShowNewProject();
+
+			var page = parts.Shell.StartPage.Current as NewProjectViewModel ?? throw new AssertFailedException("No page.");
+
+			WpfTestHost.Await(page.LoadAsync());
+
+			var view = new NewProjectView { DataContext = page };
+			Window window = Show(view, 1280, 800);
+
+			try
+			{
+				WpfTestHost.Flush();
+
+				TextBox name = ById<TextBox>(view, "NewName");
+
+				Assert.AreSame(name, FocusManager.GetFocusedElement(window), "Only the Project name box has the focus.");
+				Assert.AreEqual(string.Empty, name.SelectedText, "Its text is not selected (design V03).");
+			}
+			finally
+			{
+				window.Close();
+			}
+		});
+	}
+
+	[TestMethod]
+	public void TheImportProjectPageGivesTheNameBoxTheFocusWithTheNameSelected()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			FixtureProject game = parts.Workspace.CreateProject(EngineIds.Ten, new FixtureOptions { WithExternalLevel = false }, "Amber Halls");
+
+			File.Delete(game.TrprojPath);
+
+			string executable = game.Absolute("PLAY.exe");
+
+			parts.Dialogs.PickedFile = executable;
+
+			WpfTestHost.Await(parts.Shell.ImportProjectAsync());
+
+			var page = parts.Shell.StartPage.Current as ImportProjectViewModel ?? throw new AssertFailedException("No page.");
+
+			WpfTestHost.Await(page.LoadAsync(executable));
+
+			var view = new ImportProjectView { DataContext = page };
+			Window window = Show(view, 1280, 800);
+
+			try
+			{
+				WpfTestHost.Flush();
+
+				TextBox name = ById<TextBox>(view, "ImportName");
+
+				Assert.AreSame(name, FocusManager.GetFocusedElement(window));
+				Assert.AreEqual(name.Text, name.SelectedText, "The name is selected, so that typing replaces the name of the folder.");
+				Assert.IsTrue(name.Text.Length > 0);
+			}
+			finally
+			{
+				window.Close();
+			}
+		});
+	}
+
+	[TestMethod]
+	public void TheInputBoxGivesTheValueBoxTheFocusWithTheValueSelected() => WpfTestHost.Run(() =>
+	{
+		var view = new InputBoxWindow { DataContext = new PlainInput("Preset name", "New Preset") };
+		Window window = Show(view, 420, 200);
+
+		try
+		{
+			WpfTestHost.Flush();
+
+			TextBox value = FindAll<TextBox>(view).Single();
+
+			Assert.AreSame(value, FocusManager.GetFocusedElement(window));
+			Assert.AreEqual("New Preset", value.SelectedText);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void TheInputDialogGivesTheValueBoxTheFocusWithTheValueSelected() => WpfTestHost.Run(() =>
+	{
+		var view = new InputDialog { DataContext = new InputDialogViewModel("Rename", "Name:", "Frame 3") };
+		Window window = Show(view, 340, 200);
+
+		try
+		{
+			WpfTestHost.Flush();
+
+			TextBox value = FindAll<TextBox>(view).Single();
+
+			Assert.AreSame(value, FocusManager.GetFocusedElement(window));
+			Assert.AreEqual("Frame 3", value.SelectedText);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	private sealed class PlainInput(string label, string value) : DialogViewModel
+	{
+		public string Label { get; } = label;
+
+		public string Value { get; set; } = value;
 	}
 
 	private sealed class PlainRenameDialog : RenameDialogViewModel

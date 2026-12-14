@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Wpf.Hosting;
 
 namespace TombIDE.Wpf.Tests.Hosting;
@@ -25,6 +27,20 @@ public class MessengerCompositionTests
 		Assert.AreSame(first, provider.GetRequiredService<IMessenger>(), "One for the whole run.");
 		Assert.AreNotSame(StrongReferenceMessenger.Default, first);
 		Assert.AreNotSame(WeakReferenceMessenger.Default, first);
+	}
+
+	[TestMethod]
+	public void TheCompositionOfTheIdeHasOneMessengerThatTheSessionsAndTheStudiosShare()
+	{
+		var environment = new AppEnvironment("program", "program\\TombIDE.exe", "config", null, "instance");
+		var services = new ServiceCollection();
+
+		// The order of Program: the core, the studio (which registers the factory of the studios) and the shell.
+		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment);
+
+		Assert.AreEqual(1, services.Count(static descriptor => descriptor.ServiceType == typeof(IMessenger)), "Two registrations would give the studios and the sessions two messengers.");
+		Assert.AreEqual(typeof(ProjectSessionViewModelFactory), services.Single(static descriptor => descriptor.ServiceType == typeof(IProjectSessionViewModelFactory)).ImplementationType);
+		Assert.IsTrue(services.Any(static descriptor => descriptor.ServiceType == typeof(ISessionStudioFactory)));
 	}
 
 	[TestMethod]

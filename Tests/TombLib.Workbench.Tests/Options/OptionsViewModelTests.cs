@@ -718,6 +718,55 @@ public class OptionsViewModelTests
         });
     }
 
+    [TestMethod]
+    public void Cancel_ClosesTheWindow_AndOkClosesItAfterTheWrite() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        // Cancel.
+        OptionsViewModel cancelled = fixture.CreateModel();
+        OptionsWindow first = ShowOffScreen(cancelled, out Func<int> firstClosed);
+
+        Assert.IsTrue(first.IsVisible);
+
+        cancelled.Cancel();
+
+        Assert.IsFalse(first.IsVisible, "Cancel asks the window to close, and the behavior of the window does it.");
+        Assert.AreEqual(1, firstClosed());
+
+        // OK writes what changed, and then closes.
+        OptionsViewModel accepted = fixture.CreateModel();
+        OptionsWindow second = ShowOffScreen(accepted, out Func<int> secondClosed);
+
+        try
+        {
+            (accepted.FindItem("editor.wordWrap") ?? throw new AssertFailedException("The setting is on a page.")).ToggleValue = true;
+
+            WpfTestHost.Await(accepted.OkAsync());
+
+            Assert.IsFalse(second.IsVisible);
+            Assert.AreEqual(1, secondClosed());
+        }
+        finally
+        {
+            second.Close();
+        }
+    });
+
+    private static OptionsWindow ShowOffScreen(OptionsViewModel model, out Func<int> closed)
+    {
+        var window = new OptionsWindow(model, new Size(900, 640), static _ => { }) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+        int count = 0;
+
+        window.Closed += (_, _) => count++;
+        window.Show();
+        WpfTestHost.Flush();
+
+        closed = () => count;
+
+        return window;
+    }
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
