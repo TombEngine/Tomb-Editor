@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
@@ -36,7 +37,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// The build of a project that is closing is canceled. Only the project in front shows its build in the status bar; a project that comes to the front shows its build there from then on.
 /// </para>
 /// </remarks>
-public sealed class BuildOutputViewModel : ObservableObject
+public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecipient<BuildRunningRequest>
 {
 	/// <summary>The least height of the Output pane in pixels: its header band, the strip of the build and a few lines.</summary>
 	public const double MinimumPaneHeight = 120.0;
@@ -101,6 +102,9 @@ public sealed class BuildOutputViewModel : ObservableObject
 		session.PropertyChanged += OnSessionPropertyChanged;
 
 		_heightLoaded = LoadPaneHeightAsync();
+
+		// The last statement, so that a constructor that throws leaves nothing registered.
+		session.Messenger.Register(this);
 	}
 
 	/// <summary>Gets the lines of the output, in the order that they happened.</summary>
@@ -149,11 +153,31 @@ public sealed class BuildOutputViewModel : ObservableObject
 			NotifyCommands();
 
 			Changed?.Invoke(this, EventArgs.Empty);
+
+			// The pages of other features follow the build through the messenger.
+			_ = _session.Messenger.Send(new BuildStateChangedMessage(_session.Session, value));
 		}
 	}
 
 	/// <summary>Gets a value indicating whether no build runs.</summary>
 	public bool IsIdle => !_isBuilding;
+
+	/// <summary>
+	/// Lets go of the messenger of the session; the Level Manager page calls it when the session ends.
+	/// </summary>
+	public void Dispose()
+	{
+		_session.PropertyChanged -= OnSessionPropertyChanged;
+		_session.Messenger.UnregisterAll(this);
+	}
+
+	/// <inheritdoc/>
+	// A page that was made while the build runs asks for the state that it missed.
+	public void Receive(BuildRunningRequest message)
+	{
+		if (ReferenceEquals(message.Session, _session.Session) && !message.HasReceivedResponse)
+			message.Reply(_isBuilding);
+	}
 
 	/// <summary>Gets or sets the tab that is shown: <c>0</c> is the Output and <c>1</c> the Problems.</summary>
 	public int SelectedTabIndex

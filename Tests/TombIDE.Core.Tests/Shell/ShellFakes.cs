@@ -352,7 +352,11 @@ internal sealed class FakeStudio(ProjectSession session, IMessenger messenger) :
 
 	/// <summary>Says that the studio changed script files that nobody was working in, as it does when a level script is generated: the studio of a session tells the messenger of the IDE.</summary>
 	public void ChangeExternalContent()
-		=> _ = _messenger.Send(new StudioContentChangedMessage(_session));
+	{
+		// As the adapter of the real studio: once it stopped it tells nobody anything.
+		if (Stops == 0)
+			_ = _messenger.Send(new StudioContentChangedMessage(_session));
+	}
 
 	/// <summary>Says where the user is now, as the studio does when the user moves.</summary>
 	public void ReportPlace(NavigationLocation place)
@@ -617,11 +621,22 @@ internal sealed class SwitchablePluginService(IPluginService inner) : IPluginSer
 {
 	public IPluginService Inner { get; set; } = inner;
 
+	/// <summary>How many times the plugins of a project were listed.</summary>
+	public int ListCalls { get; private set; }
+
 	public Task<IReadOnlyList<PluginInfo>> ListAsync(Project project, CancellationToken cancellationToken = default)
-		=> Inner.ListAsync(project, cancellationToken);
+	{
+		ListCalls++;
+
+		return Inner.ListAsync(project, cancellationToken);
+	}
 
 	public Task<IReadOnlyList<PluginInfo>> ListAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
-		=> Inner.ListAsync(currentProject, cancellationToken);
+	{
+		ListCalls++;
+
+		return Inner.ListAsync(currentProject, cancellationToken);
+	}
 
 	public Task<PluginMigrationResult> InitializeAsync(Project project, CancellationToken cancellationToken = default)
 		=> Inner.InitializeAsync(project, cancellationToken);

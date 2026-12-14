@@ -82,9 +82,6 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		session.Changed += OnSessionChanged;
 		Navigation.Changed += OnNavigationChanged;
 
-		// The studio tells the session what changed in its files through the messenger; the session ends the registration when it stops.
-		messenger.Register(this);
-
 		if (studio is not null)
 			studio.PlaceChanged += OnStudioPlaceChanged;
 
@@ -93,6 +90,10 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 
 		_listed = (Name, ProjectFile, Root, null, 0);
 		LauncherReady = RefreshLauncherAsync();
+
+		// The studio tells the session what changed in its files through the messenger; the session ends the registration when it stops. It is the last statement, so that a constructor that
+		// throws leaves nothing registered.
+		messenger.Register(this);
 	}
 
 	/// <summary>Gets the session of Core.</summary>
@@ -536,6 +537,10 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 
 		_pages.Clear();
 
+		DisposeIfNotKept(_currentPage);
+
+		_currentPage = null;
+
 		if (_studio is not null)
 		{
 			_studio.PlaceChanged -= OnStudioPlaceChanged;
@@ -780,6 +785,10 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 
 	private ShellPageViewModel? PageFor(NavigationEntry entry)
 	{
+		// A page that is made after the session began to close would register with the messenger of the IDE and nobody would end it.
+		if (_isClosing)
+			return null;
+
 		if (_pages.TryGetValue(entry.PageId, out ShellPageViewModel? page))
 			return page;
 
@@ -801,10 +810,19 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		if (_currentPage is not null)
 			_currentPage.PropertyChanged -= OnCurrentPagePropertyChanged;
 
+		// A page that its factory does not keep is made again for each visit: it ends when the session leaves it.
+		DisposeIfNotKept(_currentPage);
+
 		_currentPage = null;
 		OnPropertyChanged(nameof(CurrentPage));
 		OnPropertyChanged(nameof(CanLeaveCurrentPage));
 		ClearScriptAttentionWhenShown();
+	}
+
+	private void DisposeIfNotKept(ShellPageViewModel? page)
+	{
+		if (page is not null && !_pages.ContainsValue(page))
+			page.Dispose();
 	}
 
 	private void OnCurrentPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -825,11 +843,16 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 			// The launcher is where the project folder is: a rename of the folder moves it, and the lists must not keep the old path (the icon would turn into the logo).
 			_ = RefreshLauncherAsync();
 
-			// With the folder moved the launcher in the lists is the old one until the look is done, which raises the event with both: the lists never get the new folder with the old launcher.
-			if (string.Equals(Root, _listed.Root, StringComparison.Ordinal))
-				RaiseListedDetailsChanged();
-
-			// The pages of the session follow the project through the messenger, on this thread and after the properties above are new.
-			_ = _messenger.Send(new SessionChangedMessage(Session));
+			try
+			{
+				// With the folder moved the launcher in the lists is the old one until the look is done, which raises the event with both: the lists never get the new folder with the old launcher.
+				if (string.Equals(Root, _listed.Root, StringComparison.Ordinal))
+					RaiseListedDetailsChanged();
+			}
+			finally
+			{
+				// The pages of the session follow the project through the messenger, on this thread and after the properties above are new.
+				_ = _messenger.Send(new SessionChangedMessage(Session));
+			}
 		});
 }

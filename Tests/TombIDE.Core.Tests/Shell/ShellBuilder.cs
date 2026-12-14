@@ -312,6 +312,20 @@ internal sealed class ShellParts : IDisposable
 	}
 }
 
+/// <summary>Finds the page of a session as the type that a test expects, so that a test needs no cast and no null-forgiving operator.</summary>
+internal static class SessionPages
+{
+	/// <summary>The page that the factory of the session keeps for the id.</summary>
+	public static T PageOf<T>(this ProjectSessionViewModel session, string pageId)
+		where T : ShellPageViewModel
+		=> session.GetPage(pageId) as T ?? throw new AssertFailedException("The session has no " + pageId + " page of the type " + typeof(T).Name + ".");
+
+	/// <summary>The page that the session shows now.</summary>
+	public static T CurrentPageAs<T>(this ProjectSessionViewModel session)
+		where T : ShellPageViewModel
+		=> session.CurrentPage as T ?? throw new AssertFailedException("The page in front is not a " + typeof(T).Name + ".");
+}
+
 /// <summary>Waits for the work of the lists that follow a project, which runs on pool threads, by its real completion tasks and not by a time.</summary>
 internal static class SettleExtensions
 {

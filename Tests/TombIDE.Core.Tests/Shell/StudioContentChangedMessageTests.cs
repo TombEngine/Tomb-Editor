@@ -14,11 +14,7 @@ namespace TombIDE.Core.Tests.Shell;
 [TestClass]
 public class StudioContentChangedMessageTests
 {
-	private ShellParts _parts = null!;
-
-	[TestInitialize]
-	public void Create()
-		=> _parts = new ShellParts(static self => self.StandardPages());
+	private readonly ShellParts _parts = new(static self => self.StandardPages());
 
 	[TestCleanup]
 	public void Delete()
@@ -37,7 +33,7 @@ public class StudioContentChangedMessageTests
 	}
 
 	[TestMethod]
-	public async Task TheSessionStillHearsItsStudioAfterTheFolderRenameMadeAnotherStudio()
+	public async Task TheSessionHearsTheStudioThatTheFolderRenameMadeAndNotTheOneThatStopped()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
 		FakeStudio before = _parts.Studios.Created.Single();
@@ -48,7 +44,7 @@ public class StudioContentChangedMessageTests
 
 		before.ChangeExternalContent();
 
-		Assert.IsTrue(session.ScriptNeedsAttention, "The messages are of the session, not of one studio: the session registered once.");
+		Assert.IsFalse(session.ScriptNeedsAttention, "The studio that stopped is silent, as the real one is.");
 
 		_ = session.NavigateTo(ShellPageIds.Script);
 
@@ -62,14 +58,13 @@ public class StudioContentChangedMessageTests
 
 		_parts.Studios.Created[1].ChangeExternalContent();
 
-		Assert.IsTrue(session.ScriptNeedsAttention, "The new studio speaks for the session too.");
+		Assert.IsTrue(session.ScriptNeedsAttention, "The new studio speaks for the session: the session registered once, for itself.");
 	}
 
 	[TestMethod]
 	public async Task TheMessengerLetsGoOfTheSessionWhenItEnds()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
-		FakeStudio studio = _parts.Studios.Studios["Verdant Temple"];
 
 		Assert.IsTrue(_parts.Messenger.IsRegistered<StudioContentChangedMessage>(session));
 
@@ -77,7 +72,7 @@ public class StudioContentChangedMessageTests
 
 		Assert.IsFalse(_parts.Messenger.IsRegistered<StudioContentChangedMessage>(session), "A strong messenger would keep the ended session alive.");
 
-		studio.ChangeExternalContent();
+		_ = _parts.Messenger.Send(new StudioContentChangedMessage(session.Session));
 
 		Assert.IsFalse(session.ScriptNeedsAttention);
 	}

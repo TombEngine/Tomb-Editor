@@ -494,7 +494,7 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 	public void Receive(SessionChangedMessage message)
 	{
 		if (!_isBusy && ReferenceEquals(message.Session, _session.Session))
-			_ = ReloadAsync();
+			RecipientGuard.Run(s_logger, "The list of plugins", () => _ = ReloadAsync());
 	}
 
 	private void OnSelectedRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

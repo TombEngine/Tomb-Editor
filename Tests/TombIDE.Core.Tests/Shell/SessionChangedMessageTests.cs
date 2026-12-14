@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.PluginManager;
@@ -15,18 +16,39 @@ namespace TombIDE.Core.Tests.Shell;
 [TestClass]
 public class SessionChangedMessageTests
 {
-	private ShellParts _parts = null!;
-
-	[TestInitialize]
-	public void Create()
-		=> _parts = new ShellParts(static self => self.StandardPages());
+	private readonly ShellParts _parts = new(static self => self.StandardPages());
 
 	[TestCleanup]
 	public void Delete()
 		=> _parts.Dispose();
 
+	// The wait has a limit only so that a test that never gets its event fails and does not hang.
 	private static async Task<bool> HappenedAsync(TaskCompletionSource happened)
-		=> await Task.WhenAny(happened.Task, Task.Delay(TimeSpan.FromSeconds(30))) == happened.Task;
+	{
+		try
+		{
+			await happened.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+			return true;
+		}
+		catch (TimeoutException)
+		{
+			return false;
+		}
+	}
+
+	private async Task<ProjectSessionViewModel> OpenPluginSessionAsync(string name)
+	{
+		_ = Directory.CreateDirectory(_parts.Workspace.PathOf("ide/NGC"));
+
+		ProjectSessionViewModel session = await _parts.OpenAsync(name, EngineIds.Trng);
+
+		Assert.IsTrue(session.NavigateTo(ShellPageIds.Plugins));
+
+		await session.PageOf<PluginManagerPageViewModel>(ShellPageIds.Plugins).Loaded;
+
+		return session;
+	}
 
 	[TestMethod]
 	public async Task AChangeOfTheProjectIsPublishedWithItsSession()
@@ -46,11 +68,10 @@ public class SessionChangedMessageTests
 	}
 
 	[TestMethod]
-	public async Task TheLevelListReadsTheProjectAgainWhenItsSessionChangesAndIgnoresAnotherSession()
+	public async Task TheLevelListReadsTheProjectAgainWhenItsSessionChanges()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
-		ProjectSessionViewModel other = await _parts.OpenAsync("Sunken Archive");
-		var page = (LevelManagerPageViewModel)session.GetPage(ShellPageIds.Levels)!;
+		var page = session.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
 
 		await page.Loaded;
 
@@ -58,25 +79,42 @@ public class SessionChangedMessageTests
 
 		page.List.LevelsChanged += (_, _) => read.TrySetResult();
 
-		_ = await other.Session.UpdateDocumentAsync(static document => document with { Name = "Sunken Archive Two" });
-
-		await Task.Delay(100);
-
-		Assert.IsFalse(read.Task.IsCompleted, "A change of another project is none of this list.");
-
 		_ = await session.Session.UpdateDocumentAsync(static document => document with { Name = "Verdant Temple Two" });
 
 		Assert.IsTrue(await HappenedAsync(read), "The list read the project again.");
 	}
 
 	[TestMethod]
-	public async Task TheGamePageRefreshesItsNamesAndFoldersWhenItsSessionChanges()
+	public async Task TheLevelListIgnoresTheChangeOfAnotherSession()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
+		ProjectSessionViewModel other = await _parts.OpenAsync("Sunken Archive");
+		var page = session.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
+
+		await page.Loaded;
+
+		int reads = 0;
+
+		page.List.LevelsChanged += (_, _) => reads++;
+
+		_ = await other.Session.UpdateDocumentAsync(static document => document with { Name = "Sunken Archive Two" });
+
+		// The reads are queued one after the other and the newest wins: a read of this list that the change of the other project started would have to be dropped or raise the event before the
+		// read that this call asks for does, so the event of this call is the only one.
+		await page.List.ReloadAsync();
+
+		Assert.AreEqual(1, reads, "The change of another project is none of this list.");
+	}
+
+	[TestMethod]
+	public async Task TheGamePageRefreshesItsNamesAndFoldersWhenItsSessionChangesAndNotForAnother()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
+		ProjectSessionViewModel other = await _parts.OpenAsync("Sunken Archive");
 
 		Assert.IsTrue(session.NavigateTo(ShellPageIds.Game));
 
-		var page = (GamePageViewModel)session.GetPage(ShellPageIds.Game)!;
+		var page = session.PageOf<GamePageViewModel>(ShellPageIds.Game);
 		int refreshed = 0;
 
 		page.Project.PropertyChanged += (_, e) =>
@@ -85,23 +123,26 @@ public class SessionChangedMessageTests
 				refreshed++;
 		};
 
+		_ = await other.Session.UpdateDocumentAsync(static document => document with { Name = "Sunken Archive Two" });
+
+		Assert.AreEqual(0, refreshed, "The change of another project is none of this page.");
+
 		_ = await session.Session.UpdateDocumentAsync(static document => document with { Name = "Verdant Temple Two" });
 
 		Assert.AreEqual(1, refreshed);
 	}
 
 	[TestMethod]
-	public async Task ThePluginListReadsThePluginsAgainWhenItsSessionChanges()
+	public async Task ThePluginListReadsThePluginsAgainWhenItsSessionChangesAndNotForAnother()
 	{
-		_ = Directory.CreateDirectory(_parts.Workspace.PathOf("ide/NGC"));
+		ProjectSessionViewModel session = await OpenPluginSessionAsync("Sunken Archive");
+		ProjectSessionViewModel other = await _parts.OpenAsync("Salt Cellar", EngineIds.Trng);
+		var page = session.PageOf<PluginManagerPageViewModel>(ShellPageIds.Plugins);
+		int listed = _parts.Plugins.ListCalls;
 
-		ProjectSessionViewModel session = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+		_ = await other.Session.UpdateDocumentAsync(static document => document with { Name = "Salt Cellar Two" });
 
-		Assert.IsTrue(session.NavigateTo(ShellPageIds.Plugins));
-
-		var page = (PluginManagerPageViewModel)session.GetPage(ShellPageIds.Plugins)!;
-
-		await page.Loaded;
+		Assert.AreEqual(listed, _parts.Plugins.ListCalls, "The change of another project is none of this list: it does not list the plugins.");
 
 		var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -110,24 +151,19 @@ public class SessionChangedMessageTests
 		_ = await session.Session.UpdateDocumentAsync(static document => document with { Name = "Sunken Archive Two" });
 
 		Assert.IsTrue(await HappenedAsync(read), "The list read the plugins again.");
+		Assert.IsTrue(_parts.Plugins.ListCalls > listed);
 	}
 
 	[TestMethod]
 	public async Task TheMessengerLetsGoOfThePagesWhenTheSessionEnds()
 	{
-		_ = Directory.CreateDirectory(_parts.Workspace.PathOf("ide/NGC"));
-
-		ProjectSessionViewModel session = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
-
-		Assert.IsTrue(session.NavigateTo(ShellPageIds.Plugins));
-
-		await ((PluginManagerPageViewModel)session.CurrentPage!).Loaded;
+		ProjectSessionViewModel session = await OpenPluginSessionAsync("Sunken Archive");
 
 		Assert.IsTrue(session.NavigateTo(ShellPageIds.Game));
 
-		var levels = (LevelManagerPageViewModel)session.GetPage(ShellPageIds.Levels)!;
-		var plugins = (PluginManagerPageViewModel)session.GetPage(ShellPageIds.Plugins)!;
-		var game = (GamePageViewModel)session.GetPage(ShellPageIds.Game)!;
+		var levels = session.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
+		var plugins = session.PageOf<PluginManagerPageViewModel>(ShellPageIds.Plugins);
+		var game = session.PageOf<GamePageViewModel>(ShellPageIds.Game);
 
 		Assert.IsTrue(_parts.Messenger.IsRegistered<SessionChangedMessage>(levels.List));
 		Assert.IsTrue(_parts.Messenger.IsRegistered<SessionChangedMessage>(plugins.List));
@@ -141,10 +177,41 @@ public class SessionChangedMessageTests
 	}
 
 	[TestMethod]
+	public async Task ASessionThatEndedMakesNoPageThatTheMessengerWouldKeep()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
+
+		Assert.IsTrue(await _parts.Shell.CloseSessionAsync(session));
+
+		// A command that is asked after the session began to close (the title bar asks the Game page whether a command can run) must not make a page again.
+		Assert.IsNull(session.GetPage(ShellPageIds.Game));
+		Assert.IsNull(session.GetPage(ShellPageIds.Levels));
+		Assert.IsNull(session.CurrentPage);
+	}
+
+	[TestMethod]
+	public async Task APageThatIsMadeAgainForEachVisitEndsWhenTheSessionLeavesIt()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		await session.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels).Loaded;
+
+		Assert.IsTrue(session.NavigateTo(ShellPageIds.UpdateEngine));
+
+		var update = session.CurrentPageAs<UpdateEnginePageViewModel>();
+
+		Assert.IsTrue(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(update));
+
+		Assert.IsTrue(session.NavigateTo(ShellPageIds.Levels));
+
+		Assert.IsFalse(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(update), "The page was not kept, so the session lets go of it when it moves away.");
+	}
+
+	[TestMethod]
 	public async Task DisposingAListUnregistersIt()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
-		var page = (LevelManagerPageViewModel)session.GetPage(ShellPageIds.Levels)!;
+		var page = session.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
 
 		Assert.IsTrue(_parts.Messenger.IsRegistered<SessionChangedMessage>(page.List));
 

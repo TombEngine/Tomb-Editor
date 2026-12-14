@@ -69,13 +69,15 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 
 		Busy.Changed += (_, _) => OnPropertyChanged(nameof(CanLeave));
 		Project.ProjectChanged += (_, _) => _ = RefreshAsync();
-		session.Messenger.Register(this);
 
 		// A change of the splash settings waits a moment before it is written; the launch of the game and the end of the project do not wait for it, and so does the page when it is left.
 		session.RegisterPendingWork(Splash.FlushAsync);
 		session.PropertyChanged += OnSessionPropertyChanged;
 
 		Loaded = LoadAsync();
+
+		// The last statement, so that a constructor that throws leaves nothing registered.
+		session.Messenger.Register(this);
 	}
 
 	/// <summary>Gets the project that the page is about.</summary>
@@ -337,9 +339,12 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		if (!ReferenceEquals(message.Session, Session.Session))
 			return;
 
-		Project.Refresh();
+		RecipientGuard.Run(s_logger, "The Game page", () =>
+		{
+			Project.Refresh();
 
-		if (!string.Equals(_root, Session.Root, StringComparison.OrdinalIgnoreCase))
-			_ = RefreshAsync();
+			if (!string.Equals(_root, Session.Root, StringComparison.OrdinalIgnoreCase))
+				_ = RefreshAsync();
+		});
 	}
 }

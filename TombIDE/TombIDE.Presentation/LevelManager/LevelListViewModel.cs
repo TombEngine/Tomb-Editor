@@ -592,7 +592,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	public void Receive(SessionChangedMessage message)
 	{
 		if (ReferenceEquals(message.Session, _session.Session))
-			_ = ReloadAsync();
+			RecipientGuard.Run(s_logger, "The list of levels", () => _ = ReloadAsync());
 	}
 
 	private async Task ImportAsync()

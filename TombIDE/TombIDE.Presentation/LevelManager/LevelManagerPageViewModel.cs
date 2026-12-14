@@ -102,6 +102,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	/// <inheritdoc/>
 	public override void Dispose()
 	{
+		Build.Dispose();
 		List.Dispose();
 
 		base.Dispose();
