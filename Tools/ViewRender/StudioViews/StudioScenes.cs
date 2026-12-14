@@ -250,7 +250,16 @@ public sealed class StudioScenes : IDisposable
             _themePage = _options.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single();
         }
 
-        return _themePage.CreateContent(_options ?? throw new InvalidOperationException("The options were not made."));
+        FrameworkElement view = _themePage.CreateContent(_options ?? throw new InvalidOperationException("The options were not made."));
+
+        // The previews colorize their code on the dispatcher after their first layout, which a view that is not shown gets from the tool only when it draws it; the layout is made here and
+        // the dispatcher runs for a while, so that the colors are there when the picture is taken, whatever the load of the machine.
+        view.Measure(new Size(800.0, 600.0));
+        view.Arrange(new Rect(0.0, 0.0, 800.0, 600.0));
+        view.UpdateLayout();
+        _wait(Task.Delay(1000));
+
+        return view;
     }
 
     // The change of an agent that two far apart edits make into two hunks of one document, with its description or without one.
