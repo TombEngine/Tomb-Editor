@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -53,8 +52,8 @@ public sealed partial class WorkbenchKeyBindings
     private readonly DeferredKeyLayoutSource _layout;
     private readonly JsonKeyBindingOverrideStore? _jsonStore;
     private readonly IKeyBindingOverrideStore _store;
-    private readonly StrongBox<string?> _ownRejection;
-    private readonly ServiceWarningLog _serviceLog;
+    private readonly RejectionState _rejection;
+    private readonly ServiceRefusalLog _serviceLog;
     private readonly IReadOnlyDictionary<string, KeyScope> _scopes;
 
     private WorkbenchKeyBindings(
@@ -65,12 +64,12 @@ public sealed partial class WorkbenchKeyBindings
         KeyBindingDispatcherChain chain,
         JsonKeyBindingOverrideStore? jsonStore,
         IKeyBindingOverrideStore store,
-        StrongBox<string?> ownRejection,
-        ServiceWarningLog serviceLog,
+        RejectionState rejection,
+        ServiceRefusalLog serviceLog,
         IReadOnlyDictionary<string, KeyScope> scopes)
     {
         _store = store;
-        _ownRejection = ownRejection;
+        _rejection = rejection;
         _serviceLog = serviceLog;
         _scopes = scopes;
         _catalog = catalog;
@@ -117,7 +116,7 @@ public sealed partial class WorkbenchKeyBindings
     /// use. While it is set the default shortcuts apply and the file stays as it is; the studio words the notice for the user.
     /// </summary>
     public string? RejectionReason
-        => _jsonStore?.RejectionReason ?? (_store as IKeyBindingStoreRejection)?.RejectionReason ?? _ownRejection.Value;
+        => _jsonStore?.RejectionReason ?? (_store as IKeyBindingStoreRejection)?.RejectionReason ?? _rejection.Own;
 
     /// <summary>
     /// Reads the overrides from the store again and applies them, as <see cref="KeyBindingService.ReloadAsync"/> does, and keeps <see cref="RejectionReason"/> right: a file that the service
@@ -132,7 +131,8 @@ public sealed partial class WorkbenchKeyBindings
     /// </remarks>
     public async Task<KeyBindingOutcome> ReloadAsync(CancellationToken cancellationToken = default)
     {
-        if (_jsonStore?.RejectionReason is not null)
+        // Only a refusal that this wrapper recorded sticks: the reason of the store of the Toolkit is also set by a file that could not be opened at one moment, and that must not outlive a read.
+        if (_rejection.JsonStoreRejected)
             return KeyBindingOutcome.InvalidOverrides;
 
         _serviceLog.Clear();
@@ -141,20 +141,27 @@ public sealed partial class WorkbenchKeyBindings
 
         if (outcome is KeyBindingOutcome.InvalidOverrides)
         {
-            // The service says why in the warning that it logs for the refusal.
-            string reason = _serviceLog.LastWarning ?? "The file holds keys that cannot be applied.";
+            // The service says why in the warning that it logs for the refusal, in the form that the start gives it.
+            string reason = _serviceLog.LastReason ?? "The file holds keys that cannot be applied.";
 
             if (_jsonStore is not null)
+            {
                 _jsonStore.Reject(reason);
+                _rejection.JsonStoreRejected = true;
+            }
             else if (_store is IKeyBindingStoreRejection rejectable)
+            {
                 rejectable.Reject(reason);
+            }
             else
-                _ownRejection.Value = reason;
+            {
+                _rejection.Own = reason;
+            }
         }
         else if (outcome is KeyBindingOutcome.Succeeded)
         {
             (_store as IKeyBindingStoreRejection)?.LiftRejection();
-            _ownRejection.Value = null;
+            _rejection.Own = null;
         }
 
         return outcome;
@@ -271,8 +278,8 @@ public sealed partial class WorkbenchKeyBindings
         CancellationToken cancellationToken)
     {
         options ??= new WorkbenchKeyBindingsOptions();
-        var ownRejection = new StrongBox<string?>();
-        var serviceLog = new ServiceWarningLog(options.Logger);
+        var rejection = new RejectionState();
+        var serviceLog = new ServiceRefusalLog(options.Logger);
 
         WorkbenchKeyBinding[] bindings = [.. declarations];
 
@@ -290,7 +297,7 @@ public sealed partial class WorkbenchKeyBindings
             LayoutSource = layout
         };
 
-        KeyBindingService service = await CreateServiceAsync(catalog, store, jsonStore, serviceOptions, serviceLog, ownRejection, cancellationToken).ConfigureAwait(false);
+        KeyBindingService service = await CreateServiceAsync(catalog, store, jsonStore, serviceOptions, serviceLog, rejection, cancellationToken).ConfigureAwait(false);
 
         // A tier consumes a stroke only for the commands that can run, which the dispatcher also asks for the first stroke of a chord.
         var chain = new KeyBindingDispatcherChain(
@@ -299,7 +306,7 @@ public sealed partial class WorkbenchKeyBindings
             new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => globalCommands.Contains(commandId) && host.CanRun(commandId), host.Start))
         ]);
 
-        return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore, store, ownRejection, serviceLog, bindings.ToDictionary(static binding => binding.CommandId, static binding => binding.Scope, StringComparer.Ordinal));
+        return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore, store, rejection, serviceLog, bindings.ToDictionary(static binding => binding.CommandId, static binding => binding.Scope, StringComparer.Ordinal));
     }
 
     // A file the service rejects, such as one of another schema version or with two commands on one chord, or that is not valid JSON, leaves
@@ -312,7 +319,7 @@ public sealed partial class WorkbenchKeyBindings
         JsonKeyBindingOverrideStore? jsonStore,
         KeyBindingServiceOptions serviceOptions,
         ILogger? logger,
-        StrongBox<string?> ownRejection,
+        RejectionState rejection,
         CancellationToken cancellationToken)
     {
         try
@@ -325,6 +332,7 @@ public sealed partial class WorkbenchKeyBindings
                 LogOverridesRejected(logger, exception);
 
             jsonStore.Reject(exception.Message);
+            rejection.JsonStoreRejected = true;
 
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
         }
@@ -338,7 +346,7 @@ public sealed partial class WorkbenchKeyBindings
             if (store is IKeyBindingStoreRejection rejectable)
                 rejectable.Reject(exception.Message);
             else
-                ownRejection.Value = exception.Message;
+                rejection.Own = exception.Message;
 
             return KeyBindingService.Create(catalog, store, new KeyBindingOverrides(), serviceOptions, logger);
         }
@@ -349,6 +357,14 @@ public sealed partial class WorkbenchKeyBindings
 
             return KeyBindingService.Create(catalog, store, new KeyBindingOverrides(), serviceOptions, logger);
         }
+    }
+
+    // What the wrapper itself recorded about a file that the service refused: the reason for a store that cannot hold one, and whether the store of the Toolkit was told to reject (which it never forgets).
+    private sealed class RejectionState
+    {
+        public string? Own { get; set; }
+
+        public bool JsonStoreRejected { get; set; }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The key bindings file was rejected, so the default key bindings apply.")]

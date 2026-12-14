@@ -23,7 +23,8 @@ namespace TombLib.Workbench.Keys;
 /// </para>
 /// <para>
 /// A file that the key service refuses (<see cref="Reject"/>) is left as it is: every save is refused until the service accepts a reload of it (<see cref="LiftRejection"/>), whatever loads happen
-/// meanwhile. A file that cannot be read at all (not JSON, or of a version that is not read) is left as it is as well, and every save is refused until a later load reads it. Before the first good load
+/// meanwhile. A reload is a load after the first one; saves are refused from the moment it starts until the service has judged the file (<see cref="Reject"/> or <see cref="LiftRejection"/>), so a save that
+/// was queued behind it cannot write over a file that is refused. A file that cannot be read at all (not JSON, or of a version that is not read) is left as it is as well, and every save is refused until a later load reads it. Before the first good load
 /// both leave the default shortcuts in force; after one, the keys in force stay in force, and a load that fails returns the overrides that this process last read or wrote, so a later save cannot
 /// reassert what another process changed meanwhile.
 /// </remarks>
@@ -36,6 +37,8 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     private bool _hasLoaded;
     private string? _serviceRefusal;
     private string? _readFailure;
+    private int _loads;
+    private volatile bool _awaitsDecision;
 
     /// <summary>
     /// Creates the store.
@@ -57,15 +60,26 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
 
     /// <inheritdoc/>
     public void Reject(string reason)
-        => _serviceRefusal = reason;
+    {
+        _serviceRefusal = reason;
+        _awaitsDecision = false;
+    }
 
     /// <inheritdoc/>
     public void LiftRejection()
-        => _serviceRefusal = null;
+    {
+        _serviceRefusal = null;
+        _awaitsDecision = false;
+    }
 
     /// <inheritdoc/>
     public async Task<KeyBindingOverrides> LoadAsync(CancellationToken cancellationToken = default)
     {
+        // The first load is the start of the key service. Every later one is a reload, which the key service judges after the load: until it says (Reject or LiftRejection) a save would write over a file that
+        // may be refused, with the file read by the load as the baseline.
+        if (Interlocked.Increment(ref _loads) > 1)
+            _awaitsDecision = true;
+
         try
         {
             // The read takes the turn on the file as a save does, so it never meets the file of another process half written.
@@ -119,7 +133,7 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     /// <inheritdoc/>
     public async Task<bool> SaveAsync(KeyBindingOverrides snapshot, CancellationToken cancellationToken = default)
     {
-        if (RejectionReason is not null)
+        if (RejectionReason is not null || _awaitsDecision)
             return false;
 
         try

@@ -130,6 +130,9 @@ public partial class KeyFileRefusalTests
 
         CollectionAssert.AreEqual(new[] { "build.run" }, inForce.Entries.Select(static entry => entry.CommandId).ToArray());
 
+        // The key service accepts the reload that read these keys.
+        first.LiftRejection();
+
         KeyBindingOverrides next = inForce.Clone();
 
         next.Entries.AddRange(Overrides(("view.problems", "F11")).Entries);
@@ -166,8 +169,14 @@ public partial class KeyFileRefusalTests
     }
 
     [TestMethod]
-    public async Task TheReasonOfARefusedReloadIsTheMessageOfTheService()
+    public async Task TheReasonOfARefusedReloadIsTheBareReasonOfTheService_AsTheStartGivesIt()
     {
+        string duplicate = Path.Combine(_folder, "duplicate.json");
+
+        await JsonKeyBindingOverrideStore.Create(duplicate).SaveAsync(Overrides(("build.run", "F12"), ("edit.comment", "F12")), CancellationToken.None);
+
+        WorkbenchKeyBindings atStart = await CreateKeysAsync(new SharedKeyBindingOverrideStore(duplicate));
+
         string file = await WriteAsync(("build.run", "F12"));
         WorkbenchKeyBindings keys = await CreateKeysAsync(new SharedKeyBindingOverrideStore(file));
 
@@ -176,6 +185,49 @@ public partial class KeyFileRefusalTests
         Assert.AreEqual(KeyBindingOutcome.InvalidOverrides, await keys.ReloadAsync());
         Assert.IsNotNull(keys.RejectionReason);
         Assert.IsTrue(keys.RejectionReason.Contains("edit.comment", StringComparison.Ordinal) && keys.RejectionReason.Contains("build.run", StringComparison.Ordinal), keys.RejectionReason);
+        Assert.AreEqual(atStart.RejectionReason, keys.RejectionReason, "A refusal at the start and one at a reload are worded alike, with no log sentence around the reason.");
+    }
+
+    [TestMethod]
+    public async Task AFileThatTheStoreOfTheToolkitCouldNotOpenAtTheStartIsReadByTheNextReload()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        JsonKeyBindingOverrideStore store = JsonKeyBindingOverrideStore.Create(file);
+        WorkbenchKeyBindings keys;
+
+        // A backup tool holds the file when the program starts.
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            keys = await CreateKeysAsync(store);
+
+        Assert.AreEqual("F5", keys.GetDisplayText("build.run"), "The default keys apply while the file is held.");
+
+        // The file was no refused file, so the reload reads it.
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.ReloadAsync());
+        Assert.IsNull(keys.RejectionReason);
+        Assert.AreEqual("F12", keys.GetDisplayText("build.run"), "The keys come from the file.");
+    }
+
+    [TestMethod]
+    public async Task AfterAReloadNoSaveWritesUntilTheKeyServiceHasJudgedTheFile()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        var store = new SharedKeyBindingOverrideStore(file);
+
+        await store.LoadAsync();
+        Assert.IsTrue(await store.SaveAsync(Overrides(("build.run", "F12"), ("edit.comment", "F11"))), "The keys of the start are saved at once.");
+
+        // A reload reads the file; a save that was queued behind it runs before the key service decides, and a file that is refused must not be written over.
+        _ = await store.LoadAsync();
+
+        Assert.IsFalse(await store.SaveAsync(Overrides(("build.run", "F12"), ("edit.comment", "F10"))), "The reload is not judged yet.");
+
+        store.Reject("a key is on two commands");
+
+        Assert.IsFalse(await store.SaveAsync(Overrides(("build.run", "F12"))), "The file is refused.");
+
+        store.LiftRejection();
+
+        Assert.IsTrue(await store.SaveAsync(Overrides(("build.run", "F12"), ("edit.comment", "F10"))), "The key service accepted the file.");
     }
 
     [TestMethod]

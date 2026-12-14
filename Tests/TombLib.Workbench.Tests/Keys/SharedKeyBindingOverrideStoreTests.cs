@@ -71,6 +71,10 @@ public class SharedKeyBindingOverrideStoreTests
 
         Assert.AreEqual(0, (await store.LoadAsync()).Entries.Count);
         Assert.IsNull(store.RejectionReason);
+
+        // The key service accepts the reload, and the saves are open.
+        store.LiftRejection();
+
         Assert.IsTrue(await store.SaveAsync(Overrides(("Undo", "F9"))));
     }
 
