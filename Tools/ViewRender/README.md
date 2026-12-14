@@ -172,7 +172,7 @@ a view that needs a GPU surface (the texture maps, the 3D panels) is drawn witho
 The status bar of the shell shows how many problems the Game page found in the pictures of the project, and the page finds them on the thread pool. Two renders of one commit once
 differed there (2 problems, 3 problems) because the capture could come before that work finished; the scenarios now wait for the page (`GamePageViewModel.Loaded`). The files that the
 fixture copies or reads from the repository (the launcher, the icons, the API description, the assets) must be tracked: a scratch or ignored file in those folders makes the scenario
-list `@fixture-sources` as failed and names the file. Everything else of the project is generated in the numbered folder under the temp folder. A working tree with untracked files,
+list `@fixture-sources` as failed and names the file. Everything else of the project is generated in the numbered folder under the temp folder; the numbers start at 1 for the first render to start and at 1001, 2001, ... for a render that starts while another holds the lower slot (a named mutex, `FixtureWorkspace.Slot`), so two renders at the same time do not share a folder and a render that runs alone draws the same path as always. A working tree with untracked files,
 artifacts and notes renders the same pictures as a clean worktree of the same commit.
 
 ## Using it in a parity lane
