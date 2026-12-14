@@ -50,6 +50,5 @@ public class ThemeCatalogTests
         Assert.AreEqual(Path.Combine(AppContext.BaseDirectory, "Resources", "Themes"), options.BundledFolder);
         Assert.IsNull(options.ExtractionFolder);
         Assert.AreEqual(TimeSpan.FromMilliseconds(400), options.Debounce);
-        Assert.IsTrue(options.ShellFollowsTheme);
     }
 }

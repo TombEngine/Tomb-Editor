@@ -1,6 +1,3 @@
-using System;
-using System.IO;
-
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
@@ -15,7 +12,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 public sealed record StudioSettingsOptions(string UserSettingsFile, string? AccountSettingsFile = null)
 {
 	/// <summary>
-	/// The name of the account file in the application data folder of the Windows account.
+	/// The name of the account file.
 	/// </summary>
 	public const string AccountFileName = "AgentBridgeSettings.json";
 
@@ -24,17 +21,4 @@ public sealed record StudioSettingsOptions(string UserSettingsFile, string? Acco
 	/// </summary>
 	public const string UserFileName = "ScriptingStudioSettings.json";
 
-	/// <summary>
-	/// Gets the options for the configuration folder of the application. The user file is next to the other configuration files of the installation, as before; the account file is in
-	/// the application data folder of the Windows account (<c>%APPDATA%\TombIDE</c>), so a portable or zipped TombIDE never carries it and another account never shares it. An account
-	/// that has no application data folder has no account file.
-	/// </summary>
-	public static StudioSettingsOptions Default { get; } = new(Path.Combine(DefaultPaths.ConfigsDirectory, UserFileName), AccountSettingsFile: FindAccountFile());
-
-	private static string? FindAccountFile()
-	{
-		string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-
-		return string.IsNullOrWhiteSpace(appData) ? null : Path.Combine(appData, "TombIDE", AccountFileName);
-	}
 }

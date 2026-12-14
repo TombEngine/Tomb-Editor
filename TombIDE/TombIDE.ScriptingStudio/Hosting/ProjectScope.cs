@@ -125,8 +125,8 @@ internal sealed class ProjectScope
 	/// </summary>
 	/// <param name="ownerHandle">The handle of the hosting form or window.</param>
 	/// <param name="registerAsDialogOwner">
-	/// Whether the handle becomes the owner of every dialog that no WPF window owns (the WinForms host: the message boxes, the input boxes and the Options window then stay above the
-	/// form). A WPF host registers its window itself, once, because several studios share it and the first to stop must not take it away from the others.
+	/// Whether the handle becomes the owner of every dialog that no WPF window owns (the message boxes, the input boxes and the Options window then stay above the window). The shell
+	/// registers its window itself, once, because several studios share it and the first to stop must not take it away from the others.
 	/// </param>
 	public void SetOwner(IntPtr ownerHandle, bool registerAsDialogOwner = true)
 	{

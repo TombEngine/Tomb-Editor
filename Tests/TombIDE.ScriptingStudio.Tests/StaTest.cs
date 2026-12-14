@@ -1,4 +1,4 @@
-using System.Windows.Forms;
+using System.Windows.Threading;
 
 namespace TombIDE.ScriptingStudio.Tests;
 
@@ -8,13 +8,13 @@ namespace TombIDE.ScriptingStudio.Tests;
 /// </summary>
 /// <remarks>
 /// WPF allows one <see cref="System.Windows.Application"/> per process, and a view that is created on another thread reaches the application
-/// resources of the first one and fails with a cross-thread error. Every test that creates a WPF or WinForms object therefore runs on the one
+/// resources of the first one and fails with a cross-thread error. Every test that creates a WPF object therefore runs on the one
 /// thread of <see cref="Infrastructure.WpfTestHost"/>.
 /// </remarks>
 internal static class StaTest
 {
 	/// <summary>
-	/// Waits for a task while the thread keeps pumping messages, so a continuation that was posted to the WinForms or WPF context can run. Blocking the thread
+	/// Waits for a task while the thread keeps pumping messages, so a continuation that was posted to the WPF context can run. Blocking the thread
 	/// without pumping would deadlock every such continuation.
 	/// </summary>
 	/// <param name="task">The task to wait for.</param>
@@ -27,11 +27,20 @@ internal static class StaTest
 		{
 			Assert.IsTrue(DateTime.UtcNow < deadline, "The task did not complete while the thread pumped messages.");
 
-			Application.DoEvents();
+			DoEvents();
 			Thread.Sleep(5);
 		}
 
 		task.GetAwaiter().GetResult();
+	}
+
+	// Runs the queued work of the dispatcher of this thread once: the work of every priority down to Background.
+	private static void DoEvents()
+	{
+		var frame = new DispatcherFrame();
+
+		_ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+		Dispatcher.PushFrame(frame);
 	}
 
 	/// <summary>

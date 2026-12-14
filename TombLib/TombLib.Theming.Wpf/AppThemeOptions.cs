@@ -32,12 +32,6 @@ public sealed record AppThemeOptions(IThemeSelectionStore Store, string UserFold
     public TimeSpan Debounce { get; init; } = TimeSpan.FromMilliseconds(400);
 
     /// <summary>
-    /// Gets a value that tells whether the frame around the WPF content follows the theme. It is <see langword="false"/> in the
-    /// WinForms shell of TombIDE, whose frame stays dark; the picker shows a note then.
-    /// </summary>
-    public bool ShellFollowsTheme { get; init; } = true;
-
-    /// <summary>
     /// Gets the suite theme that the application can share with the other tools, or <see langword="null"/> for an application that keeps its theme to
     /// itself (the default, and what the tests use).
     /// </summary>

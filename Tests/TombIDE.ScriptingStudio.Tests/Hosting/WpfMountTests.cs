@@ -144,62 +144,6 @@ public class WpfMountTests
 	});
 
 	[TestMethod]
-	public void TheWinFormsMount_StillRegistersItsFormAndForgetsItOnStop() => WpfTestHost.RunAsync(async () =>
-	{
-		await using Fixture fixture = Fixture.Create();
-		using var form = new System.Windows.Forms.Form();
-		using var container = new System.Windows.Forms.Panel();
-		_ = form.Handle;
-
-		fixture.Host.Mount(container, form);
-
-		Assert.AreEqual(form.Handle, DialogOwner.Handle);
-
-		await fixture.Host.StopAsync();
-
-		Assert.AreEqual(IntPtr.Zero, DialogOwner.Handle);
-	});
-
-	[TestMethod]
-	public void MountingIntoAWinFormsContainer_WhileMountedInAWpfOne_IsRefused_AndTheWpfOneCannotTakeAWinFormsStudio() => WpfTestHost.RunAsync(async () =>
-	{
-		await using Fixture fixture = Fixture.Create();
-		using var form = new System.Windows.Forms.Form();
-		using var panel = new System.Windows.Forms.Panel();
-		_ = form.Handle;
-
-		fixture.Host.Mount(new Border(), fixture.Window);
-
-		Assert.ThrowsException<InvalidOperationException>(() => fixture.Host.Mount(panel, form));
-
-		fixture.Host.Unmount();
-		fixture.Host.Mount(panel, form);
-
-		Assert.ThrowsException<InvalidOperationException>(() => fixture.Host.Mount(new Border(), fixture.Window));
-	});
-
-	[TestMethod]
-	public void TheWinFormsMount_CanUnmountAndMountAgain() => WpfTestHost.RunAsync(async () =>
-	{
-		await using Fixture fixture = Fixture.Create();
-		using var form = new System.Windows.Forms.Form();
-		using var container = new System.Windows.Forms.Panel();
-		_ = form.Handle;
-
-		fixture.Host.Mount(container, form);
-
-		Assert.AreEqual(1, container.Controls.Count);
-
-		fixture.Host.Unmount();
-
-		Assert.AreEqual(0, container.Controls.Count, "The ElementHost went with the mount.");
-
-		fixture.Host.Mount(container, form);
-
-		Assert.AreEqual(1, container.Controls.Count);
-	});
-
-	[TestMethod]
 	public void AStudioThatNeverStarted_WritesNothingWhenItStops_AndAStartedOneRunsItsStopSteps() => WpfTestHost.RunAsync(async () =>
 	{
 		CountingStep.Reset();
@@ -387,7 +331,7 @@ public class WpfMountTests
 
 			// The whole studio composition for a test of the requests, the hosting slice alone for the others.
 			if (full)
-				_ = services.AddScriptingStudio(new UiDispatcherStub());
+				_ = services.AddStudioTestOptions().AddScriptingStudio(new UiDispatcherStub());
 			else
 				_ = services.AddStudioHosting().AddLogging();
 

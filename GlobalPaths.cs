@@ -15,73 +15,25 @@ internal static class DefaultPaths
     public static string CatalogsDirectory => Path.Combine(ProgramDirectory, "Catalogs");
     public static string EngineCatalogsDirectory => Path.Combine(CatalogsDirectory, "Engines");
     public static string ConfigsDirectory => Path.Combine(ProgramDirectory, "Configs");
-    public static string TextEditorConfigsDirectory => Path.Combine(ConfigsDirectory, "TextEditors");
-    public static string TextEditorThemesDirectory => Path.Combine(TextEditorConfigsDirectory, "Themes");
-    public static string ColorSchemesDirectory => Path.Combine(TextEditorConfigsDirectory, "ColorSchemes");
-
-    public static string ClassicScriptColorConfigsDirectory => Path.Combine(ColorSchemesDirectory, "ClassicScript");
-    public static string LuaThemeConfigsDirectory => Path.Combine(TextEditorThemesDirectory, "Lua");
-    public static string GameFlowColorConfigsDirectory => Path.Combine(ColorSchemesDirectory, "GameFlowScript");
-    public static string TRXColorConfigsDirectory => Path.Combine(ColorSchemesDirectory, "TRX");
 
     #endregion Configs
-
-    #region Localization
-
-    public static string LocalizationDirectory => Path.Combine(ResourcesDirectory, "Localization");
-
-    #endregion Localization
 
     #region Resources
 
     public static string ResourcesDirectory => Path.Combine(ProgramDirectory, "Resources");
-    public static string ReferencesDirectory => Path.Combine(ResourcesDirectory, "IrisScript");
-    public static string ReferenceDescriptionsDirectory => Path.Combine(ReferencesDirectory, "Descriptions");
 
     #endregion Resources
-
-    #region TIDE
-
-    public static string TIDEDirectory => Path.Combine(ProgramDirectory, "TIDE");
-
-    public static string GameFlow2Directory => Path.Combine(TIDEDirectory, "GFL");
-    public static string GameFlow3Directory => Path.Combine(TIDEDirectory, "GF3");
-
-    public static string InternalNGCDirectory => Path.Combine(TIDEDirectory, "NGC");
-    public static string VGEDirectory => Path.Combine(InternalNGCDirectory, "VGE");
-    public static string VGEScriptDirectory => Path.Combine(VGEDirectory, "Script");
-
-    public static string TemplatesDirectory => Path.Combine(TIDEDirectory, "Templates");
-    public static string PresetsDirectory => Path.Combine(TemplatesDirectory, "Presets");
-
-    public static string TRNGPluginsDirectory => Path.Combine(TIDEDirectory, "TRNG Plugins");
-
-    public static string TENApiDirectory => Path.Combine(TIDEDirectory, "TEN");
-
-    #endregion TIDE
 
     #region .EXEs
 
     public static string TombEditorExecutable => Path.Combine(ProgramDirectory, "TombEditor.exe");
     public static string WadToolExecutable => Path.Combine(ProgramDirectory, "WadTool.exe");
     public static string SoundToolExecutable => Path.Combine(ProgramDirectory, "SoundTool.exe");
-    // The suite ships the WPF TombIDE; the WinForms TombIDE.exe is kept in the repository as a reference only and is not packaged.
     public static string TombIDEExecutable => Path.Combine(ProgramDirectory, "TombIDE.Wpf.exe");
-
-    public static string LibraryRegistrationExecutable => Path.Combine(ProgramDirectory, "TombIDE Library Registration.exe");
-
-    public static string NGCExecutable => Path.Combine(InternalNGCDirectory, "NG_Center.exe");
-    public static string GameFlow2Executable => Path.Combine(GameFlow2Directory, "gameflow.exe");
-    public static string GameFlow3Executable => Path.Combine(GameFlow3Directory, "TRGameflow.exe");
 
     #endregion .EXEs
 
     #region System
-
-    public static string MscomctlSystemFile => Path.Combine(SystemDirectory, "Mscomctl.ocx");
-    public static string Richtx32SystemFile => Path.Combine(SystemDirectory, "Richtx32.ocx");
-    public static string PicFormat32SystemFile => Path.Combine(SystemDirectory, "PicFormat32.ocx");
-    public static string Comdlg32SystemFile => Path.Combine(SystemDirectory, "Comdlg32.ocx");
 
     /// <summary>
     /// Returns either the "System32" path or the "SysWOW64" path.

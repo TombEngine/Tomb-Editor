@@ -32,15 +32,6 @@ public class AgentAccountSettingsTests
 	}
 
 	[TestMethod]
-	public void TheDefaultAccountFile_IsInTheApplicationDataOfTheWindowsAccount_NotInTheInstallation()
-	{
-		string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-
-		StringAssert.StartsWith(StudioSettingsOptions.Default.AccountSettingsFile, appData);
-		Assert.AreNotEqual(Path.GetDirectoryName(StudioSettingsOptions.Default.UserSettingsFile), Path.GetDirectoryName(StudioSettingsOptions.Default.AccountSettingsFile), "The two files are in different folders.");
-	}
-
-	[TestMethod]
 	public async Task AnAgentSetting_IsWrittenToTheAccountFile_AndOtherSettingsToTheUserFile()
 	{
 		(SettingsService settings, string user, string account) = await CreateAsync();

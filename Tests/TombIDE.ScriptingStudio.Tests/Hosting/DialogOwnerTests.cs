@@ -1,6 +1,4 @@
-using System.Drawing;
 using System.Windows;
-using System.Windows.Forms;
 using System.Windows.Interop;
 using TombLib.WPF;
 
@@ -13,21 +11,32 @@ namespace TombIDE.ScriptingStudio.Tests.Hosting;
 [TestClass]
 public class DialogOwnerTests
 {
-	[TestMethod]
-	public void ADialogWithoutAWpfOwner_GetsTheRegisteredFormAsItsNativeOwner() => StaTest.Run(() =>
+	// The window of the host, off the screen: its handle is the one that the shell registers as the owner of the dialogs.
+	private static Window ShowHostWindow()
 	{
-		using var form = new Form { StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-3000, 0), ShowInTaskbar = false };
+		var window = new Window { WindowStartupLocation = WindowStartupLocation.Manual, Left = -3000, Top = 0, Width = 200, Height = 100, ShowInTaskbar = false, ShowActivated = false };
 
-		form.Show();
+		window.Show();
+
+		return window;
+	}
+
+	private static IntPtr HandleOf(Window window)
+		=> new WindowInteropHelper(window).Handle;
+
+	[TestMethod]
+	public void ADialogWithoutAWpfOwner_GetsTheRegisteredWindowAsItsNativeOwner() => StaTest.Run(() =>
+	{
+		Window form = ShowHostWindow();
 
 		try
 		{
-			DialogOwner.Register(form.Handle);
+			DialogOwner.Register(HandleOf(form));
 
 			var dialog = new Window { ShowInTaskbar = true };
 
 			Assert.IsTrue(DialogOwner.Attach(dialog));
-			Assert.AreEqual(form.Handle, new WindowInteropHelper(dialog).Owner);
+			Assert.AreEqual(HandleOf(form), new WindowInteropHelper(dialog).Owner);
 			Assert.IsFalse(dialog.ShowInTaskbar, "A dialog of the form has no taskbar button of its own.");
 
 			var wpfOwner = new Window { ShowInTaskbar = false, Left = -3000 };
@@ -42,6 +51,7 @@ public class DialogOwnerTests
 		finally
 		{
 			DialogOwner.Register(IntPtr.Zero);
+			form.Close();
 		}
 	});
 
@@ -54,13 +64,11 @@ public class DialogOwnerTests
 	});
 
 	[TestMethod]
-	public void AFormWhoseHandleIsGone_IsNoOwner_AndADialogThenHasNone() => StaTest.Run(() =>
+	public void AWindowWhoseHandleIsGone_IsNoOwner_AndADialogThenHasNone() => StaTest.Run(() =>
 	{
-		var form = new Form { StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-3000, 0), ShowInTaskbar = false };
+		Window form = ShowHostWindow();
 
-		form.Show();
-
-		IntPtr handle = form.Handle;
+		IntPtr handle = HandleOf(form);
 
 		try
 		{
@@ -69,7 +77,6 @@ public class DialogOwnerTests
 			Assert.AreEqual(handle, DialogOwner.Handle);
 
 			form.Close();
-			form.Dispose();
 
 			Assert.AreEqual(IntPtr.Zero, DialogOwner.Handle, "A dead handle is not given out (the message boxes read it).");
 			Assert.IsFalse(DialogOwner.Attach(new Window()), "A dialog of a form that is gone has no owner, instead of an owner that cannot be used.");
@@ -83,23 +90,21 @@ public class DialogOwnerTests
 	[TestMethod]
 	public void AHostForgetsItsOwnHandleOnly_AndADialogWithAnOwnerOpensOverIt() => StaTest.Run(() =>
 	{
-		using var form = new Form { StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-3000, 0), ShowInTaskbar = false };
-
-		form.Show();
+		Window form = ShowHostWindow();
 
 		try
 		{
-			DialogOwner.Register(form.Handle);
+			DialogOwner.Register(HandleOf(form));
 			DialogOwner.Unregister(new IntPtr(1234));
 
-			Assert.AreEqual(form.Handle, DialogOwner.Handle, "Another handle does not clear the registration.");
+			Assert.AreEqual(HandleOf(form), DialogOwner.Handle, "Another handle does not clear the registration.");
 
 			var dialog = new Window { WindowStartupLocation = WindowStartupLocation.CenterScreen };
 
 			Assert.IsTrue(DialogOwner.Attach(dialog));
 			Assert.AreEqual(WindowStartupLocation.CenterOwner, dialog.WindowStartupLocation, "With an owner the dialog opens over it.");
 
-			DialogOwner.Unregister(form.Handle);
+			DialogOwner.Unregister(HandleOf(form));
 
 			var other = new Window { WindowStartupLocation = WindowStartupLocation.CenterScreen };
 
@@ -109,6 +114,7 @@ public class DialogOwnerTests
 		finally
 		{
 			DialogOwner.Register(IntPtr.Zero);
+			form.Close();
 		}
 	});
 }
