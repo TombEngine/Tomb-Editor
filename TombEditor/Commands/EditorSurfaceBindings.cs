@@ -82,6 +82,11 @@ public sealed class EditorSurfaceBindings
         item.SetBinding(MenuItem.InputGestureTextProperty, new Binding($"[{commandId}]") { Source = _shortcuts, Mode = BindingMode.OneWay });
         item.Command = GetCommand(commandId, CommandSurface.Menu);
 
+        // WPF asks the command of a menu item again only while the menu that holds it is open, and an item under a closed menu takes a notice as "can execute". The rule is also written into the
+        // item itself, which WPF combines with the command, so the item is right while its menu is closed, which the search of the menu reads.
+        if (_states.HasEnabledRule(commandId, CommandSurface.Menu))
+            Follow(item, commandId, element => element.IsEnabled = _states.IsEnabled(commandId, CommandSurface.Menu));
+
         if (_states.HasVisibilityRule(commandId))
             Follow(item, commandId, element => element.Visibility = _states.IsVisible(commandId) ? Visibility.Visible : Visibility.Collapsed);
 

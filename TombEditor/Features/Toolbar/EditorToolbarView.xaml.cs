@@ -41,9 +41,13 @@ public partial class EditorToolbarView : UserControl
             BuildToolbar();
     }
 
+    /// <summary>Gets the dropdown that draws objects, once the toolbar was built with its button, or <see langword="null"/>.</summary>
+    internal ContextMenu? DrawObjectsMenu { get; private set; }
+
     internal void BuildToolbar()
     {
         ToolBarTray.ToolBars.Clear();
+        DrawObjectsMenu = null;
 
         // A single tool bar with real separators, like the legacy tool strip (one tool bar per group would give every group its own gripper).
         var toolBar = new ToolBar();
@@ -112,8 +116,7 @@ public partial class EditorToolbarView : UserControl
             menu.Items.Add(item);
         }
 
-        // The dropdown that the button opens, for whoever has to find its items.
-        button.Tag = menu;
+        DrawObjectsMenu = menu;
         button.Click += (_, _) => menu.IsOpen = true;
         return button;
     }

@@ -93,6 +93,10 @@ public sealed class LegacyCommandStates
     /// </summary>
     public Func<string, bool?>? PanelShown { get; set; }
 
+    /// <summary>Gets the commands whose checked state is a panel of the Window menu, which the main window asks to read again when the menu opens.</summary>
+    public IReadOnlyList<string> PanelCommands
+        => s_panelCommands;
+
     /// <summary>Gets the ids of the commands that have a rule of any kind.</summary>
     public IEnumerable<string> StatefulCommands
         => _rules.Keys;
@@ -271,10 +275,6 @@ public sealed class LegacyCommandStates
             Add(RuleKind.Checked, _ => PanelShown?.Invoke(panel) ?? false, panelEvents, command);
         }
     }
-
-    /// <summary>Gets the commands whose checked state is a panel of the Window menu, which the main window asks to read again when the menu opens.</summary>
-    public IReadOnlyList<string> PanelCommands
-        => s_panelCommands;
 
     private static bool ShowsStepHeight(Editor editor)
         => editor.Level.IsTombEngine || editor.Configuration.Editor_EnableStepHeightControlsForUnsupportedEngines;
