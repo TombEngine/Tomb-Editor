@@ -162,7 +162,12 @@ internal sealed class BuildService : IDisposable
 		{
 			foreach (var document in _documents.GetModifiedDocuments())
 			{
+				bool wasThere = document.LocalPath is not { } path || File.Exists(path);
 				DocumentSessionSaveResult saved = await _documents.SaveAsync(document, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+
+				// A file that is gone is written again by the save (the text is the user's), and the build uses it: the output says so.
+				if (!wasThere && saved.Outcome == DocumentSessionSaveOutcome.Saved)
+					notSaved.Add(_localization.Format("~TombIDE.Build.Output.WrittenAgain", _documents.NameOf(document)));
 
 				if (saved.Outcome is not DocumentSessionSaveOutcome.Saved and not DocumentSessionSaveOutcome.NotTracked)
 					notSaved.Add(_localization.Format("~TombIDE.Build.Output.NotSaved", _documents.NameOf(document), saved.Reason ?? string.Empty));

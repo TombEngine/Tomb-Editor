@@ -38,6 +38,7 @@
 			"FailedIn": "Build failed in {0} ms.",
 			"NoBuilder": "No builder '{0}' is available.",
 			"NotSaved": "Not saved: {0} ({1}).",
+			"WrittenAgain": "Written again: {0} (its file was gone).",
 			"Started": "Build started at {0}",
 			"Succeeded": "Build succeeded in {0} ms."
 		}
