@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -16,7 +17,6 @@ internal sealed partial class StringTableEditorView : UserControl
 {
 	private readonly StringTableViewModel _viewModel;
 
-	private bool _isPressOutsideRows;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StringTableEditorView"/> class.
@@ -167,30 +167,39 @@ internal sealed partial class StringTableEditorView : UserControl
 	// The row under the pointer is the row of the menu.
 	private void HandleGridRightMouseDown(object sender, MouseButtonEventArgs e)
 	{
-		_isPressOutsideRows = true;
-
-		for (DependencyObject? source = e.OriginalSource as DependencyObject; source is not null; source = VisualTreeHelper.GetParent(source))
+		if (FindRow(e.OriginalSource) is { } row)
 		{
-			if (source is DataGridRow row)
-			{
-				// The view model gets the row first, so the menu acts on it whatever the grid does with the press (it keeps a selection that is not changed by the right button).
-				if (row.Item is StringTableRowViewModel model && _viewModel.SelectedSection is { } section)
-					section.SelectedRow = model;
+			// The view model gets the row first, so the menu acts on it whatever the grid does with the press (it keeps a selection that is not changed by the right button).
+			if (row.Item is StringTableRowViewModel model && _viewModel.SelectedSection is { } section)
+				section.SelectedRow = model;
 
-				row.IsSelected = true;
-				_isPressOutsideRows = false;
-
-				return;
-			}
+			row.IsSelected = true;
 		}
 	}
 
-	// A press on the header or on the empty area under the rows opens no menu, as in the Script Catalog: Cut and Paste would act on a row that may be out of sight. A menu that the keyboard opens
-	// follows no press, so it acts on the selected row.
+	// A press on the header or on the empty area under the rows opens no menu, as in the Script Catalog: Cut and Paste would act on a row that may be out of sight. The scroll bar keeps its own
+	// menu, and a menu that the keyboard opens (no place of the pointer) acts on the selected row.
 	private void HandleGridContextMenuOpening(object sender, ContextMenuEventArgs e)
 	{
-		e.Handled = _isPressOutsideRows;
-		_isPressOutsideRows = false;
+		if (e.CursorLeft < 0.0 || FindAncestor<ScrollBar>(e.OriginalSource) is not null)
+			return;
+
+		e.Handled = FindRow(e.OriginalSource) is null;
+	}
+
+	private static DataGridRow? FindRow(object? source)
+		=> FindAncestor<DataGridRow>(source);
+
+	private static T? FindAncestor<T>(object? source)
+		where T : DependencyObject
+	{
+		for (DependencyObject? current = source as DependencyObject; current is not null; current = VisualTreeHelper.GetParent(current))
+		{
+			if (current is T match)
+				return match;
+		}
+
+		return null;
 	}
 
 	private void HandleCanCopy(object sender, CanExecuteRoutedEventArgs e)

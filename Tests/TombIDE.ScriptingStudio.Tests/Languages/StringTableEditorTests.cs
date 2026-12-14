@@ -778,12 +778,15 @@ public class StringTableEditorTests
 
 		Assert.IsTrue(OpenMenu(grid).Handled, "The menu does not open for a press outside the rows.");
 		Assert.AreSame(section.Rows[0], section.SelectedRow, "And the selection stays.");
+		Assert.IsFalse(OpenMenu(grid, isKeyboard: true).Handled, "A menu that the keyboard opens acts on the selected row.");
 
 		System.Windows.Controls.DataGridRow row = FindDescendants<System.Windows.Controls.DataGridRow>(grid).Single(static candidate => candidate.Item is StringTableRowViewModel { Text: "Two" });
 
-		PressRight(FindDescendants<System.Windows.Controls.DataGridCell>(row).First());
+		System.Windows.Controls.DataGridCell cell = FindDescendants<System.Windows.Controls.DataGridCell>(row).First();
 
-		Assert.IsFalse(OpenMenu(grid).Handled, "The menu opens for a press on a row.");
+		PressRight(cell);
+
+		Assert.IsFalse(OpenMenu(cell).Handled, "The menu opens for a press on a row.");
 		Assert.AreEqual("Two", section.SelectedRow?.Text);
 	});
 
@@ -800,18 +803,18 @@ public class StringTableEditorTests
 	}
 
 	// The opening of the context menu, which the framework raises from a press of the right button or the menu key.
-	private static System.Windows.Controls.ContextMenuEventArgs OpenMenu(System.Windows.FrameworkElement grid)
+	private static System.Windows.Controls.ContextMenuEventArgs OpenMenu(System.Windows.FrameworkElement source, bool isKeyboard = false)
 	{
 		// The constructor that the framework uses for the menu key and the press: the source, whether the menu opens, and the place of the pointer (-1 for the keyboard).
 		System.Reflection.ConstructorInfo constructor = typeof(System.Windows.Controls.ContextMenuEventArgs)
 			.GetConstructors(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
 			.OrderByDescending(static candidate => candidate.GetParameters().Length)
 			.First();
-		var opening = constructor.Invoke(constructor.GetParameters().Length == 4 ? [grid, true, -1.0, -1.0] : [grid, true]) as System.Windows.Controls.ContextMenuEventArgs;
+		var opening = constructor.Invoke(constructor.GetParameters().Length == 4 ? [source, true, isKeyboard ? -1.0 : 10.0, isKeyboard ? -1.0 : 10.0] : [source, true]) as System.Windows.Controls.ContextMenuEventArgs;
 
 		Assert.IsNotNull(opening);
 
-		grid.RaiseEvent(opening);
+		source.RaiseEvent(opening);
 
 		return opening;
 	}
