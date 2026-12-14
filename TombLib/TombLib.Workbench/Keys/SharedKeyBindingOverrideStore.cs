@@ -26,6 +26,11 @@ namespace TombLib.Workbench.Keys;
 /// meanwhile. A file that cannot be read at all (not JSON, or of a version that is not read) is left as it is as well, and every save is refused until a later load reads it. Before the first good load
 /// both leave the default shortcuts in force; after one, the keys in force stay in force, and a load that fails returns the overrides that this process last read or wrote, so a later save cannot
 /// reassert what another process changed meanwhile.
+/// </para>
+/// <para>
+/// That no save falls between a load by the key service and its verdict (<see cref="Reject"/> or <see cref="LiftRejection"/>) is the guarantee of <see cref="WorkbenchKeyBindings"/>, which runs reloads and saves one at a time;
+/// the store does not enforce it.
+/// </para>
 /// </remarks>
 public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindingStoreRejection
 {

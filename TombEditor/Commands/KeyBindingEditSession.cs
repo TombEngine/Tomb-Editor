@@ -16,12 +16,16 @@ namespace TombEditor.Commands;
 /// <remarks>
 /// <para>
 /// The old dialog edited a copy of the hotkey table and wrote it back whole. This one edits a copy of the chords of each command and applies only the commands that changed, with
-/// <see cref="KeyBindingService.ApplyAsync(string, IReadOnlyList{KeyChord}, KeyBindingConflictPolicy, System.Threading.CancellationToken)"/>, so the file of the key bindings holds the override of
+/// <see cref="WorkbenchKeyBindings.ApplyAsync"/>, so the file of the key bindings holds the override of
 /// those commands alone. A command whose keys end up equal to its defaults is reset instead, so the file never holds an override that says what the defaults say.
 /// </para>
 /// <para>
 /// The old table let two commands share a key and ran both. The key bindings cannot hold that, so the session reports every key that two commands share (<see cref="FindConflicts"/>), the
 /// dialog marks them in red as it always did, and <see cref="ApplyAsync"/> refuses to write while one is left, naming the first. The user takes the key from one of the two commands and presses OK again.
+/// </para>
+/// <para>
+/// Each command is written in a turn of its own, so a reload of the file by another caller can fall between two commands of one OK. Tomb Editor has one reloader, the opening of the dialog, which its guard keeps
+/// from overlapping an OK.
 /// </para>
 /// </remarks>
 public sealed class KeyBindingEditSession

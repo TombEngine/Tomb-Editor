@@ -87,7 +87,11 @@ public sealed partial class WorkbenchKeyBindings
         Parser = formatter.Profile.CreateParser();
     }
 
-    /// <summary>Gets the service that answers lookups and applies rebindings, which the shortcut editor of phase 8 drives.</summary>
+    /// <summary>
+    /// Gets the service for lookups only: <see cref="KeyBindingService.GetBindings"/>, <see cref="KeyBindingService.ValidateDetailed"/>, the shortcut text and the like. Every apply, reset and reload goes through
+    /// <see cref="ApplyAsync"/>, <see cref="ResetAsync"/>, <see cref="ResetAllAsync"/> and <see cref="ReloadAsync"/> of this object, which are serialized; a call of the same name on the service itself bypasses that and can
+    /// write over a file that a reload has read and that is not judged yet. (The Toolkit has no read-only interface with these lookups to expose instead.)
+    /// </summary>
     public KeyBindingService Service => _service;
 
     /// <summary>Gets the dispatcher chain (editor tier, then global tier) that a window feeds with every key press.</summary>
@@ -127,31 +131,47 @@ public sealed partial class WorkbenchKeyBindings
     /// Reads the overrides from the store again and applies them, as <see cref="KeyBindingService.ReloadAsync"/> does, and keeps <see cref="RejectionReason"/> right: a file that the service
     /// refuses now is marked refused, with the reason that the service gives, so no save writes over it, and a file that the service accepts lifts the mark again.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the wait for the reload and the reload that this call started; a reload that this call joined runs with the token of the call that started it.</param>
-    /// <returns>What the reload did: <see cref="KeyBindingOutcome.Succeeded"/>, <see cref="KeyBindingOutcome.InvalidOverrides"/> when the file cannot be applied (the keys in force stay), or <see cref="KeyBindingOutcome.Canceled"/>.</returns>
+    /// <param name="cancellationToken">Cancels the wait of this call; the reload itself, which other calls may share, is not canceled by it.</param>
+    /// <returns>What the reload did: <see cref="KeyBindingOutcome.Succeeded"/>, <see cref="KeyBindingOutcome.InvalidOverrides"/> when the file cannot be applied (the keys in force stay), or <see cref="KeyBindingOutcome.Canceled"/> when the token was canceled while waiting.</returns>
     /// <remarks>
     /// <para>
     /// A reload and a save of this object (<see cref="ApplyAsync"/>, <see cref="ResetAsync"/>, <see cref="ResetAllAsync"/>) run one at a time, the reload together with its verdict, so a save never meets a file that a reload has read and
-    /// that is not judged yet. A reload that is asked for while another one runs waits for it and runs once more after it; every call that asks for a reload while one waits joins that one, so there is never more than one waiting.
+    /// that is not judged yet. That guarantee is this object's, not the store's. A reload that is asked for while another one runs waits for it and runs once more; every call that asks for a reload while one waits joins that one,
+    /// so there is never more than one waiting. A queued reload is not tied to the token of any caller: each caller cancels only its own wait.
     /// </para>
     /// <para>
     /// The store of the Toolkit over a file (<see cref="CreateAsync(CommandHost, IEnumerable{WorkbenchKeyBinding}, string, IEditorFocusProbe, WorkbenchKeyBindingsOptions?, CancellationToken)"/>) that refused the file keeps refusing it for
     /// the life of the store and reads it as an empty document from then on, so a reload of it changes nothing and reports <see cref="KeyBindingOutcome.InvalidOverrides"/> until the program starts again.
-    /// A store that implements <see cref="IKeyBindingStoreRejection"/> is marked refused for as long as a reload does not read a file that the service accepts. A reload that ends with no verdict (canceled, or an
+    /// A store that implements <see cref="IKeyBindingStoreRejection"/> is marked refused for as long as a reload does not read a file that the service accepts. A reload that ends with no verdict (an
     /// exception, also one that a handler of the change threw after the file was applied) leaves the refusal in force as it was; the next reload judges the file again.
     /// </para>
     /// </remarks>
-    public Task<KeyBindingOutcome> ReloadAsync(CancellationToken cancellationToken = default)
+    public async Task<KeyBindingOutcome> ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        Task<KeyBindingOutcome> reload = GetOrQueueReload();
+
+        try
+        {
+            return await reload.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && !reload.IsCompleted)
+        {
+            return KeyBindingOutcome.Canceled;
+        }
+    }
+
+    private Task<KeyBindingOutcome> GetOrQueueReload()
     {
         lock (_reloadSync)
         {
             // A reload that has not started yet reads the file after this call, so it serves this call too.
             if (_lastReload is { } waiting && !_lastReloadStarted)
-                return waiting.WaitAsync(cancellationToken);
+                return waiting;
 
             _lastReloadStarted = false;
 
-            Task<KeyBindingOutcome> reload = ReloadAfterAsync(_lastReload, cancellationToken);
+            // The task is published here, before its body runs (it yields first), so nothing that runs inside a reload can start one that is not tracked.
+            Task<KeyBindingOutcome> reload = ReloadAfterAsync(_lastReload);
 
             _lastReload = reload;
 
@@ -217,8 +237,10 @@ public sealed partial class WorkbenchKeyBindings
         }
     }
 
-    private async Task<KeyBindingOutcome> ReloadAfterAsync(Task<KeyBindingOutcome>? previous, CancellationToken cancellationToken)
+    private async Task<KeyBindingOutcome> ReloadAfterAsync(Task<KeyBindingOutcome>? previous)
     {
+        await Task.Yield();
+
         if (previous is not null)
         {
             // The reload that runs ends first, however it ends; its caller has its outcome or exception.
@@ -235,12 +257,11 @@ public sealed partial class WorkbenchKeyBindings
         lock (_reloadSync)
             _lastReloadStarted = true;
 
-        if (!await TakeTurnAsync(cancellationToken).ConfigureAwait(false))
-            return KeyBindingOutcome.Canceled;
+        await _fileGate.WaitAsync().ConfigureAwait(false);
 
         try
         {
-            return await ReloadAndJudgeAsync(cancellationToken).ConfigureAwait(false);
+            return await ReloadAndJudgeAsync().ConfigureAwait(false);
         }
         finally
         {
@@ -248,7 +269,7 @@ public sealed partial class WorkbenchKeyBindings
         }
     }
 
-    private async Task<KeyBindingOutcome> ReloadAndJudgeAsync(CancellationToken cancellationToken)
+    private async Task<KeyBindingOutcome> ReloadAndJudgeAsync()
     {
         // Only a refusal that this wrapper recorded sticks: the reason of the store of the Toolkit is also set by a file that could not be opened at one moment, and that must not outlive a read.
         if (_rejection.JsonStoreRejected)
@@ -256,7 +277,7 @@ public sealed partial class WorkbenchKeyBindings
 
         _serviceLog.Clear();
 
-        KeyBindingOutcome outcome = await _service.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        KeyBindingOutcome outcome = await _service.ReloadAsync(CancellationToken.None).ConfigureAwait(false);
 
         if (outcome is KeyBindingOutcome.InvalidOverrides)
         {
