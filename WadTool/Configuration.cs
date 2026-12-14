@@ -17,6 +17,9 @@ namespace WadTool
         public bool Tool_AllowTRNGDecryption { get; set; } = false;
         public bool Tool_MakeEmptyWadAtStartup { get; set; } = false;
         public bool Tool_AutoConsolidateTexturesOnCopy { get; set; } = false;
+
+        /// <summary>Whether the agent bridge is on: an AI agent can then run the commands that WadTool allows it. Off by default; the user turns it on in Options.</summary>
+        public bool Tool_AgentBridgeEnabled { get; set; } = false;
         public string Tool_ReferenceProject { get; set; } = string.Empty;
 
         /// <summary>The UI brightness of the earlier versions in percent, read once by <see cref="MigrateLegacyBrightness"/> and never written back.</summary>

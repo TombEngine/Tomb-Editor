@@ -13,26 +13,29 @@ using System.Linq;
 using System.Windows;
 using TombLib.Graphics;
 using TombLib.Icons;
-using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
+using WadTool.Commands;
 using WadTool.Controls;
 using WadTool.Features.Main;
+using WadTool.Services;
 
 namespace WadTool;
 
 /// <summary>
 /// WPF shell with native object trees, SVG commands and a Direct3D preview surface.
 /// </summary>
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IWadToolWindow
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly WadToolClass _tool;
+    private readonly WadToolShell _shell;
     private bool _closeConfirmed;
 
     private readonly PopUpInfo _popup = new PopUpInfo();
@@ -45,23 +48,30 @@ public partial class MainWindow : Window
     private readonly ContextMenu _contextMenuStatics;
 
 
-    public MainWindow(WadToolClass tool)
+    public MainWindow(
+        WadToolClass tool,
+        WadToolShell shell,
+        WadToolWindowSlot slot,
+        WadToolCommandBindings commands,
+        HostCommandTitles titles,
+        ShortcutTexts shortcuts,
+        IPreviewPanelFactory previewFactory)
     {
         _tool = tool;
+        _shell = shell;
+        Commands = commands;
+        Titles = titles;
+        Shortcuts = shortcuts;
+        slot.Window = this;
 
         InitializeComponent();
-        _viewModel = new MainWindowViewModel(tool, CreateActions());
+        _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
 
         // Only show debug menu when a debugger is attached (mirrors FormMain).
         debugMenu.Visibility = Debugger.IsAttached ? Visibility.Visible : Visibility.Collapsed;
 
-        // Initialize the rendering device before the native WPF viewport draws its first frame.
-        _panel3D = new PanelRenderingMainPreview
-        {
-            Configuration = tool.Configuration,
-        };
-        _panel3D.InitializeRendering(DeviceManager.DefaultDeviceManager.Device, tool.Configuration.RenderingItem_Antialias);
+        _panel3D = previewFactory.Create(tool.Configuration);
         panel3DHost.Child = _panel3D;
 
         _treeDestWad = treeDestWad;
@@ -70,7 +80,6 @@ public partial class MainWindow : Window
         _treeDestWad.SelectedWadObjectIdsChanged += treeDestWad_SelectedWadObjectIdsChanged;
         _treeDestWad.MetadataChanged += treeDestWad_MetadataChanged;
         _treeDestWad.DoubleClick += treeDestWad_DoubleClick;
-        _treeDestWad.KeyDown += treeDestWad_KeyDown;
 
         _treeSourceWad = treeSourceWad;
         _treeSourceWad.ReadOnly = false;
@@ -93,82 +102,69 @@ public partial class MainWindow : Window
             File.Exists(tool.Configuration.Tool_ReferenceProject))
             WadActions.LoadReferenceLevel(tool, this.GetWin32Window(), tool.Configuration.Tool_ReferenceProject);
 
-        // Load recent files
+        // The list of the recent wads follows the settings (a wad is loaded or saved, the list is cleared).
         RefreshRecentWadsList();
-
-        PreviewKeyDown += OnPreviewKeyDown;
+        _tool.Settings.Store.Changed += OnRecentFilesChanged;
 
         // Like WinForms, the destination tree starts with the focus (its header shows the active color).
         ContentRendered += (_, _) => Dispatcher.InvokeAsync(() => treeDestWad.FocusTree(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
-    private Dictionary<string, Action> CreateActions() => new()
+    /// <inheritdoc />
+    Window IWadToolWindow.Window => this;
+
+    /// <inheritdoc />
+    DependencyObject IWadToolWindow.DestinationTree => _treeDestWad;
+
+    /// <inheritdoc />
+    void IWadToolWindow.SelectDestination(IReadOnlyList<IWadObjectId> ids)
+        => _treeDestWad.Select(ids.ToList());
+
+    /// <inheritdoc />
+    void IWadToolWindow.ApplyOptions()
     {
-        ["AboutMenu_Click"] = () => AboutMenu_Click(this, new RoutedEventArgs()),
-        ["AddObjectButton_Click"] = () => AddObjectButton_Click(this, new RoutedEventArgs()),
-        ["AddObjectToDifferentSlotButton_Click"] = () => AddObjectToDifferentSlotButton_Click(this, new RoutedEventArgs()),
-        ["AnimatedTexturesMenu_Click"] = () => AnimatedTexturesMenu_Click(this, new RoutedEventArgs()),
-        ["ChangeSlotButton_Click"] = () => ChangeSlotButton_Click(this, new RoutedEventArgs()),
-        ["CloseReferenceLevelMenu_Click"] = () => CloseReferenceLevelMenu_Click(this, new RoutedEventArgs()),
-        ["ConsolidateTexturesMenu_Click"] = () => ConsolidateTexturesMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertToDynamicLightingMenu_Click"] = () => ConvertToDynamicLightingMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertToStaticLightingMenu_Click"] = () => ConvertToStaticLightingMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertToTiledMenu_Click"] = () => ConvertToTiledMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertToUVMappedMenu_Click"] = () => ConvertToUVMappedMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertWadToTombEngineMenu_Click"] = () => ConvertWadToTombEngineMenu_Click(this, new RoutedEventArgs()),
-        ["DebugMeshEditorMenu_Click"] = () => DebugMeshEditorMenu_Click(this, new RoutedEventArgs()),
-        ["DebugReloadCatalogMenu_Click"] = () => DebugReloadCatalogMenu_Click(this, new RoutedEventArgs()),
-        ["DeleteObjectButton_Click"] = () => DeleteObjectButton_Click(this, new RoutedEventArgs()),
-        ["EditItemButton_Click"] = () => EditItemButton_Click(this, new RoutedEventArgs()),
-        ["EditSkeletonButton_Click"] = () => EditSkeletonButton_Click(this, new RoutedEventArgs()),
-        ["ExitMenu_Click"] = () => ExitMenu_Click(this, new RoutedEventArgs()),
-        ["ItemPropertiesMenu_Click"] = () => ItemPropertiesMenu_Click(this, new RoutedEventArgs()),
-        ["MeshEditorMenu_Click"] = () => MeshEditorMenu_Click(this, new RoutedEventArgs()),
-        ["NewMoveableMenu_Click"] = () => NewMoveableMenu_Click(this, new RoutedEventArgs()),
-        ["NewSpriteSequenceMenu_Click"] = () => NewSpriteSequenceMenu_Click(this, new RoutedEventArgs()),
-        ["NewStaticMenu_Click"] = () => NewStaticMenu_Click(this, new RoutedEventArgs()),
-        ["NewWad2Menu_Click"] = () => NewWad2Menu_Click(this, new RoutedEventArgs()),
-        ["OpenDestinationWadMenu_Click"] = () => OpenDestinationWadMenu_Click(this, new RoutedEventArgs()),
-        ["OpenReferenceLevelMenu_Click"] = () => OpenReferenceLevelMenu_Click(this, new RoutedEventArgs()),
-        ["OpenSourceWadMenu_Click"] = () => OpenSourceWadMenu_Click(this, new RoutedEventArgs()),
-        ["OptionsMenu_Click"] = () => OptionsMenu_Click(this, new RoutedEventArgs()),
-        ["SaveAsMenu_Click"] = () => SaveAsMenu_Click(this, new RoutedEventArgs()),
-        ["SaveMenu_Click"] = () => SaveMenu_Click(this, new RoutedEventArgs()),
-    };
+        _panel3D.AnimatePreview = _tool.Configuration.RenderingItem_Animate;
+        _panel3D.Invalidate();
+    }
+
+    /// <summary>Gets the commands that the menus, the toolbars and the context menus bind to.</summary>
+    public WadToolCommandBindings Commands { get; }
+
+    /// <summary>Gets the titles that the commands have now, which the menus show as <c>Titles[edit.undo]</c>.</summary>
+    public HostCommandTitles Titles { get; }
+
+    /// <summary>Gets the shortcuts that the menus show.</summary>
+    public ShortcutTexts Shortcuts { get; }
 
     private class InitEvent : IEditorEvent { };
 
     private ContextMenu BuildMoveableContextMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(NewContextMenuItem("Edit animations...", "Misc/animations", (s, e) => EditItemButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Edit skeleton...", "Misc/skeleton", (s, e) => EditSkeletonButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", (s, e) => MeshEditorMenu_ClickHandler(s, e)));
-        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", (s, e) => EditSelectedObjectProperties()));
+        menu.Items.Add(NewContextMenuItem("Edit animations...", "Misc/animations", WadToolCommandIds.ObjectEdit));
+        menu.Items.Add(NewContextMenuItem("Edit skeleton...", "Misc/skeleton", WadToolCommandIds.ObjectEditSkeleton));
+        menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
+        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
         menu.Items.Add(new Separator());
-        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", (s, e) => ChangeSlotButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", (s, e) => DeleteObjectButton_Click(null, null)));
+        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
+        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
         return menu;
     }
 
     private ContextMenu BuildStaticsContextMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(NewContextMenuItem("Edit object...", "General/edit", (s, e) => EditItemButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", (s, e) => MeshEditorMenu_ClickHandler(s, e)));
-        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", (s, e) => EditSelectedObjectProperties()));
+        menu.Items.Add(NewContextMenuItem("Edit object...", "General/edit", WadToolCommandIds.ObjectEdit));
+        menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
+        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
         menu.Items.Add(new Separator());
-        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", (s, e) => ChangeSlotButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", (s, e) => DeleteObjectButton_Click(null, null)));
+        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
+        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
         return menu;
     }
 
-    private static MenuItem NewContextMenuItem(string text, string iconId, RoutedEventHandler onClick)
-    {
-        var item = new MenuItem { Header = text, Icon = new Image { Source = IconSources.LoadLive(iconId) } };
-        item.Click += onClick;
-        return item;
-    }
+    private MenuItem NewContextMenuItem(string text, string iconId, string commandId)
+        => new() { Header = text, Icon = new Image { Source = IconSources.LoadLive(iconId) }, Command = Commands[commandId] };
 
     private void Tool_EditorEventRaised(IEditorEvent obj)
     {
@@ -189,6 +185,10 @@ public partial class MainWindow : Window
             var msg = (WadToolClass.MessageEvent)obj;
             PopUpInfo.Show(_popup, null, _panel3D, msg.Message, msg.Type);
         }
+
+        // The wad that is open is not offered in the list of the recent wads.
+        if (obj is WadToolClass.DestinationWadChangedEvent)
+            RefreshRecentWadsList();
 
         if (obj is WadToolClass.DestinationWadChangedEvent || obj is InitEvent)
         {
@@ -312,141 +312,41 @@ public partial class MainWindow : Window
         _viewModel.Title = title;
     }
 
-    private DialogChoice CheckIfSaved()
-    {
-        if (_viewModel.CanSave && _tool.DestinationWad is { WadIsEmpty: false })
-            return UserDialogs.Show(this.GetWin32Window(), "You have unsaved changes. Do you want to save changes?",
-                                       "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
-        else
-            return DialogChoice.OK;
-    }
-
-    private void TryMakeNewWad()
-    {
-        if (!CanDiscardChanges())
-            return;
-
-        WadActions.CreateNewWad(_tool, this.GetWin32Window());
-        RefreshRecentWadsList();
-    }
-
-    private void TryOpenDestWad()
-    {
-        if (!CanDiscardChanges())
-            return;
-
-        WadActions.LoadWadOpenFileDialog(_tool, this.GetWin32Window(), true);
-        RefreshRecentWadsList();
-    }
-
-    private bool CanDiscardChanges()
-    {
-        var choice = CheckIfSaved();
-        if (choice == DialogChoice.Cancel)
-            return false;
-
-        // Like the original form, the outcome of a requested save does not block the follow-up action.
-        if (choice == DialogChoice.Yes)
-            WadActions.SaveWad(_tool, this.GetWin32Window(), _tool.DestinationWad, false);
-
-        return true;
-    }
-
-    private void CopyObject(bool otherSlot)
-    {
-        var result = WadActions.CopyObject(_tool, this.GetWin32Window(), _treeSourceWad.SelectedWadObjectIds.ToList(), otherSlot);
-        if (result is not null)
-        {
-            if (result.Count > 0)
-                _treeDestWad.Select(result);
-            else
-                _tool.SendMessage("No objects were copied because they are already in different slots.", PopupType.Warning);
-        }
-        else
-            _tool.SendMessage("No objects were copied.", PopupType.Info);
-    }
+    private void OnRecentFilesChanged(object? sender, EventArgs e)
+        => RefreshRecentWadsList();
 
     private void RefreshRecentWadsList()
     {
         openRecentMenu.Items.Clear();
 
-        if (Properties.Settings.Default.RecentProjects is not null && Properties.Settings.Default.RecentProjects.Count > 0)
-            foreach (var fileName in Properties.Settings.Default.RecentProjects)
-            {
-                if (fileName == _tool.DestinationWad?.FileName)   // Skip currently loaded wad
-                    continue;
+        // The loop works on a copy: a click loads a wad, which changes the list.
+        foreach (var fileName in _tool.Settings.RecentFiles.ToList())
+        {
+            if (fileName == _tool.DestinationWad?.FileName)   // Skip currently loaded wad
+                continue;
 
-                if (!File.Exists(fileName)) // Skip nonexistent wads
-                    continue;
+            if (!File.Exists(fileName)) // Skip nonexistent wads
+                continue;
 
-                var item = new MenuItem { Header = fileName.Replace("_", "__") };
-                item.Click += (s, e) =>
-                {
-                    WadActions.LoadWad(_tool, this.GetWin32Window(), true, fileName);
-                    RefreshRecentWadsList();
-                };
-                openRecentMenu.Items.Add(item);
-            }
+            var open = Commands.Create(WadToolCommandIds.FileOpenDestination, new OpenWadArguments(fileName));
+
+            openRecentMenu.Items.Add(new MenuItem { Header = fileName.Replace("_", "__"), Command = open });
+        }
 
         // Add "Clear recent files" option
         openRecentMenu.Items.Add(new Separator());
-        var item2 = new MenuItem { Header = "Clear recent file list" };
-        item2.Click += (s, e) => { Properties.Settings.Default.RecentProjects.Clear(); RefreshRecentWadsList(); Properties.Settings.Default.Save(); };
-        openRecentMenu.Items.Add(item2);
+        openRecentMenu.Items.Add(new MenuItem { Header = "Clear recent file list", Command = Commands[WadToolCommandIds.FileClearRecent] });
 
         // Disable menu item, if list is empty
         openRecentMenu.IsEnabled = openRecentMenu.Items.Count > 2;
     }
-
-
-
-    #region Hotkeys
-
-    /// <summary>
-    /// Handles shortcuts routed from WPF controls and the native Direct3D viewport.
-    /// </summary>
-    private bool HandleHotkey(EditorKey keyData)
-    {
-        if (!IsActive)
-            return false;
-
-        var name = keyData switch
-        {
-            EditorKey.Control | EditorKey.N => "NewWad2Menu_Click",
-            EditorKey.Control | EditorKey.O => "OpenSourceWadMenu_Click",
-            EditorKey.Control | EditorKey.Shift | EditorKey.O => "OpenDestinationWadMenu_Click",
-            EditorKey.Control | EditorKey.Alt | EditorKey.O => "OpenReferenceLevelMenu_Click",
-            EditorKey.Control | EditorKey.S => "SaveMenu_Click",
-            EditorKey.Control | EditorKey.Shift | EditorKey.S => "SaveAsMenu_Click",
-            _ => null
-        };
-        return name is not null && _viewModel.TryExecute(name);
-    }
-
-    private void OnPreviewKeyDown(object? sender, System.Windows.Input.KeyEventArgs e)
-    {
-        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-        var keyData = (EditorKey)System.Windows.Input.KeyInterop.VirtualKeyFromKey(key);
-        var modifiers = System.Windows.Input.Keyboard.Modifiers;
-        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
-            keyData |= EditorKey.Control;
-        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift))
-            keyData |= EditorKey.Shift;
-        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Alt))
-            keyData |= EditorKey.Alt;
-
-        if (HandleHotkey(keyData))
-            e.Handled = true;
-    }
-
-    #endregion
 
     /// <summary>
     /// Asks to save unsaved changes before an update closes WadTool.
     /// </summary>
     /// <returns><see langword="false"/> when the user keeps WadTool open.</returns>
     public bool ConfirmCloseForUpdate()
-        => CanDiscardChanges();
+        => _shell.CanDiscardChanges();
 
     /// <summary>
     /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
@@ -459,7 +359,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (!_closeConfirmed && !CanDiscardChanges())
+        if (!_closeConfirmed && !_shell.CanDiscardChanges())
         {
             e.Cancel = true;
             return;
@@ -469,15 +369,13 @@ public partial class MainWindow : Window
         base.OnClosing(e);
 
         if (!e.Cancel)
-            _tool.Configuration.SaveTry();
+            _tool.Settings.Save();
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _tool.EditorEventRaised -= Tool_EditorEventRaised;
-        _viewModel.Dispose();
-
-        PreviewKeyDown -= OnPreviewKeyDown;
+        _tool.Settings.Store.Changed -= OnRecentFilesChanged;
 
         _popup?.Dispose();
         _panel3D?.Dispose();

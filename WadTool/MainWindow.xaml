@@ -1,5 +1,6 @@
 <Window
     x:Class="WadTool.MainWindow"
+    x:Name="Root"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -9,7 +10,7 @@
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
     Title="{Binding Title}"
-    Icon="pack://application:,,,/WT.ico"
+    Icon="pack://application:,,,/WadTool;component/WT.ico"
     Width="1200"
     Height="700"
     MinWidth="800"
@@ -25,42 +26,42 @@
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.File}">
                 <MenuItem
-                    Command="{Binding Commands[NewWad2Menu_Click]}"
+                    Command="{Binding Commands[file.new], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.NewWad2}"
-                    InputGestureText="Ctrl+N">
+                    InputGestureText="{Binding Shortcuts[file.new], ElementName=Root}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/create_new}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
                 <MenuItem
-                    Command="{Binding Commands[OpenSourceWadMenu_Click]}"
+                    Command="{Binding Commands[file.openSource], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.OpenSource}"
-                    InputGestureText="Ctrl+O">
+                    InputGestureText="{Binding Shortcuts[file.openSource], ElementName=Root}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/folder}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem
-                    Command="{Binding Commands[OpenDestinationWadMenu_Click]}"
+                    Command="{Binding Commands[file.openDestination], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.OpenDestination}"
-                    InputGestureText="Ctrl+Shift+O">
+                    InputGestureText="{Binding Shortcuts[file.openDestination], ElementName=Root}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/folder}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem x:Name="openRecentMenu" Header="{tombLib:Localize ~WadTool.Main.OpenRecent}" />
                 <MenuItem
-                    Command="{Binding Commands[OpenReferenceLevelMenu_Click]}"
+                    Command="{Binding Commands[reference.load], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.OpenReferenceTombEditorProject}"
-                    InputGestureText="Ctrl+Alt+O">
+                    InputGestureText="{Binding Shortcuts[reference.load], ElementName=Root}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon Misc/TE_icon}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem
                     x:Name="closeReferenceLevelMenu"
-                    Command="{Binding Commands[CloseReferenceLevelMenu_Click]}"
+                    Command="{Binding Commands[reference.unload], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.CloseReferenceTombEditorProject}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/close}" />
@@ -69,25 +70,25 @@
                 <Separator />
                 <MenuItem
                     x:Name="saveWad2Menu"
-                    Command="{Binding Commands[SaveMenu_Click]}"
+                    Command="{Binding Commands[file.save], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.SaveWad2}"
-                    InputGestureText="Ctrl+S">
+                    InputGestureText="{Binding Shortcuts[file.save], ElementName=Root}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/Save}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem
                     x:Name="saveWad2AsMenu"
-                    Command="{Binding Commands[SaveAsMenu_Click]}"
+                    Command="{Binding Commands[file.saveAs], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.SaveWad2As}"
-                    InputGestureText="Ctrl+Shift+S">
+                    InputGestureText="{Binding Shortcuts[file.saveAs], ElementName=Root}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/Save_As}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
                 <MenuItem
-                    Command="{Binding Commands[ExitMenu_Click]}"
+                    Command="{Binding Commands[file.exit], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.Exit}"
                     InputGestureText="Alt+F4">
                     <MenuItem.Icon>
@@ -96,18 +97,29 @@
                 </MenuItem>
             </MenuItem>
 
+            <MenuItem Header="{tombLib:Localize ~WadToolCommands.MenuEdit}">
+                <MenuItem
+                    Command="{Binding Commands[edit.undo], ElementName=Root}"
+                    Header="{Binding Titles[edit.undo], ElementName=Root}"
+                    InputGestureText="{Binding Shortcuts[edit.undo], ElementName=Root}" />
+                <MenuItem
+                    Command="{Binding Commands[edit.redo], ElementName=Root}"
+                    Header="{Binding Titles[edit.redo], ElementName=Root}"
+                    InputGestureText="{Binding Shortcuts[edit.redo], ElementName=Root}" />
+            </MenuItem>
+
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.Create}">
-                <MenuItem Command="{Binding Commands[NewMoveableMenu_Click]}" Header="{tombLib:Localize ~WadTool.Main.NewMoveable}">
+                <MenuItem Command="{Binding Commands[object.newMoveable], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.NewMoveable}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/plus_math}" />
                     </MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Command="{Binding Commands[NewStaticMenu_Click]}" Header="{tombLib:Localize ~WadTool.Main.NewStatic}">
+                <MenuItem Command="{Binding Commands[object.newStatic], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.NewStatic}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/plus_math}" />
                     </MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Command="{Binding Commands[NewSpriteSequenceMenu_Click]}" Header="{tombLib:Localize ~WadTool.Main.NewSpriteSequence}">
+                <MenuItem Command="{Binding Commands[object.newSpriteSequence], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.NewSpriteSequence}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/plus_math}" />
                     </MenuItem.Icon>
@@ -118,25 +130,25 @@
                 <MenuItem Header="{tombLib:Localize ~WadTool.Main.Lighting}">
                     <MenuItem
                         x:Name="convertToStaticLightingMenu"
-                        Command="{Binding Commands[ConvertToStaticLightingMenu_Click]}"
+                        Command="{Binding Commands[lighting.toVertexColors], ElementName=Root}"
                         Header="{tombLib:Localize ~WadTool.Main.ConvertToStatic}" />
                     <MenuItem
                         x:Name="convertToDynamicLightingMenu"
-                        Command="{Binding Commands[ConvertToDynamicLightingMenu_Click]}"
+                        Command="{Binding Commands[lighting.toNormals], ElementName=Root}"
                         Header="{tombLib:Localize ~WadTool.Main.ConvertToDynamic}" />
                 </MenuItem>
                 <MenuItem Header="{tombLib:Localize ~WadTool.Main.Textures}">
                     <MenuItem
                         x:Name="convertToTiledMenu"
-                        Command="{Binding Commands[ConvertToTiledMenu_Click]}"
+                        Command="{Binding Commands[uv.toTiled], ElementName=Root}"
                         Header="{tombLib:Localize ~WadTool.Main.ConvertToTiled}" />
                     <MenuItem
                         x:Name="convertToUVMappedMenu"
-                        Command="{Binding Commands[ConvertToUVMappedMenu_Click]}"
+                        Command="{Binding Commands[uv.toUvMapped], ElementName=Root}"
                         Header="{tombLib:Localize ~WadTool.Main.ConvertToUVMapped}" />
                     <MenuItem
                         x:Name="consolidateTexturesMenu"
-                        Command="{Binding Commands[ConsolidateTexturesMenu_Click]}"
+                        Command="{Binding Commands[textures.consolidate], ElementName=Root}"
                         Header="{tombLib:Localize ~WadTool.Main.ConsolidateTextures}" />
                 </MenuItem>
             </MenuItem>
@@ -144,7 +156,7 @@
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.Tools}">
                 <MenuItem
                     x:Name="animatedTexturesMenu"
-                    Command="{Binding Commands[AnimatedTexturesMenu_Click]}"
+                    Command="{Binding Commands[tools.animatedTextures], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.AnimatedTextures}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon Actions/TextureMode}" />
@@ -152,7 +164,7 @@
                 </MenuItem>
                 <MenuItem
                     x:Name="meshEditorMenu"
-                    Command="{Binding Commands[MeshEditorMenu_Click]}"
+                    Command="{Binding Commands[tools.meshEditor], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.MeshEditor}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon Misc/wireframe}" />
@@ -160,7 +172,7 @@
                 </MenuItem>
                 <MenuItem
                     x:Name="itemPropertiesMenu"
-                    Command="{Binding Commands[ItemPropertiesMenu_Click]}"
+                    Command="{Binding Commands[tools.itemProperties], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.PropertyEditor}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon Misc/properties_16xLG}" />
@@ -169,14 +181,14 @@
                 <Separator />
                 <MenuItem
                     x:Name="convertWadToTombEngineMenu"
-                    Command="{Binding Commands[ConvertWadToTombEngineMenu_Click]}"
+                    Command="{Binding Commands[tools.convertToTombEngine], ElementName=Root}"
                     Header="{tombLib:Localize ~WadTool.Main.ConvertWadToTombEngine}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon Actions/TEN}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem Command="{Binding Commands[OptionsMenu_Click]}" Header="{tombLib:Localize ~WadTool.Main.Options}">
+                <MenuItem Command="{Binding Commands[tools.options], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.Options}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/options}" />
                     </MenuItem.Icon>
@@ -184,7 +196,7 @@
             </MenuItem>
 
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.Help}">
-                <MenuItem Command="{Binding Commands[AboutMenu_Click]}" Header="{tombLib:Localize ~WadTool.Main.AboutWadTool}">
+                <MenuItem Command="{Binding Commands[help.about], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.AboutWadTool}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/AboutIcon}" />
                     </MenuItem.Icon>
@@ -196,8 +208,8 @@
                 x:Name="debugMenu"
                 Header="{tombLib:Localize ~WadTool.Main.Debug}"
                 Visibility="Collapsed">
-                <MenuItem Command="{Binding Commands[DebugReloadCatalogMenu_Click]}" Header="{tombLib:Localize ~WadTool.Main.DebugAction5ReloadCatalog}" />
-                <MenuItem Command="{Binding Commands[DebugMeshEditorMenu_Click]}" Header="{tombLib:Localize ~WadTool.Main.DebugAction9MeshEditor}" />
+                <MenuItem Click="DebugReloadCatalogMenu_Click" Header="{tombLib:Localize ~WadTool.Main.DebugAction5ReloadCatalog}" />
+                <MenuItem Click="DebugMeshEditorMenu_Click" Header="{tombLib:Localize ~WadTool.Main.DebugAction9MeshEditor}" />
             </MenuItem>
         </Menu>
 
@@ -209,27 +221,27 @@
             <StackPanel Margin="{StaticResource Metric_SmallThickness}" Orientation="Horizontal">
                 <Label Content="{tombLib:Localize ~WadTool.Main.Destination}" Foreground="{DynamicResource Brush_Text}" VerticalAlignment="Center" />
                 <Button
-                    Command="{Binding Commands[NewWad2Menu_Click]}"
+                    Command="{Binding Commands[file.new], ElementName=Root}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.NewEmptyWad2}">
                     <Image Source="{tomb:Icon General/create_new}" />
                 </Button>
                 <Button
-                    Command="{Binding Commands[OpenDestinationWadMenu_Click]}"
+                    Command="{Binding Commands[file.openDestination], ElementName=Root}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.OpenDestinationFile}">
                     <Image Source="{tomb:Icon General/folder}" />
                 </Button>
                 <Button
                     x:Name="butSave"
-                    Command="{Binding Commands[SaveMenu_Click]}"
+                    Command="{Binding Commands[file.save], ElementName=Root}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.SaveWad2}">
                     <Image Source="{tomb:Icon General/Save}" />
                 </Button>
                 <Button
                     x:Name="butSaveAs"
-                    Command="{Binding Commands[SaveAsMenu_Click]}"
+                    Command="{Binding Commands[file.saveAs], ElementName=Root}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.SaveWad2As}">
                     <Image Source="{tomb:Icon General/Save_As}" />
@@ -239,7 +251,7 @@
 
                 <Label Content="{tombLib:Localize ~WadTool.Main.Source}" Foreground="{DynamicResource Brush_Text}" VerticalAlignment="Center" />
                 <Button
-                    Command="{Binding Commands[OpenSourceWadMenu_Click]}"
+                    Command="{Binding Commands[file.openSource], ElementName=Root}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.OpenSourceFile}">
                     <Image Source="{tomb:Icon General/folder}" />
@@ -256,14 +268,14 @@
                     MouseLeftButtonUp="RefLevelLabel_Click"
                     VerticalAlignment="Center" />
                 <Button
-                    Command="{Binding Commands[OpenReferenceLevelMenu_Click]}"
+                    Command="{Binding Commands[reference.load], ElementName=Root}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.OpenReferenceProject}">
                     <Image Source="{tomb:Icon General/folder}" />
                 </Button>
                 <Button
                     x:Name="butCloseRefLevel"
-                    Command="{Binding Commands[CloseReferenceLevelMenu_Click]}"
+                    Command="{Binding Commands[reference.unload], ElementName=Root}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.CloseReferenceProject}">
                     <Image Source="{tomb:Icon General/close}" />
@@ -301,7 +313,7 @@
                     DockPanel.Dock="Bottom"
                     Orientation="Horizontal">
                     <Button
-                        Command="{Binding Commands[EditItemButton_Click]}"
+                        Command="{Binding Commands[object.edit], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         ToolTip="{tombLib:Localize ~WadTool.Main.EditSelectedItem}">
                         <StackPanel Orientation="Horizontal">
@@ -310,7 +322,7 @@
                         </StackPanel>
                     </Button>
                     <Button
-                        Command="{Binding Commands[ChangeSlotButton_Click]}"
+                        Command="{Binding Commands[object.changeSlot], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         ToolTip="{tombLib:Localize ~WadTool.Main.ChangeSlotOfSelectedItem}">
                         <StackPanel Orientation="Horizontal">
@@ -319,7 +331,7 @@
                         </StackPanel>
                     </Button>
                     <Button
-                        Command="{Binding Commands[DeleteObjectButton_Click]}"
+                        Command="{Binding Commands[object.delete], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         ToolTip="{tombLib:Localize ~WadTool.Main.DeleteSelectedObjects}">
                         <StackPanel Orientation="Horizontal">
@@ -362,7 +374,7 @@
                     Orientation="Horizontal">
                     <Button
                         x:Name="butEditAnimations"
-                        Command="{Binding Commands[EditItemButton_Click]}"
+                        Command="{Binding Commands[object.edit], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal">
@@ -372,7 +384,7 @@
                     </Button>
                     <Button
                         x:Name="butEditSkeleton"
-                        Command="{Binding Commands[EditSkeletonButton_Click]}"
+                        Command="{Binding Commands[object.editSkeleton], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal">
@@ -382,7 +394,7 @@
                     </Button>
                     <Button
                         x:Name="butEditStaticModel"
-                        Command="{Binding Commands[EditItemButton_Click]}"
+                        Command="{Binding Commands[object.edit], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal">
@@ -392,7 +404,7 @@
                     </Button>
                     <Button
                         x:Name="butEditSpriteSequence"
-                        Command="{Binding Commands[EditItemButton_Click]}"
+                        Command="{Binding Commands[object.edit], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal">
@@ -421,7 +433,7 @@
                     DockPanel.Dock="Bottom"
                     Orientation="Horizontal">
                     <Button
-                        Command="{Binding Commands[AddObjectButton_Click]}"
+                        Command="{Binding Commands[object.copyFromSource], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         ToolTip="{tombLib:Localize ~WadTool.Main.CopySelectedObjectsToDestination}">
                         <StackPanel Orientation="Horizontal">
@@ -430,7 +442,7 @@
                         </StackPanel>
                     </Button>
                     <Button
-                        Command="{Binding Commands[AddObjectToDifferentSlotButton_Click]}"
+                        Command="{Binding Commands[object.copyFromSourceToSlot], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
                         ToolTip="{tombLib:Localize ~WadTool.Main.CopySelectedObjectsToDestination2}">
                         <StackPanel Orientation="Horizontal">

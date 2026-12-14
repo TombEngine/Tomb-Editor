@@ -92,18 +92,23 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     /// <summary>
     /// Creates another runner over the same catalog, with the dispatcher, the undo groups and the operation tracker of the host.
     /// </summary>
+    /// <param name="beginRun">
+    /// Opens the gate of a run of an action or an interactive command before the undo groups of the host open, or <see langword="null"/> for none. The runner disposes the
+    /// gate after the groups, whatever the outcome. A gate that throws ends the run as failed, so it can refuse a run, and one that sets an ambient value (who started the run)
+    /// is seen by the undo group sources and by the handler.
+    /// </param>
     /// <returns>The runner, which raises its own <c>CommandRunCompleted</c> for the runs it starts.</returns>
     /// <remarks>
     /// A surface that wants a trail of its own, such as the agent bridge, runs through a runner of its own, so its runs are not mixed
     /// with the keys and the menus. The host does not log the failed runs of such a runner; its owner does.
     /// </remarks>
-    public CommandRunner CreateRunner()
+    public CommandRunner CreateRunner(Func<CommandDescriptor, IDisposable?>? beginRun = null)
         => new(
             Catalog,
             new CommandRunnerOptions
             {
                 Dispatcher = _options.Dispatcher,
-                BeginUndoGroup = OpenUndoGroups,
+                BeginUndoGroup = beginRun is null ? OpenUndoGroups : descriptor => OpenGatedGroups(beginRun, descriptor),
                 OperationTracker = OperationTracker,
                 ReportFault = _options.ReportFault
             });
@@ -206,6 +211,27 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         Func<string, string?>? getIcon = _options.GetIcon;
 
         return getIcon is null ? commands : [.. commands.Select(command => command.IconKey is null && getIcon(command.Id) is { } icon ? command.WithIcon(icon) : command)];
+    }
+
+    // The gate opens first and closes last, so the undo groups see what the gate set up and the gate outlives them.
+    private IDisposable? OpenGatedGroups(Func<CommandDescriptor, IDisposable?> beginRun, CommandDescriptor descriptor)
+    {
+        IDisposable? gate = beginRun(descriptor);
+
+        try
+        {
+            IDisposable? groups = OpenUndoGroups(descriptor);
+
+            if (gate is null)
+                return groups;
+
+            return groups is null ? gate : new UndoGroupSet([gate, groups]);
+        }
+        catch
+        {
+            gate?.Dispose();
+            throw;
+        }
     }
 
     private IDisposable? OpenUndoGroups(CommandDescriptor descriptor)

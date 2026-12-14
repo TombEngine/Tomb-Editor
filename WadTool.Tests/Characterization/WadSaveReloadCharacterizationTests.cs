@@ -44,9 +44,9 @@ public class WadSaveReloadCharacterizationTests
     {
         using var scope = Begin(withSource: true);
 
-        WadActions.CopyObject(scope.Tool, scope.Owner,
+        WadActions.CopyObject(scope.Tool,
             [new WadMoveableId(WadFixture.SourceMoveableId), new WadStaticId(WadFixture.SourceStaticId), new WadSpriteSequenceId(WadFixture.SourceSpriteSequenceId)],
-            alwaysChooseId: false);
+            alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
 
         AssertRoundTrip(scope.Destination);
     }

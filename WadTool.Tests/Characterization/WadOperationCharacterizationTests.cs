@@ -9,6 +9,7 @@ using TombLib.GeometryIO;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Operations;
 
 namespace WadTool.Tests.Characterization;
 
@@ -60,9 +61,9 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void Delete_Moveable()
     {
-        // WadActions.DeleteObjects asks for a confirmation first and then calls Wad2.Remove for each id.
+        // The delete command asks for a confirmation first and then runs the core of the removal (WadToolShell.RemoveObjects), which calls Wad2.Remove for each id.
         using var scope = Begin();
-        scope.Destination.Remove(Mov(37));
+        WadObjectOperations.RemoveObjects(scope.Destination, [Mov(37)]);
         Verify(nameof(Delete_Moveable), scope);
     }
 
@@ -71,8 +72,7 @@ public class WadOperationCharacterizationTests
     {
         using var scope = Begin();
 
-        foreach (var id in Ids(Mov(39), Sta(6), Spr(WadFixture.SpriteSequenceId)))
-            scope.Destination.Remove(id);
+        WadObjectOperations.RemoveObjects(scope.Destination, Ids(Mov(39), Sta(6), Spr(WadFixture.SpriteSequenceId)));
 
         Verify(nameof(Delete_OneOfEveryKind), scope);
     }
@@ -213,7 +213,7 @@ public class WadOperationCharacterizationTests
         using var scope = Begin(withSource: true);
         var ids = Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId), Spr(WadFixture.SourceSpriteSequenceId));
 
-        var result = WadActions.CopyObject(scope.Tool, scope.Owner, ids, alwaysChooseId: false);
+        var result = WadActions.CopyObject(scope.Tool, ids, alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
 
         Assert.IsNotNull(result);
         CollectionAssert.AreEqual(ids, result);
@@ -228,7 +228,7 @@ public class WadOperationCharacterizationTests
         scope.Tool.Configuration.Tool_AutoConsolidateTexturesOnCopy = true;
         var ids = Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId));
 
-        WadActions.CopyObject(scope.Tool, scope.Owner, ids, alwaysChooseId: false);
+        WadActions.CopyObject(scope.Tool, ids, alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
 
         Verify(nameof(CopyObject_BetweenWads_WithAutoConsolidate), scope);
     }
@@ -239,7 +239,7 @@ public class WadOperationCharacterizationTests
         using var scope = Begin(withSource: true);
         string before = WadTextDump.Dump(scope.Source);
 
-        WadActions.CopyObject(scope.Tool, scope.Owner, Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), alwaysChooseId: false);
+        WadActions.CopyObject(scope.Tool, Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
 
         Assert.AreEqual(before, WadTextDump.Dump(scope.Source));
     }

@@ -1,0 +1,129 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.UserPipes;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Commands;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+using WadTool.Composition;
+using WadTool.History;
+using WadTool.Services;
+using WadTool.Settings;
+
+namespace WadTool.Tests;
+
+/// <summary>
+/// The composition root of WadTool over fake dialogs and message boxes and settings in memory, with the file of the key bindings in a folder of its own.
+/// It must be built on the UI thread of the test application (<c>StaUiThread</c>), where the command host takes its dispatcher.
+/// </summary>
+internal sealed class WadToolTestHost : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "wadtool-host-test-" + Guid.NewGuid().ToString("N"));
+    private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
+
+    public WadToolTestHost(WadToolSettingsSession? session = null, WadHistoryOptions? history = null, string? agentBridgeName = null, bool useRealPrompt = false)
+    {
+        Directory.CreateDirectory(_folder);
+
+        // The tool object raises its events on the synchronization context of the thread, as the program sets one before it builds the tool object.
+        SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
+
+        Session = session ?? WadToolSettingsSession.CreateDetached(new Configuration());
+        KeyBindingsFile = Path.Combine(_folder, "WadToolKeyBindings.json");
+
+        var services = new ServiceCollection();
+
+        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new CapturingLoggerProvider(LogLines)));
+        services.AddSingleton<IMessageService>(Messages);
+        services.AddSingleton<IWadToolDialogs>(Dialogs);
+        services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
+        services.AddTransient<ILocalizationService, LocalizationService>();
+        if (!useRealPrompt)
+            services.AddSingleton<IAgentApprovalPrompt>(Prompt);
+
+        AgentBridgeName = agentBridgeName ?? "t" + Guid.NewGuid().ToString("N")[..20];
+
+        if (history is not null)
+            services.AddSingleton(history);
+
+        services.AddWadTool(Session, KeyBindingsFile, AgentBridgeName);
+
+        Provider = services.BuildServiceProvider();
+
+        // The history follows the tool object from its construction, so it exists before the first test step and no test depends on who resolved it first.
+        _ = Provider.GetRequiredService<WadHistory>();
+    }
+
+    /// <summary>The lines that the bridge and the library logged, as "Level: message". Read it through <see cref="LogSnapshot"/>: the bridge logs from its own threads.</summary>
+    public List<string> LogLines { get; } = [];
+
+    /// <summary>Copies the logged lines under the lock of the list.</summary>
+    /// <returns>The lines so far.</returns>
+    public string[] LogSnapshot()
+    {
+        lock (LogLines)
+            return [.. LogLines];
+    }
+
+    public TestWadToolDialogs Dialogs { get; } = new();
+
+    public TestMessages Messages { get; } = new();
+
+    public WadToolSettingsSession Session { get; }
+
+    public FakeAgentPrompt Prompt { get; } = new();
+
+    /// <summary>The name of the agent bridge, which is unique for every host of a test, so no test touches the pipe of a running program.</summary>
+    public string AgentBridgeName { get; }
+
+    /// <summary>The name of the pipe of the agent bridge.</summary>
+    public string PipeName => UserPipeOperations.PipeName("nmcp", AgentBridgeName);
+
+    public Nickelony.Toolkit.Undo.UndoHistory History => WadHistory.History;
+
+    public WadHistory WadHistory => Provider.GetRequiredService<WadHistory>();
+
+    public string KeyBindingsFile { get; }
+
+    public ServiceProvider Provider { get; }
+
+    public WadToolClass Tool => Provider.GetRequiredService<WadToolClass>();
+
+    public CommandHost Host => Provider.GetRequiredService<CommandHost>();
+
+    public void Dispose()
+    {
+        Provider.Dispose();
+        SynchronizationContext.SetSynchronizationContext(_previousContext);
+
+        if (Directory.Exists(_folder))
+            Directory.Delete(_folder, recursive: true);
+    }
+}
+
+internal sealed class CapturingLoggerProvider(List<string> lines) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName)
+        => new CapturingLogger(lines);
+
+    public void Dispose() { }
+
+    private sealed class CapturingLogger(List<string> lines) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+            => null;
+
+        public bool IsEnabled(LogLevel logLevel)
+            => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            lock (lines)
+                lines.Add($"{logLevel}: {formatter(state, exception)}" + (exception is null ? string.Empty : " | " + exception.Message));
+        }
+    }
+}
