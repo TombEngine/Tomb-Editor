@@ -78,6 +78,8 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<SectorsCommandContributor>();
 
         // Rooms (W5b).
+        services.AddSingleton<IRoomServices, RoomServices>();
+        services.AddCommandGroup<RoomsCommandContributor>();
 
         // Objects (W5c).
         services.AddSingleton<IObjectServices, ObjectServices>();

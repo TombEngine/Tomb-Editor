@@ -364,52 +364,47 @@ namespace TombEditor
 
             AddCommand("SelectPreviousRoom", "Select previous room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                var prevRoom = args.Editor.PreviousRoom;
-
-                if (prevRoom != null)
-                    args.Editor.SelectRoom(prevRoom);
-                else
-                    args.Editor.SendMessage("There is no previous room specified or previous room was deleted.", PopupType.Info);
+                RoomCommandWrappers.For(args.Editor).SelectPrevious();
             });
 
             AddCommand("MoveRoomLeft", "Move room left", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(-1, 0, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(-1, 0, 0));
             });
 
             AddCommand("MoveRoomRight", "Move room right", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(1, 0, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(1, 0, 0));
             });
 
             AddCommand("MoveRoomForward", "Move room forward", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, 0, 1));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, 0, 1));
             });
 
             AddCommand("MoveRoomBack", "Move room back", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, 0, -1));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, 0, -1));
             });
 
             AddCommand("MoveRoomUp", "Move room up", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, args.Editor.IncrementReference, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, args.Editor.IncrementReference, 0));
             });
 
             AddCommand("MoveRoomDown", "Move room down", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, -args.Editor.IncrementReference, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, -args.Editor.IncrementReference, 0));
             });
 
             AddCommand("MoveRoomUp4Clicks", "Move room up (4 clicks)", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, args.Editor.IncrementReference * 4, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, args.Editor.IncrementReference * 4, 0));
             });
 
             AddCommand("MoveRoomDown4Clicks", "Move room down (4 clicks)", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, -args.Editor.IncrementReference * 4, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, -args.Editor.IncrementReference * 4, 0));
             });
 
             AddCommand("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, delegate (CommandArgs args)
@@ -916,21 +911,7 @@ namespace TombEditor
 
             AddCommand("AddNewRoom", "Add new room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (args.Editor.Level.Rooms == null)
-                    return;
-
-                for (int i = 0; i < Level.MaxNumberOfRooms; i++)
-                {
-                    if (args.Editor.Level.Rooms[i] != null)
-                        continue;
-                    else
-                    {
-                        EditorActions.MakeNewRoom(i);
-                        return;
-                    }
-                }
-
-                args.Editor.SendMessage("Maximum amount of rooms reached. Can't create new room.", PopupType.Error);
+                RoomCommandWrappers.For(args.Editor).Add();
             });
 
             AddCommand("DeleteRooms", "Delete rooms", CommandType.Rooms, delegate (CommandArgs args)
@@ -943,7 +924,7 @@ namespace TombEditor
 
             AddCommand("DuplicateRoom", "Duplicate rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.DuplicateRoom(args.Window);
+                RoomCommandWrappers.For(args.Editor).Duplicate();
             });
 
             AddCommand("Redo", "Redo", CommandType.General, delegate (CommandArgs args)
@@ -958,7 +939,7 @@ namespace TombEditor
 
             AddCommand("SelectConnectedRooms", "Select connected rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectConnectedRooms();
+                RoomCommandWrappers.For(args.Editor).SelectConnected();
             });
 
             AddCommand("RotateRoomsClockwise", "Rotate rooms clockwise", CommandType.Rooms, delegate (CommandArgs args)
@@ -983,21 +964,17 @@ namespace TombEditor
 
             AddCommand("LockRoom", "Lock room position", CommandType.Rooms, delegate (CommandArgs args)
             {
-                args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                args.Editor.SelectedRoom.Properties.Locked = !args.Editor.SelectedRoom.Properties.Locked;
-                args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Locked);
             });
 
             AddCommand("HideRoom", "Hide room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                args.Editor.SelectedRoom.Properties.Hidden = !args.Editor.SelectedRoom.Properties.Hidden;
-                args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Hidden);
             });
 
             AddCommand("SplitRoom", "Split room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SplitRoom(args.Window);
+                RoomCommandWrappers.For(args.Editor).Split(args.Window);
             });
 
             AddCommand("CropRoom", "Crop room...", CommandType.Rooms, delegate (CommandArgs args)
@@ -1007,32 +984,32 @@ namespace TombEditor
 
             AddCommand("NewRoomUp", "New room up", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.Ceiling, true, Room.DefaultHeight);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Up);
             });
 
             AddCommand("NewRoomDown", "New room down", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.Floor, true, Room.DefaultHeight);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Down);
             });
 
             AddCommand("NewRoomLeft", "New room left", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.WallNegativeX, true, 12);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Left);
             });
 
             AddCommand("NewRoomRight", "New room right", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.WallPositiveX, true, 12);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Right);
             });
 
             AddCommand("NewRoomFront", "New room front", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.WallPositiveZ, true, 12);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Front);
             });
 
             AddCommand("NewRoomBack", "New room back", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.WallNegativeZ, true, 12);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Back);
             });
 
             AddCommand("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, delegate (CommandArgs args)
@@ -1741,13 +1718,7 @@ namespace TombEditor
 
             AddCommand("ToggleFlipMap", "Toggle flip map", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom.Alternated)
-                {
-                    if (args.Editor.SelectedRoom.AlternateRoom != null && args.Editor.SelectedRoom != args.Editor.SelectedRoom.AlternateRoom)
-                        args.Editor.SelectedRoom = args.Editor.SelectedRoom.AlternateRoom;
-                    else if (args.Editor.SelectedRoom.AlternateBaseRoom != null && args.Editor.SelectedRoom != args.Editor.SelectedRoom.AlternateBaseRoom)
-                        args.Editor.SelectedRoom = args.Editor.SelectedRoom.AlternateBaseRoom;
-                }
+                RoomCommandWrappers.For(args.Editor).SwitchFlip();
             });
 
             AddCommand("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, delegate (CommandArgs args)
@@ -1824,11 +1795,7 @@ namespace TombEditor
 
             AddCommand("EditRoomName", "Edit room name", CommandType.Rooms, delegate (CommandArgs args)
             {
-                string result = TombLib.WPF.InputBox.Show(args.Window, "Edit room's name", "Insert the name of this room:", args.Editor.SelectedRoom.Name);
-                if (result == null)
-                    return;
-
-                EditorActions.RenameRoom(args.Editor.SelectedRoom, result);
+                RoomCommandWrappers.For(args.Editor).Rename(args);
             });
 
             AddCommand("SetFloor", "Set floor", CommandType.Sectors, delegate (CommandArgs args)
@@ -1925,81 +1892,37 @@ namespace TombEditor
 
             AddCommand("SetRoomOutside", "Set to outside", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if(args.Editor.SelectedRoom != null )
-                {
-                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                    args.Editor.SelectedRoom.Properties.FlagOutside = !args.Editor.SelectedRoom.Properties.FlagOutside;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Outside);
             });
 
             AddCommand("SetRoomSkybox", "Set skybox", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                    args.Editor.SelectedRoom.Properties.FlagHorizon = !args.Editor.SelectedRoom.Properties.FlagHorizon;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Skybox);
             });
 
             AddCommand("SetRoomNoLensflare", "Disable global lensflare", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion.Native() >= TRVersion.Game.TR4, "NL flag"))
-                    return;
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                    args.Editor.SelectedRoom.Properties.FlagNoLensflare = !args.Editor.SelectedRoom.Properties.FlagNoLensflare;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.NoLensflare);
             });
 
             AddCommand("SetRoomNoPathfinding", "Exclude from pathfinding", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                    args.Editor.SelectedRoom.Properties.FlagExcludeFromPathFinding = !args.Editor.SelectedRoom.Properties.FlagExcludeFromPathFinding;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.NoPathfinding);
             });
 
             AddCommand("SetRoomCold", "Set room to cold (TRNG only)", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion >= TRVersion.Game.TR1X, "Cold flag"))
-                    return;
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                    args.Editor.SelectedRoom.Properties.FlagCold = !args.Editor.SelectedRoom.Properties.FlagCold;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Cold);
             });
 
             AddCommand("SetRoomNoCaustics", "Disable caustics in water rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion == TRVersion.Game.TombEngine, "No caustics"))
-                    return;
-
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                    args.Editor.SelectedRoom.Properties.FlagNoCaustics = !args.Editor.SelectedRoom.Properties.FlagNoCaustics;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.NoCaustics);
             });
 
             AddCommand("SetRoomDamage", "Set room to damage (TRNG only)", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion >= TRVersion.Game.TR1X, "Damage flag"))
-                    return;
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
-                    args.Editor.SelectedRoom.Properties.FlagDamage = !args.Editor.SelectedRoom.Properties.FlagDamage;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Damage);
             });
 
             AddCommand("FlattenFloor", "Flatten floor", CommandType.Geometry, delegate (CommandArgs args)
@@ -2025,22 +1948,22 @@ namespace TombEditor
 
             AddCommand("SelectSkyRooms", "Select sky rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectSkyRooms();
+                RoomCommandWrappers.For(args.Editor).SelectWhere(RoomSelectionKind.Sky);
             });
 
             AddCommand("SelectWaterRooms", "Select water rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectWaterRooms();
+                RoomCommandWrappers.For(args.Editor).SelectWhere(RoomSelectionKind.Water);
             });
 
             AddCommand("SelectOutsideRooms", "Select outside rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectOutsideRooms();
+                RoomCommandWrappers.For(args.Editor).SelectWhere(RoomSelectionKind.Outside);
             });
 
             AddCommand("SelectQuicksandRooms", "Select quicksand rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectQuicksandRooms();
+                RoomCommandWrappers.For(args.Editor).SelectWhere(RoomSelectionKind.Quicksand);
             });
 
             AddCommand("SelectRoomsByTags", "Select rooms by tags", CommandType.Rooms, delegate (CommandArgs args)
