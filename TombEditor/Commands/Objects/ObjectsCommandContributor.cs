@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Threading.Tasks;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
@@ -68,7 +67,7 @@ public sealed class ObjectsCommandContributor(
         yield return Core<AddGhostBlocksArguments, AddGhostBlocksResult>(ObjectsCommandIds.AddGhostBlocks, "Objects.AddGhostBlocks", AddGhostBlocks);
         yield return Core<MoveLaraArguments, ObjectResult>(ObjectsCommandIds.MoveLara, "Objects.MoveLara", MoveLara);
         yield return Core<AssignScriptIdArguments, ObjectResult>(ObjectsCommandIds.AssignScriptId, "Objects.AssignScriptId", AssignScriptId);
-        yield return CoreWithoutArguments(ObjectsCommandIds.GenerateLuaNames, "Objects.GenerateLuaNames", () => new GenerateLuaNamesResult(objects.GenerateLuaNames()));
+        yield return Core(ObjectsCommandIds.GenerateLuaNames, "Objects.GenerateLuaNames", () => new GenerateLuaNamesResult(objects.GenerateLuaNames()));
         yield return Core<SplitSectorObjectArguments, ObjectResult>(ObjectsCommandIds.SplitSectorObject, "Objects.SplitSectorObject", SplitSectorObject);
         yield return Core<DeleteObjectArguments, DeleteObjectResult>(ObjectsCommandIds.Delete, "Objects.Delete", arguments => objects.Delete(objects.Resolve(arguments.Target)));
         yield return Core<ColorStaticMeshesArguments, ColorStaticMeshesResult>(ObjectsCommandIds.ColorStaticMeshes, "Objects.ColorStaticMeshes", ColorStaticMeshes);
@@ -128,7 +127,7 @@ public sealed class ObjectsCommandContributor(
     private AddGhostBlocksResult AddGhostBlocks(AddGhostBlocksArguments arguments)
     {
         Room room = objects.ResolveRoom(arguments.Room);
-        RectangleInt2 area = RequireArea(room, arguments.X0, arguments.Z0, arguments.X1, arguments.Z1);
+        RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
         int added = objects.AddGhostBlocks(room, area);
 
         return new AddGhostBlocksResult(arguments.Room, ObjectList.Fingerprint(ObjectList.Of(room)), added);
@@ -160,10 +159,7 @@ public sealed class ObjectsCommandContributor(
         if (target is not SectorBasedObjectInstance sectored)
             throw new CommandRefusedException("Only a portal, a trigger or a ghost block can be split.", PopupType.Info);
 
-        Room room = sectored.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
-        RectangleInt2 area = RequireArea(room, arguments.X0, arguments.Z0, arguments.X1, arguments.Z1);
-
-        return objects.Describe(objects.SplitSectorObject(sectored, area));
+        return objects.Describe(objects.SplitSectorObject(sectored, arguments.Area));
     }
 
     private ColorStaticMeshesResult ColorStaticMeshes(ColorStaticMeshesArguments arguments)
@@ -174,41 +170,6 @@ public sealed class ObjectsCommandContributor(
         return new ColorStaticMeshesResult(objects.ColorStaticMeshes(rooms, color));
     }
 
-    private CommandDescriptor Query<TArguments, TResult>(string id, string textKey, Func<TArguments, TResult> run)
-        => CommandDescriptor.Create<TArguments, TResult>(id, CommandKind.Query, (arguments, _, _) => Task.FromResult(run(arguments)))
-            .WithTitle(Text(textKey))
-            .WithCategory(Text(CategoryKey))
-            .WithDescription(Text(textKey + "Description"));
-
-    private CommandDescriptor CoreWithoutArguments<TResult>(string id, string textKey, Func<TResult> run)
-        => CommandDescriptor.Create(id, CommandKind.Action, (_, _) => Task.FromResult(InvokeWithoutArguments(run)))
-            .WithTitle(Text(textKey))
-            .WithCategory(Text(CategoryKey))
-            .WithDescription(Text(textKey + "Description"));
-
-    private static TResult InvokeWithoutArguments<TResult>(Func<TResult> run)
-    {
-        try
-        {
-            return run();
-        }
-        catch (CommandRefusedException exception)
-        {
-            throw new CommandUnavailableException(exception.Message, exception);
-        }
-    }
-
     private static PositionBasedObjectInstance RequirePositioned(ObjectInstance instance)
         => instance as PositionBasedObjectInstance ?? throw new CommandRefusedException("The object has no position: it is a portal, a trigger or a ghost block.", PopupType.Info);
-
-    private static RectangleInt2 RequireArea(Room room, int x0, int z0, int x1, int z1)
-    {
-        if (x0 > x1 || z0 > z1 || x0 < 0 || z0 < 0 || x1 >= room.NumXSectors || z1 >= room.NumZSectors)
-        {
-            throw new CommandInvalidArgumentsException(
-                $"The area ({x0}, {z0}) to ({x1}, {z1}) is empty or outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
-        }
-
-        return new RectangleInt2(x0, z0, x1, z1);
-    }
 }

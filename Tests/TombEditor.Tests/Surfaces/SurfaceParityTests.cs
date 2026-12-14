@@ -16,6 +16,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Wpf.Commands;
 
 namespace TombEditor.Tests.Surfaces;
 

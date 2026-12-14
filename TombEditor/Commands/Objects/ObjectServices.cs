@@ -20,13 +20,20 @@ namespace TombEditor.Commands.Objects;
 public sealed class ObjectServices : IObjectServices
 {
     private readonly EditorAccessor _editor;
+    private readonly bool _selectResults;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ObjectServices"/> class.
     /// </summary>
     /// <param name="editor">Gives the editor.</param>
-    public ObjectServices(EditorAccessor editor)
-        => _editor = editor;
+    /// <param name="selectResults">
+    /// Whether the cores select what they place, as the commands of the menu and the keys do. The agent leaves the selection of the user alone (the default).
+    /// </param>
+    public ObjectServices(EditorAccessor editor, bool selectResults = false)
+    {
+        _editor = editor;
+        _selectResults = selectResults;
+    }
 
     private Editor Current
         => _editor.Current;
@@ -40,7 +47,7 @@ public sealed class ObjectServices : IObjectServices
     /// <param name="editor">The editor.</param>
     /// <returns>The service.</returns>
     public static ObjectServices For(Editor editor)
-        => new(new EditorAccessor(() => editor));
+        => new(new EditorAccessor(() => editor), selectResults: true);
 
     /// <inheritdoc />
     public ObjectListResult List(int room)
@@ -53,14 +60,7 @@ public sealed class ObjectServices : IObjectServices
 
     /// <inheritdoc />
     public Room ResolveRoom(int slot)
-    {
-        Room?[] rooms = Level.Rooms;
-
-        if (slot < 0 || slot >= rooms.Length || rooms[slot] is not { } room)
-            throw new CommandInvalidArgumentsException($"Room {slot} does not exist.");
-
-        return room;
-    }
+        => RoomLookup.Get(Level, slot);
 
     /// <inheritdoc />
     public ObjectInstance Resolve(ObjectTarget target)
@@ -267,16 +267,16 @@ public sealed class ObjectServices : IObjectServices
 
         if (instance is ObjectGroup group)
         {
-            EditorActions.PlaceObjectGroupContents(room, sector, group);
+            EditorActions.PlaceObjectGroupContents(room, sector, group, _selectResults);
         }
         else if (instance is PositionBasedObjectInstance positioned)
         {
-            EditorActions.PlaceObjectWithoutUpdate(room, sector, positioned);
+            EditorActions.PlaceObjectWithoutUpdate(room, sector, positioned, select: _selectResults);
             editor.UndoManager.PushObjectCreated(positioned);
         }
         else if (instance is GhostBlockInstance ghost)
         {
-            if (!EditorActions.PlaceGhostBlockWithoutUpdate(room, sector, ghost))
+            if (!EditorActions.PlaceGhostBlockWithoutUpdate(room, sector, ghost, _selectResults))
                 throw new CommandRefusedException("You can't place two ghost blocks in one sector.", PopupType.Info);
 
             editor.UndoManager.PushGhostBlockCreated(ghost);
@@ -326,12 +326,15 @@ public sealed class ObjectServices : IObjectServices
                 if (instance is not MoveableInstance lara || lara.WadObjectId != WadMoveableId.Lara)
                     continue;
 
+                // Lara stays selected when the user had her selected: the removal clears the selection, so this is a fix-up, not a choice of the agent.
+                bool wasSelected = editor.SelectedObject == lara;
+
                 editor.UndoManager.PushObjectTransformed(lara);
 
                 existing.RemoveObject(editor.Level, instance);
                 editor.ObjectChange(lara, ObjectChangeType.Remove, existing);
 
-                EditorActions.PlaceObjectWithoutUpdate(room, sector, lara);
+                EditorActions.PlaceObjectWithoutUpdate(room, sector, lara, select: _selectResults || wasSelected);
 
                 return lara;
             }
@@ -377,6 +380,14 @@ public sealed class ObjectServices : IObjectServices
             editor.ObjectChange(selected, ObjectChangeType.Change);
 
         return count;
+    }
+
+    /// <inheritdoc />
+    public SectorBasedObjectInstance SplitSectorObject(SectorBasedObjectInstance target, SectorRect area)
+    {
+        Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+
+        return SplitSectorObject(target, area.ToArea(RoomLookup.GetSlot(Level, room), room));
     }
 
     /// <inheritdoc />

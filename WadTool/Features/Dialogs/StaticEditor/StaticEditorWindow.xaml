@@ -72,18 +72,7 @@
 
                 <!--  Transform  -->
                 <GroupBox>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosX}" />
                         <TextBlock Grid.Column="1" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosY}" />
                         <TextBlock Grid.Column="2" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.PosZ}" />
@@ -99,19 +88,7 @@
 
                 <!--  Visibility Box  -->
                 <Border>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBox}" IsChecked="{Binding DrawVisibilityBox, Mode=TwoWay}" />
                         <StackPanel
                             Grid.ColumnSpan="3"
@@ -144,19 +121,7 @@
 
                 <!--  Collision Box  -->
                 <Border>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.CollisionBox}" IsChecked="{Binding DrawCollisionBox, Mode=TwoWay}" />
                         <StackPanel
                             Grid.ColumnSpan="3"
@@ -189,15 +154,7 @@
 
                 <!--  Shatter  -->
                 <GroupBox>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
                         <CheckBox
                             VerticalAlignment="Center"
                             Content="{tombLib:Localize ~WadTool.StaticEditor.Shatter}"
@@ -228,15 +185,7 @@
 
                 <!--  Lighting and mesh  -->
                 <GroupBox>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
                         <DockPanel Grid.ColumnSpan="2">
                             <Button
                                 Width="28"
@@ -268,16 +217,7 @@
                             ItemsSource="{Binding Lights}"
                             SelectedItem="{Binding SelectedLight, Mode=TwoWay}" />
                         <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,4,0,0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+                            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*">
                                 <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.Intensity}" />
                                 <controls:NumericUpDown
                                     Grid.Column="1"

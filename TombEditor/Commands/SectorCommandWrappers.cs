@@ -49,7 +49,7 @@ internal sealed class SectorCommandWrappers
     /// <param name="editor">The editor.</param>
     /// <returns>The wrappers.</returns>
     public static SectorCommandWrappers For(Editor editor)
-        => new(new SectorServices(new EditorAccessor(() => editor)));
+        => new(new SectorServices(new EditorAccessor(() => editor), selectResults: true));
 
     /// <summary>Raises or lowers the selected sectors, or the selected object when a spatial object is the last selection.</summary>
     /// <param name="args">The arguments of the command.</param>
@@ -73,7 +73,7 @@ internal sealed class SectorCommandWrappers
 
             SectorSelection selection = editor.SelectedSectors;
             int slot = _services.GetSlot(editor.SelectedRoom);
-            var arguments = new RaiseArguments(slot, ToRect(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow);
+            var arguments = new RaiseArguments(slot, SectorRect.From(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow);
 
             CommandRefusedException.ReportOn(editor, () => _services.Raise(arguments));
         }
@@ -96,7 +96,11 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp)));
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp, StepHeight: args.Editor.IncrementReference)));
     }
 
     /// <summary>Moves the corners of the selected sectors to the nearest step height.</summary>
@@ -107,7 +111,11 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.Realign(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Realign(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
     /// <summary>Converts a surface of the selected sectors to quads.</summary>
@@ -118,7 +126,11 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.ConvertToQuads(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
+        CommandRefusedException.ReportOn(args.Editor, () => _services.ConvertToQuads(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
     /// <summary>Smooths a surface of the selected sectors.</summary>
@@ -129,7 +141,11 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.Smooth(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Smooth(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
     /// <summary>Gives the selected sectors the average height of their corners.</summary>
@@ -140,7 +156,11 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.Average(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Average(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
     /// <summary>Flips the split direction of a surface of the selected sectors.</summary>
@@ -219,7 +239,7 @@ internal sealed class SectorCommandWrappers
                 }
             }
 
-            CommandRefusedException.ReportOn(editor, () => _services.AddPortal(new AddPortalArguments(_services.GetSlot(room), ToRect(area), destination)));
+            CommandRefusedException.ReportOn(editor, () => _services.AddPortal(new AddPortalArguments(_services.GetSlot(room), SectorRect.From(area), destination)));
         }
         catch (Exception exception)
         {
@@ -271,16 +291,13 @@ internal sealed class SectorCommandWrappers
         CommandRefusedException.ReportOn(args.Editor, () => _services.ToggleForceFloorSolid(new SectorAreaArguments(selected.Room, selected.Area)));
     }
 
-    private static SectorRect ToRect(RectangleInt2 area)
-        => new(area.X0, area.Y0, area.X1, area.Y1);
-
     // The selected room and sectors, or the toast that asks for them.
     private (int Room, SectorRect Area)? GetSelection(CommandArgs args)
     {
         if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
             return null;
 
-        return (_services.GetSlot(args.Editor.SelectedRoom), ToRect(args.Editor.SelectedSectors.Area));
+        return (_services.GetSlot(args.Editor.SelectedRoom), SectorRect.From(args.Editor.SelectedSectors.Area));
     }
 
     // The selected room, and the selected sectors when there are some; nothing when a selection is not valid.
@@ -289,7 +306,7 @@ internal sealed class SectorCommandWrappers
         if (editor.SelectedRoom is null || !editor.SelectedSectors.ValidOrNone)
             return null;
 
-        return (_services.GetSlot(editor.SelectedRoom), editor.SelectedSectors.Valid ? ToRect(editor.SelectedSectors.Area) : null);
+        return (_services.GetSlot(editor.SelectedRoom), editor.SelectedSectors.Valid ? SectorRect.From(editor.SelectedSectors.Area) : null);
     }
 
     private static SectorVerticalPart GetHighlightedPart(Editor editor, SectorVerticalPart part)

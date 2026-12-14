@@ -48,8 +48,7 @@
             <MenuItem Header="{tomb:Localize Help}"><MenuItem Header="{tomb:Localize About}" Command="{Binding Commands[help.about], ElementName=Root}" /></MenuItem>
         </Menu>
         <StatusBar DockPanel.Dock="Bottom"><TextBlock Text="{Binding Status}" /></StatusBar>
-        <Grid Margin="10">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="300" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <Grid Margin="10" ColumnDefinitions="300,8,*">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Button DockPanel.Dock="Right" Command="{Binding Commands[sound.findNext], ElementName=Root}" ToolTip="{tomb:Localize Search}" Width="30" Margin="4,0,0,0"><Image Source="{icons:Icon General/search}" Width="16" /></Button>
@@ -64,15 +63,7 @@
                 </DataGrid>
             </DockPanel>
             <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" />
-            <Grid Grid.Column="2" Margin="8,0,0,0" IsEnabled="{Binding HasSelection}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
+            <Grid Grid.Column="2" RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="8,0,0,0" IsEnabled="{Binding HasSelection}">
                 <!--  Identification  -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" DataContext="{Binding SelectedSound}">
                     <Label Content="{tomb:Localize Id}" />
@@ -96,21 +87,7 @@
 
                 <!--  Sound parameters  -->
                 <GroupBox Grid.Row="2" DataContext="{Binding SelectedSound}">
-                    <Grid Margin="4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="24" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
+                    <Grid Margin="4" RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="Auto,80,Auto,24,*">
                         <Label Grid.Row="0" Content="{tomb:Localize Volume}" HorizontalAlignment="Right" />
                         <controls:NumericUpDown Grid.Row="0" Grid.Column="1" DecimalPlaces="0" LargeIncrement="5" Minimum="0" Maximum="100" Value="{Binding Volume}" Margin="4,1" />
                         <Label Grid.Row="0" Grid.Column="2" Content="%" />

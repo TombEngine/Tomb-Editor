@@ -18,19 +18,9 @@
 	<spaced:SpacedGrid
 		Margin="{StaticResource Metric_SmallThickness}"
 		ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
-		RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="Auto" />
-			<ColumnDefinition Width="Auto" />
-			<ColumnDefinition Width="Auto" />
-		</Grid.ColumnDefinitions>
-
+		RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+		RowDefinitions="Auto,Auto,Auto"
+		ColumnDefinitions="Auto,Auto,Auto">
 		<spaced:SpacedStackPanel
 			Grid.Row="0"
 			Grid.Column="0"

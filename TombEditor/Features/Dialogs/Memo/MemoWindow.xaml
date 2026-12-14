@@ -26,13 +26,8 @@
 
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="*,Auto">
         <!--  CallMethodAction MethodName="Focus" crashes at Loaded (UIElement.Focus returns bool,
             the action only accepts void methods) - focus declaratively instead.  -->
         <!--  Height=Auto overrides the theme's fixed single-line input height so the
@@ -49,12 +44,7 @@
             VerticalContentAlignment="Top"
             VerticalScrollBarVisibility="Auto" />
 
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
             <CheckBox
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize AlwaysDisplay}"

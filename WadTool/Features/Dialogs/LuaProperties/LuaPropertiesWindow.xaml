@@ -17,13 +17,7 @@
     WindowHeight="523"
     darkUI:WindowOptions.ShowMinMaxButtons="False">
 
-    <spaced:SpacedGrid Margin="{StaticResource Metric_MediumThickness}" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+    <spaced:SpacedGrid Margin="{StaticResource Metric_MediumThickness}" RowSpacing="{StaticResource Metric_MediumThicknessWidth}" RowDefinitions="*,Auto">
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="200" MinWidth="120" />

@@ -33,6 +33,7 @@ public class RoomGroupTests
     // The cores that only change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
     private static readonly Dictionary<string, (string Arguments, string Reason)> s_noStep = new(StringComparer.Ordinal)
     {
+        [RoomCommandIds.List] = (string.Empty, "it only reads the rooms"),
         [RoomCommandIds.SelectConnected] = ("{\"rooms\": [0]}", "it changes the selection only"),
         [RoomCommandIds.SelectWhere] = ("{\"kind\": \"water\"}", "it changes the selection only"),
         [RoomCommandIds.SelectByTags] = ("{\"tags\": [\"main\"]}", "it changes the selection only"),
@@ -368,12 +369,13 @@ public class RoomGroupTests
             .Replace("{room}", selection.Rooms[0].ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("{area}", area, StringComparison.Ordinal) + "}";
 
-        List<string> expected = CommandRunner.Run(commandCase, static execution => LineDiff.Compare(execution.DumpBefore, execution.DumpAfter));
+        // The command of the user selects the room that it made, which the core of an agent does not (the level remembers the selected room in its settings), so that line is left out of both.
+        List<string> expected = [.. CommandRunner.Run(commandCase, static execution => LineDiff.Compare(execution.DumpBefore, execution.DumpAfter)).Where(static line => !line.Contains("settings LastSelectedRoom=", StringComparison.Ordinal))];
         StrictCoreRun run = StrictCoreRuns.Run(selection, core, json);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, core + ": " + run.Result.Message);
         Assert.IsTrue(expected.Count > 0, legacy + " changes the level, so the comparison says something.");
-        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter), $"{core} {json} changed the level differently from {legacy}.");
+        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter).Where(static line => !line.Contains("settings LastSelectedRoom=", StringComparison.Ordinal)).ToList(), $"{core} {json} changed the level differently from {legacy}.");
     }
 
     [TestMethod]

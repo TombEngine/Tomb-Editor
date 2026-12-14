@@ -31,14 +31,7 @@
 	<StatusBar Padding="6,2">
 		<StatusBar.ItemsPanel>
 			<ItemsPanelTemplate>
-				<Grid>
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
+				<Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
 				</Grid>
 			</ItemsPanelTemplate>
 		</StatusBar.ItemsPanel>

@@ -21,14 +21,7 @@
     <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         <!--  Argument and call count  -->
-        <Grid DockPanel.Dock="Bottom" Margin="0,6,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Grid DockPanel.Dock="Bottom" Margin="0,6,0,0" ColumnDefinitions="Auto,*,Auto,Auto,Auto">
             <TextBlock Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center" Text="{tombLib:Localize Argument}" />
             <TextBox
                 Grid.Column="1"
@@ -54,12 +47,7 @@
         </Grid>
 
         <!--  Filter and unassign  -->
-        <Grid DockPanel.Dock="Top" Margin="0,0,0,6" Visibility="{Binding HasFunctions, Converter={StaticResource BoolToVis}}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,6" Visibility="{Binding HasFunctions, Converter={StaticResource BoolToVis}}" ColumnDefinitions="Auto,*,Auto">
             <Image Grid.Column="0" Width="16" Height="16" Margin="0,0,6,0" Source="{tomb:Icon General/search}" />
             <TextBox
                 Grid.Column="1"

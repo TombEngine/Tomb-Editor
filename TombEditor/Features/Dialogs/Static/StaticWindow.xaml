@@ -21,17 +21,8 @@
 
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
         <spaced:SpacedStackPanel
             Grid.Row="0"
             IsEnabled="{Binding StandardFlagsEnabled}"
@@ -55,12 +46,8 @@
 
         <spaced:SpacedGrid
             Grid.Row="2"
+            ColumnDefinitions="Auto,*"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
             <CheckBox
                 Grid.Column="0"
                 VerticalAlignment="Center"
@@ -78,12 +65,8 @@
 
         <spaced:SpacedGrid
             Grid.Row="3"
+            ColumnDefinitions="Auto,*"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
             <Label
                 Grid.Column="0"
                 VerticalAlignment="Center"
@@ -96,13 +79,9 @@
 
         <spaced:SpacedGrid
             Grid.Row="4"
+            ColumnDefinitions="Auto,*"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
             Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
             <Label
                 Grid.Column="0"
                 VerticalAlignment="Center"

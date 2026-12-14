@@ -27,26 +27,48 @@ public sealed class RoomServices : IRoomServices
     private const int MaxMoveUnits = MaxMoveSectors * Level.FullClickHeight;
 
     private readonly EditorAccessor _editor;
+    private readonly bool _selectResults;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoomServices"/> class.
     /// </summary>
     /// <param name="editor">Gives the editor that the cores change.</param>
-    public RoomServices(EditorAccessor editor)
-        => _editor = editor;
+    /// <param name="selectResults">
+    /// Whether the cores select what they made or moved, as the commands of the menu and the keys do. The agent leaves the selection of the user alone (the default); the commands of the user
+    /// run the cores with <see langword="true"/>.
+    /// </param>
+    public RoomServices(EditorAccessor editor, bool selectResults = false)
+    {
+        _editor = editor;
+        _selectResults = selectResults;
+    }
+
+    private Level Level
+        => _editor.Current.Level;
 
     /// <inheritdoc />
     public int GetSlot(Room room)
-    {
-        int slot = Array.IndexOf(_editor.Current.Level.Rooms, room);
+        => RoomLookup.GetSlot(Level, room);
 
-        return slot >= 0 ? slot : throw new CommandInvalidArgumentsException($"The room {room.Name} is not a room of the level.");
+    /// <inheritdoc />
+    public RoomListResult List()
+    {
+        Room?[] slots = Level.Rooms;
+        var rooms = new List<RoomSummary>();
+
+        for (int slot = 0; slot < slots.Length; slot++)
+        {
+            if (slots[slot] is { } room)
+                rooms.Add(Summarize(slot, room));
+        }
+
+        return new RoomListResult(rooms);
     }
 
     /// <inheritdoc />
     public RoomResult Add(AddRoomArguments arguments)
     {
-        Room?[] rooms = _editor.Current.Level.Rooms;
+        Room?[] rooms = Level.Rooms;
         int slot;
 
         if (arguments.Slot is { } requested)
@@ -64,7 +86,7 @@ public sealed class RoomServices : IRoomServices
         if (slot < 0)
             throw new CommandRefusedException(EditorActions.FullLevelMessage, PopupType.Error);
 
-        EditorActions.MakeNewRoom(slot);
+        EditorActions.MakeNewRoom(slot, _selectResults);
 
         return new RoomResult(slot);
     }
@@ -72,16 +94,15 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public DeleteRoomsResult Delete(DeleteRoomsArguments arguments)
     {
-        Level level = _editor.Current.Level;
         List<Room> rooms = GetRooms(arguments.Rooms);
         HashSet<Room> versions = [.. rooms.SelectMany(static room => room.Versions)];
 
         // The same check that the delete makes, so that the core refuses instead of showing the toast.
-        if (!level.ExistingRooms.Any(room => !versions.Contains(room) && !versions.Contains(room.AlternateOpposite)))
+        if (!Level.ExistingRooms.Any(room => !versions.Contains(room) && !versions.Contains(room.AlternateOpposite)))
             throw new CommandRefusedException("You must have at least one room in your level.", PopupType.Error);
 
         int[] slots = [.. versions.Select(GetSlot).Order()];
-        int triggers = DeletionNotice.CountForRooms(level, versions);
+        int triggers = DeletionNotice.CountForRooms(Level, versions);
 
         EditorActions.DeleteRooms(rooms, null, announceTriggers: false);
 
@@ -91,7 +112,12 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Duplicate(RoomArguments arguments)
     {
-        return new RoomResult(GetSlot(EditorActions.DuplicateRoom(GetRoom(arguments.Room))));
+        Room copy = EditorActions.DuplicateRoom(RoomLookup.Get(Level, arguments.Room));
+
+        if (_selectResults)
+            _editor.Current.SelectedRoom = copy;
+
+        return new RoomResult(GetSlot(copy));
     }
 
     /// <inheritdoc />
@@ -147,7 +173,7 @@ public sealed class RoomServices : IRoomServices
             _ => throw new CommandInvalidArgumentsException($"The transformation {arguments.Transformation} is not known.")
         };
 
-        bool done = EditorActions.TransformRooms(
+        IReadOnlyList<Room>? transformed = EditorActions.TransformRooms(
             rooms,
             transformation,
             portals =>
@@ -155,9 +181,10 @@ public sealed class RoomServices : IRoomServices
                 outsidePortals = portals;
 
                 return arguments.RemoveOutsidePortals;
-            });
+            },
+            _selectResults);
 
-        if (!done)
+        if (transformed is null)
         {
             string portals = string.Join("\n", outsidePortals ?? Array.Empty<PortalInstance>());
 
@@ -166,7 +193,7 @@ public sealed class RoomServices : IRoomServices
                 PopupType.Warning);
         }
 
-        return new RoomsResult(GetSlots(_editor.Current.SelectedRooms));
+        return new RoomsResult(GetSlots(transformed));
     }
 
     /// <inheritdoc />
@@ -190,8 +217,8 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public SplitRoomResult Split(SplitRoomArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
-        RectangleInt2 area = GetArea(arguments.Room, room, arguments.Area);
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
         Room split = EditorActions.SplitRoom(room, area);
 
         return new SplitRoomResult(GetSlot(split), split.AlternateOpposite is { } flip ? GetSlot(flip) : null);
@@ -200,8 +227,8 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Crop(CropRoomArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
-        RectangleInt2 area = GetArea(arguments.Room, room, arguments.Area);
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
 
         if (area.Width < 2 || area.Height < 2)
             throw new CommandInvalidArgumentsException("The area must be at least 3 by 3 sectors, with the border wall sectors, to leave a room.");
@@ -221,7 +248,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult CreateAdjoining(CreateAdjoiningRoomArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
+        Room room = RoomLookup.Get(Level, arguments.Room);
         bool vertical = arguments.Side is RoomSide.Up or RoomSide.Down;
 
         PortalDirection direction = ToPortalDirection(arguments.Side);
@@ -240,7 +267,7 @@ public sealed class RoomServices : IRoomServices
         {
             // The new room is the depth and two border sectors long, and the engine calls a room of its limit too big (as the merge does), so the room stays below the limit; the cap of 256 keeps an
             // engine that has no limit from allocating a room that no level needs.
-            int limit = TrCatalog.GetLimit(_editor.Current.Level.Settings.GameVersion, Limit.RoomDimensions);
+            int limit = TrCatalog.GetLimit(Level.Settings.GameVersion, Limit.RoomDimensions);
             int maxDepth = Math.Min(limit, 256) - 3;
 
             if (depth < 1 || depth > maxDepth)
@@ -248,39 +275,39 @@ public sealed class RoomServices : IRoomServices
         }
 
         SectorSelection selection = arguments.Area is { } rectangle
-            ? new SectorSelection { Area = GetArea(arguments.Room, room, rectangle) }
+            ? new SectorSelection { Area = rectangle.ToArea(arguments.Room, room) }
             : SectorSelection.None;
 
-        return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth)));
+        return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth, _selectResults)));
     }
 
     /// <inheritdoc />
     public RoomFlagResult SetFlag(SetRoomFlagArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
+        Room room = RoomLookup.Get(Level, arguments.Room);
         Editor editor = _editor.Current;
         RoomProperties properties = room.Properties;
         TRVersion.Game version = editor.Level.Settings.GameVersion;
 
         // The flags that the game version does not have are refused with the words of the old toast.
-        (bool Supported, string Feature, Func<bool> Get, Action<bool> Set) flag = arguments.Flag switch
+        (bool Supported, string Feature, Action<bool> Set) flag = arguments.Flag switch
         {
-            RoomFlag.Outside => (true, string.Empty, () => properties.FlagOutside, state => properties.FlagOutside = state),
-            RoomFlag.Skybox => (true, string.Empty, () => properties.FlagHorizon, state => properties.FlagHorizon = state),
-            RoomFlag.NoLensflare => (version.Native() >= TRVersion.Game.TR4, "NL flag", () => properties.FlagNoLensflare, state => properties.FlagNoLensflare = state),
-            RoomFlag.NoPathfinding => (true, string.Empty, () => properties.FlagExcludeFromPathFinding, state => properties.FlagExcludeFromPathFinding = state),
-            RoomFlag.Cold => (version >= TRVersion.Game.TR1X, "Cold flag", () => properties.FlagCold, state => properties.FlagCold = state),
-            RoomFlag.NoCaustics => (version == TRVersion.Game.TombEngine, "No caustics", () => properties.FlagNoCaustics, state => properties.FlagNoCaustics = state),
-            RoomFlag.Damage => (version >= TRVersion.Game.TR1X, "Damage flag", () => properties.FlagDamage, state => properties.FlagDamage = state),
-            RoomFlag.Locked => (true, string.Empty, () => properties.Locked, state => properties.Locked = state),
-            RoomFlag.Hidden => (true, string.Empty, () => properties.Hidden, state => properties.Hidden = state),
+            RoomFlag.Outside => (true, string.Empty, state => properties.FlagOutside = state),
+            RoomFlag.Skybox => (true, string.Empty, state => properties.FlagHorizon = state),
+            RoomFlag.NoLensflare => (version.Native() >= TRVersion.Game.TR4, "NL flag", state => properties.FlagNoLensflare = state),
+            RoomFlag.NoPathfinding => (true, string.Empty, state => properties.FlagExcludeFromPathFinding = state),
+            RoomFlag.Cold => (version >= TRVersion.Game.TR1X, "Cold flag", state => properties.FlagCold = state),
+            RoomFlag.NoCaustics => (version == TRVersion.Game.TombEngine, "No caustics", state => properties.FlagNoCaustics = state),
+            RoomFlag.Damage => (version >= TRVersion.Game.TR1X, "Damage flag", state => properties.FlagDamage = state),
+            RoomFlag.Locked => (true, string.Empty, state => properties.Locked = state),
+            RoomFlag.Hidden => (true, string.Empty, state => properties.Hidden = state),
             _ => throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} is not known.")
         };
 
         if (!flag.Supported)
             throw new CommandRefusedException(flag.Feature + " is not supported in current game version.", PopupType.Info);
 
-        bool current = flag.Get();
+        bool current = IsFlagSet(properties, arguments.Flag);
         bool value = arguments.Value ?? !current;
 
         // Setting a flag to the value that it has is no change, so it is no step of the history either.
@@ -301,7 +328,7 @@ public sealed class RoomServices : IRoomServices
         if (arguments.Name is null)
             throw new CommandInvalidArgumentsException("The name of the room is missing.");
 
-        EditorActions.RenameRoom(GetRoom(arguments.Room), arguments.Name);
+        EditorActions.RenameRoom(RoomLookup.Get(Level, arguments.Room), arguments.Name);
 
         return new RoomResult(arguments.Room);
     }
@@ -357,7 +384,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult SwitchFlip(RoomArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
+        Room room = RoomLookup.Get(Level, arguments.Room);
         Room? counterpart = null;
 
         if (room.Alternated)
@@ -392,14 +419,39 @@ public sealed class RoomServices : IRoomServices
             _ => throw new CommandInvalidArgumentsException($"The side {side} is not known.")
         };
 
-    private Room GetRoom(int slot)
+    // The flags that rooms.set-flag sets, read from the properties of a room.
+    private static bool IsFlagSet(RoomProperties properties, RoomFlag flag)
+        => flag switch
+        {
+            RoomFlag.Outside => properties.FlagOutside,
+            RoomFlag.Skybox => properties.FlagHorizon,
+            RoomFlag.NoLensflare => properties.FlagNoLensflare,
+            RoomFlag.NoPathfinding => properties.FlagExcludeFromPathFinding,
+            RoomFlag.Cold => properties.FlagCold,
+            RoomFlag.NoCaustics => properties.FlagNoCaustics,
+            RoomFlag.Damage => properties.FlagDamage,
+            RoomFlag.Locked => properties.Locked,
+            RoomFlag.Hidden => properties.Hidden,
+            _ => throw new CommandInvalidArgumentsException($"The flag {flag} is not known.")
+        };
+
+    private RoomSummary Summarize(int slot, Room room)
     {
-        Room?[] rooms = _editor.Current.Level.Rooms;
+        RoomFlipInfo? flip = room.AlternateOpposite is { } opposite
+            ? new RoomFlipInfo(Array.IndexOf(Level.Rooms, opposite) is >= 0 and var partner ? partner : null, room.IsAlternate, room.AlternateGroup >= 0 ? room.AlternateGroup : null)
+            : null;
 
-        if (slot < 0 || slot >= rooms.Length || rooms[slot] is not { } room)
-            throw new CommandInvalidArgumentsException($"Room {slot} does not exist. Pass the slot of a room of the level, from 0 to {rooms.Length - 1}.");
-
-        return room;
+        return new RoomSummary(
+            slot,
+            room.Name,
+            room.Position.X,
+            room.Position.Y,
+            room.Position.Z,
+            room.NumXSectors,
+            room.NumZSectors,
+            [.. Enum.GetValues<RoomFlag>().Where(flag => IsFlagSet(room.Properties, flag))],
+            flip,
+            [.. room.Properties.Tags]);
     }
 
     private List<Room> GetRooms(int[] slots)
@@ -410,7 +462,7 @@ public sealed class RoomServices : IRoomServices
         if (slots.Distinct().Count() != slots.Length)
             throw new CommandInvalidArgumentsException("A slot is named twice.");
 
-        return [.. slots.Select(GetRoom)];
+        return [.. slots.Select(slot => RoomLookup.Get(Level, slot))];
     }
 
     private int[] GetSlots(IEnumerable<Room> rooms)
@@ -436,19 +488,5 @@ public sealed class RoomServices : IRoomServices
         throw new CommandRefusedException(
             $"After merging all rooms, the new room would have size {size.X} by {size.Y}, which is bigger than the maximum of {maxSize} by {maxSize} for the engine. Pass allowOversize to go on.",
             PopupType.Warning);
-    }
-
-    private static RectangleInt2 GetArea(int slot, Room room, SectorRect rectangle)
-    {
-        if (rectangle.X0 > rectangle.X1 || rectangle.Z0 > rectangle.Z1)
-            throw new CommandInvalidArgumentsException($"The area ({rectangle.X0}, {rectangle.Z0})-({rectangle.X1}, {rectangle.Z1}) is empty: the lowest corner must not be above the highest.");
-
-        if (rectangle.X0 < 0 || rectangle.Z0 < 0 || rectangle.X1 >= room.NumXSectors || rectangle.Z1 >= room.NumZSectors)
-        {
-            throw new CommandInvalidArgumentsException(
-                $"The area ({rectangle.X0}, {rectangle.Z0})-({rectangle.X1}, {rectangle.Z1}) is not inside room {slot}, which has the sectors (0, 0)-({room.NumXSectors - 1}, {room.NumZSectors - 1}).");
-        }
-
-        return new RectangleInt2(rectangle.X0, rectangle.Z0, rectangle.X1, rectangle.Z1);
     }
 }

@@ -7,16 +7,7 @@
         xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
         xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF" Background="{DynamicResource Brush_Surface}"
         WindowWidth="524">
-    <spaced:SpacedGrid Margin="8" ColumnSpacing="8" RowSpacing="8">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="192" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
+    <spaced:SpacedGrid Margin="8" ColumnSpacing="8" RowSpacing="8" RowDefinitions="*,Auto" ColumnDefinitions="192,*">
         <!--  Pages  -->
         <ListBox Grid.Row="0" Grid.Column="0" SelectedIndex="0">
             <ListBoxItem Content="{tomb:Localize General}" />

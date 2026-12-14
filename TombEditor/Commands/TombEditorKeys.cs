@@ -11,6 +11,7 @@ using System.Windows;
 using TombEditor.Composition;
 using TombLib.Utils;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombEditor.Commands;

@@ -32,37 +32,17 @@
 	<spaced:SpacedGrid
 		Margin="{StaticResource Metric_SmallThickness}"
 		ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-		RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition />
-			<ColumnDefinition Width="Auto" />
-		</Grid.ColumnDefinitions>
-		<Grid.RowDefinitions>
-			<RowDefinition />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
+		RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+		RowDefinitions="*,Auto"
+		ColumnDefinitions="*,Auto">
 		<local:Panel2DGrid x:Name="Panel2DGridControl" />
 
 		<spaced:SpacedGrid
 			Grid.Column="1"
+			RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+			ColumnDefinitions="Auto,Auto"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 			RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-			</Grid.RowDefinitions>
-
 			<Button
 				x:Name="butFloor"
 				Background="{Binding FloorColor, Converter={StaticResource VectorToBrushConverter}}"
@@ -304,13 +284,8 @@
 		<spaced:SpacedGrid
 			Grid.Row="1"
 			Grid.ColumnSpan="2"
+			ColumnDefinitions="*,*,*"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition />
-				<ColumnDefinition />
-				<ColumnDefinition />
-			</Grid.ColumnDefinitions>
-
 			<Button
 				Command="{Binding FloorStepCommand}"
 				Style="{DynamicResource ButtonWithIconAndText}"

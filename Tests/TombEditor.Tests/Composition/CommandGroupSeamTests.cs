@@ -12,6 +12,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
@@ -73,6 +74,29 @@ public class CommandGroupSeamTests
 
             Assert.AreEqual(CommandHandler.Commands.Count() - claimed.Length, declared.Length);
             Assert.AreEqual(0, declared.Intersect(claimed).Count());
+        });
+    }
+
+    [TestMethod]
+    public void TheClaimsOfTheRegisteredGroupsAreDisjoint_AndNoCoreIdIsRegisteredTwice()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = GroupHostRig.Create(editor);
+
+            ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>()];
+            string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
+            string[] declared = [.. groups.OfType<ICommandContributor>().SelectMany(contributor => contributor.CreateCommands(rig.Host)).Select(static descriptor => descriptor.Id)];
+            string[] legacyNames = [.. CommandHandler.Commands.Select(static command => command.Name)];
+            string[] cores = [.. declared.Where(id => !claimed.Contains(id))];
+
+            Assert.IsTrue(groups.Length >= 4, "The editor registers the groups Geometry, Sectors, Rooms and Objects.");
+            Assert.IsTrue(cores.Length > 0, "The groups declare cores.");
+
+            CollectionAssert.AllItemsAreUnique(claimed, "No two groups claim the same legacy id.");
+            CollectionAssert.AllItemsAreUnique(declared, "No id is declared twice: not a claim, not a core, and no core takes a claimed id.");
+            Assert.IsFalse(cores.Any(legacyNames.Contains), "A core id is no legacy command name.");
         });
     }
 

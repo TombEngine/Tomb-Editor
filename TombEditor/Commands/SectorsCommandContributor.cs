@@ -38,6 +38,7 @@ public sealed class SectorsCommandContributor : CommandGroupContributor
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
+        yield return Query<GetSectorsArguments, SectorsResult>(SectorCommandIds.Get, "Sectors.Get", _services.Get);
         yield return Core<SetSectorKindArguments, SectorEditResult>(SectorCommandIds.SetKind, "Sectors.SetKind", _services.SetKind);
         yield return Core<SetSectorFlagArguments, SectorEditResult>(SectorCommandIds.SetFlag, "Sectors.SetFlag", _services.SetFlag);
         yield return Core<SetDiagonalArguments, SectorEditResult>(SectorCommandIds.SetDiagonal, "Sectors.SetDiagonal", _services.SetDiagonal);

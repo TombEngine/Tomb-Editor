@@ -4,13 +4,14 @@ using TombEditor.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The table that pins the cores of the Rooms group on purpose: every core is an Action (an agent may run it), and each has a title and a description in the English file.
+/// The table that pins the cores of the Rooms group on purpose: every core is an Action (an agent may run it), except the read-back query, and each has a title and a description in the English file.
 /// </summary>
 internal static class RoomGroupTable
 {
     /// <summary>Gets the rows of the table.</summary>
     public static IReadOnlyList<GroupCommandRow> Rows { get; } =
     [
+        new(RoomCommandIds.List, CommandKind.Query, "Rooms.List"),
         new(RoomCommandIds.Add, CommandKind.Action, "Rooms.Add"),
         new(RoomCommandIds.Delete, CommandKind.Action, "Rooms.Delete"),
         new(RoomCommandIds.Duplicate, CommandKind.Action, "Rooms.Duplicate"),

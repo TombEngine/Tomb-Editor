@@ -129,13 +129,7 @@
 
             <!--  Selected set editor  -->
             <DockPanel x:Name="editorPanel" Grid.Column="2" IsEnabled="{Binding HasSelectedSet}">
-                <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="180" />
-                    </Grid.ColumnDefinitions>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,6" ColumnDefinitions="Auto,*,Auto,180">
                     <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,6,0" Text="{tombLib:Localize Name}" />
                     <TextBox x:Name="nameBox" Grid.Column="1" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                     <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="10,0,6,0" Text="{tombLib:Localize Event}" />
@@ -169,12 +163,7 @@
                 </Border>
 
                 <!--  Event editor: mode toggle + level-script panel or pure-WPF node canvas  -->
-                <Grid IsEnabled="{Binding HasCurrentEvent}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
+                <Grid IsEnabled="{Binding HasCurrentEvent}" RowDefinitions="Auto,*">
                     <DockPanel Grid.Row="0" Margin="0,0,0,6">
                         <Button
                             Command="{Binding NodeEditor.FindNodeCommand}"

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.KeyBindings;
 using System.ComponentModel;
 using TombLib.Workbench.Keys;
 
@@ -9,6 +10,7 @@ namespace TombLib.Workbench.Wpf.Commands;
 /// <remarks>
 /// A view binds to <c>Shortcuts[file.save]</c>. The indexer answers an empty string until <see cref="Attach"/> hands over the key bindings, and
 /// the bindings notice of the key bindings (a rebinding, a reset, a change of the keyboard layout) refreshes every binding.
+/// Attaching again follows the new key bindings only: the class stops listening to the ones it was attached to before.
 /// </remarks>
 public sealed class ShortcutTexts : INotifyPropertyChanged
 {
@@ -23,15 +25,23 @@ public sealed class ShortcutTexts : INotifyPropertyChanged
     public string this[string commandId]
         => _keys?.GetDisplayText(commandId) ?? string.Empty;
 
-    /// <summary>Starts following the key bindings.</summary>
+    /// <summary>
+    /// Starts following the key bindings. When key bindings were attached before, they are no longer followed.
+    /// </summary>
     /// <param name="keys">The key bindings that give the shortcuts.</param>
     public void Attach(WorkbenchKeyBindings keys)
     {
+        if (_keys is not null)
+            _keys.BindingsChanged -= HandleBindingsChanged;
+
         _keys = keys;
-        keys.BindingsChanged += (_, _) => Refresh();
+        keys.BindingsChanged += HandleBindingsChanged;
 
         Refresh();
     }
+
+    private void HandleBindingsChanged(object? sender, BindingsChangedEventArgs e)
+        => Refresh();
 
     private void Refresh()
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));

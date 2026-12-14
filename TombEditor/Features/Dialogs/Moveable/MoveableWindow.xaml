@@ -24,19 +24,9 @@
         MinWidth="260"
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,Auto,Auto,Auto"
+        ColumnDefinitions="*,*">
         <spaced:SpacedStackPanel
             Grid.Row="0"
             Grid.Column="0"
@@ -60,11 +50,8 @@
             Grid.Row="1"
             Grid.Column="0"
             Grid.ColumnSpan="2"
+            ColumnDefinitions="Auto,*"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
             <Label
                 Grid.Column="0"
                 VerticalAlignment="Center"
@@ -83,13 +70,9 @@
             Grid.Row="2"
             Grid.Column="0"
             Grid.ColumnSpan="2"
+            ColumnDefinitions="Auto,*,Auto"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
             Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
             <Label
                 Grid.Column="0"
                 VerticalAlignment="Center"

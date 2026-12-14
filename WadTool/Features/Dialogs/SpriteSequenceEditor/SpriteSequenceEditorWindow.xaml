@@ -36,12 +36,7 @@
 				IsCancel="True" />
 		</spaced:SpacedStackPanel>
 
-		<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
+		<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}" ColumnDefinitions="*,Auto">
 			<!--  ========================  LEFT: sprite preview  ========================  -->
 			<Border
 				Grid.Column="0"
@@ -63,18 +58,7 @@
 					IsEnabled="{Binding HasSelection}">
 					<spaced:SpacedStackPanel Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 
-						<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="Auto" />
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="Auto" />
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="Auto" />
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="Auto" />
-								<ColumnDefinition Width="*" />
-							</Grid.ColumnDefinitions>
-
+						<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto,*">
 							<Label
 								Grid.Column="0"
 								VerticalAlignment="Center"
@@ -132,18 +116,7 @@
 								Value="{Binding SelectedSprite.AlignmentBottom, Mode=TwoWay}" />
 						</spaced:SpacedGrid>
 
-						<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" RowSpacing="2">
-							<Grid.RowDefinitions>
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-							</Grid.RowDefinitions>
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="Auto" />
-							</Grid.ColumnDefinitions>
-
+						<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" RowSpacing="2" RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,*,Auto">
 							<Label
 								Grid.Row="0"
 								Grid.Column="0"
@@ -195,12 +168,7 @@
 				</GroupBox>
 
 				<!--  Sprite list + vertical button strip  -->
-				<Grid>
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
-
+				<Grid ColumnDefinitions="*,Auto">
 					<DataGrid
 						x:Name="spritesGrid"
 						Grid.Column="0"

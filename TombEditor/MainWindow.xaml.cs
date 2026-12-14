@@ -28,6 +28,7 @@ using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Services;
