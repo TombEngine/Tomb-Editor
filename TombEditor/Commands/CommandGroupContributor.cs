@@ -8,14 +8,13 @@ using System.Threading.Tasks;
 using TombEditor.Composition;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
-using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The base of the contributor of a command group: it declares the legacy command of each command of one <see cref="CommandType"/> under its legacy id, and the Action cores of the group under
-/// their <c>area.action</c> ids, and claims the legacy ids so that <see cref="LegacyCommandContributor"/> leaves them out.
+/// The base of the contributor of a command group: it declares the legacy commands that it claims (<see cref="CommandGroupClaim"/>: some types, single commands included, single commands excluded)
+/// under their legacy ids, and the Action cores of the group under their <c>area.action</c> ids, and claims the legacy ids so that <see cref="LegacyCommandContributor"/> leaves them out.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,29 +32,30 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
 {
     private const string TextPrefix = "~TombEditor.Commands.";
 
-    private readonly CommandType _type;
+    private readonly IReadOnlyList<string> _claimedIds;
+    private readonly HashSet<string> _claimedSet;
     private readonly EditorAccessor _editor;
     private readonly LegacyCommandStates _states;
     private readonly ILocalizationService? _text;
     private readonly Func<IWindowOwner?> _getWindowOwner;
 
-    private IReadOnlyCollection<string>? _claimedIds;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="CommandGroupContributor"/> class.
     /// </summary>
-    /// <param name="type">The type of the legacy commands that the group declares.</param>
+    /// <param name="claim">The legacy commands that the group declares.</param>
     /// <param name="editor">Gives the editor that the legacy commands run on.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
     /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment (see <see cref="LegacyCommandContributor"/>).</param>
-    protected CommandGroupContributor(CommandType type, EditorAccessor editor, LegacyCommandStates states, ILocalizationService? text, Func<IWindowOwner?>? getWindowOwner)
+    /// <exception cref="InvalidOperationException">The claim names a command that is not in the legacy table.</exception>
+    protected CommandGroupContributor(CommandGroupClaim claim, EditorAccessor editor, LegacyCommandStates states, ILocalizationService? text, Func<IWindowOwner?>? getWindowOwner)
     {
-        _type = type;
+        _claimedIds = claim.Resolve();
+        _claimedSet = [.. _claimedIds];
         _editor = editor;
         _states = states;
         _text = text;
-        _getWindowOwner = getWindowOwner ?? (static () => WPFUtils.GetWindowOwner());
+        _getWindowOwner = LegacyCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
     }
 
     /// <inheritdoc />
@@ -63,7 +63,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
 
     /// <inheritdoc />
     public IReadOnlyCollection<string> ClaimedIds
-        => _claimedIds ??= [.. GetLegacyCommands().Select(static command => command.Name)];
+        => _claimedIds;
 
     /// <inheritdoc />
     public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
@@ -76,7 +76,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     protected abstract IEnumerable<CommandDescriptor> CreateCores();
 
     /// <summary>
-    /// Gets the key of the category of the cores, below <c>TombEditor.Commands</c>.
+    /// Gets the key of the category of the cores, below <c>TombEditor.Commands</c>, for example <c>Geometry.Category</c>.
     /// </summary>
     protected abstract string CategoryKey { get; }
 
@@ -86,17 +86,19 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     /// <typeparam name="TArguments">The arguments record.</typeparam>
     /// <typeparam name="TResult">The answer.</typeparam>
     /// <param name="id">The id of the core, <c>area.action</c>.</param>
-    /// <param name="textKey">The key of the title below <c>TombEditor.Commands</c>; the description has the same key followed by <c>Description</c>.</param>
+    /// <param name="textKey">The key of the title below <c>TombEditor.Commands</c>, with the block of the group, for example <c>Geometry.Raise</c>; the description has the same key followed by <c>Description</c>.</param>
     /// <param name="run">Runs the core. It must show nothing: it throws <see cref="CommandInvalidArgumentsException"/> for an argument that names something that does not exist, and <see cref="CommandRefusedException"/> for a state that cannot take the change.</param>
     /// <returns>The descriptor.</returns>
     protected CommandDescriptor Core<TArguments, TResult>(string id, string textKey, Func<TArguments, TResult> run)
-        => CommandDescriptor.Create<TArguments, TResult>(
+    {
+        return CommandDescriptor.Create<TArguments, TResult>(
                 id,
                 CommandKind.Action,
                 (arguments, _, _) => Task.FromResult(Invoke(arguments, run)))
             .WithTitle(Text(textKey))
             .WithCategory(Text(CategoryKey))
             .WithDescription(Text(textKey + "Description"));
+    }
 
     /// <summary>
     /// Gets the text of a key, or the key itself when the language service has none (a container that has no language service).
@@ -119,7 +121,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     }
 
     private IEnumerable<CommandObj> GetLegacyCommands()
-        => CommandHandler.Commands.Where(command => command.Type == _type);
+        => CommandHandler.Commands.Where(command => _claimedSet.Contains(command.Name));
 
     private void Run(CommandObj command)
         => LegacyCommandDescriptors.Run(command, _editor, _getWindowOwner);

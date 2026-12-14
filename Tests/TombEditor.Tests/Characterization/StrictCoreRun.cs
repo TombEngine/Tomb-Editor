@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 
 namespace TombEditor.Tests.Characterization;
@@ -6,7 +7,7 @@ namespace TombEditor.Tests.Characterization;
 /// <param name="Result">How the run ended.</param>
 /// <param name="Messages">The toasts that the editor raised during the run.</param>
 /// <param name="RefusedWindows">The windows that the run tried to open (the guard refused them).</param>
-/// <param name="ServiceCalls">The calls that the strict dialog, message and picker services received.</param>
+/// <param name="ServiceCalls">The calls that the strict dialog, message and picker services received, in the locator and in the container.</param>
 /// <param name="DumpBefore">The dump of the level before the run.</param>
 /// <param name="DumpAfter">The dump of the level after the run.</param>
 internal sealed record StrictCoreRun(CommandRunResult Result, IReadOnlyList<string> Messages, IReadOnlyList<string> RefusedWindows, int ServiceCalls, string DumpBefore, string DumpAfter)
@@ -28,8 +29,9 @@ internal sealed record StrictCoreRun(CommandRunResult Result, IReadOnlyList<stri
 }
 
 /// <summary>
-/// Runs a command of the host by its id on a fresh fixture, with the dialogs strict: a window that opens is refused and counted, a toast is counted, and a call to the dialog, message or
-/// picker service counts and throws. This is the strict-dialog check of the recipe for the Actions and Queries of a command group.
+/// Runs a core by its id on a fresh fixture, as an agent does, with the dialogs strict: a window that opens is refused and counted, a toast is counted, and a call to the dialog, message or
+/// picker service counts and throws. The strict message service is in the container too and the failure reporter of the editor is resolved over it, so a run that ended as failed
+/// would show its error box through it if the runner were watched; an agent's runner is not, and the count proves it. This is the strict-dialog check of the recipe for the Actions and Queries of a command group.
 /// </summary>
 internal static class StrictCoreRuns
 {
@@ -46,10 +48,10 @@ internal static class StrictCoreRuns
     /// <returns>What the run measured.</returns>
     public static StrictCoreRun Run(Selection selection, string id, string? argumentsJson = null, Action<IServiceCollection>? configure = null)
     {
-        using var strict = new StrictDialogServices();
+        using var strict = new DialogServiceScope(strict: true);
 
         CommandRunResult? result = null;
-        var commandCase = new CommandCase(CarrierCommand, string.Empty, selection, Action: (editor, _) => result = HostRuns.Run(editor, id, argumentsJson, configure));
+        var commandCase = new CommandCase(CarrierCommand, string.Empty, selection, Action: (editor, _) => result = HostRuns.Run(editor, id, argumentsJson, configure, strict.Messages, asAgent: true));
 
         return CommandRunner.Run(
             commandCase,

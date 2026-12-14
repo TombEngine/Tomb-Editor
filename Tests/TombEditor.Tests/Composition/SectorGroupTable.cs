@@ -11,20 +11,20 @@ internal static class SectorGroupTable
     /// <summary>Gets the rows of the table.</summary>
     public static IReadOnlyList<GroupCommandRow> Rows { get; } =
     [
-        new(SectorCommandIds.Raise, CommandKind.Action, "GeometryRaise"),
-        new(SectorCommandIds.Randomize, CommandKind.Action, "GeometryRandomize"),
-        new(SectorCommandIds.Realign, CommandKind.Action, "GeometryRealign"),
-        new(SectorCommandIds.ConvertToQuads, CommandKind.Action, "GeometryConvertToQuads"),
-        new(SectorCommandIds.Smooth, CommandKind.Action, "GeometrySmooth"),
-        new(SectorCommandIds.Average, CommandKind.Action, "GeometryAverage"),
-        new(SectorCommandIds.FlipSplit, CommandKind.Action, "GeometryFlipSplit"),
-        new(SectorCommandIds.GridWalls, CommandKind.Action, "GeometryGridWalls"),
-        new(SectorCommandIds.Flatten, CommandKind.Action, "GeometryFlatten"),
-        new(SectorCommandIds.Reset, CommandKind.Action, "GeometryReset"),
-        new(SectorCommandIds.AddPortal, CommandKind.Action, "GeometryAddPortal"),
-        new(SectorCommandIds.SetKind, CommandKind.Action, "SectorsSetKind"),
-        new(SectorCommandIds.SetFlag, CommandKind.Action, "SectorsSetFlag"),
-        new(SectorCommandIds.SetDiagonal, CommandKind.Action, "SectorsSetDiagonal"),
-        new(SectorCommandIds.ToggleForceFloorSolid, CommandKind.Action, "SectorsToggleForceFloorSolid")
+        new(SectorCommandIds.Raise, CommandKind.Action, "Geometry.Raise"),
+        new(SectorCommandIds.Randomize, CommandKind.Action, "Geometry.Randomize"),
+        new(SectorCommandIds.Realign, CommandKind.Action, "Geometry.Realign"),
+        new(SectorCommandIds.ConvertToQuads, CommandKind.Action, "Geometry.ConvertToQuads"),
+        new(SectorCommandIds.Smooth, CommandKind.Action, "Geometry.Smooth"),
+        new(SectorCommandIds.Average, CommandKind.Action, "Geometry.Average"),
+        new(SectorCommandIds.FlipSplit, CommandKind.Action, "Geometry.FlipSplit"),
+        new(SectorCommandIds.GridWalls, CommandKind.Action, "Geometry.GridWalls"),
+        new(SectorCommandIds.Flatten, CommandKind.Action, "Geometry.Flatten"),
+        new(SectorCommandIds.Reset, CommandKind.Action, "Geometry.Reset"),
+        new(SectorCommandIds.AddPortal, CommandKind.Action, "Geometry.AddPortal"),
+        new(SectorCommandIds.SetKind, CommandKind.Action, "Sectors.SetKind"),
+        new(SectorCommandIds.SetFlag, CommandKind.Action, "Sectors.SetFlag"),
+        new(SectorCommandIds.SetDiagonal, CommandKind.Action, "Sectors.SetDiagonal"),
+        new(SectorCommandIds.ToggleForceFloorSolid, CommandKind.Action, "Sectors.ToggleForceFloorSolid")
     ];
 }

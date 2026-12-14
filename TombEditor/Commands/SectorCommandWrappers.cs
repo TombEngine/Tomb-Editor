@@ -61,7 +61,7 @@ internal sealed class SectorCommandWrappers
         {
             SectorSelection selection = editor.SelectedSectors;
 
-            Run(editor, () => _services.Raise(new RaiseArguments(_services.GetSlot(editor.SelectedRoom), ToRect(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow)));
+            CommandRefusedException.ReportOn(editor, () => _services.Raise(new RaiseArguments(_services.GetSlot(editor.SelectedRoom), ToRect(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow)));
         }
         else if (editor.LastSelection == LastSelectionType.SpatialObject && (part == SectorVerticalPart.QA || part == SectorVerticalPart.WS) && !oppositeDiagonal && !smooth)
         {
@@ -79,7 +79,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp)));
     }
 
     /// <summary>Moves the corners of the selected sectors to the nearest step height.</summary>
@@ -90,7 +90,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.Realign(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Realign(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
     }
 
     /// <summary>Converts a surface of the selected sectors to quads.</summary>
@@ -101,7 +101,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.ConvertToQuads(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.ConvertToQuads(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
     }
 
     /// <summary>Smooths a surface of the selected sectors.</summary>
@@ -112,7 +112,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.Smooth(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Smooth(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
     }
 
     /// <summary>Gives the selected sectors the average height of their corners.</summary>
@@ -123,7 +123,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.Average(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Average(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
     }
 
     /// <summary>Flips the split direction of a surface of the selected sectors.</summary>
@@ -134,7 +134,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.FlipSplit(new FlipSplitArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.FlipSplit(new FlipSplitArguments(selected.Room, selected.Area, layer)));
     }
 
     /// <summary>Grids the walls of the selected sectors.</summary>
@@ -146,7 +146,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.GridWalls(new GridWallsArguments(selected.Room, selected.Area, fiveDivisions, squares)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.GridWalls(new GridWallsArguments(selected.Room, selected.Area, fiveDivisions, squares)));
     }
 
     /// <summary>Flattens a surface of the selected sectors, or of the room without its border when no sectors are selected.</summary>
@@ -157,7 +157,7 @@ internal sealed class SectorCommandWrappers
         if (GetRoomAndOptionalArea(args.Editor) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.Flatten(new FlattenArguments(selected.Room, layer, selected.Area)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Flatten(new FlattenArguments(selected.Room, layer, selected.Area)));
     }
 
     /// <summary>Resets the geometry of the selected sectors, or of the room without its border when no sectors are selected.</summary>
@@ -167,7 +167,7 @@ internal sealed class SectorCommandWrappers
         if (GetRoomAndOptionalArea(args.Editor) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.Reset(new ResetGeometryArguments(selected.Room, selected.Area)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Reset(new ResetGeometryArguments(selected.Room, selected.Area)));
     }
 
     /// <summary>
@@ -199,7 +199,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.SetKind(new SetSectorKindArguments(selected.Room, selected.Area, kind)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.SetKind(new SetSectorKindArguments(selected.Room, selected.Area, kind)));
     }
 
     /// <summary>Toggles a flag of the selected sectors.</summary>
@@ -210,7 +210,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.SetFlag(new SetSectorFlagArguments(selected.Room, selected.Area, flag)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.SetFlag(new SetSectorFlagArguments(selected.Room, selected.Area, flag)));
     }
 
     /// <summary>Sets or rotates a diagonal step of the selected sectors.</summary>
@@ -221,7 +221,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.SetDiagonal(new SetDiagonalArguments(selected.Room, selected.Area, target)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.SetDiagonal(new SetDiagonalArguments(selected.Room, selected.Area, target)));
     }
 
     /// <summary>Toggles the forced solid floor of the selected sectors.</summary>
@@ -231,20 +231,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        Run(args.Editor, () => _services.ToggleForceFloorSolid(new SectorAreaArguments(selected.Room, selected.Area)));
-    }
-
-    // A core refuses with the message that the old command showed as a toast.
-    private static void Run(Editor editor, Action core)
-    {
-        try
-        {
-            core();
-        }
-        catch (CommandRefusedException refusal)
-        {
-            refusal.Report(editor);
-        }
+        CommandRefusedException.ReportOn(args.Editor, () => _services.ToggleForceFloorSolid(new SectorAreaArguments(selected.Room, selected.Area)));
     }
 
     private static SectorRect ToRect(RectangleInt2 area)

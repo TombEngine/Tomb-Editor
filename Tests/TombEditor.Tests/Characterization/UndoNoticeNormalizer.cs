@@ -3,16 +3,17 @@ using System.Text;
 namespace TombEditor.Tests.Characterization;
 
 /// <summary>
-/// Reads the text of a command golden without the place of the notices of the undo stack. A command that the host runs is one undo step, recorded when the run ends, so its
-/// <c>UndoStackChangedEvent</c> comes last; the legacy command raised it at each push, so it came first. The rest of the events keep their order, and a run that raised no notice stays different
-/// from one that raised some.
+/// Reads the text of a command golden without the place and the number of the notices of the undo stack. A command that the host runs is one undo step, recorded when the run ends, so its
+/// <c>UndoStackChangedEvent</c> comes last and once; the legacy command raised it at each push, so it came first and as often as it pushed. The rest of the events keep their order, and the
+/// payload of the last notice stays (what the Undo and Redo items of the menu see), so a run that raised no notice or a notice with other flags stays different.
+/// The goldens are not changed: both the golden and the text of the host run are read through this class.
 /// </summary>
 internal static class UndoNoticeNormalizer
 {
     private const string Notice = "UndoStackChangedEvent";
 
     /// <summary>
-    /// Takes the notices of the undo stack out of the events of a golden text, expands the counts of equal events and writes them again, and notes whether any notice was there.
+    /// Takes the notices of the undo stack out of the events of a golden text, expands the counts of equal events and writes them again, and notes the payload of the last notice.
     /// </summary>
     /// <param name="text">The text of a golden or of a report, with any line endings.</param>
     /// <returns>The text with LF line endings.</returns>
@@ -20,7 +21,7 @@ internal static class UndoNoticeNormalizer
     {
         var result = new StringBuilder();
         var events = new List<string>();
-        bool anyNotice = false;
+        string? lastNotice = null;
         bool inEvents = false;
 
         foreach (string raw in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
@@ -40,7 +41,7 @@ internal static class UndoNoticeNormalizer
                 }
 
                 if (name.StartsWith(Notice, StringComparison.Ordinal))
-                    anyNotice = true;
+                    lastNotice = name[Notice.Length..].Trim();
                 else
                     events.AddRange(Enumerable.Repeat(name, count));
 
@@ -49,7 +50,7 @@ internal static class UndoNoticeNormalizer
 
             if (inEvents)
             {
-                Flush(result, events, anyNotice);
+                Flush(result, events, lastNotice);
                 inEvents = false;
             }
 
@@ -59,17 +60,17 @@ internal static class UndoNoticeNormalizer
             {
                 inEvents = true;
                 events.Clear();
-                anyNotice = false;
+                lastNotice = null;
             }
         }
 
         if (inEvents)
-            Flush(result, events, anyNotice);
+            Flush(result, events, lastNotice);
 
         return result.ToString();
     }
 
-    private static void Flush(StringBuilder result, List<string> events, bool anyNotice)
+    private static void Flush(StringBuilder result, List<string> events, string? lastNotice)
     {
         for (int i = 0; i < events.Count;)
         {
@@ -82,6 +83,6 @@ internal static class UndoNoticeNormalizer
             i += count;
         }
 
-        result.Append("undo stack notices: ").Append(anyNotice ? "yes" : "no").Append('\n');
+        result.Append("undo stack notices: ").Append(lastNotice is null ? "none" : "last " + lastNotice).Append('\n');
     }
 }

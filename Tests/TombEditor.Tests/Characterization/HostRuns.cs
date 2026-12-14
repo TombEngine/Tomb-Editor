@@ -1,9 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Tests.Composition;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -20,18 +22,32 @@ internal static class HostRuns
     /// <param name="id">The id of the command.</param>
     /// <param name="argumentsJson">The arguments as the JSON text of an agent, or <see langword="null"/> for none.</param>
     /// <param name="configure">Adds registrations after the root of the editor, for example a command group of the test.</param>
+    /// <param name="messages">The message service of the container, or <see langword="null"/> for none. With one, the failure reporter of the editor is resolved before the run, so it
+    /// shows an error box (a call of this service) for every failed run of the runner of the surfaces.</param>
+    /// <param name="asAgent">Whether to run through the runner of an agent (<see cref="CommandHost.CreateRunner"/>), which the failure reporter does not watch, instead of the runner of the surfaces.</param>
     /// <returns>The result of the run.</returns>
-    public static CommandRunResult Run(Editor editor, string id, string? argumentsJson = null, Action<IServiceCollection>? configure = null)
+    public static CommandRunResult Run(Editor editor, string id, string? argumentsJson = null, Action<IServiceCollection>? configure = null, IMessageService? messages = null, bool asAgent = false)
     {
         var services = new ServiceCollection();
 
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+
+        if (messages is not null)
+            services.AddSingleton(messages);
+
         services.AddTombEditor(() => editor);
         configure?.Invoke(services);
 
         using var provider = services.BuildServiceProvider();
 
-        return provider.GetRequiredService<CommandHost>().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
+        var host = provider.GetRequiredService<CommandHost>();
+
+        if (messages is not null)
+            _ = provider.GetRequiredService<CommandFailureReporter>();
+
+        CommandRunRequest request = GroupHostRig.CreateRequest(id, argumentsJson);
+
+        return asAgent ? host.CreateRunner().RunAsync(request).GetAwaiter().GetResult() : host.RunAsync(request).GetAwaiter().GetResult();
     }
 
     /// <summary>

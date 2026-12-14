@@ -60,8 +60,13 @@ public partial class LegacyCommandContributorTests
 
             CollectionAssert.IsSubsetOf(new[] { TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId }, all);
 
-            // The cores of the command groups (their area.action ids) are in the catalog beside the legacy ids; each group has a test of its own table.
-            string[] cores = [.. SectorGroupTable.Rows.Select(static row => row.Id)];
+            // The cores of the command groups (their area.action ids) are in the catalog beside the legacy ids: what a group declares beyond the legacy ids that it claims. Each group has a
+            // test of its own for its cores.
+            string[] cores =
+            [
+                .. provider.GetServices<ICommandContributor>().OfType<ICommandGroup>().Cast<ICommandContributor>()
+                    .SelectMany(group => group.CreateCommands(host).Select(static descriptor => descriptor.Id).Except(((ICommandGroup)group).ClaimedIds))
+            ];
 
             CollectionAssert.IsSubsetOf(cores, all);
 

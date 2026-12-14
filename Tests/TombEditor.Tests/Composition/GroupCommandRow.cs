@@ -4,11 +4,12 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// One row of the table that a command group is pinned by: the id of a core, its kind, and the key of its title and of its description below <c>TombEditor.Commands</c>.
+/// One row of the table that a command group is pinned by: the id of a core, its kind, and the key of its title and of its description below <c>TombEditor.Commands</c>. The first segment of the key
+/// is the block of the group in the English file, and <c>Category</c> in that block is the category of the cores.
 /// </summary>
 /// <param name="Id">The id of the core.</param>
 /// <param name="Kind">The kind that the core must have, on purpose.</param>
-/// <param name="TextKey">The key of the title; the description has the same key followed by <c>Description</c>.</param>
+/// <param name="TextKey">The key of the title, with the block of the group (for example <c>Geometry.Raise</c>); the description has the same key followed by <c>Description</c>.</param>
 internal sealed record GroupCommandRow(string Id, CommandKind Kind, string TextKey)
 {
     /// <summary>
@@ -32,7 +33,11 @@ internal sealed record GroupCommandRow(string Id, CommandKind Kind, string TextK
             Assert.IsFalse(string.IsNullOrWhiteSpace(title), row.Id);
             Assert.AreEqual(title, descriptor.Title, row.Id);
             Assert.AreEqual(description, descriptor.Description, row.Id);
-            Assert.IsFalse(string.IsNullOrWhiteSpace(descriptor.Category), row.Id + " has a category.");
+
+            string categoryKey = row.TextKey.Split('.')[0] + ".Category";
+
+            Assert.IsTrue(localizer.TryGetValue("TombEditor.Commands." + categoryKey, out string? category), "The English file has no category " + categoryKey + ".");
+            Assert.AreEqual(category, descriptor.Category, row.Id);
             Assert.IsNull(descriptor.GetUnavailableReason(), row.Id + " has no availability of its own.");
             Assert.IsTrue(descriptor.IsSupported(), row.Id);
             Assert.IsFalse(descriptor.IsCheckable, row.Id);

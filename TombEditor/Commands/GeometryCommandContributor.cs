@@ -26,28 +26,28 @@ public sealed class GeometryCommandContributor : CommandGroupContributor
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
     /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
     public GeometryCommandContributor(EditorAccessor editor, LegacyCommandStates states, ISectorServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
-        : base(CommandType.Geometry, editor, states, text, getWindowOwner)
+        : base(CommandGroupClaim.OfTypes(CommandType.Geometry), editor, states, text, getWindowOwner)
         => _services = services;
 
     /// <inheritdoc />
     public override string Contributor => "geometry";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "CategoryGeometry";
+    protected override string CategoryKey => "Geometry.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<RaiseArguments, SectorEditResult>(SectorCommandIds.Raise, "GeometryRaise", _services.Raise);
-        yield return Core<RandomizeArguments, SectorEditResult>(SectorCommandIds.Randomize, "GeometryRandomize", _services.Randomize);
-        yield return Core<SurfaceStepArguments, SectorEditResult>(SectorCommandIds.Realign, "GeometryRealign", _services.Realign);
-        yield return Core<SurfaceStepArguments, SectorEditResult>(SectorCommandIds.ConvertToQuads, "GeometryConvertToQuads", _services.ConvertToQuads);
-        yield return Core<SurfaceStepArguments, SectorEditResult>(SectorCommandIds.Smooth, "GeometrySmooth", _services.Smooth);
-        yield return Core<SurfaceStepArguments, SectorEditResult>(SectorCommandIds.Average, "GeometryAverage", _services.Average);
-        yield return Core<FlipSplitArguments, SectorEditResult>(SectorCommandIds.FlipSplit, "GeometryFlipSplit", _services.FlipSplit);
-        yield return Core<GridWallsArguments, SectorEditResult>(SectorCommandIds.GridWalls, "GeometryGridWalls", _services.GridWalls);
-        yield return Core<FlattenArguments, SectorEditResult>(SectorCommandIds.Flatten, "GeometryFlatten", _services.Flatten);
-        yield return Core<ResetGeometryArguments, SectorEditResult>(SectorCommandIds.Reset, "GeometryReset", _services.Reset);
-        yield return Core<AddPortalArguments, SectorEditResult>(SectorCommandIds.AddPortal, "GeometryAddPortal", _services.AddPortal);
+        yield return Core<RaiseArguments, SectorEditResult>(SectorCommandIds.Raise, "Geometry.Raise", _services.Raise);
+        yield return Core<RandomizeArguments, SectorEditResult>(SectorCommandIds.Randomize, "Geometry.Randomize", _services.Randomize);
+        yield return Core<SurfaceStepArguments, SectorEditResult>(SectorCommandIds.Realign, "Geometry.Realign", _services.Realign);
+        yield return Core<SurfaceStepArguments, SectorEditResult>(SectorCommandIds.ConvertToQuads, "Geometry.ConvertToQuads", _services.ConvertToQuads);
+        yield return Core<SurfaceStepArguments, SectorEditResult>(SectorCommandIds.Smooth, "Geometry.Smooth", _services.Smooth);
+        yield return Core<SurfaceStepArguments, SectorEditResult>(SectorCommandIds.Average, "Geometry.Average", _services.Average);
+        yield return Core<FlipSplitArguments, SectorEditResult>(SectorCommandIds.FlipSplit, "Geometry.FlipSplit", _services.FlipSplit);
+        yield return Core<GridWallsArguments, SectorEditResult>(SectorCommandIds.GridWalls, "Geometry.GridWalls", _services.GridWalls);
+        yield return Core<FlattenArguments, SectorEditResult>(SectorCommandIds.Flatten, "Geometry.Flatten", _services.Flatten);
+        yield return Core<ResetGeometryArguments, SectorEditResult>(SectorCommandIds.Reset, "Geometry.Reset", _services.Reset);
+        yield return Core<AddPortalArguments, SectorEditResult>(SectorCommandIds.AddPortal, "Geometry.AddPortal", _services.AddPortal);
     }
 }

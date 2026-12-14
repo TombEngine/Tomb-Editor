@@ -241,7 +241,7 @@ public class SectorGroupTests
             steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
         });
 
-        using var strict = new StrictDialogServices();
+        using var strict = new DialogServiceScope(strict: true);
 
         (int toasts, int windows) = CommandRunner.Run(commandCase, static execution => (execution.Messages.Count, execution.RefusedWindows.Length));
 

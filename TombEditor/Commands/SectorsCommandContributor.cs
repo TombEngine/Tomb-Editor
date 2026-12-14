@@ -26,21 +26,21 @@ public sealed class SectorsCommandContributor : CommandGroupContributor
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
     /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
     public SectorsCommandContributor(EditorAccessor editor, LegacyCommandStates states, ISectorServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
-        : base(CommandType.Sectors, editor, states, text, getWindowOwner)
+        : base(CommandGroupClaim.OfTypes(CommandType.Sectors), editor, states, text, getWindowOwner)
         => _services = services;
 
     /// <inheritdoc />
     public override string Contributor => "sectors";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "CategorySectors";
+    protected override string CategoryKey => "Sectors.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<SetSectorKindArguments, SectorEditResult>(SectorCommandIds.SetKind, "SectorsSetKind", _services.SetKind);
-        yield return Core<SetSectorFlagArguments, SectorEditResult>(SectorCommandIds.SetFlag, "SectorsSetFlag", _services.SetFlag);
-        yield return Core<SetDiagonalArguments, SectorEditResult>(SectorCommandIds.SetDiagonal, "SectorsSetDiagonal", _services.SetDiagonal);
-        yield return Core<SectorAreaArguments, SectorEditResult>(SectorCommandIds.ToggleForceFloorSolid, "SectorsToggleForceFloorSolid", _services.ToggleForceFloorSolid);
+        yield return Core<SetSectorKindArguments, SectorEditResult>(SectorCommandIds.SetKind, "Sectors.SetKind", _services.SetKind);
+        yield return Core<SetSectorFlagArguments, SectorEditResult>(SectorCommandIds.SetFlag, "Sectors.SetFlag", _services.SetFlag);
+        yield return Core<SetDiagonalArguments, SectorEditResult>(SectorCommandIds.SetDiagonal, "Sectors.SetDiagonal", _services.SetDiagonal);
+        yield return Core<SectorAreaArguments, SectorEditResult>(SectorCommandIds.ToggleForceFloorSolid, "Sectors.ToggleForceFloorSolid", _services.ToggleForceFloorSolid);
     }
 }

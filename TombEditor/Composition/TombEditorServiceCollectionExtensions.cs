@@ -68,10 +68,18 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandContributor<LegacyCommandContributor>();
         services.AddCommandContributor<TombEditorUndoContributor>();
 
-        // The command groups that moved to the suite architecture. A group declares the legacy ids of its commands itself and the legacy contributor leaves those ids out. One line for each group.
+        // The command groups that moved to the suite architecture. A group declares the legacy ids of its commands itself and the legacy contributor leaves those ids out
+        // (services.AddCommandGroup<TGroup>()). Each lane registers its groups under its own comment, so that the lanes do not edit the same lines.
+
+        // Geometry and Sectors (W5a).
         services.AddSingleton<ISectorServices, SectorServices>();
         services.AddCommandGroup<GeometryCommandContributor>();
         services.AddCommandGroup<SectorsCommandContributor>();
+
+        // Rooms (W5b).
+
+        // Objects (W5c).
+
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
