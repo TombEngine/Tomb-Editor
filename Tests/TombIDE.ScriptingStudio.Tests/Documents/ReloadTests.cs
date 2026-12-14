@@ -86,6 +86,114 @@ public class ReloadTests
 		await WpfTestHost.WaitUntilAsync(() => reload.IsWatching, "the folder that came back is watched", 15000);
 	});
 
+	// The file watcher of the Toolkit reports a rename as Renamed only for a file that it knows: one whose creation was dispatched already (FileChangeCoalescer: a file that is created and
+	// renamed inside one debounce window is a file created at the new path). A person renames a file long after it was made, so the tests wait out the debounce of the studio first.
+	private static Task LetTheWatcherKnowTheFileAsync(StudioHarness studio)
+		=> Task.Delay(studio.Services.GetRequiredService<StudioDocumentOptions>().WatchDebounce + TimeSpan.FromSeconds(1));
+
+	private static string[] TitlesOf(DocumentSession documents)
+		=> [.. documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.GetTitle)];
+
+	// Parity recheck P5: WinForms retargeted the tab of a file that another program renamed.
+	[TestMethod]
+	public void ACleanTab_FollowsAFileThatAnotherProgramRenamed() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenOtherAsync(studio);
+		string moved = Path.Combine(studio.ScriptFolder, "Moved.txt");
+
+		await LetTheWatcherKnowTheFileAsync(studio);
+
+		File.Move(path, moved);
+
+		await WpfTestHost.WaitUntilAsync(() => TitlesOf(documents).Contains("Moved.txt") && !TitlesOf(documents).Contains("Other.txt"), "the tab to follow the file", 15000);
+
+		EditorTab followed = documents.Layout.FindTab(DocumentUri.FromLocalPath(moved))!;
+
+		Assert.AreEqual("other file\r\n", DocumentSession.GetView(followed)!.Editor.Text);
+		Assert.IsFalse(documents.IsModified(followed.DocumentUri));
+		Assert.AreEqual(0, messages.Questions.Count);
+		Assert.IsNull(documents.Layout.FindTab(tab.DocumentUri), "No tab shows the old path.");
+	});
+
+	[TestMethod]
+	public void ADirtyTab_FollowsTheRenamedFile_WithItsUnsavedText_StillDirty() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenOtherAsync(studio);
+		string moved = Path.Combine(studio.ScriptFolder, "Moved.txt");
+
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
+		await DocumentSession.GetView(tab)!.DocumentView.PublishPendingEditsAsync();
+
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+
+		await LetTheWatcherKnowTheFileAsync(studio);
+
+		File.Move(path, moved);
+
+		await WpfTestHost.WaitUntilAsync(() => TitlesOf(documents).Contains("Moved.txt") && !TitlesOf(documents).Contains("Other.txt"), "the tab to follow the file", 15000);
+
+		EditorTab followed = documents.Layout.FindTab(DocumentUri.FromLocalPath(moved))!;
+
+		Assert.AreEqual("typed other file\r\n", DocumentSession.GetView(followed)!.Editor.Text, "The unsaved text came along.");
+
+		await DocumentSession.GetView(followed)!.DocumentView.PublishPendingEditsAsync();
+
+		Assert.IsTrue(documents.IsModified(followed.DocumentUri), "And it is still unsaved.");
+		Assert.AreEqual("other file\r\n", File.ReadAllText(moved), "The file holds what it held.");
+	});
+
+	[TestMethod]
+	public void ADirtyTab_DoesNotFollowAFileThatIsNotTheRenamedOne_AndKeepsItsText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenOtherAsync(studio);
+		string other = Path.Combine(studio.ScriptFolder, "Another.txt");
+
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
+		await DocumentSession.GetView(tab)!.DocumentView.PublishPendingEditsAsync();
+
+		// A file of another length stands at the new path: it is not the file that held the text.
+		await File.WriteAllTextAsync(other, "something else entirely\r\n");
+
+		Assert.IsFalse(await documents.FollowRenameAsync(path, other));
+		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "The tab stays at the old path.");
+		Assert.AreEqual("typed other file\r\n", DocumentSession.GetView(tab)!.Editor.Text);
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(other)));
+	});
+
+	[TestMethod]
+	public void ADeleteAndACreate_StillLeaveTheTabAtItsOldPath() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenOtherAsync(studio);
+		string created = Path.Combine(studio.ScriptFolder, "Created.txt");
+
+		File.Delete(path);
+
+		await Task.Delay(1200);
+		await File.WriteAllTextAsync(created, "a new file\r\n");
+		await studio.Services.GetRequiredService<DocumentReloadService>().LastPass;
+		await Task.Delay(1500);
+
+		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "Two events that are no rename move nothing.");
+		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(created)));
+	});
+
 	[TestMethod]
 	public void ACleanDocument_ReloadsWhenItsFileChangesOnDisk() => WpfTestHost.RunAsync(async () =>
 	{

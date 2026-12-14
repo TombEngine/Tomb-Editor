@@ -157,7 +157,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 				FileSnapshotTrackerFactory: null,
 				RootRetryInterval: _options.WatchRootRetry,
 				TimeProvider: null,
-				WatcherOptions: new FileWatcherOptions { DispatchDebounceDelay = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2) }),
+				WatcherOptions: new FileWatcherOptions { DispatchDebounceDelay = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2), ReportRenames = true }),
 			new FileWatchSupervisorHooks
 			{
 				IsEnabled = () => true,
@@ -273,11 +273,18 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 
 		if (relevant.Length > 0)
 		{
-			// The paths are queued for the documents (a deleted file has no text to read again), and every path is told to the parts that read project files.
-			_reloads.QueueFileChanges(new FileChangeBatch(relevant));
-			_lastPass = RunPassAsync();
+			// A rename that the watcher paired moves the tabs of the old file; a rename that it could not pair arrives as a delete and a create, and the tab keeps its text and its old path.
+			FileChange[] renames = [.. relevant.Where(static change => change is { Kind: FileChangeKind.Renamed, OldFilePath: not null })];
 
-			string[] paths = [.. relevant.Select(static change => change.FilePath)];
+			// The paths are queued for the documents (a deleted file has no text to read again), and every path is told to the parts that read project files.
+			FileChange[] queued = [.. relevant.Except(renames), .. renames.Where(change => _documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(change.FilePath), out _)).Select(static change => new FileChange(change.FilePath, FileChangeKind.Changed))];
+
+			if (queued.Length > 0)
+				_reloads.QueueFileChanges(new FileChangeBatch(queued));
+
+			_lastPass = RunPassAsync(renames);
+
+			string[] paths = [.. relevant.Select(static change => change.FilePath), .. renames.Select(static change => change.OldFilePath!)];
 
 			_dispatcher.Post(() => NotifyListeners(paths));
 		}
@@ -306,10 +313,21 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		}
 	}
 
-	private async Task RunPassAsync()
+	private async Task RunPassAsync(IReadOnlyList<FileChange> renames)
 	{
 		try
 		{
+			// A rename onto a file that is open is the save of a program that writes a temporary file and renames it: that file reloads (queued above), and its tab stays.
+			foreach (FileChange rename in renames)
+			{
+				if (_documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(rename.FilePath), out _))
+					continue;
+
+				Task<bool> follow = await _dispatcher.InvokeAsync(() => _documents.FollowRenameAsync(rename.OldFilePath!, rename.FilePath, _lifetime.Token)).ConfigureAwait(false);
+
+				_ = await follow.ConfigureAwait(false);
+			}
+
 			await _reloads.ProcessQueuedFilesAsync(_lifetime.Token).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException)
