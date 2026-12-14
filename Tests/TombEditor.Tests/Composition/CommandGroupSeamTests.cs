@@ -210,7 +210,7 @@ public class CommandGroupSeamTests
         StringAssert.Contains(redundant.Message, "DrawPortals");
         StringAssert.Contains(unclaimed.Message, "ShowPalette");
         StringAssert.Contains(both.Message, "ShowPalette");
-        Assert.AreEqual(25 - 1 + 1, CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("DrawPortals").Resolve().Count, "View has 25 commands.");
+        Assert.AreEqual(CommandHandler.Commands.Count(static command => command.Type == CommandType.View), CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("DrawPortals").Resolve().Count, "The type, plus one command, minus one.");
     }
 
     [TestMethod]
