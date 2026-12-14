@@ -6,6 +6,7 @@
 	xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
@@ -13,47 +14,46 @@
 		The compiler output (owner feedback 18, in the style of the Output view of VS Code): a read-only editor in the font and the theme of the code editors, error and warning
 		colors of the editor theme, file links that a click follows, and a toolbar. A build starts with a line that carries its time.
 	-->
-	<Grid>
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-		</Grid.RowDefinitions>
-
-		<StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,2">
-			<Button
-				Style="{DynamicResource ButtonFlat}"
-				Padding="4"
-				Command="{Binding ClearCommand}"
-				ToolTip="{tombLib:Localize ~TombIDE.Output.Clear}"
-				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Output.Clear}">
-				<icons:SvgIconImage Icon="General/clear-all" />
-			</Button>
-			<Button
-				Style="{DynamicResource ButtonFlat}"
-				Padding="4"
-				Command="{Binding CopyAllCommand}"
-				ToolTip="{tombLib:Localize ~TombIDE.Output.CopyAll}"
-				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Output.CopyAll}">
-				<icons:SvgIconImage Icon="General/copy" />
-			</Button>
-			<ToggleButton
-				Style="{DynamicResource ToggleButtonFlat}"
-				Padding="4"
-				Margin="6,0,0,0"
-				IsChecked="{Binding WordWrap}"
-				ToolTip="{tombLib:Localize ~TombIDE.Output.WordWrap}"
-				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Output.WordWrap}">
-				<icons:SvgIconImage Icon="General/word-wrap" />
-			</ToggleButton>
-			<ToggleButton
-				Style="{DynamicResource ToggleButtonFlat}"
-				Padding="4"
-				IsChecked="{Binding AutoScroll}"
-				ToolTip="{tombLib:Localize ~TombIDE.Output.AutoScroll}"
-				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Output.AutoScroll}">
-				<icons:SvgIconImage Icon="General/scroll-end" />
-			</ToggleButton>
-		</StackPanel>
+	<Grid RowDefinitions="Auto,*">
+		<!-- The buttons are in two groups, the commands and the toggles, with one gap between the groups and none inside them. -->
+		<spaced:SpacedStackPanel Grid.Row="0" Margin="4,2" Orientation="Horizontal" Spacing="6">
+			<StackPanel Orientation="Horizontal">
+				<Button
+					Style="{DynamicResource ButtonFlat}"
+					Padding="4"
+					Command="{Binding ClearCommand}"
+					ToolTip="{tombLib:Localize ~TombIDE.Output.Clear}"
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Output.Clear}">
+					<icons:SvgIconImage Icon="General/clear-all" />
+				</Button>
+				<Button
+					Style="{DynamicResource ButtonFlat}"
+					Padding="4"
+					Command="{Binding CopyAllCommand}"
+					ToolTip="{tombLib:Localize ~TombIDE.Output.CopyAll}"
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Output.CopyAll}">
+					<icons:SvgIconImage Icon="General/copy" />
+				</Button>
+			</StackPanel>
+			<StackPanel Orientation="Horizontal">
+				<ToggleButton
+					Style="{DynamicResource ToggleButtonFlat}"
+					Padding="4"
+					IsChecked="{Binding WordWrap}"
+					ToolTip="{tombLib:Localize ~TombIDE.Output.WordWrap}"
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Output.WordWrap}">
+					<icons:SvgIconImage Icon="General/word-wrap" />
+				</ToggleButton>
+				<ToggleButton
+					Style="{DynamicResource ToggleButtonFlat}"
+					Padding="4"
+					IsChecked="{Binding AutoScroll}"
+					ToolTip="{tombLib:Localize ~TombIDE.Output.AutoScroll}"
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Output.AutoScroll}">
+					<icons:SvgIconImage Icon="General/scroll-end" />
+				</ToggleButton>
+			</StackPanel>
+		</spaced:SpacedStackPanel>
 
 		<avalon:TextEditor
 			x:Name="Surface"

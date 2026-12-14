@@ -14,7 +14,8 @@ namespace ViewRender;
 /// <param name="Name">The full name of the type, which names the picture.</param>
 /// <param name="Host">The host that runs the view.</param>
 /// <param name="Type">The type of the view.</param>
-internal sealed record ViewEntry(string Name, HostKind Host, Type Type);
+/// <param name="Scene">The name of the studio scene that makes the view (<see cref="StudioHost"/>), or <see langword="null"/> for a view that the tool makes on its own.</param>
+internal sealed record ViewEntry(string Name, HostKind Host, Type Type, string? Scene = null);
 
 /// <summary>A view that the tool does not draw, and why.</summary>
 /// <param name="Name">The full name of the type.</param>
@@ -77,6 +78,14 @@ internal static class ViewCatalog
 
                 if (type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is null)
                 {
+                    // A view that needs the services of a running studio is made by the scenes of the studio, in each of its states.
+                    if (host == HostKind.Ide && StudioHost.ScenesOf(name).ToList() is { Count: > 0 } scenes)
+                    {
+                        views.AddRange(scenes.Select(scene => new ViewEntry(scene, host, type, scene)));
+
+                        continue;
+                    }
+
                     string needs = string.Join(", ", type.GetConstructors().OrderBy(static ctor => ctor.GetParameters().Length)
                         .Take(1).SelectMany(static ctor => ctor.GetParameters().Select(static parameter => parameter.ParameterType.Name)));
 
@@ -103,6 +112,9 @@ internal static class ViewCatalog
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
+
+        if (entry.Scene is not null)
+            return StudioHost.Create(entry.Scene, out dataContext);
 
         var element = (FrameworkElement)(Activator.CreateInstance(entry.Type, nonPublic: true)
             ?? throw new InvalidOperationException("The constructor returned nothing."));

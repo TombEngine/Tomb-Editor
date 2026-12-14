@@ -33,26 +33,17 @@
 			Visibility="{Binding HasScopeNote, Converter={StaticResource BoolToVisibility}}" />
 
 		<!--  The recording box and the buttons  -->
-		<Grid Margin="0,8,0,0" DockPanel.Dock="Bottom">
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-			</Grid.RowDefinitions>
-
-			<DockPanel>
-				<TextBlock
-					Margin="0,0,8,0"
-					VerticalAlignment="Center"
-					DockPanel.Dock="Left"
-					Text="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeys}" />
+		<Grid Margin="0,8,0,0" DockPanel.Dock="Bottom" RowDefinitions="Auto,Auto,Auto">
+			<spaced:SpacedGrid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+				<TextBlock VerticalAlignment="Center" Text="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeys}" />
 				<TextBox
 					x:Name="Recorder"
+					Grid.Column="1"
 					IsReadOnly="True"
 					IsReadOnlyCaretVisible="False"
 					Text="{Binding RecordedText, Mode=OneWay}"
 					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeysTip}" />
-			</DockPanel>
+			</spaced:SpacedGrid>
 
 			<TextBlock
 				Grid.Row="1"
@@ -71,66 +62,66 @@
 					Padding="10,2"
 					Command="{Binding AssignRecordedCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Assign}">
-					<StackPanel Orientation="Horizontal">
-						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="Misc/tick" />
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+						<icons:SvgIconImage Icon="Misc/tick" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Assign}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 				<Button
 					Padding="10,2"
 					Command="{Binding AddRecordedCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Add}"
 					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.AddTip}">
-					<StackPanel Orientation="Horizontal">
-						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/plus_math" />
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+						<icons:SvgIconImage Icon="General/plus_math" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Add}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 				<Button
 					Padding="10,2"
 					Command="{Binding TakeOverCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}">
-					<StackPanel Orientation="Horizontal">
-						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/swap" />
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+						<icons:SvgIconImage Icon="General/swap" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 				<Button
 					Padding="10,2"
 					Command="{Binding RemoveCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Remove}">
-					<StackPanel Orientation="Horizontal">
-						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/close" />
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+						<icons:SvgIconImage Icon="General/close" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Remove}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 				<Button
 					Padding="10,2"
 					Command="{Binding ResetCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Reset}">
-					<StackPanel Orientation="Horizontal">
-						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/undo" />
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+						<icons:SvgIconImage Icon="General/undo" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Reset}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 				<Button
 					Padding="10,2"
 					Command="{Binding ResetAllCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.ResetAll}">
-					<StackPanel Orientation="Horizontal">
-						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="Misc/general-reset" />
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+						<icons:SvgIconImage Icon="Misc/general-reset" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.ResetAll}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 				<Button
 					Padding="10,2"
 					Command="{Binding UseClassicPresetCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Classic}"
 					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.ClassicTip}">
-					<StackPanel Orientation="Horizontal">
-						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/history" />
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+						<icons:SvgIconImage Icon="General/history" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Classic}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 			</spaced:SpacedWrapPanel>
 		</Grid>
