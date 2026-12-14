@@ -624,45 +624,80 @@ public class ReloadTests
 		Assert.IsNull(documents.Layout.FindTab(next.DocumentUri));
 	});
 
-	// Review 5 M-1: a cell that is still being edited, with no keyboard focus (another application is in front), holds text that the checks do not see until it is committed. The follow commits
-	// it, so the file is dirty and is not followed, and the text is kept.
-	[TestMethod]
-	public void ACellThatIsStillBeingEdited_IsCommitted_SoTheFileIsNotFollowed_AndTheTextIsKept() => WpfTestHost.RunAsync(async () =>
+	// A string table in a window that is not active, so no element has the keyboard focus, as when another application is in front.
+	private sealed class ShownTable : IDisposable
 	{
-		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+		private readonly Window _window;
 
-		await using StudioHarness studio = await StartWithTableAsync(messages);
+		public ShownTable(StringTableEditor designer)
+		{
+			Designer = designer;
+			_window = new Window { Content = designer.Element, Width = 640, Height = 300, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			_window.Show();
+			WpfTestHost.Flush();
+			_window.UpdateLayout();
+
+			Grid = (DataGrid)((FrameworkElement)designer.Element).FindName("RowsGrid");
+			Row = Grid.Items[1];
+		}
+
+		public StringTableEditor Designer { get; }
+
+		public DataGrid Grid { get; }
+
+		public object Row { get; }
+
+		// The text cell of the second row goes into edit mode, and its box gets the text. The binding commits when the box loses the focus, which it does not do here.
+		public TextBox BeginEdit(string text)
+		{
+			Grid.CurrentCell = new DataGridCellInfo(Row, Grid.Columns[^1]);
+
+			Assert.IsTrue(Grid.BeginEdit(), "The cell is in edit mode.");
+			WpfTestHost.Flush();
+
+			var box = (TextBox)Grid.CurrentColumn.GetCellContent(Row);
+
+			box.Text = text;
+
+			return box;
+		}
+
+		public bool IsEditing
+			=> Grid.CurrentColumn.GetCellContent(Row) is TextBox;
+
+		public void Dispose()
+		{
+			_window.Content = null;
+			_window.Close();
+		}
+	}
+
+	private static async Task<(StudioHarness Studio, DocumentSession Documents, EditorTab Table, StringTableEditor Designer, string Path, string Moved)> StartWithOpenTableAsync(IMessageBoxService messages)
+	{
+		StudioHarness studio = await StartWithTableAsync(messages);
 
 		await studio.Services.GetRequiredService<DocumentReloadService>().StopAsync(CancellationToken.None);
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		string path = Path.Combine(studio.ScriptFolder, "English.txt");
-		string moved = Path.Combine(studio.ScriptFolder, "Moved.txt");
 		EditorTab table = (await documents.OpenAsync(path))!;
-		var designer = (StringTableEditor)DocumentSession.EditorOf(table)!;
-		var window = new Window { Content = null, Width = 640, Height = 300, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
 
-		// The designer is shown in a window that is not active, so no element has the keyboard focus, as when another application is in front.
-		UIElement element = designer.Element;
+		return (studio, documents, table, (StringTableEditor)DocumentSession.EditorOf(table)!, path, Path.Combine(studio.ScriptFolder, "Moved.txt"));
+	}
 
-		window.Content = element;
-		window.Show();
-		WpfTestHost.Flush();
-		window.UpdateLayout();
+	// Review 5 M-1, review 6 S-2: a cell that is still being edited, with no keyboard focus (another application is in front), holds text that the checks do not see until it is committed. The
+	// follow commits it, so the file is dirty and is not followed, and the text is kept. The commit leaves the cell open, so the user goes on typing in it.
+	[TestMethod]
+	public void ACellThatIsStillBeingEdited_IsCommitted_SoTheFileIsNotFollowed_AndTheTextIsKept() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+		(StudioHarness studio, DocumentSession documents, EditorTab table, StringTableEditor designer, string path, string moved) = await StartWithOpenTableAsync(messages);
 
-		try
+		await using (studio)
 		{
-			var grid = (DataGrid)((FrameworkElement)element).FindName("RowsGrid");
-			object row = grid.Items[1];
-
-			grid.CurrentCell = new DataGridCellInfo(row, grid.Columns[^1]);
-
-			Assert.IsTrue(grid.BeginEdit(), "The cell is in edit mode.");
-			WpfTestHost.Flush();
-
-			var box = (TextBox)grid.CurrentColumn.GetCellContent(row);
-
-			box.Text = "Typed in the cell";
+			using var shown = new ShownTable(designer);
+			_ = shown.BeginEdit("Typed in the cell");
 
 			Assert.AreEqual("Two", designer.ViewModel.Sections[0].Rows[1].Text, "The binding commits when the box loses the focus, so the row does not have the text.");
 			Assert.IsTrue(designer.HasPendingEdits, "An open edit counts as unsaved.");
@@ -675,12 +710,118 @@ public class ReloadTests
 			Assert.AreEqual("Typed in the cell", designer.ViewModel.Sections[0].Rows[1].Text, "The text of the cell is in the row.");
 			Assert.IsTrue(documents.IsModified(table.DocumentUri), "And the document has it, unsaved.");
 
+			// Review 6 S-2: the cell is still open, so the next key goes into the box and does not replace the cell.
+			Assert.IsTrue(shown.IsEditing, "The commit did not close the cell.");
+
+			var current = (TextBox)shown.Grid.CurrentColumn.GetCellContent(shown.Row);
+
+			Assert.AreEqual("Typed in the cell", current.Text, "The box holds what was typed.");
+
+			current.Text = "Typed in the cell, and on";
+
+			Assert.IsTrue(shown.Grid.CommitEdit(DataGridEditingUnit.Cell, true));
+			Assert.AreEqual("Typed in the cell, and on", designer.ViewModel.Sections[0].Rows[1].Text);
+
 			await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
 		}
-		finally
+	});
+
+	// Review 6 S-1: the open edit counts as unsaved by itself (the editor half), when it opens after the last hand-over, where no commit runs again.
+	[TestMethod]
+	public void ACellThatOpensAfterTheLastHandOver_StopsTheFollow_AndKeepsItsText() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+		(StudioHarness studio, DocumentSession documents, EditorTab table, StringTableEditor designer, string path, string moved) = await StartWithOpenTableAsync(messages);
+
+		await using (studio)
 		{
-			window.Content = null;
-			window.Close();
+			using var shown = new ShownTable(designer);
+			TextBox? box = null;
+
+			documents.BeforeFollowStep = () =>
+			{
+				box = shown.BeginEdit("Typed at the seam");
+
+				return Task.CompletedTask;
+			};
+
+			File.Move(path, moved);
+
+			Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
+			Assert.IsNotNull(box);
+			Assert.AreSame(table, documents.Layout.FindTab(table.DocumentUri));
+			Assert.IsTrue(shown.IsEditing);
+			Assert.AreEqual("Typed at the seam", box.Text, "The text is still in the box.");
+
+			await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
+		}
+	});
+
+	// Review 6 S-1: a cell that opens between the first and the last hand-over is committed by the last one.
+	[TestMethod]
+	public void ACellThatOpensAtTheCheckpoint_IsCommittedByTheLastHandOver() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+		(StudioHarness studio, DocumentSession documents, EditorTab table, StringTableEditor designer, string path, string moved) = await StartWithOpenTableAsync(messages);
+
+		await using (studio)
+		{
+			using var shown = new ShownTable(designer);
+
+			documents.FollowCheckpoint = () =>
+			{
+				_ = shown.BeginEdit("Typed at the checkpoint");
+
+				return Task.CompletedTask;
+			};
+
+			File.Move(path, moved);
+
+			Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
+			Assert.AreSame(table, documents.Layout.FindTab(table.DocumentUri));
+			Assert.AreEqual("Typed at the checkpoint", designer.ViewModel.Sections[0].Rows[1].Text, "The last hand-over committed the cell.");
+			Assert.IsTrue(documents.IsModified(table.DocumentUri));
+
+			await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
+		}
+	});
+
+	// Review 6 S-5: an open cell is unsaved work for the close question, Save All and the exit, and Save writes it.
+	[TestMethod]
+	public void ACellThatIsStillBeingEdited_IsAskedAboutAtClose_AndSavedWhenTheUserSaysYes() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.Yes);
+		(StudioHarness studio, DocumentSession documents, EditorTab table, StringTableEditor designer, string path, _) = await StartWithOpenTableAsync(messages);
+
+		await using (studio)
+		{
+			using var shown = new ShownTable(designer);
+
+			_ = shown.BeginEdit("Typed in the cell");
+
+			CollectionAssert.Contains(documents.GetModifiedDocuments().ToList(), table.DocumentUri, "Save All and the exit see the open cell.");
+
+			EditorTabCloseResult result = await documents.Closer.CloseAsync([table]);
+
+			Assert.AreEqual(1, messages.Questions.Count, "The close asks about the text of the cell.");
+			Assert.AreEqual(EditorTabCloseOutcome.Closed, result.Outcome);
+			StringAssert.Contains(File.ReadAllText(path), "Typed in the cell", "The save wrote the text of the cell.");
+		}
+	});
+
+	[TestMethod]
+	public void SaveWritesTheTextOfACellThatIsStillBeingEdited() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, DocumentSession documents, EditorTab table, StringTableEditor designer, string path, _) = await StartWithOpenTableAsync(new ScriptedMessageBox());
+
+		await using (studio)
+		{
+			using var shown = new ShownTable(designer);
+
+			_ = shown.BeginEdit("Typed in the cell");
+
+			Assert.AreEqual(DocumentSessionSaveOutcome.Saved, (await documents.SaveAsync(table.DocumentUri)).Outcome);
+			StringAssert.Contains(File.ReadAllText(path), "Typed in the cell");
 		}
 	});
 
@@ -866,6 +1007,143 @@ public class ReloadTests
 
 		Assert.IsFalse(followed.IsPreview);
 		Assert.IsNull(documents.Layout.FindTab(tab.DocumentUri));
+	});
+
+	// Review 6 M-1: only a save that the user makes writes a file that is gone; an automation save (a workspace edit of the shell) meets the conflict and leaves the deleted file deleted.
+	[TestMethod]
+	public void AnAutomationSaveOfAFileThatWasDeleted_DoesNotWriteItAgain_ButASaveOfTheUserDoes() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Deleted.txt", "deleted\r\n");
+
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
+		File.Delete(path);
+
+		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri, DocumentSaveOrigin.Automation)).Outcome);
+		Assert.IsFalse(File.Exists(path), "The deleted file stays deleted.");
+
+		Assert.AreEqual(DocumentSessionSaveOutcome.Saved, (await documents.SaveAsync(tab.DocumentUri)).Outcome);
+		Assert.AreEqual("typed deleted\r\n", File.ReadAllText(path));
+	});
+
+	// Review 6 S-3: a folder that is gone too (a removed drive) keeps the conflict, which offers Save As, and writes nothing.
+	[TestMethod]
+	public void ASaveToAFolderThatIsGone_KeepsTheConflict() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string folder = Path.Combine(studio.Root, "Gone");
+
+		_ = Directory.CreateDirectory(folder);
+
+		string path = Path.Combine(folder, "Inside.txt");
+
+		await File.WriteAllTextAsync(path, "inside\r\n");
+
+		EditorTab tab = (await documents.OpenAsync(path))!;
+
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
+		Directory.Delete(folder, recursive: true);
+
+		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri)).Outcome);
+		Assert.IsFalse(Directory.Exists(folder));
+	});
+
+	// A store of bookmarks in memory that tells when a document was saved.
+	private sealed class RecordingBookmarkStore : IBookmarkStore
+	{
+		private readonly Dictionary<DocumentUri, IReadOnlyList<int>> _lines = [];
+		private readonly Dictionary<DocumentUri, TaskCompletionSource> _waiting = [];
+
+		public Task NextSave(DocumentUri documentUri)
+		{
+			var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			lock (_lines)
+				_waiting[documentUri] = source;
+
+			return source.Task;
+		}
+
+		public bool TrySave(DocumentUri documentUri, IReadOnlyList<int> bookmarkLineNumbers)
+		{
+			TaskCompletionSource? source;
+
+			lock (_lines)
+			{
+				_lines[documentUri] = bookmarkLineNumbers;
+				_ = _waiting.Remove(documentUri, out source);
+			}
+
+			source?.TrySetResult();
+
+			return true;
+		}
+
+		public bool TryLoad(DocumentUri documentUri, out IReadOnlyList<int> bookmarkLineNumbers)
+		{
+			lock (_lines)
+				bookmarkLineNumbers = _lines.GetValueOrDefault(documentUri) ?? [];
+
+			return true;
+		}
+
+		public bool TryRename(DocumentUri oldDocumentUri, DocumentUri newDocumentUri)
+		{
+			lock (_lines)
+			{
+				if (_lines.Remove(oldDocumentUri, out IReadOnlyList<int>? lines))
+					_lines[newDocumentUri] = lines;
+			}
+
+			return true;
+		}
+	}
+
+	// Review 6 S-4: a bookmark that is toggled on the old tab while the follow runs is stored under the old path. A follow that would move the tab stops (the new tab did not read it), and a
+	// follow that stops with an edited new tab kept leaves the toggle in the store: the list from before the follow is not written over it.
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ABookmarkToggledDuringTheFollow_IsNotLost(bool newTabEdited) => WpfTestHost.RunAsync(async () =>
+	{
+		var store = new RecordingBookmarkStore();
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services =>
+		{
+			services.AddSingleton<IBookmarkStore>(store);
+			services.AddSingleton<IMessageBoxService>(messages);
+		});
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Toggle.txt", "a\r\nb\r\n");
+		string moved = Path.Combine(studio.Root, "ToggleMoved.txt");
+		var movedUri = DocumentUri.FromLocalPath(moved);
+		ScriptEditorView view = DocumentSession.GetView(tab)!;
+
+		documents.FollowCheckpoint = async () =>
+		{
+			Task saved = store.NextSave(tab.DocumentUri);
+
+			view.Editor.CaretOffset = 0;
+			view.ToggleBookmark();
+			await saved;
+
+			if (newTabEdited)
+				DocumentSession.GetView(documents.Layout.FindTab(movedUri))!.Editor.Document.Insert(0, "new ");
+		};
+
+		File.Move(path, moved);
+
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved), "The new tab did not read the bookmark, so the tab stays.");
+		Assert.AreSame(tab, documents.Layout.FindTab(tab.DocumentUri));
+		CollectionAssert.AreEqual(new[] { 1 }, view.BookmarkedLines.ToArray());
+		Assert.IsTrue(store.TryLoad(tab.DocumentUri, out IReadOnlyList<int> lines));
+		CollectionAssert.AreEqual(new[] { 1 }, lines.ToArray(), "The toggle is in the store under the old path.");
 	});
 
 	// The designers hand their edits over before the look: a file that a designer made dirty is not followed.
