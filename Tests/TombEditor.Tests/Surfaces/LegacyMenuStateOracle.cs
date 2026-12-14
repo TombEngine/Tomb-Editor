@@ -1,17 +1,22 @@
-#nullable enable
-
-using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using TombEditor.Commands;
 using TombLib.LevelData;
 
-namespace TombEditor.Features.MenuState;
+namespace TombEditor.Tests.Surfaces;
 
 /// <summary>
-/// Keeps the enabled and visible state of the main menu in sync with the editor, mirroring the rules
-/// the previous menu strip applied from its editor event handler.
+/// The rules of the main menu as the program had them before the surfaces moved to the command host: a frozen copy of <c>MainMenuStateUpdater</c> (the enabled and shown state, driven by the events
+/// of the editor) and of the check marks that <c>MainWindow</c> set when the View and Window menus opened. The parity tests compare the real menu with it.
 /// </summary>
-public sealed class MainMenuStateUpdater
+/// <remarks>
+/// <para>
+/// Nothing here may be changed to follow the program: if a rule of the menu changes on purpose, the parity test lists the difference and says why. The copy differs from the original in three ways
+/// that are not rules: it works on menu items of its own that are keyed by the name of the command (the original collected the items of the window), the clipboard is a seam
+/// (<see cref="IClipboardQuery"/>, where the original read the clipboard of the system), and the Window menu reads the panels through a function that the test gives.
+/// </para>
+/// </remarks>
+internal sealed class LegacyMenuStateOracle : IDisposable
 {
     private static readonly string[] SectorCommands =
     [
@@ -26,18 +31,32 @@ public sealed class MainMenuStateUpdater
     private static readonly string[] WadCommands = ["RemoveWads", "ReloadWads"];
 
     private readonly Editor _editor;
+    private readonly IClipboardQuery _clipboard;
     private readonly Dictionary<string, List<MenuItem>> _items = [];
-    private readonly Separator? _stepHeightSeparator;
 
-    public MainMenuStateUpdater(Editor editor, ItemsControl menu, Separator? stepHeightSeparator)
+    public LegacyMenuStateOracle(Editor editor, IClipboardQuery clipboard, IEnumerable<string> commands)
     {
         _editor = editor;
-        _stepHeightSeparator = stepHeightSeparator;
-        Collect(menu);
+        _clipboard = clipboard;
+
+        foreach (string command in commands)
+            _items[command] = [new MenuItem()];
+
+        StepHeightSeparator = new Separator();
         UpdateAll();
+        editor.EditorEventRaised += Handle;
     }
 
-    /// <summary>Updates the menu for an editor event.</summary>
+    /// <summary>Gets the separator that follows the step height items.</summary>
+    public Separator StepHeightSeparator { get; }
+
+    /// <summary>Gets the item that the oracle keeps for a command.</summary>
+    public MenuItem Item(string command)
+        => _items[command][0];
+
+    public void Dispose()
+        => _editor.EditorEventRaised -= Handle;
+
     public void Handle(IEditorEvent obj)
     {
         if (obj is Editor.SelectedObjectChangedEvent or Editor.ModeChangedEvent or Editor.SelectedSectorsChangedEvent)
@@ -71,10 +90,27 @@ public sealed class MainMenuStateUpdater
             SetEnabled(bookmark.Current is not null, "SelectBookmarkedObject");
     }
 
-    /// <summary>Paste availability depends on the clipboard content, so it is refreshed when the Edit menu opens.</summary>
+    /// <summary>The Edit menu opened: the paste item is read again.</summary>
     public void UpdatePaste()
+        => SetEnabled(_clipboard.CanPaste(_editor.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
+
+    /// <summary>The View menu opened: the check marks of its two toggles.</summary>
+    public void OpenViewMenu()
     {
-        SetEnabled(ClipboardHelper.CanPaste(_editor.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
+        var configuration = _editor.Configuration;
+
+        SetChecked("DrawWhiteTextureLightingOnly", configuration.Rendering3D_ShowLightingWhiteTextureOnly);
+        SetChecked("ShowRealTintForObjects", configuration.Rendering3D_ShowRealTintForObjects);
+    }
+
+    /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>
+    public void OpenWindowMenu(IEnumerable<string> windowsCommands, Func<string, bool?> panelShown)
+    {
+        foreach (string command in windowsCommands)
+        {
+            if (panelShown(command) is { } shown)
+                SetChecked(command, shown);
+        }
     }
 
     private void UpdateAll()
@@ -118,31 +154,10 @@ public sealed class MainMenuStateUpdater
         SetVisible(tombEngine || level.IsTRX, "GenerateObjectNames");
         SetVisible(stepHeight, "IncreaseStepHeight", "DecreaseStepHeight");
 
-        if (_stepHeightSeparator is not null)
-            _stepHeightSeparator.Visibility = stepHeight ? Visibility.Visible : Visibility.Collapsed;
+        StepHeightSeparator.Visibility = stepHeight ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void Collect(ItemsControl parent)
-    {
-        foreach (var item in parent.Items)
-        {
-            if (item is not MenuItem menuItem)
-                continue;
-
-            if (EditorMenu.GetCommand(menuItem) is { Length: > 0 } command)
-            {
-                if (!_items.TryGetValue(command, out var list))
-                    _items[command] = list = [];
-
-                list.Add(menuItem);
-            }
-
-            Collect(menuItem);
-        }
-    }
-
-    /// <summary>Shows the check mark of a toggle entry.</summary>
-    public void SetChecked(string command, bool isChecked)
+    private void SetChecked(string command, bool isChecked)
     {
         if (!_items.TryGetValue(command, out var list))
             return;

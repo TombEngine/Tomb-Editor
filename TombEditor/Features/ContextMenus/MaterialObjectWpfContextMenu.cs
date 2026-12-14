@@ -4,6 +4,7 @@ using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System;
 using System.Windows.Controls;
+using TombEditor.Commands;
 using TombLib.LevelData;
 using TombLib.Services;
 
@@ -26,8 +27,7 @@ internal static class MaterialObjectWpfContextMenu
                     ? "(ScriptID = " + hasScriptId.ScriptId + ") Copy "
                     : "Assign and copy ";
                 menu.Items.Add(Item(startString + "script ID to clipboard", null,
-                    () => CommandHandler.GetCommand("AssignAndClipboardScriptId")
-                                        .Execute(new CommandArgs { Editor = editor, Window = owner })));
+                    () => HostedCommands.GetCommand("AssignAndClipboardScriptId", editor).Execute(null)));
                 menu.Items.Add(Sep());
             }
 
@@ -114,8 +114,7 @@ internal static class MaterialObjectWpfContextMenu
                     () => EditorActions.MoveObjectToOtherRoom(pos, editor.SelectedRoom)));
 
             menu.Items.Add(Item("Edit object transform", null,
-                () => CommandHandler.GetCommand("EditObjectTransform")
-                                    .Execute(new CommandArgs { Editor = editor, Window = owner })));
+                () => HostedCommands.GetCommand("EditObjectTransform", editor).Execute(null)));
 
             menu.Items.Add(Item("Copy position to clipboard", null,
                 () =>

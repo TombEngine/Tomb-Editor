@@ -3,9 +3,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Windows.Input;
+using TombEditor.Commands;
 using TombLib.LevelData;
 using TombLib.Utils;
-using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.PalettePanel;
 
@@ -29,11 +29,9 @@ public partial class PaletteViewModel : ObservableObject
         _editor = editor;
         _editor.EditorEventRaised += EditorEventRaised;
 
-        var args = new CommandArgs(WPFUtils.GetWindowOwner(), _editor);
-
-        ResetPaletteCommand = CommandHandler.GetCommand("ResetPalette", args);
-        SampleFromTexturesCommand = CommandHandler.GetCommand("SamplePaletteFromTextures", args);
-        EditObjectColorCommand = CommandHandler.GetCommand("EditObjectColor", args);
+        ResetPaletteCommand = HostedCommands.GetCommand("ResetPalette", _editor);
+        SampleFromTexturesCommand = HostedCommands.GetCommand("SamplePaletteFromTextures", _editor);
+        EditObjectColorCommand = HostedCommands.GetCommand("EditObjectColor", _editor);
 
         UpdateControlState();
     }

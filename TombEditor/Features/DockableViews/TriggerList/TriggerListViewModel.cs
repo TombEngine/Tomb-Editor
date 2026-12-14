@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using TombEditor.Commands;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -62,9 +63,7 @@ public partial class TriggerListViewModel : ObservableObject
         _editor = editor;
         _editor.EditorEventRaised += OnEditorEventRaised;
 
-        AddTriggerCommand = CommandHandler.GetCommand(
-            "AddTrigger",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        AddTriggerCommand = HostedCommands.GetCommand("AddTrigger", _editor);
 
         EditTriggerCommand = new RelayCommand(EditSelected, () => SelectedItem is not null);
         DeleteTriggersCommand = new RelayCommand(DeleteSelected, () => SelectedItem is not null || SelectedItems.Count > 0);
