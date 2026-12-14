@@ -622,7 +622,10 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="destinationPath">The new full path.</param>
 	/// <param name="cancellationToken">A token that cancels the rename.</param>
 	/// <returns><see langword="true"/> when the file was renamed.</returns>
-	public async Task<bool> RenameAsync(DocumentUri documentUri, string destinationPath, CancellationToken cancellationToken = default)
+	public Task<bool> RenameAsync(DocumentUri documentUri, string destinationPath, CancellationToken cancellationToken = default)
+		=> UnderRenameGateAsync(() => RenameCoreAsync(documentUri, destinationPath, cancellationToken), cancellationToken);
+
+	private async Task<bool> RenameCoreAsync(DocumentUri documentUri, string destinationPath, CancellationToken cancellationToken)
 	{
 		if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
 			return false;

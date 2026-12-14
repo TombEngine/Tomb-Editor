@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -30,7 +31,7 @@ internal sealed partial class DocumentSession
 	internal Func<Task>? FollowCheckpoint { get; set; }
 
 	/// <summary>
-	/// Occurs when a writer of the file of an open document finds the gate of the follow taken and waits for it, for the tests.
+	/// Occurs when a user of the gate (a writer of the file of an open document, or the follow) finds it taken and waits for it, for the tests.
 	/// </summary>
 	internal event EventHandler? RenameGateBusy;
 
@@ -69,24 +70,12 @@ internal sealed partial class DocumentSession
 		if (tabs.Count == 0 || !File.Exists(target) || File.Exists(source) || Store.TryGetSnapshot(newUri, out _) || tabs.Any(static tab => tab.Group is null))
 			return false;
 
-		foreach (EditorTab tab in tabs)
-		{
-			if (EditorOf(tab) is { HasPendingEdits: true } && GetView(tab) is { } pending)
-				await pending.DocumentView.PublishPendingEditsAsync().ConfigureAwait(true);
-		}
+		// Every view of the document hands over what it holds, a designer as well as the text views, so the text of the store is the text of the document.
+		DocumentViewCoordinatorPublicationResult flushed = await _coordinator.PublishPendingEditsAsync(oldUri, cancellationToken).ConfigureAwait(true);
 
-		if (!Store.TryGetSnapshot(oldUri, out DocumentSnapshot? snapshot))
+		// The file that stands at the new path must be the old one when the document has unsaved text.
+		if (flushed.Snapshot is not { } snapshot || (snapshot.IsDirty && !IsRenamedFile(snapshot, target)))
 			return false;
-
-		if (snapshot.IsDirty)
-		{
-			// The file that stands at the new path must be the old one: the same length and the same last write time as the file that the store last read.
-			FileStamp stamp = snapshot.OnDiskStamp;
-			var info = new FileInfo(target);
-
-			if (stamp.Length != info.Length || stamp.LastWriteTimeUtc != info.LastWriteTimeUtc || tabs.Any(static tab => GetView(tab) is null))
-				return false;
-		}
 
 		EditorTab? active = Layout.ActiveTab;
 		List<TabMemory> memories = [.. tabs.Select(tab => Remember(tab, active))];
@@ -103,11 +92,12 @@ internal sealed partial class DocumentSession
 
 		try
 		{
-			// The new tabs open as regular tabs: a preview tab would replace the old tab at once, and the old tab must stay until the new one is there.
+			// The new tabs open as regular tabs that are not shown: a preview tab would replace the old tab at once, and a tab that takes the focus would be typed into before it holds the text
+			// of the old one. The old tab keeps the focus until the step that closes it.
 			foreach (TabMemory memory in memories)
 			{
 				EditorGroup? into = Layout.Groups.Contains(memory.Group) ? memory.Group : null;
-				EditorTab? created = await OpenAsync(target, into, memory.IsActive, preview: false, memory.EditorId, cancellationToken).ConfigureAwait(true);
+				EditorTab? created = await OpenAsync(target, into, activate: false, preview: false, memory.EditorId, cancellationToken).ConfigureAwait(true);
 
 				if (created is null)
 				{
@@ -124,7 +114,10 @@ internal sealed partial class DocumentSession
 				if (FollowCheckpoint is { } checkpoint)
 					await checkpoint().ConfigureAwait(true);
 
-				isDone = TryMoveTabs(tabs, opened, source, oldUri);
+				// The last hand-over: what was typed into any view since the first one is in the store when the step reads it.
+				DocumentViewCoordinatorPublicationResult last = await _coordinator.PublishPendingEditsAsync(oldUri, cancellationToken).ConfigureAwait(true);
+
+				isDone = last.Snapshot is not null && TryMoveTabs(tabs, opened, source, target, oldUri);
 			}
 		}
 		finally
@@ -144,37 +137,85 @@ internal sealed partial class DocumentSession
 			return false;
 		}
 
-		_ = await CloseAsync(oldUri, cancellationToken).ConfigureAwait(true);
+		// The tabs moved, so the close of the old document is not canceled halfway.
+		_ = await CloseAsync(oldUri, CancellationToken.None).ConfigureAwait(true);
 
 		History.HandleDocumentRenamed(oldUri, newUri);
 
 		return true;
 	}
 
-	// The step that does not wait for anything: nothing can be typed between the reading of the old tabs and their closing. It reads what the old tabs hold now, puts the text into the new
-	// tabs, closes the old tabs and gives the new ones the place of the old ones.
-	private bool TryMoveTabs(IReadOnlyList<EditorTab> tabs, IReadOnlyList<EditorTab> opened, string source, DocumentUri oldUri)
+	// Whether the file at the new path is the one that the store last read for the document: the same length and the same last write time (a rename keeps both).
+	private static bool IsRenamedFile(DocumentSnapshot snapshot, string target)
+	{
+		FileStamp stamp = snapshot.OnDiskStamp;
+		var info = new FileInfo(target);
+
+		return stamp.Length == info.Length && stamp.LastWriteTimeUtc == info.LastWriteTimeUtc;
+	}
+
+	// The step that does not wait for anything: nothing can be typed between the reading of the old tabs and their closing. The document is followed as a whole: the one text of the store, its
+	// dirty state, the bookmarks of the view that shows it and the caret of every view move to the new tabs, and the old tabs close. A tab that the user closed while the new ones opened is
+	// left out with its new tab; the others still follow.
+	private bool TryMoveTabs(IReadOnlyList<EditorTab> tabs, IReadOnlyList<EditorTab> opened, string source, string target, DocumentUri oldUri)
 	{
 		// A program that saves may have written the old path while the new tabs opened: its text is the newest, so the old tabs stay.
-		if (File.Exists(source) || !tabs.All(tab => Layout.FindTab(tab.DocumentUri) is not null))
+		if (File.Exists(source))
 			return false;
 
-		bool isDirty = IsModified(oldUri);
+		List<(EditorTab Old, EditorTab New)> pairs = [];
 
-		if (isDirty && (GetView(tabs[0]) is null || GetView(opened[0]) is null))
+		for (int i = 0; i < tabs.Count; i++)
+		{
+			if (tabs[i].Group is not null && IdentityPolicy.Comparer.Equals(tabs[i].DocumentUri, oldUri))
+				pairs.Add((tabs[i], opened[i]));
+			else
+				Layout.Remove(opened[i]);
+		}
+
+		// Something typed after the last hand-over (a keystroke between it and this step) is not in the store, so the step does not guess: the old tabs stay.
+		if (pairs.Count == 0 || pairs.Any(static pair => pair.New.Group is null || EditorOf(pair.Old) is { HasPendingEdits: true }) || !Store.TryGetSnapshot(oldUri, out DocumentSnapshot? snapshot))
+			return false;
+
+		ScriptEditorView? carrier = pairs.Select(static pair => GetView(pair.New)).FirstOrDefault(static view => view is not null);
+		ScriptEditorView? writer = pairs.Select(static pair => GetView(pair.Old)).FirstOrDefault(static view => view is not null);
+
+		// A document that was clean at the start and was typed into since gets the check of the file too.
+		if (snapshot.IsDirty && (carrier is null || !IsRenamedFile(snapshot, target)))
 			return false;
 
 		EditorTab? active = Layout.ActiveTab;
-		List<TabMemory> current = [.. tabs.Select(tab => Remember(tab, active))];
+		List<TabMemory> current = [.. pairs.Select(pair => Remember(pair.Old, active))];
 
-		if (isDirty && GetView(tabs[0]) is { } writer && GetView(opened[0]) is { } carrier)
-			ReplaceText(carrier, writer.Editor.Text);
+		if (carrier is not null)
+		{
+			if (snapshot.IsDirty)
+				ReplaceText(carrier, snapshot.Content);
 
-		foreach (EditorTab old in tabs)
+			// The lines that the bookmarks have now: the store holds the lines of the last toggle, and the restore of the new view runs when it runs.
+			if (writer is not null)
+				carrier.ReplaceBookmarks(writer.BookmarkedLines);
+		}
+
+		foreach ((EditorTab old, _) in pairs)
 			Layout.Remove(old);
 
-		for (int i = 0; i < opened.Count; i++)
-			Restore(opened[i], current[i]);
+		// The old tabs are gone: a place that cannot be restored must not undo the move, which would take the new tabs with the carried text away too.
+		try
+		{
+			for (int i = 0; i < pairs.Count; i++)
+			{
+				Restore(pairs[i].New, current[i]);
+
+				// The new tabs were not shown while the old ones were typed into; the one that stands for the shown tab is shown now.
+				if (current[i].IsActive)
+					Layout.Activate(pairs[i].New);
+			}
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The place of the tabs of {Source} could not be restored after the move.", source);
+		}
 
 		return true;
 	}

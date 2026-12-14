@@ -708,6 +708,13 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 	// Bookmarks.
 
+	/// <summary>
+	/// Puts the bookmarks on the given lines of the text that the editor shows, whatever it had or was about to restore.
+	/// </summary>
+	/// <param name="lineNumbers">The one-based numbers of the lines.</param>
+	public void ReplaceBookmarks(IReadOnlyList<int> lineNumbers)
+		=> _bookmarks.Replace(lineNumbers);
+
 	/// <inheritdoc/>
 	public void ToggleBookmark()
 		=> _bookmarks.Toggle();

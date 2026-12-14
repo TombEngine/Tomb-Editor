@@ -284,6 +284,10 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 
 		if (relevant.Length > 0)
 		{
+			// The names are kept for the tests that wait for the dispatch of a file; the set stays small in a long session.
+			if (_dispatchedPaths.Count > 1024)
+				_dispatchedPaths.Clear();
+
 			foreach (FileChange dispatched in relevant)
 				_dispatchedPaths[dispatched.FilePath] = 0;
 

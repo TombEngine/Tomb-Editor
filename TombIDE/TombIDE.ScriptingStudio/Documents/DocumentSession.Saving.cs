@@ -150,7 +150,14 @@ internal sealed partial class DocumentSession
 	/// <param name="origin">Who asks for the save.</param>
 	/// <param name="cancellationToken">A token that cancels the save.</param>
 	/// <returns>What the save did; a destination that exists, or a text the format cannot store, fails with the reason and writes nothing.</returns>
-	public async Task<DocumentSessionSaveResult> SaveAsAsync(DocumentUri documentUri, string destinationPath, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	public Task<DocumentSessionSaveResult> SaveAsAsync(
+		DocumentUri documentUri,
+		string destinationPath,
+		DocumentSaveOrigin origin = DocumentSaveOrigin.User,
+		CancellationToken cancellationToken = default)
+		=> UnderRenameGateAsync(() => SaveAsCoreAsync(documentUri, destinationPath, origin, cancellationToken), cancellationToken);
+
+	private async Task<DocumentSessionSaveResult> SaveAsCoreAsync(DocumentUri documentUri, string destinationPath, DocumentSaveOrigin origin, CancellationToken cancellationToken)
 	{
 		// The tab takes the file under the spelling of the workspace, so the next open of the file by either spelling finds it.
 		destinationPath = InWorkspaceSpelling(destinationPath);
