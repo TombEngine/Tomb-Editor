@@ -181,7 +181,7 @@ public class CoreCommandsTests
 
 		Assert.AreEqual("untitled.txt", messages.Questions.Single().InitialValue, "The name starts with the extension of the first language of the profile.");
 		Assert.IsTrue(File.Exists(path));
-		CollectionAssert.AreEqual(System.Text.Encoding.ASCII.GetBytes("; FILE: Script\\Intro.txt\r\n"), File.ReadAllBytes(path), "The header comment in the comment style of IrisScript; Windows-1252 has no byte-order mark.");
+		CollectionAssert.AreEqual(System.Text.Encoding.ASCII.GetBytes("; FILE: \\Intro.txt\r\n"), File.ReadAllBytes(path), "The header comment in the comment style of IrisScript; Windows-1252 has no byte-order mark.");
 		Assert.AreEqual("Intro.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 
 		// The prompt validates the name as it is typed: the empty name, an illegal character and an existing file are refused.

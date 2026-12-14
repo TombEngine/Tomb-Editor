@@ -30,7 +30,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// name that exists already, as WinForms did ("A file with the same name already exists in that directory.").
 /// </para>
 /// <para>
-/// The file is written at once with the comment <c>FILE: &lt;path relative to the project&gt;</c> in the comment style of its language, in the format of a new
+/// The file is written at once with the comment <c>FILE: &lt;path below the script folder&gt;</c> in the comment style of its language, in the format of a new
 /// file (<see cref="NewFileFormatPolicy"/>: Windows-1252 for a game script); a path with a character that format cannot store leaves the file empty. The
 /// explorer of phase 7 offers its own dialog with a folder tree and calls the same creation.
 /// </para>
@@ -203,7 +203,7 @@ internal sealed class NewFileService(
 	private byte[] EncodeHeader(string path)
 	{
 		TextFileFormat format = formats.For(path);
-		string relative = Path.GetRelativePath(workspace.ProjectRoot, path).Replace('/', '\\');
+		string relative = HeaderPathOf(path);
 		string header = $"{CommentPrefixOf(path)} FILE: {relative}\r\n";
 
 		try
@@ -215,6 +215,17 @@ internal sealed class NewFileService(
 			// A path with a character the format cannot store: the file starts empty (but with its byte-order mark, if the format has one).
 			return TextFileCodec.Encode(string.Empty, format.Encoding, format.HasBom);
 		}
+	}
+
+	// WinForms wrote the path below the script root with the root cut off (`NewFilePath.Replace(RootDirectoryPath, string.Empty)`), which leaves the separator in front: \Sub\New.txt. A path
+	// outside the script folder has no such form, so it is written relative to the project.
+	private string HeaderPathOf(string path)
+	{
+		string relative = Path.GetRelativePath(workspace.ScriptFolder, path).Replace('/', '\\');
+
+		return relative == ".." || relative.StartsWith("..\\", StringComparison.Ordinal) || Path.IsPathRooted(relative)
+			? Path.GetRelativePath(workspace.ProjectRoot, path).Replace('/', '\\')
+			: "\\" + relative;
 	}
 
 	private string CommentPrefixOf(string path)

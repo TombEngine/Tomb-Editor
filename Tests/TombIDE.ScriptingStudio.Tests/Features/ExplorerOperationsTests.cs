@@ -256,8 +256,7 @@ public class ExplorerOperationsTests
 
 		string text = File.ReadAllText(made);
 
-		StringAssert.StartsWith(text, "; FILE: ");
-		StringAssert.EndsWith(text, "WithHeader.txt\r\n");
+		Assert.AreEqual("; FILE: \\WithHeader.txt\r\n", text, "The path below the script folder, as WinForms wrote it (review S7).");
 		Assert.AreEqual(0, new FileInfo(picture).Length, "A file that no language owns has no comment style, so it stays empty.");
 
 		_ = await explorer.UndoAsync();
