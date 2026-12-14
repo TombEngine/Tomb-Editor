@@ -20,7 +20,7 @@ public static class WindowPlacementRules
 	/// </summary>
 	/// <param name="saved">The placement that was saved, or <see langword="null"/>.</param>
 	/// <param name="screens">The screens that exist now.</param>
-	/// <param name="dpiScale">The scale of the monitor that the size is turned into pixels at: 1.0 at 96 dpi.</param>
+	/// <param name="dpiScale">The scale of the monitor that the size is turned into pixels at: 1.0 at 96 dpi. A size that was saved in pixels (the old IDE) is turned into units at this scale first.</param>
 	/// <param name="minWidth">The least width of the window in device-independent units.</param>
 	/// <param name="minHeight">The least height of the window in device-independent units.</param>
 	/// <returns>The plan with the bounds in pixels and the screen they are on; <see langword="null"/> when nothing usable was saved: the window opens at its default size, centered.</returns>
@@ -28,6 +28,8 @@ public static class WindowPlacementRules
 	{
 		if (saved is null || screens.Count == 0 || !double.IsFinite(dpiScale) || dpiScale <= 0.0)
 			return null;
+
+		saved = saved.WithSizeInUnits(dpiScale);
 
 		if (!double.IsFinite(saved.Width) || !double.IsFinite(saved.Height) || saved.Width <= 0.0 || saved.Height <= 0.0 || saved.Width * dpiScale > MaxExtent || saved.Height * dpiScale > MaxExtent)
 			return null;

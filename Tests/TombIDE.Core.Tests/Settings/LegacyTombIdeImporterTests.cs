@@ -190,7 +190,7 @@ public class LegacyTombIdeImporterTests
 		Assert.AreEqual(code, settings.VsCodePath);
 		Assert.IsTrue(settings.DoNotAskToInstallLuaExtension);
 		Assert.AreEqual(ScreenShape.FourByThree, settings.GamePreviewShape);
-		Assert.AreEqual(new WindowPlacement(null, null, 1500, 900, true), settings.MainWindow);
+		Assert.AreEqual(new WindowPlacement(null, null, 1500, 900, true, SizeIsInPixels: true), settings.MainWindow, "The old size is in device pixels; the first restore turns it into units.");
 		Assert.IsTrue(settings.OpenLastProjectAtStartup);
 		Assert.AreEqual(remembered, settings.LastProjectFile);
 	}

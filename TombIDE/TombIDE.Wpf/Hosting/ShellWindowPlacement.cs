@@ -39,7 +39,14 @@ public sealed class ShellWindowPlacement
 	/// <returns><see langword="true"/> when the window was placed; <see langword="false"/> when it keeps its default size and the center of the screen.</returns>
 	public static bool Restore(Window window, WindowPlacement? saved, IReadOnlyList<ScreenDescriptor> screens)
 	{
-		if (saved is null || WindowPlacementRules.Resolve(saved, screens, VisualTreeHelper.GetDpi(window).DpiScaleX, window.MinWidth, window.MinHeight) is not { } plan)
+		if (saved is null)
+			return false;
+
+		// A size that the old IDE saved in pixels is turned into units at the scale of the monitor that the window opens on: an imported size has no position, so that is the primary monitor, whose
+		// scale is the one that a window that is not placed yet has.
+		saved = saved.WithSizeInUnits(VisualTreeHelper.GetDpi(window).DpiScaleX);
+
+		if (WindowPlacementRules.Resolve(saved, screens, VisualTreeHelper.GetDpi(window).DpiScaleX, window.MinWidth, window.MinHeight) is not { } plan)
 			return false;
 
 		window.WindowStartupLocation = WindowStartupLocation.Manual;

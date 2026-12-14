@@ -132,6 +132,26 @@ public class WindowPlacementRulesTests
 	}
 
 	[TestMethod]
+	public void AnImportedSizeInPixels_IsTurnedIntoUnitsAtTheScaleOfTheMonitor_SoAt150PercentItStays1500x900()
+	{
+		// The old WinForms IDE saved 1500 x 900 device pixels; the position is not known, so it is centered on the primary screen, which is a 150 % monitor here.
+		var imported = new WindowPlacement(null, null, 1500.0, 900.0, false, SizeIsInPixels: true);
+
+		WindowPlacement inUnits = imported.WithSizeInUnits(1.5);
+
+		Assert.AreEqual(1000.0, inUnits.Width);
+		Assert.AreEqual(600.0, inUnits.Height);
+		Assert.IsFalse(inUnits.SizeIsInPixels);
+		Assert.AreEqual((1500, 900), inUnits.GetPixelSize(1.5), "The window opens at 1500 x 900 pixels, not 2250 x 1350.");
+		Assert.AreSame(inUnits, inUnits.WithSizeInUnits(2.0), "A size in units is never converted again.");
+
+		WindowFitPlan? plan = Resolve(imported, 1.5, s_primary);
+
+		Assert.AreEqual(1500, plan?.Bounds.Width);
+		Assert.AreEqual(900, plan?.Bounds.Height);
+	}
+
+	[TestMethod]
 	public void TheOldSizeInPixelsThatIsTheDefaultAtAnyCommonScale_IsNotAChoice()
 	{
 		Assert.IsTrue(new TombIDE.Core.Settings.LegacyImport.LegacyTombIdeConfiguration { WindowWidth = 1070, WindowHeight = 640 }.HasDefaultWindowSize);

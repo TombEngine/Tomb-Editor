@@ -16,8 +16,20 @@ namespace TombIDE.Core.Settings;
 /// <param name="Width">The width in device-independent units (1/96 inch).</param>
 /// <param name="Height">The height in device-independent units (1/96 inch).</param>
 /// <param name="IsMaximized">Whether the window was maximized.</param>
-public sealed record WindowPlacement(int? X, int? Y, double Width, double Height, bool IsMaximized)
+/// <param name="SizeIsInPixels">Whether <paramref name="Width"/> and <paramref name="Height"/> are device pixels instead of units: the old WinForms IDE saved its size in pixels, and the scale of the monitor that the window opens on is not known when it is imported, so the first restore converts it (<see cref="WithSizeInUnits"/>).</param>
+public sealed record WindowPlacement(int? X, int? Y, double Width, double Height, bool IsMaximized, bool SizeIsInPixels = false)
 {
+	/// <summary>
+	/// Gets the placement with its size in device-independent units: a size in pixels (<see cref="SizeIsInPixels"/>) is divided by the scale of the monitor that the window opens on; a size in
+	/// units is returned as it is.
+	/// </summary>
+	/// <param name="dpiScale">The scale of the monitor: 1.0 at 96 dpi, 1.5 at 144 dpi.</param>
+	/// <returns>The placement in units.</returns>
+	public WindowPlacement WithSizeInUnits(double dpiScale)
+		=> SizeIsInPixels && double.IsFinite(dpiScale) && dpiScale > 0.0
+			? this with { Width = Math.Round(Width / dpiScale, 2), Height = Math.Round(Height / dpiScale, 2), SizeIsInPixels = false }
+			: this;
+
 	/// <summary>
 	/// Makes the placement of a window from its bounds in pixels.
 	/// </summary>
