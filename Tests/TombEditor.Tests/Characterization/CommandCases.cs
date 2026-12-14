@@ -168,6 +168,16 @@ public static class CommandCases
 
         // Rooms (W5b).
 
+        // Refusals of the Rooms wrappers: the toast of the old command, now the refusal of a core that the wrapper shows.
+        // The hall is connected to the annex, so it may not move sideways.
+        Add("MoveRoomLeft", "connected", Selection.InRoom);
+
+        // A room at a side must touch the border of the room.
+        Add("NewRoomLeft", "inside", Selection.InSectors);
+
+        // The area around a corner is too small to split.
+        Add("SplitRoom", "corner", Selection.Area("corner", new RectangleInt2(0, 0, 0, 0)));
+
         // Objects (W5c).
 
         return table;
