@@ -7,6 +7,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Tests.Characterization;
 using TombLib;
+using TombLib.LevelData;
 
 namespace TombEditor.Tests.Composition;
 
