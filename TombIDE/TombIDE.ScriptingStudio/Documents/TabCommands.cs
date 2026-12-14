@@ -166,10 +166,21 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 		if (tab.Group is not { Tabs.Count: > 1 } group)
 			return;
 
-		int index = group.Tabs.ToList().IndexOf(tab);
+		int index = IndexOf(group.Tabs, tab);
 
 		if (index >= 0)
 			documents.Layout.Activate(group.Tabs[(index + step + group.Tabs.Count) % group.Tabs.Count]);
+	}
+
+	private static int IndexOf(IReadOnlyList<EditorTab> tabs, EditorTab tab)
+	{
+		for (int i = 0; i < tabs.Count; i++)
+		{
+			if (ReferenceEquals(tabs[i], tab))
+				return i;
+		}
+
+		return -1;
 	}
 
 	private void OpenContainingFolder(EditorTab tab)

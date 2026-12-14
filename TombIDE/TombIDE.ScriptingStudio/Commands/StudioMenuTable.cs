@@ -170,6 +170,7 @@ internal static class StudioMenuTable
 		EditorCommandIds.DocumentIndentUsingSpaces,
 		EditorCommandIds.DocumentIndentUsingTabs,
 		EditorCommandIds.DocumentChangeTabSize,
+		EditorCommandIds.EditTriggerCompletion,
 		EditorCommandIds.DocumentDetectIndentation,
 		EditorCommandIds.DocumentConvertIndentationToSpaces,
 		EditorCommandIds.DocumentConvertIndentationToTabs,

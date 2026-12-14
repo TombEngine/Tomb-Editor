@@ -48,21 +48,11 @@ internal sealed class StringTableStatusContributor : IStatusBarContributor, IDis
 		Rebind();
 	}
 
-	/// <summary>
-	/// Gets the item that shows the row, for the tests.
-	/// </summary>
-	public TextBlock Row => _row;
-
-	/// <summary>
-	/// Gets the item that shows the zoom and resets it, for the tests.
-	/// </summary>
-	public Button Zoom => _zoom;
-
 	/// <inheritdoc/>
 	public IEnumerable<StatusBarSegment> CreateSegments()
 	{
-		yield return new StatusBarSegment("stringTableRow", StatusBarZone.Left, 10, _row);
-		yield return new StatusBarSegment("stringTableZoom", StatusBarZone.Right, 90, _zoom);
+		yield return new StatusBarSegment("stringTableRow", StatusBarZone.Left, 11, _row);
+		yield return new StatusBarSegment("stringTableZoom", StatusBarZone.Right, 91, _zoom);
 	}
 
 	/// <inheritdoc/>
