@@ -112,26 +112,25 @@
 							FontSize="12"
 							FontWeight="SemiBold"
 							Text="{Binding EnginesHeader}" />
-						<spaced:SpacedStackPanel
+						<StackPanel
 							Grid.Column="1"
-							Orientation="Horizontal"
-							Spacing="4">
+							Orientation="Horizontal">
 							<Button
+								Margin="0,0,4,0"
 								AutomationProperties.AutomationId="EnginesRetry"
 								Command="{Binding RetryCommand}"
 								Style="{StaticResource ShellBarButton}"
 								ToolTip="{loc:Localize ~TombIDE.Shell.NewProject.RetryTooltip}"
 								Visibility="{Binding IsOffline, Converter={StaticResource VisibleIfTrue}}">
-								<spaced:SpacedStackPanel
-									Orientation="Horizontal"
-									Spacing="6">
+								<StackPanel Orientation="Horizontal">
 									<Image
 										Source="{Binding Source=Actions/refresh, Converter={StaticResource IconImage}}"
 										Style="{StaticResource ShellBarIcon}" />
 									<TextBlock
+										Margin="6,0,0,0"
 										VerticalAlignment="Center"
 										Text="{loc:Localize ~TombIDE.Shell.NewProject.Retry}" />
-								</spaced:SpacedStackPanel>
+								</StackPanel>
 							</Button>
 							<Button
 								AutomationProperties.AutomationId="EnginesInstall"
@@ -149,7 +148,7 @@
 										Text="{loc:Localize ~TombIDE.Shell.NewProject.Install}" />
 								</spaced:SpacedStackPanel>
 							</Button>
-						</spaced:SpacedStackPanel>
+						</StackPanel>
 					</Grid>
 
 					<ListBox
