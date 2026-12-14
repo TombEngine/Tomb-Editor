@@ -1,0 +1,41 @@
+using Nickelony.Toolkit.Commands;
+using TombLib.Workbench.Commands;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// One row of the table that a command group is pinned by: the id of a core, its kind, and the key of its title and of its description below <c>TombEditor.Commands</c>.
+/// </summary>
+/// <param name="Id">The id of the core.</param>
+/// <param name="Kind">The kind that the core must have, on purpose.</param>
+/// <param name="TextKey">The key of the title; the description has the same key followed by <c>Description</c>.</param>
+internal sealed record GroupCommandRow(string Id, CommandKind Kind, string TextKey)
+{
+    /// <summary>
+    /// Checks the rows against the catalog of a host that has the English texts: each id is declared once with its kind, its title and its description are the English texts of
+    /// the keys, and no core has availability, a key scope or a checked state of its own.
+    /// </summary>
+    /// <param name="host">The command host, from a rig that was created with the English texts.</param>
+    /// <param name="rows">The table.</param>
+    public static void Verify(CommandHost host, IReadOnlyList<GroupCommandRow> rows)
+    {
+        var localizer = GroupHostRig.CreateLocalizer();
+
+        foreach (GroupCommandRow row in rows)
+        {
+            Assert.AreEqual(1, host.Catalog.Descriptors.Count(descriptor => descriptor.Id == row.Id), row.Id + " is declared once.");
+            Assert.IsTrue(host.Catalog.TryGetDescriptor(row.Id, out CommandDescriptor? descriptor), row.Id);
+            Assert.AreEqual(row.Kind, descriptor.Kind, row.Id + ": the kind is pinned on purpose.");
+
+            Assert.IsTrue(localizer.TryGetValue("TombEditor.Commands." + row.TextKey, out string? title), "The English file has no title " + row.TextKey + ".");
+            Assert.IsTrue(localizer.TryGetValue("TombEditor.Commands." + row.TextKey + "Description", out string? description), "The English file has no description " + row.TextKey + ".");
+            Assert.IsFalse(string.IsNullOrWhiteSpace(title), row.Id);
+            Assert.AreEqual(title, descriptor.Title, row.Id);
+            Assert.AreEqual(description, descriptor.Description, row.Id);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(descriptor.Category), row.Id + " has a category.");
+            Assert.IsNull(descriptor.GetUnavailableReason(), row.Id + " has no availability of its own.");
+            Assert.IsTrue(descriptor.IsSupported(), row.Id);
+            Assert.IsFalse(descriptor.IsCheckable, row.Id);
+        }
+    }
+}
