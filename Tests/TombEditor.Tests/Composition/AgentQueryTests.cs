@@ -147,6 +147,41 @@ public class AgentQueryTests
     }
 
     [TestMethod]
+    public void TheSectorQueryReportsTheDeathFlagsOfALoadedLevel_AndSetFlagRefusesThem()
+    {
+        (SectorInfo lava, SectorInfo electric, CommandRunResult refused) = WithFixture(static editor =>
+        {
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+
+            hall.Sectors[2, 2].Flags |= SectorFlags.DeathLava | SectorFlags.Box;
+            hall.Sectors[3, 2].Flags |= SectorFlags.DeathElectricity;
+
+            SectorsResult read = HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 2}}", asAgent: true).ReadValue<SectorsResult>()!;
+
+            return (read.Sectors[0], read.Sectors[1], HostRuns.Run(editor, SectorCommandIds.SetFlag, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"flag\": \"deathLava\"}", asAgent: true));
+        });
+
+        CollectionAssert.AreEquivalent(new[] { SectorFlag.Box, SectorFlag.DeathLava }, lava.Flags.ToArray());
+        CollectionAssert.AreEquivalent(new[] { SectorFlag.DeathElectricity }, electric.Flags.ToArray());
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome);
+    }
+
+    [TestMethod]
+    public void TheRoomListGivesANullPartnerForAFlipRoomThatIsNotInTheLevel_AndStillListsTheOtherRooms()
+    {
+        RoomListResult list = WithFixture(static editor =>
+        {
+            editor.Level.Rooms[FixtureLevel.FlippedSlot] = null;
+
+            return HostRuns.Run(editor, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!;
+        });
+
+        Assert.AreEqual(4, list.Rooms.Count);
+        Assert.IsNotNull(list.Rooms[0].Flip);
+        Assert.IsNull(list.Rooms[0].Flip?.Partner);
+    }
+
+    [TestMethod]
     public void TheSectorQueryRefusesARoomThatDoesNotExistAnAreaThatIsEmptyOrOutsideAndOneOverTheCap()
     {
         (string Json, string Message)[] cases =
@@ -158,9 +193,8 @@ public class AgentQueryTests
             ("{\"room\": 0, \"area\": {\"x0\": -1, \"z0\": 0, \"x1\": 1, \"z1\": 1}}", "is not inside room 0"),
             ("{\"room\": 0}", "area"),
             ("{\"room\": 0, \"area\": null}", "area"),
-            ("{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 32, \"z1\": 0}}", "at most 32 by 32 sectors"),
-            ("{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 0, \"z1\": 32}}", "at most 32 by 32 sectors"),
-            ("{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 39, \"z1\": 39}}", "40 by 40 sectors")
+            ("{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 39, \"z1\": 39}}", "40 by 40 = 1600 sectors"),
+            ("{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 39, \"z1\": 7}}", "at most 256 sectors")
         ];
 
         (CommandRunOutcome Outcome, string Message)[] runs = WithFixture(editor =>
@@ -183,23 +217,26 @@ public class AgentQueryTests
     }
 
     [TestMethod]
-    public void TheCapIs32SectorsOnASide_AndTheLargestAreaIsAnswered()
+    public void TheCapIs256SectorsOfAnyShape_AndTheLargestAreasAreAnswered()
     {
-        (CommandRunResult largest, CommandRunResult over) = WithFixture(static editor =>
+        (CommandRunResult square, CommandRunResult wide, CommandRunResult strip, CommandRunResult over) = WithFixture(static editor =>
         {
             editor.Level.Rooms[5] = new Room(editor.Level, 40, 40, editor.Level.Settings.DefaultAmbientLight, "Big");
 
             return (
-                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 4, \"z0\": 5, \"x1\": 35, \"z1\": 36}}", asAgent: true),
-                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 4, \"z0\": 5, \"x1\": 36, \"z1\": 36}}", asAgent: true));
+                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 4, \"z0\": 5, \"x1\": 19, \"z1\": 20}}", asAgent: true),
+                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 31, \"z1\": 7}}", asAgent: true),
+                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 9, \"x1\": 39, \"z1\": 9}}", asAgent: true),
+                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 4, \"z0\": 5, \"x1\": 20, \"z1\": 20}}", asAgent: true));
         });
 
-        Assert.AreEqual(CommandRunOutcome.Completed, largest.Outcome, largest.Message);
-        Assert.AreEqual(32 * 32, largest.ReadValue<SectorsResult>()?.Sectors.Count);
-        Assert.AreEqual(SectorServices.MaxReadSide, 32);
+        Assert.AreEqual(256, SectorServices.MaxReadSectors);
+        Assert.AreEqual(256, square.ReadValue<SectorsResult>()?.Sectors.Count, square.Message);
+        Assert.AreEqual(256, wide.ReadValue<SectorsResult>()?.Sectors.Count, "A 32 by 8 area is as big as 16 by 16 and is answered: the cap counts sectors, not the sides.");
+        Assert.AreEqual(40, strip.ReadValue<SectorsResult>()?.Sectors.Count);
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, over.Outcome);
-        StringAssert.Contains(over.Message, "33 by 32 sectors");
-        StringAssert.Contains(over.Message, "at most 32 by 32 sectors");
+        StringAssert.Contains(over.Message, "17 by 16 = 272 sectors");
+        StringAssert.Contains(over.Message, "at most 256 sectors");
     }
 
     private static T WithFixture<T>(Func<Editor, T> body)

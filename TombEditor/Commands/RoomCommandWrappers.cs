@@ -47,7 +47,7 @@ internal sealed class RoomCommandWrappers
     /// <param name="editor">The editor.</param>
     /// <returns>The wrappers.</returns>
     public static RoomCommandWrappers For(Editor editor)
-        => new(editor, new RoomServices(new EditorAccessor(() => editor)));
+        => new(editor, new RoomServices(new EditorAccessor(() => editor), selectResults: true));
 
     /// <summary>Selects the room that was selected before the current one.</summary>
     public void SelectPrevious()

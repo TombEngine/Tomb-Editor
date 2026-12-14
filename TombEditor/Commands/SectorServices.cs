@@ -29,17 +29,27 @@ namespace TombEditor.Commands;
 /// </remarks>
 public sealed class SectorServices : ISectorServices
 {
-    /// <summary>The most sectors that <c>sectors.get</c> reads along one side of the area, so that an answer stays small (32 by 32 sectors is 1024 sectors).</summary>
-    public const int MaxReadSide = 32;
+    /// <summary>The most sectors that <c>sectors.get</c> reads in one call, of any shape (16 by 16, or a strip of 256 by 1), so that an answer stays small.</summary>
+    public const int MaxReadSectors = 256;
+
+    /// <summary>The step height of the cores that take an optional one, when it is left out: one click. The commands of the user pass the step height of the toolbar.</summary>
+    public const int DefaultStepHeight = Level.FullClickHeight;
 
     private readonly EditorAccessor _editor;
+    private readonly bool _selectResults;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SectorServices"/> class.
     /// </summary>
     /// <param name="editor">Gives the editor that the cores change.</param>
-    public SectorServices(EditorAccessor editor)
-        => _editor = editor;
+    /// <param name="selectResults">
+    /// Whether the cores reset the selection and the tool action of the user, as the commands of the menu and the keys do (the portal command does). The agent leaves them alone (the default).
+    /// </param>
+    public SectorServices(EditorAccessor editor, bool selectResults = false)
+    {
+        _editor = editor;
+        _selectResults = selectResults;
+    }
 
     private Level Level
         => _editor.Current.Level;
@@ -56,10 +66,10 @@ public sealed class SectorServices : ISectorServices
         int width = area.X1 - area.X0 + 1;
         int depth = area.Y1 - area.Y0 + 1;
 
-        if (width > MaxReadSide || depth > MaxReadSide)
+        if (width * depth > MaxReadSectors)
         {
             throw new CommandInvalidArgumentsException(
-                $"The area is {width} by {depth} sectors; at most {MaxReadSide} by {MaxReadSide} sectors can be read at once. Ask for several smaller areas.");
+                $"The area is {width} by {depth} = {width * depth} sectors; at most {MaxReadSectors} sectors of any shape can be read at once. Ask for several smaller areas.");
         }
 
         TRVersion.Game version = Level.Settings.GameVersion;
@@ -218,7 +228,7 @@ public sealed class SectorServices : ISectorServices
         if (candidates.Count != 1)
             throw new CommandRefusedException(EditorActions.PortalNoCandidatesMessage, PopupType.Error);
 
-        EditorActions.CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2);
+        EditorActions.CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -254,6 +264,9 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
         TRVersion.Game version = Level.Settings.GameVersion;
+
+        if (arguments.Flag is SectorFlag.DeathLava or SectorFlag.DeathElectricity)
+            throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} can be read with sectors.get, but the editor has no command that sets it.");
 
         (SectorFlags flag, bool supported, string feature) = MapFlag(arguments.Flag, version);
 
@@ -307,6 +320,8 @@ public sealed class SectorServices : ISectorServices
         {
             SectorFlag.Box => (SectorFlags.Box, true, string.Empty),
             SectorFlag.Death => (SectorFlags.DeathFire, true, string.Empty),
+            SectorFlag.DeathLava => (SectorFlags.DeathLava, true, string.Empty),
+            SectorFlag.DeathElectricity => (SectorFlags.DeathElectricity, true, string.Empty),
             SectorFlag.Monkeyswing => (SectorFlags.Monkey, version.SupportsMonkeySwing(), "Monkeyswing"),
             SectorFlag.ClimbNorth => (SectorFlags.ClimbPositiveZ, version.SupportsClimbing(), "Climbing"),
             SectorFlag.ClimbEast => (SectorFlags.ClimbPositiveX, version.SupportsClimbing(), "Climbing"),
@@ -359,7 +374,7 @@ public sealed class SectorServices : ISectorServices
     private int GetStepHeight(SurfaceStepArguments arguments)
     {
         if (arguments.StepHeight is not { } stepHeight)
-            return _editor.Current.IncrementReference;
+            return DefaultStepHeight;
 
         return stepHeight > 0 ? stepHeight : throw new CommandInvalidArgumentsException($"The step height {stepHeight} must be greater than zero.");
     }

@@ -27,13 +27,21 @@ public sealed class RoomServices : IRoomServices
     private const int MaxMoveUnits = MaxMoveSectors * Level.FullClickHeight;
 
     private readonly EditorAccessor _editor;
+    private readonly bool _selectResults;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoomServices"/> class.
     /// </summary>
     /// <param name="editor">Gives the editor that the cores change.</param>
-    public RoomServices(EditorAccessor editor)
-        => _editor = editor;
+    /// <param name="selectResults">
+    /// Whether the cores select what they made or moved, as the commands of the menu and the keys do. The agent leaves the selection of the user alone (the default); the commands of the user
+    /// run the cores with <see langword="true"/>.
+    /// </param>
+    public RoomServices(EditorAccessor editor, bool selectResults = false)
+    {
+        _editor = editor;
+        _selectResults = selectResults;
+    }
 
     private Level Level
         => _editor.Current.Level;
@@ -78,7 +86,7 @@ public sealed class RoomServices : IRoomServices
         if (slot < 0)
             throw new CommandRefusedException(EditorActions.FullLevelMessage, PopupType.Error);
 
-        EditorActions.MakeNewRoom(slot);
+        EditorActions.MakeNewRoom(slot, _selectResults);
 
         return new RoomResult(slot);
     }
@@ -104,7 +112,12 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Duplicate(RoomArguments arguments)
     {
-        return new RoomResult(GetSlot(EditorActions.DuplicateRoom(RoomLookup.Get(Level, arguments.Room))));
+        Room copy = EditorActions.DuplicateRoom(RoomLookup.Get(Level, arguments.Room));
+
+        if (_selectResults)
+            _editor.Current.SelectedRoom = copy;
+
+        return new RoomResult(GetSlot(copy));
     }
 
     /// <inheritdoc />
@@ -160,7 +173,7 @@ public sealed class RoomServices : IRoomServices
             _ => throw new CommandInvalidArgumentsException($"The transformation {arguments.Transformation} is not known.")
         };
 
-        bool done = EditorActions.TransformRooms(
+        IReadOnlyList<Room>? transformed = EditorActions.TransformRooms(
             rooms,
             transformation,
             portals =>
@@ -168,9 +181,10 @@ public sealed class RoomServices : IRoomServices
                 outsidePortals = portals;
 
                 return arguments.RemoveOutsidePortals;
-            });
+            },
+            _selectResults);
 
-        if (!done)
+        if (transformed is null)
         {
             string portals = string.Join("\n", outsidePortals ?? Array.Empty<PortalInstance>());
 
@@ -179,7 +193,7 @@ public sealed class RoomServices : IRoomServices
                 PopupType.Warning);
         }
 
-        return new RoomsResult(GetSlots(_editor.Current.SelectedRooms));
+        return new RoomsResult(GetSlots(transformed));
     }
 
     /// <inheritdoc />
@@ -264,7 +278,7 @@ public sealed class RoomServices : IRoomServices
             ? new SectorSelection { Area = rectangle.ToArea(arguments.Room, room) }
             : SectorSelection.None;
 
-        return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth)));
+        return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth, _selectResults)));
     }
 
     /// <inheritdoc />
@@ -424,7 +438,7 @@ public sealed class RoomServices : IRoomServices
     private RoomSummary Summarize(int slot, Room room)
     {
         RoomFlipInfo? flip = room.AlternateOpposite is { } opposite
-            ? new RoomFlipInfo(GetSlot(opposite), room.IsAlternate, room.AlternateGroup >= 0 ? room.AlternateGroup : null)
+            ? new RoomFlipInfo(Array.IndexOf(Level.Rooms, opposite) is >= 0 and var partner ? partner : null, room.IsAlternate, room.AlternateGroup >= 0 ? room.AlternateGroup : null)
             : null;
 
         return new RoomSummary(

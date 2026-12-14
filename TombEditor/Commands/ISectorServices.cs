@@ -30,7 +30,7 @@ public interface ISectorServices
     /// <returns>The slot.</returns>
     int GetSlot(Room room);
 
-    /// <summary>Reads the sectors of an area: heights, kind, flags and diagonal splits. A read-back that changes nothing; the area is at most <see cref="SectorServices.MaxReadSide"/> sectors on each side.</summary>
+    /// <summary>Reads the sectors of an area: heights, kind, flags and diagonal splits. A read-back that changes nothing; the area is at most <see cref="SectorServices.MaxReadSectors"/> sectors in all, of any shape.</summary>
     /// <param name="arguments">The arguments.</param>
     SectorsResult Get(GetSectorsArguments arguments);
 

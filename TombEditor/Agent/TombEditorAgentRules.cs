@@ -13,8 +13,16 @@ namespace TombEditor.Agent;
 /// <remarks>
 /// <para>
 /// The list holds the cores of the command groups and nothing else: the Queries that read the level back (<c>rooms.list</c>, <c>sectors.get</c>, <c>objects.list</c>) and the Actions that change the
-/// rooms, the sectors, the geometry and the objects. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected, so an agent cannot act on, or
-/// move, the selection of the user by accident.
+/// rooms, the sectors, the geometry and the objects. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected.
+/// </para>
+/// <para>
+/// <b>The agent leaves the selection of the user alone.</b> The cores that the commands of the menu and the keys share run with a service that selects what they made or moved
+/// (<c>selectResults</c>); the container hands the agent a service that does not. So <c>rooms.add</c>, <c>rooms.duplicate</c>, <c>rooms.create-adjoining</c>, <c>objects.add</c> and <c>objects.move-lara</c>
+/// select nothing and answer the slot or address of what they made, <c>geometry.add-portal</c> neither resets the selection nor cancels the tool action of the user, and <c>rooms.transform</c> leaves the
+/// selection and the camera as they are. The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
+/// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>,
+/// <c>objects.delete</c> and <c>objects.split-sector-object</c> (a selection on the removed, merged, split or cropped room, object or sectors), and <c>rooms.transform</c> (a selected room that was
+/// transformed is replaced in the selection by its new room). A test runs every listed Action through the agent path and pins both facts.
 /// </para>
 /// <para>
 /// Left out, with the reason:
@@ -26,8 +34,8 @@ namespace TombEditor.Agent;
 /// <item><description><c>rooms.switch-flip</c>. Despite its name it does not turn the flip map on or off and changes no data of the level: it only selects the flip room of a room (or the base room of a flip room) and answers its slot. It is a selection command like the four above, and an agent that wants the flip relation reads it from <c>rooms.list</c>.</description></item>
 /// </list>
 /// <para>
-/// The other cores each change level data (rooms, sectors, floor data, portals or objects). Some of them also move the selection of the user as a side effect of the change (a new room is selected, a deleted
-/// selection is replaced); that is part of what the legacy command does and is not a reason to leave the core out.
+/// Every other core changes level data. One more fact about hidden state: <c>geometry.randomize</c> scales its random steps by the step height of the editor (a user setting) and a run without a
+/// seed cannot be repeated.
 /// </para>
 /// </remarks>
 public static class TombEditorAgentRules

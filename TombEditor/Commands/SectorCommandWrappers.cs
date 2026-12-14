@@ -49,7 +49,7 @@ internal sealed class SectorCommandWrappers
     /// <param name="editor">The editor.</param>
     /// <returns>The wrappers.</returns>
     public static SectorCommandWrappers For(Editor editor)
-        => new(new SectorServices(new EditorAccessor(() => editor)));
+        => new(new SectorServices(new EditorAccessor(() => editor), selectResults: true));
 
     /// <summary>Raises or lowers the selected sectors, or the selected object when a spatial object is the last selection.</summary>
     /// <param name="args">The arguments of the command.</param>
@@ -107,7 +107,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.Realign(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Realign(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
     /// <summary>Converts a surface of the selected sectors to quads.</summary>
@@ -118,7 +118,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.ConvertToQuads(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.ConvertToQuads(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
     /// <summary>Smooths a surface of the selected sectors.</summary>
@@ -129,7 +129,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.Smooth(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Smooth(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
     /// <summary>Gives the selected sectors the average height of their corners.</summary>
@@ -140,7 +140,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.Average(new SurfaceStepArguments(selected.Room, selected.Area, layer)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Average(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
     /// <summary>Flips the split direction of a surface of the selected sectors.</summary>

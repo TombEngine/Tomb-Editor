@@ -369,12 +369,13 @@ public class RoomGroupTests
             .Replace("{room}", selection.Rooms[0].ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("{area}", area, StringComparison.Ordinal) + "}";
 
-        List<string> expected = CommandRunner.Run(commandCase, static execution => LineDiff.Compare(execution.DumpBefore, execution.DumpAfter));
+        // The command of the user selects the room that it made, which the core of an agent does not (the level remembers the selected room in its settings), so that line is left out of both.
+        List<string> expected = [.. CommandRunner.Run(commandCase, static execution => LineDiff.Compare(execution.DumpBefore, execution.DumpAfter)).Where(static line => !line.Contains("settings LastSelectedRoom=", StringComparison.Ordinal))];
         StrictCoreRun run = StrictCoreRuns.Run(selection, core, json);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, core + ": " + run.Result.Message);
         Assert.IsTrue(expected.Count > 0, legacy + " changes the level, so the comparison says something.");
-        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter), $"{core} {json} changed the level differently from {legacy}.");
+        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter).Where(static line => !line.Contains("settings LastSelectedRoom=", StringComparison.Ordinal)).ToList(), $"{core} {json} changed the level differently from {legacy}.");
     }
 
     [TestMethod]
