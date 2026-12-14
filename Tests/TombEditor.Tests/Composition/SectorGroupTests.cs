@@ -101,7 +101,8 @@ public class SectorGroupTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            var groups = rig.Services.GetServices<ICommandGroup>().ToArray();
+            // Other lanes register groups of their own; this lane checks its two.
+            var groups = rig.Services.GetServices<ICommandGroup>().Where(static group => group is GeometryCommandContributor or SectorsCommandContributor).ToArray();
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
             CommandObj[] expected = [.. CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors)];
 
