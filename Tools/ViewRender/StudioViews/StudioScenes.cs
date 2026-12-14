@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
@@ -253,7 +254,7 @@ public sealed class StudioScenes : IDisposable
     }
 
     // The change of an agent that two far apart edits make into two hunks of one document, with its description or without one.
-    private static AgentChangeReviewWindow CreateReview(bool describe)
+    private static DockPanel CreateReview(bool describe)
     {
         const string before = "line 1\r\nline 2\r\nline 3\r\nline 4\r\nline 5\r\nline 6\r\nline 7\r\nline 8\r\nline 9\r\nline 10\r\n";
         string after = before.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 9\r\n", "NINE\r\nNINE AND A HALF\r\n", StringComparison.Ordinal);
@@ -265,7 +266,22 @@ public sealed class StudioScenes : IDisposable
             static (first, removed, added) => $"Line {first}: {removed} removed, {added} added");
         var model = new AgentChangeModel(describe ? "Rename two lines and add one" : string.Empty, [change]);
 
-        return new AgentChangeReviewWindow(model, "Review");
+        return HostOf(new AgentChangeReviewWindow(model, "Review"));
+    }
+
+    // A window that is not shown has no visual tree, so what is drawn is its content in a panel of its size, with its background, its data and its resources (the templates of the rows).
+    private static DockPanel HostOf(Window window)
+    {
+        var content = (FrameworkElement)(window.Content ?? throw new InvalidOperationException("The window has no content."));
+
+        window.Content = null;
+
+        var host = new DockPanel { Width = window.Width, Height = window.Height, Background = window.Background, UseLayoutRounding = true, DataContext = window.DataContext };
+
+        host.Resources.MergedDictionaries.Add(window.Resources);
+        host.Children.Add(content);
+
+        return host;
     }
 
     private T Wait<T>(Task<T> task)
