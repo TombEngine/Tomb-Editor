@@ -1,0 +1,214 @@
+#nullable enable
+
+using System.Collections.Generic;
+using System.ComponentModel;
+
+namespace TombEditor.Commands;
+
+/// <summary>A flag or a state of a room that a command sets or toggles.</summary>
+public enum RoomFlag
+{
+    /// <summary>The room is outside (wind, rain and snow fall in it).</summary>
+    Outside,
+
+    /// <summary>The room shows the sky.</summary>
+    Skybox,
+
+    /// <summary>The global lens flare is off in the room (TR4 and later).</summary>
+    NoLensflare,
+
+    /// <summary>The room is left out of the pathfinding of the game.</summary>
+    NoPathfinding,
+
+    /// <summary>The room is cold (TRNG and later).</summary>
+    Cold,
+
+    /// <summary>The room has no caustics when it is a water room (Tomb Engine).</summary>
+    NoCaustics,
+
+    /// <summary>The room hurts (TRNG and later).</summary>
+    Damage,
+
+    /// <summary>The position of the room is locked, so that it does not move.</summary>
+    Locked,
+
+    /// <summary>The room is hidden in the editor.</summary>
+    Hidden
+}
+
+/// <summary>How a command rotates or mirrors rooms.</summary>
+public enum RoomTransformation
+{
+    /// <summary>A quarter turn clockwise.</summary>
+    RotateClockwise,
+
+    /// <summary>A quarter turn counterclockwise.</summary>
+    RotateCounterClockwise,
+
+    /// <summary>A mirror on the X axis.</summary>
+    MirrorX,
+
+    /// <summary>A mirror on the Z axis.</summary>
+    MirrorZ
+}
+
+/// <summary>The side of a room where a command creates a room.</summary>
+public enum RoomSide
+{
+    /// <summary>Above the room, on the ceiling.</summary>
+    Up,
+
+    /// <summary>Below the room, on the floor.</summary>
+    Down,
+
+    /// <summary>On the side of the lower X.</summary>
+    Left,
+
+    /// <summary>On the side of the higher X.</summary>
+    Right,
+
+    /// <summary>On the side of the higher Z.</summary>
+    Front,
+
+    /// <summary>On the side of the lower Z.</summary>
+    Back
+}
+
+/// <summary>The kind of the rooms that a command selects.</summary>
+public enum RoomSelectionKind
+{
+    /// <summary>The rooms that show the sky.</summary>
+    Sky,
+
+    /// <summary>The water rooms.</summary>
+    Water,
+
+    /// <summary>The rooms that are outside.</summary>
+    Outside,
+
+    /// <summary>The quicksand rooms.</summary>
+    Quicksand
+}
+
+/// <summary>What a command of the group answers when it made one room, or selected one: the slot of the room.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+public sealed record RoomResult(int Room);
+
+/// <summary>What a command of the group answers when it changed or selected several rooms: their slots.</summary>
+/// <param name="Rooms">The slots of the rooms in the level.</param>
+public sealed record RoomsResult(IReadOnlyList<int> Rooms);
+
+/// <summary>What <c>rooms.set-flag</c> answers: the room and the value that the flag has now.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Value">Whether the flag is on now.</param>
+public sealed record RoomFlagResult(int Room, bool Value);
+
+/// <summary>What <c>rooms.delete</c> answers: the slots that were emptied and the number of triggers in other rooms that were removed with the rooms.</summary>
+/// <param name="Rooms">The slots of the deleted rooms, with those of their flip rooms.</param>
+/// <param name="TriggersRemoved">The number of triggers in other rooms that pointed at the rooms and were removed.</param>
+public sealed record DeleteRoomsResult(IReadOnlyList<int> Rooms, int TriggersRemoved);
+
+/// <summary>The arguments of the commands that take one room: <c>rooms.duplicate</c> and <c>rooms.switch-flip</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+public sealed record RoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room);
+
+/// <summary>The arguments of the commands that take rooms: <c>rooms.select-connected</c>.</summary>
+/// <param name="Rooms">The slots of the rooms in the level.</param>
+public sealed record RoomsArguments(
+    [property: Description("The slots of the rooms in the level.")] int[] Rooms);
+
+/// <summary>The arguments of <c>rooms.add</c>.</summary>
+/// <param name="Slot">The slot for the new room, which must be free, or <see langword="null"/> for the first free slot.</param>
+public sealed record AddRoomArguments(
+    [property: Description("The slot for the new room, which must be free; without it the first free slot.")] int? Slot = null);
+
+/// <summary>The arguments of <c>rooms.delete</c>.</summary>
+/// <param name="Rooms">The slots of the rooms to delete; their flip rooms go with them.</param>
+public sealed record DeleteRoomsArguments(
+    [property: Description("The slots of the rooms to delete. Their flip rooms are deleted too, and so are the triggers that point at them.")] int[] Rooms);
+
+/// <summary>The arguments of <c>rooms.move</c>.</summary>
+/// <param name="Rooms">The slots of the rooms to move; their flip rooms move with them.</param>
+/// <param name="X">The distance on X, in sectors.</param>
+/// <param name="Y">The distance up, in units (256 is one click); negative moves down.</param>
+/// <param name="Z">The distance on Z, in sectors.</param>
+public sealed record MoveRoomsArguments(
+    [property: Description("The slots of the rooms to move. Their flip rooms move with them.")] int[] Rooms,
+    [property: Description("The distance on X, in sectors.")] int X = 0,
+    [property: Description("The distance up, in units (256 is one click); negative moves down.")] int Y = 0,
+    [property: Description("The distance on Z, in sectors.")] int Z = 0);
+
+/// <summary>The arguments of <c>rooms.transform</c>.</summary>
+/// <param name="Rooms">The slots of the rooms to rotate or mirror together.</param>
+/// <param name="Transformation">What to do with them.</param>
+/// <param name="RemoveOutsidePortals">Whether to remove the portals that lead to rooms that are not in <paramref name="Rooms"/>; without it such a portal refuses the command.</param>
+public sealed record TransformRoomsArguments(
+    [property: Description("The slots of the rooms to rotate or mirror together.")] int[] Rooms,
+    RoomTransformation Transformation,
+    [property: Description("Whether to remove the portals that lead to rooms outside the given rooms; without it such a portal refuses the command.")] bool RemoveOutsidePortals = false);
+
+/// <summary>The arguments of <c>rooms.merge</c>.</summary>
+/// <param name="Rooms">The slots of the rooms to merge; the first one is kept and takes the sectors of the others.</param>
+/// <param name="AllowOverlap">Whether to go on when the rooms overlap; they are then taken in the order of the list.</param>
+/// <param name="AllowOversize">Whether to go on when the merged room is bigger than the engine allows.</param>
+public sealed record MergeRoomsArguments(
+    [property: Description("The slots of the rooms to merge. The first one is kept and takes the sectors of the others; the rooms are taken in this order where they overlap.")] int[] Rooms,
+    [property: Description("Whether to go on when the rooms overlap.")] bool AllowOverlap = false,
+    [property: Description("Whether to go on when the merged room is bigger than the engine allows.")] bool AllowOversize = false);
+
+/// <summary>The arguments of <c>rooms.split</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Area">The sectors to split off, in the coordinates of the room; the new room takes one more sector around them, within the room.</param>
+public sealed record SplitRoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The sectors to split off, in the coordinates of the room. The new room takes one more sector around them, within the room.")] SectorRect Area);
+
+/// <summary>The arguments of <c>rooms.crop</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Area">The sectors that the room keeps, with the border wall sectors around them, in the coordinates of the room before the crop.</param>
+/// <param name="UseFloor">Whether the new vertical extent follows the floor instead of the ceiling when the room has to grow or shrink.</param>
+/// <param name="RemoveOutside">Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then.</param>
+public sealed record CropRoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The sectors that the room keeps, with the border wall sectors around them, in the coordinates of the room before the crop. At least 3 by 3.")] SectorRect Area,
+    bool UseFloor = false,
+    [property: Description("Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then.")] bool RemoveOutside = false);
+
+/// <summary>The arguments of <c>rooms.create-adjoining</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Side">Where the new room is.</param>
+/// <param name="Area">The sectors of the room that the new room connects to, or <see langword="null"/> for all of them.</param>
+/// <param name="Depth">The size of the new room away from the room: in units for up and down (default 3072), in sectors for the sides (default 12).</param>
+public sealed record CreateAdjoiningRoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    RoomSide Side,
+    [property: Description("The sectors of the room that the new room connects to; without it all of them. A room at a side must touch the border of the room.")] SectorRect? Area = null,
+    [property: Description("The size of the new room away from the room: in units for up and down (default 3072), in sectors for the sides (default 12).")] int? Depth = null);
+
+/// <summary>The arguments of <c>rooms.set-flag</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Flag">The flag.</param>
+/// <param name="Value">The value that the flag gets, or <see langword="null"/> to toggle it.</param>
+public sealed record SetRoomFlagArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    RoomFlag Flag,
+    [property: Description("The value that the flag gets; without it the flag is toggled.")] bool? Value = null);
+
+/// <summary>The arguments of <c>rooms.rename</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Name">The new name.</param>
+public sealed record RenameRoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The new name of the room.")] string Name);
+
+/// <summary>The arguments of <c>rooms.select-where</c>.</summary>
+/// <param name="Kind">The kind of the rooms to select.</param>
+public sealed record SelectRoomsWhereArguments(RoomSelectionKind Kind);
+
+/// <summary>The arguments of <c>rooms.select-by-tags</c>.</summary>
+/// <param name="Tags">The tags to look for.</param>
+/// <param name="All">Whether a room needs all the tags; otherwise one is enough.</param>
+public sealed record SelectRoomsByTagsArguments(
+    [property: Description("The tags to look for.")] string[] Tags,
+    [property: Description("Whether a room needs all the tags; otherwise one is enough.")] bool All = false);
