@@ -101,7 +101,7 @@ internal sealed partial class DocumentSession
 
 		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
 
-		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+		DocumentViewCoordinatorPublicationResult published = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
 			return NotPublished(published, cancellationToken);
@@ -118,7 +118,7 @@ internal sealed partial class DocumentSession
 		}
 
 		DocumentViewCoordinatorDocumentResult<DocumentSaveResult> saved = await _coordinator
-			.SaveAsync(new DocumentSaveRequest(current.Identity, ExpectedStamp(current)), cancellationToken)
+			.SaveAsync(new DocumentSaveRequest(current.Identity, ExpectedStamp(current, origin)), cancellationToken)
 			.ConfigureAwait(true);
 
 		if (saved.StoreResult is not { } result)
@@ -168,7 +168,7 @@ internal sealed partial class DocumentSession
 
 		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
 
-		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+		DocumentViewCoordinatorPublicationResult published = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
 			return NotPublished(published, cancellationToken);
@@ -226,7 +226,7 @@ internal sealed partial class DocumentSession
 
 		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
 
-		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+		DocumentViewCoordinatorPublicationResult published = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
 			return NotPublished(published, cancellationToken);
@@ -257,7 +257,7 @@ internal sealed partial class DocumentSession
 		}
 
 		var saved = await _coordinator
-			.SaveAsync(new DocumentSaveRequest(current.Identity, ExpectedStamp(current)), cancellationToken)
+			.SaveAsync(new DocumentSaveRequest(current.Identity, ExpectedStamp(current, origin)), cancellationToken)
 			.ConfigureAwait(true);
 
 		if (saved.StoreResult is { Outcome: DocumentSaveOutcome.Saved })
@@ -306,7 +306,7 @@ internal sealed partial class DocumentSession
 		DocumentSaveOrigin origin,
 		CancellationToken cancellationToken)
 	{
-		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+		DocumentViewCoordinatorPublicationResult published = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
 			return NotPublished(published, cancellationToken);
@@ -379,10 +379,16 @@ internal sealed partial class DocumentSession
 		return true;
 	}
 
-	// The stamp that a save expects the file to have. A file that is gone (another program renamed or deleted it) has nothing to conflict with, so the save writes it; a file that is there
-	// with another stamp is a conflict, and the user decides.
-	private static FileStamp ExpectedStamp(DocumentSnapshot snapshot)
-		=> snapshot.OnDiskStamp.Exists && snapshot.DocumentUri.LocalPath is { } path && !File.Exists(path) ? FileStamp.Missing : snapshot.OnDiskStamp;
+	// The stamp that a save expects the file to have. A file that is gone (another program renamed or deleted it) has nothing to conflict with when the user saves text of their own, so
+	// that save writes it. Not every other origin does: an automation save never recreates a file that the user deleted, and a clean document writes nothing. A folder that is gone too
+	// (a removed drive) keeps the conflict, which offers Save As. A file that is there with another stamp is a conflict, and the user decides.
+	private static FileStamp ExpectedStamp(DocumentSnapshot snapshot, DocumentSaveOrigin origin)
+		=> origin == DocumentSaveOrigin.User && snapshot.IsDirty && snapshot.OnDiskStamp.Exists && IsGoneFromAnExistingFolder(snapshot.DocumentUri.LocalPath)
+			? FileStamp.Missing
+			: snapshot.OnDiskStamp;
+
+	private static bool IsGoneFromAnExistingFolder(string? path)
+		=> path is not null && !File.Exists(path) && Path.GetDirectoryName(path) is { } folder && Directory.Exists(folder);
 
 	private static string Describe(DocumentSaveResult result)
 		=> result.Failure is { } failure ? $"{result.Outcome} ({failure.Code}): {failure.Message}" : result.Outcome.ToString();

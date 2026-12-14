@@ -49,7 +49,7 @@ internal sealed class LineEndingService(DocumentSession documents)
 		{
 			// The view publishes once typing pauses, so the document records the style at once only when asked.
 			if (view.DocumentUri is { } documentUri)
-				_ = await documents.Coordinator.PublishPendingEditsAsync(documentUri).ConfigureAwait(true);
+				_ = await documents.PublishPendingEditsAsync(documentUri).ConfigureAwait(true);
 
 			return true;
 		}

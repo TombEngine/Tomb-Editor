@@ -165,7 +165,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			});
 
 		Layout = new EditorLayout(IdentityPolicy);
-		Closer = new EditorTabCloser(Layout, _coordinator.IsDocumentDirty, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
+		Closer = new EditorTabCloser(Layout, IsModified, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
 		History = history;
 
 		// The callbacks reach the navigation service through Navigation, which the service sets when it is created: the service opens documents
@@ -450,7 +450,44 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="documentUri">The document.</param>
 	/// <returns><see langword="true"/> when the document has unsaved text.</returns>
 	public bool IsModified(DocumentUri documentUri)
-		=> _coordinator.IsDocumentDirty(documentUri);
+		=> _coordinator.IsDocumentDirty(documentUri) || HoldsOpenInput(documentUri);
+
+	/// <summary>
+	/// Hands over what every editor of a document holds: first the input that an editor keeps in a box that did not commit it (a cell of the string table that is still being edited),
+	/// then the text of every view, so the store has the text that the user sees. Every read of the text of a document (a save, a build, the prompts at close and exit, the drafts, the
+	/// automation and the follow of a rename) goes through this one flush, so a path that reads the text cannot skip the open input; a test scans the sources for a flush that does not.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="cancellationToken">A token that cancels the hand-over.</param>
+	/// <returns>What the hand-over did; the snapshot is <see langword="null"/> when an editor could not hand its text over.</returns>
+	public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
+	{
+		CommitInput(documentUri);
+
+		return _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken);
+	}
+
+	/// <summary>
+	/// Hands over the text of every open document, as <see cref="PublishPendingEditsAsync(DocumentUri, CancellationToken)"/> does for one (the drafts are written from the store).
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the hand-over.</param>
+	/// <returns>A task that completes when every document handed over.</returns>
+	public async Task PublishAllPendingEditsAsync(CancellationToken cancellationToken = default)
+	{
+		foreach (DocumentUri documentUri in Layout.Groups.SelectMany(static group => group.Tabs).Select(static tab => tab.DocumentUri).Distinct(IdentityPolicy.Comparer).ToList())
+			_ = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+	}
+
+	// A box that is open in an editor of the document (a cell that is being edited) holds text that the document does not have yet.
+	private bool HoldsOpenInput(DocumentUri documentUri)
+		=> Layout.FindTabs(documentUri).Any(static tab => EditorOf(tab) is { HasPendingEdits: true });
+
+	// The open input of every editor of the document is committed (the box stays open), so the next read of the text has it.
+	private void CommitInput(DocumentUri documentUri)
+	{
+		foreach (EditorTab tab in Layout.FindTabs(documentUri))
+			EditorOf(tab)?.CommitInput();
+	}
 
 	/// <summary>
 	/// Opens a file in a tab, or shows the tab that has it.

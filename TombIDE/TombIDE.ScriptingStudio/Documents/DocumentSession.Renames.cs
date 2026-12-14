@@ -73,7 +73,7 @@ internal sealed partial class DocumentSession
 	/// edited stays open when the follow stops, because it is a real document at the new path.
 	/// </para>
 	/// <para>
-	/// A cell of the string table that is still being edited is committed first, so its text counts as unsaved. The follow and the writes of the file of an open document
+	/// The flush commits a cell of the string table that is still being edited, so its text counts as unsaved. The follow and the writes of the file of an open document
 	/// (<see cref="UnderRenameGateAsync{TResult}"/>) take turns; a write that does not use the gate is caught by the look at the old path in the step.
 	/// </para>
 	/// </remarks>
@@ -91,16 +91,18 @@ internal sealed partial class DocumentSession
 		if (tabs.Count == 0 || !File.Exists(target) || File.Exists(source) || Store.TryGetSnapshot(newUri, out _) || tabs.Any(static tab => tab.Group is null))
 			return false;
 
-		// A cell that is still being edited holds text that no check sees until it is committed (the window may be in the background, with no keyboard focus), so it is committed first. Then
-		// every view of the document hands over what it holds, a designer as well as the text views, so what is unsaved is in the store.
-		CommitInput(tabs);
-
-		DocumentViewCoordinatorPublicationResult flushed = await _coordinator.PublishPendingEditsAsync(oldUri, cancellationToken).ConfigureAwait(true);
+		// The flush commits a cell that is still being edited (the window may be in the background, with no keyboard focus) and hands over what every view of the document holds, a designer as
+		// well as the text views, so what is unsaved is in the store.
+		DocumentViewCoordinatorPublicationResult flushed = await PublishPendingEditsAsync(oldUri, cancellationToken).ConfigureAwait(true);
 
 		if (flushed.Snapshot is null)
 		{
-			_logger.LogWarning("The tabs of {Source} did not follow the file to {Target}: the views could not hand their text over ({Outcome}).", source, target, flushed.ViewSynchronization.Outcome);
-			_ = ReportFollowFailureAsync(source, target);
+			// A hand-over that a canceled token or a document that is gone ended is not a view that holds its text back: nothing is said.
+			if (IsHeldBack(oldUri, cancellationToken))
+			{
+				_logger.LogWarning("The tabs of {Source} did not follow the file to {Target}: the views could not hand their text over ({Outcome}).", source, target, flushed.ViewSynchronization.Outcome);
+				_ = ReportFollowFailureAsync(source, target);
+			}
 
 			return false;
 		}
@@ -151,21 +153,19 @@ internal sealed partial class DocumentSession
 					await checkpoint().ConfigureAwait(true);
 
 				// The last hand-over: what was typed into any view since the first one is in the store when the step looks.
-				CommitInput(Layout.FindTabs(oldUri));
-
-				DocumentViewCoordinatorPublicationResult last = await _coordinator.PublishPendingEditsAsync(oldUri, cancellationToken).ConfigureAwait(true);
+				DocumentViewCoordinatorPublicationResult last = await PublishPendingEditsAsync(oldUri, cancellationToken).ConfigureAwait(true);
 
 				// A new tab that was shown and typed into hands its text over as well, so the step and the rollback see it.
-				_ = await _coordinator.PublishPendingEditsAsync(newUri, cancellationToken).ConfigureAwait(true);
+				_ = await PublishPendingEditsAsync(newUri, cancellationToken).ConfigureAwait(true);
 
 				if (BeforeFollowStep is { } beforeStep)
 					await beforeStep().ConfigureAwait(true);
 
 				// A view that cannot hand its text over holds text that is not in the store: the tabs stay, and the user is told.
-				if (last.Snapshot is null)
+				if (last.Snapshot is null && IsHeldBack(oldUri, cancellationToken))
 					_logger.LogWarning("The tabs of {Source} did not follow the file to {Target}: the views could not hand their text over before the step ({Outcome}).", source, target, last.ViewSynchronization.Outcome);
 
-				step = last.Snapshot is null ? FollowStep.Dirty : TryMoveTabs(tabs, opened, source, target, oldUri, newUri);
+				step = last.Snapshot is null ? (IsHeldBack(oldUri, cancellationToken) ? FollowStep.Dirty : FollowStep.Stay) : TryMoveTabs(tabs, opened, source, target, oldUri, newUri, bookmarksMoved);
 			}
 		}
 		finally
@@ -198,16 +198,9 @@ internal sealed partial class DocumentSession
 	private bool HoldsUnsavedText(DocumentUri documentUri)
 		=> (Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) && snapshot.IsDirty) || Layout.FindTabs(documentUri).Any(static tab => EditorOf(tab) is { HasPendingEdits: true });
 
-	// A cell that is being edited commits its text, so the document has it.
-	private static void CommitInput(IEnumerable<EditorTab> tabs)
-	{
-		foreach (EditorTab tab in tabs)
-			EditorOf(tab)?.CommitInput();
-	}
-
 	// The step that does not wait for anything: nothing can be typed between the look at the old tabs and their closing. The old tabs close and the new ones take their places. A tab that the
 	// user closed while the new ones opened is left out with its twin (unless the twin was edited: a modified tab is never closed); the others still follow.
-	private FollowStep TryMoveTabs(IReadOnlyList<EditorTab> tabs, IReadOnlyList<EditorTab> opened, string source, string target, DocumentUri oldUri, DocumentUri newUri)
+	private FollowStep TryMoveTabs(IReadOnlyList<EditorTab> tabs, IReadOnlyList<EditorTab> opened, string source, string target, DocumentUri oldUri, DocumentUri newUri, bool bookmarksMoved)
 	{
 		// A program that saves may have written the old path while the new tabs opened: its text is the newest, so the old tabs stay.
 		if (File.Exists(source))
@@ -228,6 +221,10 @@ internal sealed partial class DocumentSession
 
 		// Unsaved text in an old tab (a keystroke after the last hand-over, a designer that made the file dirty) is never moved: the tabs stay, and the user is told.
 		if (HoldsUnsavedText(oldUri))
+			return FollowStep.Dirty;
+
+		// A bookmark that was toggled on an old tab while the follow ran is stored under the old path (the entry moved before the new tabs opened), and the new tabs did not read it: the tabs stay.
+		if (bookmarksMoved && _bookmarks.TryLoad(oldUri, out IReadOnlyList<int> toggled) && toggled.Count > 0)
 			return FollowStep.Dirty;
 
 		// The new file went away while the tabs opened: the tabs stay, as they do for a file that was deleted.
@@ -309,7 +306,8 @@ internal sealed partial class DocumentSession
 		{
 			_logger.LogInformation("The new tab of {Document} stays: the document was edited while the follow ran.", newUri);
 
-			if (oldBookmarks is not null)
+			// The list from before the follow goes back, unless something was stored under the old path meanwhile (a bookmark that was toggled on an old tab while the follow ran): that is newer.
+			if (oldBookmarks is not null && !(_bookmarks.TryLoad(oldUri, out IReadOnlyList<int> written) && written.Count > 0))
 				_ = _bookmarks.TrySave(oldUri, oldBookmarks);
 
 			return;
@@ -325,6 +323,10 @@ internal sealed partial class DocumentSession
 		if (bookmarksMoved)
 			_ = _bookmarks.TryRename(newUri, oldUri);
 	}
+
+	// A publication without a snapshot is a view that holds its text back unless the caller canceled or the document is gone.
+	private bool IsHeldBack(DocumentUri documentUri, CancellationToken cancellationToken)
+		=> !cancellationToken.IsCancellationRequested && Store.TryGetSnapshot(documentUri, out _);
 
 	private async Task ReportFollowFailureAsync(string source, string target)
 	{

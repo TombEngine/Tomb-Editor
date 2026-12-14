@@ -70,15 +70,12 @@ internal sealed partial class StringTableEditorView : UserControl
 		=> RowsGrid.CurrentItem is { } item && RowsGrid.CurrentColumn?.GetCellContent(item) is TextBox;
 
 	/// <summary>
-	/// Commits the cell that is being edited to its row, so the document has its text.
+	/// Commits the cell that is being edited to its row, so the document has its text, and leaves it in edit mode: the user may be typing in it, and the next key must not replace the cell.
 	/// </summary>
 	public void CommitOpenEdit()
 	{
-		if (!HasOpenEdit)
-			return;
-
-		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
-		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Row, true);
+		if (HasOpenEdit)
+			_ = RowsGrid.CommitEdit(DataGridEditingUnit.Cell, false);
 	}
 
 	private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
