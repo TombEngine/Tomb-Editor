@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombIDE.ScriptingStudio.Workbench;
 
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
@@ -25,6 +26,9 @@ internal sealed partial class ScriptCatalogView : UserControl
 	public ScriptCatalogView(ScriptCatalogViewModel viewModel)
 	{
 		InitializeComponent();
+
+		// The category box cycles the categories on Ctrl+PageUp and Ctrl+PageDown, so the studio leaves the two keys to the catalog (they switch the tab elsewhere).
+		StudioKeyGate.SetKeepsPageKeys(this, true);
 
 		_viewModel = viewModel;
 		DataContext = viewModel;
