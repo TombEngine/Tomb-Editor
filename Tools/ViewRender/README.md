@@ -63,10 +63,16 @@ earlier run are deleted when a run starts.
 
 For every child of every panel that the XAML of the view declares (`Grid`, `StackPanel`, `DockPanel`, the spaced panels, any family), one more picture is drawn with the visibility of that child
 flipped: a visible child collapsed, a collapsed child shown. The picture is named `<view>~t<key>`, and the key names the child, not its panel: the name of the element, or the name of its type and
-its position among the elements of that type in the view (`Button3`, `#searchPanel0`), the families of panels counting as one type and unnamed panels not counting. So a change that moves a child from
+its position among the elements of that type in the view (`Button3`, `#searchPanel0`), the families of panels counting as one type. An unnamed panel is a target when something sets its
+`Visibility` (a binding, a setter, a trigger or a local value: a panel that collapses at run time), and its key is the key of the first element below it that has one (`PStackPanel(RadioButton0)`),
+so a panel that is moved or wrapped keeps its key. So a change that moves a child from
 a `StackPanel` to a `SpacedStackPanel`, or adds a panel around it, keeps the key, and the states of the two sides compare. This is the state set for a spacing lane: `collapse` below is numbered by
-spaced panel, so it cannot compare a change that adds or removes spaced panels (every new panel is a picture of its own, and the numbers after it move). The children of panels that a template
-made are not toggled, and a view that needs items to show a panel shows it empty. Use it with a filter: it draws a picture for every child, which is a few hundred for the views of TombLib.WPF.
+spaced panel, so it cannot compare a change that adds or removes spaced panels (every new panel is a picture of its own, and the numbers after it move). The panels that a content presenter instantiates
+from a data template (the rows of a list, the content of a content control) are reached; the panels that a control template made are not. Use it with a filter: it draws a picture for every
+child, which is a few hundred for the views of TombLib.WPF.
+
+Known limits. Only one child is flipped at a time, so a state that needs two changes at once is not drawn unless a scenario makes it (the wad tree, below). Children of one type that change
+places in the document swap their keys, and so their pictures; `compare` lists a pair of states of one view that match crosswise and does not count it.
 
 ### `--states collapse`
 
