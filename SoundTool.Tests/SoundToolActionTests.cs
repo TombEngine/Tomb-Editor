@@ -156,7 +156,8 @@ public class SoundToolActionTests
             command.Execute(null);
 
             Assert.AreEqual(1, host.Messages.Errors.Count);
-            StringAssert.Contains(host.Messages.Errors[0], "The clipboard is busy.");
+            Assert.IsTrue(host.Host.Catalog.TryGetDescriptor(SoundToolCommandIds.SoundCopy, out var descriptor));
+            Assert.AreEqual(descriptor?.Title + ": The clipboard is busy.", host.Messages.Errors[0], "The box names the command that failed, then the reason.");
 
             host.Clipboard.SetFailure = null;
             command.Execute(null);

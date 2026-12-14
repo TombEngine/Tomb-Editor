@@ -5,6 +5,7 @@ using TombEditor.Composition;
 using TombEditor.Tests.Composition;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Characterization;

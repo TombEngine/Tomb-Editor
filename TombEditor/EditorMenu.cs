@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using TombEditor.Commands;
 using TombLib.Icons;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services;
 
 namespace TombEditor;
