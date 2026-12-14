@@ -67,6 +67,9 @@ internal sealed class SurfaceRig : IDisposable
 
         Window = new MainWindow(Editor, static _ => null);
 
+        // The statistics bar is no subject of these tests, and its list of runs, which no control shows here, goes out of step with the view of its collection when the configuration changes often.
+        Window.statisticsBarView.Cleanup();
+
         // The 3D view has no device here, so it has no camera either, which its handler of the configuration needs.
         ((TombEditor.Controls.Panel3D.Panel3D)Window.panel3DHost.Child).ResetCamera(forceNewCamera: true);
 
