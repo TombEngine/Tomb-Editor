@@ -73,7 +73,8 @@ internal sealed partial class DocumentSession
 
 	// Every write of the file of an open document (a save, a save with another format, the answer "keep mine" to a conflict, Save As and the rename of the studio) runs here, one at a time with the
 	// follow of a rename, so a tab never moves to a renamed file while a write of its old path is running, and no write starts on a document that was just closed (parity recheck P5, review S-A).
-	// A writer that does not use this method (the autosaver, a rename that a workspace edit makes) can write the old path under a tab that moves; the look at the old path in the step catches it.
+	// The autosaver writes only documents with unsaved text, which the follow does not move, and its stamp no longer matches after a rename, so it cannot write the old path under a tab that
+	// moves. A rename that a workspace edit makes is not under the gate; one that puts a file at the old path is caught by the look at the old path in the step.
 	private async Task<TResult> UnderRenameGateAsync<TResult>(Func<Task<TResult>> write, CancellationToken cancellationToken)
 	{
 		// A canceled token throws the plain cancellation, as before the gate (the wait of the gate would throw its subclass).
@@ -117,7 +118,7 @@ internal sealed partial class DocumentSession
 		}
 
 		DocumentViewCoordinatorDocumentResult<DocumentSaveResult> saved = await _coordinator
-			.SaveAsync(new DocumentSaveRequest(current.Identity, current.OnDiskStamp), cancellationToken)
+			.SaveAsync(new DocumentSaveRequest(current.Identity, ExpectedStamp(current)), cancellationToken)
 			.ConfigureAwait(true);
 
 		if (saved.StoreResult is not { } result)
@@ -256,7 +257,7 @@ internal sealed partial class DocumentSession
 		}
 
 		var saved = await _coordinator
-			.SaveAsync(new DocumentSaveRequest(current.Identity, current.OnDiskStamp), cancellationToken)
+			.SaveAsync(new DocumentSaveRequest(current.Identity, ExpectedStamp(current)), cancellationToken)
 			.ConfigureAwait(true);
 
 		if (saved.StoreResult is { Outcome: DocumentSaveOutcome.Saved })
@@ -377,6 +378,11 @@ internal sealed partial class DocumentSession
 
 		return true;
 	}
+
+	// The stamp that a save expects the file to have. A file that is gone (another program renamed or deleted it) has nothing to conflict with, so the save writes it; a file that is there
+	// with another stamp is a conflict, and the user decides.
+	private static FileStamp ExpectedStamp(DocumentSnapshot snapshot)
+		=> snapshot.OnDiskStamp.Exists && snapshot.DocumentUri.LocalPath is { } path && !File.Exists(path) ? FileStamp.Missing : snapshot.OnDiskStamp;
 
 	private static string Describe(DocumentSaveResult result)
 		=> result.Failure is { } failure ? $"{result.Outcome} ({failure.Code}): {failure.Message}" : result.Outcome.ToString();

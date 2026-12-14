@@ -47,6 +47,12 @@ internal interface IStudioEditor : IDisposable
 	bool HasPendingEdits { get; }
 
 	/// <summary>
+	/// Commits a change that the editor holds in a box that has not committed it yet (a cell of a grid that is still being edited), so that the text of the editor is the text of the
+	/// document once the editor publishes. An editor with no such box does nothing.
+	/// </summary>
+	void CommitInput() { }
+
+	/// <summary>
 	/// Gets a value indicating whether a box inside the editor is taking the keys (a cell that is being edited): the keys of its own undo and clipboard win over
 	/// the commands of the studio while it does.
 	/// </summary>

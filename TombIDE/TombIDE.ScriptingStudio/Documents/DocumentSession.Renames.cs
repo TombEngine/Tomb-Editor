@@ -29,7 +29,7 @@ internal sealed partial class DocumentSession
 		// The tabs moved.
 		Moved,
 
-		// Nothing changed, and nothing needs to be said (a write put the old path back, the new file is not the renamed one).
+		// Nothing changed, and nothing needs to be said (a write put the old path back, the new file is gone again, no old tab is left to move).
 		Stay,
 
 		// An old tab holds unsaved text, so the tabs stay and the user is told.
@@ -41,6 +41,12 @@ internal sealed partial class DocumentSession
 	/// a tab, a writer that waits for the gate). Never set outside the tests.
 	/// </summary>
 	internal Func<Task>? FollowCheckpoint { get; set; }
+
+	/// <summary>
+	/// Gets or sets a step that a test puts after the last hand-over of the text and just before the step that closes the old tabs, where only a text that no hand-over has seen can still
+	/// show (a keystroke after it). Never set outside the tests.
+	/// </summary>
+	internal Func<Task>? BeforeFollowStep { get; set; }
 
 	/// <summary>
 	/// Occurs when a user of the gate (a writer of the file of an open document, or the follow) finds it taken and waits for it, for the tests.
@@ -56,7 +62,7 @@ internal sealed partial class DocumentSession
 	/// <param name="cancellationToken">A token that cancels the open of the new tabs.</param>
 	/// <returns>
 	/// <see langword="true"/> when the tabs moved. <see langword="false"/> when nothing changed: no tab showed the old file, the new file is not there or is open already, the old path
-	/// holds a file again (a write put it there), the new file is gone again, the document has unsaved text (the user is told), or the new tab could not be opened (the user is told).
+	/// holds a file again (a write put it there), the new file is gone again, the document has unsaved text, a view could not hand its text over, or the new tab could not be opened (the user is told in these three cases).
 	/// The old tabs keep their text, undo history, carets and bookmarks in each of these cases, as for a deleted file.
 	/// </returns>
 	/// <remarks>
@@ -67,8 +73,8 @@ internal sealed partial class DocumentSession
 	/// edited stays open when the follow stops, because it is a real document at the new path.
 	/// </para>
 	/// <para>
-	/// The follow and the writes of the file of an open document (<see cref="UnderRenameGateAsync{TResult}"/>) take turns; a write that does not use the gate, the autosaver, is caught by the
-	/// look at the old path in the step.
+	/// A cell of the string table that is still being edited is committed first, so its text counts as unsaved. The follow and the writes of the file of an open document
+	/// (<see cref="UnderRenameGateAsync{TResult}"/>) take turns; a write that does not use the gate is caught by the look at the old path in the step.
 	/// </para>
 	/// </remarks>
 	public Task<bool> FollowRenameAsync(string oldPath, string newPath, CancellationToken cancellationToken = default)
@@ -85,17 +91,21 @@ internal sealed partial class DocumentSession
 		if (tabs.Count == 0 || !File.Exists(target) || File.Exists(source) || Store.TryGetSnapshot(newUri, out _) || tabs.Any(static tab => tab.Group is null))
 			return false;
 
-		// Every view of the document hands over what it holds, a designer as well as the text views, so what is unsaved is in the store.
+		// A cell that is still being edited holds text that no check sees until it is committed (the window may be in the background, with no keyboard focus), so it is committed first. Then
+		// every view of the document hands over what it holds, a designer as well as the text views, so what is unsaved is in the store.
+		CommitInput(tabs);
+
 		DocumentViewCoordinatorPublicationResult flushed = await _coordinator.PublishPendingEditsAsync(oldUri, cancellationToken).ConfigureAwait(true);
 
-		if (flushed.Snapshot is not { } snapshot)
+		if (flushed.Snapshot is null)
 		{
 			_logger.LogWarning("The tabs of {Source} did not follow the file to {Target}: the views could not hand their text over ({Outcome}).", source, target, flushed.ViewSynchronization.Outcome);
+			_ = ReportFollowFailureAsync(source, target);
 
 			return false;
 		}
 
-		if (snapshot.IsDirty || HoldsUnsavedText(oldUri))
+		if (HoldsUnsavedText(oldUri))
 		{
 			_logger.LogInformation("The tabs of {Source} stay: the document has unsaved text, and saving writes to the old path.", source);
 			_ = ReportFollowFailureAsync(source, target);
@@ -107,6 +117,7 @@ internal sealed partial class DocumentSession
 		List<TabMemory> memories = [.. tabs.Select(tab => Remember(tab, active))];
 
 		// The bookmarks are keyed by the path of the file and the new editor reads them when it opens, so they move first (and move back when the follow does not happen).
+		IReadOnlyList<int>? oldBookmarks = _bookmarks.TryLoad(oldUri, out IReadOnlyList<int> stored) ? stored : null;
 		bool bookmarksMoved = _bookmarks.TryRename(oldUri, newUri);
 
 		if (!bookmarksMoved)
@@ -140,18 +151,27 @@ internal sealed partial class DocumentSession
 					await checkpoint().ConfigureAwait(true);
 
 				// The last hand-over: what was typed into any view since the first one is in the store when the step looks.
+				CommitInput(Layout.FindTabs(oldUri));
+
 				DocumentViewCoordinatorPublicationResult last = await _coordinator.PublishPendingEditsAsync(oldUri, cancellationToken).ConfigureAwait(true);
 
 				// A new tab that was shown and typed into hands its text over as well, so the step and the rollback see it.
 				_ = await _coordinator.PublishPendingEditsAsync(newUri, cancellationToken).ConfigureAwait(true);
 
-				step = last.Snapshot is null ? FollowStep.Stay : TryMoveTabs(tabs, opened, source, target, oldUri, newUri);
+				if (BeforeFollowStep is { } beforeStep)
+					await beforeStep().ConfigureAwait(true);
+
+				// A view that cannot hand its text over holds text that is not in the store: the tabs stay, and the user is told.
+				if (last.Snapshot is null)
+					_logger.LogWarning("The tabs of {Source} did not follow the file to {Target}: the views could not hand their text over before the step ({Outcome}).", source, target, last.ViewSynchronization.Outcome);
+
+				step = last.Snapshot is null ? FollowStep.Dirty : TryMoveTabs(tabs, opened, source, target, oldUri, newUri);
 			}
 		}
 		finally
 		{
 			if (step != FollowStep.Moved)
-				await RollBackFollowAsync(opened, bookmarksMoved, oldUri, newUri).ConfigureAwait(true);
+				await RollBackFollowAsync(opened, bookmarksMoved ? oldBookmarks : null, bookmarksMoved, oldUri, newUri).ConfigureAwait(true);
 		}
 
 		if (step != FollowStep.Moved)
@@ -173,9 +193,17 @@ internal sealed partial class DocumentSession
 		return true;
 	}
 
-	// Whether the document has text that is not saved, in the store or in a view that has not handed it over yet.
+	// Whether the document has text that is not saved: in the store, or in an editor that has not handed it over yet (a keystroke after the last hand-over, a cell that is being edited). The
+	// editor half is the one that the step relies on, since nothing awaits between the check and the closing of the tabs.
 	private bool HoldsUnsavedText(DocumentUri documentUri)
-		=> IsModified(documentUri) || Layout.FindTabs(documentUri).Any(static tab => EditorOf(tab) is { HasPendingEdits: true });
+		=> (Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) && snapshot.IsDirty) || Layout.FindTabs(documentUri).Any(static tab => EditorOf(tab) is { HasPendingEdits: true });
+
+	// A cell that is being edited commits its text, so the document has it.
+	private static void CommitInput(IEnumerable<EditorTab> tabs)
+	{
+		foreach (EditorTab tab in tabs)
+			EditorOf(tab)?.CommitInput();
+	}
 
 	// The step that does not wait for anything: nothing can be typed between the look at the old tabs and their closing. The old tabs close and the new ones take their places. A tab that the
 	// user closed while the new ones opened is left out with its twin (unless the twin was edited: a modified tab is never closed); the others still follow.
@@ -199,7 +227,7 @@ internal sealed partial class DocumentSession
 			return FollowStep.Stay;
 
 		// Unsaved text in an old tab (a keystroke after the last hand-over, a designer that made the file dirty) is never moved: the tabs stay, and the user is told.
-		if (HoldsUnsavedText(oldUri) || (Store.TryGetSnapshot(oldUri, out DocumentSnapshot? snapshot) && snapshot.IsDirty))
+		if (HoldsUnsavedText(oldUri))
 			return FollowStep.Dirty;
 
 		// The new file went away while the tabs opened: the tabs stay, as they do for a file that was deleted.
@@ -209,15 +237,22 @@ internal sealed partial class DocumentSession
 		EditorTab? active = Layout.ActiveTab;
 		List<TabMemory> current = [.. pairs.Select(pair => Remember(pair.Old, active))];
 
+		// A tab of the old document that opened while the new ones did (View Code, View as String Table) is not in the list: nothing is unsaved, so it closes with the others.
+		foreach (EditorTab extra in Layout.FindTabs(oldUri).Where(tab => !tabs.Contains(tab)).ToList())
+			Layout.Remove(extra);
+
 		foreach ((EditorTab old, _) in pairs)
 			Layout.Remove(old);
+
+		// A new tab that the user showed and typed into keeps its own caret and scroll position.
+		bool twinEdited = HoldsUnsavedText(newUri);
 
 		// The old tabs are gone: a place that cannot be restored must not undo the move.
 		try
 		{
 			for (int i = 0; i < pairs.Count; i++)
 			{
-				Restore(pairs[i].New, current[i]);
+				Restore(pairs[i].New, twinEdited ? current[i] with { Text = null } : current[i]);
 
 				// The tab that was shown in its group is shown again: the active one for the group that had the focus, the others without taking the focus.
 				if (current[i].IsActive)
@@ -266,12 +301,16 @@ internal sealed partial class DocumentSession
 		view.Editor.ScrollToHorizontalOffset(position.HorizontalOffset);
 	}
 
-	private async Task RollBackFollowAsync(List<EditorTab> opened, bool bookmarksMoved, DocumentUri oldUri, DocumentUri newUri)
+	private async Task RollBackFollowAsync(List<EditorTab> opened, IReadOnlyList<int>? oldBookmarks, bool bookmarksMoved, DocumentUri oldUri, DocumentUri newUri)
 	{
-		// A new tab whose document the user edited is a real document at the new path: it stays, with its bookmarks, and the old tabs stay too. A tab is never closed over unsaved text.
+		// A new tab whose document the user edited is a real document at the new path: it stays, with its own bookmarks, and the old tabs stay too, with the bookmarks that they had. A tab is
+		// never closed over unsaved text.
 		if (opened.Count > 0 && HoldsUnsavedText(newUri))
 		{
 			_logger.LogInformation("The new tab of {Document} stays: the document was edited while the follow ran.", newUri);
+
+			if (oldBookmarks is not null)
+				_ = _bookmarks.TrySave(oldUri, oldBookmarks);
 
 			return;
 		}

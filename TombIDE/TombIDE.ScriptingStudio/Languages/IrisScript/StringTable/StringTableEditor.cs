@@ -59,7 +59,11 @@ internal sealed class StringTableEditor : IStudioEditor
 	public string? TabSuffix => _viewModel.TabSuffix;
 
 	/// <inheritdoc/>
-	public bool HasPendingEdits => _document.HasPendingEdits;
+	public bool HasPendingEdits => _document.HasPendingEdits || _view.HasOpenEdit;
+
+	/// <inheritdoc/>
+	public void CommitInput()
+		=> _view.CommitOpenEdit();
 
 	/// <inheritdoc/>
 	public bool IsTextInputActive => _view.IsEditingCell;

@@ -63,6 +63,24 @@ internal sealed partial class StringTableEditorView : UserControl
 	public bool IsEditingCell
 		=> Keyboard.FocusedElement is TextBox box && IsAncestorOf(box);
 
+	/// <summary>
+	/// Gets a value indicating whether a cell of the grid is in edit mode, with or without keyboard focus (another application may be in front): the text in the box is not in the row yet.
+	/// </summary>
+	public bool HasOpenEdit
+		=> RowsGrid.CurrentItem is { } item && RowsGrid.CurrentColumn?.GetCellContent(item) is TextBox;
+
+	/// <summary>
+	/// Commits the cell that is being edited to its row, so the document has its text.
+	/// </summary>
+	public void CommitOpenEdit()
+	{
+		if (!HasOpenEdit)
+			return;
+
+		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Row, true);
+	}
+
 	private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if (e.PropertyName == nameof(StringTableViewModel.Zoom))
@@ -167,7 +185,7 @@ internal sealed partial class StringTableEditorView : UserControl
 	// The row under the pointer is the row of the menu.
 	private void HandleGridRightMouseDown(object sender, MouseButtonEventArgs e)
 	{
-		if ((e.OriginalSource as DependencyObject).FindAncestorOrSelf<DataGridRow>() is { } row)
+		if ((e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<DataGridRow>() is { } row)
 		{
 			// The view model gets the row first, so the menu acts on it whatever the grid does with the press (it keeps a selection that is not changed by the right button).
 			if (row.Item is StringTableRowViewModel model && _viewModel.SelectedSection is { } section)
@@ -181,10 +199,10 @@ internal sealed partial class StringTableEditorView : UserControl
 	// menu, and a menu that the keyboard opens (no place of the pointer) acts on the selected row.
 	private void HandleGridContextMenuOpening(object sender, ContextMenuEventArgs e)
 	{
-		if (e.CursorLeft < 0.0 || (e.OriginalSource as DependencyObject).FindAncestorOrSelf<ScrollBar>() is not null)
+		if (e.CursorLeft < 0.0 || (e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<ScrollBar>() is not null)
 			return;
 
-		e.Handled = (e.OriginalSource as DependencyObject).FindAncestorOrSelf<DataGridRow>() is null;
+		e.Handled = (e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<DataGridRow>() is null;
 	}
 
 	private void HandleCanCopy(object sender, CanExecuteRoutedEventArgs e)
