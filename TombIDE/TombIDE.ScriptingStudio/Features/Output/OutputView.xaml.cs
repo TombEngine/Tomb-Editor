@@ -2,7 +2,6 @@ using DarkUI.WPF;
 using ICSharpCode.AvalonEdit;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using System;
-using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -11,15 +10,13 @@ using System.Windows.Threading;
 namespace TombIDE.ScriptingStudio.Features.Output;
 
 /// <summary>
-/// The Compiler Output pane. The view model owns the lines and the commands; the view keeps the editor surface in step with them, keeps the last line in sight while the scroll
-/// lock is off, and forwards a click on a link and Enter on a line that names a place.
+/// The Compiler Output pane. The view model owns the lines and the commands; the view keeps the editor surface in step with them, and forwards a click on a link and Enter on a line that names a place.
 /// </summary>
 internal sealed partial class OutputView : UserControl
 {
 	private readonly OutputViewModel _viewModel;
 	private readonly OutputSurface _surface;
 
-	private bool _scrollPending;
 	private OutputLine? _pressedLink;
 	private Point _pressedPoint;
 	private bool _hasDragged;
@@ -60,9 +57,6 @@ internal sealed partial class OutputView : UserControl
 		Surface.TextArea.TextView.MouseMove += HandleMouseMove;
 		Surface.PreviewKeyDown += HandleKeyDown;
 
-		// A weak subscription: the list belongs to a service that outlives the pane, and a pane that is closed and made again must not stay alive through it.
-		CollectionChangedEventManager.AddHandler(viewModel.Output.Lines, HandleLinesChanged);
-
 		_ = ThemeTokens.WhenChanged(this, _surface.Refresh, deferred: true);
 	}
 
@@ -79,23 +73,6 @@ internal sealed partial class OutputView : UserControl
 	/// <returns>The line that holds the link, or <see langword="null"/>.</returns>
 	internal OutputLine? GetLinkAt(int lineNumber, int column)
 		=> _surface.GetLinkAt(lineNumber, column);
-
-	private void HandleLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
-	{
-		if (!_viewModel.AutoScroll || _scrollPending || e.Action != NotifyCollectionChangedAction.Add)
-			return;
-
-		// One scroll after a burst of lines, once the layout knows the new height.
-		_scrollPending = true;
-
-		_ = Dispatcher.BeginInvoke(() =>
-		{
-			_scrollPending = false;
-
-			if (_viewModel.AutoScroll)
-				Surface.ScrollToEnd();
-		}, DispatcherPriority.Background);
-	}
 
 	// A click is a press and a release on the same link, with the pointer still: a drag selects text, a double click selects a word, and Shift or Control extends a selection. The
 	// view follows the pointer itself and does not read the selection, because the surface extends it on the release, from the real position of the pointer. A pointer that went

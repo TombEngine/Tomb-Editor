@@ -5,6 +5,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
@@ -67,7 +68,12 @@
 			VerticalScrollBarVisibility="Auto"
 			FontFamily="{Binding FontFamily}"
 			FontSize="{Binding FontSize}"
-			WordWrap="{Binding WordWrap}" />
+			WordWrap="{Binding WordWrap}">
+			<!-- The last line stays in sight while lines are added, unless the user turned Auto Scroll off. -->
+			<i:Interaction.Behaviors>
+				<darkUI:AutoScrollToEndBehavior IsActive="{Binding AutoScroll}" Source="{Binding Output.Lines}" />
+			</i:Interaction.Behaviors>
+		</avalon:TextEditor>
 
 		<!-- The empty state: nothing was built yet, or the output was cleared. -->
 		<darkUI:EmptyState Grid.Row="1" Message="{tombLib:Localize ~TombIDE.Output.Empty}" IsHitTestVisible="False">

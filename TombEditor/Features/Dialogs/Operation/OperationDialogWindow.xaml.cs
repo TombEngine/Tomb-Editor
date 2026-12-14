@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
@@ -58,7 +57,6 @@ public partial class OperationDialogWindow : DialogView
             if (_taskbarWindow is not null && _taskbarWindow.TaskbarItemInfo is null)
                 _taskbarWindow.TaskbarItemInfo = new TaskbarItemInfo();
 
-            vm.LogEntries.CollectionChanged += OnLogChanged;
             vm.PropertyChanged += OnVmPropertyChanged;
 
             // Match the legacy ctor: put an (empty) progress bar on the taskbar right away.
@@ -72,13 +70,6 @@ public partial class OperationDialogWindow : DialogView
     // Match the legacy FormClosing: always clear the taskbar progress once the dialog goes away.
     private void OnClosed(object sender, EventArgs e)
         => SetTaskbarState(TaskbarItemProgressState.None);
-
-    // Match the legacy lstLog.ScrollToCaret(): auto-scroll on new log entry.
-    private void OnLogChanged(object sender, NotifyCollectionChangedEventArgs e)
-    {
-        if (e.Action == NotifyCollectionChangedAction.Add && logList.Items.Count > 0)
-            logList.ScrollIntoView(logList.Items[logList.Items.Count - 1]);
-    }
 
     private void OnVmPropertyChanged(object sender, PropertyChangedEventArgs e)
     {
