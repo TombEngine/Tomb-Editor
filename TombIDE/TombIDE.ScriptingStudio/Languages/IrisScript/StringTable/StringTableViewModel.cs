@@ -123,6 +123,11 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	public bool HasMessage => Message.Length > 0;
 
 	/// <summary>
+	/// Gets the text that follows the file name in the tab of the table, which tells it from the code tab of the same file.
+	/// </summary>
+	public string TabSuffix => _localization["~TombIDE.StringTable.TabSuffix"];
+
+	/// <summary>
 	/// Gets the zoom as a percentage, for the status text.
 	/// </summary>
 	public int ZoomPercent => (int)Math.Round(Zoom * 100.0);
@@ -351,7 +356,8 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 				return i;
 		}
 
-		return null;
+		// Lines that were removed from the end: the table shows the last row that is left.
+		return newLines.Length < oldLines.Length ? newLines.Length - 1 : null;
 	}
 
 	private void HandleLeaseChanged(object? sender, EventArgs e)
