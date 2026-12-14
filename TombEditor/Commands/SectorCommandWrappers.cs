@@ -2,6 +2,8 @@
 
 using NLog;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using TombEditor.Composition;
 using TombLib;
@@ -61,9 +63,14 @@ internal sealed class SectorCommandWrappers
         {
             SectorSelection selection = editor.SelectedSectors;
 
-            CommandRefusedException.ReportOn(editor, () => _services.Raise(new RaiseArguments(_services.GetSlot(editor.SelectedRoom), ToRect(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow)));
+            int slot = _services.GetSlot(editor.SelectedRoom);
+
+            CommandRefusedException.ReportOn(editor, () => _services.Raise(new RaiseArguments(slot, ToRect(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow)));
         }
-        else if (editor.LastSelection == LastSelectionType.SpatialObject && (part == SectorVerticalPart.QA || part == SectorVerticalPart.WS) && !oppositeDiagonal && !smooth)
+        else if (editor.LastSelection == LastSelectionType.SpatialObject
+            && (part == SectorVerticalPart.QA || part == SectorVerticalPart.WS)
+            && !oppositeDiagonal
+            && !smooth)
         {
             MoveSelectedObject(editor, part, amount);
         }
@@ -171,8 +178,8 @@ internal sealed class SectorCommandWrappers
     }
 
     /// <summary>
-    /// Adds a portal over the selected sectors. The choice of the destination is the dialog of <see cref="EditorActions.AddPortal"/>, so this wrapper does not call the core; the core
-    /// (<see cref="ISectorServices.AddPortal"/>) finds the candidates and creates the portal with the same two methods of <see cref="EditorActions"/>.
+    /// Adds a portal over the selected sectors. The only step that the core cannot take is the choice of the destination when more than one room can be connected: this wrapper asks the user
+    /// then, and runs the core with the chosen room as the destination, so the refusals and the toasts are the ones of the core.
     /// </summary>
     /// <param name="args">The arguments of the command.</param>
     public void AddPortal(CommandArgs args)
@@ -180,14 +187,34 @@ internal sealed class SectorCommandWrappers
         if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
             return;
 
+        Editor editor = args.Editor;
+
         try
         {
-            EditorActions.AddPortal(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, args.Window);
+            Room room = editor.SelectedRoom;
+            RectangleInt2 area = editor.SelectedSectors.Area;
+            int? destination = null;
+
+            // A portal over a corner is refused by the core, which has the toast; the candidates of such an area are not searched for.
+            if (!room.CornerSelected(area))
+            {
+                List<Tuple<PortalDirection, Room>> candidates = EditorActions.FindPortalCandidates(room, area);
+
+                if (candidates.Count > 1)
+                {
+                    if (EditorActions.ChoosePortalDestination(candidates.Select(candidate => candidate.Item2), args.Window) is not { } chosen)
+                        return;
+
+                    destination = _services.GetSlot(chosen);
+                }
+            }
+
+            CommandRefusedException.ReportOn(editor, () => _services.AddPortal(new AddPortalArguments(_services.GetSlot(room), ToRect(area), destination)));
         }
         catch (Exception exception)
         {
             s_logger.Error(exception, "Unable to create portal");
-            args.Editor.SendMessage("Unable to create portal. \nException: " + exception.Message, PopupType.Error);
+            editor.SendMessage("Unable to create portal. \nException: " + exception.Message, PopupType.Error);
         }
     }
 

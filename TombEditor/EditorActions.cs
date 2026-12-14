@@ -65,6 +65,12 @@ namespace TombEditor
 
         private static Editor _editor => Editor.Instance;
 
+        /// <summary>The toast of a portal over a corner of the room.</summary>
+        public const string PortalCornerMessage = "You have selected one of the four room's corners.";
+
+        /// <summary>The toast of a portal that has no room to lead to.</summary>
+        public const string PortalNoCandidatesMessage = "There are no possible room candidates for a portal.";
+
         public static bool ContinueOnFileDrop(IWindowOwner owner, string description)
         {
             if (!_editor.HasUnsavedChanges || _editor.Level.Settings.HasUnknownData)
@@ -3253,7 +3259,7 @@ namespace TombEditor
         {
             if (room.CornerSelected(area))
             {
-                _editor.SendMessage("You have selected one of the four room's corners.", PopupType.Error);
+                _editor.SendMessage(PortalCornerMessage, PopupType.Error);
                 return;
             }
 
@@ -3261,25 +3267,36 @@ namespace TombEditor
 
             if (candidates.Count > 1)
             {
-                var chooseRoomViewModel = new ChooseRoomWindowViewModel(
-                    "More than one possible room found that can be connected. Please choose one:",
-                    candidates.Select(candidate => candidate.Item2),
-                    selectedRoom => _editor.SelectedRoom = selectedRoom);
+                Room chosen = ChoosePortalDestination(candidates.Select(candidate => candidate.Item2), owner);
 
-                DialogHost.Show(chooseRoomViewModel, owner);
-
-                if (chooseRoomViewModel.DialogResult != true || chooseRoomViewModel.SelectedRoom is null)
+                if (chosen is null)
                     return;
 
-                candidates.RemoveAll(candidate => candidate.Item2 != chooseRoomViewModel.SelectedRoom);
+                candidates.RemoveAll(candidate => candidate.Item2 != chosen);
             }
             if (candidates.Count != 1)
             {
-                _editor.SendMessage("There are no possible room candidates for a portal.", PopupType.Error);
+                _editor.SendMessage(PortalNoCandidatesMessage, PopupType.Error);
                 return;
             }
 
             CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2);
+        }
+
+        /// <summary>
+        /// Asks the user which of several rooms a portal leads to. The chosen room also becomes the selected room, as it did when the dialog was part of <see cref="AddPortal"/>.
+        /// </summary>
+        /// <returns>The chosen room, or <see langword="null"/> when the user cancelled.</returns>
+        public static Room ChoosePortalDestination(IEnumerable<Room> candidates, IWindowOwner owner)
+        {
+            var chooseRoomViewModel = new ChooseRoomWindowViewModel(
+                "More than one possible room found that can be connected. Please choose one:",
+                candidates,
+                selectedRoom => _editor.SelectedRoom = selectedRoom);
+
+            DialogHost.Show(chooseRoomViewModel, owner);
+
+            return chooseRoomViewModel.DialogResult == true ? chooseRoomViewModel.SelectedRoom : null;
         }
 
         /// <summary>

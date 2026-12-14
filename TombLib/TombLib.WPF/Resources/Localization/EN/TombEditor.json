@@ -1440,7 +1440,7 @@
         "Geometry": {
             "Category": "Geometry",
             "Raise": "Raise or lower sectors",
-            "RaiseDescription": "Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, or changes only an edge or a corner of the area.",
+            "RaiseDescription": "Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, or changes only an edge or a corner of the area. An amount of zero is refused. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step.",
             "Randomize": "Randomize sector heights",
             "RandomizeDescription": "Moves the corners of the sectors of an area up or down by random steps of the step height of the editor. Smooth moves the corners together, sharp moves each corner on its own. A seed makes the result repeatable.",
             "Realign": "Re-align to step height",
@@ -1448,7 +1448,7 @@
             "ConvertToQuads": "Convert to quads",
             "ConvertToQuadsDescription": "Converts a surface of an area to quads, using the step height.",
             "Smooth": "Smooth surface",
-            "SmoothDescription": "Smooths a surface of an area, using the step height.",
+            "SmoothDescription": "Smooths a surface of an area, using the step height. The sectors of the adjoining rooms that touch the area can change too.",
             "Average": "Average heights",
             "AverageDescription": "Gives every sector of an area the average height of its corners.",
             "FlipSplit": "Flip split",
@@ -1460,14 +1460,14 @@
             "Reset": "Reset geometry",
             "ResetDescription": "Resets the floor and the ceiling of an area, or of the room without its border sectors when no area is given.",
             "AddPortal": "Add portal",
-            "AddPortalDescription": "Adds a portal over an area of a room. The destination room is needed when more than one room can be connected."
+            "AddPortalDescription": "Adds a portal over an area of a room. The destination room is needed when more than one room can be connected; the answer lists the slots when it is missing. The portal is added to the destination room and to the flip rooms of both rooms, the splits of a wall portal are cut, and the selection of the user (sectors, object, action and rooms) is reset."
         },
         "Sectors": {
             "Category": "Sectors",
             "SetKind": "Set floor, ceiling or wall",
             "SetKindDescription": "Sets the sectors of an area to a floor, a ceiling or a wall.",
             "SetFlag": "Toggle sector flag",
-            "SetFlagDescription": "Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetle or trigger triggerer) of the sectors of an area. Some flags are not supported in every game version.",
+            "SetFlagDescription": "Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetle or trigger triggerer) of the sectors of an area. Some flags are not supported in every game version. When the editor option to probe attributes through portals is on, the flag is written to the lowest sector that the portals lead to, so the sectors that change can be in another room; when the option to set attributes at once is on, the flag is set or cleared for the whole area by what most of it holds.",
             "SetDiagonal": "Set or rotate diagonal",
             "SetDiagonalDescription": "Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal wall, of the sectors of an area.",
             "ToggleForceFloorSolid": "Toggle forced solid floor",

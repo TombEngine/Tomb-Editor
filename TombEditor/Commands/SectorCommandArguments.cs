@@ -93,15 +93,15 @@ public enum SectorFlag
     TriggerTriggerer
 }
 
-/// <summary>What a command of the sector group answers: the room and the rectangle that it changed.</summary>
+/// <summary>What a command of the sector group answers: the room and the rectangle that it was addressed to.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
-/// <param name="Area">The rectangle that was changed.</param>
+/// <param name="Area">The rectangle that was addressed. A run can change more than it: see the remarks of <see cref="ISectorServices"/>.</param>
 public sealed record SectorEditResult(int Room, SectorRect Area);
 
 /// <summary>The arguments of <c>geometry.raise</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
-/// <param name="Amount">The height to add, in units; negative lowers. A click of the editor is the step height of the level (256 for a full click).</param>
+/// <param name="Amount">The height to add, in units; negative lowers; zero is refused. A click of the editor is the step height of the level (256 for a full click).</param>
 /// <param name="Part">The surface to change: <c>qa</c> is the floor, <c>ws</c> the ceiling, and <c>floor2</c>, <c>ceiling2</c> and so on the splits.</param>
 /// <param name="Smooth">Whether to smooth the edges of the area into the sectors around it.</param>
 /// <param name="OppositeDiagonal">Whether to raise the opposite corner of a diagonal step.</param>
@@ -109,10 +109,10 @@ public sealed record SectorEditResult(int Room, SectorRect Area);
 public sealed record RaiseArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    [property: Description("The height to add, in units; negative lowers.")] int Amount,
+    [property: Description("The height to add, in units; negative lowers; zero is refused.")] int Amount,
     [property: Description("The surface to change: qa is the floor, ws the ceiling, floor2, ceiling2 and so on the splits.")] SectorVerticalPart Part = SectorVerticalPart.QA,
-    bool Smooth = false,
-    bool OppositeDiagonal = false,
+    [property: Description("Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms.")] bool Smooth = false,
+    [property: Description("Whether to raise the opposite corner of a diagonal step.")] bool OppositeDiagonal = false,
     [property: Description("The edge or the corner of the area to change, or entireFace for all of it.")] ArrowType Arrow = ArrowType.EntireFace);
 
 /// <summary>The arguments of <c>geometry.randomize</c>.</summary>
@@ -125,9 +125,9 @@ public sealed record RaiseArguments(
 public sealed record RandomizeArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    SectorLayer Surface,
-    VerticalDirection Direction,
-    bool Sharp = false,
+    [property: Description("The surface to change: floor or ceiling.")] SectorLayer Surface,
+    [property: Description("Whether the heights move up or down.")] VerticalDirection Direction,
+    [property: Description("Whether every corner moves on its own (sharp) or the corners move together (smooth).")] bool Sharp = false,
     [property: Description("The seed of the random numbers; without it the result is different every time.")] int? Seed = null);
 
 /// <summary>The arguments of the commands that change a surface of an area with a step height: <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and <c>geometry.average</c>.</summary>
@@ -138,7 +138,7 @@ public sealed record RandomizeArguments(
 public sealed record SurfaceStepArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    SectorLayer Surface,
+    [property: Description("The surface to change: floor or ceiling.")] SectorLayer Surface,
     [property: Description("The step height in units; without it the step height of the editor.")] int? StepHeight = null);
 
 /// <summary>The arguments of <c>geometry.flip-split</c>.</summary>
@@ -148,7 +148,7 @@ public sealed record SurfaceStepArguments(
 public sealed record FlipSplitArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    SectorLayer Surface);
+    [property: Description("The surface whose split direction is flipped: floor or ceiling.")] SectorLayer Surface);
 
 /// <summary>The arguments of <c>geometry.grid-walls</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -158,8 +158,8 @@ public sealed record FlipSplitArguments(
 public sealed record GridWallsArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    bool FiveDivisions = false,
-    bool Squares = false);
+    [property: Description("Whether to divide the walls in five instead of three.")] bool FiveDivisions = false,
+    [property: Description("Whether to grid the walls in squares.")] bool Squares = false);
 
 /// <summary>The arguments of <c>geometry.flatten</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -167,7 +167,7 @@ public sealed record GridWallsArguments(
 /// <param name="Area">The sectors to change, or <see langword="null"/> for the room without its border.</param>
 public sealed record FlattenArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    SectorLayer Surface,
+    [property: Description("The surface to change: floor or ceiling.")] SectorLayer Surface,
     [property: Description("The sectors to change; without it the room without its border sectors.")] SectorRect? Area = null);
 
 /// <summary>The arguments of <c>geometry.reset</c>.</summary>
@@ -186,14 +186,14 @@ public sealed record AddPortalArguments(
     [property: Description("The sectors that the portal covers, in the coordinates of the room.")] SectorRect Area,
     [property: Description("The slot of the room that the portal leads to; needed when more than one room can be connected.")] int? Destination = null);
 
-/// <summary>The arguments of <c>sectors.set-surface</c>.</summary>
+/// <summary>The arguments of <c>sectors.set-kind</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
 /// <param name="Kind">What the sectors are set to.</param>
 public sealed record SetSectorKindArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    SectorKind Kind);
+    [property: Description("What the sectors are set to: floor, ceiling or wall.")] SectorKind Kind);
 
 /// <summary>The arguments of <c>sectors.set-flag</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -202,7 +202,7 @@ public sealed record SetSectorKindArguments(
 public sealed record SetSectorFlagArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    SectorFlag Flag);
+    [property: Description("The flag to toggle. Beetle and triggerTriggerer need TR3 or later, monkeyswing needs TR3 or later, climbing is not in TR1.")] SectorFlag Flag);
 
 /// <summary>The arguments of <c>sectors.set-diagonal</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -211,7 +211,7 @@ public sealed record SetSectorFlagArguments(
 public sealed record SetDiagonalArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    DiagonalTarget Target);
+    [property: Description("The diagonal step to set or rotate: floorStep, ceilingStep or wall.")] DiagonalTarget Target);
 
 /// <summary>The arguments of <c>sectors.toggle-force-floor-solid</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
