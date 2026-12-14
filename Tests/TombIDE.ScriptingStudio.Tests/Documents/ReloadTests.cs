@@ -640,6 +640,101 @@ public class ReloadTests
 		Assert.AreEqual("a file that somebody else put here\r\n", File.ReadAllText(moved), "The other file is not overwritten.");
 	});
 
+	// Review S2: a save that wrote the old path again after the rename holds the newest text, so the tab stays on it.
+	[TestMethod]
+	public void ATabWhoseFileWasSavedAgainAfterTheRename_DoesNotMoveOntoTheOlderText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Saved.txt", "saved\r\n");
+		string moved = Path.Combine(studio.Root, "SavedMoved.txt");
+
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "newest ");
+
+		File.Move(path, moved);
+
+		// A write of the old path after the rename (what a save or an autosave of a program does; a save of the studio did not write a file that is gone in this
+		// harness), so the test makes the write that the guard is about.
+		await File.WriteAllTextAsync(path, "newest saved\r\n");
+
+		Assert.IsTrue(File.Exists(path), "The old path holds a file again.");
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved), "The tab holds the newest text, so it stays.");
+		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri));
+		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
+		Assert.AreEqual("newest saved\r\n", File.ReadAllText(path));
+	});
+
+	// Review S3: the tab comes back where it stood, with the caret and the bookmarks it had.
+	[TestMethod]
+	public void AFollowedTab_KeepsItsPlaceInTheStrip_ItsCaret_AndItsBookmarks() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var bookmarks = studio.Services.GetRequiredService<IBookmarkStore>();
+		(_, _) = await OpenUnwatchedAsync(studio, "First.txt", "first\r\n");
+		(EditorTab middle, string path) = await OpenUnwatchedAsync(studio, "Middle.txt", "one\r\ntwo\r\nthree\r\n");
+		(_, _) = await OpenUnwatchedAsync(studio, "Last.txt", "last\r\n");
+		string moved = Path.Combine(studio.Root, "MiddleMoved.txt");
+		int index = middle.Group.Tabs.ToList().IndexOf(middle);
+
+		DocumentSession.GetView(middle)!.Editor.CaretOffset = 6;
+		Assert.IsTrue(bookmarks.TrySave(middle.DocumentUri, [2]));
+
+		File.Move(path, moved);
+
+		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
+
+		EditorTab followed = documents.Layout.FindTab(DocumentUri.FromLocalPath(moved))!;
+
+		Assert.AreEqual(index, followed.Group.Tabs.ToList().IndexOf(followed), "The tab stands where the old one stood.");
+		Assert.AreEqual(6, DocumentSession.GetView(followed)!.Editor.CaretOffset, "The caret is where it was.");
+		Assert.IsTrue(bookmarks.TryLoad(followed.DocumentUri, out IReadOnlyList<int> lines));
+		CollectionAssert.AreEqual(new[] { 2 }, lines.ToArray(), "The bookmarks went with the file.");
+	});
+
+	// Review S4: a rename onto a file that is open (a program that saves through a temporary file) reloads that file, and no tab is added or lost.
+	[TestMethod]
+	public void ARenameOntoAnOpenFile_ReloadsIt_AndLeavesOneTabForIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenOtherAsync(studio);
+		string temporary = Path.Combine(studio.ScriptFolder, "Other.tmp");
+
+		await LetTheWatcherKnowTheFileAsync(studio, path);
+
+		await File.WriteAllTextAsync(temporary, "saved through a temporary file\r\n");
+		await LetTheWatcherKnowTheFileAsync(studio, temporary);
+
+		File.Move(temporary, path, overwrite: true);
+
+		await WpfTestHost.WaitUntilAsync(() => DocumentSession.GetView(tab)!.Editor.Text == "saved through a temporary file\r\n", "the open file to reload", 15000);
+
+		CollectionAssert.AreEqual(new[] { "Other.txt" }, TitlesOf(documents).Where(static title => title.StartsWith("Other", StringComparison.Ordinal)).ToArray());
+	});
+
+	[TestMethod]
+	public void AFollowOntoAFileThatIsOpenInAnotherTab_MovesNothing_AndLosesNoText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab first, string firstPath) = await OpenUnwatchedAsync(studio, "OntoFirst.txt", "first\r\n");
+		(EditorTab second, string secondPath) = await OpenUnwatchedAsync(studio, "OntoSecond.txt", "second\r\n");
+
+		DocumentSession.GetView(first)!.Editor.Document.Insert(0, "typed ");
+
+		File.Move(firstPath, secondPath, overwrite: true);
+
+		Assert.IsFalse(await documents.FollowRenameAsync(firstPath, secondPath));
+		Assert.AreEqual(1, documents.Layout.FindTabs(second.DocumentUri).Count, "No second tab for the file that was replaced.");
+		Assert.IsNotNull(documents.Layout.FindTab(first.DocumentUri));
+		Assert.AreEqual("typed first\r\n", DocumentSession.GetView(first)!.Editor.Text, "The text of the tab that held the file stays in it.");
+	});
+
 	[TestMethod]
 	public void ADeleteAndACreate_StillLeaveTheTabAtItsOldPath() => WpfTestHost.RunAsync(async () =>
 	{
