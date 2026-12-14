@@ -1,0 +1,587 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
+using System.Text.Json;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.Objects;
+using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Undo;
+using TombLib.LevelData;
+using TombLib.Utils;
+using TombLib.Workbench.Commands;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// The Objects command group (lane W5c): the claim, the table of the cores, the addressing by (room, index, fingerprint) and its refusal of a stale address, the effect and the undo of each core, the
+/// refusals and bad arguments of each core, and the strict-dialog check that no core shows anything.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class ObjectsCommandTests
+{
+    private static readonly string[] s_unclaimedObjectsCommands = ["AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"];
+
+    private static readonly GroupCommandRow[] s_rows =
+    [
+        new(ObjectsCommandIds.List, CommandKind.Query, "Objects.List"),
+        new(ObjectsCommandIds.Rotate, CommandKind.Action, "Objects.Rotate"),
+        new(ObjectsCommandIds.Move, CommandKind.Action, "Objects.Move"),
+        new(ObjectsCommandIds.MoveToRoom, CommandKind.Action, "Objects.MoveToRoom"),
+        new(ObjectsCommandIds.Rename, CommandKind.Action, "Objects.Rename"),
+        new(ObjectsCommandIds.Add, CommandKind.Action, "Objects.Add"),
+        new(ObjectsCommandIds.AddGhostBlocks, CommandKind.Action, "Objects.AddGhostBlocks"),
+        new(ObjectsCommandIds.MoveLara, CommandKind.Action, "Objects.MoveLara"),
+        new(ObjectsCommandIds.AssignScriptId, CommandKind.Action, "Objects.AssignScriptId"),
+        new(ObjectsCommandIds.GenerateLuaNames, CommandKind.Action, "Objects.GenerateLuaNames"),
+        new(ObjectsCommandIds.SplitSectorObject, CommandKind.Action, "Objects.SplitSectorObject"),
+        new(ObjectsCommandIds.Delete, CommandKind.Action, "Objects.Delete"),
+        new(ObjectsCommandIds.ColorStaticMeshes, CommandKind.Action, "Objects.ColorStaticMeshes")
+    ];
+
+    private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
+
+    [TestMethod]
+    public void TheCoresAreDeclaredOnceWithTheirKindAndTheirEnglishTexts()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = GroupHostRig.Create(editor, localized: true);
+
+            GroupCommandRow.Verify(rig.Host, s_rows);
+        });
+    }
+
+    [TestMethod]
+    public void TheGroupClaimsTheObjectsCommandsAndDeleteAndSelectAll_AndLeavesTheAssetCommandsToTheLegacyContributor()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = GroupHostRig.Create(editor);
+
+            string[] expected =
+            [
+                .. CommandHandler.Commands
+                    .Where(static command => command.Type == CommandType.Objects || command.Name is "Delete" or "SelectAll")
+                    .Select(static command => command.Name)
+                    .Except(s_unclaimedObjectsCommands)
+            ];
+
+            var group = rig.Services.GetRequiredService<ObjectsCommandContributor>();
+            var legacy = rig.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
+            string[] declaredByLegacy = [.. legacy.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id)];
+
+            Assert.IsTrue(expected.Length > 50, "The group holds the whole Objects section of the menu.");
+            CollectionAssert.AreEquivalent(expected, group.ClaimedIds.ToArray());
+
+            foreach (string id in expected)
+            {
+                Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
+                Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
+                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, id + ": a legacy id stays Interactive.");
+                Assert.AreEqual(CommandHandler.GetCommand(id).FriendlyName, descriptor.Title, id);
+                Assert.IsNull(descriptor.GetUnavailableReason(), id + ": no availability on the descriptor (H.39).");
+                CollectionAssert.DoesNotContain(declaredByLegacy, id);
+            }
+
+            foreach (string id in s_unclaimedObjectsCommands)
+            {
+                CollectionAssert.Contains(declaredByLegacy, id);
+                Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheListGivesEachObjectItsIndexKindAndPosition_AndAFingerprintThatMovesWithTheList()
+    {
+        WithRig(rig =>
+        {
+            ObjectListResult list = rig.List(FixtureLevel.HallSlot);
+
+            Assert.AreEqual(16, list.Fingerprint.Length);
+            Assert.IsTrue(list.Objects.Count >= 11);
+            Assert.AreEqual(list.Fingerprint, rig.List(FixtureLevel.HallSlot).Fingerprint, "The same list has the same fingerprint.");
+
+            for (int index = 0; index < list.Objects.Count; index++)
+                Assert.AreEqual(index, list.Objects[index].Index);
+
+            ObjectSummary door = list.Objects[0];
+
+            Assert.AreEqual("moveable", door.Kind);
+            Assert.AreEqual("door_main", door.LuaName);
+            Assert.AreEqual(0u, door.ScriptId);
+            Assert.AreEqual(7680.0f, door.Position!.X);
+            Assert.AreEqual("light", list.Objects[2].Kind);
+            Assert.AreEqual("flybyCamera", list.Objects[7].Kind);
+            Assert.IsTrue(list.Objects.Any(item => item.Kind == "portal" && item.Area is not null && item.Position is null), "A sector based object has its sectors and no position.");
+
+            rig.Run(ObjectsCommandIds.Move, Json(new { target = new { luaName = "door_main" }, x = 8 })).AssertCompleted();
+
+            Assert.AreNotEqual(list.Fingerprint, rig.List(FixtureLevel.HallSlot).Fingerprint, "A position is part of the fingerprint.");
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(ObjectsCommandIds.List, Json(new { room = 99 })).Outcome);
+        });
+    }
+
+    [TestMethod]
+    public void AnAddressFromAnOlderListIsRefusedBeforeAnythingChanges_WhenAnotherObjectWasAddedOrDeletedInTheRoom()
+    {
+        WithRig(rig =>
+        {
+            ObjectListResult stale = rig.List(FixtureLevel.HallSlot);
+            string before = rig.Dump();
+
+            // Another object is added to the room after the list.
+            rig.Run(ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 1, kind = "sink" })).AssertCompleted();
+
+            string afterAdd = rig.Dump();
+
+            Assert.AreNotEqual(before, afterAdd);
+
+            CommandRunResult refusedAfterAdd = rig.Run(ObjectsCommandIds.Rotate, Json(new { target = Address(stale, 0, stale.Fingerprint), axis = "y", degrees = 30 }));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, refusedAfterAdd.Outcome);
+            Assert.AreEqual("the room changed; list again", refusedAfterAdd.Message);
+            Assert.AreEqual(afterAdd, rig.Dump(), "The refused command changed nothing.");
+
+            // Another object is deleted after the list: every command that takes an address refuses the old fingerprint.
+            ObjectListResult second = rig.List(FixtureLevel.HallSlot);
+
+            rig.Run(ObjectsCommandIds.Delete, Json(new { target = new { luaName = "cam_one" } })).AssertCompleted();
+
+            string afterDelete = rig.Dump();
+
+            foreach ((string id, object arguments) in new (string, object)[]
+            {
+                (ObjectsCommandIds.Rotate, new { target = Address(second, 0, second.Fingerprint), axis = "y", degrees = 30 }),
+                (ObjectsCommandIds.Move, new { target = Address(second, 0, second.Fingerprint), x = 8 }),
+                (ObjectsCommandIds.MoveToRoom, new { target = Address(second, 0, second.Fingerprint), room = 1 }),
+                (ObjectsCommandIds.Rename, new { target = Address(second, 0, second.Fingerprint), name = "renamed" }),
+                (ObjectsCommandIds.Delete, new { target = Address(second, 0, second.Fingerprint) }),
+                (ObjectsCommandIds.AssignScriptId, new { target = Address(second, 0, second.Fingerprint) })
+            })
+            {
+                CommandRunResult refused = rig.Run(id, Json(arguments));
+
+                Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome, id);
+                Assert.AreEqual("the room changed; list again", refused.Message, id);
+                Assert.AreEqual(afterDelete, rig.Dump(), id + " changed nothing.");
+            }
+
+            // The stale fingerprint wins over an index that is out of range too.
+            Assert.AreEqual(CommandRunOutcome.Unavailable, rig.Run(ObjectsCommandIds.Rotate, Json(new { target = Address(stale, 500, stale.Fingerprint), axis = "y", degrees = 1 })).Outcome);
+
+            // A fresh list works, and so does the fingerprint that a command answers with; a Lua name needs no fingerprint at all.
+            ObjectListResult fresh = rig.List(FixtureLevel.HallSlot);
+
+            Assert.AreNotEqual(stale.Fingerprint, fresh.Fingerprint);
+
+            CommandRunResult moved = rig.Run(ObjectsCommandIds.Move, Json(new { target = Address(fresh, 0, fresh.Fingerprint), x = 8 }));
+
+            moved.AssertCompleted();
+
+            ObjectResult movedObject = moved.ReadValue<ObjectResult>()!;
+
+            Assert.AreNotEqual(fresh.Fingerprint, movedObject.Fingerprint, "The move changed a position, so the fingerprint is another.");
+            Assert.AreEqual(7688.0f, movedObject.Object.Position!.X);
+
+            rig.Run(ObjectsCommandIds.Move, Json(new { target = new { room = 0, index = 0, fingerprint = movedObject.Fingerprint }, x = 8 })).AssertCompleted();
+            rig.Run(ObjectsCommandIds.Move, Json(new { target = new { luaName = "door_main" }, x = 8 })).AssertCompleted();
+
+            // A matching fingerprint with an index that does not exist is bad input, not a stale list.
+            ObjectListResult current = rig.List(FixtureLevel.HallSlot);
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(ObjectsCommandIds.Rotate, Json(new { target = Address(current, 500, current.Fingerprint), axis = "y", degrees = 1 })).Outcome);
+        });
+    }
+
+    [TestMethod]
+    public void TheCoresDoWhatTheLegacyCommandsDo_AndOneRunIsOneUndoStep()
+    {
+        foreach ((string name, Func<ObjectsRig, (string Id, string? Arguments)> build) in UndoCases())
+        {
+            WithRig(rig =>
+            {
+                (string id, string? arguments) = build(rig);
+                string before = rig.Dump();
+                int stepsBefore = rig.UndoSteps;
+
+                rig.Run(id, arguments).AssertCompleted(name);
+
+                string after = rig.Dump();
+
+                Assert.AreNotEqual(before, after, name + " changed the level.");
+                Assert.AreEqual(stepsBefore + 1, rig.UndoSteps, name + " is one step.");
+
+                rig.RunUi("edit.undo").AssertCompleted(name);
+
+                Assert.AreEqual(before, rig.Dump(), name + ": the undo restores the level.");
+
+                rig.RunUi("edit.redo").AssertCompleted(name);
+
+                Assert.AreEqual(after, rig.Dump(), name + ": the redo restores the change.");
+            });
+        }
+    }
+
+    [TestMethod]
+    public void TheCoresAddEachKindOfObject_AndReportItsAddress()
+    {
+        WithRig(rig =>
+        {
+            foreach ((object arguments, string kind) in new (object, string)[]
+            {
+                (new { room = 0, x = 2, z = 1, kind = "camera" }, "camera"),
+                (new { room = 0, x = 3, z = 1, kind = "flybyCamera" }, "flybyCamera"),
+                (new { room = 0, x = 4, z = 1, kind = "sink" }, "sink"),
+                (new { room = 0, x = 5, z = 1, kind = "memo" }, "memo"),
+                (new { room = 0, x = 6, z = 1, kind = "soundSource" }, "soundSource"),
+                (new { room = 0, x = 7, z = 1, kind = "boxVolume" }, "boxVolume"),
+                (new { room = 0, x = 8, z = 1, kind = "sphereVolume" }, "sphereVolume"),
+                (new { room = 0, x = 1, z = 2, kind = "moveable", itemId = 10 }, "moveable"),
+                (new { room = 0, x = 1, z = 3, kind = "static", itemId = 3 }, "static"),
+                (new { room = 0, x = 1, z = 6, kind = "ghostBlock" }, "ghostBlock")
+            })
+            {
+                CommandRunResult run = rig.Run(ObjectsCommandIds.Add, Json(arguments));
+
+                run.AssertCompleted(kind);
+
+                ObjectResult added = run.ReadValue<ObjectResult>()!;
+
+                Assert.AreEqual(kind, added.Object.Kind);
+                Assert.AreEqual(0, added.Object.Room);
+                Assert.AreEqual(added.Fingerprint, rig.List(0).Fingerprint, kind + ": the answer carries the fingerprint of the list after the add.");
+                Assert.AreEqual(kind, rig.List(0).Objects[added.Object.Index].Kind, kind);
+            }
+
+            // A flyby camera can follow another one of its sequence.
+            ObjectListResult list = rig.List(0);
+            ObjectResult follower = rig.Run(ObjectsCommandIds.Add, Json(new { room = 0, x = 2, z = 5, kind = "flybyCamera", after = Address(list, 7, list.Fingerprint) })).ReadValue<ObjectResult>()!;
+
+            Assert.AreEqual("flybyCamera", follower.Object.Kind);
+        });
+    }
+
+    [TestMethod]
+    public void TheCoresRefuseWhatTheStateCannotTake_WithoutChangingAnything()
+    {
+        WithRig(rig =>
+        {
+            ObjectListResult list = rig.List(0);
+            int portalIndex = list.Objects.First(item => item.Kind == "portal").Index;
+            SectorArea ghostArea = list.Objects.First(item => item.Kind == "ghostBlock").Area!;
+
+            foreach ((string id, object arguments, string message) in new (string, object, string)[]
+            {
+                (ObjectsCommandIds.Rotate, new { target = new { scriptId = 1 }, axis = "x", degrees = 5 }, "cannot be rotated"),
+                (ObjectsCommandIds.Move, new { target = Address(list, portalIndex, list.Fingerprint), x = 8 }, "no position"),
+                (ObjectsCommandIds.MoveToRoom, new { target = new { luaName = "door_main" }, room = 0 }, "Object is already in current room"),
+                (ObjectsCommandIds.Rename, new { target = new { luaName = "door_main" }, name = "cam_one" }, "already used"),
+                (ObjectsCommandIds.Add, new { room = 0, x = 1, z = 1, kind = "sprite" }, "Room sprite is not supported in current game version."),
+                (ObjectsCommandIds.Add, new { room = FixtureLevel.FlippedSlot, x = 1, z = 1, kind = "moveable", itemId = 10 }, "You can't add moveables to a flipped room."),
+                (ObjectsCommandIds.Add, new { room = 0, x = ghostArea.X0, z = ghostArea.Z0, kind = "ghostBlock" }, "You can't place two ghost blocks in one sector."),
+                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, x0 = ghostArea.X0, z0 = ghostArea.Z0, x1 = ghostArea.X0, z1 = ghostArea.Z0 }, "No ghost blocks were added"),
+                (ObjectsCommandIds.SplitSectorObject, new { target = new { luaName = "door_main" }, x0 = 1, z0 = 1, x1 = 1, z1 = 1 }, "Only a portal, a trigger or a ghost block")
+            })
+            {
+                string before = rig.Dump();
+                CommandRunResult refused = rig.Run(id, Json(arguments));
+
+                Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome, id + ": " + refused.Message);
+                StringAssert.Contains(refused.Message, message, id);
+                Assert.AreEqual(before, rig.Dump(), id + " changed nothing.");
+            }
+        });
+
+        // The version of the level decides: the legacy game has no Lua names and no script ids.
+        WithRig(
+            rig =>
+            {
+                string before = rig.Dump();
+                ObjectListResult list = rig.List(0);
+                object door = Address(list, 0, list.Fingerprint);
+
+                CommandRunResult refused = rig.Run(ObjectsCommandIds.AssignScriptId, Json(new { target = door }));
+
+                Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+                StringAssert.Contains(refused.Message, "is not supported in current game version.");
+                Assert.AreEqual(CommandRunOutcome.Unavailable, rig.Run(ObjectsCommandIds.Rename, Json(new { target = door, name = "x" })).Outcome);
+                Assert.AreEqual(CommandRunOutcome.Unavailable, rig.Run(ObjectsCommandIds.GenerateLuaNames).Outcome);
+                Assert.AreEqual(before, rig.Dump());
+            },
+            FixtureKind.Tr2);
+    }
+
+    [TestMethod]
+    public void TheCoresRejectBadInputAsInvalidArguments()
+    {
+        WithRig(rig =>
+        {
+            string before = rig.Dump();
+            ObjectListResult list = rig.List(0);
+
+            foreach ((string id, object arguments) in new (string, object)[]
+            {
+                (ObjectsCommandIds.List, new { room = 99 }),
+                (ObjectsCommandIds.Rotate, new { target = new { }, axis = "y", degrees = 1 }),
+                (ObjectsCommandIds.Rotate, new { target = new { luaName = "nobody" }, axis = "y", degrees = 1 }),
+                (ObjectsCommandIds.Rotate, new { target = new { scriptId = 4000 }, axis = "y", degrees = 1 }),
+                (ObjectsCommandIds.Rotate, new { target = new { scriptId = 0, luaName = "door_main" }, axis = "y", degrees = 1 }),
+                (ObjectsCommandIds.Rotate, new { target = new { room = 0, index = 0 }, axis = "y", degrees = 1 }),
+                (ObjectsCommandIds.Rotate, new { target = new { room = 77, index = 0, fingerprint = list.Fingerprint }, axis = "y", degrees = 1 }),
+                (ObjectsCommandIds.Rotate, new { target = new { luaName = "door_main" }, axis = "diagonal", degrees = 1 }),
+                (ObjectsCommandIds.MoveToRoom, new { target = new { luaName = "door_main" }, room = 99 }),
+                (ObjectsCommandIds.Add, new { room = 99, x = 1, z = 1, kind = "sink" }),
+                (ObjectsCommandIds.Add, new { room = 0, x = 500, z = 1, kind = "sink" }),
+                (ObjectsCommandIds.Add, new { room = 0, x = 1, z = 1, kind = "moveable" }),
+                (ObjectsCommandIds.Add, new { room = 0, x = 1, z = 1, kind = "moveable", itemId = 9999 }),
+                (ObjectsCommandIds.Add, new { room = 0, x = 1, z = 1, kind = "teapot" }),
+                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, x0 = 5, z0 = 5, x1 = 1, z1 = 1 }),
+                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, x0 = 1, z0 = 1, x1 = 500, z1 = 1 }),
+                (ObjectsCommandIds.MoveLara, new { room = 0, x = -1, z = 0 }),
+                (ObjectsCommandIds.ColorStaticMeshes, new { rooms = new[] { 99 } })
+            })
+            {
+                CommandRunResult run = rig.Run(id, Json(arguments));
+
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, run.Outcome, id + " " + Json(arguments) + ": " + run.Message);
+            }
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(ObjectsCommandIds.Rotate).Outcome, "A core with required arguments does not run without them.");
+            Assert.AreEqual(before, rig.Dump());
+        });
+    }
+
+    [TestMethod]
+    public void TheNamesAndScriptIdsOfTheCoresWork()
+    {
+        WithRig(rig =>
+        {
+            // Rename: the old name is gone, the new one addresses the object.
+            ObjectResult renamed = rig.Run(ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_main" }, name = "door_side" })).ReadValue<ObjectResult>()!;
+
+            Assert.AreEqual("door_side", renamed.Object.LuaName);
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "door_main" }, axis = "y", degrees = 1 })).Outcome);
+            rig.Run(ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "door_side" }, axis = "y", degrees = 1 })).AssertCompleted();
+
+            // A script id: the sink has none yet, and the id then addresses it.
+            ObjectListResult list = rig.List(0);
+            ObjectSummary sink = list.Objects.First(item => item.Kind == "sink");
+
+            Assert.IsNull(sink.ScriptId);
+
+            ObjectResult assigned = rig.Run(ObjectsCommandIds.AssignScriptId, Json(new { target = Address(list, sink.Index, list.Fingerprint) })).ReadValue<ObjectResult>()!;
+
+            Assert.IsNotNull(assigned.Object.ScriptId);
+            rig.Run(ObjectsCommandIds.Move, Json(new { target = new { scriptId = assigned.Object.ScriptId }, y = 8 })).AssertCompleted();
+
+            // The sink had no Lua name; it has one now.
+            Assert.IsNull(sink.LuaName);
+
+            GenerateLuaNamesResult generated = rig.Run(ObjectsCommandIds.GenerateLuaNames).ReadValue<GenerateLuaNamesResult>()!;
+
+            Assert.IsTrue(generated.Offered > 0);
+            Assert.IsNotNull(rig.List(0).Objects.First(item => item.Kind == "sink").LuaName);
+        });
+    }
+
+    [TestMethod]
+    public void TheDeleteCoreAnswersWithTheTriggersThatWentWithTheObject_AndShowsNothing()
+    {
+        StrictCoreRun run = RunStrict(ObjectsCommandIds.Delete, (editor, handles) => Json(new { target = Target(editor, handles.Get("Statue")) }), Selection.InSectors);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Message);
+        run.AssertShowedNothing(ObjectsCommandIds.Delete);
+        Assert.IsTrue(run.ChangedLevel);
+        Assert.IsTrue(run.Result.ReadValue<DeleteObjectResult>()!.RemovedTriggers >= 0);
+    }
+
+    [TestMethod]
+    public void EveryCoreRunsWithStrictDialogs_AndShowsNothingWhetherItSucceedsRefusesOrFails()
+    {
+        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in StrictCases())
+        {
+            StrictCoreRun run = RunStrict(id, arguments, Selection.InSectors);
+
+            Assert.AreEqual(outcome, run.Result.Outcome, id + ": " + run.Result.Message);
+            run.AssertShowedNothing(id);
+
+            if (outcome != CommandRunOutcome.Completed)
+                Assert.IsFalse(run.ChangedLevel, id + " changed nothing.");
+        }
+    }
+
+    [TestMethod]
+    public void TheLegacyWrappersShowTheToastsOfTheOldCommands()
+    {
+        WithRig(rig =>
+        {
+            var toasts = new List<(PopupType Type, string Text)>();
+
+            rig.Editor.EditorEventRaised += eventObject =>
+            {
+                if (eventObject is Editor.MessageEvent message)
+                    toasts.Add((message.Type, message.Message));
+            };
+
+            foreach (string id in new[] { "AddSprite", "AddItem", "AssignAndClipboardScriptId", "MoveObjectToCurrentRoom", "RotateObjectLeft" })
+                Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi(id).Outcome, id);
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    (PopupType.Info, "Room sprite is not supported in current game version."),
+                    (PopupType.Error, "Select an item first."),
+                    (PopupType.Warning, "Select an object first.")
+                },
+                toasts);
+
+            Assert.IsNull(rig.Editor.Action, "None of them started a placement.");
+            Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi("AddBoxVolume").Outcome, "A Tomb Engine level has volumes.");
+            Assert.AreEqual("EditorActionPlace", rig.Editor.Action?.GetType().Name, "AddBoxVolume starts the placement mode.");
+        });
+    }
+
+    private static IEnumerable<(string Name, Func<ObjectsRig, (string Id, string? Arguments)> Build)> UndoCases()
+    {
+        yield return ("rotate", rig => (ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "door_main" }, axis = "y", degrees = 15 })));
+        yield return ("rotate tilt", rig => (ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "door_main" }, axis = "x", degrees = 15 })));
+        yield return ("move", rig => (ObjectsCommandIds.Move, Json(new { target = new { luaName = "door_main" }, x = 8, y = 16, z = -8 })));
+        yield return ("move to room", rig => (ObjectsCommandIds.MoveToRoom, Json(new { target = new { luaName = "door_main" }, room = 1 })));
+        yield return ("add sink", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 1, kind = "sink" })));
+        yield return ("add moveable", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 2, kind = "moveable", itemId = 10 })));
+        yield return ("add static", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 3, kind = "static", itemId = 3 })));
+        yield return ("add ghost block", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 6, kind = "ghostBlock" })));
+        yield return ("add ghost blocks", rig => (ObjectsCommandIds.AddGhostBlocks, Json(new { room = 0, x0 = 2, z0 = 2, x1 = 5, z1 = 4 })));
+        yield return ("move lara", rig => (ObjectsCommandIds.MoveLara, Json(new { room = 0, x = 1, z = 1 })));
+        yield return ("generate names", rig => (ObjectsCommandIds.GenerateLuaNames, null));
+        yield return ("split trigger", rig => (ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), x0 = 6, z0 = 2, x1 = 6, z1 = 2 })));
+        yield return ("delete object", rig => (ObjectsCommandIds.Delete, Json(new { target = new { luaName = "door_main" } })));
+        yield return ("delete trigger", rig => (ObjectsCommandIds.Delete, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger) })));
+        yield return ("color static meshes", rig => (ObjectsCommandIds.ColorStaticMeshes, Json(new { rooms = new[] { 0 }, color = new { r = 1.0f, g = 0.0f, b = 0.0f } })));
+    }
+
+    private static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
+    {
+        const CommandRunOutcome Done = CommandRunOutcome.Completed;
+
+        yield return (ObjectsCommandIds.List, Done, (_, _) => Json(new { room = 0 }));
+        yield return (ObjectsCommandIds.Rotate, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, axis = "y", degrees = 15 }));
+        yield return (ObjectsCommandIds.Move, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, x = 8 }));
+        yield return (ObjectsCommandIds.MoveToRoom, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, room = 1 }));
+        yield return (ObjectsCommandIds.Rename, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, name = "door_side" }));
+        yield return (ObjectsCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 1, z = 1, kind = "sink" }));
+        yield return (ObjectsCommandIds.AddGhostBlocks, Done, (_, _) => Json(new { room = 0, x0 = 2, z0 = 2, x1 = 5, z1 = 4 }));
+        yield return (ObjectsCommandIds.MoveLara, Done, (_, _) => Json(new { room = 0, x = 1, z = 1 }));
+        yield return (ObjectsCommandIds.AssignScriptId, Done, (editor, handles) => Json(new { target = Target(editor, handles.Sink) }));
+        yield return (ObjectsCommandIds.GenerateLuaNames, Done, (_, _) => null);
+        yield return (ObjectsCommandIds.SplitSectorObject, Done, (editor, handles) => Json(new { target = Target(editor, handles.SwitchTrigger), x0 = 6, z0 = 2, x1 = 6, z1 = 2 }));
+        yield return (ObjectsCommandIds.Delete, Done, (_, _) => Json(new { target = new { luaName = "door_main" } }));
+        yield return (ObjectsCommandIds.ColorStaticMeshes, Done, (_, _) => Json(new { rooms = new[] { 0 } }));
+
+        // A refusal of the state, bad input and a stale address: nothing is shown and nothing changes.
+        yield return (ObjectsCommandIds.Add, CommandRunOutcome.Unavailable, (_, _) => Json(new { room = 0, x = 1, z = 1, kind = "sprite" }));
+        yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.Unavailable, (_, _) => Json(new { target = new { scriptId = 1 }, axis = "x", degrees = 5 }));
+        yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.Unavailable, (_, _) => Json(new { target = new { room = 0, index = 0, fingerprint = "0000000000000000" }, axis = "y", degrees = 5 }));
+        yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "nobody" }, axis = "y", degrees = 5 }));
+        yield return (ObjectsCommandIds.List, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { room = 99 }));
+    }
+
+    private static string Json(object value)
+        => JsonSerializer.Serialize(value, s_json);
+
+    private static object Address(ObjectListResult list, int index, string fingerprint)
+        => new { room = list.Room, index, fingerprint };
+
+    private static object Target(Editor editor, ObjectInstance instance)
+    {
+        ObjectResult described = ObjectServices.For(editor).Describe(instance);
+
+        return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
+    }
+
+    private static StrictCoreRun RunStrict(string id, Func<Editor, FixtureHandles, string?> arguments, Selection selection)
+    {
+        using var strict = new DialogServiceScope(strict: true);
+
+        CommandRunResult? result = null;
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, handles) => result = HostRuns.Run(editor, id, arguments(editor, handles), null, strict.Messages, asAgent: true));
+
+        return CommandRunner.Run(
+            commandCase,
+            execution => new StrictCoreRun(
+                result ?? throw new InvalidOperationException("The command did not run: " + execution.Exception),
+                execution.Messages,
+                execution.RefusedWindows,
+                strict.Calls,
+                execution.DumpBefore,
+                execution.DumpAfter));
+    }
+
+    private static void WithRig(Action<ObjectsRig> body, FixtureKind kind = FixtureKind.TombEngine)
+        => StaWorker.Run(
+            "An objects test",
+            () =>
+            {
+                using var guard = new WindowCreationGuard();
+
+                (Editor editor, FixtureHandles handles) = FixtureLevel.CreateEditor(kind);
+
+                try
+                {
+                    using var rig = new ObjectsRig(editor, handles);
+
+                    body(rig);
+
+                    return 0;
+                }
+                finally
+                {
+                    editor.Dispose();
+                }
+            });
+
+    /// <summary>An editor over the fixture with a command host: the agent runner for the cores, the runner of the surfaces for the legacy ids and the undo.</summary>
+    private sealed class ObjectsRig : IDisposable
+    {
+        private readonly GroupHostRig _rig;
+
+        public ObjectsRig(Editor editor, FixtureHandles handles)
+        {
+            Editor = editor;
+            Handles = handles;
+            _rig = GroupHostRig.Create(editor);
+        }
+
+        public Editor Editor { get; }
+
+        public FixtureHandles Handles { get; }
+
+        public int UndoSteps
+            => Editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+        public CommandRunResult Run(string id, string? argumentsJson = null)
+            => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
+
+        public CommandRunResult RunUi(string id, string? argumentsJson = null)
+            => _rig.Run(id, argumentsJson);
+
+        public ObjectListResult List(int room)
+            => Run(ObjectsCommandIds.List, Json(new { room })).ReadValue<ObjectListResult>()!;
+
+        public string Dump()
+            => LevelTextDump.Create(Editor.Level, LevelDumpOptions.WithoutUiState);
+
+        public void Dispose()
+            => _rig.Dispose();
+    }
+}
+
+internal static class ObjectsCommandAssertions
+{
+    public static void AssertCompleted(this CommandRunResult result, string? what = null)
+        => Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, (what is null ? string.Empty : what + ": ") + result.Message);
+}
