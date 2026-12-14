@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Localization;
 using NLog;
@@ -36,7 +37,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// Rename Level is set by the page (step 6.4, <see cref="LevelRenameFlow"/>) and Re-build Level belongs to a later step (6.5); their buttons are in place and wait for <see cref="RenameLevelAsync"/> and <see cref="RebuildLevelAsync"/>.
 /// </para>
 /// </remarks>
-public sealed class LevelListViewModel : ObservableObject
+public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipient<SessionChangedMessage>
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -92,8 +93,6 @@ public sealed class LevelListViewModel : ObservableObject
 			new ShellTileViewModel(_text["TombIDE.Shell.LevelManager.Tile.New.Title"], _text["TombIDE.Shell.LevelManager.Tile.New.Text"], "General/plus_math", CreateCommand, "TileCreateLevel", IsOnLowPane: true),
 			new ShellTileViewModel(_text["TombIDE.Shell.LevelManager.Tile.Import.Title"], _text["TombIDE.Shell.LevelManager.Tile.Import.Text"], "General/Import", ImportCommand, "TileImportLevel", IsOnLowPane: true)
 		];
-
-		session.Session.Changed += OnSessionChanged;
 	}
 
 	/// <summary>Gets the two tiles of the empty list: Create a New Level and Import an Existing Level (design V12). They run the commands of the toolbar band.</summary>
@@ -326,7 +325,10 @@ public sealed class LevelListViewModel : ObservableObject
 	public Task ReloadFromAsync(Project known, string? select = null)
 		=> ReloadAsync(scan: false, select, reportScan: false, from: known);
 
-	private async Task ReloadAsync(bool scan, string? select, bool reportScan, Project? from)
+	private Task ReloadAsync(bool scan, string? select, bool reportScan, Project? from)
+		=> Reloaded = ReadAsync(scan, select, reportScan, from);
+
+	private async Task ReadAsync(bool scan, string? select, bool reportScan, Project? from)
 	{
 		int load = Interlocked.Increment(ref _loads);
 
@@ -580,9 +582,24 @@ public sealed class LevelListViewModel : ObservableObject
 		return shortcut.Length == 0 ? _text[key] : _text[key] + " (" + shortcut + ")";
 	}
 
-	// The project of the session changes on whichever thread wrote the project file.
-	private void OnSessionChanged(object? sender, EventArgs e)
-		=> _services.Dispatcher.Post(() => _ = ReloadAsync());
+	/// <summary>
+	/// Gets the task of the newest read of the list, for a test that waits for the work of the list, or that sees that no read was started. It is complete before the first read.
+	/// </summary>
+	internal Task Reloaded { get; private set; } = Task.CompletedTask;
+
+	/// <summary>
+	/// Lets go of the messenger of the session; the Level Manager page calls it when the session ends.
+	/// </summary>
+	public void Dispose()
+		=> _session.Messenger.UnregisterAll(this);
+
+	/// <inheritdoc/>
+	// The project of the session changed: the levels are read again.
+	public void Receive(SessionChangedMessage message)
+	{
+		if (ReferenceEquals(message.Session, _session.Session))
+			_ = ReloadAsync();
+	}
 
 	private async Task ImportAsync()
 	{

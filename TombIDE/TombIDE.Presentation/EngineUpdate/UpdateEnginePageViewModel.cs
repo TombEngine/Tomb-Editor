@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using NLog;
 using System;
 using System.Collections.ObjectModel;
@@ -23,7 +24,7 @@ namespace TombIDE.Presentation.EngineUpdate;
 /// progress bar with the current step and Cancel, until the files start to be replaced. Done: what changed and where the backup is, with Show Backup in Explorer, Re-build All Levels and Done. Failed:
 /// what went wrong and that the previous files were put back, with Show Log, Close and Try Again. An engine that is up to date offers Reapply Engine Update on the same page.
 /// </summary>
-public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
+public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase, IRecipient<BuildStateChangedMessage>
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -42,6 +43,8 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 	private string _backupFolder = string.Empty;
 	private bool _canCancelUpdate = true;
 	private bool _isBlocked;
+	// Tomb Editor writes into the engine folder while it builds the levels (the compiled levels, the node catalogs of the scripts), so the files are not replaced under it.
+	private bool _isBuildRunning;
 
 	/// <summary>
 	/// Creates the page.
@@ -57,6 +60,11 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 		_services = services;
 		_engine = services.EngineStatus.For(session);
 
+		// A build that runs already did not tell this page: the build output of the session answers.
+		BuildRunningRequest request = session.Messenger.Send(new BuildRunningRequest(session.Session));
+
+		_isBuildRunning = request.HasReceivedResponse && request.Response;
+
 		Title = services.Text["TombIDE.Shell.EngineUpdate.Title"];
 		Checks = new ReadOnlyObservableCollection<UpdateCheckRow>(_checks);
 
@@ -71,6 +79,9 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 		TryAgainCommand = new AsyncRelayCommand(LoadAsync, () => IsIdle);
 
 		Loaded = LoadAsync();
+
+		// The last statement, so that a constructor that throws leaves nothing registered. The page is not kept: the session disposes it when it leaves it.
+		session.Messenger.Register(this);
 	}
 
 	/// <summary>Gets a task that ends when the state of the engine was read for the first time.</summary>
@@ -224,6 +235,27 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 	public IAsyncRelayCommand TryAgainCommand { get; }
 
 	/// <inheritdoc/>
+	public override void Dispose()
+	{
+		_session.Messenger.UnregisterAll(this);
+
+		base.Dispose();
+	}
+
+	/// <inheritdoc/>
+	// A build that ends clears the blocker and enables Update at once; a build that starts blocks it. The page that is working or done keeps what it shows.
+	public void Receive(BuildStateChangedMessage message)
+	{
+		if (!ReferenceEquals(message.Session, _session.Session))
+			return;
+
+		_isBuildRunning = message.IsBuilding;
+
+		if (IsIdle && _state is UpdatePageState.Available or UpdatePageState.Reapply)
+			ShowStatus();
+	}
+
+	/// <inheritdoc/>
 	protected override void Leave()
 		=> _ = _session.GoBack();
 
@@ -304,7 +336,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 		foreach (UpdateCheckRow row in BuildChecks())
 			_checks.Add(row);
 
-		SetBlocked(_engine.Blockers.Count > 0 || IsLevelBuildRunning());
+		SetBlocked(_engine.Blockers.Count > 0 || _isBuildRunning);
 
 		State = state;
 
@@ -336,15 +368,11 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 			files.Length == 0
 				? new UpdateCheckRow(_services.Text["TombIDE.Shell.EngineUpdate.Check.Files"], isPassed: true)
 				: new UpdateCheckRow(string.Join(Environment.NewLine, files.Select(blocker => _engine.DescribeBlocker(blocker))), isPassed: false),
-			IsLevelBuildRunning()
+			_isBuildRunning
 				? new UpdateCheckRow(_services.Text["TombIDE.Shell.EngineUpdate.Check.BuildRunning"], isPassed: false)
 				: new UpdateCheckRow(_services.Text["TombIDE.Shell.EngineUpdate.Check.Build"], isPassed: true)
 		];
 	}
-
-	// Tomb Editor writes into the engine folder while it builds the levels (the compiled levels, the node catalogs of the scripts), so the files are not replaced under it.
-	private bool IsLevelBuildRunning()
-		=> _session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel { Build.IsBuilding: true };
 
 	private void SetBlocked(bool blocked)
 	{
@@ -362,7 +390,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 			return;
 
 		// A build that started after the checks were shown is a blocker too: the checks are shown again with it.
-		if (IsLevelBuildRunning())
+		if (_isBuildRunning)
 		{
 			ShowStatus();
 

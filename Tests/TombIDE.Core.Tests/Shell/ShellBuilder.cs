@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
 using TombIDE.Core;
@@ -62,7 +63,7 @@ internal sealed class ShellParts : IDisposable
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
 		Launcher = new GameLauncher(Probe, Starter);
 
-		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
+		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text, Messenger);
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts, new ImmediateDispatcher());
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts, Updater);
@@ -73,6 +74,9 @@ internal sealed class ShellParts : IDisposable
 	}
 
 	public FixtureWorkspace Workspace { get; }
+
+	/// <summary>The messenger of the IDE as the shell has it: one for the whole shell, as the composition makes it, and nothing registered from a test before it.</summary>
+	public IMessenger Messenger { get; } = new StrongReferenceMessenger();
 
 	/// <summary>What the pages of the Level Manager need: the real services of Core over the project of a session, and the fakes of the shell.</summary>
 	public LevelManagerServices LevelServices => _levelServices ??= new LevelManagerServices(
@@ -269,7 +273,9 @@ internal sealed class ShellParts : IDisposable
 
 	public FakeDialogService Dialogs { get; } = new();
 
-	public FakeStudioFactory Studios { get; } = new();
+	public FakeStudioFactory Studios => _studios ??= new FakeStudioFactory(Messenger);
+
+	private FakeStudioFactory? _studios;
 
 	public FakeApplicationHost Host { get; } = new();
 
@@ -304,6 +310,20 @@ internal sealed class ShellParts : IDisposable
 		Manager.DisposeAsync().AsTask().GetAwaiter().GetResult();
 		Workspace.Dispose();
 	}
+}
+
+/// <summary>Finds the page of a session as the type that a test expects, so that a test needs no cast and no null-forgiving operator.</summary>
+internal static class SessionPages
+{
+	/// <summary>The page that the factory of the session keeps for the id.</summary>
+	public static T PageOf<T>(this ProjectSessionViewModel session, string pageId)
+		where T : ShellPageViewModel
+		=> session.GetPage(pageId) as T ?? throw new AssertFailedException("The session has no " + pageId + " page of the type " + typeof(T).Name + ".");
+
+	/// <summary>The page that the session shows now.</summary>
+	public static T CurrentPageAs<T>(this ProjectSessionViewModel session)
+		where T : ShellPageViewModel
+		=> session.CurrentPage as T ?? throw new AssertFailedException("The page in front is not a " + typeof(T).Name + ".");
 }
 
 /// <summary>Waits for the work of the lists that follow a project, which runs on pool threads, by its real completion tasks and not by a time.</summary>

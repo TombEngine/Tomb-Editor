@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -153,6 +154,20 @@ public static class TombIdeServiceCollectionExtensions
 	}
 
 	/// <summary>
+	/// Registers the messenger of the IDE: one strong-reference messenger for the whole run, through which the features tell each other what changed (a session, the content of a studio). Nobody
+	/// uses the static default of the toolkit. A recipient registers in its constructor and unregisters when it ends, because a strong messenger keeps it alive until then.
+	/// </summary>
+	/// <param name="services">The service collection.</param>
+	/// <returns>The service collection.</returns>
+	/// <remarks>It registers nothing when a messenger is there already, so the composition of the shell and the one of the studio can both ask for it.</remarks>
+	public static IServiceCollection AddTombIdeMessenger(this IServiceCollection services)
+	{
+		services.TryAddSingleton<IMessenger>(static _ => new StrongReferenceMessenger());
+
+		return services;
+	}
+
+	/// <summary>
 	/// Registers the shell: its view models, the page factories and the window.
 	/// </summary>
 	/// <param name="services">The service collection.</param>
@@ -165,6 +180,7 @@ public static class TombIdeServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddTombIdeShell(this IServiceCollection services, AppEnvironment environment)
 	{
+		services.AddTombIdeMessenger();
 		services.AddSingleton<IUiDispatcher>(_ => UiDispatcher.FromCurrent());
 		services.AddSingleton(TimeProvider.System);
 		services.AddSingleton(_ => ShellLocalization.Create());

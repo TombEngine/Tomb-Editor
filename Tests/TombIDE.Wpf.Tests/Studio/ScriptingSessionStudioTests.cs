@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.QuickPick;
 using System.Windows;
 using System.Windows.Controls;
@@ -111,6 +112,21 @@ public class ScriptingSessionStudioTests
 	});
 
 	[TestMethod]
+	public void ASilentChangeOfTheStudio_IsPublishedToTheMessengerWithItsSession() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		var listener = new ContentListener();
+
+		parts.Messenger.Register<StudioContentChangedMessage>(listener);
+
+		fixture.Host.RaiseExternalContentChanged();
+
+		Assert.AreEqual(1, listener.Received.Count);
+		Assert.AreSame(fixture.Session, listener.Received[0].Session, "The message names the session, so that the shell finds the project that the news is about.");
+	});
+
+	[TestMethod]
 	public void TheWindowGoingForwardAndBack_ReachesTheStudioAsAFocusChange() => WpfTestHost.Run(() =>
 	{
 		using var parts = new ShellParts();
@@ -147,6 +163,9 @@ public class ScriptingSessionStudioTests
 		using var parts = new ShellParts();
 		Fixture fixture = CreateFixture(parts);
 		StudioHostTarget target = NewTarget();
+		var listener = new ContentListener();
+
+		parts.Messenger.Register<StudioContentChangedMessage>(listener);
 
 		fixture.Studio.Mount(target);
 
@@ -167,6 +186,7 @@ public class ScriptingSessionStudioTests
 		Assert.AreEqual(0, fixture.Host.UnmountCalls, "Nothing is taken out of a studio that stopped.");
 		Assert.AreEqual(1, fixture.Host.MountCalls, "Nothing is mounted after the stop.");
 		Assert.AreEqual(0, parts.Host.Exits, "The events of a stopped studio are not listened to.");
+		Assert.AreEqual(0, listener.Received.Count, "A studio that stopped tells the messenger nothing.");
 	});
 
 	[TestMethod]
@@ -370,7 +390,7 @@ public class ScriptingSessionStudioTests
 			Host = new RecordingHost();
 			Services = new DisposeCounter();
 			OpenedQuickPicks = [];
-			Studio = new ScriptingSessionStudio(Session, Services, Host, parts.Host, parts.StatusBar, parts.Text, WpfTestHost.Dispatcher, OpenedQuickPicks.Add);
+			Studio = new ScriptingSessionStudio(Session, Services, Host, parts.Host, parts.StatusBar, parts.Text, WpfTestHost.Dispatcher, OpenedQuickPicks.Add, parts.Messenger);
 		}
 
 		public TombIDE.Core.Sessions.ProjectSession Session { get; }
@@ -382,6 +402,14 @@ public class ScriptingSessionStudioTests
 		public ScriptingSessionStudio Studio { get; }
 
 		public List<string> OpenedQuickPicks { get; }
+	}
+
+	internal sealed class ContentListener : IRecipient<StudioContentChangedMessage>
+	{
+		public List<StudioContentChangedMessage> Received { get; } = [];
+
+		public void Receive(StudioContentChangedMessage message)
+			=> Received.Add(message);
 	}
 
 	private sealed class StudioToken : IStudioPlaceToken
