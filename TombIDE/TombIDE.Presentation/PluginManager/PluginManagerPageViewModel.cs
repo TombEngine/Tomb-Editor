@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using NLog;
 using System.Collections.Generic;
 using System.Linq;
@@ -52,6 +53,9 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 		List.BusyChanged += (_, _) => OnPropertyChanged(nameof(CanLeave));
 
 		Loaded = List.LoadAsync();
+
+		// The last statement, so that a constructor that throws leaves nothing registered.
+		session.Messenger.Register<SessionChangedMessage>(List);
 	}
 
 	/// <summary>Gets the project that the page shows the plugins of.</summary>

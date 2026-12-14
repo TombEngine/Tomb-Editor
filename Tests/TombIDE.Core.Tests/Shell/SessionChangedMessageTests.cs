@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.Messaging;
-using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.PluginManager;
@@ -90,22 +89,21 @@ public class SessionChangedMessageTests
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
 		ProjectSessionViewModel other = await _parts.OpenAsync("Sunken Archive");
 		var page = session.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
-		var otherPage = other.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
 
 		await page.Loaded;
-		await otherPage.Loaded;
 
-		int reads = 0;
-		var otherRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-		page.List.LevelsChanged += (_, _) => reads++;
-		otherPage.List.LevelsChanged += (_, _) => otherRead.TrySetResult();
+		// A read of the list is a task that the list keeps: a change that starts one makes a new task, and the message is handed to the list inside the call that writes the change.
+		Task before = page.List.Reloaded;
 
 		_ = await other.Session.UpdateDocumentAsync(static document => document with { Name = "Sunken Archive Two" });
 
-		// Both lists would read at once if the change were for both; when the list of the other project has finished, the one of this project would have too.
-		Assert.IsTrue(await HappenedAsync(otherRead), "The list of the other project read its project again.");
-		Assert.AreEqual(0, reads, "The change of another project is none of this list.");
+		Assert.AreSame(before, page.List.Reloaded, "The change of another project is none of this list: it started no read.");
+
+		_ = await session.Session.UpdateDocumentAsync(static document => document with { Name = "Verdant Temple Two" });
+
+		Assert.AreNotSame(before, page.List.Reloaded, "The change of its own project starts a read.");
+
+		await page.List.Reloaded;
 	}
 
 	[TestMethod]
@@ -170,12 +168,14 @@ public class SessionChangedMessageTests
 		Assert.IsTrue(_parts.Messenger.IsRegistered<SessionChangedMessage>(levels.List));
 		Assert.IsTrue(_parts.Messenger.IsRegistered<SessionChangedMessage>(plugins.List));
 		Assert.IsTrue(_parts.Messenger.IsRegistered<SessionChangedMessage>(game));
+		Assert.IsTrue(_parts.Messenger.IsRegistered<BuildRunningRequest>(levels.Build));
 
 		Assert.IsTrue(await _parts.Shell.CloseSessionAsync(session));
 
 		Assert.IsFalse(_parts.Messenger.IsRegistered<SessionChangedMessage>(levels.List), "A strong messenger would keep the list alive.");
 		Assert.IsFalse(_parts.Messenger.IsRegistered<SessionChangedMessage>(plugins.List));
 		Assert.IsFalse(_parts.Messenger.IsRegistered<SessionChangedMessage>(game));
+		Assert.IsFalse(_parts.Messenger.IsRegistered<BuildRunningRequest>(levels.Build));
 	}
 
 	[TestMethod]
@@ -189,24 +189,6 @@ public class SessionChangedMessageTests
 		Assert.IsNull(session.GetPage(ShellPageIds.Game));
 		Assert.IsNull(session.GetPage(ShellPageIds.Levels));
 		Assert.IsNull(session.CurrentPage);
-	}
-
-	[TestMethod]
-	public async Task APageThatIsMadeAgainForEachVisitEndsWhenTheSessionLeavesIt()
-	{
-		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
-
-		await session.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels).Loaded;
-
-		Assert.IsTrue(session.NavigateTo(ShellPageIds.UpdateEngine));
-
-		var update = session.CurrentPageAs<UpdateEnginePageViewModel>();
-
-		Assert.IsTrue(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(update));
-
-		Assert.IsTrue(session.NavigateTo(ShellPageIds.Levels));
-
-		Assert.IsFalse(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(update), "The page was not kept, so the session lets go of it when it moves away.");
 	}
 
 	[TestMethod]

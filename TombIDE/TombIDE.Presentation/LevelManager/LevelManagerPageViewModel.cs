@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -94,6 +95,10 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 
 		// The first read scans the levels folder: a level that was put there since the project was last open joins the list.
 		Loaded = List.ReloadAsync(scan: true);
+
+		// The recipients of the page register together, as the last statement, so that a constructor that throws leaves nothing registered.
+		session.Messenger.Register<SessionChangedMessage>(List);
+		session.Messenger.Register<BuildRunningRequest>(Build);
 	}
 
 	/// <summary>Gets the project that the page shows the levels of.</summary>

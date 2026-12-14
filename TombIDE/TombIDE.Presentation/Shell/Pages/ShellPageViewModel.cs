@@ -25,8 +25,8 @@ public abstract class ShellPageViewModel : ObservableObject, IDisposable
 	public virtual bool CanLeave => true;
 
 	/// <summary>
-	/// Lets go of what the page registered outside itself (the messages of the session). The session calls it when it ends, for each page that its factory kept; a page that registers nothing
-	/// has nothing to do.
+	/// Lets go of what the page registered outside itself (the messages of the session). The session calls it once for each page: when it ends, for the pages that its factory kept, and when it
+	/// moves away from a page that its factory does not keep (that page is made again for each visit). A page that registers nothing has nothing to do.
 	/// </summary>
 	public virtual void Dispose()
 		=> GC.SuppressFinalize(this);

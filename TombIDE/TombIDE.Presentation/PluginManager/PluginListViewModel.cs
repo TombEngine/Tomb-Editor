@@ -89,7 +89,6 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 			new ShellTileViewModel(_text["TombIDE.Shell.PluginManager.Tile.Folder.Title"], _text["TombIDE.Shell.PluginManager.Tile.Folder.Text"], "General/folder", InstallFolderCommand, "TileInstallPluginFolder", IsOnLowPane: true)
 		];
 
-		session.Messenger.Register(this);
 	}
 
 	/// <summary>Gets the two tiles of the empty list: Install Plugin from .zip Archive and Install Plugin from Folder (design R6).</summary>
@@ -494,7 +493,7 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 	public void Receive(SessionChangedMessage message)
 	{
 		if (!_isBusy && ReferenceEquals(message.Session, _session.Session))
-			RecipientGuard.Run(s_logger, "The list of plugins", () => _ = ReloadAsync());
+			_ = ReloadAsync();
 	}
 
 	private void OnSelectedRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

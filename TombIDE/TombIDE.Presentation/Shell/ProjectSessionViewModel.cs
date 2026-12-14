@@ -268,7 +268,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	/// Gets a page of the session that its factory keeps (a mode page), made when it is first asked for.
 	/// </summary>
 	/// <param name="pageId">The id of the page.</param>
-	/// <returns>The page, or <see langword="null"/> when no factory makes it, or the page is made again for each visit.</returns>
+	/// <returns>The page, or <see langword="null"/> when no factory makes it, the page is made again for each visit, or the session began to close (no page is made then, because nobody would end it).</returns>
 	public ShellPageViewModel? GetPage(string pageId)
 		=> _pageFactories.FirstOrDefault(factory => factory.Id == pageId) is { IsReusable: true } ? PageFor(new NavigationEntry(pageId)) : null;
 
@@ -532,14 +532,18 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		// A strong messenger keeps what is registered with it alive: the session and its pages let go of it when the session ends.
 		_messenger.UnregisterAll(this);
 
+		if (_currentPage is not null)
+			_currentPage.PropertyChanged -= OnCurrentPagePropertyChanged;
+
+		// The page in front that its factory does not keep is not in the map: it ends here, before the pages that the map keeps.
+		DisposeIfNotKept(_currentPage);
+
+		_currentPage = null;
+
 		foreach (ShellPageViewModel page in _pages.Values)
 			page.Dispose();
 
 		_pages.Clear();
-
-		DisposeIfNotKept(_currentPage);
-
-		_currentPage = null;
 
 		if (_studio is not null)
 		{

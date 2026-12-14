@@ -39,6 +39,7 @@ public class MessengerCompositionTests
 		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment);
 
 		Assert.AreEqual(1, services.Count(static descriptor => descriptor.ServiceType == typeof(IMessenger)), "Two registrations would give the studios and the sessions two messengers.");
+		Assert.AreEqual(ServiceLifetime.Singleton, services.Single(static descriptor => descriptor.ServiceType == typeof(IMessenger)).Lifetime, "A transient messenger would give each recipient a messenger of its own.");
 		Assert.AreEqual(typeof(ProjectSessionViewModelFactory), services.Single(static descriptor => descriptor.ServiceType == typeof(IProjectSessionViewModelFactory)).ImplementationType);
 		Assert.IsTrue(services.Any(static descriptor => descriptor.ServiceType == typeof(ISessionStudioFactory)));
 	}

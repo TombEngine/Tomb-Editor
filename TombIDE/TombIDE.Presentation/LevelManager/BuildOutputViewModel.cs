@@ -102,9 +102,6 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 		session.PropertyChanged += OnSessionPropertyChanged;
 
 		_heightLoaded = LoadPaneHeightAsync();
-
-		// The last statement, so that a constructor that throws leaves nothing registered.
-		session.Messenger.Register(this);
 	}
 
 	/// <summary>Gets the lines of the output, in the order that they happened.</summary>

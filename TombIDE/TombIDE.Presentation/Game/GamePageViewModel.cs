@@ -339,12 +339,9 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		if (!ReferenceEquals(message.Session, Session.Session))
 			return;
 
-		RecipientGuard.Run(s_logger, "The Game page", () =>
-		{
-			Project.Refresh();
+		Project.Refresh();
 
-			if (!string.Equals(_root, Session.Root, StringComparison.OrdinalIgnoreCase))
-				_ = RefreshAsync();
-		});
+		if (!string.Equals(_root, Session.Root, StringComparison.OrdinalIgnoreCase))
+			_ = RefreshAsync();
 	}
 }

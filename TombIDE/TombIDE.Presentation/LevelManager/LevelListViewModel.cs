@@ -93,8 +93,6 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 			new ShellTileViewModel(_text["TombIDE.Shell.LevelManager.Tile.New.Title"], _text["TombIDE.Shell.LevelManager.Tile.New.Text"], "General/plus_math", CreateCommand, "TileCreateLevel", IsOnLowPane: true),
 			new ShellTileViewModel(_text["TombIDE.Shell.LevelManager.Tile.Import.Title"], _text["TombIDE.Shell.LevelManager.Tile.Import.Text"], "General/Import", ImportCommand, "TileImportLevel", IsOnLowPane: true)
 		];
-
-		session.Messenger.Register(this);
 	}
 
 	/// <summary>Gets the two tiles of the empty list: Create a New Level and Import an Existing Level (design V12). They run the commands of the toolbar band.</summary>
@@ -327,7 +325,10 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	public Task ReloadFromAsync(Project known, string? select = null)
 		=> ReloadAsync(scan: false, select, reportScan: false, from: known);
 
-	private async Task ReloadAsync(bool scan, string? select, bool reportScan, Project? from)
+	private Task ReloadAsync(bool scan, string? select, bool reportScan, Project? from)
+		=> Reloaded = ReadAsync(scan, select, reportScan, from);
+
+	private async Task ReadAsync(bool scan, string? select, bool reportScan, Project? from)
 	{
 		int load = Interlocked.Increment(ref _loads);
 
@@ -582,6 +583,11 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	}
 
 	/// <summary>
+	/// Gets the task of the newest read of the list, for a test that waits for the work of the list, or that sees that no read was started. It is complete before the first read.
+	/// </summary>
+	internal Task Reloaded { get; private set; } = Task.CompletedTask;
+
+	/// <summary>
 	/// Lets go of the messenger of the session; the Level Manager page calls it when the session ends.
 	/// </summary>
 	public void Dispose()
@@ -592,7 +598,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	public void Receive(SessionChangedMessage message)
 	{
 		if (ReferenceEquals(message.Session, _session.Session))
-			RecipientGuard.Run(s_logger, "The list of levels", () => _ = ReloadAsync());
+			_ = ReloadAsync();
 	}
 
 	private async Task ImportAsync()
