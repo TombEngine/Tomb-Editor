@@ -68,7 +68,6 @@
 									FontWeight="SemiBold"
 									Foreground="{DynamicResource Brush_Text_Muted}"
 									Text="{Binding}" />
-								<!-- spacing-ok: the chevron has 8 px on each side, and the gap after it belongs to the next crumb or to the title, which are not siblings of this row -->
 								<Image
 									Width="12"
 									Height="12"
