@@ -169,21 +169,21 @@
 					TextTrimming="CharacterEllipsis"
 					Style="{StaticResource MutedText}" />
 			</spaced:SpacedStackPanel>
-			<spaced:SpacedStackPanel
+			<StackPanel
 				Grid.Column="2"
 				VerticalAlignment="Center"
-				Orientation="Horizontal"
-				Spacing="4">
+				Orientation="Horizontal">
 				<Image
 					Width="14"
 					Height="14"
+					Margin="0,0,4,0"
 					Source="{Binding Source=General/download, Converter={StaticResource IconImage}}"
 					Visibility="{Binding IsDownload, Converter={StaticResource VisibleIfTrue}}" />
 				<TextBlock
 					FontSize="{StaticResource Metric_DefaultFontSize}"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{Binding StateText}" />
-			</spaced:SpacedStackPanel>
+			</StackPanel>
 		</Grid>
 	</DataTemplate>
 
