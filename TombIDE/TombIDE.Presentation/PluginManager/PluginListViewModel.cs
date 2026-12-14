@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Localization;
 using NLog;
@@ -35,7 +36,7 @@ namespace TombIDE.Presentation.PluginManager;
 /// operation is never left without its page and the project is never closed over it.
 /// </para>
 /// </remarks>
-public sealed class PluginListViewModel : ObservableObject
+public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipient<SessionChangedMessage>
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -88,7 +89,7 @@ public sealed class PluginListViewModel : ObservableObject
 			new ShellTileViewModel(_text["TombIDE.Shell.PluginManager.Tile.Folder.Title"], _text["TombIDE.Shell.PluginManager.Tile.Folder.Text"], "General/folder", InstallFolderCommand, "TileInstallPluginFolder", IsOnLowPane: true)
 		];
 
-		session.Session.Changed += OnSessionChanged;
+		session.Messenger.Register(this);
 	}
 
 	/// <summary>Gets the two tiles of the empty list: Install Plugin from .zip Archive and Install Plugin from Folder (design R6).</summary>
@@ -482,13 +483,19 @@ public sealed class PluginListViewModel : ObservableObject
 		CancelInstallCommand.NotifyCanExecuteChanged();
 	}
 
-	// The project of the session changes on whichever thread wrote the project file; an operation reads the list again when it ends.
-	private void OnSessionChanged(object? sender, EventArgs e)
-		=> _services.Dispatcher.Post(() =>
-		{
-			if (!_isBusy)
-				_ = ReloadAsync();
-		});
+	/// <summary>
+	/// Lets go of the messenger of the session; the Plugin Manager page calls it when the session ends.
+	/// </summary>
+	public void Dispose()
+		=> _session.Messenger.UnregisterAll(this);
+
+	/// <inheritdoc/>
+	// The project of the session changed; an operation reads the list again when it ends.
+	public void Receive(SessionChangedMessage message)
+	{
+		if (!_isBusy && ReferenceEquals(message.Session, _session.Session))
+			_ = ReloadAsync();
+	}
 
 	private void OnSelectedRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
 	{

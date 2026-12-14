@@ -99,6 +99,14 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	/// <summary>Gets the project that the page shows the levels of.</summary>
 	public ProjectSessionViewModel Session { get; }
 
+	/// <inheritdoc/>
+	public override void Dispose()
+	{
+		List.Dispose();
+
+		base.Dispose();
+	}
+
 	/// <summary>Gets the list of levels, on the left.</summary>
 	public LevelListViewModel List { get; }
 

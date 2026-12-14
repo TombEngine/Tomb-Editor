@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
 using System;
@@ -29,6 +30,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly IUiDispatcher _dispatcher;
+	private readonly IMessenger _messenger;
 	private readonly Func<ISessionStudio?> _createStudio;
 	private readonly IReadOnlyList<ISessionPageFactory> _pageFactories;
 	private readonly Dictionary<string, ShellPageViewModel> _pages = new(StringComparer.Ordinal);
@@ -56,6 +58,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <param name="pageFactories">The factories of the pages that the session can show; the first one is the page that a new session starts on.</param>
 	/// <param name="dispatcher">Brings the changes of the session, which can come from any thread, to the UI thread.</param>
 	/// <param name="createActions">Makes the actions of the project (launch the game, show the folder) for this session.</param>
+	/// <param name="messenger">The messenger of the IDE: this session publishes what changed in it, and the pages of the session register with it.</param>
 	public ProjectSessionViewModel(
 		ProjectSession session,
 		ISessionStudio? studio,
@@ -63,9 +66,11 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Func<ProjectSessionViewModel, SessionStartup> createStartup,
 		IEnumerable<ISessionPageFactory> pageFactories,
 		IUiDispatcher dispatcher,
-		Func<ProjectSessionViewModel, ProjectActions> createActions)
+		Func<ProjectSessionViewModel, ProjectActions> createActions,
+		IMessenger messenger)
 	{
 		Session = session;
+		_messenger = messenger;
 		Actions = createActions(this);
 		_studio = studio;
 		_createStudio = createStudio;
@@ -92,6 +97,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	/// <summary>Gets the session of Core.</summary>
 	public ProjectSession Session { get; }
+
+	/// <summary>Gets the messenger of the IDE, which the pages of the session register with and which they unregister from when the session ends (<see cref="ShellPageViewModel.Dispose"/>).</summary>
+	public IMessenger Messenger => _messenger;
 
 	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none. It is another studio after a rename of the project folder (<see cref="RenameAsync"/>).</summary>
 	public ISessionStudio? Studio => _studio;
@@ -520,6 +528,12 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Session.Changed -= OnSessionChanged;
 		Navigation.Changed -= OnNavigationChanged;
 
+		// A strong messenger keeps what is registered with it alive: the pages let go of it with the session.
+		foreach (ShellPageViewModel page in _pages.Values)
+			page.Dispose();
+
+		_pages.Clear();
+
 		if (_studio is not null)
 		{
 			_studio.PlaceChanged -= OnStudioPlaceChanged;
@@ -813,5 +827,8 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			// With the folder moved the launcher in the lists is the old one until the look is done, which raises the event with both: the lists never get the new folder with the old launcher.
 			if (string.Equals(Root, _listed.Root, StringComparison.Ordinal))
 				RaiseListedDetailsChanged();
+
+			// The pages of the session follow the project through the messenger, on this thread and after the properties above are new.
+			_ = _messenger.Send(new SessionChangedMessage(Session));
 		});
 }

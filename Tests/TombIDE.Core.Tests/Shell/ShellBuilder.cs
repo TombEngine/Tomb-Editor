@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
 using TombIDE.Core;
@@ -62,7 +63,7 @@ internal sealed class ShellParts : IDisposable
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
 		Launcher = new GameLauncher(Probe, Starter);
 
-		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
+		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text, Messenger);
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts, new ImmediateDispatcher());
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts, Updater);
@@ -73,6 +74,9 @@ internal sealed class ShellParts : IDisposable
 	}
 
 	public FixtureWorkspace Workspace { get; }
+
+	/// <summary>The messenger of the IDE as the shell has it: one for the whole shell, as the composition makes it, and nothing registered from a test before it.</summary>
+	public IMessenger Messenger { get; } = new StrongReferenceMessenger();
 
 	/// <summary>What the pages of the Level Manager need: the real services of Core over the project of a session, and the fakes of the shell.</summary>
 	public LevelManagerServices LevelServices => _levelServices ??= new LevelManagerServices(

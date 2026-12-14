@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -23,7 +24,7 @@ namespace TombIDE.Presentation.Game;
 /// project when it is made and when the view shows it again, so that a change made elsewhere (a game flow edited in the Scripting Studio) shows. The problems of the page count: the jump bar
 /// shows the number of each section, the status bar the total, and F8 and Shift+F8 step through them.
 /// </remarks>
-public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource
+public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, IRecipient<SessionChangedMessage>
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -68,7 +69,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource
 
 		Busy.Changed += (_, _) => OnPropertyChanged(nameof(CanLeave));
 		Project.ProjectChanged += (_, _) => _ = RefreshAsync();
-		session.Session.Changed += OnSessionChanged;
+		session.Messenger.Register(this);
 
 		// A change of the splash settings waits a moment before it is written; the launch of the game and the end of the project do not wait for it, and so does the page when it is left.
 		session.RegisterPendingWork(Splash.FlushAsync);
@@ -321,13 +322,24 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource
 		}
 	}
 
-	// The project changes on whichever thread wrote the project file: the names and folders are read again at once, and the pictures when the project folder moved.
-	private void OnSessionChanged(object? sender, EventArgs e)
-		=> _services.Dispatcher.Post(() =>
-		{
-			Project.Refresh();
+	/// <inheritdoc/>
+	public override void Dispose()
+	{
+		Session.Messenger.UnregisterAll(this);
 
-			if (!string.Equals(_root, Session.Root, StringComparison.OrdinalIgnoreCase))
-				_ = RefreshAsync();
-		});
+		base.Dispose();
+	}
+
+	/// <inheritdoc/>
+	// The project changed: the names and folders are read again at once, and the pictures when the project folder moved.
+	public void Receive(SessionChangedMessage message)
+	{
+		if (!ReferenceEquals(message.Session, Session.Session))
+			return;
+
+		Project.Refresh();
+
+		if (!string.Equals(_root, Session.Root, StringComparison.OrdinalIgnoreCase))
+			_ = RefreshAsync();
+	}
 }

@@ -57,6 +57,14 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 	/// <summary>Gets the project that the page shows the plugins of.</summary>
 	public ProjectSessionViewModel Session { get; }
 
+	/// <inheritdoc/>
+	public override void Dispose()
+	{
+		List.Dispose();
+
+		base.Dispose();
+	}
+
 	/// <summary>Gets the list of plugins, on the left.</summary>
 	public PluginListViewModel List { get; }
 
