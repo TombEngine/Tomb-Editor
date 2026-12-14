@@ -548,22 +548,10 @@ public sealed class ObjectServices : IObjectServices
         if (itemId is not { } id || id < 0)
             throw new CommandInvalidArgumentsException($"The kind {kind} needs the id of the item.");
 
-        LevelSettings settings = Level.Settings;
-
-        if (kind == AddableObjectKind.Moveable)
-        {
-            var moveableId = new WadMoveableId((uint)id);
-
-            return settings.WadTryGetMoveable(moveableId) is null
-                ? throw new CommandInvalidArgumentsException($"The wads of the level have no moveable with the id {id}.")
-                : new ItemType(moveableId, settings);
-        }
-
-        var staticId = new WadStaticId((uint)id);
-
-        return settings.WadTryGetStatic(staticId) is null
-            ? throw new CommandInvalidArgumentsException($"The wads of the level have no static mesh with the id {id}.")
-            : new ItemType(staticId, settings);
+        // An id that the wads of the level lack makes a missing object, as an item of a wad that was removed later does; "Delete missing objects" finds it.
+        return kind == AddableObjectKind.Moveable
+            ? new ItemType(new WadMoveableId((uint)id), Level.Settings)
+            : new ItemType(new WadStaticId((uint)id), Level.Settings);
     }
 
     private ObjectSummary Summarize(ObjectInstance instance, int slot, int index)

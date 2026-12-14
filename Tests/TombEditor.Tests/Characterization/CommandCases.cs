@@ -170,6 +170,14 @@ public static class CommandCases
 
         // Objects (W5c).
 
+        // The refusals of the Objects commands: a toast with the text and the kind of the old command, or no reaction, and no change of the level that is not in the golden.
+        Add("AddItem", "no-item", Selection.InRoom);
+        Add("AddItem", "flipped-room", new Selection("flipped-room-item", EditorMode.Geometry, [FixtureLevel.FlippedSlot], null, null, ChosenItem: true));
+        Add("MoveObjectToCurrentRoom", "same-room", Selection.Object("Door"));
+        Add("AddGhostBlocksToSelection", "no-free-sector", Selection.Area("ghost-sector", new RectangleInt2(4, 3, 4, 3)));
+        Add("RotateObjectUp", "static", Selection.Object("Statue"));
+        Add("MoveObjectUp", "portal", Selection.Object("WallPortal"));
+
         return table;
     }
 
