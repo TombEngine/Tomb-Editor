@@ -402,6 +402,22 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		=> tab.Tag is ReferenceTabContent reference ? reference.Title : tab.DocumentUri.LocalPath is { } path ? Path.GetFileName(path) : tab.DocumentUri.ToString();
 
 	/// <summary>
+	/// Gets what the tooltip of a tab shows: the path of the file relative to the script folder, which tells two files of the same name apart (parity recheck P12), or the full path of a
+	/// file outside the script folder.
+	/// </summary>
+	/// <param name="tab">The tab.</param>
+	/// <returns>The path, or <see langword="null"/> for a tab that shows no file.</returns>
+	public string? GetTabToolTip(EditorTab tab)
+	{
+		if (tab.Tag is ReferenceTabContent || tab.DocumentUri.LocalPath is not { } path)
+			return null;
+
+		string relative = Path.GetRelativePath(_workspace.ScriptFolder, path);
+
+		return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? path : relative;
+	}
+
+	/// <summary>
 	/// Gets the text the header of a tab shows: the file name, and for a designer the suffix of its editor, so the code tab and the designer tab of one file read differently.
 	/// </summary>
 	/// <param name="tab">The tab.</param>

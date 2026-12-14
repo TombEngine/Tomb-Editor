@@ -305,6 +305,42 @@ public class TabTests
 		}
 	});
 
+	// Parity recheck P12: the tooltip of a tab is the path of its file relative to the script folder, which tells same-named files apart.
+	[TestMethod]
+	public void TheTooltipOfATab_IsThePathRelativeToTheScriptFolder_AndTheFullPathOutsideIt() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, DocumentSession documents, EditorTab[] tabs) = await StartWithFourFilesAsync();
+
+		await using (studio)
+		{
+			string deep = Path.Combine(studio.ScriptFolder, "Sub", "Deep.txt");
+
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(deep)!);
+			await File.WriteAllTextAsync(deep, "deep\r\n");
+			_ = await documents.OpenAsync(deep);
+
+			AvalonDock.DockingManager manager = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Workbench.Layouts.StudioLayoutService>().Dock!.Manager;
+
+			manager.UpdateLayout();
+
+			Assert.AreEqual(Path.Combine("Sub", "Deep.txt"), TabOf(FindTabItem(manager, "Deep.txt"))?.ToolTip, "A file of the script folder shows its relative path.");
+			Assert.AreEqual("Script.txt", TabOf(FindTabItem(manager, "Script.txt"))?.ToolTip);
+			Assert.AreEqual(tabs[1].DocumentUri.LocalPath, TabOf(FindTabItem(manager, "A.txt"))?.ToolTip, "A file outside the script folder shows its full path.");
+		}
+	});
+
+	// The presenter of the library gives the header item its own template and binds the tooltip on the tab that holds it (the TabItem of the pane), so that is the element that shows it.
+	private static System.Windows.Controls.TabItem? TabOf(System.Windows.DependencyObject? header)
+	{
+		for (System.Windows.DependencyObject? current = header; current is not null; current = System.Windows.Media.VisualTreeHelper.GetParent(current))
+		{
+			if (current is System.Windows.Controls.TabItem tab)
+				return tab;
+		}
+
+		return null;
+	}
+
 	private static AvalonDock.Controls.LayoutDocumentTabItem? FindTabItem(System.Windows.DependencyObject root, string title)
 	{
 		for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
