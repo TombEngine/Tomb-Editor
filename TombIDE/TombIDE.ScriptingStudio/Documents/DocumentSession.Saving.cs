@@ -70,6 +70,24 @@ internal sealed partial class DocumentSession
 	/// <returns>What the save did; a failure carries its reason and changes nothing on disk.</returns>
 	public async Task<DocumentSessionSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
+		// A tab does not follow a renamed file while a save of the session is running, so the save cannot write the old path under a tab that moves (parity recheck P5).
+		// A canceled token throws the plain cancellation, as before the gate (the wait of the gate would throw its subclass).
+		cancellationToken.ThrowIfCancellationRequested();
+
+		await _renameGate.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		try
+		{
+			return await SaveCoreAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
+		}
+		finally
+		{
+			_ = _renameGate.Release();
+		}
+	}
+
+	private async Task<DocumentSessionSaveResult> SaveCoreAsync(DocumentUri documentUri, DocumentSaveOrigin origin, CancellationToken cancellationToken)
+	{
 		RaiseSaving(documentUri, origin);
 
 		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);

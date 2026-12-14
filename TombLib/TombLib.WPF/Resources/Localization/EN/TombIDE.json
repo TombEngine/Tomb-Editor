@@ -455,6 +455,8 @@
 		"ReloadFromDisk": "Reload from disk",
 		"ReopenCaption": "Reopen with encoding",
 		"ReopenFailedPrompt": "{0} could not be read with {1}.",
+		"RenameNotFollowedCaption": "File renamed",
+		"RenameNotFollowedPrompt": "{0} was renamed to {1} by another program, but its tab could not be moved to the new file. The tab stays where it is and keeps its text.",
 		"ReopenUnsavedPrompt": "{0} has unsaved changes. Save them before the file is read again with {1}?\n\nYes saves them, No drops them.",
 		"RestoreSessionCaption": "Restore session?",
 		"RestoreSessionPrompt": "Looks like your previous Scripting Studio session was unsuccessfully closed.\nWould you like to restore the unsaved files?",
@@ -1348,6 +1350,7 @@
 		"RemoveDescription": "Remove last string",
 		"RemoveLastString": "Remove Last String",
 		"Sections": "Sections",
+		"TabSuffix": "[Strings]",
 		"ViewCode": "View Code"
 	},
 	"Options": {

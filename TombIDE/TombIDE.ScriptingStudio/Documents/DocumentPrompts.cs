@@ -232,6 +232,15 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 		=> messages.ShowErrorAsync(text, caption, cancellationToken);
 
 	/// <summary>
+	/// Tells the user that a file was renamed by another program and the tab could not follow it: the tab stays where it is, with its text.
+	/// </summary>
+	/// <param name="oldName">The name the file had.</param>
+	/// <param name="newName">The name the file has now.</param>
+	/// <returns>A task that completes when the user closed the box.</returns>
+	public Task ReportRenameNotFollowedAsync(string oldName, string newName)
+		=> messages.ShowErrorAsync(localization.Format("~TombIDE.Documents.RenameNotFollowedPrompt", oldName, newName), localization["~TombIDE.Documents.RenameNotFollowedCaption"]);
+
+	/// <summary>
 	/// Asks whether to restore the unsaved files of a session of the old studio that did not close properly (the question of WinForms, parity inventory 12).
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the question.</param>

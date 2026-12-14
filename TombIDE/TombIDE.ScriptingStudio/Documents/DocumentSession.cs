@@ -72,6 +72,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly Dictionary<ScriptEditorView, EditorUndoRecorder> _recorders = [];
 	private readonly Dictionary<ScriptEditorView, ActiveBinding?> _viewBindings = [];
 	private readonly SemaphoreSlim _openGate = new(1, 1);
+	private readonly SemaphoreSlim _renameGate = new(1, 1);
+	private readonly IBookmarkStore _bookmarks;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly List<Func<string, bool>> _readOnlyPolicies = [];
 	private readonly HashSet<DocumentTextViewBase> _conflictQuestions = [];
@@ -116,6 +118,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		ILogger<DocumentSession> logger)
 	{
 		_workspace = workspace;
+		_bookmarks = bookmarks;
 		_dispatcher = dispatcher;
 		_languages = languages;
 		_editors = editors;
@@ -414,7 +417,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 		string relative = Path.GetRelativePath(_workspace.ScriptFolder, path);
 
-		return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? path : relative;
+		return relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative) ? path : relative;
 	}
 
 	/// <summary>
@@ -695,6 +698,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 		await _coordinator.DisposeAsync().ConfigureAwait(true);
 		_openGate.Dispose();
+		_renameGate.Dispose();
 	}
 
 	// The grammar of the language that the fenced code of a popup names (lua), among the languages of the workspace, so the code is colored as the editor of that language colors it.
