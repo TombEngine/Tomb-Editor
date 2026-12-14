@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
 using System.Collections.Generic;
@@ -39,6 +40,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 	private readonly IShellPrompts _prompts;
 	private readonly IShellStatus _status;
 	private readonly Localizer _text;
+	private readonly IMessenger _messenger;
 
 	/// <summary>
 	/// Creates the factory.
@@ -53,6 +55,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 	/// <param name="prompts">Tells the user what the launch gate refused.</param>
 	/// <param name="status">Where the actions of a project report what they did.</param>
 	/// <param name="text">The texts.</param>
+	/// <param name="messenger">The messenger of the IDE, which every session publishes to and registers its pages with.</param>
 	public ProjectSessionViewModelFactory(
 		ISessionStudioFactory studios,
 		IProjectPreparation preparation,
@@ -63,7 +66,8 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 		IProgramStarter starter,
 		IShellPrompts prompts,
 		IShellStatus status,
-		Localizer text)
+		Localizer text,
+		IMessenger messenger)
 	{
 		_studios = studios;
 		_preparation = preparation;
@@ -75,6 +79,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 		_prompts = prompts;
 		_status = status;
 		_text = text;
+		_messenger = messenger;
 	}
 
 	/// <inheritdoc/>
@@ -89,6 +94,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 			model => new SessionStartup(session, studio is not null, _preparation, _launcherUpdater, _starter, _status, _text),
 			_pages,
 			_dispatcher,
-			model => new ProjectActions(model, _launcher, _starter, _prompts, _status, _text));
+			model => new ProjectActions(model, _launcher, _starter, _prompts, _status, _text),
+			_messenger);
 	}
 }

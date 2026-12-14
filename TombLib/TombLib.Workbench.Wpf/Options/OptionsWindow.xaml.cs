@@ -32,13 +32,9 @@ public partial class OptionsWindow : Window
             Height = Math.Min(size.Height, SystemParameters.WorkArea.Height);
         }
 
-        model.CloseRequested += HandleCloseRequested;
         Closing += HandleClosing;
         Loaded += (_, _) => SearchBox.Focus();
     }
-
-    private void HandleCloseRequested(object? sender, EventArgs e)
-        => Close();
 
     // A window that is closed by its own button or the system menu without OK drops the drafts, as Cancel does.
     private void HandleClosing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -46,9 +42,6 @@ public partial class OptionsWindow : Window
         _saveSize?.Invoke(new Size(ActualWidth, ActualHeight));
 
         if (DataContext is OptionsViewModel model)
-        {
-            model.CloseRequested -= HandleCloseRequested;
             model.DiscardDrafts();
-        }
     }
 }

@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
@@ -59,7 +60,7 @@ public class EngineUpdateTests
 	{
 		Assert.IsTrue(session.NavigateTo(ShellPageIds.UpdateEngine));
 
-		var update = (UpdateEnginePageViewModel)session.CurrentPage!;
+		var update = session.CurrentPageAs<UpdateEnginePageViewModel>();
 
 		await update.Loaded;
 
@@ -355,6 +356,169 @@ public class EngineUpdateTests
 
 		Assert.IsFalse(update.IsBlocked);
 		Assert.IsTrue(update.UpdateCommand.CanExecute(null));
+	}
+
+	[TestMethod]
+	public async Task ABuildThatEndsWhileThePageIsOpenClearsTheBlockerAndEnablesTheUpdate()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page, _) = await OpenAsync();
+
+		await page.RebuildAllLevelsCommand.ExecuteAsync(null);
+
+		UpdateEnginePageViewModel update = await OpenUpdatePageAsync(session);
+
+		Assert.IsTrue(update.IsBlocked, "A build that was running when the page was made blocks it.");
+
+		_parts.Builder.Gate.SetResult();
+
+		await page.Build.WhenIdleAsync();
+
+		// Nobody asks the page to check again: the end of the build reaches it through the messenger.
+		Assert.IsFalse(update.IsBlocked);
+		Assert.IsTrue(update.UpdateCommand.CanExecute(null));
+		Assert.IsTrue(update.Checks[3].IsPassed);
+		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Check.Build", update.Checks[3].Text);
+	}
+
+	[TestMethod]
+	public async Task ABuildThatStartsWhileThePageIsOpenBlocksTheUpdate()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page, _) = await OpenAsync();
+		UpdateEnginePageViewModel update = await OpenUpdatePageAsync(session);
+
+		Assert.IsFalse(update.IsBlocked);
+
+		_ = page.Build.RebuildAllAsync();
+
+		Assert.IsTrue(page.Build.IsBuilding);
+		Assert.IsTrue(update.IsBlocked);
+		Assert.IsFalse(update.UpdateCommand.CanExecute(null));
+
+		_parts.Builder.Gate.SetResult();
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.IsFalse(update.IsBlocked);
+	}
+
+	[TestMethod]
+	public async Task TheBuildOfAnotherProjectDoesNotBlockThePage()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+
+		(ProjectSessionViewModel session, _, _) = await OpenAsync();
+		ProjectSessionViewModel other = await _parts.OpenAsync("Sunken Archive", EngineIds.Ten);
+
+		Assert.IsTrue(session.NavigateTo(ShellPageIds.UpdateEngine));
+
+		var update = session.CurrentPageAs<UpdateEnginePageViewModel>();
+
+		await update.Loaded;
+
+		_ = _parts.Messenger.Send(new BuildStateChangedMessage(other.Session, IsBuilding: true));
+
+		Assert.IsFalse(update.IsBlocked, "The message names another session.");
+
+		_ = _parts.Messenger.Send(new BuildStateChangedMessage(session.Session, IsBuilding: true));
+
+		Assert.IsTrue(update.IsBlocked);
+	}
+
+	[TestMethod]
+	public async Task APageThatWasLeftHearsNoMoreOfTheBuild_AndTheNextVisitMakesAPageThatDoes()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+
+		(ProjectSessionViewModel session, LevelManagerPageViewModel levels, _) = await OpenAsync();
+		UpdateEnginePageViewModel update = await OpenUpdatePageAsync(session);
+
+		Assert.IsTrue(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(update));
+
+		Assert.IsTrue(session.NavigateTo(ShellPageIds.Levels));
+
+		Assert.IsFalse(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(update), "The page was not kept, so the session lets go of it when it moves away.");
+
+		// A build runs while the page is away; the next visit makes a new page, which asks for the state that it missed and then follows the build.
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		await levels.RebuildAllLevelsCommand.ExecuteAsync(null);
+
+		UpdateEnginePageViewModel again = await OpenUpdatePageAsync(session);
+
+		Assert.AreNotSame(update, again);
+		Assert.IsTrue(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(again));
+		Assert.IsFalse(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(update));
+		Assert.IsTrue(again.IsBlocked);
+
+		_parts.Builder.Gate.SetResult();
+
+		await levels.Build.WhenIdleAsync();
+
+		Assert.IsFalse(again.IsBlocked);
+	}
+
+	[TestMethod]
+	public async Task ThePageAsksOnlyTheBuildOutputOfItsOwnProject()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+
+		(ProjectSessionViewModel first, LevelManagerPageViewModel firstLevels, _) = await OpenAsync();
+		ProjectSessionViewModel second = await _parts.OpenAsync("Sunken Archive", EngineIds.Ten);
+		var secondLevels = second.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
+
+		await secondLevels.Loaded;
+
+		// The later project builds and the earlier one is idle: the idle build output answers a request first, if it answers for a project that it does not belong to, with its false.
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		await secondLevels.RebuildAllLevelsCommand.ExecuteAsync(null);
+
+		UpdateEnginePageViewModel building = await OpenUpdatePageAsync(second);
+
+		Assert.IsTrue(building.IsBlocked, "The build of this project blocks the page, whatever the idle output of the other project says.");
+
+		UpdateEnginePageViewModel idle = await OpenUpdatePageAsync(first);
+
+		Assert.IsFalse(idle.IsBlocked, "The build of the other project is none of this page.");
+
+		_parts.Builder.Gate.SetResult();
+
+		await secondLevels.Build.WhenIdleAsync();
+
+		// The other way round: the earlier project builds, and the later one is idle and must not be blocked by the answer of the output of the other.
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		await firstLevels.RebuildAllLevelsCommand.ExecuteAsync(null);
+
+		Assert.IsTrue(second.NavigateTo(ShellPageIds.Levels));
+
+		UpdateEnginePageViewModel other = await OpenUpdatePageAsync(second);
+
+		Assert.IsFalse(other.IsBlocked);
+
+		_parts.Builder.Gate.SetResult();
+
+		await firstLevels.Build.WhenIdleAsync();
+	}
+
+	[TestMethod]
+	public async Task ThePageThatIsInFrontWhenTheSessionEndsLetsGoOfTheMessenger()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+
+		(ProjectSessionViewModel session, LevelManagerPageViewModel levels, _) = await OpenAsync();
+		UpdateEnginePageViewModel update = await OpenUpdatePageAsync(session);
+
+		Assert.IsTrue(await _parts.Shell.CloseSessionAsync(session));
+
+		Assert.IsFalse(_parts.Messenger.IsRegistered<BuildStateChangedMessage>(update));
+		Assert.IsFalse(_parts.Messenger.IsRegistered<BuildRunningRequest>(levels.Build));
 	}
 
 	[TestMethod]

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DarkUI.WPF.Behaviors;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using TombLib.Workbench.Settings;
@@ -68,7 +69,7 @@ public sealed record OptionsViewModelOptions
 /// the settings that allow it. The drafts of the two scopes are separate.
 /// </para>
 /// </remarks>
-public sealed partial class OptionsViewModel : ObservableObject, IDisposable
+public sealed partial class OptionsViewModel : ObservableObject, IDisposable, ICloseRequestSource
 {
     private readonly ISettingsRegistry _registry;
     private readonly ISettings _settings;
@@ -123,7 +124,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Occurs when the window should close (OK after a write, or Cancel).
+    /// Occurs when the window should close (OK after a write, or Cancel); the <see cref="CloseOnRequestBehavior"/> of the window closes it.
     /// </summary>
     public event EventHandler? CloseRequested;
 

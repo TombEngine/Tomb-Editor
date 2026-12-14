@@ -43,6 +43,9 @@ public static class StudioServiceCollectionExtensions
 	{
 		string configs = environment.ConfigDirectory;
 
+		// The factory of the studio of a session publishes to the messenger of the IDE.
+		services.AddTombIdeMessenger();
+
 		var settings = new StudioSettingsOptions(
 			Path.Combine(configs, StudioSettingsOptions.UserFileName),
 			AccountSettingsFile: Path.Combine(configs, StudioSettingsOptions.AccountFileName));

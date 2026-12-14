@@ -718,6 +718,96 @@ public class OptionsViewModelTests
         });
     }
 
+    [TestMethod]
+    public void Cancel_ClosesTheWindow_AndDropsWhatWasChanged() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionsWindow window = ShowOffScreen(model, out Func<int> closed);
+
+        try
+        {
+            OptionItemViewModel wrap = model.FindItem("editor.wordWrap") ?? throw new AssertFailedException("The setting is on a page.");
+
+            wrap.ToggleValue = true;
+
+            model.Cancel();
+
+            Assert.IsFalse(window.IsVisible, "Cancel asks the window to close, and the behavior of the window does it.");
+            Assert.AreEqual(1, closed());
+            Assert.IsFalse(wrap.ToggleValue, "The draft is gone.");
+            Assert.IsFalse(fixture.Settings.Get(s_wrap), "Nothing reached the settings.");
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [TestMethod]
+    public void Ok_WritesWhatWasChanged_AndThenClosesTheWindow() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionsWindow window = ShowOffScreen(model, out Func<int> closed);
+
+        try
+        {
+            (model.FindItem("editor.wordWrap") ?? throw new AssertFailedException("The setting is on a page.")).ToggleValue = true;
+
+            WpfTestHost.Await(model.OkAsync());
+
+            Assert.IsFalse(window.IsVisible);
+            Assert.AreEqual(1, closed());
+            Assert.IsTrue(fixture.Settings.Get(s_wrap), "The write came first, and the drafts that the closing window drops did not undo it.");
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [TestMethod]
+    public void ClosingTheWindowItself_DropsTheDraftsThroughClosing() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionsWindow window = ShowOffScreen(model, out _);
+
+        try
+        {
+            OptionItemViewModel wrap = model.FindItem("editor.wordWrap") ?? throw new AssertFailedException("The setting is on a page.");
+
+            wrap.ToggleValue = true;
+
+            window.Close();
+
+            Assert.IsFalse(wrap.ToggleValue, "A window that is closed by its own button drops the drafts, as Cancel does.");
+            Assert.IsFalse(fixture.Settings.Get(s_wrap));
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    private static OptionsWindow ShowOffScreen(OptionsViewModel model, out Func<int> closed)
+    {
+        var window = new OptionsWindow(model, new Size(900, 640), static _ => { }) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+        int count = 0;
+
+        window.Closed += (_, _) => count++;
+        window.Show();
+        WpfTestHost.Flush();
+
+        closed = () => count;
+
+        return window;
+    }
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {

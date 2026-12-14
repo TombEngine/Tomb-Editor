@@ -16,4 +16,5 @@ using System.Windows.Markup;
 [assembly: XmlnsDefinition("http://schemas.darkui.wpf/xaml", "DarkUI.WPF.CustomControls")]
 [assembly: XmlnsDefinition("http://schemas.darkui.wpf/xaml", "DarkUI.WPF.Extensions")]
 [assembly: XmlnsDefinition("http://schemas.darkui.wpf/xaml", "DarkUI.WPF.Converters")]
+[assembly: XmlnsDefinition("http://schemas.darkui.wpf/xaml", "DarkUI.WPF.Behaviors")]
 [assembly: XmlnsPrefix("http://schemas.darkui.wpf/xaml", "darkUI")]

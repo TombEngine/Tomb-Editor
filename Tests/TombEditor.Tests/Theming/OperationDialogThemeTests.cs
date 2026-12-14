@@ -61,6 +61,71 @@ public class OperationDialogThemeTests
         });
     }
 
+    [TestMethod]
+    public void TheLogKeepsItsLastEntryInSightWhileEntriesAreAdded()
+    {
+        StaUiThread.Run(() =>
+        {
+            DarkUiTestApplication.Install(Application.Current);
+
+            var viewModel = new OperationDialogWindowViewModel("Test", false, false, (_, _) => { }, new LocalizationService());
+            var reporter = (IProgressReporter)viewModel;
+            var view = new OperationDialogWindow { DataContext = viewModel };
+            var window = new Window
+            {
+                Content = view,
+                Width = 600,
+                Height = 160,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -10000,
+                Top = -10000,
+                ShowInTaskbar = false,
+                ShowActivated = false
+            };
+
+            window.Show();
+
+            try
+            {
+                for (int index = 0; index < 100; index++)
+                    reporter.ReportInfo("entry " + index);
+
+                // The entries arrive on the dispatcher, the behavior then asks the list to scroll, and the scroll waits for a layout pass.
+                for (int round = 0; round < 3; round++)
+                {
+                    window.UpdateLayout();
+
+                    Pump();
+                }
+
+                ScrollViewer scroller = FindScroller(FindList(view)) ?? throw new AssertFailedException("The list has no scroll viewer.");
+
+                Assert.AreEqual(100, viewModel.LogEntries.Count);
+                Assert.IsTrue(scroller.ScrollableHeight > 0, "The entries do not fit.");
+                Assert.AreEqual(scroller.ScrollableHeight, scroller.VerticalOffset, 0.5, "The last entry is in sight.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static ScrollViewer? FindScroller(DependencyObject parent)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+
+            ScrollViewer? found = child as ScrollViewer ?? FindScroller(child);
+
+            if (found is not null)
+                return found;
+        }
+
+        return null;
+    }
+
     private static ListBox FindList(DependencyObject parent)
         => FindListOrNull(parent) ?? throw new AssertFailedException("The dialog has no list.");
 

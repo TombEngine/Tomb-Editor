@@ -96,7 +96,7 @@
 						ToolTip="{Binding SourceFile}" />
 				</Grid>
 
-				<views:LevelNameFields x:Name="Fields" />
+				<views:LevelNameFields />
 
 				<!--  The import mode: three radio buttons under one label, the list of files indented under the mode that copies the selected ones.  -->
 				<Grid Margin="0,0,0,12">

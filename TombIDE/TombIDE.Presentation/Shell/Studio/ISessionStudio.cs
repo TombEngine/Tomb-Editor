@@ -65,16 +65,6 @@ public interface ISessionStudio
 	}
 
 	/// <summary>
-	/// Raised when the studio changed script files that nobody was working in (a level was registered and its script generated). The shell draws attention to the Script mode of the project
-	/// until the page is opened. A studio that never does this raises nothing.
-	/// </summary>
-	event EventHandler? ExternalContentChanged
-	{
-		add { }
-		remove { }
-	}
-
-	/// <summary>
 	/// Shows a place that the studio reported: opens its document when it is closed, moves to the place that its token still marks (the line moves with edits above it) or, when the token is no
 	/// use any more, to its line.
 	/// </summary>
