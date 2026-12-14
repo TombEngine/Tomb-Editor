@@ -22,8 +22,12 @@ namespace TombEditor.Commands;
 /// </remarks>
 public sealed class RoomServices : IRoomServices
 {
-    private const string FullLevelMessage = "Maximum amount of rooms reached. Can't create new room.";
+    /// <summary>The words of the refusal of every command that makes a room when the level has no free slot.</summary>
+    internal const string FullLevelMessage = "Maximum amount of rooms reached. Can't create new room.";
+
     private const int MaxVerticalDepth = 64 * Level.FullClickHeight;
+    private const int MaxMoveSectors = 1024;
+    private const int MaxMoveUnits = MaxMoveSectors * Level.FullClickHeight;
 
     private readonly EditorAccessor _editor;
 
@@ -90,11 +94,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Duplicate(RoomArguments arguments)
     {
-        Room source = GetRoom(arguments.Room);
-
-        RequireFreeSlots(1);
-
-        return new RoomResult(GetSlot(EditorActions.DuplicateRoom(source)));
+        return new RoomResult(GetSlot(EditorActions.DuplicateRoom(GetRoom(arguments.Room))));
     }
 
     /// <inheritdoc />
@@ -106,15 +106,26 @@ public sealed class RoomServices : IRoomServices
         if (delta == VectorInt3.Zero)
             throw new CommandInvalidArgumentsException("The move has no distance. Pass x, y or z.");
 
+        if (delta.X is < -MaxMoveSectors or > MaxMoveSectors || delta.Z is < -MaxMoveSectors or > MaxMoveSectors || delta.Y is < -MaxMoveUnits or > MaxMoveUnits)
+            throw new CommandInvalidArgumentsException($"The move is too far: x and z are at most {MaxMoveSectors} sectors, y at most {MaxMoveUnits} units.");
+
         List<Room> all = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
 
         // Don't move rooms if any of them is locked.
         if (all.Any(static room => room.Properties.Locked))
-            throw new CommandRefusedException("Can't move rooms because some rooms are locked.\nLocked rooms: " + string.Join(" ,", all.Where(static room => room.Properties.Locked).Select(static room => room.Name)), PopupType.Info);
+        {
+            string locked = string.Join(" ,", all.Where(static room => room.Properties.Locked).Select(static room => room.Name));
+
+            throw new CommandRefusedException("Can't move rooms because some rooms are locked.\nLocked rooms: " + locked, PopupType.Info);
+        }
 
         // Rooms that are connected to rooms that stay would end up with portals that do not meet, so the rooms may not move sideways then.
         if ((delta.X != 0 || delta.Z != 0) && all.Any(room => room.Portals.Any(portal => !all.Contains(portal.AdjoiningRoom))))
-            throw new CommandRefusedException("Can't perform room movement because there are other rooms\nconnected to selected. Remove portals and try again.", PopupType.Warning);
+        {
+            throw new CommandRefusedException(
+                "Can't perform room movement because there are other rooms\nconnected to selected. Remove portals and try again.",
+                PopupType.Warning);
+        }
 
         _editor.Current.UndoManager.PushRoomsMoved(all, delta);
         EditorActions.MoveRooms(delta, all, true);
@@ -149,8 +160,10 @@ public sealed class RoomServices : IRoomServices
 
         if (!done)
         {
+            string portals = string.Join("\n", outsidePortals ?? Array.Empty<PortalInstance>());
+
             throw new CommandRefusedException(
-                "The rooms can't have portals to the outside. Pass removeOutsidePortals to remove all portals to the outside. Portals to remove: " + string.Join("\n", outsidePortals ?? Array.Empty<PortalInstance>()),
+                "The rooms can't have portals to the outside. Pass removeOutsidePortals to remove all portals to the outside. Portals to remove: " + portals,
                 PopupType.Warning);
         }
 
@@ -162,28 +175,27 @@ public sealed class RoomServices : IRoomServices
     {
         List<Room> rooms = GetRooms(arguments.Rooms);
 
+        // A room and its flip room are one room to merge.
+        if (rooms.Select(static room => room.AlternateBaseRoom ?? room).Distinct().Count() < 2)
+            throw new CommandRefusedException("Select at least 2 rooms to merge them.", PopupType.Info);
+
         Room merged = EditorActions.MergeRoomsHorizontally(
-            rooms,
-            priority => arguments.AllowOverlap
-                ? true
-                : throw new CommandRefusedException("The rooms overlap horizontally. Pass allowOverlap to go on: the rooms are then taken in this priority: " + string.Join(", ", priority.Select(static room => room.Name)), PopupType.Warning),
-            (size, maxSize) => arguments.AllowOversize
-                ? true
-                : throw new CommandRefusedException($"After merging all rooms, the new room would have size {size.X} by {size.Y}, which is bigger than the maximum of {maxSize} by {maxSize} for the engine. Pass allowOversize to go on.", PopupType.Warning))
+                rooms,
+                priority => ConfirmOverlap(arguments, priority),
+                (size, maxSize) => ConfirmOversize(arguments, size, maxSize))
             ?? throw new InvalidOperationException("The merge was declined by a callback that never declines.");
 
         return new RoomResult(GetSlot(merged));
     }
 
     /// <inheritdoc />
-    public RoomResult Split(SplitRoomArguments arguments)
+    public SplitRoomResult Split(SplitRoomArguments arguments)
     {
         Room room = GetRoom(arguments.Room);
         RectangleInt2 area = GetArea(arguments.Room, room, arguments.Area);
+        Room split = EditorActions.SplitRoom(room, area);
 
-        RequireFreeSlots(room.Alternated ? 2 : 1);
-
-        return new RoomResult(GetSlot(EditorActions.SplitRoom(room, area)));
+        return new SplitRoomResult(GetSlot(split), split.AlternateOpposite is { } flip ? GetSlot(flip) : null);
     }
 
     /// <inheritdoc />
@@ -196,7 +208,11 @@ public sealed class RoomServices : IRoomServices
             throw new CommandInvalidArgumentsException("The area must be at least 3 by 3 sectors, with the border wall sectors, to leave a room.");
 
         if (!arguments.RemoveOutside && EditorActions.CropRemovesPortalsOrTriggers(room, area))
-            throw new CommandRefusedException("If you crop this room, all portals and triggers outside the new area will be deleted. Pass removeOutside to go on.", PopupType.Warning);
+        {
+            throw new CommandRefusedException(
+                "If you crop this room, all portals and triggers outside the new area will be deleted. Pass removeOutside to go on.",
+                PopupType.Warning);
+        }
 
         EditorActions.CropRoomToArea(room, area, arguments.UseFloor);
 
@@ -221,16 +237,29 @@ public sealed class RoomServices : IRoomServices
         };
 
         int depth = arguments.Depth ?? (vertical ? Room.DefaultHeight : 12);
-        int maxDepth = vertical ? MaxVerticalDepth : TrCatalog.GetLimit(_editor.Current.Level.Settings.GameVersion, Limit.RoomDimensions) - 2;
 
-        if (depth < 1 || depth > maxDepth)
-            throw new CommandInvalidArgumentsException($"The depth {depth} must be from 1 to {maxDepth}.");
+        if (vertical)
+        {
+            if (depth < Level.FullClickHeight || depth > MaxVerticalDepth || depth % Level.FullClickHeight != 0)
+            {
+                throw new CommandInvalidArgumentsException(
+                    $"The depth {depth} must be a whole number of clicks (a multiple of {Level.FullClickHeight}) from {Level.FullClickHeight} to {MaxVerticalDepth} units.");
+            }
+        }
+        else
+        {
+            // The new room is the depth and two border sectors long, and the engine calls a room of its limit too big (as the merge does), so the room stays below the limit; the cap of 256 keeps an
+            // engine that has no limit from allocating a room that no level needs.
+            int limit = TrCatalog.GetLimit(_editor.Current.Level.Settings.GameVersion, Limit.RoomDimensions);
+            int maxDepth = Math.Min(limit, 256) - 3;
+
+            if (depth < 1 || depth > maxDepth)
+                throw new CommandInvalidArgumentsException($"The depth {depth} must be from 1 to {maxDepth} sectors.");
+        }
 
         SectorSelection selection = arguments.Area is { } rectangle
             ? new SectorSelection { Area = GetArea(arguments.Room, room, rectangle) }
             : SectorSelection.None;
-
-        RequireFreeSlots(1);
 
         return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth)));
     }
@@ -278,8 +307,6 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Rename(RenameRoomArguments arguments)
     {
-        ArgumentNullException.ThrowIfNull(arguments.Name);
-
         EditorActions.RenameRoom(GetRoom(arguments.Room), arguments.Name);
 
         return new RoomResult(arguments.Room);
@@ -298,29 +325,16 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomsResult SelectWhere(SelectRoomsWhereArguments arguments)
     {
-        switch (arguments.Kind)
+        IReadOnlyList<Room> matches = arguments.Kind switch
         {
-            case RoomSelectionKind.Sky:
-                EditorActions.SelectSkyRooms();
-                break;
+            RoomSelectionKind.Sky => EditorActions.SelectSkyRooms(),
+            RoomSelectionKind.Water => EditorActions.SelectWaterRooms(),
+            RoomSelectionKind.Outside => EditorActions.SelectOutsideRooms(),
+            RoomSelectionKind.Quicksand => EditorActions.SelectQuicksandRooms(),
+            _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
+        };
 
-            case RoomSelectionKind.Water:
-                EditorActions.SelectWaterRooms();
-                break;
-
-            case RoomSelectionKind.Outside:
-                EditorActions.SelectOutsideRooms();
-                break;
-
-            case RoomSelectionKind.Quicksand:
-                EditorActions.SelectQuicksandRooms();
-                break;
-
-            default:
-                throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.");
-        }
-
-        return new RoomsResult(GetSlots(_editor.Current.SelectedRooms));
+        return new RoomsResult(GetSlots(matches));
     }
 
     /// <inheritdoc />
@@ -329,9 +343,10 @@ public sealed class RoomServices : IRoomServices
         if (arguments.Tags.Length == 0 || arguments.Tags.Any(string.IsNullOrWhiteSpace))
             throw new CommandInvalidArgumentsException("Pass at least one tag, and no empty tag.");
 
-        EditorActions.SelectRoomsByTags(arguments.Tags, arguments.All);
+        // A tag that is named twice is one tag, or a room could never have all of them.
+        IReadOnlyList<Room> matches = EditorActions.SelectRoomsByTags([.. arguments.Tags.Distinct(StringComparer.Ordinal)], arguments.All);
 
-        return new RoomsResult(GetSlots(_editor.Current.SelectedRooms));
+        return new RoomsResult(GetSlots(matches));
     }
 
     /// <inheritdoc />
@@ -389,10 +404,26 @@ public sealed class RoomServices : IRoomServices
     private int[] GetSlots(IEnumerable<Room> rooms)
         => [.. rooms.Select(GetSlot)];
 
-    private void RequireFreeSlots(int count)
+    private static bool ConfirmOverlap(MergeRoomsArguments arguments, IEnumerable<Room> priority)
     {
-        if (_editor.Current.Level.Rooms.Count(static room => room is null) < count)
-            throw new CommandRefusedException(FullLevelMessage, PopupType.Error);
+        if (arguments.AllowOverlap)
+            return true;
+
+        string names = string.Join(", ", priority.Select(static room => room.Name));
+
+        throw new CommandRefusedException(
+            $"The rooms overlap horizontally. Pass allowOverlap to go on: the rooms are then taken in this priority: {names}",
+            PopupType.Warning);
+    }
+
+    private static bool ConfirmOversize(MergeRoomsArguments arguments, VectorInt2 size, int maxSize)
+    {
+        if (arguments.AllowOversize)
+            return true;
+
+        throw new CommandRefusedException(
+            $"After merging all rooms, the new room would have size {size.X} by {size.Y}, which is bigger than the maximum of {maxSize} by {maxSize} for the engine. Pass allowOversize to go on.",
+            PopupType.Warning);
     }
 
     private static RectangleInt2 GetArea(int slot, Room room, SectorRect rectangle)

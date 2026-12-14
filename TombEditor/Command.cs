@@ -1030,7 +1030,7 @@ namespace TombEditor
 
             AddCommand("SplitRoom", "Split room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                RoomCommandWrappers.For(args.Editor).Split(args);
+                RoomCommandWrappers.For(args.Editor).Split(args.Window);
             });
 
             AddCommand("CropRoom", "Crop room...", CommandType.Rooms, delegate (CommandArgs args)

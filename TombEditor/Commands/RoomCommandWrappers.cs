@@ -1,10 +1,12 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF;
 
@@ -17,23 +19,26 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// A wrapper is Interactive, as every legacy id is: it shows a toast, or a prompt. The commands that ask the user in the middle of their work (the delete of rooms, the rotate and the mirror, the merge, the
-/// crop, the portal that has several candidates, the search by tags) have no method here: their bodies in <see cref="CommandHandler"/> call the <see cref="EditorActions"/> method that holds the
+/// crop, the search by tags) have no method here: their bodies in <see cref="CommandHandler"/> call the <see cref="EditorActions"/> method that holds the
 /// dialog, and that method runs the same body as the core (the dialog decides what the core takes as an argument).
 /// </remarks>
 internal sealed class RoomCommandWrappers
 {
     private readonly Editor _editor;
     private readonly IRoomServices _services;
+    private readonly Func<string, DialogChoice>? _askToUnlock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoomCommandWrappers"/> class.
     /// </summary>
     /// <param name="editor">The editor whose selection the wrappers read.</param>
     /// <param name="services">The cores that the wrappers call.</param>
-    public RoomCommandWrappers(Editor editor, IRoomServices services)
+    /// <param name="askToUnlock">Answers the question to unlock locked rooms before a move, or <see langword="null"/> to show the message box (a test answers it).</param>
+    public RoomCommandWrappers(Editor editor, IRoomServices services, Func<string, DialogChoice>? askToUnlock = null)
     {
         _editor = editor;
         _services = services;
+        _askToUnlock = askToUnlock;
     }
 
     /// <summary>
@@ -59,7 +64,11 @@ internal sealed class RoomCommandWrappers
         if (_editor.SelectedRooms is null)
             return;
 
-        if (EditorActions.CheckForLockedRooms(null, [.. _editor.SelectedRooms.SelectMany(static room => room.Versions).Distinct()]))
+        if (EditorActions.CheckForLockedRooms(null, [.. _editor.SelectedRooms.SelectMany(static room => room.Versions).Distinct()], _askToUnlock))
+            return;
+
+        // The step height of the editor can be zero, and a move of no distance is no move.
+        if (delta == VectorInt3.Zero)
             return;
 
         CommandRefusedException.ReportOn(_editor, () => _services.Move(new MoveRoomsArguments(GetSlots(_editor.SelectedRooms), delta.X, delta.Y, delta.Z)));
@@ -104,13 +113,25 @@ internal sealed class RoomCommandWrappers
     }
 
     /// <summary>Splits the selected sectors, with one sector more around them, off the selected room.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public void Split(CommandArgs args)
+    /// <param name="window">The window that owns the dialogs.</param>
+    public void Split(IWindowOwner? window)
     {
-        if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
+        if (!EditorActions.CheckForRoomAndSectorSelection(window))
             return;
 
-        CommandRefusedException.ReportOn(_editor, () => _services.Split(new SplitRoomArguments(_services.GetSlot(_editor.SelectedRoom), ToRect(_editor.SelectedSectors.Area))));
+        Room room = _editor.SelectedRoom;
+        RectangleInt2 area = _editor.SelectedSectors.Area.Intersect(room.LocalArea);
+
+        CommandRefusedException.ReportOn(
+            _editor,
+            () =>
+            {
+                // A selection that does not touch the room leaves nothing to split, as it always did.
+                if (area.X0 > area.X1 || area.Y0 > area.Y1)
+                    throw new CommandRefusedException("Selected area is not suitable for splitting.", PopupType.Error);
+
+                _services.Split(new SplitRoomArguments(_services.GetSlot(room), ToRect(area)));
+            });
     }
 
     /// <summary>Creates a room next to the selected room, at the selected sectors.</summary>
@@ -129,7 +150,7 @@ internal sealed class RoomCommandWrappers
                 if (!selection.Empty && !selection.Valid)
                     throw new CommandRefusedException("Selection is invalid. Can't create new room.", PopupType.Error);
 
-                _services.CreateAdjoining(new CreateAdjoiningRoomArguments(_services.GetSlot(room), side, selection.Empty ? null : ToRect(selection.Area)));
+                _services.CreateAdjoining(new CreateAdjoiningRoomArguments(_services.GetSlot(room), side, selection.Empty ? null : ToRect(ClampToRoom(selection.Area, room))));
             });
     }
 
@@ -146,6 +167,14 @@ internal sealed class RoomCommandWrappers
 
         CommandRefusedException.ReportOn(_editor, () => _services.SwitchFlip(new RoomArguments(_services.GetSlot(room))));
     }
+
+    // The old command moved a selection that stuck out of the room into the room (the selection of an older room size), and the core takes a rectangle inside the room.
+    private static RectangleInt2 ClampToRoom(RectangleInt2 area, Room room)
+        => new(
+            Math.Clamp(area.X0, 0, room.NumXSectors - 1),
+            Math.Clamp(area.Y0, 0, room.NumZSectors - 1),
+            Math.Clamp(area.X1, 0, room.NumXSectors - 1),
+            Math.Clamp(area.Y1, 0, room.NumZSectors - 1));
 
     private static SectorRect ToRect(RectangleInt2 area)
         => new(area.X0, area.Y0, area.X1, area.Y1);

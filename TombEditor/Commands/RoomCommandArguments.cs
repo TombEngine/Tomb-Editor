@@ -98,6 +98,11 @@ public sealed record RoomResult(int Room);
 /// <param name="Rooms">The slots of the rooms in the level.</param>
 public sealed record RoomsResult(IReadOnlyList<int> Rooms);
 
+/// <summary>What <c>rooms.split</c> answers: the new room, and the new flip room when the room that was split has a flip room.</summary>
+/// <param name="Room">The slot of the new room in the level.</param>
+/// <param name="FlipRoom">The slot of the new flip room, or <see langword="null"/> when the room has no flip room.</param>
+public sealed record SplitRoomResult(int Room, int? FlipRoom);
+
 /// <summary>What <c>rooms.set-flag</c> answers: the room and the value that the flag has now.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Value">Whether the flag is on now.</param>
@@ -131,13 +136,13 @@ public sealed record DeleteRoomsArguments(
 /// <summary>The arguments of <c>rooms.move</c>.</summary>
 /// <param name="Rooms">The slots of the rooms to move; their flip rooms move with them.</param>
 /// <param name="X">The distance on X, in sectors.</param>
-/// <param name="Y">The distance up, in units (256 is one click); negative moves down.</param>
+/// <param name="Y">The distance up, in units (256 is one click); negative moves down. At most 262144.</param>
 /// <param name="Z">The distance on Z, in sectors.</param>
 public sealed record MoveRoomsArguments(
     [property: Description("The slots of the rooms to move. Their flip rooms move with them.")] int[] Rooms,
-    [property: Description("The distance on X, in sectors.")] int X = 0,
-    [property: Description("The distance up, in units (256 is one click); negative moves down.")] int Y = 0,
-    [property: Description("The distance on Z, in sectors.")] int Z = 0);
+    [property: Description("The distance on X, in sectors; at most 1024.")] int X = 0,
+    [property: Description("The distance up, in units (256 is one click); negative moves down; at most 262144.")] int Y = 0,
+    [property: Description("The distance on Z, in sectors; at most 1024.")] int Z = 0);
 
 /// <summary>The arguments of <c>rooms.transform</c>.</summary>
 /// <param name="Rooms">The slots of the rooms to rotate or mirror together.</param>
@@ -145,7 +150,7 @@ public sealed record MoveRoomsArguments(
 /// <param name="RemoveOutsidePortals">Whether to remove the portals that lead to rooms that are not in <paramref name="Rooms"/>; without it such a portal refuses the command.</param>
 public sealed record TransformRoomsArguments(
     [property: Description("The slots of the rooms to rotate or mirror together.")] int[] Rooms,
-    RoomTransformation Transformation,
+    [property: Description("What to do with the rooms: rotateClockwise, rotateCounterClockwise, mirrorX or mirrorZ.")] RoomTransformation Transformation,
     [property: Description("Whether to remove the portals that lead to rooms outside the given rooms; without it such a portal refuses the command.")] bool RemoveOutsidePortals = false);
 
 /// <summary>The arguments of <c>rooms.merge</c>.</summary>
@@ -172,19 +177,19 @@ public sealed record SplitRoomArguments(
 public sealed record CropRoomArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors that the room keeps, with the border wall sectors around them, in the coordinates of the room before the crop. At least 3 by 3.")] SectorRect Area,
-    bool UseFloor = false,
+    [property: Description("Whether the new vertical extent follows the floor instead of the ceiling when the room has to grow or shrink.")] bool UseFloor = false,
     [property: Description("Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then.")] bool RemoveOutside = false);
 
 /// <summary>The arguments of <c>rooms.create-adjoining</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Side">Where the new room is.</param>
 /// <param name="Area">The sectors of the room that the new room connects to, or <see langword="null"/> for all of them.</param>
-/// <param name="Depth">The size of the new room away from the room: in units for up and down (default 3072), in sectors for the sides (default 12).</param>
+/// <param name="Depth">The size of the new room away from the room: for up and down a whole number of clicks in units (default 3072, at most 16384), for the sides sectors (default 12, at most 29, or 253 in Tomb Engine).</param>
 public sealed record CreateAdjoiningRoomArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    RoomSide Side,
+    [property: Description("Where the new room is: up, down, left (lower X), right (higher X), front (higher Z) or back (lower Z).")] RoomSide Side,
     [property: Description("The sectors of the room that the new room connects to; without it all of them. A room at a side must touch the border of the room.")] SectorRect? Area = null,
-    [property: Description("The size of the new room away from the room: in units for up and down (default 3072), in sectors for the sides (default 12).")] int? Depth = null);
+    [property: Description("The size of the new room away from the room: for up and down a whole number of clicks in units (default 3072, at most 16384), for the sides sectors (default 12, at most 29, or 253 in Tomb Engine).")] int? Depth = null);
 
 /// <summary>The arguments of <c>rooms.set-flag</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -192,7 +197,7 @@ public sealed record CreateAdjoiningRoomArguments(
 /// <param name="Value">The value that the flag gets, or <see langword="null"/> to toggle it.</param>
 public sealed record SetRoomFlagArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    RoomFlag Flag,
+    [property: Description("The flag: outside, skybox, noLensflare, noPathfinding, cold, noCaustics, damage, locked or hidden.")] RoomFlag Flag,
     [property: Description("The value that the flag gets; without it the flag is toggled.")] bool? Value = null);
 
 /// <summary>The arguments of <c>rooms.rename</c>.</summary>
@@ -204,7 +209,8 @@ public sealed record RenameRoomArguments(
 
 /// <summary>The arguments of <c>rooms.select-where</c>.</summary>
 /// <param name="Kind">The kind of the rooms to select.</param>
-public sealed record SelectRoomsWhereArguments(RoomSelectionKind Kind);
+public sealed record SelectRoomsWhereArguments(
+    [property: Description("The kind of the rooms: sky, water, outside or quicksand.")] RoomSelectionKind Kind);
 
 /// <summary>The arguments of <c>rooms.select-by-tags</c>.</summary>
 /// <param name="Tags">The tags to look for.</param>

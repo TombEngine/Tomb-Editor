@@ -3754,7 +3754,7 @@ namespace TombEditor
         /// <summary>
         /// Creates a room next to a room, connected by a portal, as one structure step of the undo history.
         /// </summary>
-        /// <exception cref="CommandRefusedException">The selection is invalid, inside the border walls, holds a portal already, or does not touch the border for a room at a side.</exception>
+        /// <exception cref="CommandRefusedException">The selection is invalid, inside the border walls, holds a portal already, or does not touch the border for a room at a side; or the level has no free room slot.</exception>
         public static Room CreateAdjoiningRoomOrRefuse(Room room, SectorSelection selection, PortalDirection direction, bool grid, int roomDepth, bool switchRoom = true, bool clearAdjoiningArea = false)
         {
             if (!selection.Empty && !selection.Valid)
@@ -3766,6 +3766,8 @@ namespace TombEditor
 
             if (room.IsAnyPortal(direction, clampedSelection.Value.Area))
                 throw new CommandRefusedException("Can't create adjoining room. \nSelection contains existing portals.", PopupType.Error);
+
+            RequireFreeRoomSlots(1);
 
             // The new room is a structure step: it covers the flattening of the parent area and the portal of the parent room.
             using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
@@ -4279,12 +4281,7 @@ namespace TombEditor
         }
 
         public static void SplitRoom(IWindowOwner owner)
-        {
-            if (!CheckForRoomAndSectorSelection(owner))
-                return;
-
-            CommandRefusedException.ReportOn(_editor, () => SplitRoom(_editor.SelectedRoom, _editor.SelectedSectors.Area));
-        }
+            => RoomCommandWrappers.For(_editor).Split(owner);
 
         /// <summary>
         /// Splits the sectors around an area off a room (and off its flip room), as one structure step of the undo history.
@@ -4292,7 +4289,7 @@ namespace TombEditor
         /// <param name="selectedRoom">The room, or one of its flip rooms; the base room is split.</param>
         /// <param name="selectedArea">The selected sectors; the split takes one sector more around them, within the room.</param>
         /// <returns>The new room.</returns>
-        /// <exception cref="CommandRefusedException">The area is not suitable for splitting.</exception>
+        /// <exception cref="CommandRefusedException">The area is not suitable for splitting, or the level has no free room slot for the new room (two for a room with a flip room).</exception>
         public static Room SplitRoom(Room selectedRoom, RectangleInt2 selectedArea)
         {
             var room = selectedRoom.AlternateBaseRoom ?? selectedRoom;
@@ -4300,6 +4297,8 @@ namespace TombEditor
 
             if (area.Width < 2 || area.Height < 2)
                 throw new CommandRefusedException("Selected area is not suitable for splitting.", PopupType.Error);
+
+            RequireFreeRoomSlots(room.Alternated ? 2 : 1);
 
             using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
@@ -4346,16 +4345,30 @@ namespace TombEditor
             _editor.SelectRooms(_editor.Level.GetConnectedRooms(_editor.SelectedRooms).ToList());
         }
 
+        /// <summary>
+        /// Checks that the level has free room slots for new rooms, so that a command that makes rooms refuses before it changes anything.
+        /// </summary>
+        /// <param name="count">The number of rooms that the command makes.</param>
+        /// <exception cref="CommandRefusedException">The level has fewer free slots (the toast is the one of the command that adds a room).</exception>
+        public static void RequireFreeRoomSlots(int count)
+        {
+            if (_editor.Level.Rooms.Count(room => room is null) < count)
+                throw new CommandRefusedException(RoomServices.FullLevelMessage, PopupType.Error);
+        }
+
         public static void DuplicateRoom(IWindowOwner owner)
-            => DuplicateRoom(_editor.SelectedRoom);
+            => CommandRefusedException.ReportOn(_editor, () => DuplicateRoom(_editor.SelectedRoom));
 
         /// <summary>
         /// Copies a room into a free slot, as one structure step of the undo history, and selects the copy.
         /// </summary>
         /// <param name="source">The room to copy.</param>
         /// <returns>The copy.</returns>
+        /// <exception cref="CommandRefusedException">The level has no free room slot.</exception>
         public static Room DuplicateRoom(Room source)
         {
+            RequireFreeRoomSlots(1);
+
             // Prevent "Copy of Copy of Copy" situation
             int foundPostfixPos = source.Name.IndexOf(" (copy");
             string buffer = string.Empty;
@@ -4411,7 +4424,8 @@ namespace TombEditor
             return supported;
         }
 
-        public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms)
+        /// <param name="ask">Answers the question to unlock the rooms; <see langword="null"/> shows the message box.</param>
+        public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms, Func<string, DialogChoice> ask = null)
         {
             if (rooms.All(room => !room.Properties.Locked))
                 return false;
@@ -4424,8 +4438,12 @@ namespace TombEditor
             }
 
             // Inform user and offer an option to unlock the room position
-            if (UserDialogs.Show(owner, "Can't move rooms because some rooms are locked. Unlock and continue?\n" + lockedRoomList, "Locked rooms", DialogButtons.YesNo,
-                DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.No)
+            string question = "Can't move rooms because some rooms are locked. Unlock and continue?\n" + lockedRoomList;
+            DialogChoice choice = ask is null
+                ? UserDialogs.Show(owner, question, "Locked rooms", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2)
+                : ask(question);
+
+            if (choice == DialogChoice.No)
                 return true;
 
             UnlockRooms(rooms);
@@ -6179,27 +6197,27 @@ namespace TombEditor
             _editor.ConfigurationChange();
         }
 
-        public static void SelectWaterRooms()
+        public static IReadOnlyList<Room> SelectWaterRooms()
         {
             var waterRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.Type == RoomType.Water);
-            TrySelectRooms(waterRooms);
+            return TrySelectRooms(waterRooms);
         }
 
-        public static void SelectSkyRooms()
+        public static IReadOnlyList<Room> SelectSkyRooms()
         {
             var skyRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.FlagHorizon);
-            TrySelectRooms(skyRooms);
+            return TrySelectRooms(skyRooms);
         }
 
-        public static void SelectQuicksandRooms()
+        public static IReadOnlyList<Room> SelectQuicksandRooms()
         {
             var quicksandRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.Type == RoomType.Quicksand);
-            TrySelectRooms(quicksandRooms);
+            return TrySelectRooms(quicksandRooms);
         }
-        public static void SelectOutsideRooms()
+        public static IReadOnlyList<Room> SelectOutsideRooms()
         {
             var outsideRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.FlagOutside);
-            TrySelectRooms(outsideRooms);
+            return TrySelectRooms(outsideRooms);
         }
 
         public static void SelectRoomsByTags(IWindowOwner owner)
@@ -6223,7 +6241,8 @@ namespace TombEditor
         /// </summary>
         /// <param name="tags">The tags.</param>
         /// <param name="findAllTags">Whether a room needs all the tags; otherwise one is enough.</param>
-        public static void SelectRoomsByTags(string[] tags, bool findAllTags)
+        /// <returns>The rooms that have the tags; the selection stays as it was when there are none.</returns>
+        public static IReadOnlyList<Room> SelectRoomsByTags(string[] tags, bool findAllTags)
         {
             var matchingRooms = _editor.Level.ExistingRooms.Where(r =>
             {
@@ -6232,13 +6251,17 @@ namespace TombEditor
                 else
                     return r.Properties.Tags.Intersect(tags).Any();
             });
-            TrySelectRooms(matchingRooms);
+            return TrySelectRooms(matchingRooms);
         }
 
-        private static void TrySelectRooms(IEnumerable<Room> rooms)
+        private static IReadOnlyList<Room> TrySelectRooms(IEnumerable<Room> rooms)
         {
-            if (rooms.Any())
-                _editor.SelectRooms(rooms);
+            List<Room> matches = rooms.ToList();
+
+            if (matches.Count > 0)
+                _editor.SelectRooms(matches);
+
+            return matches;
         }
 
         public static void SetStaticMeshesColorToRoomAmbientLight()
