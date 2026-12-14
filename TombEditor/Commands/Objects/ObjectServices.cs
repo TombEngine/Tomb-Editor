@@ -53,14 +53,11 @@ public sealed class ObjectServices : IObjectServices
 
     /// <inheritdoc />
     public Room ResolveRoom(int slot)
-    {
-        Room?[] rooms = Level.Rooms;
+        => RoomLookup.Get(Level, slot);
 
-        if (slot < 0 || slot >= rooms.Length || rooms[slot] is not { } room)
-            throw new CommandInvalidArgumentsException($"Room {slot} does not exist.");
-
-        return room;
-    }
+    /// <inheritdoc />
+    public int GetSlot(Room room)
+        => Array.IndexOf(Level.Rooms, room);
 
     /// <inheritdoc />
     public ObjectInstance Resolve(ObjectTarget target)
@@ -106,7 +103,7 @@ public sealed class ObjectServices : IObjectServices
     public ObjectResult Describe(ObjectInstance instance)
     {
         Room room = instance.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
-        int slot = Array.IndexOf(Level.Rooms, room);
+        int slot = GetSlot(room);
         IReadOnlyList<ObjectInstance> objects = ObjectList.Of(room);
         int index = -1;
 
@@ -476,7 +473,7 @@ public sealed class ObjectServices : IObjectServices
     public DeleteObjectResult Delete(ObjectInstance target)
     {
         Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
-        int slot = Array.IndexOf(Level.Rooms, room);
+        int slot = GetSlot(room);
         int removedTriggers = DeletionNotice.CountForObjects(Level, [target]);
 
         // No owner: nothing is asked. The count of the triggers is the answer, not a toast.

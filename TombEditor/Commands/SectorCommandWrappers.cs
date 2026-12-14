@@ -73,7 +73,7 @@ internal sealed class SectorCommandWrappers
 
             SectorSelection selection = editor.SelectedSectors;
             int slot = _services.GetSlot(editor.SelectedRoom);
-            var arguments = new RaiseArguments(slot, ToRect(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow);
+            var arguments = new RaiseArguments(slot, SectorRect.From(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow);
 
             CommandRefusedException.ReportOn(editor, () => _services.Raise(arguments));
         }
@@ -219,7 +219,7 @@ internal sealed class SectorCommandWrappers
                 }
             }
 
-            CommandRefusedException.ReportOn(editor, () => _services.AddPortal(new AddPortalArguments(_services.GetSlot(room), ToRect(area), destination)));
+            CommandRefusedException.ReportOn(editor, () => _services.AddPortal(new AddPortalArguments(_services.GetSlot(room), SectorRect.From(area), destination)));
         }
         catch (Exception exception)
         {
@@ -271,16 +271,13 @@ internal sealed class SectorCommandWrappers
         CommandRefusedException.ReportOn(args.Editor, () => _services.ToggleForceFloorSolid(new SectorAreaArguments(selected.Room, selected.Area)));
     }
 
-    private static SectorRect ToRect(RectangleInt2 area)
-        => new(area.X0, area.Y0, area.X1, area.Y1);
-
     // The selected room and sectors, or the toast that asks for them.
     private (int Room, SectorRect Area)? GetSelection(CommandArgs args)
     {
         if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
             return null;
 
-        return (_services.GetSlot(args.Editor.SelectedRoom), ToRect(args.Editor.SelectedSectors.Area));
+        return (_services.GetSlot(args.Editor.SelectedRoom), SectorRect.From(args.Editor.SelectedSectors.Area));
     }
 
     // The selected room, and the selected sectors when there are some; nothing when a selection is not valid.
@@ -289,7 +286,7 @@ internal sealed class SectorCommandWrappers
         if (editor.SelectedRoom is null || !editor.SelectedSectors.ValidOrNone)
             return null;
 
-        return (_services.GetSlot(editor.SelectedRoom), editor.SelectedSectors.Valid ? ToRect(editor.SelectedSectors.Area) : null);
+        return (_services.GetSlot(editor.SelectedRoom), editor.SelectedSectors.Valid ? SectorRect.From(editor.SelectedSectors.Area) : null);
     }
 
     private static SectorVerticalPart GetHighlightedPart(Editor editor, SectorVerticalPart part)

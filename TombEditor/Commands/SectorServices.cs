@@ -37,6 +37,9 @@ public sealed class SectorServices : ISectorServices
     public SectorServices(EditorAccessor editor)
         => _editor = editor;
 
+    private Level Level
+        => _editor.Current.Level;
+
     /// <inheritdoc />
     public int GetSlot(Room room)
     {
@@ -172,7 +175,7 @@ public sealed class SectorServices : ISectorServices
 
         if (arguments.Destination is { } destinationSlot)
         {
-            Room destination = GetRoom(destinationSlot);
+            Room destination = RoomLookup.Get(Level, destinationSlot);
 
             candidates.RemoveAll(candidate => candidate.Item2 != destination);
         }
@@ -316,37 +319,12 @@ public sealed class SectorServices : ISectorServices
         return stepHeight > 0 ? stepHeight : throw new CommandInvalidArgumentsException($"The step height {stepHeight} must be greater than zero.");
     }
 
-    private Room GetRoom(int slot)
-    {
-        Room?[] rooms = _editor.Current.Level.Rooms;
-
-        if (slot < 0 || slot >= rooms.Length || rooms[slot] is not { } room)
-            throw new CommandInvalidArgumentsException($"Room {slot} does not exist. Pass the slot of a room of the level, from 0 to {rooms.Length - 1}.");
-
-        return room;
-    }
 
     // Without a rectangle the area is the whole room without its border sectors, which is what the flatten commands take when nothing is selected.
     private (Room Room, RectangleInt2 Area) Resolve(int slot, SectorRect? rectangle)
     {
-        Room room = GetRoom(slot);
+        Room room = RoomLookup.Get(Level, slot);
 
-        return (room, rectangle is null ? room.LocalArea.Inflate(-1) : GetArea(slot, room, rectangle));
-    }
-
-    private static RectangleInt2 GetArea(int slot, Room room, SectorRect rectangle)
-    {
-        string described = $"({rectangle.X0}, {rectangle.Z0})-({rectangle.X1}, {rectangle.Z1})";
-
-        if (rectangle.X0 > rectangle.X1 || rectangle.Z0 > rectangle.Z1)
-            throw new CommandInvalidArgumentsException($"The area {described} is empty: the lowest corner must not be above the highest.");
-
-        if (rectangle.X0 < 0 || rectangle.Z0 < 0 || rectangle.X1 >= room.NumXSectors || rectangle.Z1 >= room.NumZSectors)
-        {
-            throw new CommandInvalidArgumentsException(
-                $"The area {described} is not inside room {slot}, which has the sectors (0, 0)-({room.NumXSectors - 1}, {room.NumZSectors - 1}).");
-        }
-
-        return new RectangleInt2(rectangle.X0, rectangle.Z0, rectangle.X1, rectangle.Z1);
+        return (room, rectangle is null ? room.LocalArea.Inflate(-1) : rectangle.ToArea(slot, room));
     }
 }

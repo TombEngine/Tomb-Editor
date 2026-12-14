@@ -35,6 +35,9 @@ public sealed class RoomServices : IRoomServices
     public RoomServices(EditorAccessor editor)
         => _editor = editor;
 
+    private Level Level
+        => _editor.Current.Level;
+
     /// <inheritdoc />
     public int GetSlot(Room room)
     {
@@ -91,7 +94,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Duplicate(RoomArguments arguments)
     {
-        return new RoomResult(GetSlot(EditorActions.DuplicateRoom(GetRoom(arguments.Room))));
+        return new RoomResult(GetSlot(EditorActions.DuplicateRoom(RoomLookup.Get(Level, arguments.Room))));
     }
 
     /// <inheritdoc />
@@ -190,8 +193,8 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public SplitRoomResult Split(SplitRoomArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
-        RectangleInt2 area = GetArea(arguments.Room, room, arguments.Area);
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
         Room split = EditorActions.SplitRoom(room, area);
 
         return new SplitRoomResult(GetSlot(split), split.AlternateOpposite is { } flip ? GetSlot(flip) : null);
@@ -200,8 +203,8 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Crop(CropRoomArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
-        RectangleInt2 area = GetArea(arguments.Room, room, arguments.Area);
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
 
         if (area.Width < 2 || area.Height < 2)
             throw new CommandInvalidArgumentsException("The area must be at least 3 by 3 sectors, with the border wall sectors, to leave a room.");
@@ -221,7 +224,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult CreateAdjoining(CreateAdjoiningRoomArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
+        Room room = RoomLookup.Get(Level, arguments.Room);
         bool vertical = arguments.Side is RoomSide.Up or RoomSide.Down;
 
         PortalDirection direction = ToPortalDirection(arguments.Side);
@@ -248,7 +251,7 @@ public sealed class RoomServices : IRoomServices
         }
 
         SectorSelection selection = arguments.Area is { } rectangle
-            ? new SectorSelection { Area = GetArea(arguments.Room, room, rectangle) }
+            ? new SectorSelection { Area = rectangle.ToArea(arguments.Room, room) }
             : SectorSelection.None;
 
         return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth)));
@@ -257,7 +260,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomFlagResult SetFlag(SetRoomFlagArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
+        Room room = RoomLookup.Get(Level, arguments.Room);
         Editor editor = _editor.Current;
         RoomProperties properties = room.Properties;
         TRVersion.Game version = editor.Level.Settings.GameVersion;
@@ -301,7 +304,7 @@ public sealed class RoomServices : IRoomServices
         if (arguments.Name is null)
             throw new CommandInvalidArgumentsException("The name of the room is missing.");
 
-        EditorActions.RenameRoom(GetRoom(arguments.Room), arguments.Name);
+        EditorActions.RenameRoom(RoomLookup.Get(Level, arguments.Room), arguments.Name);
 
         return new RoomResult(arguments.Room);
     }
@@ -357,7 +360,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult SwitchFlip(RoomArguments arguments)
     {
-        Room room = GetRoom(arguments.Room);
+        Room room = RoomLookup.Get(Level, arguments.Room);
         Room? counterpart = null;
 
         if (room.Alternated)
@@ -392,15 +395,6 @@ public sealed class RoomServices : IRoomServices
             _ => throw new CommandInvalidArgumentsException($"The side {side} is not known.")
         };
 
-    private Room GetRoom(int slot)
-    {
-        Room?[] rooms = _editor.Current.Level.Rooms;
-
-        if (slot < 0 || slot >= rooms.Length || rooms[slot] is not { } room)
-            throw new CommandInvalidArgumentsException($"Room {slot} does not exist. Pass the slot of a room of the level, from 0 to {rooms.Length - 1}.");
-
-        return room;
-    }
 
     private List<Room> GetRooms(int[] slots)
     {
@@ -410,7 +404,7 @@ public sealed class RoomServices : IRoomServices
         if (slots.Distinct().Count() != slots.Length)
             throw new CommandInvalidArgumentsException("A slot is named twice.");
 
-        return [.. slots.Select(GetRoom)];
+        return [.. slots.Select(slot => RoomLookup.Get(Level, slot))];
     }
 
     private int[] GetSlots(IEnumerable<Room> rooms)
@@ -436,19 +430,5 @@ public sealed class RoomServices : IRoomServices
         throw new CommandRefusedException(
             $"After merging all rooms, the new room would have size {size.X} by {size.Y}, which is bigger than the maximum of {maxSize} by {maxSize} for the engine. Pass allowOversize to go on.",
             PopupType.Warning);
-    }
-
-    private static RectangleInt2 GetArea(int slot, Room room, SectorRect rectangle)
-    {
-        if (rectangle.X0 > rectangle.X1 || rectangle.Z0 > rectangle.Z1)
-            throw new CommandInvalidArgumentsException($"The area ({rectangle.X0}, {rectangle.Z0})-({rectangle.X1}, {rectangle.Z1}) is empty: the lowest corner must not be above the highest.");
-
-        if (rectangle.X0 < 0 || rectangle.Z0 < 0 || rectangle.X1 >= room.NumXSectors || rectangle.Z1 >= room.NumZSectors)
-        {
-            throw new CommandInvalidArgumentsException(
-                $"The area ({rectangle.X0}, {rectangle.Z0})-({rectangle.X1}, {rectangle.Z1}) is not inside room {slot}, which has the sectors (0, 0)-({room.NumXSectors - 1}, {room.NumZSectors - 1}).");
-        }
-
-        return new RectangleInt2(rectangle.X0, rectangle.Z0, rectangle.X1, rectangle.Z1);
     }
 }

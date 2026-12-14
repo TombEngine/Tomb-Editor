@@ -3,7 +3,6 @@
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using TombEditor.Composition;
 using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
@@ -67,30 +66,6 @@ public sealed class RoomsCommandContributor : CommandGroupContributor
         yield return Core<SelectRoomsWhereArguments, RoomsResult>(RoomCommandIds.SelectWhere, "Rooms.SelectWhere", _services.SelectWhere);
         yield return Core<SelectRoomsByTagsArguments, RoomsResult>(RoomCommandIds.SelectByTags, "Rooms.SelectByTags", _services.SelectByTags);
         yield return Core<RoomArguments, RoomResult>(RoomCommandIds.SwitchFlip, "Rooms.SwitchFlip", _services.SwitchFlip);
-        yield return CoreWithoutArguments(RoomCommandIds.SelectPrevious, "Rooms.SelectPrevious", _services.SelectPrevious);
-    }
-
-    // A core that takes no arguments: the base class makes the descriptors of the cores that take a record.
-    private CommandDescriptor CoreWithoutArguments<TResult>(string id, string textKey, Func<TResult> run)
-    {
-        return CommandDescriptor.Create<TResult>(
-                id,
-                CommandKind.Action,
-                (_, _) => Task.FromResult(Invoke(run)))
-            .WithTitle(Text(textKey))
-            .WithCategory(Text(CategoryKey))
-            .WithDescription(Text(textKey + "Description"));
-    }
-
-    private static TResult Invoke<TResult>(Func<TResult> run)
-    {
-        try
-        {
-            return run();
-        }
-        catch (CommandRefusedException exception)
-        {
-            throw new CommandUnavailableException(exception.Message, exception);
-        }
+        yield return Core(RoomCommandIds.SelectPrevious, "Rooms.SelectPrevious", _services.SelectPrevious);
     }
 }

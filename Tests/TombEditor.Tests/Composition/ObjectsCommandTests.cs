@@ -291,8 +291,8 @@ public class ObjectsCommandTests
                 (ObjectsCommandIds.Add, new { room = 0, x = 1, z = 1, kind = "sprite" }, "Room sprite is not supported in current game version."),
                 (ObjectsCommandIds.Add, new { room = FixtureLevel.FlippedSlot, x = 1, z = 1, kind = "moveable", itemId = 10 }, "You can't add moveables to a flipped room."),
                 (ObjectsCommandIds.Add, new { room = 0, x = ghostArea.X0, z = ghostArea.Z0, kind = "ghostBlock" }, "You can't place two ghost blocks in one sector."),
-                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, x0 = ghostArea.X0, z0 = ghostArea.Z0, x1 = ghostArea.X0, z1 = ghostArea.Z0 }, "No ghost blocks were added"),
-                (ObjectsCommandIds.SplitSectorObject, new { target = new { luaName = "door_main" }, x0 = 1, z0 = 1, x1 = 1, z1 = 1 }, "Only a portal, a trigger or a ghost block")
+                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, area = new { x0 = ghostArea.X0, z0 = ghostArea.Z0, x1 = ghostArea.X0, z1 = ghostArea.Z0 } }, "No ghost blocks were added"),
+                (ObjectsCommandIds.SplitSectorObject, new { target = new { luaName = "door_main" }, area = new { x0 = 1, z0 = 1, x1 = 1, z1 = 1 } }, "Only a portal, a trigger or a ghost block")
             })
             {
                 string before = rig.Dump();
@@ -346,8 +346,8 @@ public class ObjectsCommandTests
                 (ObjectsCommandIds.Add, new { room = 0, x = 500, z = 1, kind = "sink" }),
                 (ObjectsCommandIds.Add, new { room = 0, x = 1, z = 1, kind = "moveable" }),
                 (ObjectsCommandIds.Add, new { room = 0, x = 1, z = 1, kind = "teapot" }),
-                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, x0 = 5, z0 = 5, x1 = 1, z1 = 1 }),
-                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, x0 = 1, z0 = 1, x1 = 500, z1 = 1 }),
+                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, area = new { x0 = 5, z0 = 5, x1 = 1, z1 = 1 } }),
+                (ObjectsCommandIds.AddGhostBlocks, new { room = 0, area = new { x0 = 1, z0 = 1, x1 = 500, z1 = 1 } }),
                 (ObjectsCommandIds.MoveLara, new { room = 0, x = -1, z = 0 }),
                 (ObjectsCommandIds.Move, new { target = new { luaName = "door_main" } }),
                 (ObjectsCommandIds.Rotate, new { target = new { luaName = "door_main" }, axis = "y", degrees = 0 }),
@@ -507,7 +507,7 @@ public class ObjectsCommandTests
 
             hall.AddObject(rig.Editor.Level, other);
 
-            ObjectResult piece = rig.Run(ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), x0 = 6, z0 = 2, x1 = 6, z1 = 2 })).ReadValue<ObjectResult>()!;
+            ObjectResult piece = rig.Run(ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } })).ReadValue<ObjectResult>()!;
             ObjectInstance named = ObjectServices.For(rig.Editor).Resolve(new ObjectTarget(0, piece.Object.Index, piece.Fingerprint));
 
             Assert.AreNotSame(other, named, "The trigger with the same area is not the piece.");
@@ -624,10 +624,10 @@ public class ObjectsCommandTests
         yield return ("add moveable", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 2, kind = "moveable", itemId = 10 })));
         yield return ("add static", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 3, kind = "static", itemId = 3 })));
         yield return ("add ghost block", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 6, kind = "ghostBlock" })));
-        yield return ("add ghost blocks", rig => (ObjectsCommandIds.AddGhostBlocks, Json(new { room = 0, x0 = 2, z0 = 2, x1 = 5, z1 = 4 })));
+        yield return ("add ghost blocks", rig => (ObjectsCommandIds.AddGhostBlocks, Json(new { room = 0, area = new { x0 = 2, z0 = 2, x1 = 5, z1 = 4 } })));
         yield return ("move lara", rig => (ObjectsCommandIds.MoveLara, Json(new { room = 0, x = 1, z = 1 })));
         yield return ("generate names", rig => (ObjectsCommandIds.GenerateLuaNames, null));
-        yield return ("split trigger", rig => (ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), x0 = 6, z0 = 2, x1 = 6, z1 = 2 })));
+        yield return ("split trigger", rig => (ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } })));
         yield return ("delete object", rig => (ObjectsCommandIds.Delete, Json(new { target = new { luaName = "door_main" } })));
         yield return ("delete trigger", rig => (ObjectsCommandIds.Delete, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger) })));
         yield return ("color static meshes", rig => (ObjectsCommandIds.ColorStaticMeshes, Json(new { rooms = new[] { 0 }, color = new { r = 1.0f, g = 0.0f, b = 0.0f } })));
@@ -643,11 +643,11 @@ public class ObjectsCommandTests
         yield return (ObjectsCommandIds.MoveToRoom, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, room = 1 }));
         yield return (ObjectsCommandIds.Rename, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, name = "door_side" }));
         yield return (ObjectsCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 1, z = 1, kind = "sink" }));
-        yield return (ObjectsCommandIds.AddGhostBlocks, Done, (_, _) => Json(new { room = 0, x0 = 2, z0 = 2, x1 = 5, z1 = 4 }));
+        yield return (ObjectsCommandIds.AddGhostBlocks, Done, (_, _) => Json(new { room = 0, area = new { x0 = 2, z0 = 2, x1 = 5, z1 = 4 } }));
         yield return (ObjectsCommandIds.MoveLara, Done, (_, _) => Json(new { room = 0, x = 1, z = 1 }));
         yield return (ObjectsCommandIds.AssignScriptId, Done, (editor, handles) => Json(new { target = Target(editor, handles.Sink) }));
         yield return (ObjectsCommandIds.GenerateLuaNames, Done, (_, _) => null);
-        yield return (ObjectsCommandIds.SplitSectorObject, Done, (editor, handles) => Json(new { target = Target(editor, handles.SwitchTrigger), x0 = 6, z0 = 2, x1 = 6, z1 = 2 }));
+        yield return (ObjectsCommandIds.SplitSectorObject, Done, (editor, handles) => Json(new { target = Target(editor, handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } }));
         yield return (ObjectsCommandIds.Delete, Done, (_, _) => Json(new { target = new { luaName = "door_main" } }));
         yield return (ObjectsCommandIds.ColorStaticMeshes, Done, (_, _) => Json(new { rooms = new[] { 0 } }));
 

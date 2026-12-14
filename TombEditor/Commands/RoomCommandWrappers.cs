@@ -130,7 +130,7 @@ internal sealed class RoomCommandWrappers
                 if (area.X0 > area.X1 || area.Y0 > area.Y1)
                     throw new CommandRefusedException("Selected area is not suitable for splitting.", PopupType.Error);
 
-                _services.Split(new SplitRoomArguments(_services.GetSlot(room), ToRect(area)));
+                _services.Split(new SplitRoomArguments(_services.GetSlot(room), SectorRect.From(area)));
             });
     }
 
@@ -159,7 +159,7 @@ internal sealed class RoomCommandWrappers
                     SectorSelection clamped = selection.ClampToRoom(room, PortalInstance.GetDirection(RoomServices.ToPortalDirection(side)))
                         ?? throw new CommandRefusedException("Can't create adjoining room. \nSelection is inside border walls.", PopupType.Error);
 
-                    area = ToRect(clamped.Area);
+                    area = SectorRect.From(clamped.Area);
                 }
 
                 _services.CreateAdjoining(new CreateAdjoiningRoomArguments(_services.GetSlot(room), side, area));
@@ -179,9 +179,6 @@ internal sealed class RoomCommandWrappers
 
         CommandRefusedException.ReportOn(_editor, () => _services.SwitchFlip(new RoomArguments(_services.GetSlot(room))));
     }
-
-    private static SectorRect ToRect(RectangleInt2 area)
-        => new(area.X0, area.Y0, area.X1, area.Y1);
 
     private int[] GetSlots(IEnumerable<Room> rooms)
         => [.. rooms.Select(_services.GetSlot)];

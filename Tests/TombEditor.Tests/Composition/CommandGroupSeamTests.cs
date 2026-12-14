@@ -77,6 +77,30 @@ public class CommandGroupSeamTests
     }
 
     [TestMethod]
+    public void TheClaimsOfTheRegisteredGroupsAreDisjoint_AndNoCoreIdIsRegisteredTwice()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = GroupHostRig.Create(editor);
+
+            ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>()];
+            string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
+            string[] cores = [.. groups.OfType<ICommandContributor>()
+                .SelectMany(contributor => contributor.CreateCommands(rig.Host))
+                .Select(static descriptor => descriptor.Id)
+                .Except(claimed, StringComparer.Ordinal)];
+
+            Assert.IsTrue(groups.Length >= 4, "The editor registers the groups Geometry, Sectors, Rooms and Objects.");
+            Assert.IsTrue(cores.Length > 0, "The groups declare cores.");
+
+            CollectionAssert.AreEqual(claimed.Distinct(StringComparer.Ordinal).ToArray(), claimed, "No two groups claim the same legacy id.");
+            CollectionAssert.AreEqual(cores.Distinct(StringComparer.Ordinal).ToArray(), cores, "No core id is declared twice.");
+            Assert.AreEqual(0, cores.Intersect(claimed, StringComparer.Ordinal).Count(), "A core id is no legacy id.");
+        });
+    }
+
+    [TestMethod]
     public void ARunOfAClaimedLegacyIdRunsTheLegacyBody()
     {
         StaUiThread.Run(() =>

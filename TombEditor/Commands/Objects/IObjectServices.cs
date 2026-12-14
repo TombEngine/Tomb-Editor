@@ -32,6 +32,11 @@ public interface IObjectServices
     /// <returns>The room.</returns>
     Room ResolveRoom(int slot);
 
+    /// <summary>Gets the slot of a room in the room list of the level.</summary>
+    /// <param name="room">The room.</param>
+    /// <returns>The slot, or <c>-1</c> when the room is not in the level.</returns>
+    int GetSlot(Room room);
+
     /// <summary>Finds the object that an address names, and refuses an address that the room list outdated.</summary>
     /// <param name="target">The address.</param>
     /// <returns>The object.</returns>

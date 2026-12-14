@@ -27,6 +27,9 @@ namespace TombEditor.Commands;
 /// <para>
 /// A core has required arguments, so it has no key scope: nothing in <see cref="TombEditorKeyContributor"/> binds it, and no key runs it.
 /// </para>
+/// <para>
+/// <b>Layout.</b> A new group goes in a folder of its own, with its own namespace, as the Objects group does (<c>Commands/Objects</c>); the groups that came earlier still keep their files in <c>Commands</c>.
+/// </para>
 /// </remarks>
 public abstract class CommandGroupContributor : ICommandContributor, ICommandGroup
 {
@@ -101,12 +104,63 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     }
 
     /// <summary>
+    /// Creates the descriptor of the core of a command that takes no arguments: an Action that answers with data.
+    /// </summary>
+    /// <typeparam name="TResult">The answer.</typeparam>
+    /// <param name="id">The id of the core, <c>area.action</c>.</param>
+    /// <param name="textKey">The key of the title below <c>TombEditor.Commands</c>, as for <see cref="Core{TArguments, TResult}"/>.</param>
+    /// <param name="run">Runs the core, with the same rules as for <see cref="Core{TArguments, TResult}"/>.</param>
+    /// <returns>The descriptor.</returns>
+    protected CommandDescriptor Core<TResult>(string id, string textKey, Func<TResult> run)
+    {
+        return CommandDescriptor.Create<TResult>(
+                id,
+                CommandKind.Action,
+                (_, _) => Task.FromResult(Invoke(run)))
+            .WithTitle(Text(textKey))
+            .WithCategory(Text(CategoryKey))
+            .WithDescription(Text(textKey + "Description"));
+    }
+
+    /// <summary>
+    /// Creates the descriptor of a query: a command that only reads the editor and answers with data. It is not wrapped in the refusal mapping of <see cref="Core{TArguments, TResult}"/>.
+    /// </summary>
+    /// <typeparam name="TArguments">The arguments record.</typeparam>
+    /// <typeparam name="TResult">The answer.</typeparam>
+    /// <param name="id">The id of the query, <c>area.action</c>.</param>
+    /// <param name="textKey">The key of the title below <c>TombEditor.Commands</c>, as for <see cref="Core{TArguments, TResult}"/>.</param>
+    /// <param name="run">Runs the query.</param>
+    /// <returns>The descriptor.</returns>
+    protected CommandDescriptor Query<TArguments, TResult>(string id, string textKey, Func<TArguments, TResult> run)
+    {
+        return CommandDescriptor.Create<TArguments, TResult>(
+                id,
+                CommandKind.Query,
+                (arguments, _, _) => Task.FromResult(run(arguments)))
+            .WithTitle(Text(textKey))
+            .WithCategory(Text(CategoryKey))
+            .WithDescription(Text(textKey + "Description"));
+    }
+
+    /// <summary>
     /// Gets the text of a key, or the key itself when the language service has none (a container that has no language service).
     /// </summary>
     /// <param name="key">The key below <c>TombEditor.Commands</c>.</param>
     /// <returns>The text.</returns>
     protected string Text(string key)
         => _text is not null && _text.TryGet(TextPrefix + key, out string? text) ? text : key;
+
+    private static TResult Invoke<TResult>(Func<TResult> run)
+    {
+        try
+        {
+            return run();
+        }
+        catch (CommandRefusedException exception)
+        {
+            throw new CommandUnavailableException(exception.Message, exception);
+        }
+    }
 
     private static TResult Invoke<TArguments, TResult>(TArguments arguments, Func<TArguments, TResult> run)
     {
