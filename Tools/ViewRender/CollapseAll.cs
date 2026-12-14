@@ -9,8 +9,9 @@ namespace ViewRender;
 /// The collapsed states for a change that moves the spacing of siblings from margins to spaced panels (<c>--states collapse-all</c>). The stock states (<c>--states collapse</c>) draw the
 /// children of the spaced panels, so a baseline that has none (plain panels and margins) has no such pictures and a compare can only say "only in the changed render". Here the children of
 /// every panel that the XAML of the view declares (not the ones of a control template or of an item template) are collapsed, whatever the family of the panel, and a picture is named after
-/// the collapsed element and not after the place of its panel: <c>&lt;view&gt;~k&lt;Type&gt;&lt;n&gt;</c>, the element being the n-th of its type in the order of the visual tree. A panel family
-/// that changes (<c>StackPanel</c> to <c>SpacedStackPanel</c>) and a wrapper panel that is added do not move the names of the elements that are not panels.
+/// the collapsed element and not after the place of its panel: <c>&lt;view&gt;~k&lt;Type&gt;&lt;n&gt;</c>, the element being the n-th of its type in the order of the visual tree, panels
+/// not counted. A panel is a target only when the product can collapse it (<c>&lt;view&gt;~kP&lt;Family&gt;(&lt;first named element below it&gt;)</c>), so a panel family that changes and a wrapper panel
+/// that is added or removed move no name and take no picture of their own.
 /// </summary>
 internal static class CollapseAll
 {
@@ -48,7 +49,10 @@ internal static class CollapseAll
             Renderer.Lay(probe, new Size(options.FixedSize.Width, options.FixedSize.Height));
             RenderHost.Settle();
 
-            keys = [.. FindTargets(probe).Select(static target => target.Key)];
+            keys = [.. FindTargets(probe, out int hidden).Select(static target => target.Key)];
+
+            if (hidden > 0)
+                Console.WriteLine($"  {entry.Name}: {hidden} children hidden by an ancestor were left out.");
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -69,25 +73,58 @@ internal static class CollapseAll
         return rows;
     }
 
-    // The children of the panels of the view XAML that are visible, in the order of the visual tree, with the name of each.
-    private static List<(Panel Panel, FrameworkElement Child, string Key)> FindTargets(DependencyObject root)
+    // The children of the panels of the view XAML that a picture is drawn for, in the order of the visual tree, with the name of each, and how many visible children were left out because an
+    // ancestor is collapsed (a hidden part draws the same picture with or without them). A child that is not a panel is named by its type and its place among the elements of that type (the
+    // panels do not count, so adding or removing one moves no name). A panel is a target only when the product can collapse it, and is named after the first element below it that has a name,
+    // so a wrapper that has no visibility of its own is no target and cannot be taken for the panel that it holds.
+    private static List<(Panel Panel, FrameworkElement Child, string Key)> FindTargets(DependencyObject root, out int hidden)
     {
-        var ordinals = new Dictionary<FrameworkElement, string>();
+        var names = new Dictionary<FrameworkElement, string>();
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var panels = new List<Panel>();
 
         Walk(root);
 
+        var panelCounts = new Dictionary<string, int>(StringComparer.Ordinal);
         var targets = new List<(Panel, FrameworkElement, string)>();
+        int hiddenCount = 0;
 
         foreach (Panel panel in panels)
         {
             foreach (UIElement child in panel.Children)
             {
-                if (child is FrameworkElement { Visibility: Visibility.Visible } element && ordinals.TryGetValue(element, out string? key))
+                if (child is not FrameworkElement { Visibility: Visibility.Visible } element)
+                    continue;
+
+                string? key = null;
+
+                if (element is Panel inner && s_families.ContainsKey(element.GetType().Name))
+                {
+                    if (CanCollapse(inner) && FirstName(inner) is { } first)
+                    {
+                        string group = "~kP" + Family(element.GetType().Name) + "(" + first + ")";
+                        int position = panelCounts.GetValueOrDefault(group);
+
+                        panelCounts[group] = position + 1;
+                        key = position == 0 ? group : group + position.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+                else
+                {
+                    key = names.GetValueOrDefault(element);
+                }
+
+                if (key is null)
+                    continue;
+
+                if (HiddenByAncestor(element))
+                    hiddenCount++;
+                else
                     targets.Add((panel, element, key));
             }
         }
+
+        hidden = hiddenCount;
 
         return targets;
 
@@ -95,18 +132,18 @@ internal static class CollapseAll
         {
             if (node is FrameworkElement { TemplatedParent: null } element)
             {
-                string type = Family(element.GetType().Name);
-                bool isPanel = element is Panel && s_families.ContainsKey(element.GetType().Name);
-
-                // A panel is named after the first automation id below it when it has one (the ordinals of the panels move when a panel is added), and by the order of its type otherwise.
-                string group = isPanel && FirstAutomationId(element) is { Length: > 0 } id ? type + "@" + id.Trim() : type;
-                int next = counts.GetValueOrDefault(group);
-
-                counts[group] = next + 1;
-                ordinals[element] = "~k" + group + (group == type || next > 0 ? next.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
-
                 if (element is Panel panel && s_families.ContainsKey(element.GetType().Name))
+                {
                     panels.Add(panel);
+                }
+                else
+                {
+                    string type = element.GetType().Name;
+                    int next = counts.GetValueOrDefault(type);
+
+                    counts[type] = next + 1;
+                    names[element] = "~k" + type + next.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
             }
 
             int count = node is Visual or Visual3D ? VisualTreeHelper.GetChildrenCount(node) : 0;
@@ -114,6 +151,37 @@ internal static class CollapseAll
             for (int i = 0; i < count; i++)
                 Walk(VisualTreeHelper.GetChild(node, i));
         }
+
+        // The name of the first element below a panel that is not a panel.
+        string? FirstName(DependencyObject node)
+        {
+            int count = node is Visual or Visual3D ? VisualTreeHelper.GetChildrenCount(node) : 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(node, i);
+
+                if (child is FrameworkElement element && names.TryGetValue(element, out string? name))
+                    return name.TrimStart('~', 'k');
+
+                if (FirstName(child) is { } found)
+                    return found;
+            }
+
+            return null;
+        }
+    }
+
+    // Whether an element or one of its ancestors is not visible: the picture of a part that is hidden is the same with or without the element.
+    private static bool HiddenByAncestor(FrameworkElement element)
+    {
+        for (DependencyObject? node = element; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is UIElement { Visibility: not Visibility.Visible } && node != element)
+                return true;
+        }
+
+        return false;
     }
 
     private static string Family(string typeName)
@@ -135,9 +203,9 @@ internal static class CollapseAll
             Renderer.Lay(view, new Size(options.FixedSize.Width, options.FixedSize.Height));
             RenderHost.Settle();
 
-            (Panel panel, FrameworkElement child, _) = FindTargets(view).First(target => target.Key == key);
+            (Panel panel, FrameworkElement child, _) = FindTargets(view, out _).First(target => target.Key == key);
             string note = panel.GetType().Name + " child " + child.GetType().Name + (child.Name.Length > 0 ? "#" + child.Name : string.Empty) + "@" + Grid.GetRow(child) + "," + Grid.GetColumn(child)
-                + (CanCollapse(child) ? " collapsible" : " never-collapsed") + FirstAutomationId(child);
+                + (CanCollapse(child) ? " collapsible" : " never-collapsed");
 
             child.Visibility = Visibility.Collapsed;
 
@@ -185,23 +253,6 @@ internal static class CollapseAll
         }
 
         return false;
-    }
-
-    // The first automation id at or below the element, which tells a panel apart from another when the names of the panels move.
-    private static string FirstAutomationId(DependencyObject element)
-    {
-        if (System.Windows.Automation.AutomationProperties.GetAutomationId(element) is { Length: > 0 } id)
-            return " id=" + id;
-
-        int count = element is Visual or Visual3D ? VisualTreeHelper.GetChildrenCount(element) : 0;
-
-        for (int i = 0; i < count; i++)
-        {
-            if (FirstAutomationId(VisualTreeHelper.GetChild(element, i)) is { Length: > 0 } found)
-                return found;
-        }
-
-        return string.Empty;
     }
 
     private static void Release(FrameworkElement? view)

@@ -36,36 +36,60 @@ internal static class RenderRun
 
         int exitCode = 0;
 
-        foreach (HostKind kind in Enum.GetValues<HostKind>())
+        // The collapsed states of every panel are thousands of pictures for each theme, so each theme has a process of its own (and a longer limit); a run still has to name the views that it
+        // draws (--filter) so that a group of views fits, and a call replaces the manifest of the host and theme that it draws.
+        List<string[]> runs = options.CollapseAllPanels && options.Themes.Length > 1
+            ? [.. options.Themes.Select(theme => WithThemes(args, theme.ToString()))]
+            : [[.. args]];
+        TimeSpan limit = options.CollapseAllPanels ? TimeSpan.FromMinutes(60) : TimeSpan.FromMinutes(20);
+
+        foreach (string[] run in runs)
         {
-            var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new InvalidOperationException("The tool has no path."))
+            foreach (HostKind kind in Enum.GetValues<HostKind>())
             {
-                UseShellExecute = false
-            };
+                var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new InvalidOperationException("The tool has no path."))
+                {
+                    UseShellExecute = false
+                };
 
-            start.ArgumentList.Add("render");
+                start.ArgumentList.Add("render");
 
-            foreach (string argument in args)
-                start.ArgumentList.Add(argument);
+                foreach (string argument in run)
+                    start.ArgumentList.Add(argument);
 
-            start.ArgumentList.Add("--host");
-            start.ArgumentList.Add(kind.ToString());
+                start.ArgumentList.Add("--host");
+                start.ArgumentList.Add(kind.ToString());
 
-            using Process child = Process.Start(start) ?? throw new InvalidOperationException("The host did not start.");
+                using Process child = Process.Start(start) ?? throw new InvalidOperationException("The host did not start.");
 
-            if (!child.WaitForExit(TimeSpan.FromMinutes(20)))
-            {
-                child.Kill(entireProcessTree: true);
-                Console.Error.WriteLine("The " + kind + " host took more than 20 minutes and was stopped.");
-                exitCode = 1;
-            }
-            else if (child.ExitCode != 0)
-            {
-                exitCode = 1;
+                if (!child.WaitForExit(limit))
+                {
+                    child.Kill(entireProcessTree: true);
+                    Console.Error.WriteLine("The " + kind + " host took more than " + (int)limit.TotalMinutes + " minutes and was stopped.");
+                    exitCode = 1;
+                }
+                else if (child.ExitCode != 0)
+                {
+                    exitCode = 1;
+                }
             }
         }
 
         return exitCode;
+    }
+
+    // The arguments with the themes of --themes replaced by one theme.
+    private static string[] WithThemes(string[] args, string theme)
+    {
+        string[] copy = [.. args];
+
+        for (int i = 0; i < copy.Length - 1; i++)
+        {
+            if (copy[i] == "--themes")
+                copy[i + 1] = theme;
+        }
+
+        return copy;
     }
 
     private static int RunHost(RenderOptions options, HostKind host)
