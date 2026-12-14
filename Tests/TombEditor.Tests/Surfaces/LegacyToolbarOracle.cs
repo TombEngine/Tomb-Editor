@@ -95,7 +95,7 @@ internal sealed class LegacyToolbarOracle : IDisposable
                 continue;
 
             item.IsCheckable = true;
-            item.IsChecked = (bool)prop.GetValue(_editor.Configuration)!;
+            item.IsChecked = prop.GetValue(_editor.Configuration) is true;
 
             // Volumes only exist in TombEngine levels.
             if (flagName == "Rendering3D_ShowVolumes")
@@ -199,7 +199,7 @@ internal sealed class LegacyToolbarOracle : IDisposable
 
     private void ApplyConfigFlag(ToggleButton toggle, PropertyInfo prop)
     {
-        var value = (bool)prop.GetValue(_editor.Configuration)!;
+        var value = prop.GetValue(_editor.Configuration) is true;
 
         if (toggle.IsChecked != value)
             toggle.IsChecked = value;

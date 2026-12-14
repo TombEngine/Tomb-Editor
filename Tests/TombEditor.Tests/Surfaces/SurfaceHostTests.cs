@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -119,23 +120,92 @@ public class SurfaceHostTests
     }
 
     [TestMethod]
-    public void AToggleThatIsClickedButChangesNothingKeepsTheRightMark()
+    public void AToggleOfTheMenuThatIsInvokedRunsItsCommandAndKeepsTheRightMark()
     {
         StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            var toolbar = rig.Toolbar.ToolBarTray.ToolBars.Single();
-            ToggleButton geometry = toolbar.Items.OfType<ToggleButton>().First(static button => button.Command is SurfaceCommand { CommandId: "SwitchGeometryMode" });
+            var menu = new Menu();
+            var lighting = new MenuItem();
+            var geometry = new MenuItem();
 
+            EditorMenu.SetCommand(lighting, "DrawWhiteTextureLightingOnly");
+            EditorMenu.SetCommand(geometry, "SwitchGeometryMode");
+            menu.Items.Add(lighting);
+            menu.Items.Add(geometry);
+
+            Window window = OffscreenWindow.Create(menu);
+
+            try
+            {
+                SurfaceRig.Pump();
+
+                bool before = rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly;
+
+                Assert.AreEqual(before, lighting.IsChecked);
+                Assert.IsTrue(geometry.IsChecked, "The editor starts in the geometry mode.");
+
+                // A toggle that changes: the click flips the item, the command flips the flag, and the mark follows the flag.
+                SurfaceTriggerTests.Invoke(lighting);
+                SurfaceRig.Pump();
+
+                Assert.AreEqual(!before, rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly, "The command ran.");
+                Assert.AreEqual(!before, lighting.IsChecked);
+
+                // A toggle that changes nothing: the click flips the item and the mode stays, so no event says so, and the mark must come back.
+                SurfaceTriggerTests.Invoke(geometry);
+                SurfaceRig.Pump();
+
+                Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode);
+                Assert.IsTrue(geometry.IsChecked, "The item of the mode that is active stays checked.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void AToggleButtonThatIsClickedRunsItsCommandAndKeepsTheRightMark()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            ToolBar toolbar = rig.Toolbar.ToolBarTray.ToolBars.Single();
+            ToggleButton lighting = ToggleOf(toolbar, "DrawWhiteTextureLightingOnly");
+            ToggleButton geometry = ToggleOf(toolbar, "SwitchGeometryMode");
+
+            bool before = rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly;
+
+            Assert.AreEqual(before, lighting.IsChecked);
             Assert.IsTrue(geometry.IsChecked);
 
-            // A click flips the button before the command runs, and the mode does not change, so no event of the editor puts the mark back.
-            geometry.IsChecked = false;
-            geometry.RaiseEvent(new System.Windows.RoutedEventArgs(ButtonBase.ClickEvent, geometry));
+            Click(lighting);
             SurfaceRig.Pump();
 
+            Assert.AreEqual(!before, rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly, "The command ran.");
+            Assert.AreEqual(!before, lighting.IsChecked);
+
+            // A click flips the button before the command runs, and the mode does not change, so no event of the editor puts the mark back.
+            Click(geometry);
+            SurfaceRig.Pump();
+
+            Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode);
             Assert.IsTrue(geometry.IsChecked, "The button of the active mode stays pressed.");
         });
+    }
+
+    private static ToggleButton ToggleOf(ToolBar toolbar, string commandId)
+        => toolbar.Items.OfType<ToggleButton>().First(button => button.Command is SurfaceCommand command && command.CommandId == commandId);
+
+    // What a click of the mouse does to a button: OnClick flips a toggle, raises Click and runs the command.
+    private static void Click(ButtonBase button)
+    {
+        MethodInfo onClick = typeof(ButtonBase).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new AssertFailedException("ButtonBase has no OnClick; the test has to follow WPF.");
+
+        onClick.Invoke(button, null);
     }
 
     [TestMethod]
@@ -183,7 +253,7 @@ public class SurfaceHostTests
 
             try
             {
-                typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current))!.SetValue(null, null);
+                (typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current)) ?? throw new InvalidOperationException("The service locator has no Current property.")).SetValue(null, null);
                 completed.Clear();
                 rig.Editor.Mode = EditorMode.Map2D;
 
@@ -194,7 +264,8 @@ public class SurfaceHostTests
             }
             finally
             {
-                ServiceLocator.Configure(previous!);
+                if (previous is not null)
+                    ServiceLocator.Configure(previous);
             }
         });
     }

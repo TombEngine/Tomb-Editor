@@ -1,5 +1,7 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
@@ -54,13 +56,13 @@ public class SurfaceTriggerTests
         {
             using var rig = SurfaceRig.Create();
             var menu = new Menu();
-            var paste = new MenuItem();
+            var select = new MenuItem();
 
-            EditorMenu.SetCommand(paste, "Paste");
-            menu.Items.Add(paste);
+            // A command that only reads and selects, so that a run needs nothing of the user: the item selects the bookmarked object, and it is enabled while there is one.
+            EditorMenu.SetCommand(select, "SelectBookmarkedObject");
+            menu.Items.Add(select);
 
-            rig.Clipboard.Objects = true;
-            rig.Provider.GetRequiredService<CommandStateRelay>().NotifyClipboardChanged();
+            rig.Editor.BookmarkedObject = rig.Handles.Door;
 
             Window window = OffscreenWindow.Create(menu);
 
@@ -68,17 +70,25 @@ public class SurfaceTriggerTests
             {
                 SurfaceRig.Pump();
 
-                Assert.IsTrue(paste.IsEnabled);
+                Assert.IsTrue(select.IsEnabled);
 
-                // The clipboard is emptied by another program and no notice has come yet: the item still looks enabled, and WPF asks the command again at the click.
                 var completed = new List<string>();
 
                 rig.Host.CommandRunCompleted += (_, e) => completed.Add(e.Request.CommandId);
-                rig.Clipboard.Objects = false;
 
-                var invoke = (IInvokeProvider)new MenuItemAutomationPeer(paste).GetPattern(PatternInterface.Invoke);
+                // The positive control: with the rule met, the invoke of the automation peer reaches the command.
+                Invoke(select);
+                SurfaceRig.Pump();
 
-                invoke.Invoke();
+                CollectionAssert.AreEqual(new[] { "SelectBookmarkedObject" }, completed, "The invoke runs the command while it is enabled, so the test below can tell a refusal.");
+
+                // The bookmark goes away behind the back of the editor events, so no notice comes: the item still looks enabled, and WPF asks the command again at the click.
+                (typeof(Editor).GetField("_bookmarkedObject", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("The editor has no field _bookmarkedObject.")).SetValue(rig.Editor, null);
+                completed.Clear();
+
+                Assert.IsTrue(select.IsEnabled, "No notice came, so the item is stale.");
+
+                Invoke(select);
                 SurfaceRig.Pump();
 
                 Assert.AreEqual(0, completed.Count, "The dimmed command did not run.");
@@ -88,6 +98,15 @@ public class SurfaceTriggerTests
                 window.Close();
             }
         });
+    }
+
+    // The click that the automation of WPF makes: it flips a checkable item, raises Click and runs the command, like a click of the mouse.
+    internal static void Invoke(MenuItem item)
+    {
+        var provider = new MenuItemAutomationPeer(item).GetPattern(PatternInterface.Invoke) as IInvokeProvider
+            ?? throw new AssertFailedException("The automation peer of the item offers no invoke.");
+
+        provider.Invoke();
     }
 
     [TestMethod]
@@ -141,6 +160,47 @@ public class SurfaceTriggerTests
             Assert.AreEqual("Delete", CommandOf(MenuSearchHelper.FindEnabled(rig.Window.mainMenu, "delete")), "With an object selected, Edit > Delete is the first match.");
             Assert.IsNotNull(MenuSearchHelper.FindEnabled(rig.Window.mainMenu, "smooth"));
         });
+    }
+
+    [TestMethod]
+    public void TheFollowersOfTheButtonsOfARebuiltToolbarAreDroppedAtTheNextNotice()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+
+            int baseline = Subscribers(rig.Host.Runner);
+
+            RebuildTheToolbar(rig, 3);
+
+            Assert.IsTrue(Subscribers(rig.Host.Runner) > baseline, "Each rebuild gave the new buttons their followers.");
+
+            // The old buttons are only held weakly, by their followers and by the event manager of WPF.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            rig.Host.RaiseCommandStateChanged();
+
+            Assert.AreEqual(baseline, Subscribers(rig.Host.Runner), "A follower whose button is gone leaves at the next notice, so only the followers of the current toolbar remain.");
+        });
+    }
+
+    // Its own method, so that no local of the test keeps an old toolbar alive.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RebuildTheToolbar(SurfaceRig rig, int times)
+    {
+        for (int i = 0; i < times; i++)
+            rig.Toolbar.BuildToolbar();
+    }
+
+    // The number of subscribers of the notices of the runner, which the followers and the commands of the items are.
+    private static int Subscribers(Nickelony.Toolkit.Commands.CommandRunner runner)
+    {
+        FieldInfo field = typeof(Nickelony.Toolkit.Commands.CommandRunner).GetField(nameof(Nickelony.Toolkit.Commands.CommandRunner.CommandStateChanged), BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new AssertFailedException("The runner keeps its subscribers in no field that is named like the event; the test has to follow the Toolkit.");
+
+        return (field.GetValue(runner) as Delegate)?.GetInvocationList().Length ?? 0;
     }
 
     private static string? CommandOf(MenuItem? item)

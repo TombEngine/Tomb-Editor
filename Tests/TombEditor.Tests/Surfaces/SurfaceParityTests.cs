@@ -249,20 +249,24 @@ public class SurfaceParityTests
         // What the window does when the system says that the clipboard changed.
         rig.Provider.GetRequiredService<CommandStateRelay>().NotifyClipboardChanged();
         rig.ToolbarOracle.NotifyClipboardChanged();
+        rig.MenuOracle.UpdatePaste();
     }
 
     private static void SetFlags(SurfaceRig rig, bool value)
     {
         Configuration configuration = rig.Editor.Configuration;
 
-        foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs.Where(static spec => spec.ConfigFlag is not null))
-            typeof(Configuration).GetProperty(spec.ConfigFlag!)!.SetValue(configuration, value);
+        foreach (string flag in ToolbarButtonRegistry.Specs.Select(static spec => spec.ConfigFlag).OfType<string>())
+            Property(flag).SetValue(configuration, value);
 
         foreach (var (_, flag) in ToolbarButtonRegistry.DrawObjectsItems)
-            typeof(Configuration).GetProperty(flag)!.SetValue(configuration, value);
+            Property(flag).SetValue(configuration, value);
 
         rig.Editor.ConfigurationChange();
     }
+
+    private static PropertyInfo Property(string name)
+        => typeof(Configuration).GetProperty(name) ?? throw new InvalidOperationException("The configuration has no property " + name + ".");
 
     private static void SetGame(SurfaceRig rig, TRVersion.Game game)
     {
@@ -274,42 +278,56 @@ public class SurfaceParityTests
 
     private static int CompareMenu(SurfaceRig rig, string step, List<string> mismatches)
     {
-        OpenMenus(rig);
+        SurfaceRig.Pump();
 
         var shortcuts = rig.Provider.GetRequiredService<ShortcutTexts>();
 
+        // First the state that the notices alone produced, with no menu opened: the old program set the state of the items from the events, and the search of the menu reads it while the menus are
+        // closed. Opening the Edit menu would refresh the paste item and hide a trigger that is missing.
         foreach (SurfaceRig.MenuEntry entry in rig.Menu)
         {
-            string command = entry.Command ?? string.Empty;
+            MenuItem real = entry.Item;
+            MenuItem old = rig.MenuOracle.Item(entry.Command);
+            string item = entry.Path + " > " + entry.Command;
+
+            // The command is asked for the state that the item would show once its menu opens (WPF asks the command of an item again only while its menu is open), and the item itself is asked
+            // for what it shows now: it follows the rule of the menu, so it is right while the menu is closed. It follows the rule of the table only, which equals what the command
+            // says as long as no legacy command declares an availability of its own (H.42); a command that does will need the item to follow its command too.
+            Check(mismatches, step, "menu", item, "enabled", old.IsEnabled, real.Command.CanExecute(null));
+            Check(mismatches, step, "menu", item, "item enabled", old.IsEnabled, real.IsEnabled);
+            Check(mismatches, step, "menu", item, "visibility", old.Visibility, real.Visibility);
+        }
+
+        Check(mismatches, step, "menu", "the separator of the step height items", "visibility", rig.MenuOracle.StepHeightSeparator.Visibility, StepHeightSeparator(rig).Visibility);
+
+        // Then the menus open, which refreshes what the old program refreshed on opening: the paste item and the check marks.
+        OpenMenus(rig);
+
+        foreach (SurfaceRig.MenuEntry entry in rig.Menu)
+        {
+            string command = entry.Command;
             MenuItem real = entry.Item;
             MenuItem old = rig.MenuOracle.Item(command);
             CommandObj legacy = CommandHandler.GetCommand(command);
+            string item = entry.Path + " > " + command;
 
-            // An item of a menu that was never opened is not loaded, and WPF hooks the command of an item when it loads, so its IsEnabled can be stale until the menu opens (the items of an
-            // open menu load and read the command). What the item shows once its menu opens is what its command says now, so the command is what is compared; SurfaceHostTests checks a loaded item.
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "enabled", old.IsEnabled, real.Command.CanExecute(null));
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "item enabled", old.IsEnabled, real.IsEnabled);
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "visibility", old.Visibility, real.Visibility);
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "checked", old.IsChecked, real.IsChecked);
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "checkable", old.IsCheckable, real.IsCheckable);
+            Check(mismatches, step, "menu", item, "enabled after opening", old.IsEnabled, real.Command.CanExecute(null));
+            Check(mismatches, step, "menu", item, "item enabled after opening", old.IsEnabled, real.IsEnabled);
+            Check(mismatches, step, "menu", item, "checked", old.IsChecked, real.IsChecked);
+            Check(mismatches, step, "menu", item, "checkable", old.IsCheckable, real.IsCheckable);
 
             string header = legacy.Type == CommandType.Windows ? legacy.Name.Replace("Show", string.Empty).SplitCamelcase() : legacy.FriendlyName;
 
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "header", header, real.Header?.ToString());
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "shortcut", shortcuts[command], real.InputGestureText);
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "command", command, (real.Command as SurfaceCommand)?.CommandId);
+            Check(mismatches, step, "menu", item, "header", header, real.Header?.ToString());
+            Check(mismatches, step, "menu", item, "shortcut", shortcuts[command], real.InputGestureText);
+            Check(mismatches, step, "menu", item, "command", command, (real.Command as SurfaceCommand)?.CommandId);
         }
-
-        // The divider of the step height items follows the two items.
-        Check(mismatches, step, "menu", "the separator of the step height items", "visibility", rig.MenuOracle.StepHeightSeparator.Visibility, StepHeightSeparator(rig).Visibility);
 
         return rig.Menu.Count;
     }
 
     private static void OpenMenus(SurfaceRig rig)
     {
-        SurfaceRig.Pump();
-
         // The old program read the paste item and the check marks when a menu opened; the real window gets the same event, which its handlers answer.
         foreach (string menu in new[] { "Edit", "View", "Window" })
         {
@@ -320,7 +338,7 @@ public class SurfaceParityTests
 
         rig.MenuOracle.UpdatePaste();
         rig.MenuOracle.OpenViewMenu();
-        rig.MenuOracle.OpenWindowMenu(rig.Menu.Where(static entry => CommandHandler.GetCommand(entry.Command!).Type == CommandType.Windows).Select(static entry => entry.Command!), command => OldPanelShown(rig, command));
+        rig.MenuOracle.OpenWindowMenu(rig.Menu.Select(static entry => entry.Command).Where(static command => CommandHandler.GetCommand(command).Type == CommandType.Windows), command => OldPanelShown(rig, command));
 
         SurfaceRig.Pump();
     }
@@ -339,9 +357,11 @@ public class SurfaceParityTests
 
         if (command == "ShowToolPalette")
         {
-            object palette = typeof(MainWindow).GetField("_toolPalette", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rig.Window)!;
+            FieldInfo field = typeof(MainWindow).GetField("_toolPalette", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("The window has no field _toolPalette.");
+            object palette = field.GetValue(rig.Window) ?? throw new InvalidOperationException("The tool palette does not exist.");
+            PropertyInfo shown = palette.GetType().GetProperty("IsShown") ?? throw new InvalidOperationException("The tool palette has no IsShown.");
 
-            return (bool)palette.GetType().GetProperty("IsShown")!.GetValue(palette)!;
+            return shown.GetValue(palette) is true;
         }
 
         if (command == "ShowFlybyTimeline")
@@ -381,7 +401,7 @@ public class SurfaceParityTests
 
                 foreach (MenuItem real in dropdown.Items.OfType<MenuItem>())
                 {
-                    string command = EditorMenu.GetCommand(real)!;
+                    string command = EditorMenu.GetCommand(real) ?? throw new InvalidOperationException("An item of the dropdown has no command.");
                     MenuItem old = rig.ToolbarOracle.DrawObjectsItem(command);
 
                     Check(mismatches, step, "toolbar", "draw objects > " + command, "enabled", old.IsEnabled, real.Command.CanExecute(null));

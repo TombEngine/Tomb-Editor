@@ -79,7 +79,7 @@ internal sealed class SurfaceRig : IDisposable
 
         Menu = [.. Window.mainMenu.Items.OfType<MenuItem>().SelectMany(static top => Flatten(top, [top.Header?.ToString() ?? string.Empty]))];
 
-        MenuOracle = new LegacyMenuStateOracle(Editor, Clipboard, Menu.Where(static entry => entry.Command is not null).Select(static entry => entry.Command!).Distinct());
+        MenuOracle = new LegacyMenuStateOracle(Editor, Clipboard, Menu.Select(static entry => entry.Command).Distinct());
         ToolbarOracle = new LegacyToolbarOracle(Editor, Clipboard);
     }
 
@@ -169,7 +169,7 @@ internal sealed class SurfaceRig : IDisposable
     /// <param name="Path">The headers of the menus above the item.</param>
     /// <param name="Command">The name of the command.</param>
     /// <param name="Item">The item of the real window.</param>
-    internal sealed record MenuEntry(string Path, string? Command, MenuItem Item);
+    internal sealed record MenuEntry(string Path, string Command, MenuItem Item);
 
     /// <summary>A clipboard that a test fills.</summary>
     internal sealed class FakeClipboard : IClipboardQuery
