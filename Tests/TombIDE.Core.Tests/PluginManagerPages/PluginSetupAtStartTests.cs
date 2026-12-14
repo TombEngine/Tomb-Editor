@@ -63,8 +63,14 @@ public class PluginSetupAtStartTests
 
 		Assert.AreEqual("dll v1", File.ReadAllText(deployed));
 
-		// The plugin is updated by hand in the plugins folder, while the IDE is closed.
-		File.WriteAllText(Path.Combine(PluginsFolderOf(project), "plugin_lanterns", "plugin_lanterns.dll"), "dll v2");
+		// The plugin is updated by hand in the plugins folder, while the IDE is closed. The update is dated later on purpose:
+		// both texts have the same length, and two writes inside one tick of the file system clock (about 15 ms) get the same
+		// time, which the deploy reads as "already deployed".
+		string source = Path.Combine(PluginsFolderOf(project), "plugin_lanterns", "plugin_lanterns.dll");
+		DateTime firstWrite = File.GetLastWriteTimeUtc(source);
+
+		File.WriteAllText(source, "dll v2");
+		File.SetLastWriteTimeUtc(source, firstWrite.AddSeconds(2.0));
 
 		await CreatePreparation().PrepareAsync(session.Session);
 
