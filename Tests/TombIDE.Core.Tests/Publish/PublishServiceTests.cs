@@ -193,6 +193,25 @@ public class PublishServiceTests
 		Assert.IsFalse((await _service.PlanAsync(project)).Entries.Any(static entry => entry.ArchivePath.Contains(".tide/", StringComparison.OrdinalIgnoreCase)));
 	}
 
+	// The Objects.h of a project is a file of the script compiler, not of the game: no layout names it, so it never ships (the stock one of the program is never copied into the project either).
+	[TestMethod]
+	[DataRow(EngineIds.Trng)]
+	[DataRow(EngineIds.Trle)]
+	public async Task TheObjectsHeaderOfTheEngineFolderNeverShips(string engineId)
+	{
+		(FixtureProject fixture, Project project) = CreateProject(engineId);
+
+		List<string> without = await PublishAsync(project, output: OutputPath("without.zip"));
+
+		_ = FixtureProjects.WriteText(fixture.Root, "Engine/Objects.h", "enum object_types { LARA, MY_SLOT };");
+
+		List<string> with = await PublishAsync(project, output: OutputPath("with.zip"));
+
+		Assert.IsFalse(with.Any(static entry => entry.EndsWith("Objects.h", StringComparison.OrdinalIgnoreCase)), string.Join(", ", with));
+		CollectionAssert.AreEqual(without, with, "The header changes nothing in the archive.");
+		Assert.IsFalse((await _service.PlanAsync(project)).Entries.Any(static entry => entry.ArchivePath.EndsWith("Objects.h", StringComparison.OrdinalIgnoreCase)));
+	}
+
 	[TestMethod]
 	public async Task NoFolderOfTheProjectOutsideTheEngineFolderShips()
 	{

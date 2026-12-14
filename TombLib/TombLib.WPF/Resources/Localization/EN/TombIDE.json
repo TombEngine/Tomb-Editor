@@ -99,6 +99,7 @@
 			"sortLinesDescending": "Sort Lines Descending",
 			"toggleCase": "Change Case",
 			"toggleBookmark": "Toggle Bookmark",
+			"triggerCompletion": "Trigger Completion",
 			"nextBookmark": "Next Bookmark",
 			"previousBookmark": "Previous Bookmark",
 			"clearBookmarks": "Clear Bookmarks",
@@ -187,8 +188,10 @@
 			"closeToTheRight": "Close to the Right",
 			"keepOpen": "Keep Open",
 			"leastRecent": "Go to Least Recently Used Tab",
+			"next": "Go to Next Tab",
 			"openContainingFolder": "Open Containing Folder",
 			"pin": "Pin Tab",
+			"previous": "Go to Previous Tab",
 			"recent": "Go to Recently Used Tab",
 			"unpin": "Unpin Tab"
 		},
@@ -940,7 +943,7 @@
 		"Note": {
 			"NeedsMinimap": "Used only while the minimap and the scroll map are on.",
 			"NotWithOldCompiler": "Not available while the old compiler is selected: it builds only when you ask.",
-			"OnlyWithOldCompiler": "Used only while the old NG_Center compiler is selected."
+			"OnlyWithOldCompiler": "Used by the NG_Center compiler only."
 		},
 		"Page": {
 			"Agent": "Agent bridge",
@@ -1029,6 +1032,7 @@
 		"Selected": "({0} selected)",
 		"ShowErrors": "Show the errors in the Problems list",
 		"ShowWarnings": "Show the warnings in the Problems list",
+		"StringRow": "Row {0} of {1}",
 		"Zoom": "Zoom: {0}%"
 	},
 	"Explorer": {
@@ -1117,7 +1121,9 @@
 	"Navigation": {
 		"NoBack": "There is no place to go back to.",
 		"NoForward": "There is no place to go forward to.",
-		"NoLastEdit": "There is no earlier edit place."
+		"NoLastEdit": "There is no earlier edit place.",
+		"TargetMissing": "Couldn't find the target file.\n\n{0}",
+		"TargetMissingCaption": "Go to File"
 	},
 	"Outline": {
 		"Empty": "The active document has no outline.",
