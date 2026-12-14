@@ -85,16 +85,18 @@ public sealed class EditorSurfaceBindings
         // WPF asks the command of a menu item again only while the menu that holds it is open, and an item under a closed menu takes a notice as "can execute". The rule is also written into the
         // item itself, which WPF combines with the command, so the item is right while its menu is closed, which the search of the menu reads.
         if (_states.HasEnabledRule(commandId, CommandSurface.Menu))
-            Follow(item, commandId, element => element.IsEnabled = _states.IsEnabled(commandId, CommandSurface.Menu));
+            Follow(item, commandId, CreateEnabledApplier(commandId));
 
         if (_states.HasVisibilityRule(commandId))
-            Follow(item, commandId, element => element.Visibility = _states.IsVisible(commandId) ? Visibility.Visible : Visibility.Collapsed);
+            Follow(item, commandId, CreateVisibilityApplier(commandId));
 
         if (_states.IsCheckable(commandId))
         {
             item.IsCheckable = true;
-            Follow(item, commandId, element => ((MenuItem)element).IsChecked = _states.IsChecked(commandId));
-            item.Click += (_, _) => SyncAfterClick(item, element => ((MenuItem)element).IsChecked = _states.IsChecked(commandId));
+            Action<FrameworkElement> applyChecked = CreateCheckedApplier(commandId);
+
+            Follow(item, commandId, applyChecked);
+            item.Click += (_, _) => SyncAfterClick(item, applyChecked);
         }
     }
 
@@ -111,17 +113,15 @@ public sealed class EditorSurfaceBindings
 
         if (button is ToggleButton && _states.IsCheckable(commandId))
         {
-            Follow(button, commandId, element => ((ToggleButton)element).IsChecked = _states.IsChecked(commandId));
-            button.Click += (_, _) => SyncAfterClick(button, element => ((ToggleButton)element).IsChecked = _states.IsChecked(commandId));
+            Action<FrameworkElement> applyChecked = CreateCheckedApplier(commandId);
+
+            Follow(button, commandId, applyChecked);
+            button.Click += (_, _) => SyncAfterClick(button, applyChecked);
         }
 
         if (_states.GetToolbarIconKey(commandId) is not null)
         {
-            Follow(button, commandId, element =>
-            {
-                if (((ButtonBase)element).Content is Image image && _states.GetToolbarIconKey(commandId) is { } key)
-                    image.Source = IconSources.LoadLive(key);
-            });
+            Follow(button, commandId, CreateIconApplier(commandId));
         }
     }
 
@@ -129,7 +129,33 @@ public sealed class EditorSurfaceBindings
     /// <param name="separator">The separator.</param>
     /// <param name="commandId">The id of the command that the separator follows.</param>
     public void BindSeparator(Separator separator, string commandId)
-        => Follow(separator, commandId, element => element.Visibility = _states.IsVisible(commandId) ? Visibility.Visible : Visibility.Collapsed);
+        => Follow(separator, commandId, CreateVisibilityApplier(commandId));
+
+    // The appliers are made by methods of their own on purpose: a lambda in the method that binds an item would share its closure with the click handler of the item, which captures the item,
+    // and the follower would then hold the item alive through its applier. Here a closure holds the table and the id only.
+    private Action<FrameworkElement> CreateEnabledApplier(string commandId)
+        => element => element.IsEnabled = _states.IsEnabled(commandId, CommandSurface.Menu);
+
+    private Action<FrameworkElement> CreateVisibilityApplier(string commandId)
+        => element => element.Visibility = _states.IsVisible(commandId) ? Visibility.Visible : Visibility.Collapsed;
+
+    private Action<FrameworkElement> CreateCheckedApplier(string commandId)
+        => element =>
+        {
+            bool isChecked = _states.IsChecked(commandId);
+
+            if (element is MenuItem menuItem)
+                menuItem.IsChecked = isChecked;
+            else if (element is ToggleButton toggle)
+                toggle.IsChecked = isChecked;
+        };
+
+    private Action<FrameworkElement> CreateIconApplier(string commandId)
+        => element =>
+        {
+            if (element is ButtonBase { Content: Image image } && _states.GetToolbarIconKey(commandId) is { } key)
+                image.Source = IconSources.LoadLive(key);
+        };
 
     // Applies the state now and after every notice for the command id; the element is held weakly, so an item that is dropped is not kept alive by the host.
     private void Follow(FrameworkElement element, string commandId, Action<FrameworkElement> apply)
