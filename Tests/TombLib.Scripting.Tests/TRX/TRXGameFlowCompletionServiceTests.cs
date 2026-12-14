@@ -18,6 +18,15 @@ public class TRXGameFlowCompletionServiceTests
 		public TRXSchemaKeywords Keywords => model?.Keywords ?? TRXSchemaKeywords.Empty;
 	}
 
+	// Parity recheck P3: the keys of a JSON5 file are mostly quoted, so the opening quote opens the list, as it did in the old editor.
+	[TestMethod]
+	public void TheOpeningQuote_IsATriggerCharacterOfTheProvider()
+	{
+		var service = new TRXGameFlowCompletionService(new StubSchemaService(null));
+
+		CollectionAssert.AreEqual(new[] { '"' }, ((ICompletionTriggerCharacters)service).TriggerCharacters.ToArray());
+	}
+
 	[TestMethod]
 	public void GetCompletionItems_EmptyWord_ReturnsSchemaItems()
 	{

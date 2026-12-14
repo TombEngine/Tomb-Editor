@@ -14,7 +14,7 @@ namespace TombLib.Scripting.TRX.Completion;
 /// <summary>
 /// Builds completion items from the GameFlow JSON schema.
 /// </summary>
-public sealed class TRXGameFlowCompletionService : ICompletionProvider
+public sealed class TRXGameFlowCompletionService : ICompletionProvider, ICompletionTriggerCharacters
 {
 	private readonly ITRXGameFlowSchemaService _schemaService;
 	private readonly ILogger _logger;
@@ -29,6 +29,10 @@ public sealed class TRXGameFlowCompletionService : ICompletionProvider
 		_schemaService = schemaService;
 		_logger = logger ?? NullLogger.Instance;
 	}
+
+	/// <inheritdoc/>
+	/// <remarks>The opening quote of a key opens the list, as it did in the old editor: the keys of a JSON5 file are mostly quoted.</remarks>
+	public IReadOnlyList<char> TriggerCharacters { get; } = ['"'];
 
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
