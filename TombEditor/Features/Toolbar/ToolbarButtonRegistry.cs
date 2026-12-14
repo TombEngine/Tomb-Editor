@@ -112,8 +112,8 @@ internal static class ToolbarButtonRegistry
     };
 
     // "Draw objects" dropdown sub-items: (command, persisted config flag). Mirrors butDrawObjects.
-    internal static readonly (string Command, string Flag)[] DrawObjectsItems =
-    {
+    internal static IReadOnlyList<(string Command, string Flag)> DrawObjectsItems { get; } =
+    [
         ("DrawMoveables", "Rendering3D_ShowMoveables"),
         ("DrawStatics", "Rendering3D_ShowStatics"),
         ("DrawImportedGeometry", "Rendering3D_ShowImportedGeometry"),
@@ -122,7 +122,7 @@ internal static class ToolbarButtonRegistry
         ("DrawBoundingBoxes", "Rendering3D_ShowBoundingBoxes"),
         ("DrawOtherObjects", "Rendering3D_ShowOtherObjects"),
         ("DrawLightRadius", "Rendering3D_ShowLightRadius"),
-    };
+    ];
 
     private static readonly Dictionary<string, ToolbarButtonSpec> _byToken =
         _specs.ToDictionary(s => s.Token);

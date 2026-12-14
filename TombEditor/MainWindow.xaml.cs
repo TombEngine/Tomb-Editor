@@ -86,7 +86,8 @@ public partial class MainWindow : Window
     /// <param name="editor">The editor that the window shows.</param>
     /// <param name="getRenderingDevice">
     /// Gives the device that the 3D view and the previews of the browsers draw with, or <see langword="null"/> to leave them without one, which a test that builds the window without a graphics
-    /// device passes. The panels exist and keep their state; they draw nothing.
+    /// device passes. The panels exist and keep their state; they draw nothing. The 3D view has no camera until it has a device (<c>InitializeRendering</c> resets it), so a window that is built without one
+    /// needs <c>ResetCamera</c> on the view before the configuration changes, because the handler of the view reads the camera.
     /// </param>
     internal MainWindow(Editor editor, Func<Editor, RenderingDevice?> getRenderingDevice)
     {
@@ -100,7 +101,11 @@ public partial class MainWindow : Window
         _commandStates = ServiceLocator.ResolveService<LegacyCommandStates>();
         _stateRelay = ServiceLocator.ResolveService<CommandStateRelay>();
         _stateRelay.Attach(editor);
-        Closed += (_, _) => _stateRelay.Detach();
+        Closed += (_, _) =>
+        {
+            _stateRelay.Detach();
+            _commandStates.PanelShown = null;
+        };
 
         InitializeComponent();
 
@@ -183,14 +188,14 @@ public partial class MainWindow : Window
         // entirely and several views never finish wiring up.
         _editor.RaiseEvent(new Editor.InitEvent());
 
-        // Capture the XAML-declared dock arrangement as the "Default" layout, then
-        // restore the user's previously-selected custom layout (if any). Loaded fires
-        // once the visual tree is realized, which is when AvalonDock's layout root
-        // is in its initial state.
         // The check marks of the Window menu read the panels, which exist now.
         _commandStates.PanelShown = IsPanelShown;
         _stateRelay.NotifyPanelsChanged();
 
+        // Capture the XAML-declared dock arrangement as the "Default" layout, then
+        // restore the user's previously-selected custom layout (if any). Loaded fires
+        // once the visual tree is realized, which is when AvalonDock's layout root
+        // is in its initial state.
         Loaded += OnLoaded;
         ContentRendered += OnContentRendered;
     }

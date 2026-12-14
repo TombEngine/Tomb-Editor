@@ -1,3 +1,5 @@
+#nullable enable
+
 namespace TombEditor.Commands;
 
 /// <summary>
