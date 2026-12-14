@@ -412,11 +412,64 @@ public class ReloadTests
 		Assert.IsTrue(await follow);
 	});
 
-	// Review S-E, S-3: the bookmarks of a document with unsaved text land on the lines that they have now, not on the lines of the last toggle: a line that was inserted above one moved it.
-	[TestMethod]
-	public void ADirtyTabsBookmarks_LandOnTheirLinesNow_WhenALineWasInsertedAboveThem() => WpfTestHost.RunAsync(async () =>
+	// A store of bookmarks in memory whose load of one document waits until the test lets it go: the restore of the new view is then in flight while the follow runs.
+	private sealed class GatedBookmarkStore : IBookmarkStore
 	{
-		await using StudioHarness studio = await StudioHarness.StartAsync();
+		private readonly Dictionary<DocumentUri, IReadOnlyList<int>> _lines = [];
+		private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private readonly TaskCompletionSource _saved = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public DocumentUri? GatedUri { get; set; }
+
+		public Task FirstSave => _saved.Task;
+
+		public void Release()
+			=> _gate.TrySetResult();
+
+		public bool TrySave(DocumentUri documentUri, IReadOnlyList<int> bookmarkLineNumbers)
+		{
+			lock (_lines)
+				_lines[documentUri] = bookmarkLineNumbers;
+
+			_saved.TrySetResult();
+
+			return true;
+		}
+
+		public bool TryLoad(DocumentUri documentUri, out IReadOnlyList<int> bookmarkLineNumbers)
+		{
+			lock (_lines)
+				return _lines.TryGetValue(documentUri, out bookmarkLineNumbers!) || (bookmarkLineNumbers = []) is { };
+		}
+
+		public bool TryRename(DocumentUri oldDocumentUri, DocumentUri newDocumentUri)
+		{
+			lock (_lines)
+			{
+				if (_lines.Remove(oldDocumentUri, out IReadOnlyList<int>? lines))
+					_lines[newDocumentUri] = lines;
+			}
+
+			return true;
+		}
+
+		public async Task<BookmarkLoadResult> LoadAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
+		{
+			if (documentUri == GatedUri)
+				await _gate.Task.ConfigureAwait(false);
+
+			return new BookmarkLoadResult(TryLoad(documentUri, out IReadOnlyList<int> lines), lines);
+		}
+	}
+
+	// Review S-E, S-3: the bookmarks of a document with unsaved text land on the lines that they have now, not on the lines of the last toggle (a line was inserted above one), and a restore
+	// of the new view that is still in flight does not move them. The load of the store is held until the follow is over, so the order is not left to chance.
+	[TestMethod]
+	public void ADirtyTabsBookmarks_LandOnTheirLinesNow_WhileTheRestoreOfTheNewViewIsStillInFlight() => WpfTestHost.RunAsync(async () =>
+	{
+		var store = new GatedBookmarkStore();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IBookmarkStore>(store));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Marks.txt", "a\r\nb\r\nc\r\n");
@@ -427,10 +480,12 @@ public class ReloadTests
 
 		view.Editor.CaretOffset = view.Editor.Document.GetLineByNumber(3).Offset;
 		view.ToggleBookmark();
+		await store.FirstSave;
 		view.Editor.Document.Insert(0, "typed\r\n");
 
 		CollectionAssert.AreEqual(new[] { 4 }, view.BookmarkedLines.ToArray(), "The store holds line 3 (the toggle), the editor line 4.");
 
+		store.GatedUri = DocumentUri.FromLocalPath(moved);
 		File.Move(path, moved);
 
 		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
@@ -439,11 +494,12 @@ public class ReloadTests
 
 		Assert.IsNotNull(followed);
 		Assert.AreEqual("typed\r\na\r\nb\r\nc\r\n", followed.Editor.Text);
-		CollectionAssert.AreEqual(new[] { 4 }, followed.BookmarkedLines.ToArray(), "The bookmark is on the line that it marked.");
+		CollectionAssert.AreEqual(new[] { 4 }, followed.BookmarkedLines.ToArray(), "The bookmark is on the line that it marked, before the restore of the store ran.");
 
+		store.Release();
 		WpfTestHost.Flush();
 
-		CollectionAssert.AreEqual(new[] { 4 }, followed.BookmarkedLines.ToArray(), "A restore that was in flight changes nothing.");
+		CollectionAssert.AreEqual(new[] { 4 }, followed.BookmarkedLines.ToArray(), "The restore that was in flight changes nothing.");
 	});
 
 	private static Task<StudioHarness> StartWithALanguageFileAsync()
