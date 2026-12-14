@@ -5,6 +5,9 @@ Tomb Editor:
  * Added sound radius for sound sources when selected.
  * Fixed slowdowns when copypasting lights.
 
+TEN property system updates:
+ * Added SPIKY_WALL and TUNNEL_BORER properties.
+ 
 Version 2.0.2
 =============
 
