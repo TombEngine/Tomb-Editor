@@ -4,6 +4,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
+	xmlns:behaviors="clr-namespace:DarkUI.WPF.Behaviors;assembly=DarkUI.WPF"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
@@ -71,7 +72,7 @@
 			WordWrap="{Binding WordWrap}">
 			<!-- The last line stays in sight while lines are added, unless the user turned Auto Scroll off. -->
 			<i:Interaction.Behaviors>
-				<darkUI:AutoScrollToEndBehavior IsActive="{Binding AutoScroll}" Source="{Binding Output.Lines}" />
+				<behaviors:AutoScrollToEndBehavior IsActive="{Binding AutoScroll}" Source="{Binding Output.Lines}" />
 			</i:Interaction.Behaviors>
 		</avalon:TextEditor>
 

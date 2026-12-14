@@ -74,7 +74,7 @@
 			HorizontalScrollBarVisibility="Disabled"
 			VerticalScrollBarVisibility="Auto">
 			<StackPanel IsEnabled="{Binding IsIdle}">
-				<views:LevelNameFields x:Name="Fields" />
+				<views:LevelNameFields />
 				<views:ScriptSectionView DataContext="{Binding Script}" />
 			</StackPanel>
 		</ScrollViewer>
