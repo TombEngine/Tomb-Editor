@@ -52,7 +52,6 @@
 			MinHeight="20"
 			Orientation="Horizontal"
 			Spacing="8">
-			<!--  spacing-ok: the icon is moved 2 px down onto the first line of the text; it is no gap between siblings  -->
 			<Image
 				Width="14"
 				Height="14"
@@ -94,7 +93,6 @@
 				Maximum="1"
 				Minimum="0"
 				Value="{Binding Progress, Mode=OneWay}" />
-			<!--  spacing-ok: the text is inset 8 px from the edge of the bar that it is drawn over; it is no gap between siblings  -->
 			<TextBlock
 				Margin="8,0,0,0"
 				HorizontalAlignment="Left"
@@ -111,7 +109,6 @@
 			<spaced:SpacedStackPanel.Margin>
 				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
 			</spaced:SpacedStackPanel.Margin>
-			<!--  spacing-ok: the icon is moved 1 px down onto the first line of the text; it is no gap between siblings  -->
 			<Image
 				Width="14"
 				Height="14"
