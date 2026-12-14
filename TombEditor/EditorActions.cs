@@ -113,7 +113,7 @@ namespace TombEditor
             if (!disableUndo)
             {
                 if (smooth)
-                    _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom.AndAdjoiningRooms);
+                    _editor.UndoManager.PushGeometryChanged(room.AndAdjoiningRooms);
                 else
                 {
                     HashSet<Room> affectedRooms = room.GetAdjoiningRoomsFromArea(area);
@@ -677,7 +677,7 @@ namespace TombEditor
 
         public static void FlipFloorSplit(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -690,7 +690,7 @@ namespace TombEditor
 
         public static void FlipCeilingSplit(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -2878,7 +2878,7 @@ namespace TombEditor
 
         public static void SetDiagonalFloorSplit(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -2954,7 +2954,7 @@ namespace TombEditor
 
         public static void SetDiagonalCeilingSplit(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3030,7 +3030,7 @@ namespace TombEditor
 
         public static void SetDiagonalWall(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3132,7 +3132,7 @@ namespace TombEditor
 
         public static void SetWall(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3150,7 +3150,7 @@ namespace TombEditor
 
         public static void SetFloor(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
             SetSurfaceWithoutUpdate(room, area, false);
             SmartBuildGeometry(room, area);
             _editor.RoomSectorPropertiesChange(room);
@@ -3158,7 +3158,7 @@ namespace TombEditor
 
         public static void SetCeiling(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
             SetSurfaceWithoutUpdate(room, area, true);
             SmartBuildGeometry(room, area);
             _editor.RoomSectorPropertiesChange(room);
@@ -3239,7 +3239,7 @@ namespace TombEditor
 
         public static void ToggleForceFloorSolid(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3257,6 +3257,36 @@ namespace TombEditor
                 return;
             }
 
+            List<Tuple<PortalDirection, Room>> candidates = FindPortalCandidates(room, area);
+
+            if (candidates.Count > 1)
+            {
+                var chooseRoomViewModel = new ChooseRoomWindowViewModel(
+                    "More than one possible room found that can be connected. Please choose one:",
+                    candidates.Select(candidate => candidate.Item2),
+                    selectedRoom => _editor.SelectedRoom = selectedRoom);
+
+                DialogHost.Show(chooseRoomViewModel, owner);
+
+                if (chooseRoomViewModel.DialogResult != true || chooseRoomViewModel.SelectedRoom is null)
+                    return;
+
+                candidates.RemoveAll(candidate => candidate.Item2 != chooseRoomViewModel.SelectedRoom);
+            }
+            if (candidates.Count != 1)
+            {
+                _editor.SendMessage("There are no possible room candidates for a portal.", PopupType.Error);
+                return;
+            }
+
+            CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2);
+        }
+
+        /// <summary>
+        /// Finds the rooms that a portal over an area of a room could lead to, with the direction of the portal for each. A room that touches the area in two ways is listed once for each.
+        /// </summary>
+        public static List<Tuple<PortalDirection, Room>> FindPortalCandidates(Room room, RectangleInt2 area)
+        {
             // Check vertical space
             int floorLevel = int.MaxValue;
             int ceilingLevel = int.MinValue;
@@ -3332,29 +3362,14 @@ namespace TombEditor
                 }
             }
 
-            if (candidates.Count > 1)
-            {
-                var chooseRoomViewModel = new ChooseRoomWindowViewModel(
-                    "More than one possible room found that can be connected. Please choose one:",
-                    candidates.Select(candidate => candidate.Item2),
-                    selectedRoom => _editor.SelectedRoom = selectedRoom);
+            return candidates;
+        }
 
-                DialogHost.Show(chooseRoomViewModel, owner);
-
-                if (chooseRoomViewModel.DialogResult != true || chooseRoomViewModel.SelectedRoom is null)
-                    return;
-
-                candidates.RemoveAll(candidate => candidate.Item2 != chooseRoomViewModel.SelectedRoom);
-            }
-            if (candidates.Count != 1)
-            {
-                _editor.SendMessage("There are no possible room candidates for a portal.", PopupType.Error);
-                return;
-            }
-
-            PortalDirection destinationDirection = candidates[0].Item1;
-            Room destination = candidates[0].Item2;
-
+        /// <summary>
+        /// Creates the portal of an area of a room to a destination room, as one structure step of the undo history, and resets the selection.
+        /// </summary>
+        public static void CreatePortal(Room room, RectangleInt2 area, PortalDirection destinationDirection, Room destination)
+        {
             // The portal is a structure step (it cuts the splits of a wall portal and adds portals to the flip rooms too).
             using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room, destination]);
 
@@ -3478,11 +3493,13 @@ namespace TombEditor
         }
 
         public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
+            => SmoothRandom(room, area, strengthDirection, vertical, new Random());
+
+        public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             float[,] changes = new float[area.Width + 2, area.Height + 2];
-            Random rng = new Random();
             for (int x = 1; x <= area.Width; x++)
                 for (int z = 1; z <= area.Height; z++)
                     changes[x, z] = (float)rng.NextDouble() * strengthDirection;
@@ -3497,10 +3514,12 @@ namespace TombEditor
         }
 
         public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
-        {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            => SharpRandom(room, area, strengthDirection, vertical, new Random());
 
-            Random rng = new Random();
+        public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng)
+        {
+            _editor.UndoManager.PushGeometryChanged(room);
+
             for (int x = 0; x <= area.Width; x++)
                 for (int z = 0; z <= area.Height; z++)
                     for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
@@ -3512,7 +3531,7 @@ namespace TombEditor
 
         public static void AverageSectors(Room room, RectangleInt2 area, SectorVerticalPart vertical, int increments)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3533,7 +3552,7 @@ namespace TombEditor
 
         public static void GridWalls(Room room, RectangleInt2 area, bool fiveDivisions = false)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3614,7 +3633,7 @@ namespace TombEditor
         {
             // Don't undo if action is called implicitly (e.g. new room/level creation)
             if (fromUI)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                _editor.UndoManager.PushGeometryChanged(room);
 
             int minFloor = int.MaxValue;
             int maxCeiling = int.MinValue;
@@ -3917,7 +3936,7 @@ namespace TombEditor
         public static void FlattenRoomArea(Room room, RectangleInt2 area, int? height, bool ceiling, bool includeWalls, bool rebuild, bool disableUndo = false)
         {
             if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                _editor.UndoManager.PushGeometryChanged(room);
 
             if (!height.HasValue)
                 height = ceiling ? room.GetHighestCorner() : room.GetLowestCorner();
