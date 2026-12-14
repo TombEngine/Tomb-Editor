@@ -19,8 +19,8 @@ namespace TombEditor.Commands;
 /// raise updates the sectors of the connected rooms that share the edited edges, and a smooth raise, <see cref="Smooth"/> and the edits that rebuild a room also change the adjoining rooms (each is part
 /// of the one undo step). <see cref="SetFlag"/> writes the flag of the lowest sector that the portals lead to when the user setting <c>UI_ProbeAttributesThroughPortals</c> is on, so the sectors that
 /// change may be in another room, and when <c>UI_SetAttributesAtOnce</c> is on the flag is set or cleared for the whole area by what most of it holds, not toggled one by one.
-/// <see cref="AddPortal"/> adds the portal to the destination room and to the flip rooms of both rooms, cuts the splits of a wall portal, and resets the selection of the user (the sectors, the object,
-/// the action and the selected rooms). A list of the rooms that a run changed is not returned; an agent that needs one compares the rooms before and after.
+/// <see cref="AddPortal"/> adds the portal to the destination room and to the flip rooms of both rooms, cuts the splits of a wall portal, and, when the service selects results (the commands of the user), resets the selection of the user (the sectors, the object,
+/// the action and the selected rooms); the service of the agent leaves the selection and the tool action alone. A list of the rooms that a run changed is not returned; an agent that needs one compares the rooms before and after.
 /// </para>
 /// </remarks>
 public interface ISectorServices

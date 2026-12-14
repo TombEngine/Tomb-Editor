@@ -326,12 +326,15 @@ public sealed class ObjectServices : IObjectServices
                 if (instance is not MoveableInstance lara || lara.WadObjectId != WadMoveableId.Lara)
                     continue;
 
+                // Lara stays selected when the user had her selected: the removal clears the selection, so this is a fix-up, not a choice of the agent.
+                bool wasSelected = editor.SelectedObject == lara;
+
                 editor.UndoManager.PushObjectTransformed(lara);
 
                 existing.RemoveObject(editor.Level, instance);
                 editor.ObjectChange(lara, ObjectChangeType.Remove, existing);
 
-                EditorActions.PlaceObjectWithoutUpdate(room, sector, lara, select: _selectResults);
+                EditorActions.PlaceObjectWithoutUpdate(room, sector, lara, select: _selectResults || wasSelected);
 
                 return lara;
             }

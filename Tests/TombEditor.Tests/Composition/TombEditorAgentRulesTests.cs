@@ -11,6 +11,7 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 
@@ -46,7 +47,7 @@ public class TombEditorAgentRulesTests
         [RoomCommandIds.Merge] = "the selected room is merged into the first room, so it leaves the selection",
         [RoomCommandIds.Split] = "the selection of sectors of the selected room is cleared, because the sectors moved to the new room",
         [RoomCommandIds.Crop] = "the selection of sectors of the cropped room follows the crop",
-        [RoomCommandIds.Transform] = "the transformed rooms are replaced by new rooms, so a selected one is replaced in the selection (the camera stays)",
+        [RoomCommandIds.Transform] = "the transformed rooms are replaced by new rooms, so a selected one is replaced in the selection (the camera stays; the previous-room memory resets, as on the menu path)",
         [ObjectsCommandIds.Delete] = "the selected object is deleted, so it leaves the selection",
         [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection"
     };
@@ -171,9 +172,7 @@ public class TombEditorAgentRulesTests
     public void NoListedActionTouchesTheSelectionOfTheUser_ExceptTheFixUpsThatAreNamed()
     {
         Dictionary<string, (Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
-        string[] actions = [.. TombEditorAgentRules.CommandIds.Where(id => id is not (RoomCommandIds.List or SectorCommandIds.Get or ObjectsCommandIds.List))];
-
-        Assert.AreEqual(TombEditorAgentRules.CommandIds.Count - 3, actions.Length, "The three queries are the commands that are not Actions.");
+        string[] actions = Actions();
 
         foreach (string id in actions)
         {
@@ -185,60 +184,170 @@ public class TombEditorAgentRulesTests
             Assert.AreEqual(before, after, id + " changed the selection or the tool action of the user, which is not on the list of the fix-ups.");
             Assert.AreEqual(0, cameraResets, id + " reset the camera of the user.");
 
-            // 2. The selection of the user is on the thing that the core changes: only the named fix-ups may move it.
-            (before, after, result, cameraResets) = RunOnSelection(id, Affected(id, runs[id].Selection), runs[id].Arguments, startAction: false);
+            // 2. The selection of the user is on the thing that the core changes: only the named fix-ups may move it, and none of them moves the view.
+            (Selection affected, string? selectedObject) = Affected(id, runs[id].Selection);
+
+            (before, after, result, cameraResets) = RunOnSelection(id, affected, runs[id].Arguments, startAction: false, selectedObject);
 
             Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, id + ": " + result.Message);
 
-            if (!s_selectionFixUps.ContainsKey(id))
-            {
-                Assert.AreEqual(before, after, id + " changed the selection of the user, which is not on the list of the fix-ups.");
+            // The deleted room is the selected room, so the selection has to move and the editor moves the view with it; no other run moves the view.
+            if (id != RoomCommandIds.Delete)
                 Assert.AreEqual(0, cameraResets, id + " reset the camera of the user.");
-            }
 
-            // A fix-up may move the selection, but no run of an agent moves the view of the user. The transform swaps a selected room for its new room and nothing else.
-            if (id == RoomCommandIds.Transform)
-            {
+            if (!s_selectionFixUps.ContainsKey(id))
+                Assert.AreEqual(before, after, id + " changed the selection of the user, which is not on the list of the fix-ups.");
+            else if (id == RoomCommandIds.Transform)
                 Assert.AreNotEqual(before, after, id + " replaced the rooms, so a selected one is swapped for its new room.");
-                Assert.AreEqual(0, cameraResets, id + " reset the camera of the user.");
-            }
         }
 
         foreach (string id in s_selectionFixUps.Keys)
             Assert.IsTrue(actions.Contains(id), id + " is a fix-up of the list, so it is on the list.");
     }
 
+    [TestMethod]
+    public void NoListedActionTouchesTheSelectionWhicheverObjectTheUserHasSelected_ExceptTheFixUpsThatAreNamed()
+    {
+        Dictionary<string, (Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
+
+        // Nothing selected, and each kind of object in turn (Lara is added to the fixture by the run).
+        string?[] selectedObjects = [null, "Lara", "Door", "Statue", "Light", "Camera", "Sink", "WallPortal", "CeilingPortal", "SwitchTrigger", "Ghost"];
+
+        var problems = new List<string>();
+
+        foreach (string id in Actions())
+        {
+            foreach (string? name in selectedObjects)
+            {
+                string what = id + " with " + (name ?? "nothing") + " selected";
+                (SelectionState before, SelectionState after, CommandRunResult result, int cameraResets) = RunOnSelection(id, Selection.InRoom, runs[id].Arguments, startAction: false, name);
+
+                if (result.Outcome != CommandRunOutcome.Completed)
+                    problems.Add(what + " did not complete: " + result.Message);
+                else if (!MayMoveSelection(id, name) && !before.Equals(after))
+                    problems.Add(what + " changed the selection of the user, which is not a fix-up of the list.");
+                else if (!MayMoveSelection(id, name) && cameraResets > 0)
+                    problems.Add(what + " reset the camera of the user.");
+            }
+        }
+
+        Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
+    }
+
+    [TestMethod]
+    public void ATransformSwapsOnlyTheTransformedRoomsInTheSelection_AndTheCameraAndTheSelectedRoomStay()
+    {
+        // The island is the selected room and the hall is selected too; only the hall (with its flip room) is transformed.
+        var selection = new Selection("partial", EditorMode.Geometry, [FixtureLevel.IslandSlot, FixtureLevel.HallSlot], null, null);
+        SelectionState? before = null;
+        SelectionState? after = null;
+        Room? island = null;
+        Room? newHall = null;
+        int cameraResets = 0;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, _) =>
+        {
+            editor.EditorEventRaised += eventObject =>
+            {
+                if (eventObject is Editor.ResetCameraEvent)
+                    cameraResets++;
+            };
+
+            island = editor.Level.Rooms[FixtureLevel.IslandSlot];
+            before = SelectionState.Of(editor);
+
+            CommandRunResult result = HostRuns.Run(editor, RoomCommandIds.Transform, "{\"rooms\": [0], \"transformation\": \"rotateClockwise\", \"removeOutsidePortals\": true}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
+
+            newHall = editor.Level.Rooms[FixtureLevel.HallSlot];
+            after = SelectionState.Of(editor);
+        });
+
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.IsNotNull(before);
+        Assert.IsNotNull(after);
+        Assert.AreEqual(2, before.Rooms.Count);
+        Assert.AreSame(island, before.Room, "The island is the selected room.");
+        Assert.AreSame(island, after.Room, "The selected room stays.");
+        Assert.AreEqual(2, after.Rooms.Count);
+        Assert.AreSame(island, after.Rooms[0]);
+        Assert.AreSame(newHall, after.Rooms[1], "The hall in the selection is its new room.");
+        Assert.AreNotSame(before.Rooms[1], after.Rooms[1]);
+        Assert.AreEqual(0, cameraResets, "The view of the user does not move.");
+    }
+
+    // The runs that may move the selection of the user: the fix-ups of the list, and only when the selected object is the one that the core removes, replaces or reshapes.
+    private static bool MayMoveSelection(string id, string? selectedObject)
+        => id switch
+        {
+            ObjectsCommandIds.Delete => selectedObject == "Door",
+            ObjectsCommandIds.SplitSectorObject => selectedObject == "SwitchTrigger",
+
+            // The merge empties the rooms of the annex and the upper room, so the portals of the hall that lead to them go with them.
+            RoomCommandIds.Merge => selectedObject is "WallPortal" or "CeilingPortal",
+
+            // These run on the hall, which is the selected room here, and replace it or reshape it.
+            RoomCommandIds.Transform or RoomCommandIds.Split => true,
+            _ => false
+        };
+
+    private static string[] Actions()
+    {
+        string[] actions = [.. TombEditorAgentRules.CommandIds.Where(static id => id is not (RoomCommandIds.List or SectorCommandIds.Get or ObjectsCommandIds.List))];
+
+        Assert.AreEqual(TombEditorAgentRules.CommandIds.Count - 3, actions.Length, "The three queries are the commands that are not Actions.");
+
+        return actions;
+    }
+
     // The selection of the user on the thing that a core changes: the rooms that its arguments name, the object that it works on, or the sectors of its area.
-    private static Selection Affected(string id, Selection fromTable)
+    private static (Selection Selection, string? SelectedObject) Affected(string id, Selection fromTable)
     {
         var area = new RectangleInt2(1, 1, 2, 2);
 
         return id switch
         {
-            RoomCommandIds.Delete or RoomCommandIds.Move or RoomCommandIds.Crop => new("affected", EditorMode.Geometry, [FixtureLevel.IslandSlot], area, "IslandStatic"),
-            RoomCommandIds.Merge => new("affected", EditorMode.Geometry, [FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot], area, null),
-            RoomCommandIds.Transform => new("affected", EditorMode.Map2D, [FixtureLevel.HallSlot, FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot, FixtureLevel.FlippedSlot], null, null),
-            ObjectsCommandIds.SplitSectorObject => Selection.ObjectAndSectors("SwitchTrigger", new RectangleInt2(6, 2, 6, 2)),
-            ObjectsCommandIds.AssignScriptId => Selection.Object("Sink"),
-            ObjectsCommandIds.ColorStaticMeshes => Selection.Object("Statue"),
-            _ when id.StartsWith("objects.", StringComparison.Ordinal) => Selection.Object("Door"),
-            _ => fromTable
+            RoomCommandIds.Delete or RoomCommandIds.Move or RoomCommandIds.Crop => (new("affected", EditorMode.Geometry, [FixtureLevel.IslandSlot], area, "IslandStatic"), null),
+            RoomCommandIds.Merge => (new("affected", EditorMode.Geometry, [FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot], area, null), null),
+            RoomCommandIds.Transform => (new("affected", EditorMode.Map2D, [FixtureLevel.HallSlot, FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot, FixtureLevel.FlippedSlot], null, null), null),
+            ObjectsCommandIds.SplitSectorObject => (Selection.ObjectAndSectors("SwitchTrigger", new RectangleInt2(6, 2, 6, 2)), null),
+            ObjectsCommandIds.AssignScriptId => (Selection.InRoom, "Sink"),
+            ObjectsCommandIds.ColorStaticMeshes => (Selection.InRoom, "Statue"),
+            ObjectsCommandIds.MoveLara => (Selection.InRoom, "Lara"),
+            _ when id.StartsWith("objects.", StringComparison.Ordinal) => (Selection.InRoom, "Door"),
+            _ => (fromTable, null)
         };
     }
 
     // The state of the editor that an agent must leave alone: the references that the user's next command acts on.
-    private sealed record SelectionState(Room? Room, string Rooms, string Sectors, ObjectInstance? Object, object? Action)
+    private sealed record SelectionState(Room? Room, IReadOnlyList<Room> Rooms, string Sectors, ObjectInstance? Object, object? Action)
     {
         public static SelectionState Of(Editor editor)
-            => new(
-                editor.SelectedRoom,
-                string.Join(",", editor.SelectedRooms.Select(static room => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(room))),
-                editor.SelectedSectors.Valid ? editor.SelectedSectors.Area.ToString() : "none",
-                editor.SelectedObject,
-                editor.Action);
+            => new(editor.SelectedRoom, [.. editor.SelectedRooms], editor.SelectedSectors.Valid ? editor.SelectedSectors.Area.ToString() : "none", editor.SelectedObject, editor.Action);
+
+        public bool Equals(SelectionState? other)
+            => other is not null
+                && ReferenceEquals(Room, other.Room)
+                && Rooms.SequenceEqual(other.Rooms)
+                && Sectors == other.Sectors
+                && ReferenceEquals(Object, other.Object)
+                && ReferenceEquals(Action, other.Action);
+
+        public override int GetHashCode()
+            => HashCode.Combine(Room, Rooms.Count, Sectors, Object, Action);
     }
 
-    private static (SelectionState Before, SelectionState After, CommandRunResult Result, int CameraResets) RunOnSelection(string id, Selection selection, Func<Editor, FixtureHandles, string?> arguments, bool startAction)
+    // Runs a core as an agent does, with the user's selection as given, and tells the selection before and after, the answer and the resets of the camera. Lara is added to the fixture first, and
+    // selectedObject, when given, is selected after the selection of the fixture is applied ("Lara" or the name of an object of the fixture).
+    private static (SelectionState Before, SelectionState After, CommandRunResult Result, int CameraResets) RunOnSelection(
+        string id,
+        Selection selection,
+        Func<Editor, FixtureHandles, string?> arguments,
+        bool startAction,
+        string? selectedObject = null)
     {
         using var strict = new DialogServiceScope(strict: true);
 
@@ -249,6 +358,11 @@ public class TombEditorAgentRulesTests
 
         var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, handles) =>
         {
+            MoveableInstance lara = PlaceLara(editor);
+
+            if (selectedObject is not null)
+                editor.SelectedObject = selectedObject == "Lara" ? lara : handles.Get(selectedObject);
+
             if (startAction)
                 editor.Action = new EditorActionPlace(false, static (_, _) => new SinkInstance());
 
@@ -267,8 +381,20 @@ public class TombEditorAgentRulesTests
 
         Assert.IsNull(failure, id + ": " + failure);
 
-        return (before!, after!, result!, cameraResets);
+        return (before ?? throw new InvalidOperationException("The run did not start."), after ?? throw new InvalidOperationException("The run did not end."), result ?? throw new InvalidOperationException("The run gave no answer."), cameraResets);
     }
+
+    // The fixture has no Lara, so the runs add her to the hall, where the first moveable of that id is the one that objects.move-lara moves.
+    private static MoveableInstance PlaceLara(Editor editor)
+    {
+        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
+        var lara = new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) };
+
+        hall.AddObject(editor.Level, lara);
+
+        return lara;
+    }
+
 
     // One run of each core of the list that completes on the fixture, from the tables that the groups run their cores by.
     private static Dictionary<string, (Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Runs()

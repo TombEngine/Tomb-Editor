@@ -2624,6 +2624,7 @@ namespace TombEditor
             _editor.Level.Rooms[index] = newRoom;
             _editor.RoomListChange();
             _editor.UndoManager.PushRoomCreated(newRoom);
+
             if (select)
                 _editor.SelectRoom(newRoom);
 

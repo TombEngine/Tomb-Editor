@@ -96,6 +96,10 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
         CommandRefusedException.ReportOn(args.Editor, () => _services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp, StepHeight: args.Editor.IncrementReference)));
     }
 
@@ -105,6 +109,10 @@ internal sealed class SectorCommandWrappers
     public void Realign(CommandArgs args, SectorLayer layer)
     {
         if (GetSelection(args) is not { } selected)
+            return;
+
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
             return;
 
         CommandRefusedException.ReportOn(args.Editor, () => _services.Realign(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
@@ -118,6 +126,10 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
         CommandRefusedException.ReportOn(args.Editor, () => _services.ConvertToQuads(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
@@ -129,6 +141,10 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
         CommandRefusedException.ReportOn(args.Editor, () => _services.Smooth(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
     }
 
@@ -138,6 +154,10 @@ internal sealed class SectorCommandWrappers
     public void Average(CommandArgs args, SectorLayer layer)
     {
         if (GetSelection(args) is not { } selected)
+            return;
+
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
             return;
 
         CommandRefusedException.ReportOn(args.Editor, () => _services.Average(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference)));
