@@ -5,6 +5,7 @@ using Nickelony.Toolkit.SingleInstance;
 using NLog;
 using System;
 using System.ComponentModel;
+using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -12,7 +13,9 @@ using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.Core;
 using TombIDE.Core.Hosting;
+using TombIDE.Core.Recents;
 using TombIDE.Core.Settings;
+using TombIDE.Core.Settings.LegacyImport;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Wpf.Hosting;
@@ -94,7 +97,9 @@ internal static class Program
 		}
 		catch (ConfigFolderException exception)
 		{
-			_ = MessageBox.Show(exception.Message, "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
+			// No localizer is made yet, so the shell reads the text from the localization of the application, which the files of the program hold.
+			_ = AppLocalization.Instance.LoadLanguage("en");
+			_ = MessageBox.Show(string.Format(CultureInfo.CurrentCulture, AppLocalization.Instance["TombIDE.Shell.ConfigFolder.IsLegacy"], exception.Folder), "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
 
 			return 2;
 		}
@@ -156,6 +161,9 @@ internal static class Program
 		// The settings of the IDE are read once before the application exists (no synchronization context yet, one small file): the theme that the user chose is applied by the first apply, and the
 		// same store serves the services of Core afterwards, so there is one reader and writer of the file in this process.
 		var settings = new IdeSettingsStore(environment.ConfigDirectory);
+
+		ImportLegacySettings(environment, settings);
+
 		IdeSettings startupSettings = IdeSettingsThemeStore.ReadStored(settings);
 		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), GetThemesFolder(environment))
 		{
@@ -189,6 +197,28 @@ internal static class Program
 
 			// An update that Check for Updates installs waits for this process to exit.
 			SuiteUpdater.ApplyPendingUpdate();
+		}
+	}
+
+	// The first start in the folder of the suite imports the project list and the settings of the old TombIDE, which the first tool of the suite copied (untouched) into the user data before the
+	// old install could be removed. A folder that was named (a test or a second instance) imports nothing. A failure is logged; the import is tried again on the next start.
+	private static void ImportLegacySettings(AppEnvironment environment, IdeSettingsStore settings)
+	{
+		if (!FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder()))
+			return;
+
+		// A run with its own user data folder (a test, a trial run) never reads the documents of the user.
+		bool isolated = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SuiteUserData.EnvironmentVariable));
+		string? documents = isolated ? null : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+		var importer = new LegacyTombIdeImporter(new RecentProjectsStore(environment.ConfigDirectory), settings, environment.ConfigDirectory);
+
+		try
+		{
+			_ = Task.Run(() => importer.ImportAsync(SuiteDataMigration.GetTombIdeLegacyFolder(SuiteUserData.Root), documents)).GetAwaiter().GetResult();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The settings of the old TombIDE could not be imported now; the next start tries again.");
 		}
 	}
 
@@ -243,6 +273,14 @@ internal static class Program
 
 		var window = provider.GetRequiredService<ShellWindow>();
 		var handler = provider.GetRequiredService<ShellCommandHandler>();
+		var settingsStore = provider.GetRequiredService<IIdeSettingsStore>();
+		var placement = new ShellWindowPlacement();
+
+		// The window opens where it was when it closed, when a screen shows enough of that place; the project in front is remembered from now on (it opens at the next start when the user asked for that).
+		_ = ShellWindowPlacement.Restore(window, Task.Run(() => settingsStore.LoadAsync()).GetAwaiter().GetResult().MainWindow, ScreenList.Read());
+		placement.Follow(window);
+
+		using LastProjectTracker lastProject = provider.GetRequiredService<LastProjectTracker>();
 
 		application.MainWindow = window;
 
@@ -258,6 +296,10 @@ internal static class Program
 		int exitCode = application.Run(window);
 
 		application.Shutdown();
+
+		// The message loop is over, so the writes wait without the context of the UI thread.
+		placement.Save(settingsStore);
+		lastProject.FlushAsync().GetAwaiter().GetResult();
 
 		relaunch = provider.GetRequiredService<WpfApplicationHost>().PendingRelaunch;
 
@@ -292,7 +334,13 @@ internal static class Program
 
 		if (files.Length > 0)
 			_ = RunCommandAsync(application, OpenStartupFilesAsync(files, handler), exitOnFalse: true);
+		else if (options.WaitFor is null)
+			_ = RunCommandAsync(application, OpenLastProjectAsync(provider.GetRequiredService<IIdeSettingsStore>(), handler), exitOnFalse: false);
 	}
+
+	// With the setting on, the project that was in front when the IDE closed opens instead of the start page. A relaunch (it waits for the old process) shows what it was told to, never this.
+	private static async Task<bool> OpenLastProjectAsync(IIdeSettingsStore settings, ShellCommandHandler handler)
+		=> await LastProjectTracker.FindProjectToOpenAsync(settings) is not { } file || await handler.HandleAsync([file]);
 
 	private static async Task<bool> OpenStartupFilesAsync(string[] files, ShellCommandHandler handler)
 		=> await handler.HandleAsync([Path.GetFullPath(files[0])]);

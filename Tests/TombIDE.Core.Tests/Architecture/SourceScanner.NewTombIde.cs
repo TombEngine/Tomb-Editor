@@ -24,17 +24,6 @@ internal static partial class SourceScanner
 		["TombLib", "WPF"],
 	];
 
-	// The namespaces of the legacy TombIDE projects. The root namespace of the TombIDE executable (TombIDE) is shared with the new projects, so its types
-	// are caught by the assembly reference rule instead.
-	private static readonly string[][] s_legacyTombIdeNamespaces =
-	[
-		["TombIDE", "Shared"],
-		["TombIDE", "ProjectMaster"],
-		["TombIDE", "Forms"],
-		["TombIDE", "Controls"],
-		["TombIDE", "Hosting"],
-	];
-
 	/// <summary>
 	/// Finds the uses of UI framework namespaces: <c>System.Windows</c> and everything below it, <c>System.Drawing</c>, <c>System.Xaml</c>, <c>DarkUI</c>, <c>TombLib.Forms</c> and
 	/// <c>TombLib.WPF</c>. <c>System.Windows.Input.ICommand</c> and the using directive of <c>System.Windows.Input</c> are allowed: the interface lives in
@@ -59,18 +48,6 @@ internal static partial class SourceScanner
 		}
 
 		return findings;
-	}
-
-	/// <summary>
-	/// Finds the uses of namespaces of the legacy TombIDE projects: <c>TombIDE.Shared</c>, <c>TombIDE.ProjectMaster</c> and the namespaces of the TombIDE executable.
-	/// </summary>
-	/// <param name="source">The C# source text.</param>
-	/// <returns>The offending names, one for each use.</returns>
-	public static IReadOnlyList<string> FindLegacyTombIdeUses(string source)
-	{
-		SyntaxToken[] tokens = Tokenize(source);
-
-		return [.. s_legacyTombIdeNamespaces.SelectMany(ns => FindNameStarts(tokens, ns).Select(start => ReadDottedName(tokens, start)))];
 	}
 
 	private static List<int> FindNameStarts(SyntaxToken[] tokens, string[] segments)

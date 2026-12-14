@@ -41,7 +41,7 @@ public class TitleBarTests
 
 		StringAssert.Contains(_parts.TitleBar.LaunchGameTooltip, "Verdant Temple");
 		StringAssert.Contains(_parts.TitleBar.LaunchGameTooltip, "F4");
-		StringAssert.Contains(_parts.TitleBar.OpenProjectFolderTooltip, "F3");
+		StringAssert.Contains(_parts.TitleBar.OpenProjectFolderTooltip, "Shift+Alt+R");
 		StringAssert.Contains(_parts.Switcher.Tooltip, "Ctrl+Alt+P");
 	}
 

@@ -9,7 +9,7 @@ public static class ShellCommandIds
 	/// <summary>Launches the game of the project in front (F4).</summary>
 	public const string LaunchGame = "shell.launchGame";
 
-	/// <summary>Shows the folder of the project in front in the file explorer (F3).</summary>
+	/// <summary>Shows the folder of the project in front in the file explorer (Shift+Alt+R).</summary>
 	public const string OpenProjectFolder = "shell.openProjectFolder";
 
 	/// <summary>Opens the list of projects of the logo button (Ctrl+Alt+P).</summary>

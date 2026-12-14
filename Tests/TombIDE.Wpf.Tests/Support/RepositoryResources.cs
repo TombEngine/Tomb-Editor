@@ -10,9 +10,9 @@ internal static class RepositoryResources
 {
 	private static readonly string s_root = FindRoot();
 
-	public static string TemplatesDirectory { get; } = Path.Combine(s_root, "TombIDE", "TombIDE.Shared", "TIDE", "Templates");
+	public static string TemplatesDirectory { get; } = Path.Combine(s_root, "TombIDE", "TombIDE.Wpf", "TIDE", "Templates");
 
-	public static string TenApiDirectory { get; } = Path.Combine(s_root, "TombIDE", "TombIDE.Shared", "TIDE", "TEN");
+	public static string TenApiDirectory { get; } = Path.Combine(s_root, "TombIDE", "TombIDE.Wpf", "TIDE", "TEN");
 
 	public static string AssetsDirectory { get; } = Path.Combine(s_root, "TombEditor", "Resources", "assets");
 

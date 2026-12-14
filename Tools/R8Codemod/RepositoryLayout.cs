@@ -25,7 +25,6 @@ internal static class RepositoryLayout
         ("TE", "TombEditor/"),
         ("TIW", "TombIDE/TombIDE.Wpf/"),
         ("SS", "TombIDE/TombIDE.ScriptingStudio/"),
-        ("TI", "TombIDE/TombIDE/"),
         ("WB", "TombLib/TombLib.Workbench.Wpf/"),
         ("TLW", "TombLib/TombLib.WPF/"),
         ("WT", "WadTool/"),

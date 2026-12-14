@@ -1,8 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
-using System.Windows.Forms;
-using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -20,7 +18,7 @@ public class TwoStudiosTests
 	[TestMethod]
 	public void TheRealCompositionMakesTwoHostsWithScopesOfTheirOwn()
 	{
-		using ServiceProvider provider = CreateProvider(services => services.AddScriptingStudio(new UiDispatcherStub()));
+		using ServiceProvider provider = CreateProvider(services => services.AddStudioTestOptions().AddScriptingStudio(new UiDispatcherStub()));
 		var factory = provider.GetRequiredService<IScriptingStudioHostFactory>();
 
 		IScriptingStudioHost first = factory.Create(new FakeProjectSource { DisplayName = "First", ProjectRoot = @"C:\Projects\First" });
@@ -42,17 +40,16 @@ public class TwoStudiosTests
 			var factory = provider.GetRequiredService<IScriptingStudioHostFactory>();
 			IScriptingStudioHost first = factory.Create(new FakeProjectSource { DisplayName = "First" });
 			IScriptingStudioHost second = factory.Create(new FakeProjectSource { DisplayName = "Second" });
-			using var firstContainer = new Panel();
-			using var secondContainer = new Panel();
-			using var owner = new Form();
-			_ = owner.Handle;
+			var firstContainer = new System.Windows.Controls.Border();
+			var secondContainer = new System.Windows.Controls.Border();
+			var owner = new System.Windows.Window();
 
 			first.Mount(firstContainer, owner);
 			second.Mount(secondContainer, owner);
 
-			Assert.AreEqual(1, firstContainer.Controls.OfType<ElementHost>().Count());
-			Assert.AreEqual(1, secondContainer.Controls.OfType<ElementHost>().Count());
-			Assert.AreNotSame(firstContainer.Controls.OfType<ElementHost>().Single(), secondContainer.Controls.OfType<ElementHost>().Single());
+			Assert.IsNotNull(firstContainer.Child);
+			Assert.IsNotNull(secondContainer.Child);
+			Assert.AreNotSame(firstContainer.Child, secondContainer.Child);
 
 			// A notification for one studio never reaches the other.
 			var focusOfFirst = new List<bool>();
@@ -72,8 +69,8 @@ public class TwoStudiosTests
 			// Stopping one studio leaves the other mounted and alive.
 			first.StopAsync().GetAwaiter().GetResult();
 
-			Assert.AreEqual(0, firstContainer.Controls.Count);
-			Assert.AreEqual(1, secondContainer.Controls.OfType<ElementHost>().Count());
+			Assert.IsNull(firstContainer.Child);
+			Assert.IsNotNull(secondContainer.Child);
 
 			second.NotifyMainWindowFocusChanged(true);
 

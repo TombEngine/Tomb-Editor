@@ -16,7 +16,6 @@ internal static class HostProjects
         ("TE", "TombEditor/"),
         ("TIW", "TombIDE/TombIDE.Wpf/"),
         ("SS", "TombIDE/TombIDE.ScriptingStudio/"),
-        ("TI", "TombIDE/TombIDE/"),
         ("WB", "TombLib/TombLib.Workbench.Wpf/"),
         ("WB", "TombLib/TombLib.Workbench.Wpf.Hosting/"),
         ("TLW", "TombLib/TombLib.WPF/"),

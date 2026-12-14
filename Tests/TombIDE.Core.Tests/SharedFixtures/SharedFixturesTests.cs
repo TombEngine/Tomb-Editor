@@ -4,7 +4,7 @@ using TombIDE.Fixtures;
 namespace TombIDE.Core.Tests.SharedFixtures;
 
 /// <summary>
-/// The fixtures that TombIDE.Characterization.Tests and these tests share (plan step 0.3): they must generate and load here exactly as they do there, so that
+/// The fixtures of these tests, which the characterization tests of the removed WinForms TombIDE shared (plan step 0.3): they must generate and load here exactly as they do there, so that
 /// the expected results can be compared through Core in phase 1.
 /// </summary>
 [TestClass]

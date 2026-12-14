@@ -38,6 +38,9 @@
 .PARAMETER SkipPack
     Stages only, without vpk.
 
+.PARAMETER CheckStageOnly
+    Checks the staging folder that is in WorkDir already (the list of required files and the OCX helper) and does nothing else: no publish, no staging, no vpk.
+
 .EXAMPLE
     ./Installer/Velopack/Pack-Suite.ps1 -Version 2.1.7 -Channel stable
 #>
@@ -59,7 +62,9 @@ param(
     [ValidatePattern('^[0-9a-fA-F]{0,40}$')]
     [string]$SourceRevisionId,
 
-    [switch]$SkipPack
+    [switch]$SkipPack,
+
+    [switch]$CheckStageOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -91,7 +96,7 @@ $projects = @(
     'TombIDE\TombIDE.REGSVR\TombIDE.REGSVR.csproj'
 )
 
-# The executables that ship, by name. The WinForms TombIDE.exe and the File Association tool are not among them.
+# The executables that ship, by name. The File Association tool is not among them.
 $executables = @(
     'TombEditor.exe',
     'WadTool.exe',
@@ -119,15 +124,66 @@ $excludedFilePatterns = @('*.pdb', '*.prj2', '*.prj', '*Log.txt', '*.log', '*.vs
 # Of the runtime folders, only those of the package: the native files of win-x64 and the managed Windows assemblies of win.
 $keptRuntimes = @('win', 'win-x64')
 
-# Files that must be in the package, or the tools do not start or lose a feature.
-$required = @(
-    'TombEditor.exe', 'WadTool.exe', 'SoundTool.exe', 'TombIDE.Wpf.exe', 'TombIDE Library Registration.exe', 'd3dcompiler_43.dll',
-    'TombLib.Updates.dll', 'Velopack.dll',
-    'Catalogs\Engines', 'Configs\Languages', 'Resources\te_file.ico', 'Resources\wt_file.ico', 'Resources\tide_file.ico',
-    'Resources\Localization', 'Resources\Themes', 'Assets\Wads', 'TIDE\Templates'
-)
+# Files and folders that must be in the package, or a tool does not start or loses a feature, each with the code that reads it. A missing one fails the script (also with -SkipPack), so a
+# change to how the data is published cannot ship a package that starts and cannot, for example, give a Lua project its language server. Paths are relative to the program folder, which
+# is AppContext.BaseDirectory of every tool.
+$required = [ordered]@{
+    # The executables and the update library.
+    'TombEditor.exe'                 = 'the main executable of the package ($mainExe)'
+    'WadTool.exe'                    = 'started by Tomb Editor and TombIDE (SuiteApp)'
+    'SoundTool.exe'                  = 'started by Tomb Editor and TombIDE (SuiteApp)'
+    'TombIDE.Wpf.exe'                = 'the WPF TombIDE (SuiteApp.TombIDE)'
+    'd3dcompiler_43.dll'             = 'the shader compiler that TombLib.Rendering loads'
+    'TombLib.Updates.dll'            = 'the update check and the install hooks of every tool (SuiteStartup)'
+    'Velopack.dll'                   = 'VelopackApp.Run, called in the Main of every executable'
+    # The OCX helper: TombLib.Scripting.IrisScript NGCompiler.AreLibrariesRegistered runs "TombIDE Library Registration.exe" (IrisScriptCompilerPaths.LibraryRegistrationExecutable) when the
+    # system lacks the OCX files that NG Center needs. The exe is an apphost; the program and the OCX files, which are embedded in it (TombIDE.REGSVR.csproj, COM\*.ocx), are in the dll beside
+    # it, which is checked below by size.
+    'TombIDE Library Registration.exe' = 'run by NGCompiler.AreLibrariesRegistered when the OCX files of NG Center are not registered'
+    'TombIDE Library Registration.dll' = 'the program of the helper, with the four OCX files embedded'
+    # Data folders of the suite.
+    'Catalogs\Engines'               = 'the engine catalogs of Tomb Editor (TombLib catalogs)'
+    'Resources\te_file.ico'          = 'the file type icon of .prj2 (SuiteShellIntegration)'
+    'Resources\wt_file.ico'          = 'the file type icon of .wad2 (SuiteShellIntegration)'
+    'Resources\tide_file.ico'        = 'the file type icon of .trproj (SuiteShellIntegration)'
+    'Resources\Localization'         = 'the language files (TombLib.WPF localization)'
+    'Resources\Themes'               = 'the color themes (TombLib.Theming.Wpf)'
+    'Assets\Wads'                    = 'the wads of a new Tomb Engine project (IdeResources.AssetsDirectory)'
+    # The scripting providers. The language configuration and the TextMate grammar of each language: IScriptLanguage assets, ScriptResourceArea.Configs (GameFlowLanguage.cs, IrisScriptLanguage.cs,
+    # LuaLanguage.cs, TrxLanguage.cs).
+    'Configs\Languages\GameFlow\gameflow.tmLanguage.json'      = 'GameFlowLanguage.cs: the TextMate grammar of GameFlow'
+    'Configs\Languages\GameFlow\language-configuration.json'   = 'GameFlowLanguage.cs: the language configuration of GameFlow'
+    'Configs\Languages\IrisScript\irisscript.tmLanguage.json'  = 'IrisScriptLanguage.cs: the TextMate grammar of IrisScript'
+    'Configs\Languages\IrisScript\language-configuration.json' = 'IrisScriptLanguage.cs: the language configuration of IrisScript'
+    'Configs\Languages\Lua\lua.tmLanguage.json'                = 'LuaLanguage.cs: the TextMate grammar of Lua'
+    'Configs\Languages\Lua\language-configuration.json'        = 'LuaLanguage.cs: the language configuration of Lua'
+    'Configs\Languages\TRX\trx.tmLanguage.json'                = 'TrxLanguage.cs: the TextMate grammar of the TRX game flow'
+    'Configs\Languages\TRX\language-configuration.json'        = 'TrxLanguage.cs: the language configuration of the TRX game flow'
+    'Resources\GameFlow\GameFlowDefinitions.json'              = 'GameFlowDefinitionCatalog.cs, through GameFlowResourcePaths'
+    'Resources\TRX\gameflow.schema.json'                       = 'TrxResourcePaths.GetGameFlowSchemaPath'
+    'scripter_constants.txt'         = 'NgScripterOptionsBuilder.ConstantsFileName, read from the program folder by the IrisScript language service'
+    # The TIDE folder (it ships from TombIDE.Wpf, TombIDE.Wpf.csproj).
+    'TIDE\LuaLS\bin\lua-language-server.exe' = 'LuaServerSetup.GetExecutablePath: ScriptResourceLocator (ScriptResourceArea.Tide) + LuaLS\bin\lua-language-server.exe; without it a Lua project has no IntelliSense'
+    'TIDE\LuaLS\main.lua'           = 'the entry script of the Lua language server, which lua-language-server.exe loads'
+    'TIDE\Templates\Shared\PLAY.exe'  = 'IdeResources.LauncherFile: the launcher that every new project gets'
+    'TIDE\Templates\Shared\splash.xml' = 'IdeResources.SplashSettingsFile'
+    'TIDE\Templates\Presets\TEN.zip'  = 'BuiltInEngines (Tomb Engine): IdeResources.PresetsDirectory'
+    'TIDE\Templates\Presets\TRNG.zip' = 'BuiltInEngines (TRNG): IdeResources.PresetsDirectory'
+    'TIDE\Templates\Presets\TR4.zip'  = 'BuiltInEngines (TRLE): IdeResources.PresetsDirectory'
+    'TIDE\Templates\Presets\TR1.zip'  = 'BuiltInEngines (TR1X): IdeResources.PresetsDirectory'
+    'TIDE\Templates\Presets\TR2X.zip' = 'BuiltInEngines (TR2X): IdeResources.PresetsDirectory'
+    'TIDE\Templates\Presets\TR3X.zip' = 'BuiltInEngines (TR3X): IdeResources.PresetsDirectory'
+    'TIDE\Templates\Defaults'       = 'BuiltInEngines: the launcher icons (LauncherIcon, Defaults\Game Icons)'
+    'TIDE\TEN\API.xml'              = 'IdeResources.TenApiDirectory: the description of the Tomb Engine API that the stubs are made from'
+    'TIDE\NGC\NG_Center.exe'        = 'IrisScriptCompilerPaths.NGCExecutable'
+    'TIDE\NGC\center_settings.bin'  = 'NgCenterSetup: the settings file that holds the path of the virtual game engine'
+    'TIDE\NGC\VGE\Objects.h'       = 'ObjectsHeader.GetStockPath: the stock header of a TRNG project (IrisScriptCompilerPaths.VGEDirectory)'
+    'TIDE\NGC\VGE\Script'          = 'IrisScriptCompilerPaths.VGEScriptDirectory: the folder that NGCompiler copies the script into'
+    'TIDE\GFL\gameflow.exe'         = 'GameFlowScript ScriptCompiler: the TR2 compiler (GameFlowCompilerPaths.GameFlow2Directory)'
+    'TIDE\GF3\TRGameflow.exe'       = 'GameFlowScript ScriptCompiler: the TR3 compiler (GameFlowCompilerPaths.GameFlow3Directory)'
+}
 
-# Files that must never be in the package.
+# Files that must never be in the package: the File Association tool, and the TombIDE.exe of the removed WinForms TombIDE, which an older build output may still hold.
 $forbidden = @('TombIDE.exe', 'File Association.exe')
 
 function Reset-Folder([string]$path)
@@ -192,6 +248,32 @@ function Test-CultureFolder([System.IO.DirectoryInfo]$folder)
     $files = @(Get-ChildItem $folder.FullName -Recurse -File)
 
     return $files.Count -gt 0 -and @($files | Where-Object { $_.Name -notlike '*.resources.dll' }).Count -eq 0
+}
+
+function Assert-StageComplete([string]$stageDir)
+{
+    foreach ($path in $required.Keys)
+    {
+        if (-not (Test-Path (Join-Path $stageDir $path))) { throw "The staging folder lacks $path ($($required[$path]))." }
+    }
+
+    # The OCX helper carries the four OCX files as resources of its dll, so a helper that lost them is smaller than they are together.
+    $ocxBytes = (Get-ChildItem (Join-Path $repo 'TombIDE\TombIDE.REGSVR\COM') -Filter '*.ocx' | Measure-Object Length -Sum).Sum
+    $helperBytes = (Get-Item (Join-Path $stageDir 'TombIDE Library Registration.dll')).Length
+    if ($helperBytes -lt $ocxBytes) { throw "TombIDE Library Registration.dll ($helperBytes bytes) is smaller than the OCX files that it embeds ($ocxBytes bytes), so they are not in it." }
+
+    foreach ($name in $forbidden)
+    {
+        if (@(Get-ChildItem $stageDir -Recurse -Filter $name).Count -gt 0) { throw "$name must never ship." }
+    }
+}
+
+# Checks a staging folder that is already there, without publishing: for a change of the lists above, and to see the failure of a missing file.
+if ($CheckStageOnly)
+{
+    Assert-StageComplete $stageDir
+    Write-Host "The staging folder $stageDir has everything that is required."
+    return
 }
 
 Write-Host "Publishing the suite $Version ($Channel)..."
@@ -259,15 +341,7 @@ if ($unexpected.Count -gt 0)
     throw "The publish holds what the allowlist does not name; add it to Pack-Suite.ps1 on purpose or stop shipping it:`n  " + ($unexpected -join "`n  ")
 }
 
-foreach ($path in $required)
-{
-    if (-not (Test-Path (Join-Path $stageDir $path))) { throw "The staging folder lacks $path." }
-}
-
-foreach ($name in $forbidden)
-{
-    if (@(Get-ChildItem $stageDir -Recurse -Filter $name).Count -gt 0) { throw "$name must never ship." }
-}
+Assert-StageComplete $stageDir
 
 # A runtimes\<rid>\lib\<framework> folder is how a package ships per platform; any other framework folder is left over from an older build.
 $stale = @(Get-ChildItem $stageDir -Recurse -Directory | Where-Object { $_.Name -like 'net*.0*' -and $_.Parent.Name -ne 'lib' })

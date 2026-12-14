@@ -160,7 +160,6 @@ Not covered, with the reason (`ViewRender list` prints the same):
 | `TombEditor.Features.Dialogs.WadPreview.WadPreviewWindow`, `TombEditor.Features.Dialogs.EventSetEditor.FunctionListWindow` | Need a rendering device or a list of functions and a point. |
 | `TombIDE.Wpf.Views.ShellWindow` | Needs the shell view model of a running IDE (the shell scenarios below draw it). |
 | Scripting Studio: `ExplorerView`, `StatusBarView`, `CommandCenterBox`, `WorkbenchView`, `EditorViewSwitchHost` | Constructed with the view model, the studio services or the editor of a running studio, and no studio scene makes them yet (`StudioViews/StudioScenes.cs`). |
-| `TombIDE/TombIDE/Forms/EngineHelpWindow` (the WinForms TombIDE) | The old TombIDE is a WinForms program; the tool does not reference it. |
 | `ShellWindow@page-levels-import` | The Import Level page needs the file that is imported. |
 | Resource dictionaries (`ShellTemplates`, `ShellStyles`, the DarkUI styles) | Not views. The templates are drawn through the views that use them; a template that needs items is drawn when its view has a view model. |
 

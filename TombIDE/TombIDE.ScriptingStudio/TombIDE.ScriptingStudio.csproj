@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The Scripting Studio (plan section 2.5, T1): Layer D. WPF for the views; WinForms only for the host boundary (ElementHost, the owner form).
+  <!-- The Scripting Studio (plan section 2.5, T1): Layer D. WPF for the views and the host boundary (the mount into a container of the host window).
        Nullable is enabled here, so no file carries a #nullable directive. -->
   <PropertyGroup>
     <Product>TombIDE Scripting Studio</Product>
@@ -8,7 +8,6 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>TombIDE.ScriptingStudio</RootNamespace>
   </PropertyGroup>
 

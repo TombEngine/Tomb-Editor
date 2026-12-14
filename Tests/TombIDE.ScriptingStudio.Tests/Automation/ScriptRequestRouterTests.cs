@@ -146,6 +146,7 @@ public class ScriptRequestRouterTests
 	{
 		var integration = new FakeIntegration();
 		var services = new ServiceCollection();
+		services.AddStudioTestOptions();
 		services.AddScriptingStudio(new UiDispatcherStub());
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
 		services.AddSingleton(WpfTestHost.Themes);
@@ -252,10 +253,11 @@ public class ScriptRequestRouterTests
 	[TestMethod]
 	public void TheHostRequests_AreTheRouterOfItsScope_NotTheApplicationsRelay()
 	{
-		// TombIDE registers its own IScriptingStudioRequests (the relay that ProjectMaster resolves) after the studio; the host must not answer with it,
+		// TombIDE registers its own IScriptingStudioRequests (the relay that the shell resolves) after the studio; the host must not answer with it,
 		// or the relay forwards to itself.
 		var relay = new RelayStub();
 		var services = new ServiceCollection();
+		services.AddStudioTestOptions();
 		services.AddScriptingStudio(new UiDispatcherStub());
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
 		services.AddSingleton(WpfTestHost.Themes);

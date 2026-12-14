@@ -121,18 +121,6 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
         => _themes.HasSuite;
 
     /// <summary>
-    /// Gets the note about what the theme does not reach, for an application whose window frame stays dark; <see langword="null"/> when the whole application follows.
-    /// </summary>
-    public string? ScopeNote
-        => _themes.ShellFollowsTheme ? null : _localization["ScopeNote"];
-
-    /// <summary>
-    /// Gets a value indicating whether there is a <see cref="ScopeNote"/>.
-    /// </summary>
-    public bool HasScopeNote
-        => !_themes.ShellFollowsTheme;
-
-    /// <summary>
     /// Stores the selected theme, which is shown by then, and <see cref="UseInAllApps"/>. A selection that is the stored theme already (the "missing" line included)
     /// with an unchanged <see cref="UseInAllApps"/> stores nothing, the "missing" line never stores, and a selection that no theme has any more (its file went away
     /// while the list was open) stores nothing and is listed in <see cref="Issues"/>.

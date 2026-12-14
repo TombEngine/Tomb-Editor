@@ -34,7 +34,7 @@
     <Compile Include="..\TombLib.Scripting.Tests\Architecture\SourceScanner.cs" Link="Architecture\Linked\SourceScanner.cs" />
   </ItemGroup>
 
-  <!-- The fixtures and their expected results are shared with TombIDE.Characterization.Tests (plan step 0.3). -->
+  <!-- The fixtures and their expected results are kept from the characterization tests of the removed WinForms TombIDE (plan step 0.3). -->
   <ItemGroup>
     <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
     <None Include="..\TombIDE.Fixtures\Expected\*.json" Link="Fixtures\Expected\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

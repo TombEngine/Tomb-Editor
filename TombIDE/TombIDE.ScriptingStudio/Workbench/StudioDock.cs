@@ -14,7 +14,6 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Forms.Integration;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -67,7 +66,7 @@ internal sealed class StudioDock : IDisposable
 	/// <param name="localization">The localization of the texts that the presenter shows itself (the tooltip of the pin).</param>
 	/// <param name="tabMenu">Makes the context menu of a tab when its header is pressed, or <see langword="null"/> for none.</param>
 	/// <param name="enableKeyboardInterop">
-	/// Gives a floating window the keyboard of the WinForms host; <see langword="null"/> uses <see cref="ElementHost.EnableModelessKeyboardInterop"/>.
+	/// Gives a floating window the keyboard of a host that needs a bridge for it (a window that is not a WPF window); <see langword="null"/> gives it nothing, as a WPF host window needs none.
 	/// </param>
 	public StudioDock(
 		DocumentSession documents,
@@ -115,7 +114,7 @@ internal sealed class StudioDock : IDisposable
 		// one of the implicit DarkUI TextBlock style, which a style value would otherwise put over the inherited one.
 		TextBlockForeground.SetInherit(Manager, true);
 
-		_floatingWindows = router.AttachFloatingWindows(Manager, enableKeyboardInterop ?? (window => ElementHost.EnableModelessKeyboardInterop(window)));
+		_floatingWindows = router.AttachFloatingWindows(Manager, enableKeyboardInterop ?? (static _ => { }));
 		IReadOnlyList<DockedPanel> panels = panes.CreatePanels();
 
 		foreach (DockedPanel panel in panels)

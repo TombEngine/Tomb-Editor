@@ -11,7 +11,7 @@ namespace TombIDE.ScriptingStudio.Tests.Hosting;
 public class HostingContractTests
 {
 	[TestMethod]
-	public void HostingProject_ReferencesNothingInTombIdeShared()
+	public void HostingProject_DoesNotReferenceTheStudio()
 	{
 		// The restore result lists every project and package the contract resolves, the transitive ones included (plan T27).
 		string assets = Path.Combine(FindRepositoryRoot(), "TombIDE", "TombIDE.ScriptingStudio.Hosting", "obj", "project.assets.json");
@@ -19,8 +19,6 @@ public class HostingContractTests
 		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
 		string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
 
-		CollectionAssert.DoesNotContain(libraries, "TombIDE.Shared");
-		CollectionAssert.DoesNotContain(libraries, "TombIDE.ProjectMaster");
 		CollectionAssert.DoesNotContain(libraries, "TombIDE.ScriptingStudio");
 	}
 

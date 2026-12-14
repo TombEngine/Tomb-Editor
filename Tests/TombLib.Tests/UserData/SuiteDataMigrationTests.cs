@@ -258,6 +258,89 @@ public class SuiteDataMigrationTests
         Assert.IsNull(LegacyInstallLocator.GetFolderOfUninstaller(null));
     }
 
+    [TestMethod]
+    public void TheSettingsFilesOfTheOldTombIde_AreCopiedRawIntoTheLegacyFolder_FromTheFirstInstallThatHasThem()
+    {
+        string program = CreateInstall("Program");
+        WriteFile(program, @"Configs\TombIDEProjects.xml", "program projects");
+        string nsis = CreateInstall("Nsis");
+        WriteFile(nsis, @"Configs\TombIDEProjects.xml", "nsis projects");
+        WriteFile(nsis, @"Configs\TombIDEConfiguration.xml", "nsis configuration");
+        string root = Path.Combine(_scratch, "UserData");
+
+        IReadOnlyList<string> copied = new SuiteDataMigration(root, [program, nsis], null).MigrateTombIdeLegacy();
+
+        string legacy = SuiteDataMigration.GetTombIdeLegacyFolder(root);
+
+        Assert.AreEqual(2, copied.Count);
+        Assert.AreEqual("program projects", File.ReadAllText(Path.Combine(legacy, "TombIDEProjects.xml")), "The folder of the program comes first.");
+        Assert.AreEqual("nsis configuration", File.ReadAllText(Path.Combine(legacy, "TombIDEConfiguration.xml")), "A file that the first folder lacks comes from the next one.");
+        Assert.IsTrue(File.Exists(Path.Combine(legacy, SuiteDataMigration.MarkerFileName)));
+    }
+
+    [TestMethod]
+    public void TheSettingsFilesOfTheOldTombIde_AreCopiedOnce_AndNeverWrittenOver()
+    {
+        string install = CreateInstall("Install");
+        WriteFile(install, @"Configs\TombIDEProjects.xml", "first");
+        string root = Path.Combine(_scratch, "UserData");
+        var migration = new SuiteDataMigration(root, [install], null);
+
+        _ = migration.MigrateTombIdeLegacy();
+
+        string copy = Path.Combine(SuiteDataMigration.GetTombIdeLegacyFolder(root), "TombIDEProjects.xml");
+
+        File.Delete(copy);
+        WriteFile(install, @"Configs\TombIDEProjects.xml", "second");
+
+        Assert.AreEqual(0, migration.MigrateTombIdeLegacy().Count, "The marker says it was done: a file that was deleted does not come back.");
+        Assert.IsFalse(File.Exists(copy));
+    }
+
+    [TestMethod]
+    public void TheToolThatStartsFirst_MigratesEveryTool_SoTheRemovalOfTheOldInstallLosesNothing()
+    {
+        string install = CreateInstall("Install");
+        WriteFile(install, @"Configs\TombEditorConfiguration.xml", "editor");
+        WriteFile(install, @"Configs\WadToolConfiguration.xml", "wad");
+        WriteFile(install, @"Configs\SoundToolConfiguration.xml", "sound");
+        WriteFile(install, @"Configs\TombIDEProjects.xml", "projects");
+        WriteFile(install, @"Configs\TombIDEConfiguration.xml", "configuration");
+        string root = Path.Combine(_scratch, "UserData");
+
+        Assert.AreEqual(6, SuiteDataMigration.FindIncompleteMigrations(root).Count, "Nothing is migrated yet: the shared folder, the four tools and the files of TombIDE.");
+
+        new SuiteDataMigration(root, [install], null).MigrateAll(SuiteUserData.TombEditor);
+
+        // The uninstaller of the old install deletes its Configs folder.
+        Directory.Delete(Path.Combine(install, "Configs"), recursive: true);
+
+        Assert.AreEqual(0, SuiteDataMigration.FindIncompleteMigrations(root).Count);
+        Assert.AreEqual("wad", File.ReadAllText(Path.Combine(root, "WadTool", "WadToolConfiguration.xml")));
+        Assert.AreEqual("sound", File.ReadAllText(Path.Combine(root, "SoundTool", "SoundToolConfiguration.xml")));
+        Assert.AreEqual("projects", File.ReadAllText(Path.Combine(SuiteDataMigration.GetTombIdeLegacyFolder(root), "TombIDEProjects.xml")));
+        Assert.AreEqual("configuration", File.ReadAllText(Path.Combine(SuiteDataMigration.GetTombIdeLegacyFolder(root), "TombIDEConfiguration.xml")));
+    }
+
+    [TestMethod]
+    public void AMigrationThatFailedForOneFile_LeavesTheRemovalNotOffered_UntilTheNextStartCopiesIt()
+    {
+        string install = CreateInstall("Install");
+        WriteFile(install, @"Configs\TombIDEProjects.xml", "projects");
+        string root = Path.Combine(_scratch, "UserData");
+        var migration = new SuiteDataMigration(root, [install], null);
+
+        using (new FileStream(Path.Combine(install, @"Configs\TombIDEProjects.xml"), FileMode.Open, FileAccess.Read, FileShare.None))
+            migration.MigrateAll(SuiteUserData.TombEditor);
+
+        CollectionAssert.AreEqual(new[] { Path.Combine("TombIDE", "Legacy") }, SuiteDataMigration.FindIncompleteMigrations(root).ToArray(), "Only the folder that failed is incomplete: the removal is not offered.");
+
+        migration.MigrateAll(SuiteUserData.TombEditor);
+
+        Assert.AreEqual(0, SuiteDataMigration.FindIncompleteMigrations(root).Count);
+        Assert.AreEqual("projects", File.ReadAllText(Path.Combine(SuiteDataMigration.GetTombIdeLegacyFolder(root), "TombIDEProjects.xml")));
+    }
+
     private string CreateInstall(string name)
         => Directory.CreateDirectory(Path.Combine(_scratch, name)).FullName;
 

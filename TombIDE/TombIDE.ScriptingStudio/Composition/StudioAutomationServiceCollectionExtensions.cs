@@ -11,7 +11,7 @@ using TombLib.Scripting.Languages;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The automation slice of the composition root: the requests that ProjectMaster makes of the studio.
+/// The automation slice of the composition root: the requests that the shell makes of the studio.
 /// </summary>
 public static class StudioAutomationServiceCollectionExtensions
 {
@@ -22,7 +22,7 @@ public static class StudioAutomationServiceCollectionExtensions
 	/// <returns>The service collection.</returns>
 	/// <remarks>
 	/// The router is not registered as the interface: the application registers its own <see cref="IScriptingStudioRequests"/> (the relay that
-	/// ProjectMaster resolves), and one container must not hold two answers to one interface.
+	/// the shell resolves), and one container must not hold two answers to one interface.
 	/// Needs the workspace slice. Modules add <see cref="IScriptIntegrationFactory"/> and <see cref="IStudioPluginsListener"/> as scoped services; the documents core
 	/// replaces the <see cref="IWorkspaceEditSink"/>, which refuses every edit until then.
 	/// </remarks>

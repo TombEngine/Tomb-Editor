@@ -35,7 +35,6 @@
         <Grid.RowDefinitions>
             <RowDefinition x:Name="ControlsRow" Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!--  The themes (a combo box, or a list in the List layout) and the buttons are the controls of the picker; the host may indent them past its own label column, while the problems below use the whole width.  -->
@@ -130,13 +129,5 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </controls:InfoBar>
-
-        <TextBlock
-            Grid.Row="2"
-            Margin="0,4,0,0"
-            Style="{StaticResource CaptionText}"
-            Text="{Binding ScopeNote}"
-            TextWrapping="Wrap"
-            Visibility="{Binding HasScopeNote, Converter={StaticResource BoolToVisConverter}}" />
     </Grid>
 </UserControl>

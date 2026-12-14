@@ -5,7 +5,7 @@ using TombLib.LevelData;
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
 /// <summary>
-/// A project source with fixed answers, so no test needs TombIDE.Shared or a project on disk.
+/// A project source with fixed answers, so no test needs a project on disk.
 /// </summary>
 internal sealed class FakeProjectSource : IScriptingStudioProjectSource
 {

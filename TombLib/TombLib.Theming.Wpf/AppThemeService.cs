@@ -187,12 +187,6 @@ public sealed class AppThemeService : IDisposable
         => _options.UserFolder;
 
     /// <summary>
-    /// Gets a value that tells whether the frame around the WPF content follows the theme (see <see cref="AppThemeOptions.ShellFollowsTheme"/>).
-    /// </summary>
-    public bool ShellFollowsTheme
-        => _options.ShellFollowsTheme;
-
-    /// <summary>
     /// Gets a value that tells whether the application offers the choice of <see cref="TextRendering"/> (see <see cref="AppThemeOptions.TextRendering"/>).
     /// </summary>
     public bool HasTextRendering

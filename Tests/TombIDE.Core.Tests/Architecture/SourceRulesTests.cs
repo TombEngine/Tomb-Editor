@@ -54,29 +54,6 @@ public class SourceRulesTests
 	}
 
 	[TestMethod]
-	[DataRow("using TombIDE.Shared.NewStructure;", "TombIDE.Shared.NewStructure")]
-	[DataRow("using TombIDE.ProjectMaster.Services.Level.Rename;", "TombIDE.ProjectMaster.Services.Level.Rename")]
-	[DataRow("using TombIDE.Forms;", "TombIDE.Forms")]
-	[DataRow("using TombIDE.Controls;", "TombIDE.Controls")]
-	[DataRow("using TombIDE.Hosting;", "TombIDE.Hosting")]
-	[DataRow("class C { TombIDE.Shared.IDE I; }", "TombIDE.Shared.IDE")]
-	public void AUseOfALegacyTombIdeNamespaceIsFound(string source, string expectedName)
-	{
-		CollectionAssert.AreEqual(new[] { expectedName }, SourceScanner.FindLegacyTombIdeUses(source).ToArray());
-	}
-
-	[TestMethod]
-	[DataRow("using TombIDE.Core.Engines;")]
-	[DataRow("using TombIDE.Presentation.StartPage;")]
-	[DataRow("using TombIDE.ScriptingStudio.Hosting;")]
-	[DataRow("// using TombIDE.Shared;\nclass C { }")]
-	[DataRow("class C { string S = \"TombIDE.Shared\"; }")]
-	public void TheNewNamespacesAreNotFindings(string source)
-	{
-		Assert.AreEqual(0, SourceScanner.FindLegacyTombIdeUses(source).Count);
-	}
-
-	[TestMethod]
 	[DataRow("class C { void M(object g) { if (g == TRVersion.Game.TR4) { } } }")]
 	[DataRow("class C { void M(P p) { if (p.GameVersion is TRVersion.Game.TombEngine) { } } }")]
 	[DataRow("class C { int M(P p) => p.GameVersion switch { _ => 1 }; }")]

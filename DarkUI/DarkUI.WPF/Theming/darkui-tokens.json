@@ -859,7 +859,6 @@
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
-        "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
@@ -907,8 +906,7 @@
       },
       "consumers": [
         "TombEditor/Features/StatisticsBar/StatisticsBarView.xaml",
-        "TombEditor/Features/StatusBar/StatusBarView.xaml",
-        "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml"
+        "TombEditor/Features/StatusBar/StatusBarView.xaml"
       ],
       "notes": "Emphasized or matched text. Keeps its old name; read by the hosts only."
     },

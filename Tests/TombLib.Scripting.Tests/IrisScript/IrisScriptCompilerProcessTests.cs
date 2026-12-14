@@ -177,6 +177,9 @@ public class IrisScriptCompilerProcessTests
 			File.WriteAllText(Path.Combine(InputDirectory, "Script.txt"), "script content");
 			Directory.CreateDirectory(Paths.VGEScriptDirectory);
 			Directory.CreateDirectory(Paths.VGEDirectory);
+
+			// The settings file of NG Center ships with the install; the set-up before a build writes the path into it.
+			File.WriteAllBytes(Path.Combine(Paths.InternalNGCDirectory, "center_settings.bin"), new byte[3076]);
 		}
 
 		public string BaseDirectory { get; }
