@@ -47,7 +47,6 @@
 			<spaced:SpacedGrid
 				ColumnDefinitions="Auto,*,Auto"
 				ColumnSpacing="16">
-
 				<Button
 					AutomationProperties.AutomationId="ImportCancel"
 					Command="{Binding CancelCommand}"
