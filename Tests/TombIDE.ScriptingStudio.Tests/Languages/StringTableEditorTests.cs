@@ -686,6 +686,52 @@ public class StringTableEditorTests
 		return FindDescendant<System.Windows.Controls.DataGrid>(view)!;
 	}
 
+	// Parity recheck P15: the string editor of WinForms had a Cut, Copy and Paste menu on its grid.
+	[TestMethod]
+	public void TheGrid_HasACutCopyPasteMenu_ThatActsOnTheRowUnderThePointer() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+		System.Windows.Controls.DataGrid grid = Arrange(view);
+
+		Assert.IsNotNull(grid.ContextMenu, "The grid has a context menu.");
+
+		System.Windows.Controls.MenuItem[] items = [.. grid.ContextMenu.Items.OfType<System.Windows.Controls.MenuItem>()];
+
+		CollectionAssert.AreEqual(new System.Windows.Input.ICommand[] { System.Windows.Input.ApplicationCommands.Cut, System.Windows.Input.ApplicationCommands.Copy, System.Windows.Input.ApplicationCommands.Paste }, items.Select(static item => item.Command).ToArray());
+		CollectionAssert.AreEqual(new[] { "Cut", "Copy", "Paste" }, items.Select(static item => item.Header?.ToString()).ToArray(), "The items have the texts of the studio, not the ones of the system.");
+		Assert.IsTrue(items.All(item => ReferenceEquals(item.CommandTarget, view)), "The commands go to the view, which owns the clipboard of a whole cell.");
+
+		// The start: the first section is shown and no row is selected, so the commands have nothing to act on.
+		StringTableSectionViewModel section = table.ViewModel.Sections[0];
+
+		table.ViewModel.SelectedSection = section;
+		section.SelectedRow = null;
+
+		Assert.IsFalse(System.Windows.Input.ApplicationCommands.Copy.CanExecute(null, view), "No row is selected.");
+
+		// A press of the right button selects the row under the pointer, and the commands are available for it.
+		System.Windows.Controls.DataGridRow row = FindDescendants<System.Windows.Controls.DataGridRow>(grid).Single(static candidate => candidate.Item is StringTableRowViewModel { Text: "Two" });
+
+		// PreviewMouseRightButtonDown is a direct event: WPF raises it on each element of the route of PreviewMouseDown, so a press that starts in a cell of the row (as a real click does)
+		// reaches the handler of the grid, while raising the button event on the row would reach the row only.
+		System.Windows.Controls.DataGridCell cell = FindDescendants<System.Windows.Controls.DataGridCell>(row).First();
+		var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Right)
+		{
+			RoutedEvent = System.Windows.UIElement.PreviewMouseDownEvent,
+			Source = cell
+		};
+
+		cell.RaiseEvent(press);
+
+		Assert.IsNotNull(section.SelectedRow, $"The row under the pointer is selected (handled: {press.Handled}; row selected: {row.IsSelected}; grid item: {grid.SelectedItem}).");
+		Assert.AreEqual("Two", section.SelectedRow.Text);
+		Assert.IsTrue(System.Windows.Input.ApplicationCommands.Copy.CanExecute(null, view));
+		Assert.IsTrue(System.Windows.Input.ApplicationCommands.Cut.CanExecute(null, view));
+	});
+
 	[TestMethod]
 	public void F2InTheGrid_StartsTheEditOfTheString_ThroughTheKeyHandlerOfTheView() => WpfTestHost.RunAsync(async () =>
 	{

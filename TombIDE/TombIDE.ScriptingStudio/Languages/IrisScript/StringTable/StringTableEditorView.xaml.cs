@@ -162,6 +162,24 @@ internal sealed partial class StringTableEditorView : UserControl
 		e.Handled = true;
 	}
 
+	// The row under the pointer is the row of the menu.
+	private void HandleGridRightMouseDown(object sender, MouseButtonEventArgs e)
+	{
+		for (DependencyObject? source = e.OriginalSource as DependencyObject; source is not null; source = VisualTreeHelper.GetParent(source))
+		{
+			if (source is DataGridRow row)
+			{
+				// The view model gets the row first, so the menu acts on it whatever the grid does with the press (it keeps a selection that is not changed by the right button).
+				if (row.Item is StringTableRowViewModel model && _viewModel.SelectedSection is { } section)
+					section.SelectedRow = model;
+
+				row.IsSelected = true;
+
+				return;
+			}
+		}
+	}
+
 	private void HandleCanCopy(object sender, CanExecuteRoutedEventArgs e)
 	{
 		e.CanExecute = _viewModel.SelectedSection?.SelectedRow is not null;
