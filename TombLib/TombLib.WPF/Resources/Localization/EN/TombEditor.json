@@ -1411,5 +1411,29 @@
         "ImportTriggerTitle": "Import trigger from script",
         "ImportTriggerLabel": "Enter a script command:",
         "ImportTriggerInvalidMessage": "Script entry is invalid. Trigger can't be imported."
+    },
+
+    "Undo": {
+        "StepEdit": "Edit",
+        "StepGeometry": "Change geometry",
+        "StepRoomProperties": "Change room properties",
+        "StepRooms": "Change rooms",
+        "StepObjects": "Change objects",
+        "StepSettings": "Change level settings",
+        "UndoIgnored": "Level state changed. Undo action ignored.",
+        "RedoIgnored": "Level state changed. Redo action ignored.",
+        "Blocked": "Undo and redo are unavailable right now.",
+        "EditUndo": "Undo",
+        "EditRedo": "Redo",
+        "EditUndoNext": "Undo {0}",
+        "EditRedoNext": "Redo {0}",
+        "NothingToUndo": "There is nothing to undo.",
+        "NothingToRedo": "There is nothing to redo.",
+        "NoEditor": "No level is open.",
+        "Cleared": "the undo list was cleared",
+        "RunOpen": "Undo and redo are unavailable while a command is running.",
+        "CounterFailed": "The step was removed from the undo history because it cannot be played back: {0}",
+        "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
+        "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
     }
 }
