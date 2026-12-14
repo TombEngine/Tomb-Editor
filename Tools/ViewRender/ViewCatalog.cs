@@ -14,7 +14,8 @@ namespace ViewRender;
 /// <param name="Name">The full name of the type, which names the picture.</param>
 /// <param name="Host">The host that runs the view.</param>
 /// <param name="Type">The type of the view.</param>
-internal sealed record ViewEntry(string Name, HostKind Host, Type Type);
+/// <param name="Scenario">The scenario that sets the view up after it is made (<see cref="ViewFactories.Scenarios"/>), or <see langword="null"/> for the view as it is made.</param>
+internal sealed record ViewEntry(string Name, HostKind Host, Type Type, string? Scenario = null);
 
 /// <summary>A view that the tool does not draw, and why.</summary>
 /// <param name="Name">The full name of the type.</param>
@@ -86,6 +87,9 @@ internal static class ViewCatalog
                 }
 
                 views.Add(new ViewEntry(name, host, type));
+
+                // A view that hides its content behind an overlay in the state it is made in is drawn again in each scenario that shows it (name@scenario).
+                views.AddRange(ViewFactories.Scenarios(type).Select(scenario => new ViewEntry(name + "@" + scenario, host, type, scenario)));
             }
         }
 
@@ -115,6 +119,9 @@ internal static class ViewCatalog
             element.DataContext = viewModel;
             dataContext = viewModel.GetType().Name;
         }
+
+        if (entry.Scenario is not null)
+            ViewFactories.ApplyScenario(element, entry.Scenario);
 
         return element;
     }

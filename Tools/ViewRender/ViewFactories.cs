@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.WPF.CustomControls;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -27,6 +28,29 @@ internal static class ViewFactories
         [typeof(AboutWindow).FullName ?? nameof(AboutWindow)] = MakeAboutWindow,
         [typeof(OptionsWindow).FullName ?? nameof(OptionsWindow)] = MakeOptionsWindow
     };
+
+    /// <summary>Gets the scenarios of a view: the states that the view has to be put in to show what it hides behind an overlay in the state it is made in.</summary>
+    /// <param name="type">The type of the view.</param>
+    /// <returns>The names of the scenarios, none for most views.</returns>
+    public static IEnumerable<string> Scenarios(Type type)
+        => type == typeof(WadTreeView) ? ["content"] : [];
+
+    /// <summary>Puts a view in a scenario.</summary>
+    /// <param name="view">The view, as it is made.</param>
+    /// <param name="scenario">A name that <see cref="Scenarios"/> gave for the type of the view.</param>
+    public static void ApplyScenario(FrameworkElement view, string scenario)
+    {
+        // The wad tree shows an empty state over its content until a wad is loaded; the scenario shows the content, with the search row hidden as it is until the search button is used.
+        if (view is WadTreeView && scenario == "content")
+        {
+            ((UIElement)(view.FindName("contentPanel") ?? throw new InvalidOperationException("No contentPanel."))).Visibility = Visibility.Visible;
+            ((UIElement)(view.FindName("emptyPanel") ?? throw new InvalidOperationException("No emptyPanel."))).Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            throw new InvalidOperationException("The view " + view.GetType().Name + " has no scenario " + scenario + ".");
+        }
+    }
 
     /// <summary>Tells whether a view has a factory.</summary>
     /// <param name="type">The type of the view.</param>

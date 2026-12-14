@@ -86,6 +86,7 @@ Views whose constructor needs a value that the tool invents (`ViewFactories.cs`)
 630 by 200 pixels drawn in code, and a fixed version text, because the real one carries the build), and the Workbench Options window (a registry of five settings of the kinds toggle, number
 with a range, font and list, over a user file that changes one of them, so the page shows the group boxes, the marker of a modified setting and its reset button; the `Editor` page is selected).
 A window that is not shown has no visual tree, so a window of these (About, Options) is drawn as its content, in a panel of the size of the window with its resources, without the frame and caption of the window style.
+The wad tree shows an empty state over its content until a wad is loaded, so every render of it drew the content collapsed; it is also drawn as `TombLib.WPF.CustomControls.WadTreeView@content` (a scenario of `ViewFactories.Scenarios`: content shown, empty state hidden), and `--states toggle` flips the children of that state too.
 The Material editor gets two textures with no file and a storage that has no sidecar, so it shows the seven map rows and the properties of the first material type.
 
 Plus nine shell scenarios (`ShellScenarios.cs`): the TombIDE shell over the fakes and the fixture project of the shell tests (`ShellParts` of `Tests/TombIDE.Core.Tests`,
