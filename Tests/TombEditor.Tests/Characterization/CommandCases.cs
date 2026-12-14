@@ -162,6 +162,14 @@ public static class CommandCases
             Add(command, "tr2", Selection.Legacy);
         }
 
+        // Cases of the groups that moved, one anchor for each lane, so that the lanes do not edit the same lines.
+
+        // Geometry and Sectors (W5a).
+
+        // Rooms (W5b).
+
+        // Objects (W5c).
+
         return table;
     }
 

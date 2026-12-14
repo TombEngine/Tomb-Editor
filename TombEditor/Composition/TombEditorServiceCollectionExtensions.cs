@@ -80,7 +80,6 @@ public static class TombEditorServiceCollectionExtensions
 
         // Objects (W5c).
 
-
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
         services.AddSingleton<LegacyCommandStates>();

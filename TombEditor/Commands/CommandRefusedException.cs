@@ -41,15 +41,20 @@ public sealed class CommandRefusedException : Exception
     /// </summary>
     /// <param name="editor">The editor that shows the toast.</param>
     /// <param name="core">The call of the core.</param>
-    public static void ReportOn(Editor editor, Action core)
+    /// <returns><see langword="true"/> when the core refused and the toast was shown, so a wrapper can leave out what follows (selecting what the command made, for example); otherwise, <see langword="false"/>.</returns>
+    public static bool ReportOn(Editor editor, Action core)
     {
         try
         {
             core();
+
+            return false;
         }
         catch (CommandRefusedException refusal)
         {
             refusal.Report(editor);
+
+            return true;
         }
     }
 

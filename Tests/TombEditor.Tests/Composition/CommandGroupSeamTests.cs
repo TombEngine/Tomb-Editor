@@ -43,7 +43,7 @@ public class CommandGroupSeamTests
             Assert.IsTrue(claimed.Length > 10, "The stand-in claims the Windows commands.");
             Assert.AreEqual(groupedIds.Length, groupedIds.Distinct(StringComparer.Ordinal).Count(), "No id is declared twice.");
             CollectionAssert.AreEquivalent(plainIds.Concat(s_standInIds).ToArray(), groupedIds, "The group adds its cores and no legacy id.");
-            CollectionAssert.AreEquivalent(claimed, grouped.Services.GetServices<ICommandGroup>().Single().ClaimedIds.ToArray());
+            CollectionAssert.AreEquivalent(claimed, grouped.Services.GetServices<ICommandGroup>().OfType<StandInGroup>().Single().ClaimedIds.ToArray());
 
             foreach (string id in claimed)
             {
@@ -158,14 +158,14 @@ public class CommandGroupSeamTests
             using var plain = GroupHostRig.Create(editor);
             using var grouped = GroupHostRig.Create(editor, configure: static services => services.AddCommandGroup<AcrossTypesGroup>());
 
-            string[] lighting = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Lighting).Select(static command => command.Name)];
-            string[] expected = [.. lighting.Where(static name => name != "AddFogBulb"), "Delete", "SelectAll"];
-            var group = grouped.Services.GetServices<ICommandGroup>().Single();
+            string[] view = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.View).Select(static command => command.Name)];
+            string[] expected = [.. view.Where(static name => name != "DrawPortals"), "ShowStatistics", "ShowPalette"];
+            var group = grouped.Services.GetServices<ICommandGroup>().OfType<AcrossTypesGroup>().Single();
 
-            CollectionAssert.AreEquivalent(expected, group.ClaimedIds.ToArray(), "The type, plus two commands of the type Edit, minus one of the type.");
+            CollectionAssert.AreEquivalent(expected, group.ClaimedIds.ToArray(), "The type View, plus two commands of the type Windows, minus one of the type View.");
 
-            // Delete and SelectAll are declared once, by the group, with the descriptor of the legacy contributor; the excluded command stays with the legacy contributor.
-            foreach (string id in new[] { "Delete", "SelectAll", "AddFogBulb" })
+            // The two commands of the other type are declared once, by the group, with the descriptor of the legacy contributor; the excluded command stays with the legacy contributor.
+            foreach (string id in new[] { "ShowStatistics", "ShowPalette", "DrawPortals" })
             {
                 Assert.AreEqual(1, grouped.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
                 Assert.IsTrue(plain.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? before), id);
@@ -178,9 +178,9 @@ public class CommandGroupSeamTests
             var legacy = grouped.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
             string[] declared = [.. legacy.CreateCommands(grouped.Host).Select(static descriptor => descriptor.Id)];
 
-            CollectionAssert.DoesNotContain(declared, "Delete");
-            CollectionAssert.DoesNotContain(declared, "SelectAll");
-            CollectionAssert.Contains(declared, "AddFogBulb");
+            CollectionAssert.DoesNotContain(declared, "ShowStatistics");
+            CollectionAssert.DoesNotContain(declared, "ShowPalette");
+            CollectionAssert.Contains(declared, "DrawPortals");
         });
     }
 
@@ -190,12 +190,27 @@ public class CommandGroupSeamTests
         var states = new LegacyCommandStates(new EditorAccessor(static () => null), new ClipboardQuery());
         var editor = new EditorAccessor(static () => null);
 
-        InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("NoSuchCommand"), editor, states));
-        InvalidOperationException excluded = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.Lighting).Excluding("addfogbulb"), editor, states));
+        InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("NoSuchCommand"), editor, states));
+        InvalidOperationException excluded = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Excluding("drawportals"), editor, states));
 
         StringAssert.Contains(included.Message, "NoSuchCommand");
-        StringAssert.Contains(excluded.Message, "addfogbulb");
-        Assert.IsNotNull(new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("Delete").Excluding("AddFogBulb"), editor, states));
+        StringAssert.Contains(excluded.Message, "drawportals");
+
+        // A claim that is right does not throw (the test fails with the exception otherwise).
+        _ = new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("DrawPortals"), editor, states);
+    }
+
+    [TestMethod]
+    public void AClaimThatClaimsNothingNewThrows_AnIncludeOfATypeThatIsClaimed_AnExcludeOfATypeThatIsNot_AndAnIdThatIsBoth()
+    {
+        InvalidOperationException redundant = Assert.ThrowsException<InvalidOperationException>(() => CommandGroupClaim.OfTypes(CommandType.View).Including("DrawPortals").Resolve());
+        InvalidOperationException unclaimed = Assert.ThrowsException<InvalidOperationException>(() => CommandGroupClaim.OfTypes(CommandType.View).Excluding("ShowPalette").Resolve());
+        InvalidOperationException both = Assert.ThrowsException<InvalidOperationException>(() => CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("ShowPalette").Resolve());
+
+        StringAssert.Contains(redundant.Message, "DrawPortals");
+        StringAssert.Contains(unclaimed.Message, "ShowPalette");
+        StringAssert.Contains(both.Message, "ShowPalette");
+        Assert.AreEqual(25 - 1 + 1, CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("DrawPortals").Resolve().Count, "View has 25 commands.");
     }
 
     [TestMethod]
@@ -252,7 +267,7 @@ public class CommandGroupSeamTests
                     toasts.Add((message.Type, message.Message));
             };
 
-            // The failure reporter of the editor is resolved over the strict message service: it shows an error box for every failed run of the runner of the surfaces.
+            // The failure reporter of the editor is resolved over the message service of the scope (a loose fake that counts its calls): it shows an error box for every failed run of the runner of the surfaces.
             using var rig = GroupHostRig.Create(editor, configure: services =>
             {
                 services.AddSingleton(scope.Messages);
@@ -271,6 +286,29 @@ public class CommandGroupSeamTests
 
             Assert.AreEqual(CommandRunOutcome.Failed, escaped.Outcome);
             Assert.AreEqual(1, scope.Calls, "A body that lets the refusal escape ends as a failed run, and the reporter shows an error box: this proves that the count above sees the box.");
+            Assert.AreEqual(1, toasts.Count, "The escaped refusal shows no second toast.");
+        });
+    }
+
+    [TestMethod]
+    public void AFailedRunOfTheSurfacesShowsABox_WhereTheRunOfAnAgentShowsNone()
+    {
+        // The negative control of the strict rig: the runner of the surfaces is watched by the failure reporter and the runner of an agent is not, so a core that fails shows nothing to an agent
+        // by design. Without this case the zero count of the strict rig could not tell a missing box from a box that was never possible.
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var scope = new DialogServiceScope();
+
+            CommandRunResult surfaces = HostRuns.Run(editor, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: false);
+
+            Assert.AreEqual(CommandRunOutcome.Failed, surfaces.Outcome);
+            Assert.AreEqual(1, scope.Calls, "The reporter showed the error box of the failed run.");
+
+            CommandRunResult agent = HostRuns.Run(editor, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Failed, agent.Outcome);
+            Assert.AreEqual(1, scope.Calls, "The run of an agent shows no box.");
         });
     }
 
@@ -324,9 +362,9 @@ public class CommandGroupSeamTests
         }
     }
 
-    /// <summary>A group of the test that claims by type and by name: the Lighting commands except one, and two commands of the type Edit.</summary>
+    /// <summary>A group of the test that claims by type and by name: the View commands except one, and two commands of the type Windows. No lane claims these types or these ids.</summary>
     public sealed class AcrossTypesGroup(EditorAccessor editor, LegacyCommandStates states)
-        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("Delete", "SelectAll").Excluding("AddFogBulb"), editor, states, null, null)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.View).Including("ShowStatistics", "ShowPalette").Excluding("DrawPortals"), editor, states, null, null)
     {
         /// <inheritdoc/>
         public override string Contributor => "across";
