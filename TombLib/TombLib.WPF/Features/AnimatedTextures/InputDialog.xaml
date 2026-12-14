@@ -7,20 +7,23 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:local="clr-namespace:TombLib.WPF.Features.AnimatedTextures"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF"
 	d:DataContext="{d:DesignInstance Type=local:InputDialogViewModel}"
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
 	WindowWidth="340">
-	<StackPanel Margin="{StaticResource Metric_MediumThickness}">
-		<TextBlock Margin="0,0,0,6" Text="{Binding Label}" />
-		<TextBox x:Name="input" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
-		<controls:DialogFooter Margin="0,12,0,0">
+	<spaced:SpacedStackPanel Margin="{StaticResource Metric_MediumThickness}" Spacing="12">
+		<spaced:SpacedStackPanel Spacing="6">
+			<TextBlock Text="{Binding Label}" />
+			<TextBox x:Name="input" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+		</spaced:SpacedStackPanel>
+		<controls:DialogFooter Margin="0">
 			<Button
 				Command="{Binding OkCommand}"
 				Content="{tombLib:Localize ~Common.OK}"
 				IsDefault="True" />
 			<Button Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
 		</controls:DialogFooter>
-	</StackPanel>
+	</spaced:SpacedStackPanel>
 </dialogs:DialogView>

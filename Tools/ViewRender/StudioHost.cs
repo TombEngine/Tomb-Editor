@@ -27,7 +27,7 @@ internal static class StudioHost
     {
         if (s_scenes is null)
         {
-            string scratch = Path.Combine(Path.GetTempPath(), "ViewRender-studio", "1");
+            string scratch = Path.Combine(Path.GetTempPath(), "ViewRender-studio", TombIDE.Fixtures.FixtureWorkspace.Slot.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
             // The studio posts its work to the synchronization context of the UI thread, which a thread that only runs the dispatcher has not installed yet.
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));

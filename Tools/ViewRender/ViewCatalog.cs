@@ -16,7 +16,8 @@ namespace ViewRender;
 /// <param name="Type">The type of the view.</param>
 /// <param name="Scene">The name of the studio scene that makes the view (<see cref="StudioHost"/>), or <see langword="null"/> for a view that the tool makes on its own.</param>
 /// <param name="Factory">What makes the view, or <see langword="null"/> for a view that the catalog makes from its type (a scene of <see cref="IdeScenes"/> makes its own, with data).</param>
-internal sealed record ViewEntry(string Name, HostKind Host, Type Type, string? Scene = null, Func<FrameworkElement>? Factory = null);
+/// <param name="Scenario">The scenario that sets the view up after it is made (<see cref="ViewFactories.Scenarios"/>), or <see langword="null"/> for the view as it is made.</param>
+internal sealed record ViewEntry(string Name, HostKind Host, Type Type, string? Scene = null, Func<FrameworkElement>? Factory = null, string? Scenario = null);
 
 /// <summary>A view that the tool does not draw, and why.</summary>
 /// <param name="Name">The full name of the type.</param>
@@ -77,7 +78,7 @@ internal static class ViewCatalog
 
                 string name = type.FullName ?? type.Name;
 
-                if (type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is null)
+                if (!ViewFactories.Has(type) && type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is null)
                 {
                     // A view that needs the services of a running studio is made by the scenes of the studio, in each of its states.
                     if (host == HostKind.Ide && StudioHost.ScenesOf(name).ToList() is { Count: > 0 } scenes)
@@ -96,6 +97,9 @@ internal static class ViewCatalog
                 }
 
                 views.Add(new ViewEntry(name, host, type));
+
+                // A view that hides its content behind an overlay in the state it is made in is drawn again in each scenario that shows it (name@scenario).
+                views.AddRange(ViewFactories.Scenarios(type).Select(scenario => new ViewEntry(name + "@" + scenario, host, type, Scenario: scenario)));
             }
         }
 
@@ -126,8 +130,9 @@ internal static class ViewCatalog
             return made;
         }
 
-        var element = (FrameworkElement)(Activator.CreateInstance(entry.Type, nonPublic: true)
-            ?? throw new InvalidOperationException("The constructor returned nothing."));
+        var element = ViewFactories.Has(entry.Type)
+            ? ViewFactories.Create(entry.Type)
+            : (FrameworkElement)(Activator.CreateInstance(entry.Type, nonPublic: true) ?? throw new InvalidOperationException("The constructor returned nothing."));
 
         dataContext = "-";
 
@@ -136,6 +141,9 @@ internal static class ViewCatalog
             element.DataContext = viewModel;
             dataContext = viewModel.GetType().Name;
         }
+
+        if (entry.Scenario is not null)
+            ViewFactories.ApplyScenario(element, entry.Scenario);
 
         return element;
     }
@@ -178,6 +186,9 @@ internal static class ViewCatalog
     // The convention of the repository: CameraWindow has CameraWindowViewModel, ProblemsView has ProblemsViewModel.
     private static object? TryCreateViewModel(Type view)
     {
+        if (ViewFactories.TryMakeViewModel(view) is { } special)
+            return special;
+
         foreach (string name in new[] { view.Name + "ViewModel", view.Name.EndsWith("View", StringComparison.Ordinal) ? view.Name + "Model" : string.Empty })
         {
             if (name.Length == 0 || !s_typesByName.Value.TryGetValue(name, out List<Type>? candidates))

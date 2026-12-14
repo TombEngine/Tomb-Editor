@@ -6,6 +6,7 @@
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tombLib="clr-namespace:TombLib.WPF"
     xmlns:viewModels="clr-namespace:TombLib.WPF.ViewModels"
     d:DataContext="{d:DesignInstance Type=viewModels:InputBoxWindowViewModel}"
@@ -14,25 +15,14 @@
     WindowWidth="420"
     WindowStartupLocation="CenterScreen">
 
-    <Grid Margin="{StaticResource Metric_MediumThickness}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <spaced:SpacedStackPanel Margin="{StaticResource Metric_MediumThickness}" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+            <Label Content="{Binding Label}" />
 
-        <Label Content="{Binding Label}">
-            <Label.Margin>
-                <Thickness Bottom="{StaticResource Metric_TinyThicknessWidth}" />
-            </Label.Margin>
-        </Label>
+            <TextBox x:Name="textBox_Value" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+        </spaced:SpacedStackPanel>
 
-        <TextBox
-            x:Name="textBox_Value"
-            Grid.Row="1"
-            Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
-
-        <controls:DialogFooter Grid.Row="2">
+        <controls:DialogFooter Margin="0">
             <Button
                 Command="{Binding ConfirmCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
@@ -42,5 +32,5 @@
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
         </controls:DialogFooter>
-    </Grid>
+    </spaced:SpacedStackPanel>
 </dialogs:DialogView>
