@@ -23,7 +23,7 @@ internal sealed class WadToolTestHost : IDisposable
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "wadtool-host-test-" + Guid.NewGuid().ToString("N"));
     private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
 
-    public WadToolTestHost(WadToolSettingsSession? session = null, WadHistoryOptions? history = null, string? agentBridgeName = null)
+    public WadToolTestHost(WadToolSettingsSession? session = null, WadHistoryOptions? history = null, string? agentBridgeName = null, bool useRealPrompt = false)
     {
         Directory.CreateDirectory(_folder);
 
@@ -39,7 +39,9 @@ internal sealed class WadToolTestHost : IDisposable
         services.AddSingleton<IWadToolDialogs>(Dialogs);
         services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
         services.AddTransient<ILocalizationService, LocalizationService>();
-        services.AddSingleton<IAgentApprovalPrompt>(Prompt);
+        if (!useRealPrompt)
+            services.AddSingleton<IAgentApprovalPrompt>(Prompt);
+
         AgentBridgeName = agentBridgeName ?? "t" + Guid.NewGuid().ToString("N")[..20];
 
         if (history is not null)

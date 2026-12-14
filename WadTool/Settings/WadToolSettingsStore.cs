@@ -191,6 +191,38 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     }
 
     /// <inheritdoc />
+    public WadToolSettings? ReadPersisted()
+    {
+        lock (_gate)
+        {
+            if (_isReadOnly)
+                return null;
+        }
+
+        try
+        {
+            if (!File.Exists(FilePath))
+                return new WadToolSettings();
+
+            ReadOnlySpan<byte> bytes = File.ReadAllBytes(FilePath);
+
+            if (bytes.StartsWith(Encoding.UTF8.Preamble))
+                bytes = bytes[Encoding.UTF8.Preamble.Length..];
+
+            var root = JsonNode.Parse(bytes) as JsonObject;
+
+            if (root is null || (root["version"] is JsonValue version && version.TryGetValue(out long number) && number > Upgrades.Count))
+                return null;
+
+            return root.Deserialize((JsonTypeInfo<WadToolSettings>)s_options.GetTypeInfo(typeof(WadToolSettings))) is { } settings ? Normalize(settings) : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
     public void Flush()
     {
         lock (_gate)

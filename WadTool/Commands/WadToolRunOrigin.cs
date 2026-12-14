@@ -14,6 +14,9 @@ namespace WadTool.Commands;
 /// runner of the host, which also opens the undo group) and not through the server's own runner. The same decorator refuses an agent run while any user run of the host is in
 /// progress, its questions and editor windows included (DECISIONS-SUITE G.24): the questions of a command and the editors run outside the record of a step and pump messages, so a guard
 /// on <see cref="History.WadHistory.IsRecording"/> alone would never fire, while an agent that changes the wad during a question would be overwritten by the answer.
+/// The mark flows with the execution context, like every ambient value of .NET: a callback that is posted to the dispatcher during an agent run, and a task that the run starts,
+/// carry it. No handler of the commands that an agent can reach posts anything, so no user command starts from such a callback today; a command that does would have to clear the mark
+/// first.
 /// </remarks>
 public static class WadToolRunOrigin
 {

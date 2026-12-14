@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
+using Microsoft.Extensions.Logging;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
@@ -135,15 +136,24 @@ public static class WadToolServiceCollectionExtensions
     private static void AddAgent(IServiceCollection services, string bridgeName)
     {
         services.AddSingleton<WadToolRunActivity>();
+        services.AddSingleton<WadToolAgentSwitch>();
         services.AddSingleton<WadToolAgentGate>();
-        services.AddAgentBridge(
-            static _ => WadToolAgentRules.Create(),
-            provider => new AgentBridgeOptions
+
+        // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the switch of the
+        // settings file and of the work of the user, which the library does not know.
+        services.AddSingleton(provider => new AgentBridgeHost(
+            provider.GetRequiredService<CommandHost>(),
+            WadToolAgentRules.Create(),
+            provider.GetService<IAgentApprovalPrompt>() is { } inner
+                ? new WadToolAgentPrompt(inner, provider.GetRequiredService<WadToolAgentSwitch>(), provider.GetRequiredService<WadToolRunActivity>())
+                : null,
+            new AgentBridgeOptions
             {
                 Name = bridgeName,
                 Instructions = WadToolAgentController.Instructions,
                 BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin
-            });
+            },
+            provider.GetService<ILogger<AgentBridgeHost>>()));
 
         services.AddSingleton<AgentBridgeUserRequest>();
         services.AddSingleton(static provider => new WadToolAgentController(
@@ -153,7 +163,8 @@ public static class WadToolServiceCollectionExtensions
             provider.GetRequiredService<IAgentApprovalPrompt>(),
             provider.GetRequiredService<ILocalizationService>(),
             provider.GetRequiredService<IUiDispatcher>(),
-            provider.GetRequiredService<AgentBridgeUserRequest>()));
+            provider.GetRequiredService<AgentBridgeUserRequest>(),
+            provider.GetRequiredService<WadToolAgentSwitch>()));
     }
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)

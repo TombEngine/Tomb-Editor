@@ -2,14 +2,15 @@
 
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
-using WadTool.Settings;
 using System;
+using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Settings;
 
 namespace WadTool.Agent;
 
@@ -35,7 +36,7 @@ public sealed class WadToolAgentController : IDisposable
 {
     /// <summary>The text that tells an agent what the tools cannot say: what the program is and how to change the catalog.</summary>
     internal const string Instructions =
-        "This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of Tomb Raider levels. Call wad.info to see the open wads and objects.list to see the objects of one: "
+        "This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads and objects.list to see the objects of one: "
         + "kind, slot (type id) and name. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. "
         + "The commands convert the lighting or the texture mapping of objects, consolidate their textures, remove objects and move an object to a free slot. Every change you make is an undo step "
         + "of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Commands that open a dialog or an editor are not available to you, and while the user runs a "
@@ -50,7 +51,10 @@ public sealed class WadToolAgentController : IDisposable
     private readonly ILocalizationService _text;
     private readonly IUiDispatcher _dispatcher;
     private readonly AgentBridgeUserRequest _request;
+    private readonly WadToolAgentSwitch _switch;
 
+    private FileSystemWatcher? _watcher;
+    private int _verifyPosted;
     private Task _pending = Task.CompletedTask;
     private bool _isStarted;
     private bool _appliedEnabled;
@@ -65,6 +69,7 @@ public sealed class WadToolAgentController : IDisposable
     /// <param name="text">The texts.</param>
     /// <param name="dispatcher">The UI dispatcher, which the changes are applied on.</param>
     /// <param name="request">Tells which writes of the settings are the user's request in Options.</param>
+    /// <param name="agentSwitch">Reads the switch of the settings file, which is the one that counts when several windows are open.</param>
     public WadToolAgentController(
         AgentBridgeHost bridge,
         IWadToolSettingsStore settings,
@@ -72,8 +77,10 @@ public sealed class WadToolAgentController : IDisposable
         IAgentApprovalPrompt prompt,
         ILocalizationService text,
         IUiDispatcher dispatcher,
-        AgentBridgeUserRequest request)
+        AgentBridgeUserRequest request,
+        WadToolAgentSwitch agentSwitch)
     {
+        _switch = agentSwitch;
         _bridge = bridge;
         _settings = settings;
         _messages = messages;
@@ -104,6 +111,19 @@ public sealed class WadToolAgentController : IDisposable
         AppLocalization.Instance.PropertyChanged += HandleLanguageChanged;
 
         Enqueue(_appliedEnabled, userAsked: false);
+        WatchSettingsFile();
+    }
+
+    /// <summary>
+    /// Tells the controller that the main window was activated: a window that should serve and does not (the window that served has closed, and this one found the name in use at
+    /// startup) tries again, quietly. A failed retry is logged and shown to nobody (DECISIONS-SUITE G.26).
+    /// </summary>
+    public void NotifyActivated()
+    {
+        if (!_isStarted || !_appliedEnabled || _bridge.IsRunning || !_pending.IsCompleted || !_switch.Verify())
+            return;
+
+        _pending = ApplyAsync(_pending, enabled: true, userAsked: false, quiet: true);
     }
 
     /// <summary>Stops following the settings, waits for the changes that are still being applied, and stops the bridge.</summary>
@@ -125,6 +145,9 @@ public sealed class WadToolAgentController : IDisposable
 
     private void Detach()
     {
+        _watcher?.Dispose();
+        _watcher = null;
+
         _settings.Changed -= HandleSettingsChanged;
         AppLocalization.Instance.PropertyChanged -= HandleLanguageChanged;
         _isStarted = false;
@@ -167,9 +190,48 @@ public sealed class WadToolAgentController : IDisposable
     // The steps run one after the other. The first one runs at once when nothing is pending, so a change on the UI thread has taken effect when the settings call returns. A step
     // never pumps messages (the box for a failed start is posted, not shown inside the step), so no other step can be queued while one runs, and the chain stays in order.
     private void Enqueue(bool enabled, bool userAsked)
-        => _pending = ApplyAsync(_pending, enabled, userAsked);
+        => _pending = ApplyAsync(_pending, enabled, userAsked, quiet: false);
 
-    private async Task ApplyAsync(Task previous, bool enabled, bool userAsked)
+    // Another window that turns the bridge off writes the file, and this window learns of it without waiting for an agent call: the file is read again on the UI thread.
+    private void WatchSettingsFile()
+    {
+        if (!_switch.WatchesFile || _settings.FilePath is not { } path || Path.GetDirectoryName(path) is not { Length: > 0 } folder || !Directory.Exists(folder))
+            return;
+
+        try
+        {
+            _watcher = new FileSystemWatcher(folder, Path.GetFileName(path))
+            {
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
+                EnableRaisingEvents = true
+            };
+
+            _watcher.Changed += HandleFileChanged;
+            _watcher.Created += HandleFileChanged;
+            _watcher.Renamed += HandleFileChanged;
+        }
+        catch (Exception exception) when (exception is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            s_logger.Warn(exception, "The settings file of the agent bridge cannot be watched; the switch is read at the next call of an agent.");
+        }
+    }
+
+    private void HandleFileChanged(object sender, FileSystemEventArgs e)
+    {
+        // One read answers the events that come together (the atomic write makes several).
+        if (System.Threading.Interlocked.Exchange(ref _verifyPosted, 1) == 0)
+        {
+            _dispatcher.Post(() =>
+            {
+                _ = System.Threading.Interlocked.Exchange(ref _verifyPosted, 0);
+
+                if (_isStarted && _bridge.IsRunning)
+                    _ = _switch.Verify();
+            });
+        }
+    }
+
+    private async Task ApplyAsync(Task previous, bool enabled, bool userAsked, bool quiet)
     {
         try
         {
@@ -192,7 +254,7 @@ public sealed class WadToolAgentController : IDisposable
             if (!_isStarted)
                 return;
 
-            Report(_bridge.Start(), userAsked);
+            Report(_bridge.Start(), userAsked, quiet);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -200,11 +262,18 @@ public sealed class WadToolAgentController : IDisposable
         }
     }
 
-    private void Report(AgentBridgeStartResult result, bool userAsked)
+    private void Report(AgentBridgeStartResult result, bool userAsked, bool quiet)
     {
         if (result.IsRunning)
         {
             s_logger.Info("The agent bridge is on.");
+
+            return;
+        }
+
+        if (quiet)
+        {
+            s_logger.Debug("The agent bridge did not start again: {0} {1}", result.Outcome, result.Message);
 
             return;
         }

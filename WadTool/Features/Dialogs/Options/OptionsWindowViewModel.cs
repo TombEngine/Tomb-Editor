@@ -46,11 +46,12 @@ namespace WadTool.Features.Dialogs.Options
             WadToolClass tool,
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
-            AppThemeService? themes = null)
+            AppThemeService? themes = null,
+            AgentBridgeUserRequest? agentRequest = null)
         {
             _config = tool.Configuration;
             _settings = tool.Settings;
-            _agentRequest = ServiceLocator.GetService<AgentBridgeUserRequest>();
+            _agentRequest = agentRequest;
             _colorPickerService = colorPickerService ?? new ColorPickerService();
 
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -163,6 +164,8 @@ namespace WadTool.Features.Dialogs.Options
 
         private void WriteConfigFromItems()
         {
+            bool bridgeWasOn = _config.Tool_AgentBridgeEnabled;
+
             foreach (var item in ConfigItems())
             {
                 var option = GetOption(_config, item.ConfigName);
@@ -192,8 +195,9 @@ namespace WadTool.Features.Dialogs.Options
                 }
             }
 
-            // Mirrors the legacy WriteConfigFromControls override. The write is the user's request, which tells the agent bridge that a start that fails is shown.
-            using (_agentRequest?.Begin())
+            // Mirrors the legacy WriteConfigFromControls override. Only a write in which the user changed the check box of the agent bridge is the user's request, which tells the bridge that
+            // a start that fails is shown; a value that the save merged in from another window is not (DECISIONS-SUITE G.26).
+            using (_config.Tool_AgentBridgeEnabled != bridgeWasOn ? _agentRequest?.Begin() : null)
                 _settings.Save();
         }
 

@@ -7,6 +7,7 @@ using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Agent;
 using WadTool.History;
 using WadTool.Operations;
 using WadTool.Services;
@@ -46,17 +47,20 @@ public sealed class WadToolShell : IDisposable
     private readonly WadToolClass _tool;
     private readonly IWadToolDialogs _dialogs;
     private readonly WadHistory _history;
+    private readonly WadToolRunActivity _activity;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
     /// <param name="tool">The tool object whose wads the operations change.</param>
     /// <param name="dialogs">The dialogs and windows that the interactive operations open.</param>
     /// <param name="history">The undo history of the destination wad, which every operation that changes the wad records its step in.</param>
-    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs, WadHistory history)
+    /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
+    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs, WadHistory history, WadToolRunActivity activity)
     {
         _tool = tool;
         _dialogs = dialogs;
         _history = history;
+        _activity = activity;
         _tool.EditorEventRaised += OnEditorEvent;
         UpdateSaveAsLatch();
     }
@@ -77,8 +81,11 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Asks what to do with unsaved changes before the destination is replaced or the program closes.</summary>
     /// <returns><see langword="false"/> when the user cancels; otherwise <see langword="true"/>, after a save if the user asked for one (its outcome does not block the follow-up, as in the original form).</returns>
+    /// <remarks>The questions, and the save that the user asks for, are the user's work: the agent bridge refuses the runs of an agent while they are open (DECISIONS-SUITE G.27).</remarks>
     public bool CanDiscardChanges()
     {
+        using var userRun = _activity.BeginUserRun();
+
         var choice = CanSave && _tool.DestinationWad is { WadIsEmpty: false } ? _dialogs.AskToSaveChanges() : DialogChoice.OK;
 
         if (choice == DialogChoice.Cancel)
@@ -191,7 +198,11 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Opens the mesh editor on the first object of the destination wad (the item of the Debug menu).</summary>
     public void ShowDebugMeshEditor()
-        => _history.RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(null));
+    {
+        using var userRun = _activity.BeginUserRun();
+
+        _history.RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(null));
+    }
 
     /// <summary>Opens the editor of the animated textures.</summary>
     /// <remarks>
@@ -349,7 +360,11 @@ public sealed class WadToolShell : IDisposable
         return _history.RunRecorded("StepRemoveObjects", () =>
         {
             WadObjectOperations.RemoveObjects(wad, objects);
-            _tool.MainSelection = null;
+
+            // The selection goes only when it names one of the objects that left; another object, or the source tree, stays selected (what an agent removes does not move the user's selection).
+            if (_tool.MainSelection is { WadArea: WadArea.Destination } selection && objects.Contains(selection.Id))
+                _tool.MainSelection = null;
+
             _tool.WadChanged(WadArea.Destination);
 
             return objects.Count;
@@ -368,6 +383,11 @@ public sealed class WadToolShell : IDisposable
         _history.RunRecorded("StepChangeSlot", () =>
         {
             WadObjectOperations.AssignId(wad, oldId, newId);
+
+            // The selected object moved with its slot: the selection follows it.
+            if (_tool.MainSelection is { WadArea: WadArea.Destination } selection && selection.Id.Equals(oldId))
+                _tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = newId };
+
             _tool.WadChanged(WadArea.Destination);
 
             return 0;

@@ -111,10 +111,14 @@ internal static class Program
                 // The agent bridge starts when the user turned it on in Options, and the keys load without blocking the window; a failure of either is logged and the menus and buttons work.
                 _ = WadToolStartup.StartAsync(provider, mainWindow);
 
-                if (startup.ReferenceLevel is not null)
-                    WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);
-                if (startup.Wad is not null)
-                    WadActions.LoadWad(tool, mainWindow.GetWin32Window(), true, startup.Wad);
+                // The loads can show a box, and the agent bridge is open already: they are the user's work, so the runs of an agent wait (DECISIONS-SUITE G.27).
+                using (provider.GetRequiredService<WadToolRunActivity>().BeginUserRun())
+                {
+                    if (startup.ReferenceLevel is not null)
+                        WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);
+                    if (startup.Wad is not null)
+                        WadActions.LoadWad(tool, mainWindow.GetWin32Window(), true, startup.Wad);
+                }
             };
             application.Run(mainWindow);
         }

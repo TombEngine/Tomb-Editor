@@ -19,6 +19,9 @@ public sealed class InMemoryWadToolSettingsStore : IWadToolSettingsStore
     public event EventHandler? Changed;
 
     /// <inheritdoc />
+    public string? FilePath => null;
+
+    /// <inheritdoc />
     public WadToolSettings Current
     {
         get
@@ -36,6 +39,10 @@ public sealed class InMemoryWadToolSettingsStore : IWadToolSettingsStore
 
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <inheritdoc />
+    public WadToolSettings? ReadPersisted()
+        => Current;
 
     /// <inheritdoc />
     public void Flush()

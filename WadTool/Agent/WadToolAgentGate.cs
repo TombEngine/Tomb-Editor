@@ -17,14 +17,17 @@ namespace WadTool.Agent;
 public sealed class WadToolAgentGate
 {
     private readonly WadToolRunActivity _activity;
+    private readonly WadToolAgentSwitch _switch;
     private readonly ILocalizationService _text;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolAgentGate"/> class.</summary>
     /// <param name="activity">Tells whether a run of the user is in progress.</param>
+    /// <param name="agentSwitch">Reads the switch of the settings file.</param>
     /// <param name="text">The text of the refusal.</param>
-    public WadToolAgentGate(WadToolRunActivity activity, ILocalizationService text)
+    public WadToolAgentGate(WadToolRunActivity activity, WadToolAgentSwitch agentSwitch, ILocalizationService text)
     {
         _activity = activity;
+        _switch = agentSwitch;
         _text = text;
     }
 
@@ -34,6 +37,9 @@ public sealed class WadToolAgentGate
     /// <exception cref="AgentRunRefusedException">The user is running a command, a dialog or an editor of their own.</exception>
     public IDisposable? Begin(CommandDescriptor descriptor)
     {
+        if (!_switch.Verify())
+            throw new AgentRunRefusedException(_text["~WadToolCommands.AgentSwitchedOff"]);
+
         if (_activity.IsUserRunInProgress)
             throw new AgentRunRefusedException(_text["~WadToolCommands.AgentBusy"]);
 

@@ -57,7 +57,8 @@ public class WadToolStaticEditorTests
             Assert.IsTrue(host.Tool.HasUnsavedChanges);
             Assert.AreEqual(2, saved.Lights.Count);
             Assert.AreEqual(0.9f, saved.Lights[0].Intensity);
-            Assert.AreEqual(new Vector3(7, 8, 9), saved.Lights[0].Position);
+            Assert.AreEqual(4.0f, saved.Lights[0].Radius);
+            Assert.AreEqual(new Vector3(7.0f, 8.0f, 9.0f), saved.Lights[0].Position);
             AssertUntouched(original);
         });
     }
@@ -68,8 +69,8 @@ public class WadToolStaticEditorTests
         var original = wad.Statics[new WadStaticId(5)];
 
         original.Lights.Clear();
-        original.Lights.Add(new WadLight(new Vector3(1, 2, 3), 4.0f, 0.5f));
-        original.Lights.Add(new WadLight(new Vector3(4, 5, 6), 8.0f, 0.25f));
+        original.Lights.Add(new WadLight(new Vector3(1.0f, 2.0f, 3.0f), 4.0f, 0.5f));
+        original.Lights.Add(new WadLight(new Vector3(4.0f, 5.0f, 6.0f), 8.0f, 0.25f));
         host.Tool.DestinationWad = wad;
         host.Tool.ToggleUnsavedChanges(false);
 
@@ -80,7 +81,7 @@ public class WadToolStaticEditorTests
     private static void Edit(WadStatic working)
     {
         working.Lights[0].Intensity = 0.9f;
-        working.Lights[0].Position = new Vector3(7, 8, 9);
+        working.Lights[0].Position = new Vector3(7.0f, 8.0f, 9.0f);
         working.Lights.RemoveAt(1);
         working.Lights.Add(new WadLight(Vector3.One, 1.0f, 1.0f));
     }
@@ -89,7 +90,8 @@ public class WadToolStaticEditorTests
     {
         Assert.AreEqual(2, original.Lights.Count);
         Assert.AreEqual(0.5f, original.Lights[0].Intensity);
-        Assert.AreEqual(new Vector3(1, 2, 3), original.Lights[0].Position);
+        Assert.AreEqual(4.0f, original.Lights[0].Radius);
+        Assert.AreEqual(new Vector3(1.0f, 2.0f, 3.0f), original.Lights[0].Position);
         Assert.AreEqual(0.25f, original.Lights[1].Intensity);
     }
 }

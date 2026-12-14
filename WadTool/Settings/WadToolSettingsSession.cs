@@ -71,18 +71,20 @@ public sealed class WadToolSettingsSession
         var baseline = _baseline;
         var edited = WadToolSettingsMapper.FromConfiguration(Configuration);
 
-        if (!WadToolSettingsChanges.HasChanges(baseline, edited))
-        {
+        if (WadToolSettingsChanges.HasChanges(baseline, edited))
+            Store.Update(current => WadToolSettingsChanges.Apply(baseline, edited, current));
+        else
             Store.Flush();
 
-            return;
-        }
-
-        Store.Update(current => WadToolSettingsChanges.Apply(baseline, edited, current));
-
-        WadToolSettingsMapper.ToConfiguration(Store.Current, Configuration);
-        _baseline = WadToolSettingsMapper.FromConfiguration(Configuration);
+        TakeFromStore();
     }
+
+    /// <summary>
+    /// Writes what the configuration changed and takes back everything that the store holds now, so the configuration shows the values that another instance wrote (for one, whether
+    /// the agent bridge is on). It is <see cref="Save"/> under the name that says what the caller wants.
+    /// </summary>
+    public void Sync()
+        => Save();
 
     /// <summary>Puts a wad at the top of the list of the recent wads and writes the list.</summary>
     /// <param name="fileName">The path of the wad. A path that is in the list already moves to the top; paths are compared without regard to case, as the file system does.</param>
@@ -92,10 +94,26 @@ public sealed class WadToolSettingsSession
         // The change may run again on a file that another instance changed, and then it must stamp the same time.
         var opened = _time.GetUtcNow().UtcDateTime;
 
+        // The changes of the configuration go first, so what the store gives back cannot take them away.
+        Save();
+
         Store.Update(current => current with { RecentFiles = RecentFileList.Open(current.RecentFiles, fileName, opened, WadToolSettings.MaxRecentFiles) });
+        TakeFromStore();
     }
 
     /// <summary>Empties the list of the recent wads and writes the list.</summary>
     public void ClearRecentFiles()
-        => Store.Update(static current => current with { RecentFiles = [] });
+    {
+        Save();
+
+        Store.Update(static current => current with { RecentFiles = [] });
+        TakeFromStore();
+    }
+
+    // The store may have merged values of another instance into its document; the configuration takes them, and they are not a change of the session.
+    private void TakeFromStore()
+    {
+        WadToolSettingsMapper.ToConfiguration(Store.Current, Configuration);
+        _baseline = WadToolSettingsMapper.FromConfiguration(Configuration);
+    }
 }

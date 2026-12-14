@@ -2,10 +2,10 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
-using WadTool.Agent;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using WadTool.Agent;
 
 namespace WadTool.Composition;
 
@@ -36,6 +36,9 @@ public static class WadToolStartup
             var controller = provider.GetRequiredService<WadToolAgentController>();
 
             controller.Start();
+
+            // A window that should serve and does not (the window that served has closed) tries again when it is activated.
+            window.Activated += (_, _) => controller.NotifyActivated();
 
             window.Closed += (_, _) => _ = StopAsync(controller);
         }

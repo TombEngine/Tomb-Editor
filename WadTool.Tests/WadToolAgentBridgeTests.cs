@@ -282,7 +282,7 @@ public class WadToolAgentBridgeTests
 
             // A step of the user has no label.
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
-            Assert.IsFalse(host.History.NextUndoDescription!.StartsWith("Agent:", StringComparison.Ordinal));
+            Assert.IsFalse((host.History.NextUndoDescription ?? string.Empty).StartsWith("Agent:", StringComparison.Ordinal));
 
             host.Session.Store.Update(settings => settings with { AgentBridgeEnabled = false });
             Pump(controller.Bridge.StopAsync());
@@ -294,7 +294,7 @@ public class WadToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var host = new WadToolTestHost();
+            using var host = new WadToolTestHost(WadToolSettingsSession.CreateDetached(new Configuration { Tool_AgentBridgeEnabled = true }));
             var wad = WadFixture.Create();
             var gate = host.Provider.GetRequiredService<WadToolAgentGate>();
             var agent = host.Host.CreateRunner(gate.Begin);
@@ -312,7 +312,10 @@ public class WadToolAgentBridgeTests
 
             Assert.IsNotNull(during);
             Assert.AreEqual(CommandRunOutcome.Failed, during.Outcome);
-            StringAssert.Contains(during.Message, "busy");
+            // The runner of the Toolkit puts its own words before the message of the gate; the whole text is pinned, because it is what the agent reads.
+            Assert.AreEqual(
+                "The undo step could not start: WadTool is busy with a command, a dialog or an editor of the user. Nothing was changed: try again when it has ended.",
+                during.Message);
             Assert.IsTrue(wad.Statics.ContainsKey(new WadStaticId(5)), "Nothing was changed.");
             Assert.IsFalse(host.History.CanUndo);
 
@@ -359,6 +362,7 @@ public class WadToolAgentBridgeTests
         var withoutIds = await CallAsync(client, "run_command", """{"id":"lighting.toNormals"}""", token);
 
         Assert.IsTrue(withoutIds.IsError ?? false, TextOf(withoutIds));
+        StringAssert.StartsWith(TextOf(withoutIds), "InvalidArguments", "The run is invalid, and the selection is not a fallback.");
         Assert.AreEqual(WadMeshLightingType.VertexColors, host.Tool.DestinationWad.Statics[new WadStaticId(5)].Mesh.LightingType, "The static that the user has selected was not touched.");
 
         // With ids it acts on the objects that it names, and on those alone.
@@ -379,7 +383,14 @@ public class WadToolAgentBridgeTests
         Task timed = task.WaitAsync(s_timeout);
         var frame = new DispatcherFrame();
 
-        _ = timed.ContinueWith(static (_, state) => ((DispatcherFrame)state!).Continue = false, frame, TaskScheduler.Default);
+        _ = timed.ContinueWith(
+            static (_, state) =>
+            {
+                if (state is DispatcherFrame waiting)
+                    waiting.Continue = false;
+            },
+            frame,
+            TaskScheduler.Default);
 
         if (!timed.IsCompleted)
             Dispatcher.PushFrame(frame);
