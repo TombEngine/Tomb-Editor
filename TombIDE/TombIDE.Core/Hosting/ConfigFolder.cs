@@ -5,17 +5,17 @@ using TombLib.Utils;
 namespace TombIDE.Core.Hosting;
 
 /// <summary>
-/// The folder that holds the configuration of the new IDE (plan section 4): the list of projects, and what the shell keeps between two runs.
+/// The folder that holds the configuration of the IDE (plan section 4): the list of projects, and what the shell keeps between two runs.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Until phase 9 both IDEs build into one folder and the old IDE keeps <c>Configs/TombIDEProjects.xml</c> there. It drops the projects that it cannot read and writes the file
-/// again, so the new IDE must never read or write it. The folder is therefore chosen in this order: the switch <c>--config-dir</c>, the environment variable
+/// An install of an older release still has its TombIDE.exe in the program folder, and that old IDE keeps <c>Configs/TombIDEProjects.xml</c> there. It drops the projects that it cannot
+/// read and writes the file again, so this IDE must never read or write it. The folder is therefore chosen in this order: the switch <c>--config-dir</c>, the environment variable
 /// <c>TOMBIDE_WPF_CONFIG_DIR</c>, and the folder of TombIDE in the user data of the suite (<c>%AppData%\TombEditor\TombIDE</c>, <see cref="SuiteUserData"/>), never below the
 /// program folder, which an update replaces. A folder that is the <c>Configs</c> folder of the program is refused, whatever way it was named.
 /// </para>
 /// <para>
-/// The preview of the new IDE kept its folder in <c>%AppData%\TombIDE\WpfPreview</c>; the first start copies it (<see cref="SuiteDataMigration"/>).
+/// The preview of this IDE kept its folder in <c>%AppData%\TombIDE\WpfPreview</c>; the first start copies it (<see cref="SuiteDataMigration"/>).
 /// </para>
 /// </remarks>
 public static class ConfigFolder
@@ -27,7 +27,7 @@ public static class ConfigFolder
 	public const string LegacyFolderName = "Configs";
 
 	/// <summary>
-	/// Gets the folder of the new IDE in the user data of the suite (<c>%AppData%\TombEditor\TombIDE</c>), which no old release uses.
+	/// Gets the folder of the IDE in the user data of the suite (<c>%AppData%\TombEditor\TombIDE</c>), which no old release uses.
 	/// </summary>
 	/// <returns>The folder; it is not created.</returns>
 	public static string DefaultFolder()
@@ -69,7 +69,8 @@ public static class ConfigFolder
 }
 
 /// <summary>
-/// The configuration folder that was named is the one of the old IDE, which the new IDE must not touch before phase 9.
+/// The configuration folder that was named is the one of the old IDE, which this IDE must not touch. The message is for the log; the shell shows the localized text of
+/// <c>TombIDE.Shell.ConfigFolder.IsLegacy</c> with <see cref="Folder"/>.
 /// </summary>
 public sealed class ConfigFolderException : Exception
 {
@@ -78,7 +79,7 @@ public sealed class ConfigFolderException : Exception
 	/// </summary>
 	/// <param name="folder">The folder that was named.</param>
 	public ConfigFolderException(string folder)
-		: base("The folder " + folder + " is the configuration folder of the old TombIDE, which the new one does not use yet.")
+		: base("The folder " + folder + " is the configuration folder of the old TombIDE, which writes its own files there.")
 		=> Folder = folder;
 
 	/// <summary>Gets the folder that was named.</summary>

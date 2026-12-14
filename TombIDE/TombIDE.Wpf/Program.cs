@@ -5,6 +5,7 @@ using Nickelony.Toolkit.SingleInstance;
 using NLog;
 using System;
 using System.ComponentModel;
+using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -96,7 +97,9 @@ internal static class Program
 		}
 		catch (ConfigFolderException exception)
 		{
-			_ = MessageBox.Show(exception.Message, "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
+			// No localizer is made yet, so the shell reads the text from the localization of the application, which the files of the program hold.
+			_ = AppLocalization.Instance.LoadLanguage("en");
+			_ = MessageBox.Show(string.Format(CultureInfo.CurrentCulture, AppLocalization.Instance["TombIDE.Shell.ConfigFolder.IsLegacy"], exception.Folder), "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
 
 			return 2;
 		}

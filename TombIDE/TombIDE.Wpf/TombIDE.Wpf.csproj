@@ -44,12 +44,12 @@
     <InternalsVisibleTo Include="TombIDE.Wpf.Tests" />
   </ItemGroup>
 
-  <!-- The icon of the window. The old TombIDE links this file for its own icon until it is retired. -->
+  <!-- The icon of the window. -->
   <ItemGroup>
     <Resource Include="TIDE.ico" />
   </ItemGroup>
 
-  <!-- The level badges of the engines, shown after the name of a project. The old TombIDE links these files until it is retired. -->
+  <!-- The level badges of the engines, shown after the name of a project. -->
   <ItemGroup>
     <Resource Include="Resources\Badges\TEN_LVL.png" />
     <Resource Include="Resources\Badges\TRNG_LVL.png" />
