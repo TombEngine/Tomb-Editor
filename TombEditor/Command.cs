@@ -865,15 +865,14 @@ namespace TombEditor
 
             AddCommand("DeleteMissingObjects", "Delete missing objects", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (UserDialogs.Show(args.Window, "Do you want to delete all missing objects in all rooms?\nThis action can't be undone and will also remove associated triggers.",
+                var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room));
+
+                if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
                                        "Delete all missing objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
                 {
                     foreach (var room in args.Editor.Level.ExistingRooms)
                     {
-                        var objects = room.Objects.Where(obj => obj is PositionBasedObjectInstance &&
-                                      ((obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model == null) ||
-                                       (obj is MoveableInstance && args.Editor.Level.Settings.WadTryGetMoveable(((MoveableInstance)obj).WadObjectId) == null) ||
-                                       (obj is StaticInstance && args.Editor.Level.Settings.WadTryGetStatic(((StaticInstance)obj).WadObjectId) == null))).ToList();
+                        var objects = EditorActions.FindMissingObjects(args.Editor.Level, room);
 
                         if (objects.Count > 0)
                             for (int i = objects.Count - 1; i >= 0; i--)
@@ -888,7 +887,8 @@ namespace TombEditor
 
             AddCommand("DeleteAllObjects", "Delete objects in selected rooms", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (UserDialogs.Show(args.Window, "Do you want to delete all objects in selected rooms? This action can't be undone.",
+                // The command deletes no room, so the triggers of the selected rooms that point at a deleted object go too, and the question says so.
+                if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
                                        "Delete all objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
                 {
 

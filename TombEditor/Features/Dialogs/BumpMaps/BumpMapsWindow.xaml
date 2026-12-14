@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.BumpMaps"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -16,7 +17,7 @@
     WindowWidth="440"
     WindowHeight="600">
 
-    <controls:SpacedGrid
+    <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
@@ -41,7 +42,7 @@
             Grid.Row="1"
             KeyboardNavigation.TabIndex="0" />
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="2"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
@@ -64,9 +65,9 @@
                 MouseLeftButtonUp="CustomPathText_MouseLeftButtonUp"
                 Text="{Binding CustomPathText}"
                 TextTrimming="CharacterEllipsis" />
-        </controls:SpacedGrid>
+        </spaced:SpacedGrid>
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="3"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
@@ -99,6 +100,6 @@
                 IsCancel="True"
                 IsDefault="True"
                 KeyboardNavigation.TabIndex="4" />
-        </controls:SpacedGrid>
-    </controls:SpacedGrid>
+        </spaced:SpacedGrid>
+    </spaced:SpacedGrid>
 </dialogs:DialogView>

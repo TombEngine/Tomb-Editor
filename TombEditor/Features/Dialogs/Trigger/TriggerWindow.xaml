@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
@@ -22,7 +22,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </UserControl.Resources>
 
-    <controls:SpacedGrid
+    <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
         RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -265,16 +265,16 @@
             KeyboardNavigation.TabIndex="14" />
 
         <!--  Row 7: OK / Cancel  -->
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             Grid.Row="7"
             Grid.Column="0"
             Grid.ColumnSpan="8"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <StackPanel.Margin>
+            <spaced:SpacedStackPanel.Margin>
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-            </StackPanel.Margin>
+            </spaced:SpacedStackPanel.Margin>
             <Button
                 x:Name="okButton"
                 Width="80"
@@ -287,6 +287,6 @@
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True"
                 KeyboardNavigation.TabIndex="16" />
-        </controls:SpacedStack>
-    </controls:SpacedGrid>
+        </spaced:SpacedStackPanel>
+    </spaced:SpacedGrid>
 </dialogs:DialogView>

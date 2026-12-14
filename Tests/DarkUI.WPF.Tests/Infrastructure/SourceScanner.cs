@@ -29,7 +29,7 @@ internal sealed record SourceFile(string RelativePath, string Code)
 
 /// <summary>
 /// Reads the XAML and C# sources of the product for the scan tests: the guard tests of resource keys, overlay brushes and animations.
-/// The tests of the repository and the build output are not scanned: they name the bad cases on purpose.
+/// The tests, the tools of the repository (the Tools folder at the root: the codemod names the old keys, ViewRender reads the background to draw on) and the build output are not scanned: they name the bad cases on purpose.
 /// </summary>
 internal static class SourceScanner
 {
@@ -47,6 +47,10 @@ internal static class SourceScanner
     /// <summary>The files below one folder of the repository, such as <c>DarkUI/DarkUI.WPF</c>.</summary>
     public static IEnumerable<SourceFile> FilesBelow(params string[] folders)
         => Files.Where(file => folders.Any(folder => file.RelativePath.StartsWith(folder.TrimEnd('/') + "/", StringComparison.Ordinal)));
+
+    /// <summary>The paths of the XAML files of the product, as they are on disk (comments included), in the order of the path.</summary>
+    public static IEnumerable<string> XamlPaths()
+        => Walk(RepoPaths.Root).Where(static path => path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal);
 
     private static IReadOnlyList<SourceFile> ReadAll()
     {
@@ -77,7 +81,9 @@ internal static class SourceScanner
         {
             string name = Path.GetFileName(sub);
 
-            if (s_excludedFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || name.EndsWith(".Tests", StringComparison.OrdinalIgnoreCase))
+            bool isRootTools = string.Equals(name, "Tools", StringComparison.OrdinalIgnoreCase) && string.Equals(folder, RepoPaths.Root, StringComparison.OrdinalIgnoreCase);
+
+            if (isRootTools || s_excludedFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || name.EndsWith(".Tests", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             foreach (string file in Walk(sub))

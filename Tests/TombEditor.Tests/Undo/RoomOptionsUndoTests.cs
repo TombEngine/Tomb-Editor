@@ -28,7 +28,7 @@ public class RoomOptionsUndoTests
         Write("Tags", static vm => vm.Tags = "Alpha beta")
     ];
 
-    // The view model asks WPFUtils for the owner window, which fails on the application that the view tests leave on their own thread.
+    // The view model asks WPFUtils for the owner window; the scope hides the application of the view tests, so that it runs headless in every run.
     [TestInitialize]
     public void HideTheApplicationOfTheViewTests()
         => _headless = new NoApplicationScope();

@@ -582,14 +582,12 @@ public class ResourceUndoTests
     // A wad that holds static meshes without any mesh data, for the names of merge entries.
     private static ReferencedWad CreateWadWithStatics(params uint[] ids)
     {
-        var wad = new ReferencedWad();
         var wad2 = new Wad2();
 
         foreach (var id in ids)
             wad2.Statics.Add(new WadStaticId(id), new WadStatic(new WadStaticId(id)));
 
-        typeof(ReferencedWad).GetProperty(nameof(ReferencedWad.Wad))!.SetValue(wad, wad2);
-        return wad;
+        return UndoTestSupport.CreateReferencedWad(wad2);
     }
 
     private static void AssertStaticMeshNameResolves(Editor editor)

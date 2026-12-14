@@ -12,7 +12,7 @@ internal static class RepositoryLayout
     /// <summary>The folder of DarkUI.WPF, the library that defines the keys and is not a host.</summary>
     public const string LibraryFolder = "DarkUI/DarkUI.WPF";
 
-    // The folders that no scan reads, by name at any depth, and every folder whose name ends in .Tests.
+    // The folders that no scan reads, by name at any depth, every folder whose name ends in .Tests, and the Tools folder at the root.
     private static readonly string[] s_excludedFolders =
     [
         "bin", "obj", ".git", ".vs", ".vscode", ".claude", "node_modules", "artifacts", "TestResults", "packages", "Tests",
@@ -104,7 +104,10 @@ internal static class RepositoryLayout
         {
             string name = Path.GetFileName(sub);
 
-            if (s_excludedFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || name.EndsWith(".Tests", StringComparison.OrdinalIgnoreCase))
+            // The Tools folder at the root holds the codemod itself and ViewRender, which name the old keys on purpose; the guards skip it too.
+            bool isRootTools = string.Equals(name, "Tools", StringComparison.OrdinalIgnoreCase) && Relative(root, folder) == ".";
+
+            if (isRootTools || s_excludedFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || name.EndsWith(".Tests", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             foreach (string file in Walk(root, sub))

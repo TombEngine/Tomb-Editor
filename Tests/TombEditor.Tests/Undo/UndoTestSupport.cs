@@ -1,5 +1,6 @@
 using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.Undo;
 
@@ -17,6 +18,17 @@ internal static class UndoTestSupport
     /// </summary>
     public static Editor CreateEditor(SynchronizationContext context, TRVersion.Game version = TRVersion.Game.TombEngine)
         => new(context, new Configuration(), Level.CreateSimpleLevel(version));
+
+    /// <summary>
+    /// A referenced wad that holds the given wad without a file, so that a test needs no wad on disk.
+    /// </summary>
+    public static ReferencedWad CreateReferencedWad(Wad2 wad)
+    {
+        var result = new ReferencedWad();
+
+        typeof(ReferencedWad).GetProperty(nameof(ReferencedWad.Wad))!.SetValue(result, wad);
+        return result;
+    }
 
     /// <summary>
     /// An owner for actions that take one but never show a window.

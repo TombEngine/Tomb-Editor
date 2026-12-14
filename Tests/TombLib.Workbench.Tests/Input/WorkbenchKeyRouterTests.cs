@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.IO;
+using System.Reflection;
 using AvalonDock;
 using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;
@@ -321,6 +322,29 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
+    public void PreviewKeyDown_EscapePressedWhileAnAccentIsPending_StillAbandonsTheChord()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(KeyDown(window, Key.F9));
+
+            Assert.IsTrue(kit.Keys.HasPendingChord);
+
+            // WPF reports a key pressed after an unfinished accent (a dead key such as ^) as Key.DeadCharProcessed, with the real key behind it.
+            KeyEventArgs escape = KeyDown(window, Key.Escape);
+
+            MarkDeadCharProcessed(escape);
+
+            Assert.AreEqual(Key.DeadCharProcessed, escape.Key);
+
+            window.RaiseEvent(escape);
+
+            Assert.IsTrue(escape.Handled, "Escape after an accent is still Escape.");
+            Assert.IsFalse(kit.Keys.HasPendingChord);
+        }));
+    }
+
+    [TestMethod]
     public void PreviewKeyDown_CompletesAChordAcrossTwoPresses()
     {
         WpfTestHost.Run(() => WithRouter((kit, router, window) =>
@@ -391,6 +415,15 @@ public class WorkbenchKeyRouterTests
         window.Show();
 
         return window;
+    }
+
+    // KeyEventArgs has no public way to mark a press as made while an accent is pending; the Toolkit tests use the same internal method.
+    private static void MarkDeadCharProcessed(KeyEventArgs e)
+    {
+        MethodInfo method = typeof(KeyEventArgs).GetMethod("MarkDeadCharProcessed", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The internals of WPF KeyEventArgs changed.");
+
+        method.Invoke(e, null);
     }
 
     private static KeyEventArgs KeyDown(Window window, Key key)
