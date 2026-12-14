@@ -17,6 +17,11 @@ using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF.Services.Abstract;
 
+// Tomb Editor keeps its temporary copies of these two until they are replaced by the shared types of TombLib.Workbench.Wpf.Hosting
+// (DECISIONS G.19), which the WadTool merge brought in under TombLib.Workbench.Wpf.Commands, also imported here.
+using CommandFailureReporter = TombEditor.Commands.CommandFailureReporter;
+using ShortcutTexts = TombEditor.Commands.ShortcutTexts;
+
 namespace TombEditor.Composition;
 
 /// <summary>
