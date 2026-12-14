@@ -55,7 +55,8 @@ internal static class Compare
 
         lines.Add(
             $"{tally.Identical} compared and identical, {tally.Different} compared and different, {tally.Failed.Count} failed on both sides, {tally.Unsettled.Count} unsettled on both sides, "
-            + $"{tally.VolatileDifferent} volatile and different (listed, not counted), {tally.VolatileSame} volatile and identical, {tally.Skipped} not covered on both sides.");
+            + $"{tally.VolatileDifferent} volatile and different (listed, not counted), {tally.VolatileSame} volatile and identical, {tally.Skipped} not covered on both sides, "
+            + $"{tally.Swapped} pairs of states that match crosswise (listed, not counted).");
 
         if (tally.Failed.Count > 0)
             lines.Add("Failed on both sides (nothing was compared): " + string.Join(", ", tally.Failed));
@@ -83,6 +84,8 @@ internal static class Compare
 
         public int VolatileSame { get; set; }
 
+        public int Swapped { get; set; }
+
         public int VolatileDifferent { get; set; }
 
         public int Skipped { get; set; }
@@ -107,6 +110,9 @@ internal static class Compare
 
         Dictionary<string, ManifestRow> baselineRows = ManifestRow.ReadAll(baseline);
         Dictionary<string, ManifestRow> changedRows = ManifestRow.ReadAll(changed);
+
+        // The pictures that differ are held back until all are read: two states of one view whose pictures match crosswise are not a difference of the layout (see below).
+        var differences = new List<(string Name, string Text, ManifestRow Before, ManifestRow After)>();
 
         foreach (string name in baselineRows.Keys.Union(changedRows.Keys).Order(StringComparer.Ordinal))
         {
@@ -178,10 +184,45 @@ internal static class Compare
                 continue;
             }
 
+            differences.Add((name, text, before, after));
+        }
+
+        // A state is named by the child that it flips, and two children of one type whose places in the document swap swap their names: the picture that the baseline has for one is the
+        // picture that the change has for the other. When two states of one view match crosswise like that (same size, same pixels, and not the same picture), they are listed as a pair
+        // and not counted as different.
+        var swapped = new HashSet<string>(StringComparer.Ordinal);
+
+        for (int i = 0; i < differences.Count; i++)
+        {
+            for (int j = i + 1; j < differences.Count; j++)
+            {
+                (string Name, string Text, ManifestRow Before, ManifestRow After) first = differences[i];
+                (string Name, string Text, ManifestRow Before, ManifestRow After) second = differences[j];
+
+                if (swapped.Contains(first.Name) || swapped.Contains(second.Name) || ViewOf(first.Name) != ViewOf(second.Name))
+                    continue;
+
+                if (first.Before.Hash != "-" && first.Before.Hash != second.Before.Hash && first.Before.Hash == second.After.Hash && second.Before.Hash == first.After.Hash
+                    && first.Before.Size == second.After.Size && second.Before.Size == first.After.Size)
+                {
+                    _ = swapped.Add(first.Name);
+                    _ = swapped.Add(second.Name);
+                    tally.Swapped++;
+                    lines.Add($"[{theme}] {first.Name} / {second.Name}: the pictures match crosswise (children of one type that changed places swap their names); not counted as different.");
+                }
+            }
+        }
+
+        foreach ((_, string text, _, _) in differences.Where(difference => !swapped.Contains(difference.Name)))
+        {
             tally.Different++;
             lines.Add(text);
         }
     }
+
+    // The view of a picture name: the part before the first ~ (the state), the scenario of a view (name@scenario) included.
+    private static string ViewOf(string name)
+        => name.Contains('~', StringComparison.Ordinal) ? name[..name.IndexOf('~', StringComparison.Ordinal)] : name;
 
     // Returns the finding, or null when the two pictures have the same size and the same pixels.
     private static string? ComparePicture(string baselinePath, string changedPath, string? sideBySidePath)

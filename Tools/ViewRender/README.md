@@ -42,7 +42,9 @@ their base value before the picture; the re-take is the fallback for timers and 
 reports, per picture: the changed pixel count and the bounding box of the change, a change of the size of the picture, and a change of the size that the view asks for
 (`desired`) even when the picture is identical, because a view that is drawn at a fixed size can hide a layout change. A picture that one side could not draw, or drew
 and the other did not, is reported too, and a picture that failed or never settled on both sides is listed by name on its own line (nothing was compared, and the exit code is 1).
-The last line splits the result: compared and identical, compared and different, failed, unsettled, volatile, not covered. Stale pictures, manifests and side-by-side pictures of an
+The last line splits the result: compared and identical, compared and different, failed, unsettled, volatile, not covered, and pairs of states that match crosswise. Two toggled states of one view
+whose pictures are each other's in the other render (same size, same pixels, not the same picture) are children of one type that changed places in the document; they are listed as a pair
+and not counted as different. Stale pictures, manifests and side-by-side pictures of an
 earlier run are deleted when a run starts.
 
 ## What a picture is
