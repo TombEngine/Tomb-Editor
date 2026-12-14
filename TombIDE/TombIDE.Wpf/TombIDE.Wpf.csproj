@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The WPF app of the new TombIDE: views and the DI composition only (rewrite plan, section 2). Until phase 9 it builds next to the old TombIDE as
-       TombIDE.Wpf.exe and is nobody's startup program; the old TombIDE.exe and its output are untouched. The entry point is Program.cs (the WPF application is made
-       by WPFInitializer, as in SoundTool), so there is no App.xaml. -->
+  <!-- The WPF app of the new TombIDE: views and the DI composition only (rewrite plan, section 2). It builds as TombIDE.Wpf.exe, the TombIDE of the suite.
+       The entry point is Program.cs (the WPF application is made by WPFInitializer, as in SoundTool), so there is no App.xaml. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <Product>TombIDE (WPF)</Product>
@@ -60,8 +59,7 @@
     <Resource Include="Resources\Badges\TR4_LVL.png" />
   </ItemGroup>
 
-  <!-- The TIDE folder (Templates, TEN, NGC, GFL, GF3, LuaLS) ships from this project: it is copied beside the executable, and published with it. It lived in TombIDE.Shared, and reached the
-       package only through the OCX helper that referenced Shared. -->
+  <!-- The TIDE folder (Templates, TEN, NGC, GFL, GF3, LuaLS) ships from this project: it is copied beside the executable, and published with it. -->
   <PropertyGroup>
     <LuaLanguageServerArchivePath>$(MSBuildProjectDirectory)\TIDE\LuaLS.zip</LuaLanguageServerArchivePath>
   </PropertyGroup>
