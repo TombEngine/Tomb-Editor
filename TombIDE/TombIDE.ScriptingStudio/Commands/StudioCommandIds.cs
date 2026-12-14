@@ -181,6 +181,12 @@ public static class StudioCommandIds
 	/// <summary>Shows the tab that was shown least recently (Ctrl+Shift+Tab).</summary>
 	public const string TabLeastRecent = "tab.leastRecent";
 
+	/// <summary>Shows the tab to the right of the active one in its group, and the first tab after the last one (Ctrl+PageDown).</summary>
+	public const string TabNext = "tab.next";
+
+	/// <summary>Shows the tab to the left of the active one in its group, and the last tab before the first one (Ctrl+PageUp).</summary>
+	public const string TabPrevious = "tab.previous";
+
 	/// <summary>Shows the file of the active tab in Explorer.</summary>
 	public const string TabOpenContainingFolder = "tab.openContainingFolder";
 

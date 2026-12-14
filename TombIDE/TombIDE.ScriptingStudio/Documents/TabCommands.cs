@@ -137,6 +137,15 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 			.CreateWithoutResult(StudioCommandIds.TabLeastRecent, CommandKind.Action, (_, _) => Run(_ => documents.Layout.ActivateRecent(-1)))
 			.WithAvailability(() => NeedsSiblings());
 
+		// The tabs in the order of the strip, as the tab control of WinForms switched them (parity recheck P27).
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabNext, CommandKind.Action, (_, _) => Run(tab => ActivateBeside(tab, 1)))
+			.WithAvailability(() => NeedsSiblings());
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabPrevious, CommandKind.Action, (_, _) => Run(tab => ActivateBeside(tab, -1)))
+			.WithAvailability(() => NeedsSiblings());
+
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabOpenContainingFolder, CommandKind.Action, (_, _) => Run(OpenContainingFolder))
 			.WithAvailability(() => ReasonFor(tab => tab.DocumentUri.LocalPath is null ? localization["~TombIDE.Tabs.NoFile"] : null));
@@ -149,6 +158,18 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 
 		// A declined question stops the rule at that tab and is not a failure: the user kept the tab.
 		_ = await close(documents.Closer, tab).ConfigureAwait(true);
+	}
+
+	// The tab beside the active one in its group, wrapping at both ends.
+	private void ActivateBeside(EditorTab tab, int step)
+	{
+		if (tab.Group is not { Tabs.Count: > 1 } group)
+			return;
+
+		int index = group.Tabs.ToList().IndexOf(tab);
+
+		if (index >= 0)
+			documents.Layout.Activate(group.Tabs[(index + step + group.Tabs.Count) % group.Tabs.Count]);
 	}
 
 	private void OpenContainingFolder(EditorTab tab)
@@ -185,8 +206,8 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 }
 
 /// <summary>
-/// The default keys of the tab commands: Ctrl+Tab shows the tab used before and Ctrl+Shift+Tab the tab used least recently. They are in the global
-/// tier, so they work from every pane.
+/// The default keys of the tab commands: Ctrl+Tab shows the tab used before and Ctrl+Shift+Tab the tab used least recently, and Ctrl+PageDown and Ctrl+PageUp show the next and the
+/// previous tab of the strip. They are in the global tier, so they work from every pane.
 /// </summary>
 internal sealed class TabKeyBindings : IKeyBindingContributor
 {
@@ -195,5 +216,9 @@ internal sealed class TabKeyBindings : IKeyBindingContributor
 	{
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.TabRecent, KeyScope.Global, new KeyStroke(KeyCode.Tab, KeyModifiers.Control));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.TabLeastRecent, KeyScope.Global, new KeyStroke(KeyCode.Tab, KeyModifiers.Control | KeyModifiers.Shift));
+
+		// Ctrl+PageDown and Ctrl+PageUp go by the order of the strip, as the tab control of WinForms did and as VS Code does (Next and Previous Editor).
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.TabNext, KeyScope.Global, new KeyStroke(KeyCode.PageDown, KeyModifiers.Control));
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.TabPrevious, KeyScope.Global, new KeyStroke(KeyCode.PageUp, KeyModifiers.Control));
 	}
 }
