@@ -41,7 +41,10 @@ internal sealed class StudioKeyGate : IWorkbenchKeyGate
 
 	/// <inheritdoc/>
 	public KeyGateDecision Check(KeyEventArgs e)
-		=> e.Key is Key.PageUp or Key.PageDown && Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && e.OriginalSource is DependencyObject source && GetKeepsPageKeys(source)
-			? KeyGateDecision.Ignore
-			: KeyGateDecision.Dispatch;
+	{
+		if (e.Key is not (Key.PageUp or Key.PageDown) || Keyboard.Modifiers != ModifierKeys.Control)
+			return KeyGateDecision.Dispatch;
+
+		return e.OriginalSource is DependencyObject source && GetKeepsPageKeys(source) ? KeyGateDecision.Ignore : KeyGateDecision.Dispatch;
+	}
 }

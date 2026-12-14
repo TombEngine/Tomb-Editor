@@ -27,8 +27,9 @@ internal sealed partial class ScriptCatalogView : UserControl
 	{
 		InitializeComponent();
 
-		// The category box cycles the categories on Ctrl+PageUp and Ctrl+PageDown, so the studio leaves the two keys to the catalog (they switch the tab elsewhere).
+		// The pane cycles the categories on Ctrl+PageUp and Ctrl+PageDown from the box, the search box and the grid, so the studio leaves the two keys to the catalog (they switch the tab elsewhere).
 		StudioKeyGate.SetKeepsPageKeys(this, true);
+		PreviewKeyDown += HandleCategoryKeyDown;
 
 		_viewModel = viewModel;
 		DataContext = viewModel;
@@ -151,9 +152,9 @@ internal sealed partial class ScriptCatalogView : UserControl
 		}
 	}
 
-	private void HandleComboKeyDown(object sender, KeyEventArgs e)
+	private void HandleCategoryKeyDown(object sender, KeyEventArgs e)
 	{
-		// Ctrl+PageUp and Ctrl+PageDown cycle the categories, open or closed.
+		// Ctrl+PageUp and Ctrl+PageDown cycle the categories, whatever control of the pane has the focus.
 		if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.PageUp or Key.PageDown)
 		{
 			_viewModel.MoveCategory(e.Key == Key.PageDown ? 1 : -1);

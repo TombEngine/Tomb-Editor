@@ -1192,6 +1192,35 @@ public class ScriptCatalogViewTests
 		Assert.AreSame(shown, documents.Layout.ActiveTab, "The tab stayed.");
 	});
 
+	// Review S-B: the whole pane cycles the categories on Ctrl+PageUp and Ctrl+PageDown, not the category box alone.
+	[TestMethod]
+	public void CtrlPageDownInTheSearchBoxAndInTheGrid_SwitchesTheCategory_AndLeavesTheTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		string second = Path.Combine(studio.Root, "Second.txt");
+
+		await File.WriteAllTextAsync(second, "two\r\n");
+		_ = await documents.OpenAsync(second);
+
+		studio.Show();
+		await SettleAsync(studio);
+
+		EditorTab shown = documents.Layout.ActiveTab ?? throw new InvalidOperationException("No tab is shown.");
+		ScriptCatalogView view = Descendants<ScriptCatalogView>(studio.View).Single();
+
+		catalog.SelectedCategory = catalog.Categories[0];
+
+		Assert.IsTrue(RoutedKey.Preview(view.Search, Key.PageDown, control: true), "The search box lets the catalog take the key.");
+		Assert.AreSame(catalog.Categories[1], catalog.SelectedCategory);
+
+		Assert.IsTrue(RoutedKey.Preview(Descendants<DataGrid>(view).First(), Key.PageUp, control: true), "So does the grid.");
+		Assert.AreSame(catalog.Categories[0], catalog.SelectedCategory);
+		Assert.AreSame(shown, documents.Layout.ActiveTab, "The tab stayed.");
+	});
+
 	[TestMethod]
 	public void CtrlPageDownInTheEditor_SwitchesTheTab() => WpfTestHost.RunAsync(async () =>
 	{
