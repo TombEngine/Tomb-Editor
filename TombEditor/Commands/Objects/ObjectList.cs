@@ -3,8 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using TombLib.LevelData;
 
 namespace TombEditor.Commands.Objects;
@@ -13,12 +15,17 @@ namespace TombEditor.Commands.Objects;
 /// The object list of a room as an agent sees it, and its fingerprint. The list is the objects with a position (the list of the room, in its own order), then the portals, the triggers and the ghost blocks.
 /// </summary>
 /// <remarks>
-/// The fingerprint is computed on demand from the count and the kind and position of each object (the sectors of a sector based object), so no counter has to be kept in step with the many paths that add
-/// and delete objects (decision H.42).
+/// The fingerprint is computed on demand from the count and the identity, the kind and the position of each object (the sectors of a sector based object), so no counter has to be kept in step with the
+/// many paths that add and delete objects (decisions H.42 and H.47). The identity is a serial number that an object gets the first time it is fingerprinted: two objects of one kind at one position
+/// (the normal case for two objects placed in one sector) are told apart, and an undo that puts an object back at another index changes the fingerprint.
 /// </remarks>
 internal static class ObjectList
 {
     private const string InstanceSuffix = "Instance";
+
+    private static readonly ConditionalWeakTable<ObjectInstance, StrongBox<long>> s_identities = new();
+
+    private static long s_lastIdentity;
 
     /// <summary>Gets the object list of a room.</summary>
     /// <param name="room">The room.</param>
@@ -50,6 +57,7 @@ internal static class ObjectList
 
         foreach (ObjectInstance instance in objects)
         {
+            hash.AppendData(BitConverter.GetBytes(IdentityOf(instance)));
             hash.AppendData(Encoding.UTF8.GetBytes(KindOf(instance)));
             Append(hash, -1);
 
@@ -74,6 +82,9 @@ internal static class ObjectList
 
         return Convert.ToHexString(hash.GetHashAndReset().AsSpan(0, 8)).ToLowerInvariant();
     }
+
+    private static long IdentityOf(ObjectInstance instance)
+        => s_identities.GetValue(instance, static _ => new StrongBox<long>(Interlocked.Increment(ref s_lastIdentity))).Value;
 
     private static void Append(IncrementalHash hash, int value)
         => hash.AppendData(BitConverter.GetBytes(value));

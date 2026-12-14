@@ -123,7 +123,8 @@ public interface IObjectServices
     /// <summary>Splits a sector based object at the border of an area: the part inside the area becomes an object of its own.</summary>
     /// <param name="target">The object.</param>
     /// <param name="area">The area.</param>
-    void SplitSectorObject(SectorBasedObjectInstance target, RectangleInt2 area);
+    /// <returns>The new object: the piece inside the area.</returns>
+    SectorBasedObjectInstance SplitSectorObject(SectorBasedObjectInstance target, RectangleInt2 area);
 
     /// <summary>Deletes an object without asking, with the triggers that point at it.</summary>
     /// <param name="target">The object.</param>

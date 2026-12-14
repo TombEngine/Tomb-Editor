@@ -26,7 +26,8 @@ public sealed record SectorArea(int X0, int Z0, int X1, int Z1);
 /// <param name="Area">The sectors of a sector based object (a portal, a trigger, a ghost block), or nothing.</param>
 /// <param name="ScriptId">The script id, where the object has one.</param>
 /// <param name="LuaName">The Lua name, where the object has one.</param>
-public sealed record ObjectSummary(int Room, int Index, string Kind, string Description, ObjectPosition? Position, SectorArea? Area, uint? ScriptId, string? LuaName);
+/// <param name="Missing">Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.</param>
+public sealed record ObjectSummary(int Room, int Index, string Kind, string Description, ObjectPosition? Position, SectorArea? Area, uint? ScriptId, string? LuaName, bool Missing);
 
 /// <summary>The answer of <c>objects.list</c>.</summary>
 /// <param name="Room">The slot of the room.</param>

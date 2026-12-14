@@ -27,6 +27,10 @@ namespace TombEditor.Commands.Objects;
 /// name (decision H.42): the fingerprint of the object list of the room is computed on demand, and a command that takes a stale one refuses before it changes anything.
 /// </para>
 /// <para>
+/// <c>Delete</c> and <c>SelectAll</c> are typed Edit but belong with the objects (the survey of the commands puts them in the Objects group): <c>Delete</c> deletes the selected object and, in the 2D map, the selected rooms;
+/// <c>SelectAll</c> selects rooms or sectors. They are claimed with their bodies unchanged, so only the place that declares them moves; <c>objects.delete</c> is the core of the object branch of <c>Delete</c>.
+/// </para>
+/// <para>
 /// The commands that have a legacy id and no core are claimed too, and declared exactly as before: those that open a dialog (the trigger, the properties, the color and the transform of an object, the item group,
 /// the picker of the color of static meshes), those that write the clipboard (the statistics), those that only change what the editor has selected or what it is placing (select, bookmark, locate, stamp,
 /// the placement of an imported geometry) and the box volume of the selected area, which opens the event set editor after it places the volume.
@@ -72,6 +76,9 @@ public sealed class ObjectsCommandContributor(
 
     private ObjectResult Rotate(RotateObjectArguments arguments)
     {
+        if (arguments.Degrees == 0.0f)
+            throw new CommandInvalidArgumentsException("The angle is zero; give degrees.");
+
         ObjectInstance target = objects.Resolve(arguments.Target);
 
         objects.Rotate(target, arguments.Axis, arguments.Degrees);
@@ -81,6 +88,9 @@ public sealed class ObjectsCommandContributor(
 
     private ObjectResult Move(MoveObjectArguments arguments)
     {
+        if (arguments.X == 0.0f && arguments.Y == 0.0f && arguments.Z == 0.0f)
+            throw new CommandInvalidArgumentsException("The distance is zero; give x, y or z.");
+
         PositionBasedObjectInstance target = RequirePositioned(objects.Resolve(arguments.Target));
 
         objects.Move(target, new Vector3(arguments.X, arguments.Y, arguments.Z));
@@ -102,7 +112,7 @@ public sealed class ObjectsCommandContributor(
     {
         ObjectInstance target = objects.Resolve(arguments.Target);
 
-        objects.Rename(target, arguments.Name ?? throw new CommandInvalidArgumentsException("The name must be given; an empty name clears it."));
+        objects.Rename(target, arguments.Name);
 
         return objects.Describe(target);
     }
@@ -152,16 +162,8 @@ public sealed class ObjectsCommandContributor(
 
         Room room = sectored.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
         RectangleInt2 area = RequireArea(room, arguments.X0, arguments.Z0, arguments.X1, arguments.Z1);
-        RectangleInt2 pieceArea = sectored.Area.Intersect(area);
-        Type type = sectored.GetType();
 
-        objects.SplitSectorObject(sectored, area);
-
-        // The object that was split is gone; the piece inside the area is the answer.
-        ObjectInstance piece = room.AnyObjects.FirstOrDefault(candidate => candidate.GetType() == type && candidate is SectorBasedObjectInstance sector && sector.Area.Equals(pieceArea))
-            ?? throw new CommandRefusedException("The object was split, but the piece inside the area was not found.", PopupType.Warning);
-
-        return objects.Describe(piece);
+        return objects.Describe(objects.SplitSectorObject(sectored, area));
     }
 
     private ColorStaticMeshesResult ColorStaticMeshes(ColorStaticMeshesArguments arguments)
@@ -199,13 +201,13 @@ public sealed class ObjectsCommandContributor(
     private static PositionBasedObjectInstance RequirePositioned(ObjectInstance instance)
         => instance as PositionBasedObjectInstance ?? throw new CommandRefusedException("The object has no position: it is a portal, a trigger or a ghost block.", PopupType.Info);
 
-    private static RectangleInt2 RequireArea(Room? room, int x0, int z0, int x1, int z1)
+    private static RectangleInt2 RequireArea(Room room, int x0, int z0, int x1, int z1)
     {
-        if (room is null)
-            throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
-
         if (x0 > x1 || z0 > z1 || x0 < 0 || z0 < 0 || x1 >= room.NumXSectors || z1 >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The area ({x0}, {z0}) to ({x1}, {z1}) is empty or outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The area ({x0}, {z0}) to ({x1}, {z1}) is empty or outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        }
 
         return new RectangleInt2(x0, z0, x1, z1);
     }

@@ -70,8 +70,10 @@ public sealed class ObjectServices : IObjectServices
 
         if (target.ScriptId is { } scriptId)
         {
-            return Level.GetAllObjects().FirstOrDefault(instance => instance is IHasScriptID scripted && scripted.ScriptId == scriptId)
-                ?? throw new CommandInvalidArgumentsException($"No object has the script id {scriptId}.");
+            return FindOne(
+                Level.GetAllObjects().Where(instance => instance is IHasScriptID scripted && scripted.ScriptId == scriptId),
+                $"No object has the script id {scriptId}.",
+                $"the script id {scriptId}");
         }
 
         if (target.LuaName is { } luaName)
@@ -79,8 +81,10 @@ public sealed class ObjectServices : IObjectServices
             if (string.IsNullOrEmpty(luaName))
                 throw new CommandInvalidArgumentsException("The Lua name must not be empty.");
 
-            return Level.GetAllObjects().FirstOrDefault(instance => instance is IHasLuaName named && named.LuaName == luaName)
-                ?? throw new CommandInvalidArgumentsException($"No object has the Lua name '{luaName}'.");
+            return FindOne(
+                Level.GetAllObjects().Where(instance => instance is IHasLuaName named && named.LuaName == luaName),
+                $"No object has the Lua name '{luaName}'.",
+                $"the Lua name {luaName}");
         }
 
         if (target.Room is not { } slot || target.Index is not { } index || target.Fingerprint is not { } fingerprint)
@@ -376,7 +380,7 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public void SplitSectorObject(SectorBasedObjectInstance target, RectangleInt2 area)
+    public SectorBasedObjectInstance SplitSectorObject(SectorBasedObjectInstance target, RectangleInt2 area)
     {
         Editor editor = Current;
         Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
@@ -464,6 +468,8 @@ public sealed class ObjectServices : IObjectServices
             editor.SelectedObject = newObject;
 
         undo.Push();
+
+        return newObject ?? throw new InvalidOperationException("The split made no new object.");
     }
 
     /// <inheritdoc />
@@ -502,6 +508,28 @@ public sealed class ObjectServices : IObjectServices
 
         return changes.Count;
     }
+
+    // A script id or a Lua name is unique when the editor sets it, but a loaded level or an import can carry a duplicate: the address then names no single object.
+    private static ObjectInstance FindOne(IEnumerable<ObjectInstance> matches, string none, string what)
+    {
+        List<ObjectInstance> found = [.. matches];
+
+        return found.Count switch
+        {
+            0 => throw new CommandInvalidArgumentsException(none),
+            1 => found[0],
+            _ => throw new CommandRefusedException($"{found.Count} objects have {what}; use room, index and fingerprint", PopupType.Warning)
+        };
+    }
+
+    private bool IsMissing(ObjectInstance instance)
+        => instance switch
+        {
+            ImportedGeometryInstance geometry => geometry.Model is null,
+            MoveableInstance moveable => Level.Settings.WadTryGetMoveable(moveable.WadObjectId) is null,
+            StaticInstance staticMesh => Level.Settings.WadTryGetStatic(staticMesh.WadObjectId) is null,
+            _ => false
+        };
 
     private static RotationAxis ToLegacy(ObjectRotationAxis axis)
         => axis switch
@@ -578,6 +606,7 @@ public sealed class ObjectServices : IObjectServices
             position,
             area,
             (instance as IHasScriptID)?.ScriptId,
-            instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null);
+            instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
+            IsMissing(instance));
     }
 }

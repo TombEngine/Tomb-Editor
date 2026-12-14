@@ -855,22 +855,6 @@ namespace TombEditor
         public static void AddGhostBlocks(Room room, RectangleInt2 area)
             => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.AddGhostBlocks(room, area));
 
-        public static void AddVolume(VolumeShape shape)
-        {
-            if (!VersionCheck(_editor.Level.IsTombEngine, "Volume"))
-                return;
-
-            switch (shape)
-            {
-                case VolumeShape.Box:
-                    _editor.Action = new EditorActionPlace(false, (l, r) => new BoxVolumeInstance());
-                    break;
-                case VolumeShape.Sphere:
-                    _editor.Action = new EditorActionPlace(false, (l, r) => new SphereVolumeInstance());
-                    break;
-            }
-        }
-
         public static void AddBoxVolumeInSelectedArea(IWindowOwner owner)
         {
             if (!VersionCheck(_editor.Level.IsTombEngine, "Volume"))
