@@ -28,9 +28,9 @@ public class GridShorthandEquivalenceTests
     // One commit per tool, each with the commit before it as the baseline.
     private static readonly string[] s_conversionCommits =
     [
-        "3e7f9ab31e31079d9b686d088e8ba4dd4d85049c",
-        "1d69c51953f93090ab51978e73b1137dc06093fd",
-        "fe5e9e9a2cd8cf811b0529635d02fe759ab0e67c"
+        "4d4dcf5701136914f367e3c9474cac7b9c86de2b",
+        "7d64a309f62778b974036df42ea6ede3c8da59b0",
+        "1507392fa43fe2fe26d6d9707e39e1d11052a144"
     ];
 
     private readonly record struct Length(GridUnitType Type, double Value)
