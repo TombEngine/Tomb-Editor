@@ -8,6 +8,7 @@ using NLog;
 using NLog.Extensions.Logging;
 using System;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Settings;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
@@ -79,6 +80,8 @@ public static class TombEditorServiceCollectionExtensions
         // Rooms (W5b).
 
         // Objects (W5c).
+        services.AddSingleton<IObjectServices, ObjectServices>();
+        services.AddCommandGroup<ObjectsCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
