@@ -33,6 +33,7 @@ public class RoomGroupTests
     // The cores that only change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
     private static readonly Dictionary<string, (string Arguments, string Reason)> s_noStep = new(StringComparer.Ordinal)
     {
+        [RoomCommandIds.List] = (string.Empty, "it only reads the rooms"),
         [RoomCommandIds.SelectConnected] = ("{\"rooms\": [0]}", "it changes the selection only"),
         [RoomCommandIds.SelectWhere] = ("{\"kind\": \"water\"}", "it changes the selection only"),
         [RoomCommandIds.SelectByTags] = ("{\"tags\": [\"main\"]}", "it changes the selection only"),

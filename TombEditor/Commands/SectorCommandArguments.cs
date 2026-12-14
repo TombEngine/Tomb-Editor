@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.ComponentModel;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
@@ -212,3 +213,45 @@ public sealed record SetDiagonalArguments(
 public sealed record SectorAreaArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area);
+
+/// <summary>The arguments of <c>sectors.get</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Area">The sectors to read, in the coordinates of the room. At most 32 by 32 sectors.</param>
+public sealed record GetSectorsArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The sectors to read, in the coordinates of the room. At most 32 by 32 sectors; ask for several areas to read more.")] SectorRect Area);
+
+/// <summary>The heights of the four corners of a surface of a sector, in units.</summary>
+/// <param name="XnZn">The corner of the lower X and the lower Z.</param>
+/// <param name="XpZn">The corner of the higher X and the lower Z.</param>
+/// <param name="XpZp">The corner of the higher X and the higher Z.</param>
+/// <param name="XnZp">The corner of the lower X and the higher Z.</param>
+/// <param name="Split">The diagonal step of the surface: which corner the diagonal cuts off, or none.</param>
+public sealed record SurfaceHeights(int XnZn, int XpZn, int XpZp, int XnZp, DiagonalSplit Split);
+
+/// <summary>A sector as <c>sectors.get</c> answers it.</summary>
+/// <param name="X">The column of the sector in the room.</param>
+/// <param name="Z">The row of the sector in the room.</param>
+/// <param name="Kind">What the sector is: floor, wall or borderWall (the walls around the room).</param>
+/// <param name="Floor">The floor, with its diagonal split.</param>
+/// <param name="Ceiling">The ceiling, with its diagonal split.</param>
+/// <param name="ExtraFloorSplits">The number of extra floor splits of the sector (their heights are not listed).</param>
+/// <param name="ExtraCeilingSplits">The number of extra ceiling splits of the sector (their heights are not listed).</param>
+/// <param name="Flags">The flags that are on, the same flags that <c>sectors.set-flag</c> toggles.</param>
+/// <param name="ForceFloorSolid">Whether the floor is forced solid, which <c>sectors.toggle-force-floor-solid</c> toggles.</param>
+public sealed record SectorInfo(
+    int X,
+    int Z,
+    SectorType Kind,
+    SurfaceHeights Floor,
+    SurfaceHeights Ceiling,
+    int ExtraFloorSplits,
+    int ExtraCeilingSplits,
+    IReadOnlyList<SectorFlag> Flags,
+    bool ForceFloorSolid);
+
+/// <summary>What <c>sectors.get</c> answers: the room, the rectangle that was read, and its sectors by column, then by row.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Area">The rectangle that was read.</param>
+/// <param name="Sectors">The sectors, with the column first: for each X from the lowest, each Z from the lowest.</param>
+public sealed record SectorsResult(int Room, SectorRect Area, IReadOnlyList<SectorInfo> Sectors);

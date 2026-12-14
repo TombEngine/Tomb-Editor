@@ -1464,6 +1464,8 @@
         },
         "Sectors": {
             "Category": "Sectors",
+            "Get": "Read sectors",
+            "GetDescription": "Reads the sectors of an area of a room, at most 32 by 32 sectors: for each sector the kind (floor, wall or border wall), the heights of the four corners of the floor and the ceiling with their diagonal splits, the number of extra splits, the flags that are on and the forced solid floor. Changes nothing.",
             "SetKind": "Set floor, ceiling or wall",
             "SetKindDescription": "Sets the sectors of an area to a floor, a ceiling or a wall.",
             "SetFlag": "Toggle sector flag",
@@ -1475,6 +1477,8 @@
         },
         "Rooms": {
             "Category": "Rooms",
+            "List": "List rooms",
+            "ListDescription": "Lists every room of the level, in the order of the slots: the slot (the address that the other room commands use), the name, the position (X and Z in sectors, Y in units), the size in sectors, the flags that are on (the flags of the set-flag command), the flip relation (the slot of the other room of the pair, whether the room is the flip room, and the flip group) and the tags. Changes nothing.",
             "Add": "Add new room",
             "AddDescription": "Adds a new empty room in a free slot of the level (the first free slot unless one is given) and selects it. Refused when the level has no free slot.",
             "Delete": "Delete rooms",

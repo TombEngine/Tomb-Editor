@@ -1,0 +1,95 @@
+#nullable enable
+
+using System.Collections.Generic;
+using TombEditor.Commands;
+using TombEditor.Commands.Objects;
+using TombLib.Workbench.AgentBridge;
+
+namespace TombEditor.Agent;
+
+/// <summary>
+/// Decides which commands of Tomb Editor an AI agent can reach through the agent bridge: an explicit list of ids, pinned by a test, so a new command never becomes reachable by accident.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The list holds the cores of the command groups and nothing else: the Queries that read the level back (<c>rooms.list</c>, <c>sectors.get</c>, <c>objects.list</c>) and the Actions that change the
+/// rooms, the sectors, the geometry and the objects. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected, so an agent cannot act on, or
+/// move, the selection of the user by accident.
+/// </para>
+/// <para>
+/// Left out, with the reason:
+/// </para>
+/// <list type="bullet">
+/// <item><description>Every Interactive command (the legacy ids of the menus, the toolbars and the keys). They open dialogs or act on the selection, and the library refuses them to an agent as well.</description></item>
+/// <item><description><c>edit.undo</c> and <c>edit.redo</c>. An agent that undid the newest step would take back the work of the user, and its next change would clear the redo list of the user. The user undoes what an agent did.</description></item>
+/// <item><description><c>rooms.select-connected</c>, <c>rooms.select-where</c>, <c>rooms.select-by-tags</c> and <c>rooms.select-previous</c>. They change only what the user has selected, not the level, and the next menu command of the user acts on the selection.</description></item>
+/// <item><description><c>rooms.switch-flip</c>. Despite its name it does not turn the flip map on or off and changes no data of the level: it only selects the flip room of a room (or the base room of a flip room) and answers its slot. It is a selection command like the four above, and an agent that wants the flip relation reads it from <c>rooms.list</c>.</description></item>
+/// </list>
+/// <para>
+/// The other cores each change level data (rooms, sectors, floor data, portals or objects). Some of them also move the selection of the user as a side effect of the change (a new room is selected, a deleted
+/// selection is replaced); that is part of what the legacy command does and is not a reason to leave the core out.
+/// </para>
+/// </remarks>
+public static class TombEditorAgentRules
+{
+    /// <summary>The name of the bridge, which the pipe and the relay of an agent derive from.</summary>
+    public const string BridgeName = "tombeditor";
+
+    /// <summary>Gets the ids of the commands that an agent can reach, grouped by area.</summary>
+    public static IReadOnlyList<string> CommandIds { get; } =
+    [
+        // Rooms.
+        RoomCommandIds.List,
+        RoomCommandIds.Add,
+        RoomCommandIds.Delete,
+        RoomCommandIds.Duplicate,
+        RoomCommandIds.Move,
+        RoomCommandIds.Transform,
+        RoomCommandIds.Merge,
+        RoomCommandIds.Split,
+        RoomCommandIds.Crop,
+        RoomCommandIds.CreateAdjoining,
+        RoomCommandIds.SetFlag,
+        RoomCommandIds.Rename,
+
+        // Sectors.
+        SectorCommandIds.Get,
+        SectorCommandIds.SetKind,
+        SectorCommandIds.SetFlag,
+        SectorCommandIds.SetDiagonal,
+        SectorCommandIds.ToggleForceFloorSolid,
+
+        // Geometry.
+        SectorCommandIds.Raise,
+        SectorCommandIds.Randomize,
+        SectorCommandIds.Realign,
+        SectorCommandIds.ConvertToQuads,
+        SectorCommandIds.Smooth,
+        SectorCommandIds.Average,
+        SectorCommandIds.FlipSplit,
+        SectorCommandIds.GridWalls,
+        SectorCommandIds.Flatten,
+        SectorCommandIds.Reset,
+        SectorCommandIds.AddPortal,
+
+        // Objects.
+        ObjectsCommandIds.List,
+        ObjectsCommandIds.Rotate,
+        ObjectsCommandIds.Move,
+        ObjectsCommandIds.MoveToRoom,
+        ObjectsCommandIds.Rename,
+        ObjectsCommandIds.Add,
+        ObjectsCommandIds.AddGhostBlocks,
+        ObjectsCommandIds.MoveLara,
+        ObjectsCommandIds.AssignScriptId,
+        ObjectsCommandIds.GenerateLuaNames,
+        ObjectsCommandIds.SplitSectorObject,
+        ObjectsCommandIds.Delete,
+        ObjectsCommandIds.ColorStaticMeshes
+    ];
+
+    /// <summary>Creates the rule.</summary>
+    /// <returns>The rule.</returns>
+    public static AgentAllowRule Create()
+        => new(CommandIds);
+}

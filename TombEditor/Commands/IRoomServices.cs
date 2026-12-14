@@ -41,6 +41,10 @@ public interface IRoomServices
     /// <returns>The slot.</returns>
     int GetSlot(Room room);
 
+    /// <summary>Lists every room of the level with its slot, name, position, size, flags, flip relation and tags. A read-back that changes nothing.</summary>
+    /// <returns>The rooms, in the order of the slots.</returns>
+    RoomListResult List();
+
     /// <summary>Adds a new room in a free slot, and selects it.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomResult Add(AddRoomArguments arguments);

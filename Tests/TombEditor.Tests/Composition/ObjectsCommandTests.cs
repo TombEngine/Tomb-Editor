@@ -633,7 +633,7 @@ public class ObjectsCommandTests
         yield return ("color static meshes", rig => (ObjectsCommandIds.ColorStaticMeshes, Json(new { rooms = new[] { 0 }, color = new { r = 1.0f, g = 0.0f, b = 0.0f } })));
     }
 
-    private static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
+    internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
     {
         const CommandRunOutcome Done = CommandRunOutcome.Completed;
 
@@ -672,7 +672,7 @@ public class ObjectsCommandTests
         return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
     }
 
-    private static StrictCoreRun RunStrict(string id, Func<Editor, FixtureHandles, string?> arguments, Selection selection)
+    internal static StrictCoreRun RunStrict(string id, Func<Editor, FixtureHandles, string?> arguments, Selection selection)
     {
         using var strict = new DialogServiceScope(strict: true);
 

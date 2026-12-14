@@ -218,3 +218,26 @@ public sealed record SelectRoomsWhereArguments(
 public sealed record SelectRoomsByTagsArguments(
     [property: Description("The tags to look for.")] string[] Tags,
     [property: Description("Whether a room needs all the tags; otherwise one is enough.")] bool All = false);
+
+/// <summary>The flip relation of a room, as <c>rooms.list</c> answers it.</summary>
+/// <param name="Partner">The slot of the other room of the pair: the flip room of a base room, or the base room of a flip room.</param>
+/// <param name="IsFlipRoom">Whether the room is the flip room (the one shown when the flip map is on), not the base room.</param>
+/// <param name="Group">The number of the flip group of the pair, or <see langword="null"/> when it has none.</param>
+public sealed record RoomFlipInfo(int Partner, bool IsFlipRoom, int? Group);
+
+/// <summary>A room as <c>rooms.list</c> answers it.</summary>
+/// <param name="Slot">The slot of the room in the level: the address that the other commands use.</param>
+/// <param name="Name">The name of the room.</param>
+/// <param name="X">The X position of the room, in sectors.</param>
+/// <param name="Y">The Y position of the room, in units.</param>
+/// <param name="Z">The Z position of the room, in sectors.</param>
+/// <param name="SizeX">The size of the room along X, in sectors.</param>
+/// <param name="SizeZ">The size of the room along Z, in sectors.</param>
+/// <param name="Flags">The flags that are on, the same flags that <c>rooms.set-flag</c> sets.</param>
+/// <param name="Flip">The flip relation, or <see langword="null"/> for a room that has no flip room.</param>
+/// <param name="Tags">The tags of the room.</param>
+public sealed record RoomSummary(int Slot, string Name, int X, int Y, int Z, int SizeX, int SizeZ, IReadOnlyList<RoomFlag> Flags, RoomFlipInfo? Flip, IReadOnlyList<string> Tags);
+
+/// <summary>What <c>rooms.list</c> answers: every room of the level, in the order of the slots.</summary>
+/// <param name="Rooms">The rooms.</param>
+public sealed record RoomListResult(IReadOnlyList<RoomSummary> Rooms);

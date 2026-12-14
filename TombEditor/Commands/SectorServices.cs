@@ -8,6 +8,7 @@ using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
@@ -28,6 +29,9 @@ namespace TombEditor.Commands;
 /// </remarks>
 public sealed class SectorServices : ISectorServices
 {
+    /// <summary>The most sectors that <c>sectors.get</c> reads along one side of the area, so that an answer stays small (32 by 32 sectors is 1024 sectors).</summary>
+    public const int MaxReadSide = 32;
+
     private readonly EditorAccessor _editor;
 
     /// <summary>
@@ -43,6 +47,32 @@ public sealed class SectorServices : ISectorServices
     /// <inheritdoc />
     public int GetSlot(Room room)
         => RoomLookup.GetSlot(Level, room);
+
+    /// <inheritdoc />
+    public SectorsResult Get(GetSectorsArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
+        int width = area.X1 - area.X0 + 1;
+        int depth = area.Y1 - area.Y0 + 1;
+
+        if (width > MaxReadSide || depth > MaxReadSide)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The area is {width} by {depth} sectors; at most {MaxReadSide} by {MaxReadSide} sectors can be read at once. Ask for several smaller areas.");
+        }
+
+        TRVersion.Game version = Level.Settings.GameVersion;
+        var sectors = new List<SectorInfo>(width * depth);
+
+        for (int x = area.X0; x <= area.X1; x++)
+        {
+            for (int z = area.Y0; z <= area.Y1; z++)
+                sectors.Add(Describe(room.Sectors[x, z], x, z, version));
+        }
+
+        return new SectorsResult(arguments.Room, arguments.Area, sectors);
+    }
 
     /// <inheritdoc />
     public SectorEditResult Raise(RaiseArguments arguments)
@@ -225,20 +255,7 @@ public sealed class SectorServices : ISectorServices
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
         TRVersion.Game version = Level.Settings.GameVersion;
 
-        (SectorFlags flag, bool supported, string feature) = arguments.Flag switch
-        {
-            SectorFlag.Box => (SectorFlags.Box, true, string.Empty),
-            SectorFlag.Death => (SectorFlags.DeathFire, true, string.Empty),
-            SectorFlag.Monkeyswing => (SectorFlags.Monkey, version.SupportsMonkeySwing(), "Monkeyswing"),
-            SectorFlag.ClimbNorth => (SectorFlags.ClimbPositiveZ, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbEast => (SectorFlags.ClimbPositiveX, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbSouth => (SectorFlags.ClimbNegativeZ, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbWest => (SectorFlags.ClimbNegativeX, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.NotWalkable => (SectorFlags.NotWalkableFloor, true, string.Empty),
-            SectorFlag.Beetle => (SectorFlags.Beetle, version >= TRVersion.Game.TR3, "This flag"),
-            SectorFlag.TriggerTriggerer => (SectorFlags.TriggerTriggerer, version >= TRVersion.Game.TR3, "This flag"),
-            _ => throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} is not known.")
-        };
+        (SectorFlags flag, bool supported, string feature) = MapFlag(arguments.Flag, version);
 
         if (!supported)
             throw new CommandRefusedException(feature + " is not supported in current game version.", PopupType.Info);
@@ -283,6 +300,38 @@ public sealed class SectorServices : ISectorServices
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
+
+    // The flag of the sector that a SectorFlag stands for, and whether the game version has it.
+    private static (SectorFlags Flag, bool Supported, string Feature) MapFlag(SectorFlag flag, TRVersion.Game version)
+        => flag switch
+        {
+            SectorFlag.Box => (SectorFlags.Box, true, string.Empty),
+            SectorFlag.Death => (SectorFlags.DeathFire, true, string.Empty),
+            SectorFlag.Monkeyswing => (SectorFlags.Monkey, version.SupportsMonkeySwing(), "Monkeyswing"),
+            SectorFlag.ClimbNorth => (SectorFlags.ClimbPositiveZ, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.ClimbEast => (SectorFlags.ClimbPositiveX, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.ClimbSouth => (SectorFlags.ClimbNegativeZ, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.ClimbWest => (SectorFlags.ClimbNegativeX, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.NotWalkable => (SectorFlags.NotWalkableFloor, true, string.Empty),
+            SectorFlag.Beetle => (SectorFlags.Beetle, version >= TRVersion.Game.TR3, "This flag"),
+            SectorFlag.TriggerTriggerer => (SectorFlags.TriggerTriggerer, version >= TRVersion.Game.TR3, "This flag"),
+            _ => throw new CommandInvalidArgumentsException($"The flag {flag} is not known.")
+        };
+
+    private static SectorInfo Describe(Sector sector, int x, int z, TRVersion.Game version)
+        => new(
+            x,
+            z,
+            sector.Type,
+            Heights(sector.Floor),
+            Heights(sector.Ceiling),
+            sector.ExtraFloorSplits.Count,
+            sector.ExtraCeilingSplits.Count,
+            [.. Enum.GetValues<SectorFlag>().Where(flag => sector.HasFlag(MapFlag(flag, version).Flag))],
+            sector.ForceFloorSolid);
+
+    private static SurfaceHeights Heights(SectorSurface surface)
+        => new(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp, surface.DiagonalSplit);
 
     private static SectorVerticalPart ToPart(SectorLayer surface)
     {

@@ -43,6 +43,21 @@ public sealed class RoomServices : IRoomServices
         => RoomLookup.GetSlot(Level, room);
 
     /// <inheritdoc />
+    public RoomListResult List()
+    {
+        Room?[] slots = Level.Rooms;
+        var rooms = new List<RoomSummary>();
+
+        for (int slot = 0; slot < slots.Length; slot++)
+        {
+            if (slots[slot] is { } room)
+                rooms.Add(Summarize(slot, room));
+        }
+
+        return new RoomListResult(rooms);
+    }
+
+    /// <inheritdoc />
     public RoomResult Add(AddRoomArguments arguments)
     {
         Room?[] rooms = Level.Rooms;
@@ -261,24 +276,24 @@ public sealed class RoomServices : IRoomServices
         TRVersion.Game version = editor.Level.Settings.GameVersion;
 
         // The flags that the game version does not have are refused with the words of the old toast.
-        (bool Supported, string Feature, Func<bool> Get, Action<bool> Set) flag = arguments.Flag switch
+        (bool Supported, string Feature, Action<bool> Set) flag = arguments.Flag switch
         {
-            RoomFlag.Outside => (true, string.Empty, () => properties.FlagOutside, state => properties.FlagOutside = state),
-            RoomFlag.Skybox => (true, string.Empty, () => properties.FlagHorizon, state => properties.FlagHorizon = state),
-            RoomFlag.NoLensflare => (version.Native() >= TRVersion.Game.TR4, "NL flag", () => properties.FlagNoLensflare, state => properties.FlagNoLensflare = state),
-            RoomFlag.NoPathfinding => (true, string.Empty, () => properties.FlagExcludeFromPathFinding, state => properties.FlagExcludeFromPathFinding = state),
-            RoomFlag.Cold => (version >= TRVersion.Game.TR1X, "Cold flag", () => properties.FlagCold, state => properties.FlagCold = state),
-            RoomFlag.NoCaustics => (version == TRVersion.Game.TombEngine, "No caustics", () => properties.FlagNoCaustics, state => properties.FlagNoCaustics = state),
-            RoomFlag.Damage => (version >= TRVersion.Game.TR1X, "Damage flag", () => properties.FlagDamage, state => properties.FlagDamage = state),
-            RoomFlag.Locked => (true, string.Empty, () => properties.Locked, state => properties.Locked = state),
-            RoomFlag.Hidden => (true, string.Empty, () => properties.Hidden, state => properties.Hidden = state),
+            RoomFlag.Outside => (true, string.Empty, state => properties.FlagOutside = state),
+            RoomFlag.Skybox => (true, string.Empty, state => properties.FlagHorizon = state),
+            RoomFlag.NoLensflare => (version.Native() >= TRVersion.Game.TR4, "NL flag", state => properties.FlagNoLensflare = state),
+            RoomFlag.NoPathfinding => (true, string.Empty, state => properties.FlagExcludeFromPathFinding = state),
+            RoomFlag.Cold => (version >= TRVersion.Game.TR1X, "Cold flag", state => properties.FlagCold = state),
+            RoomFlag.NoCaustics => (version == TRVersion.Game.TombEngine, "No caustics", state => properties.FlagNoCaustics = state),
+            RoomFlag.Damage => (version >= TRVersion.Game.TR1X, "Damage flag", state => properties.FlagDamage = state),
+            RoomFlag.Locked => (true, string.Empty, state => properties.Locked = state),
+            RoomFlag.Hidden => (true, string.Empty, state => properties.Hidden = state),
             _ => throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} is not known.")
         };
 
         if (!flag.Supported)
             throw new CommandRefusedException(flag.Feature + " is not supported in current game version.", PopupType.Info);
 
-        bool current = flag.Get();
+        bool current = IsFlagSet(properties, arguments.Flag);
         bool value = arguments.Value ?? !current;
 
         // Setting a flag to the value that it has is no change, so it is no step of the history either.
@@ -389,6 +404,41 @@ public sealed class RoomServices : IRoomServices
             RoomSide.Back => PortalDirection.WallNegativeZ,
             _ => throw new CommandInvalidArgumentsException($"The side {side} is not known.")
         };
+
+    // The flags that rooms.set-flag sets, read from the properties of a room.
+    private static bool IsFlagSet(RoomProperties properties, RoomFlag flag)
+        => flag switch
+        {
+            RoomFlag.Outside => properties.FlagOutside,
+            RoomFlag.Skybox => properties.FlagHorizon,
+            RoomFlag.NoLensflare => properties.FlagNoLensflare,
+            RoomFlag.NoPathfinding => properties.FlagExcludeFromPathFinding,
+            RoomFlag.Cold => properties.FlagCold,
+            RoomFlag.NoCaustics => properties.FlagNoCaustics,
+            RoomFlag.Damage => properties.FlagDamage,
+            RoomFlag.Locked => properties.Locked,
+            RoomFlag.Hidden => properties.Hidden,
+            _ => throw new CommandInvalidArgumentsException($"The flag {flag} is not known.")
+        };
+
+    private RoomSummary Summarize(int slot, Room room)
+    {
+        RoomFlipInfo? flip = room.AlternateOpposite is { } opposite
+            ? new RoomFlipInfo(GetSlot(opposite), room.IsAlternate, room.AlternateGroup >= 0 ? room.AlternateGroup : null)
+            : null;
+
+        return new RoomSummary(
+            slot,
+            room.Name,
+            room.Position.X,
+            room.Position.Y,
+            room.Position.Z,
+            room.NumXSectors,
+            room.NumZSectors,
+            [.. Enum.GetValues<RoomFlag>().Where(flag => IsFlagSet(room.Properties, flag))],
+            flip,
+            [.. room.Properties.Tags]);
+    }
 
     private List<Room> GetRooms(int[] slots)
     {
