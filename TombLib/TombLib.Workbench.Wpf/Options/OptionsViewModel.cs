@@ -17,7 +17,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.Options;
 
 /// <summary>
-/// What the application tells the Options window beyond the settings: the texts, the keys of the page titles, which pages exist and in which order (plan T16, T43).
+/// What the application tells the Options window beyond the settings: the texts, the keys of the page titles, which pages exist and in which order.
 /// </summary>
 public sealed record OptionsViewModelOptions
 {
@@ -55,7 +55,7 @@ public sealed record OptionsViewModelOptions
 }
 
 /// <summary>
-/// The model of the Options window: the pages and the settings that the registry declares, the search, the draft that Apply writes, and the scope (plan phase 8).
+/// The model of the Options window: the pages and the settings that the registry declares, the search, the draft that Apply writes, and the scope.
 /// </summary>
 /// <remarks>
 /// <para>

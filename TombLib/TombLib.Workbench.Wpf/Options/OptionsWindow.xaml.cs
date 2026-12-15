@@ -4,7 +4,7 @@ using System.Windows;
 namespace TombLib.Workbench.Wpf.Options;
 
 /// <summary>
-/// The Options window of the workbench (plan T16): the pages and the controls come from the settings the model describes, in the look of the options window of Tomb Editor.
+/// The Options window of the workbench: the pages and the controls come from the settings the model describes, in the look of the options window of Tomb Editor.
 /// </summary>
 public partial class OptionsWindow : Window
 {

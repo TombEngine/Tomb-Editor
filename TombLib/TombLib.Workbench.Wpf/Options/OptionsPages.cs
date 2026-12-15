@@ -73,7 +73,7 @@ public sealed record OptionsLabels
 }
 
 /// <summary>
-/// Whether a setting applies now, and when it is shown but cannot be changed, why (plan phase 8: a switch that depends on another one).
+/// Whether a setting applies now, and when it is shown but cannot be changed, why, such as a switch that depends on another one.
 /// </summary>
 public sealed record OptionAvailability
 {
@@ -165,7 +165,7 @@ public interface IOptionsResettablePage : IOptionsCustomPage
 }
 
 /// <summary>
-/// A group of settings of a page: a titled box (plan T16).
+/// A group of settings of a page: a titled box.
 /// </summary>
 public sealed partial class OptionGroupViewModel : ObservableObject
 {
