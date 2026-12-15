@@ -8,10 +8,9 @@ namespace TombLib.Graphics
 {
     public class DeviceManager
     {
-        // to be removed
+        // Shared instance used by the legacy SharpDX.Toolkit rendering code.
         public static DeviceManager DefaultDeviceManager = new DeviceManager();
 
-        //public RenderingDevice Device;
         public RenderingDevice Device;
         public GraphicsDevice ___LegacyDevice { get; set; }
         public Dictionary<string, Effect> ___LegacyEffects { get; } = new Dictionary<string, Effect>();

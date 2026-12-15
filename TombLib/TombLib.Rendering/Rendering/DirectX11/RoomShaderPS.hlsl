@@ -43,6 +43,7 @@ float ddAny(float value)
     return length(float2(ddx(value), ddy(value)));
 }
 
+// The overlay include lives in Legacy/ because the legacy effects share it.
 #include "../Legacy/IndicationOverlay.hlsli"
 
 float4 main(PixelInputType input) : SV_TARGET

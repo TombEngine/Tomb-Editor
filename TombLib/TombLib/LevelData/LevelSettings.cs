@@ -648,7 +648,7 @@ namespace TombLib.LevelData
 
                 if (path.EndsWith(".raw"))
                 {
-                    // Raw file: 256² pixels with 24 bpp
+                    // Raw file: 256x256 pixels with 24 bpp
                     byte[] data = new byte[256 * 256 * 3];
                     reader.Read(data, 0, data.Length);
 
@@ -660,7 +660,7 @@ namespace TombLib.LevelData
                 }
                 else if (path.EndsWith(".pc"))
                 {
-                    // Raw file: 256² pixels with 32 bpp
+                    // Raw file: 256x256 pixels with 32 bpp
                     byte[] data = new byte[256 * 256 * 4];
                     reader.Read(data, 0, data.Length);
 

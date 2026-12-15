@@ -417,7 +417,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 if (!_level.Settings.FastMode)
                     foreach (var staticMesh in room.Objects.OfType<StaticInstance>())
                     {
-                        // Сheck if static Mesh is in the Auto Merge list
+                        // Check if static Mesh is in the Auto Merge list
                         var entry = _level.Settings.AutoStaticMeshMerges.Find((mergeEntry) =>
                             mergeEntry.meshId == staticMesh.WadObjectId.TypeId);
 
@@ -1992,7 +1992,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 				var helpers = kvp.Value;
 
 				// Split normals in clusters by angle threshold
-				var clusters = ClusterNormals(helpers, angleThreshold: -0.1f); // ≈ 95°
+				var clusters = ClusterNormals(helpers, angleThreshold: -0.1f); // ~95 deg
 
 				foreach (var cluster in clusters)
 				{

@@ -425,7 +425,6 @@ namespace TombEditor
         public ushort[] Overlaps;
         public short[] Zones;
         public uint NumAnimatedTextures;
-        //public ushort[] AnimatedTextures;
 
         public byte[] TEX;
 
@@ -459,7 +458,6 @@ namespace TombEditor
             Texture32 = ZLib.DecompressData(Texture32);
 
             ImageC img = ImageC.FromByteArray(Texture32, 256, (int)Texture32UncompressedSize / 262144 * 256);
-            //img.Save("H:\\karnak.png");
 
             BinaryWriterEx wrttext = new BinaryWriterEx(new FileStream("textures.raw", FileMode.Create, FileAccess.Write, FileShare.None));
             wrttext.WriteBlockArray(Texture32);
@@ -519,7 +517,6 @@ namespace TombEditor
                 reader.ReadBlock(out Rooms[i].Info);
                 reader.ReadBlock(out Rooms[i].NumDataWords);
                 reader.ReadBlock(out Rooms[i].NumVertices);
-                //  Rooms[i].Vertices = new tr_room_vertex[Rooms[i].NumVertices];
                 reader.ReadBlockArray(out Rooms[i].Vertices, Rooms[i].NumVertices);
                 if (Rooms[i].NumVertices > max)
                     max = Rooms[i].NumVertices;
@@ -527,7 +524,6 @@ namespace TombEditor
                 Rooms[i].Rectangles = new tr_face4[Rooms[i].NumRectangles];
                 for (int j = 0; j < Rooms[i].NumRectangles; j++)
                 {
-                    // Rooms[i].Rectangles[j].Vertices = new ushort[4];
                     reader.ReadBlockArray(out Rooms[i].Rectangles[j].Vertices, 4);
                     reader.ReadBlock(out Rooms[i].Rectangles[j].Texture);
                 }
@@ -536,7 +532,6 @@ namespace TombEditor
                 Rooms[i].Triangles = new tr_face3[Rooms[i].NumTriangles];
                 for (int j = 0; j < Rooms[i].NumTriangles; j++)
                 {
-                    // Rooms[i].Triangles[j].Vertices = new ushort[3];
                     reader.ReadBlockArray(out Rooms[i].Triangles[j].Vertices, 3);
                     reader.ReadBlock(out Rooms[i].Triangles[j].Texture);
                 }
@@ -544,7 +539,6 @@ namespace TombEditor
                 reader.ReadBlock(out Rooms[i].NumSprites);
 
                 reader.ReadBlock(out Rooms[i].NumPortals);
-                //Rooms[i].Portals = new tr_room_portal[Rooms[i].NumPortals];
                 reader.ReadBlockArray(out Rooms[i].Portals, Rooms[i].NumPortals);
 
                 for (int nn = 0; nn < Rooms[i].Portals.Length; nn++)
@@ -562,7 +556,6 @@ namespace TombEditor
 
                 reader.ReadBlock(out Rooms[i].NumZSectors);
                 reader.ReadBlock(out Rooms[i].NumXSectors);
-                //Rooms[i].Sectors = new tr_room_sector[Rooms[i].NumZSectors * Rooms[i].NumXSectors];
                 reader.ReadBlockArray(out Rooms[i].Sectors, (uint)Rooms[i].NumZSectors * Rooms[i].NumXSectors);
 
                 reader.ReadBlock(out Rooms[i].AmbientIntensity1);
@@ -583,7 +576,6 @@ namespace TombEditor
 
             wp.Flush();
             wp.Close();
-            //return;
 
             reader.ReadBlock(out NumFloorData);
             reader.ReadBlockArray(out FloorData, NumFloorData);
@@ -719,7 +711,6 @@ namespace TombEditor
             reader.ReadBlock(out NumOverlaps);
             reader.ReadBlockArray(out Overlaps, NumOverlaps);
 
-            // reader.ReadBlockArray(out Zones, NumBoxes * 10);
             Zones = new short[NumBoxes * 10];
             for (int n = 0; n < NumBoxes * 10; n++)
             {

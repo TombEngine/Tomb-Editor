@@ -189,9 +189,6 @@ namespace TombLib.Rendering
                     }
                 }
 
-                // TEST
-                //ImageC.FromByteArray(imageData, bitmapInfo.biWidth, bitmapInfo.biHeight).Save("T:\\Out.png");
-
                 // Generate output
                 return new GlyphData
                 {

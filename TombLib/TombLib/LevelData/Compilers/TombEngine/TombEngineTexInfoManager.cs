@@ -572,10 +572,10 @@ namespace TombLib.LevelData.Compilers
                         int key = PackCellKey(cx, cy);
                         if (!_grid.TryGetValue(key, out var list)) continue;
 
-                        // Aggiungi ogni indice alla lista di candidati se non è già stato aggiunto
+                        // Add each index to the candidate list unless it was already added
                         foreach (var index in list)
                         {
-                            if (seen.Add(index)) // Aggiungi e verifica se è stato aggiunto
+                            if (seen.Add(index)) // Add only if not seen before
                             {
                                 outIndices.Add(index);
                             }
@@ -1024,7 +1024,7 @@ namespace TombLib.LevelData.Compilers
                     }
                 }
 
-                // --- Phase 2: fallback – linear scan over all children ---
+                // --- Phase 2: fallback - linear scan over all children ---
                 // This covers cases where the grid did not return any candidates
                 // (e.g., small or misaligned rectangles), or where all candidates failed.
                 for (int i = 0; i < parent.Children.Count; i++)
@@ -1855,13 +1855,7 @@ namespace TombLib.LevelData.Compilers
 
                     if (level != BumpMappingLevel.None)
                     {
-                        // TODO: disabled for now
-                        // bumpImage = ImageC.GrayScaleFilter(bumpImage, true, 0, 0, bumpImage.Width, bumpImage.Height);
-                        // bumpImage = ImageC.GaussianBlur(bumpImage, radius: 1.0f);
-                        // bumpImage = ImageC.NormalizeContrast(bumpImage);
-                        // bumpImage = ImageC.SobelFilter(bumpImage, sobelStrength, sobelLevel, SobelFilterType.Scharr, 0, 0, bumpImage.Width, bumpImage.Height);
-
-                        // The old way of doing normal maps
+                        // Normal maps are derived with a grayscale Sobel filter.
                         bumpImage = ImageC.GrayScaleFilter(bumpImage, true, 0, 0, bumpImage.Width, bumpImage.Height);
                         bumpImage = ImageC.SobelFilter(bumpImage, sobelStrength, sobelLevel, SobelFilterType.Sobel, 0, 0, bumpImage.Width, bumpImage.Height);
                     }

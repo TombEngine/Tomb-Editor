@@ -309,7 +309,6 @@
             {
                 TexturedQuads[k].Write(writer);
             }
-            // writer.WriteBlockArray(Meshes[i].TexturedRectangles);
 
             writer.Write(NumTexturedTriangles);
             for (var k = 0; k < NumTexturedTriangles; k++)
@@ -317,13 +316,9 @@
                 TexturedTriangles[k].Write(writer);
             }
 
-            //  writer.WriteBlockArray(Meshes[i].TexturedTriangles);
-
             writer.Write(NumColoredQuads);
-            //writer.WriteBlockArray(Meshes[i].ColoredRectangles);
 
             writer.Write(NumColoredTriangles);
-            //writer.WriteBlockArray(Meshes[i].ColoredTriangles);
 
             var meshOffset2 = writer.BaseStream.Position;
             var meshSize = meshOffset2 - meshOffset1;

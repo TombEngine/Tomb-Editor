@@ -138,9 +138,7 @@ namespace TombLib.Rendering
         {
             const int MaxDirectImageArea = 256 * 256;
 
-            // @FIXME: MaxDirectImageArea GREATER comparison against image size area made no sense,
-            // so I changed it to LESS-OR-EQUAL. Addressed to TRTomb. -- Lwmte
-
+            // Images up to MaxDirectImageArea (less-or-equal comparison) are allocated whole.
             VectorInt2 imageSize = texture.Texture.Image.Size;
             if ((imageSize.X * imageSize.Y) <= MaxDirectImageArea &&
                 Size.X >= imageSize.X && Size.Y >= imageSize.Y)
@@ -156,9 +154,7 @@ namespace TombLib.Rendering
             else
             { // Allocate a part of the image...
 
-                // @FIXME: replace origRect calculation with commented line when bug with texture allocator atlas
-                // corruption is fixed. Addressed to TRTomb. -- Lwmte
-
+                // Intended once the atlas corruption bug is fixed:
                 // var origRect = texture.ParentArea.IsZero ? texture.GetRect(true).Round() : texture.ParentArea.Round();
                 var origRect = texture.GetRect(true).Round();
 

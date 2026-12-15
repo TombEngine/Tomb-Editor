@@ -10,7 +10,7 @@ using TombLib.Utils;
 namespace TombLib.LuaProperties
 {
     /// <summary>
-    /// Provides static methods for boxing (C# → Lua string) and unboxing (Lua string → C#)
+    /// Provides static methods for boxing (C# -> Lua string) and unboxing (Lua string -> C#)
     /// of property values in TombEngine's Lua format.
     /// All methods are defensive and will not throw on malformed input.
     /// </summary>
@@ -21,7 +21,7 @@ namespace TombLib.LuaProperties
         // Culture-invariant formatting to prevent locale issues with decimals.
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        #region Boxing (C# values → Lua text)
+        #region Boxing (C# values -> Lua text)
 
         public static string BoxBool(bool value) => value ? "true" : "false";
 
@@ -80,7 +80,7 @@ namespace TombLib.LuaProperties
 
         #endregion
 
-        #region Unboxing (Lua text → C# values)
+        #region Unboxing (Lua text -> C# values)
 
         public static bool UnboxBool(string source, bool defaultValue = false)
         {
@@ -408,7 +408,7 @@ namespace TombLib.LuaProperties
 
         /// <summary>
         /// Strips a type prefix and surrounding brackets from a Lua constructor string.
-        /// E.g. "TEN.Vec3(1,2,3)" → "1,2,3"
+        /// E.g. "TEN.Vec3(1,2,3)" -> "1,2,3"
         /// </summary>
         public static string StripTypePrefix(string source, string prefix)
         {
