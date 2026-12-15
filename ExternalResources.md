@@ -2,29 +2,43 @@ This document provides an overview over which external resource are used under w
 A big thank you to all the authors for making their work publicly available and free to use.
 
 ### Software libraries
+A version that is set by a property is named by that property: it is defined in `Directory.Build.props`, so the build is the single source of the number.
+
 | Name                   | Inclusion method           | Version    | License       | Link     |
 | ---------------------- |:--------------------------:|:----------:|:-------------:|:--------:|
-| MiniZ.NET              | NuGet                      | 1.0.0      | Boost         | https://github.com/ActuallyaDeviloper/MiniZ.Net |
-| MiniZ                  | NuGet through MiniZ.?Net   | 2.0.6 Beta | MIT           | https://github.com/richgel999/miniz |
-| Pfim                   | NuGet                      | 0.4.2      | MIT           | https://github.com/nickbabcock/Pfim |
-| SharpDX                | *.dll files                | 2.4.2      | MIT           | http://sharpdx.org |
-| DarkUI                 | Git Subtree                | custom     | MIT           | https://github.com/ActuallyaDeviloper/DarkUI |
-| NLog                   | NuGet                      | 4.4.11     | BSD 3-clause  | http://nlog-project.org |
-| NAudio                 | NuGet                      | 1.8.4      | Ms-PL         | https://github.com/naudio/NAudio |
-| Assimp.Net             | NuGet                      | 3.3.2      | MIT           | https://www.nuget.org/packages/AssimpNet |
-| Assimp                 | NuGet through Assimp.?Net  | 3.1.1      | BSD 3-clause  | http://assimp.org |
-| OpenFolderDialog       | Copy (OpenFolderDialog.cs) | 2012-02-12 | MIT           | https://www.medo64.com/2011/12/openfolderdialog |
-| CH.SipHash             | NuGet                      | 1.0.2      | Public Domain | https://github.com/tanglebones/ch-siphash |
-| FastColoredTextBox     | NuGet                      | 2.16.21    | LGPLv3        | https://www.codeproject.com/Articles/161871/Fast-Colored-TextBox-for-syntax-highlighting |
-| System.Drawing.PSD     | NuGet                      | 1.1        | BSD 3-clause  | https://github.com/bizzehdee/System.Drawing.PSD |
-| Lua Language Server    | Bundled zip (`TIDE/LuaLS`) | 3.18.1     | MIT           | https://github.com/LuaLS/lua-language-server |
-| Dirkster.AvalonDock (with .Serializer.Xml and .Themes.VS2013) | NuGet (`AvalonDockVersion` in `Directory.Build.props`) | 5.0.2 | Ms-PL | https://github.com/Dirkster99/AvalonDock |
-| NG_Scripter.NET (IrisScript.Core, .Compiler, .LanguageService) | NuGet from the in-repo folder `Libs/NGScripter` (`IrisScriptVersion` in `Directory.Build.props`), packed from the repository by `Libs/Update-NGScripterPackages.ps1` | `IrisScriptVersion`; the commit is in `Libs/NGScripter/README.md` | MIT | https://github.com/Nickelony/NG_Scripter.NET |
-| Nickelony.CodeKit.Editor         | NuGet from the in-repo folder `Libs/Nickelony` (`NickelonyVersion` in `Directory.Build.props`) | 1.0.0-preview.83.9 | Custom (in-repo integration) | - |
-| Nickelony.CodeKit.Documents      | NuGet from the in-repo folder `Libs/Nickelony` (`NickelonyVersion` in `Directory.Build.props`) | 1.0.0-preview.83.9 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Provider.Abstractions | NuGet from the in-repo folder `Libs/Nickelony` (`NickelonyVersion` in `Directory.Build.props`) | 1.0.0-preview.83.9 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Lua                | NuGet from the in-repo folder `Libs/Nickelony` (`NickelonyVersion` in `Directory.Build.props`) | 1.0.0-preview.83.9 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Client             | NuGet from the in-repo folder `Libs/Nickelony` (`NickelonyVersion` in `Directory.Build.props`) | 1.0.0-preview.83.9 | Custom (in-repo integration) | - |
+| Pfim                   | NuGet                      | `PfimVersion` | MIT        | https://github.com/nickbabcock/Pfim |
+| SharpDX                | *.dll files (`Libs`)       | 2.4.2      | MIT           | http://sharpdx.org |
+| DarkUI                 | Source copy (`DarkUI/`), a fork of Lwmte/DarkUI (originally ActuallyaDeviloper/DarkUI) | custom | MIT | https://github.com/Lwmte/DarkUI |
+| NLog                   | NuGet                      | `NLogVersion` | BSD 3-clause | https://nlog-project.org |
+| NLog.Extensions.Logging | NuGet                     | `NLogVersion` | BSD 2-clause | https://github.com/NLog/NLog.Extensions.Logging |
+| NAudio (Core, Wasapi, WinMM) | NuGet                | 2.1.0      | MIT           | https://github.com/naudio/NAudio |
+| NAudio.Vorbis          | NuGet                      | 1.5.0      | MIT           | https://github.com/naudio/Vorbis |
+| NAudio.Flac.Unknown    | NuGet                      | `NAudioFlacVersion` | Unlicense | https://github.com/VPKSoft/NAudio.Flac |
+| Assimp.Net             | NuGet                      | 5.0.0-beta1 | MIT          | https://www.nuget.org/packages/AssimpNet |
+| Assimp                 | NuGet through Assimp.Net   | 5.0.1 (as named by the Assimp.Net package) | BSD 3-clause | http://assimp.org |
+| OpenFolderDialog       | Copy, adapted (`TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`) | 2012-02-12 | MIT | https://www.medo64.com/2011/12/openfolderdialog |
+| System.Drawing.PSD     | dll (`Libs/bzPSD.dll`)     | 1.0.0.0 (file version) | BSD 3-clause | https://github.com/bizzehdee/System.Drawing.PSD |
+| Lua Language Server    | Bundled zip (`TombIDE/TombIDE/TIDE/LuaLS.zip`) | 3.18.1     | MIT           | https://github.com/LuaLS/lua-language-server |
+| Dirkster.AvalonDock (with .Serializer.Xml and .Themes.VS2013) | NuGet | `AvalonDockVersion` | Ms-PL | https://github.com/Dirkster99/AvalonDock |
+| AvalonEdit             | NuGet                      | `AvalonEditVersion` | MIT  | https://github.com/icsharpcode/AvalonEdit |
+| CommunityToolkit.Mvvm  | NuGet                      | `CommunityToolkitMvvmVersion` | MIT | https://github.com/CommunityToolkit/dotnet |
+| Microsoft.Xaml.Behaviors.Wpf | NuGet                | `XamlBehaviorsWpfVersion` | MIT | https://github.com/Microsoft/XamlBehaviorsWpf |
+| CustomMessageBox.WPF   | NuGet                      | 1.2.1      | MIT           | https://github.com/Nickelony/CustomMessageBox.WPF |
+| SharpVectors.Reloaded  | NuGet                      | `SharpVectorsVersion` | BSD 3-clause | https://github.com/ElinamLLC/SharpVectors |
+| SkiaSharp              | NuGet                      | `SkiaSharpVersion` | MIT | https://github.com/mono/SkiaSharp |
+| Velopack               | NuGet                      | `VelopackVersion` | MIT | https://github.com/velopack/velopack |
+| ColorThief (ksemenenko.ColorThief) | NuGet          | 1.1.1.4    | MIT           | https://github.com/KSemenenko/ColorThief |
+| Microsoft.Extensions (DependencyInjection, Logging and their abstractions) | NuGet | `MicrosoftExtensionsVersion` | MIT | https://dot.net |
+| Blake3                 | NuGet                      | 0.6.1      | BSD 2-clause  | https://github.com/xoofx/Blake3.NET |
+| DirectXTexNet          | NuGet                      | 1.0.7      | MIT           | https://github.com/deng0/DirectXTexNet |
+| K4os.Compression.LZ4 (with .Streams) | NuGet        | 1.3.8      | MIT           | https://github.com/MiloszKrajewski/K4os.Compression.LZ4 |
+| CoreCLR-NCalc          | NuGet                      | 2.2.101    | MIT           | https://github.com/sklose/NCalc2 |
+| Microsoft.IO.RecyclableMemoryStream | NuGet         | 3.0.1      | MIT           | https://github.com/Microsoft/Microsoft.IO.RecyclableMemoryStream |
+| System.IO.Hashing, System.Drawing.Common | NuGet    | 6.0.0      | MIT           | https://dot.net |
+| NG_Scripter.NET (IrisScript.Core, .Compiler, .LanguageService) | NuGet from the in-repo folder `Libs/NGScripter` (`IrisScriptVersion`), packed from the repository by `Libs/Update-NGScripterPackages.ps1` | `IrisScriptVersion`; the commit is in `Libs/NGScripter/README.md` | MIT | https://github.com/Nickelony/NG_Scripter.NET |
+| Nickelony.Toolkit.* (UI-free and WPF building blocks) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
+| Nickelony.CodeKit.* (the editor and language-feature layers) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
+| Nickelony.Lsp.* (language server client and provider, and the Lua server) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
 
 ### Main Software Documentation
   
