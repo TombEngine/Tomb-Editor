@@ -11,7 +11,7 @@ namespace TombLib.Theming.Wpf;
 /// The one place that reads what CodeKit offers about the colors of a theme: <see cref="ColorTheme.EditorColors"/> (the colors that
 /// CodeKit made for the editor) and <see cref="ColorTheme.WorkbenchColors"/> (the raw <c>colors</c> of the file after its includes).
 /// Every other file of this project reads the editor colors through <see cref="ThemeContribution.EditorColors"/> or
-/// <c>AppThemeService.GetEditorColors</c>, so a change of the CodeKit shape touches this file only (R9 plan, section 3).
+/// <c>AppThemeService.GetEditorColors</c>, so a change of the CodeKit shape touches this file only.
 /// </summary>
 internal static class CodeKitThemeSeam
 {

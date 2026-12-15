@@ -1,7 +1,7 @@
 namespace TombLib.Theming.Wpf;
 
 /// <summary>
-/// The suite theme of an application (F43, owner decision 58): Tomb Editor, Wad Tool, Sound Tool and TombIDE can share one theme, kept in one file that
+/// The suite theme of an application: Tomb Editor, Wad Tool, Sound Tool and TombIDE can share one theme, kept in one file that
 /// all of them read. Each application says in the same file whether it uses the shared theme ("Use this theme in all apps" beside its picker).
 /// </summary>
 /// <param name="FilePath">The shared file. The tools of the suite share one file in the user data of the suite (<c>%AppData%\TombEditor\Shared\SuiteTheme.json</c>).</param>
