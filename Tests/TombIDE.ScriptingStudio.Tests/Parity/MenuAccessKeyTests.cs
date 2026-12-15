@@ -196,7 +196,7 @@ public class MenuAccessKeyTests
 		Walk(studio.View.Menu);
 
 		// A header that the template shows as plain text would show the underscore itself. The activation by Alt and the letter is the work of WPF on a window that is active, and is
-		// checked in the real executable, where the window is hosted in a WinForms form.
+		// checked in the real executable, where the studio sits in the window of the shell.
 		CollectionAssert.AreEqual(new[] { "_File", "_Edit", "_Selection", "_View", "_Go", "_Build", "_Help" }, texts, "Each top-level header is an access text with its mark.");
 	});
 

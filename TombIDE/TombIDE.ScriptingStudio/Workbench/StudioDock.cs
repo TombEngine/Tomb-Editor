@@ -33,7 +33,7 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Floating dock windows are top-level WPF windows outside the WinForms host. <see cref="WorkbenchKeyRouter.AttachFloatingWindows"/> is the
+/// Floating dock windows are top-level WPF windows outside the window of the shell. <see cref="WorkbenchKeyRouter.AttachFloatingWindows"/> is the
 /// one mechanism that gives them the key bindings and the modeless keyboard interop of the host; the presenter's
 /// <c>AttachWindow</c> hook stays unset, because the presenter calls it for restored windows too and a second wiring would attach each window
 /// twice. The ghost window cleanup and the return of the focus to the editor are library duties; <c>GetFocusTarget</c> names the text area.

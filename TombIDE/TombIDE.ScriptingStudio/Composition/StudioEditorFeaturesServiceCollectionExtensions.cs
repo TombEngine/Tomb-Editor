@@ -8,8 +8,8 @@ using TombLib.Workbench.DependencyInjection;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The editor quality-of-life slice of the composition root: the indentation of a document with its status item and commands, and what the later
-/// steps of the feedback add (the line commands, the toggles of the view, the save pass).
+/// The editor quality-of-life slice of the composition root: the indentation of a document with its status item and commands, the line commands, the toggles
+/// of the view and the save pass.
 /// </summary>
 public static class StudioEditorFeaturesServiceCollectionExtensions
 {
