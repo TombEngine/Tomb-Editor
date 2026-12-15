@@ -13,15 +13,15 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// The menus, toolbars and commands of the studio for each engine, written as text, so a parity pass against <c>SCRIPTING-STUDIO-PARITY-INVENTORY.md</c> (sections 1 to 3) can be run
+/// The menus, toolbars and commands of the studio for each engine, written as text, so a parity pass over the studio can be run
 /// again: the menu bar as the user sees it (title, shortcut, check and state of each entry), the toolbars (the name and the keys that a screen reader reads), and every command of the
 /// catalog with its place and key.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Run it on demand with <c>dotnet test --filter TestCategory=Parity</c> (it also runs with the whole suite, and takes a few seconds). It writes <c>&lt;engine&gt;.txt</c> to
-/// <c>%TEMP%\studio-parity-dump</c>, or to the folder that the environment variable <c>TOMBIDE_PARITY_DUMP</c> names, and prints the folder. A copy of an earlier dump compared with the new
-/// one (a plain text diff) shows what a change did to the menus and the keys.
+/// Run it on demand: set the environment variable <c>TOMBIDE_PARITY_DUMP</c> to the folder for the dump and run <c>dotnet test --filter TestCategory=Parity</c>. It writes
+/// <c>&lt;engine&gt;.txt</c> to that folder and prints the folder. Without the variable the test is inconclusive and writes nothing, so the whole suite leaves no files behind. A copy of an
+/// earlier dump compared with the new one (a plain text diff) shows what a change did to the menus and the keys.
 /// </para>
 /// <para>
 /// The test asserts only that the dump is not empty and that each engine has the menus every engine has, so it cannot fail for the content that a pass is meant to read.
@@ -42,14 +42,26 @@ public class ParityDump
 		("TombEngine", TRVersion.Game.TombEngine, "Gameflow.lua", false)
 	];
 
-	private static string OutputFolder
-		=> Environment.GetEnvironmentVariable(FolderVariable) is { Length: > 0 } folder ? folder : Path.Combine(Path.GetTempPath(), "studio-parity-dump");
+	private static string? OutputFolder
+		=> Environment.GetEnvironmentVariable(FolderVariable) is { Length: > 0 } folder ? folder : null;
 
 	[TestMethod]
 	[TestCategory("Parity")]
-	public void TheMenusToolbarsAndCommandsOfEveryEngine_AreWrittenToTextFiles() => WpfTestHost.RunAsync(async () =>
+	public void TheMenusToolbarsAndCommandsOfEveryEngine_AreWrittenToTextFiles()
 	{
-		_ = Directory.CreateDirectory(OutputFolder);
+		if (OutputFolder is not { } outputFolder)
+		{
+			Assert.Inconclusive($"Set {FolderVariable} to the folder for the dump to write the menus, toolbars and commands.");
+
+			return;
+		}
+
+		WriteDump(outputFolder);
+	}
+
+	private static void WriteDump(string outputFolder) => WpfTestHost.RunAsync(async () =>
+	{
+		_ = Directory.CreateDirectory(outputFolder);
 
 		foreach ((string name, TRVersion.Game game, string mainScript, bool hasLanguageFile) in s_engines)
 		{
@@ -64,12 +76,12 @@ public class ParityDump
 
 			string text = await DumpAsync(name, studio);
 
-			File.WriteAllText(Path.Combine(OutputFolder, name + ".txt"), text);
+			File.WriteAllText(Path.Combine(outputFolder, name + ".txt"), text);
 
 			Assert.IsTrue(text.Contains("- File [", StringComparison.Ordinal) && text.Contains("- Edit [", StringComparison.Ordinal) && text.Contains("- View [", StringComparison.Ordinal), $"{name}: the File, Edit and View menus.");
 		}
 
-		Console.WriteLine("The menus, toolbars and commands were written to " + OutputFolder);
+		Console.WriteLine("The menus, toolbars and commands were written to " + outputFolder);
 	});
 
 	private static async Task<string> DumpAsync(string name, StudioHarness studio)

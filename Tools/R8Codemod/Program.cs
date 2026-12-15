@@ -3,7 +3,7 @@ namespace R8Codemod;
 internal static class Program
 {
     private const string Usage = """
-        R8 codemod (DARKUI-WPF-R8-PLAN.md, section 2.9)
+        R8 codemod
 
         Usage: dotnet run --project Tools/R8Codemod -- [options] <file-or-folder>...
 

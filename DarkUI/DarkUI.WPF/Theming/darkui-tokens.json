@@ -1,5 +1,5 @@
 {
-  "description": "DarkUI.WPF color tokens (rework step R3b). Values are today's resolved colors per built-in theme; overlay alpha = round(opacity * 255), half away from zero. See DARKUI-WPF-TOKEN-TABLE.md.",
+  "description": "DarkUI.WPF color tokens. Values are the resolved colors of each built-in theme; overlay alpha = round(opacity * 255), half away from zero.",
   "valueFormat": "#RRGGBB (opaque) or #AARRGGBB",
   "ruleGrammar": "VS Code color default grammar (vscode-color-defaults.md). @Color_X names a DarkUI token, @a.b a VS Code key. A rule is one string for every kind or an object per kind (dark, light, hcDark, hcLight).",
   "resolution": [
@@ -215,7 +215,7 @@
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/MainWindow.xaml"
       ],
-      "notes": "Recessed areas: tab strips, tracks, the dock gap. From Color_Background_Low. GroupBox.xaml and Window.xaml use it as a border color today; those reads become Color_Window_Frame and stay on the alias otherwise."
+      "notes": "Recessed areas: tab strips, tracks, the dock gap. From Color_Background_Low."
     },
     {
       "name": "Color_Surface_Raised",
@@ -498,7 +498,7 @@
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
         "WadTool/MainWindow.xaml"
       ],
-      "notes": "Default border. Keeps its old name. panel.border is translucent in VS Code's defaults; borders keep user alpha (S2). minContrast: a theme file that draws it closer than 1.2:1 to Color_Surface gets it mixed toward the text color (not high contrast themes, not a darkui override)."
+      "notes": "Default border. Keeps its old name. panel.border is translucent in VS Code's defaults; borders keep user alpha. minContrast: a theme file that draws it closer than 1.2:1 to Color_Surface gets it mixed toward the text color (not high contrast themes, not a darkui override)."
     },
     {
       "name": "Color_Border_Strong",
@@ -522,7 +522,7 @@
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "WadTool/Controls/BezierCurveEditor.cs"
       ],
-      "notes": "High-contrast border (radio ring, dock compass ring). DarkUI-only. From Color_Border_High; the Classic reads are its bevel highlight today and move to Color_Edge_Highlight in R6."
+      "notes": "High-contrast border (radio ring, dock compass ring). DarkUI-only. From Color_Border_High; the Classic bevel highlight is Color_Edge_Highlight."
     },
     {
       "name": "Color_Border_Subtle",
@@ -629,7 +629,7 @@
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE/Views/SidebarView.xaml"
       ],
-      "notes": "Accent stroke (active editor tab bar, badges). No DarkUI template reads it yet; the bridge's tab accent reads Color_Text_Info today, so the built-in values are Color_Text_Info's."
+      "notes": "Accent stroke (active editor tab bar, badges). The built-in values are Color_Text_Info's."
     },
     {
       "name": "Color_Text",
@@ -928,7 +928,7 @@
         "TombIDE/TombIDE/Views/NewProjectView.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml"
       ],
-      "notes": "ButtonLink text. Its built-in values are Color_Highlight's (ButtonLink reads Brush_FocusHighlight today), which differ from the bridge's link color (Color_Text_Info)."
+      "notes": "ButtonLink text. Its built-in values are Color_Highlight's (ButtonLink reads Brush_FocusHighlight), which differ from the bridge's link color (Color_Text_Info)."
     },
     {
       "name": "Color_Selection_Text",
@@ -1064,7 +1064,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
       ],
-      "notes": "Checked and hovered. Today a checked control hides its hover, so it equals Checked on every palette."
+      "notes": "Checked and hovered. A checked control hides its hover, so it equals Checked on every palette."
     },
     {
       "name": "Color_Overlay_Drop",
@@ -1126,7 +1126,7 @@
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml"
       ],
-      "notes": "High-contrast outline around regions and controls at rest. Transparent on the built-in themes; R6 reserves the template slot. The dock PanelBorderBrush (literal Transparent) aliases to it."
+      "notes": "High-contrast outline around regions and controls at rest. Transparent on the built-in themes; the templates keep the slot for themes that draw it. The dock PanelBorderBrush (literal Transparent) aliases to it."
     },
     {
       "name": "Color_Outline_Active",
@@ -1174,7 +1174,7 @@
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
       ],
-      "notes": "High-contrast and VS Code outline of the item that has the keyboard focus, for items without a focus visual of their own (list rows). Transparent on the built-in themes, which show no focus ring on a row today."
+      "notes": "High-contrast and VS Code outline of the item that has the keyboard focus, for items without a focus visual of their own (list rows). Transparent on the built-in themes, which show no focus ring on a row."
     },
     {
       "name": "Color_Outline_Hover",
@@ -1566,7 +1566,7 @@
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
-      "notes": "Classic buttons draw no hover today (ClassicRoomEdit/Button.xaml, ToggleButton.xaml), hence transparent there."
+      "notes": "Classic buttons draw no hover (ClassicRoomEdit/Button.xaml, ToggleButton.xaml), hence transparent there."
     },
     {
       "name": "Color_Button_Overlay_Pressed",
@@ -1621,7 +1621,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
-      "notes": "A checked toggle hides its hover today, so it equals Checked."
+      "notes": "A checked toggle hides its hover, so it equals Checked."
     },
     {
       "name": "Color_Button_Default_Background",
@@ -1761,7 +1761,7 @@
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml"
       ],
-      "notes": "VS Code's dark default equals dropdown.background. A defaulted or derived value that is the color of the fill, or is under 1.5:1 to the window, header and sunken surfaces, takes Color_Input_Border when that is visible, else an edge mixed from the surface toward the text (ThemeResolver.KeepEdgeVisible, owner item F79). A key of the theme stays unless it is the color of the fill and the fill cannot be seen either; a darkui override always stays. The same rule applies to Color_Input_Border, Color_Button_Border and Color_CheckBox_Border."
+      "notes": "VS Code's dark default equals dropdown.background. A defaulted or derived value that is the color of the fill, or is under 1.5:1 to the window, header and sunken surfaces, takes Color_Input_Border when that is visible, else an edge mixed from the surface toward the text (ThemeResolver.KeepEdgeVisible). A key of the theme stays unless it is the color of the fill and the fill cannot be seen either; a darkui override always stays. The same rule applies to Color_Input_Border, Color_Button_Border and Color_CheckBox_Border."
     },
     {
       "name": "Color_ComboBox_Background",
@@ -1916,7 +1916,7 @@
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
-      "notes": "The hover tint of a list row (ListBoxItem), new in R6: no list row had a hover before. Suppressed while IsSelected (S7). VS Code's dark default is opaque (#2A2D2E)."
+      "notes": "The hover tint of a list row (ListBoxItem). Suppressed while IsSelected. VS Code's dark default is opaque (#2A2D2E)."
     },
     {
       "name": "Color_Menu_Overlay_Hover",
@@ -2067,7 +2067,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml"
       ],
-      "notes": "Unselected, not hovered TabItem text, Color_Border_High today. The embedded tabs use Color_Text_Muted and the dock tool tabs Color_Text, through their aliases."
+      "notes": "Unselected, not hovered TabItem text, Color_Border_High. The embedded tabs use Color_Text_Muted and the dock tool tabs Color_Text, through their aliases."
     },
     {
       "name": "Color_Tab_Overlay_Hover",
@@ -2087,7 +2087,7 @@
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
-      "notes": "Sidebar tab hover, opaque Color_Background_Alternative today. A TabItem changes only its text on hover; R6 must not add this layer there without approval."
+      "notes": "Sidebar tab hover, opaque Color_Background_Alternative. A TabItem changes only its text on hover and takes no layer from this token."
     },
     {
       "name": "Color_Toolbar_Overlay_Hover",
@@ -2107,7 +2107,7 @@
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
-      "notes": "ButtonFlatIconOnly and ButtonFlatIconAndText hover: opaque Color_Background_High today."
+      "notes": "ButtonFlatIconOnly and ButtonFlatIconAndText hover: opaque Color_Background_High."
     },
     {
       "name": "Color_Toolbar_Overlay_Pressed",
@@ -2128,7 +2128,7 @@
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
-      "notes": "Flat button and menu scroll button pressed: opaque Color_Background_Low today."
+      "notes": "Flat button and menu scroll button pressed: opaque Color_Background_Low."
     },
     {
       "name": "Color_Toolbar_Border_Overlay_Hover",
@@ -2145,7 +2145,7 @@
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
-      "notes": "The state layer's border while a flat button is hovered (Color_Border today). Sparse VS Code themes have no hover outline, so the rule makes it transparent."
+      "notes": "The state layer's border while a flat button is hovered (Color_Border). Sparse VS Code themes have no hover outline, so the rule makes it transparent."
     },
     {
       "name": "Color_ScrollBar_Track",
@@ -2328,7 +2328,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Window.xaml"
       ],
-      "notes": "The DarkUI Window border (Window.xaml BorderBrush, Color_Background_Low today). Not the old Color_WindowBorder, which is Color_Surface_Accent."
+      "notes": "The DarkUI Window border (Window.xaml BorderBrush). Not the old Color_WindowBorder, which is Color_Surface_Accent."
     },
     {
       "name": "Color_TitleBar_Background",
@@ -2449,7 +2449,7 @@
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml"
       ],
-      "notes": "Classic bevel light edge (BevelBorder, R6). Flat themes: transparent, which BevelBorder treats as no bevel (old plan: null). Classic draws it with Color_Border_High today."
+      "notes": "Classic bevel light edge (BevelBorder). Flat themes: transparent, which BevelBorder treats as no bevel. Classic draws it with Color_Border_High."
     },
     {
       "name": "Color_Edge_Shadow",
@@ -2472,7 +2472,7 @@
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml"
       ],
-      "notes": "Classic bevel dark edge. Classic draws it with Color_Border today."
+      "notes": "Classic bevel dark edge. Classic draws it with Color_Border."
     },
     {
       "name": "Color_Dock_Tab_Background_Inactive",
@@ -2489,7 +2489,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
       ],
-      "notes": "Unselected tool window tab: today Color_Tab_Unselected at the literal 0.12 over the tab strip (Color_Background_Low), composed here to an opaque value. Exists because it differs from Color_Tab_Background_Inactive."
+      "notes": "Unselected tool window tab: the old Color_Tab_Unselected at the literal 0.12 over the tab strip (Color_Background_Low), composed here to an opaque value. Exists because it differs from Color_Tab_Background_Inactive."
     },
     {
       "name": "Color_Dock_Button_Overlay_Checked",
@@ -2709,7 +2709,7 @@
         "Black",
         "Classic"
       ],
-      "notes": "The old hover color without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls.",
+      "notes": "The old hover color without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias stays opaque.",
       "consumers": []
     },
     {
@@ -2744,7 +2744,7 @@
       "differsOn": [
         "Black"
       ],
-      "notes": "The veil color of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10.",
+      "notes": "The veil color of the unselected dock tool tab (Black, White on Black). The unselected dock tab of the AvalonDock Theme.xaml reads Color_Dock_Tab_Background_Inactive instead; the key is kept so that old references resolve.",
       "consumers": []
     }
   ],
@@ -2810,7 +2810,7 @@
         "[ResourceKeys.ToolWindowCaptionButtonInactivePressedBorder]",
         "[ResourceKeys.ToolWindowCaptionButtonInactivePressedGlyph]"
       ],
-      "reason": "The 24 keys that only ClassicColors.xaml:120-557 defines; Theme.xaml's templates read none of them. The Classic copy's other 66 definitions go too, but those keys stay (aliased above): DarkUIDockTheme merges Styles/AvalonDock/Theme.xaml into every DockingManager and floating window, so Theme.xaml's definitions already win wherever the dock draws."
+      "reason": "The 24 keys that only ClassicColors.xaml defines; Theme.xaml's templates read none of them. The Classic copy's other 66 definitions go too, but those keys stay (aliased above): DarkUIDockTheme merges Styles/AvalonDock/Theme.xaml into every DockingManager and floating window, so Theme.xaml's definitions already win wherever the dock draws."
     },
     "vs2013MenuBrushes": {
       "keys": [
@@ -2842,7 +2842,7 @@
     "Opacity_DisabledContent": "per-theme number, unchanged: the content opacity of a disabled control",
     "Opacity_Icon": "per-theme number, unchanged",
     "Flag_MenuHeaderTextFollowsForeground": "per-theme flag, unchanged: true on Classic",
-    "DropShadow_Depth": "per-theme number with no XAML reader left (Metric_DropShadow_Depth); kept until R10",
+    "DropShadow_Depth": "per-theme number with no XAML reader left (Metric_DropShadow_Depth is read instead)",
     "Text_RenderingMode": "per-theme TextRenderingMode, from the textRendering member of the darkui object of a theme file (auto, grayscale, cleartype, aliased); the root styles set it as TextOptions.TextRenderingMode",
     "Text_FormattingMode": "per-theme TextFormattingMode that follows textRendering: Display for aliased, Ideal for the others; the root styles set it as TextOptions.TextFormattingMode",
     "Text_FontFamily": "per-theme FontFamily that the root styles set: Tahoma on Classic (the 11 DIP of Metric_DefaultFontSize is about its 8 pt), the system message font on the other themes"

@@ -15,5 +15,5 @@ public class HostAliasReadTests
         => HostRatchets.Check(
             "HostAliasRead",
             HostScans.AliasReads(),
-            "Read the token key instead (the aliases column of DARKUI-WPF-TOKEN-TABLE.md names the token of each old key).");
+            "Read the token key instead (the aliases column of the token table document names the token of each old key).");
 }

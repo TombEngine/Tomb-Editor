@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The generated tables of <c>DARKUI-WPF-TOKEN-TABLE.md</c>: the summary line, the token tables, the alias tables and the legacy token table, all
+/// The generated tables of the token table document: the summary line, the token tables, the alias tables and the legacy token table, all
 /// written from <c>darkui-tokens.json</c> and the readers found by <see cref="TokenConsumers"/>. The document marks each generated block with
 /// <c>&lt;!-- generated:name --&gt;</c> and <c>&lt;!-- /generated:name --&gt;</c> on lines of their own; the prose around the blocks is written by hand.
 /// </summary>

@@ -8,7 +8,7 @@ namespace TestSupport;
 /// <summary>
 /// Gives a test <see cref="Application"/> the DarkUI.WPF resources that a view needs to load: the templates and metrics of <c>Generic.xaml</c>, and
 /// the palette of a theme. A host XAML file reads <c>{StaticResource Metric_*}</c>, which throws at load when the metrics are not in scope, so a test
-/// project that builds a view without <c>WPFInitializer</c> calls <see cref="Install"/> once on its application (R8 plan, section 2.2).
+/// project that builds a view without <c>WPFInitializer</c> calls <see cref="Install"/> once on its application.
 /// </summary>
 /// <remarks>
 /// This file is linked into every test project that builds a view on an application of its own. The projects that start their application through

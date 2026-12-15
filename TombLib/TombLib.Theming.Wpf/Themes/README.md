@@ -64,7 +64,7 @@ Code's high contrast defaults.
 ### The darkui object
 
 VS Code ignores a top-level `darkui` object, so you can use it for what VS Code has no key for. It sets DarkUI colors by token name (for example
-`Color_Status_Success_Background`; the names are in `DARKUI-WPF-TOKEN-TABLE.md` of the repository), each value written `#RRGGBB` or `#RRGGBBAA`:
+`Color_Status_Success_Background`; the names are in `darkui-tokens.json` of DarkUI.WPF), each value written `#RRGGBB` or `#RRGGBBAA`:
 
 ```json
 {
@@ -132,7 +132,7 @@ The sections below describe the bundled folder. The themes in it are content of 
 `Resources/Themes` next to the application (without this README), and the theme catalog of the application (`AppThemeService`) reads them.
 `themes.json` lists every bundled theme with its id, label, kind (`uiTheme`) and path. It works like the `contributes.themes` list of a VS Code
 extension: the `uiTheme` value is authoritative and overrides a file's own `type` (Tokyo Night Light declares `"type": "dark"` upstream, and Ayu
-Light has no `name`). The loader and the catalog are `ThemeFileLoader` and `ThemeCatalogWatcher`; the design is in `DARKUI-WPF-R9-PLAN.md`.
+Light has no `name`). The loader and the catalog are `ThemeFileLoader` and `ThemeCatalogWatcher`.
 
 ## Folders
 

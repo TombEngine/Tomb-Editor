@@ -14,7 +14,7 @@ namespace TestSupport;
 /// DarkUI.WPF resources and the Dark theme through <see cref="DarkUiTestApplication"/>.
 /// </summary>
 /// <remarks>
-/// This file is linked into every test project that builds a view on an application of its own (R8 plan, section 2.2). The projects that start their
+/// This file is linked into every test project that builds a view on an application of its own. The projects that start their
 /// application through <c>WPFInitializer.InitializeWPF</c> have a host of their own.
 /// </remarks>
 internal static class StaUiThread
