@@ -5,6 +5,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationIcon>WT.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="SharpDX, Version=2.6.3.0, Culture=neutral, PublicKeyToken=b4dcf0f35e5521f1, processorArchitecture=MSIL">
@@ -75,8 +76,4 @@
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
   </ItemGroup>
-  <PropertyGroup>
-    <PostBuildEvent>SET ERRORLEVEL = 0</PostBuildEvent>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-  </PropertyGroup>
 </Project>
