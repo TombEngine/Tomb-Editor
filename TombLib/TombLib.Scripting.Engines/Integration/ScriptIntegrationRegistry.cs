@@ -6,7 +6,7 @@ using TombLib.Scripting.Languages;
 namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
-/// The engine script integrations by id (plan T34): the ids that the profile files may name, and the creation of an integration for a workspace.
+/// The engine script integrations by id: the ids that the profile files may name, and the creation of an integration for a workspace.
 /// </summary>
 public static class ScriptIntegrationRegistry
 {

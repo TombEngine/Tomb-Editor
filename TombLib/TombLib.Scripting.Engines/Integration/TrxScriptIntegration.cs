@@ -16,7 +16,7 @@ using TombLib.Scripting.TRX.Writers;
 namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
-/// The script integration of the TRX engines (TR1X, TR2X, TR3X): it registers, renames and checks levels in <c>gameflow.json5</c> (plan T33, T34, T41).
+/// The script integration of the TRX engines (TR1X, TR2X, TR3X): it registers, renames and checks levels in <c>gameflow.json5</c>.
 /// </summary>
 /// <remarks>
 /// <para>
