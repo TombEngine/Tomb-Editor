@@ -173,6 +173,24 @@ public class ExecutableIconConverterTests
 	}
 
 	[TestMethod]
+	public void TheFirstValueThatIsKeptForAKeyIsTheOneEveryLaterAddGets()
+	{
+		var cache = new BoundedCache<string, string>(2);
+		string first = new('x', 3);
+		string second = new('x', 3);
+
+		Assert.AreSame(first, cache.GetOrAdd("a", first));
+		Assert.AreSame(first, cache.GetOrAdd("a", second), "A value that was read at the same time as the kept one is dropped.");
+
+		_ = cache.GetOrAdd("b", "b");
+		_ = cache.GetOrAdd("a", second);
+		_ = cache.GetOrAdd("c", "c");
+
+		Assert.IsTrue(cache.TryGet("a", out string? kept) && ReferenceEquals(first, kept), "Adding marks the kept entry as the most recently used.");
+		Assert.IsFalse(cache.TryGet("b", out _), "The least recently used entry went.");
+	}
+
+	[TestMethod]
 	public void ManyProgramsAndSizesOfOneProgramAreAnsweredAndTheSizesShareTheIconResources()
 	{
 		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");

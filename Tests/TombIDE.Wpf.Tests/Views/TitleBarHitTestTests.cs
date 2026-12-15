@@ -51,11 +51,18 @@ public class TitleBarHitTestTests
 					Assert.AreEqual(HtClient, HitTest(handle, control), id + ": the area of a disabled button is client, not caption.");
 				}
 
-				// The empty part of the bar is still the caption, so that the bar drags the window.
+				// The empty part of the bar is still the caption, so that the bar drags the window. The bar has an empty part on each side of the command center; the wider one
+				// is probed, since which one has room depends on the width of the window.
 				FrameworkElement box = Find(view, "CommandCenter");
-				double gap = (box.TranslatePoint(new Point(box.ActualWidth, 0.0), window).X + Find(view, "LaunchGame").TranslatePoint(new Point(0.0, 0.0), window).X) / 2.0;
+				double boxLeft = box.TranslatePoint(new Point(0.0, 0.0), window).X;
+				double boxRight = box.TranslatePoint(new Point(box.ActualWidth, 0.0), window).X;
+				FrameworkElement forward = Find(view, "Forward");
+				double forwardRight = forward.TranslatePoint(new Point(forward.ActualWidth, 0.0), window).X;
+				double launchLeft = Find(view, "LaunchGame").TranslatePoint(new Point(0.0, 0.0), window).X;
+				(double from, double to) gap = boxLeft - forwardRight >= launchLeft - boxRight ? (forwardRight, boxLeft) : (boxRight, launchLeft);
 
-				Assert.AreEqual(HtCaption, HitTest(handle, new Point(gap, 20.0), window), "The empty part of the bar is the caption.");
+				Assert.IsTrue(gap.to - gap.from >= 8.0, $"The bar has an empty part to drag (Forward ends at {forwardRight}, the command center spans {boxLeft} to {boxRight}, Launch starts at {launchLeft}).");
+				Assert.AreEqual(HtCaption, HitTest(handle, new Point((gap.from + gap.to) / 2.0, 20.0), window), "The empty part of the bar is the caption.");
 			}
 			finally
 			{
@@ -118,7 +125,8 @@ public class TitleBarHitTestTests
 		{
 			Style = (Style)Application.Current.FindResource("CustomWindowStyle"),
 			Content = new Border(),
-			Width = 1600,
+			// Windows shrinks a window that is wider than the screen to it, so the bar is laid out at a width that every runner's screen holds (1024 x 768).
+			Width = 1000,
 			Height = 300,
 			WindowStartupLocation = WindowStartupLocation.Manual,
 			Left = -10000,

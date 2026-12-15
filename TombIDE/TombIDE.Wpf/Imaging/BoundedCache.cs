@@ -80,11 +80,43 @@ internal sealed class BoundedCache<TKey, TValue>
 
 			_entries[key] = _order.AddFirst(new KeyValuePair<TKey, TValue>(key, value));
 
-			while (_entries.Count > _capacity && _order.Last is { } last)
+			Trim();
+		}
+	}
+
+	/// <summary>
+	/// Keeps an entry unless one is kept for the key already, and marks the kept entry as the most recently used. Callers that computed a value for the same key at the same time all get
+	/// the one value that is kept.
+	/// </summary>
+	/// <param name="key">The key.</param>
+	/// <param name="value">The value to keep when the key has none.</param>
+	/// <returns>The value that is kept for the key.</returns>
+	public TValue GetOrAdd(TKey key, TValue value)
+	{
+		lock (_lock)
+		{
+			if (_entries.TryGetValue(key, out LinkedListNode<KeyValuePair<TKey, TValue>>? node))
 			{
-				_order.RemoveLast();
-				_ = _entries.Remove(last.Value.Key);
+				_order.Remove(node);
+				_order.AddFirst(node);
+
+				return node.Value.Value;
 			}
+
+			_entries[key] = _order.AddFirst(new KeyValuePair<TKey, TValue>(key, value));
+			Trim();
+
+			return value;
+		}
+	}
+
+	// Lets go of the least recently used entries beyond the capacity; the caller holds the lock.
+	private void Trim()
+	{
+		while (_entries.Count > _capacity && _order.Last is { } last)
+		{
+			_order.RemoveLast();
+			_ = _entries.Remove(last.Value.Key);
 		}
 	}
 }

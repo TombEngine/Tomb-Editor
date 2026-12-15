@@ -96,11 +96,9 @@ public sealed class ExecutableIconConverter : IValueConverter
 
 		BitmapSource? icon = Load(path, pixelSize, ticks, out bool keep);
 
-		// A read that failed for a reason that may pass (the file is locked, or the access is refused for the moment) is not kept: the next ask reads the file again.
-		if (keep)
-			s_cache.Set(key, icon);
-
-		return icon;
+		// A read that failed for a reason that may pass (the file is locked, or the access is refused for the moment) is not kept: the next ask reads the file again. Two reads of one icon at the
+		// same time (a row that is made again while its first read runs) both get the image that was kept first, so every view of the icon shows the same image as the cache.
+		return keep ? s_cache.GetOrAdd(key, icon) : icon;
 	}
 
 	private static string KeyOf(string path, int pixelSize, long writeTicks)

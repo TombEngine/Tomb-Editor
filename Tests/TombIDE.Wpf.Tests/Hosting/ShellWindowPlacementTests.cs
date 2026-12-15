@@ -35,11 +35,15 @@ public class ShellWindowPlacementTests
 	{
 		Window window = CreateWindow();
 
-		Assert.IsTrue(ShellWindowPlacement.Restore(window, new WindowPlacement(100, 100, 1100.0, 650.0, true), s_screens));
+		// The final fit of the window is made against the real monitors, so the saved size fits the smallest screen a runner has (1024 x 768).
+		if (SystemParameters.WorkArea.Width < 1010.0 || SystemParameters.WorkArea.Height < 600.0)
+			Assert.Inconclusive("The work area of this machine is smaller than the saved size.");
+
+		Assert.IsTrue(ShellWindowPlacement.Restore(window, new WindowPlacement(100, 100, 1010.0, 600.0, true), s_screens));
 		Assert.AreEqual(WindowStartupLocation.Manual, window.WindowStartupLocation);
 		Assert.AreEqual(WindowState.Maximized, window.WindowState);
-		Assert.AreEqual(1100.0, window.Width, 1.0, "The saved size in units is the size, on the monitor that the window is on.");
-		Assert.AreEqual(650.0, window.Height, 1.0);
+		Assert.AreEqual(1010.0, window.Width, 1.0, "The saved size in units is the size, on the monitor that the window is on.");
+		Assert.AreEqual(600.0, window.Height, 1.0);
 	});
 
 	[TestMethod]

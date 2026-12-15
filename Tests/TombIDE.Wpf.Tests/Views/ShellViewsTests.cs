@@ -164,7 +164,17 @@ public class ShellViewsTests
 				Assert.AreEqual(0.0, Pulse(view).Opacity, "No new content: no pulse.");
 
 				parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
-				WpfTestHost.WaitUntil(() => Pulse(view).Opacity > 0.05, "the pulse to play", 5000);
+
+				// The pulse follows the "Animation effects" switch of Windows, which is off on a server (the CI runner): there the tile only shows the dot.
+				if (SystemParameters.ClientAreaAnimation)
+				{
+					WpfTestHost.WaitUntil(() => Pulse(view).Opacity > 0.05, "the pulse to play", 5000);
+				}
+				else
+				{
+					WpfTestHost.Flush();
+					Assert.AreEqual(0.0, Pulse(view).Opacity, "Animation effects are off in Windows: no pulse.");
+				}
 
 				Ellipse dot = Find<Ellipse>(view, static ellipse => AutomationProperties.GetAutomationId(ellipse) == "AttentionDot" && ellipse.DataContext is TombIDE.Presentation.Shell.Sidebar.SidebarModeViewModel { Id: "script" }) ?? throw new AssertFailedException("The dot.");
 
