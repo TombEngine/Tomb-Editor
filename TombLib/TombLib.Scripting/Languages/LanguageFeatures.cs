@@ -33,7 +33,7 @@ namespace TombLib.Scripting.Languages;
 /// <para>
 /// A feature exists exactly when its provider is present: there is no separate capabilities flag set to keep in sync.
 /// A language fills only the slots it can answer; every other slot stays <see langword="null"/>. There is one slot for
-/// every CodeKit provider that the CodeKit language sample wires (29), two for the workspace-wide views (workspace
+/// every CodeKit provider that the CodeKit language sample wires, two for the workspace-wide views (workspace
 /// symbols and workspace diagnostics), and one for each further contract that a language server provider implements
 /// next to its providers: document synchronization, will-save, file operations, workspace folders, feature refresh
 /// and color presentations. A language that hands every slot to one language server provider, as Lua does, therefore

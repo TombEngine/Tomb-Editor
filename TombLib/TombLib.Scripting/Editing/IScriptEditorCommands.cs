@@ -16,7 +16,7 @@ namespace TombLib.Scripting.Editing;
 /// <summary>
 /// The operations of one script editor that the commands of the studio run: go to definition, format, comment out, toggle a
 /// bookmark, zoom. The command handlers and view models of the studio hold this interface, never the control that implements it, so
-/// a second host (an Avalonia editor) replaces only the control and not the commands (plan section 2.1).
+/// a second host (an Avalonia editor) replaces only the control and not the commands.
 /// </summary>
 /// <remarks>
 /// <para>

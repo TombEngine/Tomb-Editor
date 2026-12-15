@@ -10,8 +10,8 @@ namespace TombLib.Scripting.IO;
 /// skipping backup files and the <c>.tide</c> state folder and optionally reformatting text files.
 /// </summary>
 /// <remarks>
-/// For TR2, TR3, TR4 and TRNG the script folder can be the project root, which holds the machine-local <c>.tide</c> state folder
-/// (decision T46); it must never reach a compiler staging folder. A <c>.tide</c> folder anywhere below the source folder is skipped,
+/// For TR2, TR3, TR4 and TRNG the script folder can be the project root, which holds the machine-local <c>.tide</c> state folder;
+/// it must never reach a compiler staging folder. A <c>.tide</c> folder anywhere below the source folder is skipped,
 /// and one above it never counts.
 /// </remarks>
 public static class ScriptDirectoryCopier

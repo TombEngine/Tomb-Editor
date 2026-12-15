@@ -8,7 +8,7 @@ namespace TombLib.Scripting.Languages;
 /// </summary>
 /// <remarks>
 /// The editor host builds its view for any <see cref="IScriptLanguage"/>, so the studio opens an unmatched file with this one
-/// (the file opens as plain text, section 2.2 of the redesign plan) instead of inventing a language whose asset files are missing.
+/// (the file opens as plain text) instead of inventing a language whose asset files are missing.
 /// An editor of plain text logs no warning, probes no file and never hides its text while it waits for a tokenizer.
 /// </remarks>
 public sealed class PlainTextLanguage : IScriptLanguage
