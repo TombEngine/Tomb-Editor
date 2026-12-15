@@ -640,7 +640,7 @@ Max number of instances for level section: 256
 
 With Animation command you can perform new animation for lara when player hit some key.
 (This command is suggested only for advanced level builders to add new moves for Lara)
-
+
 
 Other to set the number of animation and hot key used to engage in game the animation, you should set also some condition about when this new lara command will be permitted, because perform an animation, for example a kick, while lara is underwater or hanged to rope it should be weird.
 
@@ -690,7 +690,7 @@ ENV_ Environment field
 ------------------------
 In Environment field you can set a single very spefic condition about the environment around to Lara.
 You should use this field only when your animation requires a correct environment around lara like: climbable walls, holes, walls ect.
-
+
 Remarks: 
 * Differently by FAN_ flags you can not type the sum of any ENV_ values, you can choose only a single ENV_ condition and you can add to it only ENV_POS_.. flags or ENV_NON_TRUE flag to inverse the mean of condition.
 
@@ -727,7 +727,7 @@ It will be read as: "Perform my animation only if state id of lara is currently 
 
 About state id values, you can also type the mnemonic constants STATE_... that you can find in MNEMONIC CONSTANTS list in Reference panel.
 If you don't understand what is a "state-id" or Animation index you can interpret then like a number to signal what lara is doing.
-
+
 
 For example following table show most important state-id:
 Climbing: $38 , $39, $3A, $3B, $3C, $3d
@@ -834,7 +834,7 @@ It's necessary you have at least one real crocodile in the CROCODILE slot.
 By default the alternate skin are present in following slots:
 
 Alternate skin of Baddy1 in MESHSWAP3 
-Alternate skin of Baddy2 in MESHSWAP2
+Alternate skin of Baddy2 in MESHSWAP2
 Alternate skin of Von Croy in MESHSWAP1
 Alternate skin of the Guide in MESHSWAP2
 When you reassign some of above enemies you have to supply also a new alternate skin but you cann't place it in meshswap slots, of course.
@@ -935,7 +935,7 @@ In above commands we use the PUZZLE_ITEM3 only as intermediate item, therefore t
 Remark: in spite of above example, it's not logical got a Puzzle_Item3 with Puzzle_item1+PuzzleItem2, since there are already two combos to build a PuzzleItem.
 I used above example only to clear the progressive aggregate, but it should be more logical have our three pieces of weapon using some default combo items, for example:
 
- PUZZLE_ITEM1_COMBO1 + PUZZLE_ITEM1_COMBO2 + KEY_ITEM1_COMBO1
+ PUZZLE_ITEM1_COMBO1 + PUZZLE_ITEM1_COMBO2 + KEY_ITEM1_COMBO1
 
 
 Then, about the  script command to use, since the combine rule to get the PUZZLE_ITEM1 with (PUZZLE_ITEM1_COMBO1 + PUZZLE_ITEM1_COMBO2) is already present, you'll have to type simply this only command:
@@ -1114,7 +1114,7 @@ For both detector you must set a Detector script command in script.txt to enable
 
 Fields of Detector script command:
 
-Flags (DTF_..) field
+Flags (DTF_..) field
 You can add different DTF_ values in first field of detector command to set its features.
 
 Currently there are following DTF_ flags:
@@ -1211,7 +1211,7 @@ If you want set anyway as target a non killable/pickuble item you have following
 - There is also another chance: you use an ACTION trigger (in special trigger of NGLE) to remove (kill) this item when lara reaches it (or pass it) walking on same square with kill trigger.
 
 Radar Mode.
-In radar mode all targets will be followed in same time, anyway only targets, enough closed to enter in visibility range (MetricScale * 6), will be showed on radar screen.
+In radar mode all targets will be followed in same time, anyway only targets, enough closed to enter in visibility range (MetricScale * 6), will be showed on radar screen.
 
 
 The radar panel show targets in different ways in according with them vertical position.
@@ -1541,7 +1541,7 @@ The values of this tag (20,10,400,500) are in micro units, where 1 = 1/1000 of w
 To compute these values you can use the utility [Get Screen Frames] you find in Tools panel of NG_Center program.
 
 "#FRAME_T1#=520,10,400,500"
-
+
 Set the position and size of first frame used by text in this page.
 For "first" frame we mean the frame where place first block of text of this page.
 In some layout you can have two text frame, in this case the "
@@ -1715,7 +1715,7 @@ NEF_ONLY_EXPLODE
 The enemy will become like skeleton or mummy. 
 Apparently the common ammos will have no effect but explosive ammos will can destroy it.
 NEF_SET_AS_CREATURE
-Experimental. You can use a non enemy and non trap slot and to use this flag to transform it like an enemy. Pratically lara will can aim this  object and kill it (theorically but it's yet experimental)
+Experimental. You can use a non enemy and non trap slot and to use this flag to transform it like an enemy. Pratically lara will can aim this  object and kill it (theorically but it's yet experimental)
 
 
 NEF_SET_AS_MORTAL
@@ -1839,7 +1839,7 @@ Remark: the distance fog is visible only when VolumetricFx is disabled.
 
 StartLimitDistanceFog field
 ----------------------------
-The StartLimitDistanceFog value is the number of sectors from what the fog will be visibile. It used only for distance fog, i.e. the fog you get when VolumetricFx is disabled.
+The StartLimitDistanceFog value is the number of sectors from what the fog will be visibile. It used only for distance fog, i.e. the fog you get when VolumetricFx is disabled.
 To increase the effect of fog you should type in this field negative numbers. Bigger is the absolute value you type and stronger is the fog density.
 
 Remark: In spite of above speech it's not sure it's good using negative values because in this way you get also an abnormal intensity of fog color in transparent texture of level (like water) or objects (transparent or shining textures.
@@ -2119,7 +2119,7 @@ Field description
 
 IdGroup field
 -------------
-This first field is not an object index but the ID used to locate this ItemGroup command script when you want perform some operation on it whereby a trigger.
+This first field is not an object index but the ID used to locate this ItemGroup command script when you want perform some operation on it whereby a trigger.
 You should start with "1" for first ItemGroup in your [Level] section, and the increase their IDs: 2, 3, 4 ect.
 Valid range for id: 1 / 999
 
@@ -2184,7 +2184,7 @@ Diagnostic=ENABLED
 
 in [Options] section.
 
-The LogItem permits to have on screen the same information you see for Lara but in this case for another moveable.
+The LogItem permits to have on screen the same information you see for Lara but in this case for another moveable.
 The main target of this command is to get the informations useful to type a TestPosition command to interact with some moveable to launch an own custom animation.
 
 
@@ -2985,7 +2985,7 @@ These experiment are enough stupid because we already know the results, anyway I
 For example if lara hangs to edge of elevated 4 click block, we have another animation (that of hanging) and we could discover that in this animation the Y origin is no more to lara's feet but now is where lara has her knees(!)
 Creating a sample project (always with floor to 0 clicks) and creating also a pool room (a room with water), we could discover other Y origins for particular standard animations for example when lara is floating on water surface the Y origin of lara is the same of Y coordinate of water surface. Also while lara is floating up and down for the waves the Cy value reamins the same. So in this case the Y origin is about on the neck of lara.
 
-So, when you create your TestPosition command you should verify as first thing what is the point of lara where there is the Y origin in animation from what you mean launch your custom animation, and build your Y range on this reference.
+So, when you create your TestPosition command you should verify as first thing what is the point of lara where there is the Y origin in animation from what you mean launch your custom animation, and build your Y range on this reference.
 
 
 Now we could perform some examples using stand-up position of lara, when the Y origin is on her feet.
@@ -2995,7 +2995,7 @@ If the item is a little ball, and it is in front of lara, when the ball will be 
 Differently than example for X Range, when we set a range for Y distance, it's not sure we'll use same value with - and + signs, bacause when the Y pivot (origin of lara on Y axis) is in her feet, we could require different abs values for min and max.
 
 For example, if we want that above little ball (big like head of lara and with its Y origin in the center of sphere) was (about) in front of lara's head, we should set as Y ranges somewhat like:
-
+
 
 YDistanceMin = 550
 YDistanceMax = 650
@@ -3271,7 +3271,7 @@ In this way just it was true at least a single condition to get true the final c
 The TGROUP_NOT works in a different way, it is like an "AND NOT" because is linked with previous condition (if it exists) whereby an AND but inverte the mean of current condition where it has been attached.
 Pratically you'll use the NOT when you don't find in condition list of trigger window the wished condition but only the opposite. Using this opposite condition with a NOT you'll inverte the mean of that condition.
 
-TGROUP_ELSE
+TGROUP_ELSE
 You can add 
 TGROUP_ELSE to conditions or common trigers.
 When you add this flag to some trigger you start an "else block".
@@ -3462,7 +3462,7 @@ And then you have to type this text also in [Strings] or [ExtraNG] strings secti
 Note: when you set a charset number, also this number should be typed in the string. For example if you use in the windowsfont the composite font name "128:MS Gothic", you'll have to type this composite name also in the string section “128:MS Gothic”
 
 Remark: If you omit the font name, typing IGNORE, trng will find a generic font responding to other settings, like bold and size.
-Anyway to get best results it's better type always a font name.
+Anyway to get best results it's better type always a font name.
 
 
 WindowsFontFlags (WFF_...) field
@@ -3480,7 +3480,7 @@ Then, this size will be stretched in according with current effective resolution
 
 Remark: About the space that will be necessary to host the text on the screen it's important advise that this size could be a bit different when the game work with different screen resolution, for this reason it's important you set a couple of [Size Font] and [Frame Size for text] to have some free space yet available in frame text, to compensate further adjustment.
 Said in other way: if you chose a big size for your font and you are happy because all text fits in the text frame you chose, you could have a bad surprise when the game will be played on other PC or in other different resolution, because the same text could be too long to be fit in that text frame and the player could be not able to read last rows of your text. 
-So, to avoid this risk, it's better let a safety extra space in your text frame to compensate these variations in font size between different computers and resolutions.
+So, to avoid this risk, it's better let a safety extra space in your text frame to compensate these variations in font size between different computers and resolutions.
 Theorically you should let empty about a 25/30 % of whole space to compensate above variations.
 
 
@@ -3507,7 +3507,7 @@ Example:
 WindowTitle= The Last Revenge by Paolone
 
 Remark: As for other commands using text, you should remember to add the same text also in english.txt file.
-If you want get different language version, just you type your text in english section, and then click on different language combo box and then you can overwrite the text showed in selected position.
+If you want get different language version, just you type your text in english section, and then click on different language combo box and then you can overwrite the text showed in selected position.
 
 
 
