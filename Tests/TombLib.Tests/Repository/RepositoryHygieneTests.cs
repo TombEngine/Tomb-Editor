@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -5,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace TombLib.Tests.Repository;
 
 /// <summary>
-/// Keeps the tracked files of the repository free of leftovers: output of test runs, line endings other than LF in the index, non-ASCII
+/// Keeps the tracked files of the repository free of leftovers: output of test runs, line endings other than LF in the index, lone carriage returns, non-ASCII
 /// characters in source files, and comments that cite plans, phases, steps, review rounds, design or decision ids, dates or package preview versions.
 /// The checks read <c>git ls-files</c>, so they see exactly what a clone contains, and they skip the catalog files, which an external team curates.
 /// </summary>
@@ -18,6 +19,20 @@ public class RepositoryHygieneTests
     private static readonly string[] s_externalPrefixes = ["TombLib/TombLib/Catalogs/", "NgXmlBuilder/NG/"];
 
     private static readonly string[] s_asciiExtensions = [".cs", ".xaml", ".csproj", ".props", ".targets"];
+
+    // Git treats a file with a lone carriage return as binary, so the index line ending check cannot see one: these files are scanned for the bytes.
+    private static readonly string[] s_textExtensions =
+    [
+        ".cs", ".xaml", ".csproj", ".props", ".targets", ".sln", ".slnx", ".yml", ".yaml", ".md", ".json", ".xml", ".resx", ".config",
+        ".ps1", ".sh", ".editorconfig", ".gitattributes", ".gitignore", ".txt", ".lua", ".css", ".html", ".js"
+    ];
+
+    // Tracked text files that still hold a lone carriage return, with the reason.
+    private static readonly Dictionary<string, string> s_loneCarriageReturnAllowList = new(StringComparer.Ordinal)
+    {
+        ["SCRIPTING-STUDIO-REDESIGN-PLAN.md"] = "A planning document that is deleted from the repository root.",
+        ["WPF-PARITY-TEST-PLAN.md"] = "A planning document that is deleted from the repository root.",
+    };
 
     private static readonly string[] s_commentExtensions = [".cs", ".xaml", ".csproj", ".props", ".targets", ".yml", ".editorconfig"];
 
@@ -72,11 +87,25 @@ public class RepositoryHygieneTests
     {
         string[] offending = s_trackedFiles.Value
             .Where(file => !IsExternal(file.Path))
-            .Where(file => file.IndexEol is "i/crlf" or "i/mixed" or "i/cr")
+            .Where(file => file.IndexEol is "i/crlf" or "i/mixed")
             .Select(file => $"{file.Path} ({file.IndexEol})")
             .ToArray();
 
         Assert.AreEqual(0, offending.Length, "Tracked text files that the index stores with other line endings than LF:" + Environment.NewLine + Describe(offending));
+    }
+
+    [TestMethod]
+    public void TrackedTextFiles_HoldNoLoneCarriageReturns()
+    {
+        // A file with the attribute -text is compared byte for byte on purpose, so it is not judged here.
+        string[] offending = s_trackedFiles.Value
+            .Where(file => !IsExternal(file.Path) && file.Attribute != "attr/-text" && HasExtension(file.Path, s_textExtensions))
+            .Where(file => !s_loneCarriageReturnAllowList.ContainsKey(file.Path))
+            .Where(file => HasLoneCarriageReturn(file.Path))
+            .Select(file => file.Path)
+            .ToArray();
+
+        Assert.AreEqual(0, offending.Length, "Tracked text files with a carriage return that no line feed follows:" + Environment.NewLine + Describe(offending));
     }
 
     [TestMethod]
@@ -101,6 +130,7 @@ public class RepositoryHygieneTests
             if (IsExternal(file.Path) || !HasExtension(file.Path, s_asciiExtensions) || s_nonAsciiAllowList.ContainsKey(file.Path))
                 continue;
 
+            // Designer files are generated code: their content is not under the control of the author.
             if (file.Path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase))
                 continue;
 
@@ -174,6 +204,19 @@ public class RepositoryHygieneTests
     private static bool HasExtension(string path, string[] extensions)
         => extensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
+    private static bool HasLoneCarriageReturn(string relativePath)
+    {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(s_repositoryRoot.Value, relativePath));
+
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            if (bytes[i] == (byte)'\r' && (i + 1 == bytes.Length || bytes[i + 1] != (byte)'\n'))
+                return true;
+        }
+
+        return false;
+    }
+
     private static string ReadText(string relativePath)
         => File.ReadAllText(Path.Combine(s_repositoryRoot.Value, relativePath), Encoding.UTF8);
 
@@ -227,7 +270,7 @@ public class RepositoryHygieneTests
             if (process.ExitCode != 0)
                 Assert.Inconclusive("git ls-files failed: the folder is not a clone of the repository.");
         }
-        catch (System.ComponentModel.Win32Exception)
+        catch (Win32Exception)
         {
             Assert.Inconclusive("git is not available, so the tracked files cannot be listed.");
             throw;
@@ -243,13 +286,13 @@ public class RepositoryHygieneTests
             if (tab < 0)
                 continue;
 
-            string indexEol = entry[..tab].Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+            string[] info = entry[..tab].Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            files.Add(new TrackedFile(entry[(tab + 1)..], indexEol));
+            files.Add(new TrackedFile(entry[(tab + 1)..], info[0], info.Length > 2 ? info[2] : string.Empty));
         }
 
         return files;
     }
 
-    private sealed record TrackedFile(string Path, string IndexEol);
+    private sealed record TrackedFile(string Path, string IndexEol, string Attribute);
 }
