@@ -41,7 +41,10 @@ public class MetricParityTests
         ["Metric_SearchBox_StatusMargin"] = "6,0,2,0",
         ["Metric_CornerRadius_Badge"] = "8,8,8,8",
         ["Metric_CornerRadius_Chip"] = "3,3,3,3",
-        ["Metric_CornerRadius_Tile"] = "3,3,3,3"
+        ["Metric_CornerRadius_Tile"] = "3,3,3,3",
+        ["Metric_Dock_Caption_MinHeight"] = "23",
+        ["Metric_Dock_CaptionButton_Size"] = "18",
+        ["Metric_Dock_CaptionGlyph_IdleOpacity"] = "0.5"
     };
 
     // Thicknesses that a style built edge by edge from members of Defaults: left, top, right and bottom, null for an edge of 0.
