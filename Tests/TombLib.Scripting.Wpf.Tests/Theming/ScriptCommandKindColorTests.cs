@@ -31,7 +31,7 @@ public class ScriptCommandKindColorTests
 		Assert.AreEqual(0.0, ColorDifference.Between("#336699", "#336699"), 0.0001);
 		Assert.AreEqual(100.0, ColorDifference.Between("#000000", "#FFFFFF"), 0.5);
 		Assert.AreEqual(ColorDifference.Between("#DCDCAA", "#9CDCFE"), ColorDifference.Between("#9CDCFE", "#DCDCAA"), 0.0001);
-		Assert.IsTrue(ColorDifference.Between("#66CDAA", "#00FF7F") > 5.0, "the two greens of the old VS15 scheme are apart");
+		Assert.IsTrue(ColorDifference.Between("#66CDAA", "#00FF7F") > 5.0, "the two greens of the legacy VS15 scheme are apart");
 		Assert.IsTrue(ColorDifference.Between("#000000", "#050505") < 2.0, "two blacks are not apart");
 	}
 

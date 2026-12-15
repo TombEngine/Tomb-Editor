@@ -206,7 +206,7 @@ public class ScriptThemeGoldenTests
 				ThemeProbe.Look actual = ThemeProbe.Scopes(theme, ["source.lua", selector]);
 				string expectedColor = rule.GetProperty("foreground").GetString().Required();
 
-				Assert.AreEqual(expectedColor, ThemeProbe.Hex(old.Foreground.RequiredValue()), $"the old rule '{selector}' in the golden values");
+				Assert.AreEqual(expectedColor, ThemeProbe.Hex(old.Foreground.RequiredValue()), $"the legacy rule '{selector}' in the golden values");
 
 				if (actual.Color != expectedColor || actual.IsBold != old.IsBold || actual.IsItalic != old.IsItalic)
 					failures.Add($"{selector}: expected {expectedColor}{(old.IsBold ? " bold" : string.Empty)}{(old.IsItalic ? " italic" : string.Empty)}, got {actual}");
