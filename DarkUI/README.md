@@ -1,31 +1,34 @@
-<img src="http://www.darkui.com/images/logo-888.png">
+# DarkUI
 
-## DarkUI
-Dark themed control and docking library for .NET WinForms.
+DarkUI.WPF is the dark-themed control, theme and docking library of the Tomb Editor suite for WPF. Tomb Editor, WadTool, SoundTool and
+TombIDE draw all of their chrome with it.
 
-### About DarkUI
-DarkUI is an attempt to create a simple, extensible control library which emulates the look and feel of popular tabbed document interfaces such as Visual Studio, Photoshop, WebStorm, and XCode. Originally just a collection of bug fixes and enhancements built on top of WinForms, it has now evolved in to a fully working docking and control library.
+## DarkUI.WPF
 
-Check out our [GitHub pages site](http://www.darkui.com).
+`DarkUI.WPF` holds:
 
-### How to use
-The best way to learn how to use DarkUI is to check out the Example project included with the source code. It'll show you how to use the majority of the forms, controls, and docking components.
+- the control templates and styles for the standard WPF controls, one template per control for every theme;
+- a few generic controls (search box, badge, info bar, number box, color picker button, searchable combo box, section header, dialog footer, empty
+  state) and attached properties such as `Status.Severity`;
+- the AvalonDock dock theme with flyout sizing and floating-window helpers;
+- the theme model: color tokens, the built-in themes Dark, Light, Black, Classic and Dark (Original), and a resolver that turns a Visual Studio Code
+  color theme into a complete theme;
+- the metrics (sizes and radii) as `Metric_*` resources, which are the same on every theme.
 
-You can also read the [GitHub project wiki](https://github.com/RobinPerris/DarkUI/wiki). This contains all the information you need to get started as well as more detailed information and guides.
+Use it from XAML with the one namespace `xmlns:darkUI="http://schemas.darkui.wpf/xaml"`. An application merges
+`pack://application:,,,/DarkUI.WPF;component/Generic.xaml` and applies a theme through `ThemeManager`. The suite applications go through
+`WPFInitializer` and `AppThemeService`, which also add the theme picker, user themes and the shared suite theme.
 
-### Screenshots
-Game map editor
+How the library is built and tested is described in `docs/darkui-wpf.md`. The color tokens are listed in
+`DarkUI.WPF/Theming/darkui-token-table.md`, and the built-in theme files are in `DarkUI.WPF/Themes`.
 
-![Game map editor](http://www.darkui.com/images/editor.png)
+## DarkUI.WPF.Demo
 
-Lua script editor
+`DarkUI.WPF.Demo` is a small application that shows the controls of DarkUI.WPF in their states, with a button that switches between the Dark and the
+Light theme. Run it to look at a control, or to check a change to a template by eye.
 
-![Lua script editor](http://www.darkui.com/images/lua.png)
+## WinForms DarkUI
 
-Example docking application
-
-![Example docking application](http://www.darkui.com/images/docking.png)
-
-Controls preview
-
-![Controls preview](http://www.darkui.com/images/controls.png)
+`DarkUI/DarkUI` (the WinForms controls library) and `DarkUI/Example` (its sample application) are the WinForms fork of the original DarkUI by Robin
+Perris, kept for now until the remaining WinForms code is gone. DarkUI.WPF does not use them; only the comparison page of the Demo does. The original is released under the MIT license,
+and `DarkUI/LICENSE` stays in place.

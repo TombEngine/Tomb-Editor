@@ -1,0 +1,148 @@
+# TombIDE
+
+TombIDE is the project hub of the suite. It creates, imports and opens Tomb Raider level projects for several engines, manages their
+levels and plugins, builds levels through Tomb Editor, updates and publishes the engine files, edits the game's launcher and images,
+and hosts the Scripting Studio (`docs/scripting-studio.md`) for the project's scripts. Several projects can be open at once. This file
+describes the layers, the rules that keep them apart, and the main parts. The theme and the WPF hosting are in `docs/darkui-wpf.md` and
+`docs/wpf-apps.md`.
+
+## Layers
+
+| Project | Role | May reference |
+| --- | --- | --- |
+| `TombIDE.Core` | the domain: engine catalog, project model and persistence, packages, sessions and every service; no UI types | `TombLib`, `LuaApiBuilder`, `TombLib.Scripting` (for the `.tide` state folder rule) |
+| `TombIDE.Presentation` | view models for every slice on CommunityToolkit.Mvvm; no WPF types, so a second UI could reuse them | `TombIDE.Core` only |
+| `TombIDE` | the application: `Program`, the DI composition, the views, the studio adapter | both layers below, the shared WPF libraries (DarkUI.WPF, TombLib.WPF, TombLib.Theming.Wpf, TombLib.Icons, TombLib.Updates), the workbench libraries, the studio and its hosting contract |
+| `TombIDE.ScriptingStudio`, `.Hosting` | the script editor and its hosting contract | see `docs/scripting-studio.md` |
+| `TombIDE.REGSVR` | a small COM registration helper | |
+
+"UI-free" is a property of the sources and references, not of the target framework: Core and Presentation target the same Windows
+framework as `TombLib`, whose types come with it. `Tests/TombIDE.Core.Tests/Architecture` enforces the rules by reading the project
+files, the sources as syntax and the compiled assemblies:
+
+- Core and Presentation use no WPF, WinForms or System.Drawing namespace, enable no UI framework in their project file, and reference no
+  UI project or package (`DarkUI*`, `TombLib.WPF`, `*.Wpf`). A compiled UI-free assembly references no UI assembly.
+- The layers reference each other in one direction: Core references only the projects above; Presentation references Core only; the
+  application references the layers below it and the allowed shared libraries only.
+- Nothing outside `TombIDE.Core/Engines` branches on an engine or names an engine id. Everything else asks the engine definition what it
+  supports. The studio may branch on an engine only where it already did, in a fixed list of places.
+- Core and Presentation hold no static project or session state and no global "current project" accessor. Services take the session or the
+  project as input; only the shell holds the pointer to the project in front.
+
+Everything is in vertical slices that appear as matching folders in Core and Presentation (and the views in the application): `StartPage`,
+`ProjectSetup`, `LevelManager`, `PluginManager`, `Publish`, `EngineUpdate`, `Shell` and `Game`. A slice adds its registrations to
+`AddTombIdeCore`, `AddTombIdeStudio` or `AddTombIdeShell` (`TombIdeServiceCollectionExtensions`), which build on the services that `WPFInitializer` registers
+(dialogs, message box, localization, theme). The container is built with `ValidateOnBuild`, with no generic host.
+
+## Engines and packages
+
+An engine is a plain-data `EngineDefinition` in `EngineCatalog` (ids `ten`, `trle`, `trng`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`):
+names, folders, executables, script layout, plugin layout, release layout, install layout, update rules, image slots, level defaults,
+feature flags. The few true quirks (Tomb Engine fixups and API stubs, TRX identification and version mapping) are small services keyed by
+engine in the `Engines` folder (`IEngineQuirks`). There are no community engine files.
+
+Engine files come from packages (`EnginePackages`): a zip with an engine id, a version, an optional SHA-256 and an "About this engine" text.
+Sources are the packages bundled with the IDE, an "Install from file" source (a zip with an `engine.json` manifest at its root) and the installed
+copy of a project; the verifier checks hashes. Extraction always stays inside its target folder (`ConfinedPathResolver`).
+
+TR1 and TR1X are one engine: `tr1x`. A project whose layout has no `Engine` folder and no `PLAY.exe` or `launch.exe` launcher has a legacy
+project structure, which is a layout notice and has nothing to do with an old engine version.
+
+## Projects
+
+A project is a folder with a `.trproj` file, a levels folder and a script folder, and an optional `Engine` folder. The file is JSON with a
+`formatVersion`, a JSON schema (`trproj.schema.json`) and a source-generated serializer, written atomically. It is named after the project
+(sanitized), is renamed with it, and stores the engine id. A file whose first character is `<` is the XML format of older releases: `ProjectMigrator`
+converts it one way, keeps the original as `<file>.v1.bak`, writes the JSON beside it and tells the user inline in the session. Reading never writes
+into level folders.
+
+`ProjectDocument` is the stored document; `Project` is the model every service takes as input. A change goes through one writer per session
+(`IProjectDocumentWriter`): a service hands over a change function, the writer takes the turn for the file, reads it as it is, applies the change
+and writes atomically, then updates the session's project. Two creations or imports of levels take turns, and a failed one cannot remove the folder of
+the one that won.
+
+`ProjectSessionManager` opens a project (the lock first, so a second process is refused before anything is migrated), finds an open session by file or
+folder (a project is never opened twice), relocates a moved project, and closes. `ProjectLockService` holds `.tide/project.lock` open without sharing for
+the life of the session, so a killed process leaves no lock; the second opener learns who holds the project. A folder that cannot hold the lock opens
+unlocked. When the window comes to the front, `ExternalChangeReview` compares each open project file with the session's project and asks once to
+reload or keep the open project; a deleted file is a status message. A rename lets go of the lock and takes it again in the new folder.
+
+## The shell
+
+`ShellViewModel` holds the sessions and the project in front; `ProjectSessionViewModel` is one open project (its studio, navigation history and
+pages). The window is a title bar, a sidebar, a main content area and a status bar:
+
+- **Title bar.** The logo button opens the project switcher (start page, open projects with their state, recent projects, create, open, import,
+  close project, exit). It carries the Launch Game button, the project folder button, the Command Center box and Back and Forward over the session's
+  navigation history (50 entries; nearby places in one document merge; going somewhere new drops Forward; an entry that cannot be shown is skipped),
+  and a Help menu (updates, About, keyboard shortcuts).
+- **Command Center.** A quick pick of the Toolkit shown over the box: no prefix goes to a page or file, `>` runs commands, `#` switches project, `?` lists the
+  modes. The studio adds its own modes while a studio is mounted. Commands come from one catalog (`ShellCommandCatalog`) that also feeds the key bindings.
+- **Sidebar.** One tile for each mode of the project in front: Levels, Script, VS Code (only for an engine whose scripts open in a code editor, from
+  engine data), Plugins (only for an engine with plugins) and Game; then user shortcuts to the suite's programs (Tomb Editor, WadTool, SoundTool and others,
+  reorderable, kept in `IdeSettings.json`), and FLEP for an engine that has it.
+- **Status bar.** The message, the number of open projects, and the engine and its installed version, which opens the engine update page.
+- **Pages.** A mode page or sub-page is a `ShellPageViewModel` with an `ISessionPageFactory`; sub-pages have the heading with Back and a breadcrumb.
+  Dialogs are Toolkit dialog view models registered in `ShellDialogs`; texts come from `Localizer` keys under `TombIDE.*` in `TombIDE.json`
+  (`LocalizationKeyTests` check every key of the code and the views).
+- **Keys.** The default shell keys are one table (`ShellShortcuts`); the user's changes are kept in `ShellKeyBindings.json` in the configuration folder
+  and edited in a shortcuts dialog that refuses a key another command has. A command that cannot run lets its key fall through to the focused control.
+  Studio keys are kept separately in `ScriptingStudioKeyBindings.json`.
+- **Closing.** The first close is canceled; the shell asks (a Close Projects review, then the studio of each project) and closes again once everyone agrees.
+
+**Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, which creates no window and loads no UI type), then resolves the
+configuration folder, takes the single-instance lock (a later start hands its command line over and exits), builds the services and shows the window.
+The command line takes a project file to open, `--config-dir` and `--wait-for-exit` (a relaunch waits for the old process). The configuration folder is,
+in order, `--config-dir`, the `TOMBIDE_CONFIG_DIR` environment variable (its earlier name `TOMBIDE_WPF_CONFIG_DIR` is still read), and the TombIDE folder in the
+user data of the suite (`%AppData%\TombEditor\TombIDE`). The `Configs` folder of the program belongs to the old IDE and is refused whatever way it is named,
+so this IDE never reads or writes its `TombIDEProjects.xml`. The first start in the default folder copies the settings of the preview
+(`SuiteDataMigration`). Recent projects keep the old list format (`TombIDEProjects.xml`, a list of project paths) with the time of the last opening in a
+file beside it; an entry whose file is gone stays listed as missing. The jump list shows the recent projects by name.
+
+**Opening a project** runs `SessionStartup` behind a loading view with a progress bar and Cancel: read the project file, convert it if needed, check the
+launcher (`LauncherUpdater` replaces an older bundled `PLAY.exe` and keeps its icons), complete the project files through the engine quirk (the Tomb Engine
+API stubs), and prepare the studio. The studio's files are made off the UI thread and the studio mounts when the view has offered its container, whichever of
+the two comes last (`DeferredStudioMount`).
+
+## Slices
+
+- **Start page and project setup.** Recent projects grouped by last opening, with a filter; New Project, Import Project and Open Project pages. Project
+  creation (`ProjectCreator`) validates first, installs the layers of the engine's `InstallLayout` as one confined extraction with progress and cancellation,
+  relocates a custom script or plugins folder, adds the music pack and original audio where the engine has them, applies the quirks, writes the launcher with
+  its icon, and writes the `.trproj`. Import (`ProjectImporter`) detects the engine and suggests a levels folder, backs the `.prj2` files up and sets their game
+  settings from the engine's level defaults. Opening a project with a missing folder offers browsing and the nearest existing folder.
+- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder, choose the main `.prj2`), the details of a
+  level (files, latest file, health, resources of the main `.prj2`), New Level (folder, `.prj2` from a template, `project.trlvl`, project entry; a failed or
+  canceled creation is undone), Import Level (copy with progress, or keep in place), Rename Level (the folder, the file and the entry, with the script
+  rename for the studio), the build output and log cleaning.
+- **Builds.** `BuildService` runs Tomb Editor in batch mode through a process runner and parses its standard output. Batch mode shows no window; it writes a tab-separated report
+  (start, level, progress, info, warning, result, error, end) and exits with 0 success, 1 unexpected error, 2 invalid arguments, 3 at least one level not built, 4 canceled,
+  5 startup failed (`BatchExitCodes`, compared with the editor's list by a test). The parser never throws on an unknown line. Cancel kills the process tree.
+- **Plugin Manager** (engines with plugins, today TRNG). `PluginService` installs from a zip or folder (staged in a temp folder first, so an unsafe entry or a cancel
+  changes nothing), deploys libraries into the engine folder and script files into the plugin mnemonics folder, removes to the recycle bin, and migrates the old
+  `plugins.parc`. A script request tells the studio to add the plugin entry and string. Everything that differs by engine is a file pattern in `PluginLayout`.
+- **Engine update.** `EngineUpdateService` reports a status (not supported, package unavailable, blocked by the version, available, up to date, newer than the
+  package), checks every blocker in one list (no `Engine` folder, a program of the project running, locked or read-only files), backs up each file it replaces
+  or deletes under `_UPDATE_BACKUP`, replaces, and on failure restores every file or says that it could not and keeps the backup. The rules are data in `UpdateRules`;
+  the step after the files is the engine quirk (Tomb Engine regenerates its API stubs).
+- **Publish.** `PublishService` writes a release archive of the files the engine's `ReleaseLayout` names, with the launcher and README at its root; the `.tide`
+  folder never ships and nothing outside `Engine` is reached. The zip is written beside its final place and moved when complete.
+- **Game page.** One scrolling page with four sections (Project, Launcher icon, Splash screen, In-game images) and a jump bar that counts the problems of each.
+  The sections and image slots come from engine data. The page cannot be left while it writes something, reads project files again when shown, and steps through
+  problems with F8.
+
+## The studio in TombIDE
+
+`ISessionStudioFactory` (the real one is `SessionStudioFactory`) makes one `ISessionStudio` per session from `IScriptingStudioHostFactory`; the Script mode's view
+attaches and detaches its container each time it loads and unloads. `ProjectSessionScriptingSource` is the adapter that reads the project model for the studio,
+and `StudioRequestMapper` turns shell requests (register a level, rename, add a plugin entry) into `IScriptingStudioRequests`. The shell gives the studio its quick
+pick and navigation history, forwards "window activated" so the studio can check changed files, and asks every studio before closing. Two studios run in one process.
+
+## Tests
+
+- `Tests/TombIDE.Core.Tests`: the architecture rules, every service on generated fixtures (installs of every offered engine from fixture packages and from the packages
+  that ship, updates with failure injection, publishing, project migration, locking with a killed process, level and plugin operations), and the shell view models.
+- `Tests/TombIDE.Fixtures`: generated project fixtures for every engine and the expected results of detection, level setup and level rename, shared by the test projects.
+- `Tests/TombIDE.Tests`: the views, loaded offscreen on an STA thread, and the composition.
+- `Tests/TombIDE.ScriptingStudio.Tests`: the studio, including two studios in one process.
+- Tests stay GPU-free; they use temp folders and never touch real projects or the user's configuration.

@@ -1,0 +1,140 @@
+# The WPF applications
+
+Tomb Editor, WadTool and SoundTool are native WPF applications; TombIDE is WPF too (see `docs/tombide.md`). This file
+describes how the three editors are put together, how they host the Direct3D views and the dock, and how a window is checked
+against the WinForms original it replaced. The theme model is in `docs/darkui-wpf.md`.
+
+## Shape of an application
+
+Every application starts the same way:
+
+1. `WPFInitializer.InitializeWPF` (TombLib.WPF) creates the `Application` with the DarkUI templates merged, loads the English
+   localization, creates the `AppThemeService` with the dialogs bridge, lets the application add its theme contributors, applies
+   the stored theme, and returns the `ServiceCollection` with the shared services: the dialog catalog (Toolkit dialogs), the
+   message box, the localization service and the theme service.
+2. The application adds its own composition root on top (`TombEditor.Composition`, `WadTool.Composition`, `SoundTool.Composition`):
+   its commands, key bindings and settings stores, all registered lazily so that batch mode and a second instance build the
+   container without creating services.
+3. The main window and the dialogs are views over view models.
+
+**Views.** A dialog is a folder `Features/Dialogs/<Name>/` holding `<Name>Window.xaml`, its code-behind and
+`<Name>WindowViewModel`. View models use CommunityToolkit.Mvvm and reach the world through service interfaces
+(`TombLib.WPF.Services.Abstract`, `TombEditor.Services`, `WadTool.Services`), not through window types, so they can be tested without a
+window. Dialogs open through the dialog service and a `DialogHost`; ownership, modality, Esc and Enter, initial focus and the
+remembered size and position are the host's job. The main windows keep some handlers in code-behind (WadTool's `MainWindow` is split
+into partial files for the menu and the tree); new logic goes into view models and services.
+
+**Text and icons.** User-visible text comes from `ILocalizationService` in view models and from the `Localize` markup extension in
+XAML. The English files are `TombLib.WPF/Resources/Localization/EN/*.json` (`Common`, `TombLib`, `TombEditor`, `WadTool`, `TombIDE`);
+`LocalizationKeyTests` check that every key used in code and XAML exists in them. Icons are SVG files in `TombLib.Icons`, used through the
+`tomb:Icon` markup extension; the catalog also generates the bitmap buckets (`@1x` to `@4x`). Icons follow the palette: white glyphs
+invert on a light theme.
+
+**Settings.** Tomb Editor, WadTool and SoundTool keep their options in `ConfigurationBase` XML files in `Configs` beside the program; the
+class names of those configuration types are serialized and are never renamed. Window placement, dock layouts and the theme
+selection are stored there too. The user's key changes are kept in a JSON file of their own (`TombEditorKeyBindings.json` for Tomb Editor).
+
+**Commands and keys.** Commands are declared in the workbench command catalog (TombLib.Workbench) and bound to keys by the key
+binding service with user overrides; the key router of the window feeds it, and a key falls through to the focused control when the
+command cannot run or the focus is in a text box. Tomb Editor, WadTool and SoundTool each have an agent bridge (an MCP relay) that
+exposes their commands to an agent.
+
+## Rendering views
+
+The 3D and 2D views draw with Direct3D (SharpDX, unchanged vendor binaries). `TombLib.WPF.Controls.Rendering.RenderingPanel` is an
+`HwndHost` that owns a native child window and its swap chain, and forwards the input:
+
+- Input is translated to presentation-neutral types (`TombLib.Input`) so that the editor code does not depend on a UI framework; the
+  numeric values and aliases of serialized shortcuts are preserved.
+- DPI follows the monitor (`RenderingDpi`, per-monitor DPI awareness in the manifests); drawing is requested by a frame clock
+  (`DisplayRefresh`) and the camera timers run through `MovementTimer`.
+- Drag and drop uses OLE, so a file or an editor object dragged into the view arrives with its identity intact; the drag
+  lifecycle (enter, over, leave, drop, rejected payloads, effect masks) is covered by tests.
+- A device or swap-chain failure is reported with recovery guidance and logged; the panel releases its native resources
+  deterministically when it is disposed.
+- `OffscreenItemRenderer` and `PanelItemPreview` render previews of objects for lists and dialogs.
+
+None of the three editors loads a Windows Forms assembly. `Tools/DependencyAudit` checks that: it reads the generated dependency
+manifest of each executable and follows the managed references of its local assemblies, and it rejects Windows Forms. The only
+exemptions are the vendor binaries `SharpDX.dll` and `SharpDX.Toolkit.Graphics.dll`, whose own references are outside the editors' control
+(run `dotnet run --project Tools/DependencyAudit -- <paths of the three dlls>`; exit code 1 means a forbidden dependency).
+
+## Docking
+
+The docked panels use AvalonDock with the `DarkUIDockTheme`, which merges `Styles/AvalonDock/Theme.xaml` into every docking manager
+and floating window, so the dock reads the same tokens as every other control. DarkUI.WPF adds the shared dock behavior:
+
+- `DockFlyoutSizing`: a collapsing pane opens its auto-hide flyout at the size it had while docked; a pane with no size opens at the
+  default of its side; a stored size that cannot be used is raised to the minimum.
+- `DockFloatingWindows`: one place that learns about every floating window of a manager, restored or dragged out, so key routing and
+  similar host duties attach once. `FloatingWindowPlacement` and `FloatingWindowRescuer` keep a floating window on a screen that exists.
+- `DockLayoutHelper`: reading and writing layouts.
+
+Tomb Editor serializes the layout with `XmlLayoutSerializer` into its configuration and supports named layouts (the Window > Layouts
+menu: save as, switch, delete, default). `DockMinimums` sets each docked pane's minimum size from its content after every layout load and
+every time a pane is shown, and clears the minimums before a pane is shown so that a pane that grew to fill a row does not keep a large
+minimum. WadTool's Animation Editor is a docked window of its own: its panels (animation list, current animation, blending, skeleton,
+transform, root motion, bounding box, timeline) are `LayoutAnchorable`s around the 3D view, the layout is stored with a version
+number so that a layout saved for an older arrangement is dropped, and minimum sizes are applied after a load.
+
+Behaviors to keep: the flyby timeline is a dockable panel (it was a fixed control in WinForms); the floating tool palette of the old
+editor is not reproduced, the docked toolbox is the design; hiding and showing a panel from the Window menu restores a usable size.
+
+## Checking a window against the WinForms original
+
+The WPF windows replaced WinForms forms, and the rewrite promised that a user would not notice a major difference. The method used to
+check it, and to extend it when a window changes:
+
+**Reference.** The WinForms build of the `develop` branch, built from its own worktree into its own output folder. Never edit it; both builds
+open copies of the same input file (a level, a wad2, a sound catalog) and share the same configuration baseline.
+
+**Visual pass.** Capture both windows in the same state (default size, enlarged, minimum size when resizable) and compare against the
+checklist: window size and startup position, colors, group and separator looks, control order and grouping, tab order, label alignment,
+row density, fonts and trimming, list and grid styles, button size and position, special content (viewports, timelines, curves, texture
+panels), and DPI at 100 percent and 150 percent. Differences are ranked S1 (noticeable at first glance), S2 (visible on comparison)
+and S3 (a pixel or two); S1 and S2 are fixed.
+
+**Fix in this order**, cleanest first: the window's own layout through shared styles and resources; a DarkUI.WPF theme resource; a
+DarkUI.WPF primitive, only when the same gap shows in three or more windows (then re-check the most complex windows); never an inline
+pixel size, color or hard-coded size just to match WinForms. A WinForms design that was worse stays WPF, and each such case is noted
+as an intentional divergence, never a silent drop of a feature.
+
+**Functional pass** (runs after every visual change to a window): list every user-visible action and rule of the form (buttons, menus,
+shortcuts, context menus, double-click and drag behavior, validation and limits, enable conditions, default and cancel buttons, tab
+order, persisted state, messages), map each to its WPF equivalent, then drive both builds with real input and compare the result. Check
+Apply, OK and Cancel semantics, values committed on lost focus or on every key, clamps, commands disabled without a selection, hint texts
+that change with state, multi-selection, and what the form wrote to the configuration.
+
+**Behavior test dimensions** for a row of the test plan, each recorded as pass, fixed, difference or not applicable:
+
+| Dimension | Covers |
+| --- | --- |
+| D1 Look | layout, labels, texts, sizes, enabled state, tab order, icons, default and minimum size |
+| D2 Initial state | values, selection, focus and default button, with empty data and with big data |
+| D3 Mouse | click, double click, context menu, drag, drag and drop, wheel, tool tips, click on empty area |
+| D4 Keyboard | shortcuts, Tab order, Enter and Esc, arrows, typing in fields |
+| D5 Input rules | validation, limits, rounding, invalid text, paste, error messages and their wording |
+| D6 Dialog flow | OK, Cancel, close, Esc, Apply, dirty prompts, undo and redo |
+| D7 Persistence | window size and position, last values, settings saved, state after reopening |
+| D8 Data result | the same edit in both builds saves the same level, wad or catalog data (compare the saved files or their hashes) |
+| D9 DPI | sharp text and icons at 100, 125, 150 and 200 percent |
+
+**Test data and harness rules.** Use copies, never the originals; use the same configuration file in both builds; drive windows with real
+mouse and keyboard through a guarded harness (the target must be the foreground window; stop if the user is active); capture only the
+target window with `PrintWindow`, never the whole screen. Evidence (screenshots, hashes) is kept outside the repository.
+
+**Automated coverage** sits beside the manual passes. View tests load every dialog and control offscreen on an STA thread with the DarkUI
+theme (`TombEditor.Tests` `DialogViewTests` and `TombLibWpfViewTests`, `WadTool.Tests`, `SoundTool.Tests`); `WadTool.Tests/Characterization`
+records the data produced by each wad operation as text goldens and checks save and reload; `TombEditor.Tests` cover input and
+configuration compatibility, undo, lighting, docking, key bindings and old layout files; `Tools/ViewRender` renders views to PNG and
+compares two renders pixel by pixel. A GPU-free path is required for everything CI runs.
+
+## Intentional divergences
+
+- The dockable flyby timeline, the extra Rooms panel and the 2D/3D tabs, pin and drop-down buttons in dock headers, and extra status bar
+  fields in Tomb Editor.
+- A dark custom title bar (DarkUI window style) instead of the system caption, with caption buttons that carry accessible names.
+- SoundTool: the details pane is always visible and disabled without a selection; a Stop preview button; the copy and paste commands act
+  on the selected sound, and text boxes keep normal clipboard behavior.
+- Dialogs size to their content where the WinForms form had a fixed size (for example the sink and camera object dialogs).
+- Anything where docking, resizing, DPI scaling or localization behave better in WPF stays WPF.
