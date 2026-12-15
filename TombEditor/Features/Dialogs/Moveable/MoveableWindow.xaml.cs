@@ -19,7 +19,7 @@ public partial class MoveableWindow : DialogView
         {
             WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormMoveable");
 
-            // The previous form selected the OCB text when it opened.
+            // The OCB text is selected when the window opens.
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 ocbBox.Focus();
@@ -28,7 +28,7 @@ public partial class MoveableWindow : DialogView
         };
     }
 
-    // Like the previous dialog, the OCB field accepts digits, plus a minus sign only as the first character.
+    // The OCB field accepts digits, plus a minus sign only as the first character.
     private void OcbTextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
         if (sender is not TextBox textBox)

@@ -20,9 +20,9 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Run once, by the program.</b> <c>Program.Main</c> calls <see cref="RunWhenMissing"/> in the change that made the file of the key bindings the only store of the keys and retired every reader and
-/// writer of <c>UI_Hotkeys</c> (the old key filter, the key dialog, the menus, the toolbar, the tool tips and the 3D panel). A migration that ran while the XML was still live would have frozen a
-/// snapshot, and every key that the user changed afterwards in the old dialog would have been lost.
+/// <b>Run once, by the program.</b> <c>Program.Main</c> calls <see cref="RunWhenMissing"/> because the file of the key bindings is the only store of the keys and nothing reads or
+/// writes <c>UI_Hotkeys</c> any more. A migration that ran while the XML was still live would have frozen a
+/// snapshot, and every key that the user changed afterwards in the old XML store would have been lost.
 /// </para>
 /// <para>
 /// It runs at the start of the program, before anything writes the XML file (the theme store and the first save of the configuration do), and only when

@@ -7,10 +7,10 @@ using System.Windows.Input;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// Reads a WPF key event as the key data of the old key filter: the virtual key code of the key with the flags of the modifiers that are held.
+/// Reads a WPF key event as key data: the virtual key code of the key with the flags of the modifiers that are held.
 /// </summary>
 /// <remarks>
-/// The old filter of the main window (<c>MainWindow.Hotkeys.cs</c>) read the key from <c>wParam</c> of the key message and the modifiers from the keyboard state, so a modifier key alone has the
+/// The key is the virtual key code of the key message and the modifiers come from the keyboard state, so a modifier key alone has the
 /// generic code of the key (<see cref="Keys.ControlKey"/>, <see cref="Keys.ShiftKey"/>, <see cref="Keys.Menu"/>), not the code of its side. The gate of the key router needs the same value,
 /// because its rules are written over it (the text rule is a bit test on it).
 /// </remarks>
@@ -42,7 +42,7 @@ internal static class EditorKeyData
         if (modifiers.HasFlag(ModifierKeys.Shift))
             result |= Keys.Shift;
 
-        // The key of Alt always has Alt in the old key data, whatever the device reports for it (a tap of Alt must never go unnoticed as an unhandled press).
+        // The key of Alt always has Alt in the key data, whatever the device reports for it (a tap of Alt must never go unnoticed as an unhandled press).
         if (modifiers.HasFlag(ModifierKeys.Alt) || key is Key.LeftAlt or Key.RightAlt)
             result |= Keys.Alt;
 

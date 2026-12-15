@@ -32,8 +32,7 @@ internal static class TextureMapWpfContextMenu
                     (owner as UIElement)?.InvalidateVisual();
                 }));
 
-        // No items at all means right-click is a no-op. Match the old
-        // DarkContextMenu behavior (which did nothing in that case).
+        // No items at all means right-click is a no-op.
         if (menu.Items.Count == 0)
             return menu;
 

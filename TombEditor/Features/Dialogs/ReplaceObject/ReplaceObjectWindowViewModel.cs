@@ -78,7 +78,7 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
 
     /// <summary>
     /// Updates the select buttons and labels for the selection type and picks up the object currently selected
-    /// in the level, like the previous dialog did every time the selection type was assigned.
+    /// in the level, every time the selection type is assigned.
     /// </summary>
     private void ApplySelectionType(ObjectSelectionType value)
     {
@@ -188,7 +188,7 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
         if (instance is null)
             return string.Empty;
 
-        // Same hand-rolled formatting the previous FormReplaceObject used -
+        // Hand-rolled formatting:
         // TR-catalog names are needed because ItemType.ToString() always returns TR4 names.
         string result;
         if (instance is MoveableInstance mov)

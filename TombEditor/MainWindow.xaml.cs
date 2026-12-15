@@ -183,7 +183,7 @@ public partial class MainWindow : Window
         flybyTimelineView.Initialize();
         ApplyFlybyTimelineVisibility();
 
-        // Mirror FormMain.cs:66 - raise InitEvent now that all child views/panels have
+        // Raise InitEvent now that all child views/panels have
         // subscribed, so they can pull initial state (depth bar bounds, toolbar checked
         // states, browser content, etc.). Without this the WPF shell skips InitEvent
         // entirely and several views never finish wiring up.
@@ -266,8 +266,8 @@ public partial class MainWindow : Window
             ApplyFlybyTimelineVisibility();
         }
 
-        // Keep the window title in sync with the open level + dirty state, mirroring
-        // FormMain ("Tomb Editor <ver> - <level name>[*]"). The custom window chrome's
+        // Keep the window title in sync with the open level + dirty state
+        // ("Tomb Editor <ver> - <level name>[*]"). The custom window chrome's
         // title bar TextBlock binds to Window.Title, so updating it is enough.
         if (obj is Editor.LevelFileNameChangedEvent
             or Editor.HasUnsavedChangesChangedEvent
@@ -331,7 +331,7 @@ public partial class MainWindow : Window
         if (obj is Editor.SwitchLayoutEvent layoutEvent)
             ApplyLayoutByIndex(layoutEvent.LayoutIndex);
 
-        // Quit editor (File > Quit, Alt+F4 command), mirroring FormMain.
+        // Quit editor (File > Quit, Alt+F4 command).
         if (obj is Editor.EditorQuitEvent)
             Close();
     }
@@ -437,8 +437,8 @@ public partial class MainWindow : Window
     {
         base.OnClosing(e);
 
-        // Ask to save unsaved changes before quitting (not when Windows is ending the session),
-        // mirroring FormMain.OnFormClosing. Window state is saved in OnClosed, so a cancelled close saves nothing.
+        // Ask to save unsaved changes before quitting (not when Windows is ending the session).
+        // Window state is saved in OnClosed, so a cancelled close saves nothing.
         if (!_sessionEnding && !_closeConfirmed && !EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Exit"))
             e.Cancel = true;
     }
@@ -764,7 +764,7 @@ public partial class MainWindow : Window
         return ContentIdForPanelName(name);
     }
 
-    // WinForms disables Open recent when no existing recent file is left.
+    // Open recent is disabled when no existing recent file is left.
     private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, sender))
@@ -890,7 +890,7 @@ public partial class MainWindow : Window
             SaveCurrentStateToActiveLayout();
             config.Window_ActiveLayoutName = string.Empty;
 
-            // Mirror FormMain.Layout_RestoreDefault: Window_Layout is the *current* layout state
+            // Window_Layout is the *current* layout state
             // (panel flags, toolbox positions); restoring the default resets it wholesale.
             config.Window_Layout = new NamedLayout();
             LoadDockState(_defaultDockState);
@@ -914,7 +914,7 @@ public partial class MainWindow : Window
 
         config.Window_ActiveLayoutName = target.Name;
 
-        // Mirror FormMain.Layout_SwitchTo: the chosen layout becomes the current state, so its
+        // The chosen layout becomes the current state, so its
         // ShowStats/ShowFlybyTimeline flags actually take effect on switch.
         config.Window_Layout = target.Clone();
         LoadDockState(string.IsNullOrEmpty(target.AvalonDockState) ? _defaultDockState : target.AvalonDockState);
@@ -927,13 +927,13 @@ public partial class MainWindow : Window
         var active = ActiveLayout();
 
         // The dock state is saved for the active layout, including the default one, so the next
-        // session restores what the user left (the previous form saved its live state on close).
+        // session restores what the user left.
         active.AvalonDockState = SerializeDockState();
 
         if (!string.IsNullOrEmpty(_editor.Configuration.Window_ActiveLayoutName))
         {
             // Panel flags live on Window_Layout (the current-state layout); snapshot them into
-            // the named layout so they round-trip on the next switch (FormMain parity).
+            // the named layout so they round-trip on the next switch.
             active.ShowStats = _editor.Configuration.Window_Layout.ShowStats;
             active.ShowFlybyTimeline = _editor.Configuration.Window_Layout.ShowFlybyTimeline;
         }
@@ -1064,7 +1064,7 @@ public partial class MainWindow : Window
         }
 
         // Capture the full current state, not just the dock arrangement - panel flags and toolbox
-        // positions are part of a layout too (FormMain.SaveCurrentStateToLayout parity).
+        // positions are part of a layout too.
         var newLayout = new NamedLayout
         {
             Name = name,

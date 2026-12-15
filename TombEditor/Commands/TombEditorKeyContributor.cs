@@ -19,9 +19,9 @@ namespace TombEditor.Commands;
 /// profile of the platform is not used. The order of the keys of a command is the order of the legacy set.
 /// </para>
 /// <para>
-/// <b>Scope.</b> Every command is <see cref="KeyScope.Global"/> (DECISIONS H.26). The old key filter did not run a key as a hotkey inside a text box, a password box or a combo box when the
-/// key was text relevant, and it asked that for each key, not for each command. The gate of the key router (<see cref="TombEditorKeyGate"/>) asks it for each key again, so one rule in one
-/// place reproduces the old filter in both directions; an Editor scope on top would also block a key that the user binds to a non-text key inside a text box, which the old filter ran.
+/// <b>Scope.</b> Every command is <see cref="KeyScope.Global"/>. A key does not run as a hotkey inside a text box, a password box or a combo box when the
+/// key is text relevant, and that depends on the key, not on the command. The gate of the key router (<see cref="TombEditorKeyGate"/>) applies it to each key, so one rule in one
+/// place covers both directions; an Editor scope on top would also block a key that the user binds to a non-text key inside a text box, which must run.
 /// </para>
 /// </remarks>
 public sealed class TombEditorKeyContributor : IKeyBindingContributor

@@ -20,9 +20,9 @@ using TombLib.WPF;
 namespace TombEditor.Features.Map2D
 {
     /// <summary>
-    /// WPF port of the 2D map view. Draws the level layout from the top down, hosts the
+    /// The 2D map view. Draws the level layout from the top down, hosts the
     /// <see cref="DepthBar"/> on the right edge, and supports room selection, dragging,
-    /// depth probes and copy/paste of rooms. Replaces the previous <c>Panel2DMap</c>.
+    /// depth probes and copy/paste of rooms.
     /// </summary>
     public partial class Panel2DMap : FrameworkElement, IDisposable
     {

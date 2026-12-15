@@ -7,10 +7,8 @@ using TombLib.LevelData;
 namespace TombEditor.Features.StatusBar;
 
 /// <summary>
-/// WPF port of the previous <c>FormMain</c> <c>DarkStatusStrip</c> (the status bar shown at the very
-/// bottom of the window). Mirrors its four fields: the selected room summary, the world-space
-/// selection area, the local selection size and the autosave status. Texts and formatting are kept
-/// identical to <c>FormMain.EditorEventRaised</c> so behavior matches the legacy editor.
+/// The status bar shown at the very bottom of the window. It has four fields: the selected room
+/// summary, the world-space selection area, the local selection size and the autosave status.
 /// </summary>
 public partial class StatusBarViewModel : ObservableObject
 {

@@ -40,10 +40,9 @@
     <DockPanel LastChildFill="True">
 
         <!--
-            Top: main editor menu. Mirrors FormMain.menuStrip 1:1. Each leaf MenuItem declares
+            Top: main editor menu. Each leaf MenuItem declares
             editor:EditorMenu.Command="<TagName>", which populates Header (FriendlyName) and
-            InputGestureText (hotkey) at load via lookup into the same CommandHandler registry
-            that the previous FormMain uses through GenerateMenusRecursive.
+            InputGestureText (hotkey) at load via lookup into the CommandHandler registry.
         -->
         <DockPanel DockPanel.Dock="Top">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -296,8 +295,7 @@
         </DockPanel>
 
         <!--  Bottom-most: status bar (selected room | selection area | selection size | autosave).
-            Port of the previous FormMain DarkStatusStrip; docked at the very bottom of the window,
-            matching the legacy layout.  -->
+            Docked at the very bottom of the window.  -->
         <statusBar:StatusBarView x:Name="statusBarView" DockPanel.Dock="Bottom" />
 
         <!--  Center: AvalonDock  -->

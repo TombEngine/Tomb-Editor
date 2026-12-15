@@ -71,7 +71,7 @@ public static class Program
         if (!doBatchCompile)
             HotkeyMigrationStartup.RunWhenMissing(configuration.GetDefaultPath(), TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
 
-        // Tomb Editor keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
+        // A combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
 
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.

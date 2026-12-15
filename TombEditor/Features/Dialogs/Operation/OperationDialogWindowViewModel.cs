@@ -111,7 +111,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
     private void OnFailure(Exception ex)
     {
         // State first: the View stops mirroring Progress onto the taskbar once the operation
-        // has ended, so the red error bar keeps its last value (like the legacy dialog).
+        // has ended, so the red error bar keeps its last value.
         State = ex is not OperationCanceledException ? OperationState.Failed : OperationState.Cancelled;
 
         Progress = 0;

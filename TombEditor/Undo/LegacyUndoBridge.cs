@@ -383,7 +383,7 @@ public sealed class LegacyUndoBridge
         }
 
         // The run holds steps that the history does not know yet; an undo now would take a step from underneath them (and the record of the run would end the redo list). A play that is
-        // running must not be entered again either: an undo action that pumps messages could deliver a second undo, which would wait for the lane of the first on the thread that holds it.
+        // running must not be entered again either: an undo action that pumps messages could deliver a second undo, which would wait for the first one to finish on the thread that holds it.
         if (_run is not null || _playing > 0)
         {
             string openReason = Texts.Get("RunOpen");

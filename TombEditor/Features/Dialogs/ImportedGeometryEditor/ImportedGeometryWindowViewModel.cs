@@ -22,14 +22,15 @@ using WpfColor = System.Windows.Media.Color;
 
 namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
 {
-    /// <summary>
-    /// WPF port of <c>FormImportedGeometry</c>: edits an <see cref="ImportedGeometryInstance"/> (assigned
-    /// model, lighting model, color, flags) and lets the user manage the level's imported geometry list
-    /// on a clone of the settings. On OK the caller applies <see cref="NewLevelSettings"/> and the
-    /// modified instance, mirroring the previous dialog.
-    /// </summary>
+    /// <summary>A lighting model of an imported geometry with its display name.</summary>
     public sealed record LightingModelOption(ImportedGeometryLightingModel Value, string Name);
 
+    /// <summary>
+    /// Edits an <see cref="ImportedGeometryInstance"/> (assigned
+    /// model, lighting model, color, flags) and lets the user manage the level's imported geometry list
+    /// on a clone of the settings. On OK the caller applies <see cref="NewLevelSettings"/> and the
+    /// modified instance.
+    /// </summary>
     public partial class ImportedGeometryWindowViewModel : DialogViewModel, IDisposable
     {
         private readonly ImportedGeometryInstance _instance;
@@ -44,7 +45,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         public LevelSettingsData NewLevelSettings { get; }
 
         public ObservableCollection<ImportedGeometryRow> Geometries { get; } = new();
-        /// <summary>Gets the lighting models with the captions the previous dialog showed.</summary>
+        /// <summary>Gets the lighting models with their captions.</summary>
         public IReadOnlyList<LightingModelOption> LightingModels { get; } =
         [
             new(ImportedGeometryLightingModel.NoLighting, "No lights"),

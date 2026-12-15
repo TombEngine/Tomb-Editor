@@ -50,7 +50,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
     public event EventHandler? RequestInvalidate;
 
     /// <summary>Set by the view: the current selection of the dialog's own texture map
-    /// (the legacy form used textureMap.SelectedTexture, not the editor-wide selection).</summary>
+    /// (not the editor-wide selection).</summary>
     public Func<TextureArea>? MapSelectionProvider { get; set; }
 
     public BumpMapsWindowViewModel(

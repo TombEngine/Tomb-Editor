@@ -8,7 +8,7 @@ namespace TombEditor.Features.Dialogs.TexturePreview;
 
 /// <summary>
 /// Borderless pop-up that previews a <see cref="LevelTexture"/>. Closes when it
-/// loses focus, mirroring the previous <c>FormPreviewTexture</c> behavior.
+/// loses focus.
 /// </summary>
 public partial class TexturePreviewWindow : Window
 {

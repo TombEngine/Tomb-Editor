@@ -17,7 +17,7 @@ namespace TombEditor.Commands.Objects;
 /// not exist throws <see cref="CommandInvalidArgumentsException"/>. A method that changes the level pushes the same undo instances as the legacy command did.
 /// </para>
 /// <para>
-/// Addressing (decision H.42): an object is named by the slot of its room, its index in the object list of the room and the fingerprint of that list, or by its script id or its Lua name.
+/// Addressing: an object is named by the slot of its room, its index in the object list of the room and the fingerprint of that list, or by its script id or its Lua name.
 /// </para>
 /// </remarks>
 public interface IObjectServices

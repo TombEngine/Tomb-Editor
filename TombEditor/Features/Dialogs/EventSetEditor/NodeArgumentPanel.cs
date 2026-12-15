@@ -8,7 +8,7 @@ using System.Windows.Controls;
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
     /// <summary>
-    /// Lays out a node's function selector and arguments like the previous editor: a flow of fixed-height rows where
+    /// Lays out a node's function selector and arguments as a flow of fixed-height rows where
     /// each argument takes a percentage of its row (<see cref="ArgumentViewModel.FieldWidth"/>), a new row starts at
     /// every argument flagged with <see cref="ArgumentViewModel.NewLine"/> and the function selector (first child)
     /// shares the first row, taking whatever the first-row arguments leave over.

@@ -66,7 +66,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     /// <summary>Upper bound for the FOV editor; a full 180 degrees would make the projection degenerate.</summary>
     public decimal MaxFov => (decimal)FlybyConstants.MaxFlybyFieldOfViewDegrees;
 
-    /// <summary>False for classic engines that ignore the flag bits (WinForms compact layout).</summary>
+    /// <summary>False for classic engines that ignore the flag bits (compact layout).</summary>
     public bool ShowFlags { get; }
 
     public double WindowWidth => ShowFlags ? 561.0 : 250.0;
@@ -150,7 +150,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     private string GetBitLabel(int index)
     {
-        // Four flags swap meaning in TR5 / TombEngine. Mirrors the original FormFlybyCamera load logic.
+        // Four flags swap meaning in TR5 / TombEngine.
         bool tr5OrTen = _editor.Level.Settings.GameVersion is TRVersion.Game.TR5 or TRVersion.Game.TombEngine;
 
         return index switch
@@ -193,7 +193,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     /// <summary>
     /// Engages the camera preview if it is not already running for some other reason
-    /// (flyby timeline, fly-mode). Mirrors the original FormFlybyCamera_Load behavior.
+    /// (flyby timeline, fly-mode).
     /// </summary>
     public void BeginPreview()
     {
@@ -228,7 +228,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     /// <summary>
     /// Invoked by the view when the window is being closed without an explicit OK/Cancel.
-    /// The legacy form accepts pending changes when the user closes via the window chrome.
+    /// Pending changes are accepted when the user closes via the window chrome.
     /// </summary>
     public override bool CanClose()
     {

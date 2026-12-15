@@ -2016,8 +2016,7 @@ namespace TombEditor
 
             AddCommand("SearchMenus", "Search menu entries", CommandType.General, delegate (CommandArgs args)
             {
-                // Literal key kept for event-contract compatibility: the previous FormMain
-                // (removed with the WPF migration) listened for this container name.
+                // The container name of the main window; it is also the key of its window configuration.
                 args.Editor.ActivateDefaultControl("FormMain");
             });
 

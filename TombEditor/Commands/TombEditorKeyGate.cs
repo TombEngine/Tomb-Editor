@@ -16,27 +16,27 @@ using TombLib.WPF.Input;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The rules that the old key filter of the main window ran before it looked for a command (<c>MainWindow.Hotkeys.cs</c>, <c>HandleHotkey</c>), as the gate of the key router.
+/// The rules that run before a key press looks for a command, as the gate of the key router.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The rules are those of the old filter, in its order, and each one answers a <see cref="KeyGateDecision"/> where the old filter answered "swallow" or "let through":
+/// The rules apply in this order, and each one answers a <see cref="KeyGateDecision"/>:
 /// </para>
 /// <list type="number">
 /// <item><description><b>Fly mode.</b> Every key but the key of <c>ToggleFlyMode</c> is dropped, and a key that holds Alt is consumed so that the menu bar does not open.</description></item>
 /// <item><description><b>Camera preview mode.</b> Escape leaves the preview and is consumed. Every key but the key of <c>PreviewCamera</c> is consumed.</description></item>
 /// <item><description><b>Reserved camera keys.</b> The plain arrow keys and PageUp and PageDown (<see cref="KeyboardInput.DirectionalCameraKeys"/>) are no hotkeys: the movement timer of the 3D view uses them.</description></item>
-/// <item><description><b>The text rule.</b> A key that a text input keeps (<see cref="IsTextRelevant"/>, the old expression as it was written) is no hotkey while the focus is in a text box, a password box or a combo box. It is the only place of this rule (DECISIONS H.26): every command is Global, so the rule is applied to each key and never to a command.</description></item>
+/// <item><description><b>The text rule.</b> A key that a text input keeps (<see cref="IsTextRelevant"/>) is no hotkey while the focus is in a text box, a password box or a combo box. It is the only place of this rule: every command is Global, so the rule is applied to each key and never to a command.</description></item>
 /// <item><description><b>The flyby timeline.</b> Delete, Back, Space and Ctrl+A belong to the timeline control while it has the focus.</description></item>
 /// <item><description><b>Alt.</b> A key that holds Alt is consumed even when no command ran, so a command on Alt+key never opens the menu bar.</description></item>
-/// <item><description><b>Pass on.</b> Any other key runs its command and still reaches the control that has the focus (<see cref="KeyGateDecision.DispatchAndPassOn"/>, DECISIONS H.28): the old filter returned "not handled" for them, so Escape also clears the selection of the asset grid and Delete also runs the delete of the trigger list.</description></item>
+/// <item><description><b>Pass on.</b> Any other key runs its command and still reaches the control that has the focus (<see cref="KeyGateDecision.DispatchAndPassOn"/>): the key is not marked as handled, so Escape also clears the selection of the asset grid and Delete also runs the delete of the trigger list.</description></item>
 /// </list>
 /// <para>
-/// The old filter also ran only while the main window or one of its floating dock windows was the active window. The router is attached to those windows and to no other, so a key
+/// The gate runs only while the main window or one of its floating dock windows is the active window. The router is attached to those windows and to no other, so a key
 /// pressed in a dialog or in a tool window never reaches this gate, and the rule needs no test of its own.
 /// </para>
 /// <para>
-/// A key stays a hotkey for the old filter when it is one of the keys of a command, and the gate asks the key bindings the same question: does this press resolve to the command
+/// A key is a hotkey when it is one of the keys of a command, and the gate asks the key bindings that question: does this press resolve to the command
 /// (<see cref="KeyBindingService.TryGetCommandId(KeyChord, string?, out string?)"/>), by its character or by its position. A command that the user bound to a chord of two strokes is
 /// never the key that lets fly mode or the camera preview through.
 /// </para>
@@ -104,8 +104,8 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     }
 
     /// <summary>
-    /// Tells whether the old key filter left a key to a text input. This is the expression of the old filter (<c>FocusedControlSupportsTextInput</c> of <c>MainWindow.Hotkeys.cs</c>) as it was written,
-    /// not as it was meant: <c>HasFlag(Keys.Control | Keys.A)</c> tests that all the bits of Control and of A are set, so it holds for every Ctrl chord whose key code holds the bits
+    /// Tells whether a text input keeps a key. The test is kept exactly as it behaves today, so that no key changes its behavior:
+    /// <c>HasFlag(Keys.Control | Keys.A)</c> tests that all the bits of Control and of A are set, so it holds for every Ctrl chord whose key code holds the bits
     /// of A (0x41), X (0x58), C (0x43) or V (0x56), for instance Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y, and not for Ctrl+N or Ctrl+F.
     /// </summary>
     /// <param name="keyData">The key with its modifiers.</param>

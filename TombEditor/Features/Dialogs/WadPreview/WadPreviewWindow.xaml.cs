@@ -14,8 +14,7 @@ namespace TombEditor.Features.Dialogs.WadPreview;
 
 /// <summary>
 /// Borderless pop-up that previews a <see cref="Wad2"/>: a WAD tree on the left
-/// for selection, a 3D item preview on the right. Mirrors the previous
-/// <c>FormPreviewWad</c>, with a native WPF rendering surface.
+/// for selection, a 3D item preview on the right, on a native WPF rendering surface.
 /// </summary>
 public partial class WadPreviewWindow : Window
 {

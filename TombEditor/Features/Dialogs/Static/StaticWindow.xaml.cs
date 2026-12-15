@@ -14,7 +14,7 @@ public partial class StaticWindow : DialogView
         Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormStatic");
     }
 
-    // Like the previous dialog, the OCB field accepts digits only.
+    // The OCB field accepts digits only.
     private void OcbTextBox_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
         => e.Handled = !e.Text.All(char.IsDigit);
 }

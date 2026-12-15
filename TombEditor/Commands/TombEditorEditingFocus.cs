@@ -10,20 +10,20 @@ using TombLib.Workbench.Keys;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// Tells whether the keyboard focus is outside a text input (a text box, a password box or a combo box), which is where the rule of the old key filter for text keys does not apply. It is the focus
+/// Tells whether the keyboard focus is outside a text input (a text box, a password box or a combo box), which is where the rule for text keys does not apply. It is the focus
 /// probe of the key bindings, and the gate of the key router reads it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The old key filter of the main window (<c>MainWindow.Hotkeys.cs</c>, <c>FocusedControlSupportsTextInput</c>) did not run a key as a hotkey inside a text box, a password box or a
-/// combo box when the key was <em>text relevant</em>. That test is a bit test on the key and the modifiers, written as <c>keyData.HasFlag(Keys.Control | Keys.A)</c> (and the same for X, C and
-/// V), and it is not the test for Ctrl+A, X, C and V that its author meant: <c>HasFlag</c> asks whether all the bits are set, so any Ctrl chord whose key code holds the bits of A (0x41),
+/// A key does not run as a hotkey inside a text box, a password box or a
+/// combo box when the key is <em>text relevant</em>. That test is a bit test on the key and the modifiers, written as <c>keyData.HasFlag(Keys.Control | Keys.A)</c> (and the same for X, C and
+/// V), and it is not a test for Ctrl+A, X, C and V alone: <c>HasFlag</c> asks whether all the bits are set, so any Ctrl chord whose key code holds the bits of A (0x41),
 /// X (0x58), C (0x43) or V (0x56) is text relevant, among them Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y, while Ctrl+N and Ctrl+F are not. A key with no Ctrl and no Alt is text relevant too.
 /// </para>
 /// <para>
-/// Every command is <see cref="KeyScope.Global"/> (DECISIONS H.26), so the key bindings never ask this probe for a command of the editor: the gate of the key router
+/// Every command is <see cref="KeyScope.Global"/>, so the key bindings never ask this probe for a command of the editor: the gate of the key router
 /// (<see cref="TombEditorKeyGate"/>) applies the text rule to each key and uses the probe to know whether the focus is in one of the three controls. The probe stays registered
-/// for commands that are migrated later with a scope of their own.
+/// for a command that declares a scope of its own.
 /// </para>
 /// </remarks>
 public sealed class TombEditorEditingFocus : IEditorFocusProbe

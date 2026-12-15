@@ -63,7 +63,7 @@
                         ToolTip="{tombLib:Localize XNegative}"
                         Value="{Binding ExpandXNegative, Mode=TwoWay}" />
 
-                    <!--  Compass: ring, four ticks and a north arrow, like the previous form's picture.  -->
+                    <!--  Compass: ring, four ticks and a north arrow.  -->
                     <Viewbox
                         Grid.Row="1"
                         Grid.Column="1"

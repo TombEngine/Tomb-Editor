@@ -16,7 +16,7 @@ namespace TombEditor.Commands.Objects;
 /// </summary>
 /// <remarks>
 /// The fingerprint is computed on demand from the count and the identity, the kind and the position of each object (the sectors of a sector based object), so no counter has to be kept in step with the
-/// many paths that add and delete objects (decisions H.42 and H.47). The identity is a serial number that an object gets the first time it is fingerprinted: two objects of one kind at one position
+/// many paths that add and delete objects. The identity is a serial number that an object gets the first time it is fingerprinted: two objects of one kind at one position
 /// (the normal case for two objects placed in one sector) are told apart, and an undo that puts an object back at another index changes the fingerprint.
 /// </remarks>
 internal static class ObjectList

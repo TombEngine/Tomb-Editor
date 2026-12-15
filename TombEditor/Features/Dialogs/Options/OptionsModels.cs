@@ -8,8 +8,8 @@ using System.Linq;
 namespace TombEditor.Features.Dialogs.Options
 {
     /// <summary>
-    /// The kind of editor an <see cref="OptionItem"/> is rendered with. Mirrors the control types the
-    /// legacy <c>FormOptionsBase</c> supported (checkbox / numeric / text / combo / color), plus the
+    /// The kind of editor an <see cref="OptionItem"/> is rendered with. The control types are
+    /// checkbox / numeric / text / combo / color, plus the
     /// special color-scheme preset picker.
     /// </summary>
     public enum OptionKind
@@ -30,8 +30,7 @@ namespace TombEditor.Features.Dialogs.Options
 
     /// <summary>
     /// A single configurable option. <see cref="ConfigName"/> is the <see cref="Configuration"/>
-    /// property (or <c>UI_ColorScheme</c> field) name the value is read from / written to by reflection,
-    /// exactly like the previous control <c>Tag</c> did in the old FormOptions.
+    /// property (or <c>UI_ColorScheme</c> field) name the value is read from / written to by reflection.
     /// </summary>
     public partial class OptionItem : ObservableObject
     {

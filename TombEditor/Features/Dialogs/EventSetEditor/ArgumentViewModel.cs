@@ -47,7 +47,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public string Caption => string.IsNullOrEmpty(_layout.Name) ? _layout.Description : _layout.Name;
         public string Description => TextExtensions.SingleLineToMultiLine(_layout.Description);
 
-        /// <summary>Gets the text of a check box: the argument description, like the previous editor showed it.</summary>
+        /// <summary>Gets the text of a check box: the argument description.</summary>
         public string BoolCaption => string.IsNullOrEmpty(_layout.Description) ? _layout.Name : _layout.Description;
         public bool NewLine => _layout.NewLine;
 

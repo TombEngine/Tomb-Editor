@@ -283,7 +283,7 @@
                 </StackPanel>
             </Button>
 
-            <!--  Node actions (operate on the last selected node), in the WinForms order.  -->
+            <!--  Node actions (operate on the last selected node).  -->
             <Button
                 Command="{Binding LinkSelectedCommand}"
                 ToolTip="{tombLib:Localize LinkTooltip}">
@@ -404,7 +404,7 @@
                                     PreviewMouseRightButtonUp="Node_PreviewMouseRightUp"
                                     SizeChanged="Node_SizeChanged"
                                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=local:NodeEditorView}}">
-                                    <!--  Right-click opens the function search of the node, as the WinForms function list does  -->
+                                    <!--  Right-click opens the function search of the node  -->
 
                                     <!--  Selection highlight: the node color rectangle grown by two pixels  -->
                                     <Border

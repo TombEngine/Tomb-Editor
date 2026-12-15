@@ -21,7 +21,7 @@ public partial class SinkWindowViewModel : DialogViewModel
         _sink = sink;
         _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        // Strength is stored as 0..31 internally but shown as 1..32, matching legacy FormSink.
+        // Strength is stored as 0..31 internally but shown as 1..32.
         _strength = (short)MathC.Clamp(sink.Strength + 1, 1, 32);
     }
 

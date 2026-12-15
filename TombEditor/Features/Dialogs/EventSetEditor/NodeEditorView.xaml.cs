@@ -125,7 +125,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                             canvasScroll.ViewportWidth / scale, canvasScroll.ViewportHeight / scale);
         }
 
-        /// <summary>Restores the saved view position of the event, or centers on the grid when it has none (as WinForms does).</summary>
+        /// <summary>Restores the saved view position of the event, or centers on the grid when it has none.</summary>
         private void RestoreView()
         {
             var viewModel = ViewModel;
@@ -144,7 +144,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             else
                 CenterOn(viewModel.GridSize * viewModel.GridStep / 2.0, viewModel.GridSize * viewModel.GridStep / 2.0);
 
-            // Only scrolling after the initial positioning is remembered, like the previous editor did.
+            // Only scrolling after the initial positioning is remembered.
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => _viewPositionTracked = true));
         }
 
@@ -280,7 +280,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             canvasScroll.ScrollToVerticalOffset((anchorY * newScale) - viewportPos.Y);
         }
 
-        /// <summary>Lets the host window route its keys here, as WinForms processes them form-wide (N, A, C, L, Ctrl+A, Esc ...).</summary>
+        /// <summary>Lets the host window route its keys here, so that they work window-wide (N, A, C, L, Ctrl+A, Esc ...).</summary>
         public bool TryHandleWindowKey(KeyEventArgs e)
         {
             if (ViewModel is null || KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject))
@@ -566,7 +566,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             _linkPosition = position;
 
-            // Over a grip that accepts the link, the free end glides onto the grip (WinForms AnimateSnap).
+            // Over a grip that accepts the link, the free end glides onto the grip.
             var snapped = viewModel.TryFindSnapGrip(_linkNode, _linkMode, FindNodeAt(position), position, out var snapMode);
             var snapTarget = snapped ? FindNodeAt(position) : null;
 

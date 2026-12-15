@@ -34,7 +34,7 @@
             ItemsSource="{Binding AutocompleteTags}"
             Text="{Binding TagSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-        <!--  The legacy form keeps the check box and the buttons on one row.  -->
+        <!--  The check box and the buttons share one row.  -->
         <DockPanel Grid.Row="1" Grid.Column="1">
             <spaced:SpacedStackPanel
                 HorizontalAlignment="Right"

@@ -94,7 +94,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 e.Handled = true;
         }
 
-        // WinForms puts the focus in the name box (text selected) right after a set is created.
+        // The focus goes to the name box (text selected) right after a set is created.
         private void NewSetButton_Click(object sender, RoutedEventArgs e)
             => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -136,7 +136,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private async void SetsTree_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            // Double-click renames folders (mirrors the previous editor). The expansion toggle
+            // Double-click renames folders. The expansion toggle
             // the double-click also caused is undone so the rename does not visually jump.
             if (NodeFromPoint(e.OriginalSource) is { IsFolder: true } node && Vm is { } vm)
             {

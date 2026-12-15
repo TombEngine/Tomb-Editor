@@ -8,8 +8,8 @@ namespace TombEditor.Services;
 /// The level that the editor holds and the state that derives from it: what a command needs to read or replace the level.
 /// </summary>
 /// <remarks>
-/// This and the other narrow interfaces of this folder are what the commands of the suite architecture take instead of the whole <see cref="Editor"/>. The
-/// <see cref="Editor"/> implements them all, for now: nothing moved out of it.
+/// This and the other narrow interfaces of this folder are the seams that new code takes instead of the whole <see cref="Editor"/>, so that it can be
+/// tested and composed without the editor. The <see cref="Editor"/> implements them all; a part moves out of it behind its interface when that part is split off.
 /// </remarks>
 public interface ILevelContext
 {

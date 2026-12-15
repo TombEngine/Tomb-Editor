@@ -86,7 +86,7 @@ public partial class StaticWindowViewModel : DialogViewModel
         }
         else
         {
-            // WinForms resets the text from the check boxes when it is not a valid number.
+            // The text is reset from the check boxes when it is not a valid number.
             EncodeOcb();
         }
     }

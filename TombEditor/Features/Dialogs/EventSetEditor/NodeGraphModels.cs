@@ -38,7 +38,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private static int _topZIndex;
 
-        /// <summary>Stacking order on the canvas; the last clicked or moved node is raised above the others, as WinForms does.</summary>
+        /// <summary>Stacking order on the canvas; the last clicked or moved node is raised above the others.</summary>
         [ObservableProperty]
         private int _zIndex;
 

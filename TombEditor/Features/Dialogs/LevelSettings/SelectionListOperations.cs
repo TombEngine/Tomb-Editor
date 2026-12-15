@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace TombEditor.Features.Dialogs.LevelSettings;
 
-/// <summary>Removes and reorders all selected rows of a grid collection, like the multi-row buttons of the previous dialog.</summary>
+/// <summary>Removes and reorders all selected rows of a grid collection, for the multi-row buttons.</summary>
 public static class SelectionListOperations
 {
     /// <summary>Removes every selected row from the list.</summary>

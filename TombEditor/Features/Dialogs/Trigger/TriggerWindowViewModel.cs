@@ -271,7 +271,7 @@ public partial class TriggerWindowViewModel : DialogViewModel
     {
         if (!NgParameterInfo.TriggerIsValid(_level.Settings, MakeTestTrigger()))
         {
-            // The previous form asked with OK and Cancel and a warning icon.
+            // Ask with OK and Cancel and a warning icon.
             var choice = UserDialogs.Show(WPFUtils.GetWindowOwner(), _localizationService["TriggerInvalidMessage"],
                 _localizationService["TriggerInvalidTitle"], DialogButtons.OKCancel, DialogIcon.Warning);
 

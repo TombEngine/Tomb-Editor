@@ -275,7 +275,7 @@ public partial class TexturePanelViewModel : ObservableObject
             foreach (var tex in settings.Textures)
                 Textures.Add(tex);
 
-            // A texture that disappeared on a reload leaves nothing selected (WinForms); only a fresh list picks the first.
+            // A texture that disappeared on a reload leaves nothing selected; only a fresh list picks the first.
             SelectedTexture = previous is null
                 ? Textures.FirstOrDefault()
                 : (Textures.Contains(previous) ? previous : null);

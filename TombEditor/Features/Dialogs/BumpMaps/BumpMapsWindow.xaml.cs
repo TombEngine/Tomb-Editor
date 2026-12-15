@@ -49,7 +49,7 @@ public partial class BumpMapsWindow : DialogView
 
     private void CustomPathText_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        // Like the previous dialog, clicking the path label toggles the custom file too.
+        // Clicking the path label toggles the custom file too.
         if (DataContext is BumpMapsWindowViewModel { HasSelectedTexture: true } vm && vm.ToggleCustomFileCommand.CanExecute(null))
             vm.ToggleCustomFileCommand.Execute(null);
     }
@@ -58,7 +58,7 @@ public partial class BumpMapsWindow : DialogView
     {
         mapView.ResetVisibleTexture(texture);
 
-        // The previous form cleared the selection when the texture changed.
+        // The selection is cleared when the texture changes.
         mapView.SelectedTexture = TombLib.Utils.TextureArea.None;
     }
 

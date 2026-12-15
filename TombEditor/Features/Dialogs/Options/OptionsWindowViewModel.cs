@@ -23,11 +23,10 @@ using WpfColor = System.Windows.Media.Color;
 namespace TombEditor.Features.Dialogs.Options
 {
     /// <summary>
-    /// WPF port of <c>FormOptions</c> / <c>FormOptionsBase</c>. The dialog is data-driven: a schema of
+    /// The dialog is data-driven: a schema of
     /// tabs -> groups -> <see cref="OptionItem"/>s is rendered by the view, and values are read from /
     /// written to <see cref="Configuration"/> by reflection on each option's <see cref="OptionItem.ConfigName"/>
-    /// (the same convention the previous control <c>Tag</c> used), including the <c>UI_ColorScheme</c>
-    /// sub-fields for the color options.
+    /// including the <c>UI_ColorScheme</c> sub-fields for the color options.
     /// </summary>
     public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
@@ -134,7 +133,7 @@ namespace TombEditor.Features.Dialogs.Options
             ReadConfigIntoItems(defaults, SelectedTab);
         }
 
-        // Reflection get / set (mirrors FormOptionsBase, with the UI_ColorScheme field fallback).
+        // Reflection get / set, with the UI_ColorScheme field fallback.
 
         private object? GetOption(object config, string name)
         {

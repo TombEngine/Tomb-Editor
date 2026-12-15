@@ -11,7 +11,7 @@ namespace TombEditor.Features.StatisticsBar;
 public sealed record StatRun(string Text, bool Highlight);
 
 /// <summary>
-/// WPF port of the previous <c>MainView.UpdateStatistics</c> / <c>tbStats</c> bar.
+/// The statistics bar.
 /// Reads the editor's live <see cref="StatisticSummary"/> and rebuilds two colored lines plus a
 /// limit-warning tooltip whenever statistics, the level, version or selected room change.
 /// </summary>

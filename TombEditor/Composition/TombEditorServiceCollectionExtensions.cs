@@ -70,18 +70,18 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandContributor<TombEditorUndoContributor>();
 
         // The command groups that moved to the suite architecture. A group declares the legacy ids of its commands itself and the legacy contributor leaves those ids out
-        // (services.AddCommandGroup<TGroup>()). Each lane registers its groups under its own comment, so that the lanes do not edit the same lines.
+        // (services.AddCommandGroup<TGroup>()).
 
-        // Geometry and Sectors (W5a).
+        // Geometry and Sectors.
         services.AddSingleton<ISectorServices, SectorServices>();
         services.AddCommandGroup<GeometryCommandContributor>();
         services.AddCommandGroup<SectorsCommandContributor>();
 
-        // Rooms (W5b).
+        // Rooms.
         services.AddSingleton<IRoomServices, RoomServices>();
         services.AddCommandGroup<RoomsCommandContributor>();
 
-        // Objects (W5c).
+        // Objects.
         services.AddSingleton<IObjectServices, ObjectServices>();
         services.AddCommandGroup<ObjectsCommandContributor>();
 

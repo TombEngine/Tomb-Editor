@@ -10,8 +10,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 {
     /// <summary>
     /// One row of the event-set tree: either a folder (grouping, <see cref="Set"/> is null)
-    /// or an event-set leaf. Folder paths use "/" as separator, mirroring the previous
-    /// FormEventSetEditor (#1156); the authoritative path lives on <see cref="EventSet.Folder"/>
+    /// or an event-set leaf. Folder paths use "/" as separator (#1156);
+    /// the authoritative path lives on <see cref="EventSet.Folder"/>
     /// and is re-derived from the tree by the view-model's SyncFoldersFromTree.
     /// </summary>
     public partial class SetTreeNode : ObservableObject

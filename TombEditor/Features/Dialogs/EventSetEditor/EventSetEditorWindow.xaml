@@ -53,7 +53,7 @@
 
             <!--  Event set list  -->
             <DockPanel Grid.Column="0">
-                <!--  Management buttons at the top of the list (icon buttons, mirroring the legacy editor).  -->
+                <!--  Management buttons at the top of the list (icon buttons).  -->
                 <spaced:SpacedStackPanel DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                     <Button Click="NewSetButton_Click" Command="{Binding NewSetCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize NewSetTooltip}">
                         <Image Source="{tomb:Icon General/plus_math}" />
