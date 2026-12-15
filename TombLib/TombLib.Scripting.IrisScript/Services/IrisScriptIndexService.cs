@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Nickelony.CodeKit.Text;
 using TombLib.Scripting.IrisScript.Mnemonics;
-using TombLib.Scripting.Extensions;
 
 namespace TombLib.Scripting.IrisScript.Services;
 
@@ -23,12 +22,12 @@ public sealed class IrisScriptIndexService : IIrisScriptIndexService
 	private readonly IrisScriptMnemonicCatalogService _mnemonicCatalogService;
 
 	// Commands that support sequential free-index discovery.
-	private static readonly string[] IndexedCommands =
-	[
+	private static readonly HashSet<string> IndexedCommands = new(StringComparer.OrdinalIgnoreCase)
+	{
 		"AddEffect", "ColorRGB", "GlobalTrigger", "Image", "ItemGroup",
 		"MultiEnvCondition", "Organizer", "Parameters", "TestPosition",
 		"TriggerGroup", "Plugin"
-	];
+	};
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="IrisScriptIndexService"/> class.
@@ -62,7 +61,7 @@ public sealed class IrisScriptIndexService : IIrisScriptIndexService
 		if (string.IsNullOrEmpty(commandKey))
 			return -1;
 
-		if (!commandKey.IgnoreCaseEqualsAny(IndexedCommands))
+		if (!IndexedCommands.Contains(commandKey))
 			return -1;
 
 		int loopStartLine = 1;

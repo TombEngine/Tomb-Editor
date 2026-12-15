@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using TombLib.Scripting.IrisScript.Commands;
 using TombLib.Scripting.IrisScript.Mnemonics;
 using TombLib.Scripting.IrisScript.Services;
-using TombLib.Scripting.Extensions;
 
 namespace TombLib.Scripting.IrisScript.Completion;
 
@@ -20,6 +19,9 @@ namespace TombLib.Scripting.IrisScript.Completion;
 public sealed class IrisScriptCompletionProvider : ICompletionProvider
 {
 	private static readonly Regex FlagSyntaxRegex = new(@"\(.*_\.*\)");
+
+	// The sections that hold text strings: they have no commands to complete on a new line.
+	private static readonly HashSet<string> StringSections = new(StringComparer.OrdinalIgnoreCase) { "Strings", "PSXStrings", "PCStrings", "ExtraNG" };
 
 	// The directive and what follows it: the path that a line of it holds is not something this provider completes.
 	private static readonly Regex IncludeArgumentRegex = new(@"^\s*#INCLUDE\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -128,7 +130,7 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 	{
 		string? currentSection = _commandService.GetCurrentSectionName(source, caretOffset);
 
-		if (currentSection is not null && currentSection.IgnoreCaseEqualsAny("Strings", "PSXStrings", "PCStrings", "ExtraNG"))
+		if (currentSection is not null && StringSections.Contains(currentSection))
 			return [];
 
 		var items = new List<CompletionItem>();
