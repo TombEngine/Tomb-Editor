@@ -7,6 +7,7 @@
     <Description>Editor for Tomb Raider levels.</Description>
     <ApplicationIcon>TE.ico</ApplicationIcon>
     <StartupObject>TombEditor.Program</StartupObject>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TombEditor.Tests" />
@@ -86,32 +87,16 @@
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
   </ItemGroup>
-  <PropertyGroup>
-    <PostBuildEvent>
-        xcopy /s /y /i /q "$(MSBuildProjectDirectory)\..\Libs\Native\$(Platform)" "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\"
-        xcopy /s /y /i /q "$(MSBuildProjectDirectory)\Resources\assets\" "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\Assets\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\linux-x64\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\linux-x86\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\linux-arm\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\linux-arm64\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\osx-x64\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\osx-x86\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\unix\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\win-arm\"
-        rmdir /s /q "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\win-arm64\"
-        ren "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes\" "runtimes_TEMP"
-        ren "$(MSBuildProjectDirectory)\$(OutputPath)$(TargetFramework)\runtimes_TEMP\" "Runtimes"
-    exit /b 0</PostBuildEvent>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-  </PropertyGroup>
-  <!-- A publish (the Velopack staging script, Installer\Velopack\Pack-Suite.ps1) gets what the build copies after the fact: the native compiler of the
-       platform beside the executables and the assets of the editor. The folder of the publish is the one that was asked for, never a fixed one. -->
+  <!-- The editor needs two things beside its executable that no reference brings: the native shader compiler of the platform (Libs\Native) and the assets. The build and the publish copy the same
+       two sets, the build into the output folder and the publish into the folder that was asked for, never a fixed one (the Velopack staging script, Installer\Velopack\Pack-Suite.ps1). -->
+  <ItemGroup>
+    <_TombEditorSideFile Include="..\Libs\Native\$(NormalizedPlatform)\**\*" TargetFolder="" />
+    <_TombEditorSideFile Include="Resources\assets\**\*" TargetFolder="Assets\" />
+  </ItemGroup>
+  <Target Name="CopyTombEditorSideFiles" AfterTargets="Build">
+    <Copy SourceFiles="@(_TombEditorSideFile)" DestinationFiles="@(_TombEditorSideFile->'$(OutDir)%(TargetFolder)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
   <Target Name="AfterPublishActions" AfterTargets="Publish">
-    <ItemGroup>
-      <_TombEditorNativeFile Include="$(MSBuildProjectDirectory)\..\Libs\Native\$(Platform)\**\*" />
-      <_TombEditorAssetFile Include="$(MSBuildProjectDirectory)\Resources\assets\**\*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(_TombEditorNativeFile)" DestinationFiles="@(_TombEditorNativeFile->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(_TombEditorAssetFile)" DestinationFiles="@(_TombEditorAssetFile->'$(PublishDir)Assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_TombEditorSideFile)" DestinationFiles="@(_TombEditorSideFile->'$(PublishDir)%(TargetFolder)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 </Project>

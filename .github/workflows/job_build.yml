@@ -157,7 +157,7 @@ jobs:
         run: |
           $root = "BuildRelease (x64)\net10.0-windows"
           $templates = Join-Path $root "TIDE\Templates"
-          $runtimes = Join-Path $root "Runtimes"
+          $runtimes = Join-Path $root "runtimes"
           foreach ($path in @($templates, $runtimes))
           {
               if (-not (Test-Path $path)) { throw "Expected to prune $path but it does not exist" }
