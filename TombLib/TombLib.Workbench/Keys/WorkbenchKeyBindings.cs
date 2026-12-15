@@ -29,7 +29,7 @@ namespace TombLib.Workbench.Keys;
 /// <para>
 /// A file the service rejects (one of another schema version, or with two commands on one chord), or one that is not valid JSON, leaves
 /// the default bindings in force and the file untouched: <see cref="RejectionReason"/> says why (the studio writes the sentence for
-/// the user, T3), and a rebinding is refused until the user fixes the file. A file that cannot be opened now (in use, access denied)
+/// the user), and a rebinding is refused until the user fixes the file. A file that cannot be opened now (in use, access denied)
 /// leaves the default bindings in force too, but the store is not rejected by the host: <see cref="RejectionReason"/> names the I/O
 /// error and a rebinding is refused only until a load reads the file (<see cref="KeyBindingService.ReloadAsync"/>), which clears
 /// the reason, and then it is saved.

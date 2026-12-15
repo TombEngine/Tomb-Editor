@@ -7,7 +7,7 @@ using Nickelony.Toolkit.Commands;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// The explicit list of commands an agent may reach (T7): an exact id each, never a pattern, and nothing by default.
+/// The explicit list of commands an agent may reach: an exact id each, never a pattern, and nothing by default.
 /// </summary>
 /// <remarks>
 /// <para>

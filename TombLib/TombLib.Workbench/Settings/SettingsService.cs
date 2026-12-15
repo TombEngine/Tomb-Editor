@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 namespace TombLib.Workbench.Settings;
 
 /// <summary>
-/// The default <see cref="ISettings"/>: the effective values over a user store and an optional project store (plan T43).
+/// The default <see cref="ISettings"/>: the effective values over a user store and an optional project store.
 /// </summary>
 /// <remarks>
 /// The service reads the stores and the descriptors only through their interfaces, so a test needs no file. It detects changes by comparing the effective

@@ -37,7 +37,7 @@ public sealed class FocusDispatchedCommand
     /// <param name="commandId">The id of the command.</param>
     /// <param name="getFocusContext">Returns the name of the place that has the keyboard focus, or <see langword="null"/> for none.</param>
     /// <param name="state">Told when a handler is added or removed, so the menus and keys read the availability again, or <see langword="null"/>.</param>
-    /// <param name="noHandlerReason">Why the command is unavailable while no handler serves the focus context; the studio passes its translation (T3).</param>
+    /// <param name="noHandlerReason">Why the command is unavailable while no handler serves the focus context; the studio passes its translation.</param>
     public FocusDispatchedCommand(
         string commandId,
         Func<string?> getFocusContext,

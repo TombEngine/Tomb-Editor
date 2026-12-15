@@ -14,12 +14,12 @@ using TombLib.Workbench.Commands;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// The agent bridge of the workbench (T7): an MCP server that serves an explicit list of commands to a local AI agent, off until the
+/// The agent bridge of the workbench: an MCP server that serves an explicit list of commands to a local AI agent, off until the
 /// user turns it on and asking the user before an agent runs a command.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The security rules, which are the plan's and the library's together:
+/// The security rules, which are the host's and the library's together:
 /// </para>
 /// <list type="bullet">
 /// <item><description>It is off by default. Nothing starts it but <see cref="Start"/>, which the settings page and the commands of the
@@ -47,7 +47,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// </para>
 /// <para>
 /// The texts for the user (why the bridge did not start) are the studio's: <see cref="AgentBridgeStartResult"/> carries an outcome,
-/// and the studio words the sentence from its string table (T3).
+/// and the studio words the sentence from its string table.
 /// </para>
 /// </remarks>
 public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable

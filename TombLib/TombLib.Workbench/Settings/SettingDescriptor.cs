@@ -3,7 +3,7 @@ using System;
 namespace TombLib.Workbench.Settings;
 
 /// <summary>
-/// The declaration of one setting, without its value type: what the registry, the Options window and the store need to know (plan T43).
+/// The declaration of one setting, without its value type: what the registry, the Options window and the store need to know.
 /// </summary>
 /// <remarks>
 /// A setting is declared once, as a <see cref="SettingDescriptor{T}"/>; the Options page, the control, the search text, the default and the
@@ -76,7 +76,7 @@ public abstract record SettingDescriptor
 }
 
 /// <summary>
-/// The declaration of one setting of value type <typeparamref name="T"/> (plan T43).
+/// The declaration of one setting of value type <typeparamref name="T"/>.
 /// </summary>
 /// <typeparam name="T">The type of the value: a number, text, a Boolean, an enum or another type that JSON can carry.</typeparam>
 public sealed record SettingDescriptor<T> : SettingDescriptor

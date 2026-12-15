@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombLib.Workbench.Settings;
 
 /// <summary>
-/// Tells the generated Options window which control suits a setting beyond its value type (plan T43).
+/// Tells the generated Options window which control suits a setting beyond its value type.
 /// </summary>
 public abstract record SettingEditorHint
 {

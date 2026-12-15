@@ -6,7 +6,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// <param name="Outcome">The outcome.</param>
 /// <param name="Message">
 /// The technical detail (an exception message) of an outcome that has one, or <see langword="null"/>. It is not text for the user: the
-/// studio words the sentence from the <paramref name="Outcome"/> through its string table (T3).
+/// studio words the sentence from the <paramref name="Outcome"/> through its string table.
 /// </param>
 public sealed record AgentBridgeStartResult(AgentBridgeStartOutcome Outcome, string? Message = null)
 {

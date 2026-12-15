@@ -19,7 +19,7 @@ namespace TombLib.Workbench.Palette;
 /// The command mode lists the catalog of the <see cref="CommandHost"/> and runs the accepted command through the host's runner, so
 /// the palette lists exactly what a key, a menu and an agent can run. Other modes (files, symbols, open editors, line, the Script
 /// Catalog) are added with <see cref="AddMode"/> under a row of the <see cref="PaletteModes"/> table, which is the one place the
-/// prefixes live (T47d); a row can be taken once, and a prefix is never read from a provider.
+/// prefixes live; a row can be taken once, and a prefix is never read from a provider.
 /// </para>
 /// <para>
 /// The host creates the controller on first use and hands it the whole set of modes again (<see cref="QuickPickController.SetModes"/>)

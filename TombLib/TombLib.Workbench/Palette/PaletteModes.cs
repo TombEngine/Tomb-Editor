@@ -5,14 +5,14 @@ using System.Linq;
 namespace TombLib.Workbench.Palette;
 
 /// <summary>
-/// The table of palette modes (T47d): every prefix of the palette, in one place.
+/// The table of palette modes: every prefix of the palette, in one place.
 /// </summary>
 /// <remarks>
 /// <para>
 /// CodeKit fixes the prefixes of its own providers (<c>&gt;</c> commands, <c>@</c> and <c>@:</c> document symbols, <c>:</c> line,
 /// <c>#</c> workspace symbols, <c>edt </c> open editors) and the library reserves <c>?</c> for the list of modes, so the table
-/// takes them as they are. The files mode has no prefix and is the default mode. The Script Catalog (phase 7) takes <c>%</c>,
-/// because <c>#</c> and <c>?</c> are not free. The tab size (owner feedback 2) takes <c>tab </c>, as the open editors take <c>edt </c>.
+/// takes them as they are. The files mode has no prefix and is the default mode. The Script Catalog takes <c>%</c>,
+/// because <c>#</c> and <c>?</c> are not free. The tab size takes <c>tab </c>, as the open editors take <c>edt </c>.
 /// </para>
 /// <para>
 /// A provider is registered under a row of the table (<see cref="PaletteHost.AddMode"/>) and the host hands the controller the
@@ -42,7 +42,7 @@ public static class PaletteModes
     /// <summary>Gets the open editors mode, <c>edt </c>.</summary>
     public static PaletteMode OpenEditors { get; } = new("openEditors", "edt ", "Open Editors", "palette.openEditors");
 
-    /// <summary>Gets the Script Catalog mode of phase 7, <c>%</c>.</summary>
+    /// <summary>Gets the Script Catalog mode, <c>%</c>.</summary>
     public static PaletteMode ScriptCatalog { get; } = new("scriptCatalog", "%", "Script Catalog", "palette.scriptCatalog");
 
     /// <summary>Gets the mode that picks the width of an indentation level, <c>tab </c>.</summary>

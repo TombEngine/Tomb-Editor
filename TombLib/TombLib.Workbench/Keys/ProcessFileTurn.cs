@@ -16,7 +16,7 @@ namespace TombLib.Workbench.Keys;
 /// (<c>name.lock</c>, opened without sharing and deleted on close, so a killed process gives the turn back), the retry with an asynchronous delay and the deadline. The adapter keeps the
 /// shape that the stores want: the turn is an <see cref="IDisposable"/>, a cancellation is a <see cref="TaskCanceledException"/> (an <see cref="OperationCanceledException"/>, as the wait with a delay always threw it), and every other way not to get the turn is an
 /// <see cref="IOException"/>, which the stores treat as a file that cannot be written now. TombIDE has the same adapter for its other files (<c>CrossProcessFileLock</c>); the two
-/// use one lock file name, so an old and a new build take turns with each other.
+/// use one lock file name, so the programs that use either adapter take turns with each other.
 /// </para>
 /// </remarks>
 public static class ProcessFileTurn

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TombLib.Workbench.Settings;
 
 /// <summary>
-/// The declarations of every setting that the loaded parts of the application contribute (plan T43).
+/// The declarations of every setting that the loaded parts of the application contribute.
 /// </summary>
 /// <remarks>
 /// Modules and languages register their descriptors when they start and dispose the handle when they stop, so the pages of a language appear

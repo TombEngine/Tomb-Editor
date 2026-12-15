@@ -9,7 +9,7 @@ namespace TombLib.Workbench.Commands;
 /// <remarks>
 /// <para>
 /// A contributor is registered in the service collection and the host registers its commands when it is created. A command id
-/// is <c>area.action</c> (T4), and the contributor name is the id of the slice that owns the commands, so a later removal
+/// is <c>area.action</c>, and the contributor name is the id of the slice that owns the commands, so a later removal
 /// takes away exactly that batch.
 /// </para>
 /// <para>

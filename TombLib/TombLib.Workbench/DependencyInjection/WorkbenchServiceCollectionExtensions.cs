@@ -15,7 +15,7 @@ using TombLib.Workbench.Palette;
 namespace TombLib.Workbench.DependencyInjection;
 
 /// <summary>
-/// Registers the neutral workbench services (T2, T38). The Nickelony libraries ship no registration helpers, so these are ours.
+/// Registers the neutral workbench services. The Nickelony libraries ship no registration helpers, so these are ours.
 /// </summary>
 public static class WorkbenchServiceCollectionExtensions
 {
@@ -171,7 +171,7 @@ public static class WorkbenchServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// The host needs an <see cref="IAgentApprovalPrompt"/> to start (the WPF half registers one); without it <see cref="AgentBridgeHost.Start"/>
-    /// refuses. Registering the host starts nothing: the bridge is off by default (T7).
+    /// refuses. Registering the host starts nothing: the bridge is off by default.
     /// </remarks>
     public static IServiceCollection AddAgentBridge(
         this IServiceCollection services,
