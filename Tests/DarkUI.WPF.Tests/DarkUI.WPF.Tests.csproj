@@ -5,7 +5,6 @@
        RenderTargetBitmap, which uses the software rasterizer, and it never shows a window. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
 
     <IsPackable>false</IsPackable>

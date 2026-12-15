@@ -8,17 +8,8 @@
     <ApplicationIcon>TE.ico</ApplicationIcon>
     <StartupObject>TombEditor.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Nullable>disable</Nullable>
   </PropertyGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="TombEditor.Tests" />
-  </ItemGroup>
-  <ItemGroup>
-    <Page Update="Properties\DesignTimeResources.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-      <ContainsDesignTimeResources>true</ContainsDesignTimeResources>
-    </Page>
-  </ItemGroup>
   <ItemGroup>
     <SharpDXAssembly Include="SharpDX;SharpDX.D3DCompiler;SharpDX.Direct3D11;SharpDX.Direct3D11.Effects;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Compiler;SharpDX.Toolkit.Graphics" />
   </ItemGroup>
@@ -32,6 +23,18 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Settings.settings</DependentUpon>
     </Compile>
+    <None Update="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <Page Update="Properties\DesignTimeResources.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+      <ContainsDesignTimeResources>true</ContainsDesignTimeResources>
+    </Page>
+    <Resource Include="TE.ico" />
+    <Resource Include="Resources\misc\misc_AboutScreen_800.png" />
+    <InternalsVisibleTo Include="TombEditor.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
@@ -44,21 +47,11 @@
     <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="TE.ico" />
-    <Resource Include="Resources\misc\misc_AboutScreen_800.png" />
-  </ItemGroup>
-  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="$(XamlBehaviorsWpfVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Update="Properties\Settings.settings">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
-    </None>
   </ItemGroup>
   <!-- The editor needs two things beside its executable that no reference brings: the native shader compiler of the platform (Libs\Native) and the assets. The build and the publish copy the same
        two sets, the build into the output folder and the publish into the folder that was asked for, never a fixed one (the Velopack staging script, Installer\Velopack\Pack-Suite.ps1). -->

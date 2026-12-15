@@ -7,7 +7,6 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <UseSharedOutputPath>false</UseSharedOutputPath>
     <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
@@ -58,8 +57,6 @@
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
     <Using Include="System.IO" />
-    <Using Include="System.Threading" />
-    <Using Include="System.Threading.Tasks" />
   </ItemGroup>
 
 </Project>

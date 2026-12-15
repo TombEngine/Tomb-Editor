@@ -2,6 +2,7 @@
   <PropertyGroup>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
     <Compile Update="Controls\DarkCheckBox.cs">
@@ -100,8 +101,5 @@
     <Compile Update="Docking\DarkToolWindow.cs">
       <SubType>UserControl</SubType>
     </Compile>
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="Resources\grip_fill.png" />
   </ItemGroup>
 </Project>

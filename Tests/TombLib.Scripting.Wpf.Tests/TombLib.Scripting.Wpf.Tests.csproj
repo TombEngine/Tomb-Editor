@@ -5,7 +5,6 @@
        and, where the shipped language configuration matters, the Lua project. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
 
     <IsPackable>false</IsPackable>
@@ -42,7 +41,6 @@
 
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
-    <Using Include="Nickelony.Lsp.Provider.Abstractions" />
     <Using Include="System.IO" />
   </ItemGroup>
 

@@ -6,7 +6,6 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <UseSharedOutputPath>false</UseSharedOutputPath>
     <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>

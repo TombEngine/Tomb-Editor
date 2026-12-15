@@ -4,11 +4,7 @@
        Explicit usings (repository standard; implicit usings are not used). -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <WarningsAsErrors>CS1591</WarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <StrictLibrary>true</StrictLibrary>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,10 +20,7 @@
 
   <!-- The language configuration (comments, brackets, auto-closing pairs, indentation) that the editor host reads through ScriptLanguageAssets. -->
   <ItemGroup>
-    <Content Include="Configs\Languages\Lua\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <TargetPath>Configs\Languages\Lua\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
-    </Content>
+    <Content Include="Configs\Languages\Lua\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

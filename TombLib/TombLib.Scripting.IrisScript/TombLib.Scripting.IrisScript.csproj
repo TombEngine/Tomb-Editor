@@ -4,23 +4,23 @@
        Explicit usings (repository standard; implicit usings are not used). -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <WarningsAsErrors>CS1591</WarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <StrictLibrary>true</StrictLibrary>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
-  </ItemGroup>
-  <ItemGroup>
     <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombLib.Tests" />
+    <InternalsVisibleTo Include="TombLib.Scripting.Tests" />
+    <InternalsVisibleTo Include="TombIDE.ScriptingStudio.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -7,8 +7,6 @@
         <OutputType>Exe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <RootNamespace>R8Codemod</RootNamespace>
         <UseSharedOutputPath>false</UseSharedOutputPath>
         <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
     </PropertyGroup>

@@ -7,10 +7,6 @@
   <PropertyGroup>
     <Product>TombIDE Core</Product>
     <AssemblyTitle>$(Product)</AssemblyTitle>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <RootNamespace>TombIDE.Core</RootNamespace>
-    <AssemblyName>TombIDE.Core</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

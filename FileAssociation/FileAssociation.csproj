@@ -5,6 +5,7 @@
     <AssemblyTitle>File Association Executable</AssemblyTitle>
     <Product>File Association Executable</Product>
     <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationManifest>app.manifest</ApplicationManifest>

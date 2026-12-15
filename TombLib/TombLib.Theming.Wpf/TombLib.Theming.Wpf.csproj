@@ -5,12 +5,8 @@
        (a guard test keeps it that way), so WadTool and SoundTool can use it. The Themes folder is content: the bundled color themes with
        their license files, copied to Resources\Themes. Explicit usings (repository standard). -->
   <PropertyGroup>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <WarningsAsErrors>CS1591</WarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <StrictLibrary>true</StrictLibrary>
   </PropertyGroup>
 
   <ItemGroup>

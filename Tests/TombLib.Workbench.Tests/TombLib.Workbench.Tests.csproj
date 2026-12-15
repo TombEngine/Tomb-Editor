@@ -3,7 +3,6 @@
   <!-- Tests of TombLib.Workbench (neutral) and TombLib.Workbench.Wpf. net10.0-windows with WPF: the WPF half needs STA threads. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
 
     <IsPackable>false</IsPackable>

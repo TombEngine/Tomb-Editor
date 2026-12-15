@@ -5,10 +5,7 @@
   <PropertyGroup>
     <Product>TombIDE Scripting Studio</Product>
     <AssemblyTitle>$(Product)</AssemblyTitle>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <RootNamespace>TombIDE.ScriptingStudio</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -47,13 +44,7 @@
     <Compile Include="..\..\GlobalPaths.cs">
       <Link>GlobalPaths.cs</Link>
     </Compile>
-  </ItemGroup>
-
-  <ItemGroup>
     <Resource Include="Resources\AboutScreen_800.png" />
-  </ItemGroup>
-
-  <ItemGroup>
     <InternalsVisibleTo Include="TombIDE.ScriptingStudio.Tests" />
     <InternalsVisibleTo Include="TombIDE.Tests" />
   </ItemGroup>

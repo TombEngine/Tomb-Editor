@@ -10,6 +10,7 @@
     <RootNamespace>TombLib</RootNamespace>
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
     <SharpDXAssembly Include="SharpDX;SharpDX.Direct3D11;SharpDX.Direct3D11.Effects;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Graphics" />

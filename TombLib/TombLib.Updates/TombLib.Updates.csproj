@@ -4,8 +4,6 @@
        executable (file associations and the shortcuts of the other tools, for the current user), the request to close that an update sends to the
        running tools, and the update check of the Help menus. It references no editor or UI project, so every tool can use it. -->
   <PropertyGroup>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 

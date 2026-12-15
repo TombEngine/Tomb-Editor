@@ -5,11 +5,8 @@
        SoundTool, needs, so its closure holds no CodeKit editor, no AvalonEdit and no scripting project. TombLib.Workbench.Wpf builds on it and adds
        the editor-facing half (options, palette, surfaces, theme bridge). The types keep the namespaces of TombLib.Workbench.Wpf. -->
   <PropertyGroup>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <RootNamespace>TombLib.Workbench.Wpf</RootNamespace>
-    <AssemblyName>TombLib.Workbench.Wpf.Hosting</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

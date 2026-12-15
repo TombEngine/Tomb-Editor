@@ -2,8 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
-  </PropertyGroup>
-  <PropertyGroup>
+    <Nullable>disable</Nullable>
     <ApplicationIcon>WT.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
@@ -13,18 +12,19 @@
   <Import Project="..\Libs\SharpDX.targets" />
   <ItemGroup>
     <Compile Include="..\GlobalPaths.cs" Link="GlobalPaths.cs" />
-    <InternalsVisibleTo Include="WadTool.Tests" />
-    <Compile Update="Controls\PanelRenderingMainPreview.cs" />
-    <Compile Update="Controls\PanelRenderingAnimationEditor.cs" />
-    <Compile Update="Controls\PanelRenderingMesh.cs" />
-    <Compile Update="Controls\PanelRenderingSkeleton.cs" />
-    <Compile Update="Controls\PanelRenderingStaticEditor.cs" />
-    <Compile Update="Controls\PanelTextureMap.cs" />
     <Compile Update="Properties\Settings.Designer.cs">
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
       <AutoGen>True</AutoGen>
       <DependentUpon>Settings.settings</DependentUpon>
     </Compile>
+    <None Update="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <None Update="Localization\WadToolCommands.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Resources\Localization\EN\WadToolCommands.json" />
+    <Resource Include="WT.ico" />
+    <Resource Include="Resources\AboutScreen_800.png" />
+    <InternalsVisibleTo Include="WadTool.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
@@ -37,21 +37,8 @@
     <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="WT.ico" />
-    <Resource Include="Resources\AboutScreen_800.png" />
-  </ItemGroup>
-  <ItemGroup>
     <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Update="Localization\WadToolCommands.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Resources\Localization\EN\WadToolCommands.json" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Update="Properties\Settings.settings">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
-    </None>
   </ItemGroup>
 </Project>

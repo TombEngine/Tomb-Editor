@@ -4,7 +4,6 @@
        service, the runtime switch and the dependency guard. WPF for the resources, WinForms for the ElementHost of the runtime switch test. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
 

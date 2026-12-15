@@ -5,10 +5,6 @@
   <PropertyGroup>
     <Product>TombIDE Presentation</Product>
     <AssemblyTitle>$(Product)</AssemblyTitle>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <RootNamespace>TombIDE.Presentation</RootNamespace>
-    <AssemblyName>TombIDE.Presentation</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

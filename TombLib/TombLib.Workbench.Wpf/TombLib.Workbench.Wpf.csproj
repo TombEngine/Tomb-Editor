@@ -3,11 +3,7 @@
   <!-- Layer C WPF half (plan sections 2.1 and 2.4, T38): key dispatch, surface emitters, icon factory, the Nickelony-to-DarkUI theme
        bridge and the later presenters. Builds on TombLib.Workbench; no scripting reference. -->
   <PropertyGroup>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <RootNamespace>TombLib.Workbench.Wpf</RootNamespace>
-    <AssemblyName>TombLib.Workbench.Wpf</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,10 +22,6 @@
     <PackageReference Include="Nickelony.Toolkit.Modal.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.TreeList.Wpf" Version="$(NickelonyVersion)" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="TombLib.Workbench.Tests" />
   </ItemGroup>
 
   <ItemGroup>

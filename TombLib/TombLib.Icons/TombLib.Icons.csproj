@@ -1,10 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <RootNamespace>TombLib.Icons</RootNamespace>
-    <AssemblyName>TombLib.Icons</AssemblyName>
   </PropertyGroup>
 
 

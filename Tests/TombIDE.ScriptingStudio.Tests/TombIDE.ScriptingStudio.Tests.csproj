@@ -4,7 +4,6 @@
        test goes here (plan phase 5). net10.0-windows with WPF: the composition and the views need STA threads (StaTest). -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
 
     <IsPackable>false</IsPackable>
@@ -36,7 +35,6 @@
 
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
-    <Using Include="Nickelony.Lsp.Provider.Abstractions" />
   </ItemGroup>
 
   <!-- The TIDE folder (the stock archives of the engines, the API of the Tomb Engine, NG Center), which the tests read from the output folder. It ships with TombIDE (it was copied through

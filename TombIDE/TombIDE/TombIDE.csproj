@@ -6,11 +6,7 @@
     <OutputType>WinExe</OutputType>
     <Product>TombIDE</Product>
     <AssemblyTitle>$(Product)</AssemblyTitle>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <RootNamespace>TombIDE</RootNamespace>
-    <AssemblyName>TombIDE</AssemblyName>
     <ApplicationIcon>TIDE.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
@@ -43,15 +39,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="TombIDE.Tests" />
-  </ItemGroup>
-
-  <!-- The icon of the window. -->
-  <ItemGroup>
+    <!-- The icon of the window. -->
     <Resource Include="TIDE.ico" />
-  </ItemGroup>
-
-  <!-- The level badges of the engines, shown after the name of a project. -->
-  <ItemGroup>
+    <!-- The level badges of the engines, shown after the name of a project. -->
     <Resource Include="Resources\Badges\TEN_LVL.png" />
     <Resource Include="Resources\Badges\TRNG_LVL.png" />
     <Resource Include="Resources\Badges\TR1_LVL.png" />

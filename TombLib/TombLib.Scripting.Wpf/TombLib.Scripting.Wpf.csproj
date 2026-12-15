@@ -4,12 +4,8 @@
        It references the Layer A core and the theming project (the editor colors contributor), and never the studio
        (an architecture test enforces it). The bundled color themes are content of TombLib.Theming.Wpf (Resources/Themes). Explicit usings (repository standard). -->
   <PropertyGroup>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <WarningsAsErrors>CS1591</WarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <StrictLibrary>true</StrictLibrary>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +22,10 @@
   <ItemGroup>
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
     <ProjectReference Include="..\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombLib.Scripting.Wpf.Tests" />
   </ItemGroup>
 
 </Project>

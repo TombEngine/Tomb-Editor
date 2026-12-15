@@ -7,7 +7,6 @@
     <AssemblyName>TombIDE.ScriptingStudio.Tests</AssemblyName>
     <RootNamespace>ViewRender.StudioViews</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <UseSharedOutputPath>false</UseSharedOutputPath>
     <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
