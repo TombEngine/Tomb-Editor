@@ -18,7 +18,7 @@ public static class Prj2Files
 
 	/// <summary>
 	/// Tells whether a <c>.prj2</c> file is a backup: the level editor names its backups <c>&lt;name&gt;.backup.prj2</c> (with the date before or after the name), and the files that
-	/// older editors and users made have a date at the start or at the end of the name (<c>05-06-23</c>, <c>05-06-2023</c>, <c>2023-06-05</c>).
+	/// older editors and users made have a date at the start or at the end of the name (<c>dd-mm-yy</c>, <c>dd-mm-yyyy</c>, <c>yyyy-mm-dd</c>).
 	/// </summary>
 	/// <param name="filePath">The path or the name of the file.</param>
 	/// <returns><see langword="true"/> for a backup.</returns>

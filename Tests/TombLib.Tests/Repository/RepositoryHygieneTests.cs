@@ -14,8 +14,6 @@ namespace TombLib.Tests.Repository;
 [TestClass]
 public class RepositoryHygieneTests
 {
-    private const string PendingCleanupReason = "Enabled once the comment and character sweeps of every project are finished: until then the repository still holds hits.";
-
     // The catalog files are curated by an external team: their content and line endings are never judged here.
     private static readonly string[] s_externalPrefixes = ["TombLib/TombLib/Catalogs/", "NgXmlBuilder/NG/"];
 
@@ -28,18 +26,16 @@ public class RepositoryHygieneTests
         ".ps1", ".sh", ".editorconfig", ".gitattributes", ".gitignore", ".txt", ".lua", ".css", ".html", ".js"
     ];
 
-    // Tracked text files that still hold a lone carriage return, with the reason.
-    private static readonly Dictionary<string, string> s_loneCarriageReturnAllowList = new(StringComparer.Ordinal)
-    {
-        ["SCRIPTING-STUDIO-REDESIGN-PLAN.md"] = "A planning document that is deleted from the repository root.",
-        ["WPF-PARITY-TEST-PLAN.md"] = "A planning document that is deleted from the repository root.",
-    };
-
     private static readonly string[] s_commentExtensions = [".cs", ".xaml", ".csproj", ".props", ".targets", ".yml", ".editorconfig"];
 
-    // Source files whose purpose needs non-ASCII characters (test data for encodings and text handling) or that a tool generates.
+    // Source files whose purpose needs non-ASCII characters (test data for encodings and text handling), that a tool generates, or that belong to the WinForms fork of the original library.
     private static readonly Dictionary<string, string> s_nonAsciiAllowList = new(StringComparer.Ordinal)
     {
+        ["DarkUI/DarkUI/Controls/DarkTreeView.cs"] = "The WinForms fork of the original library, which is removed with that fork.",
+        ["DarkUI/DarkUI/Forms/DarkMessageBox.cs"] = "The WinForms fork of the original library, which is removed with that fork.",
+        ["DarkUI/DarkUI/Properties/AssemblyInfo.cs"] = "The copyright sign of the original notice, in the WinForms fork that is removed.",
+        ["DarkUI/DarkUI/Win32/WindowsMessages.cs"] = "The WinForms fork of the original library, which is removed with that fork.",
+        ["DarkUI/Example/Properties/AssemblyInfo.cs"] = "The copyright sign of the original notice, in the sample of the WinForms fork that is removed.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Agent/AgentChangeModelTests.cs"] = "Tests text that contains a Hangul filler character.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Automation/FinishingRulesTests.cs"] = "Tests text with accented letters.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Documents/DocumentsCoreTests.cs"] = "Tests text with a non-ASCII letter.",
@@ -99,7 +95,6 @@ public class RepositoryHygieneTests
         // A file with the attribute -text is compared byte for byte on purpose, so it is not judged here.
         string[] offending = s_trackedFiles.Value
             .Where(file => !IsExternal(file.Path) && file.Attribute != "attr/-text" && HasExtension(file.Path, s_textExtensions))
-            .Where(file => !s_loneCarriageReturnAllowList.ContainsKey(file.Path))
             .Where(file => HasLoneCarriageReturn(file.Path))
             .Select(file => file.Path)
             .ToArray();
@@ -119,7 +114,6 @@ public class RepositoryHygieneTests
     }
 
     [TestMethod]
-    [Ignore(PendingCleanupReason)]
     public void SourceFiles_UseAsciiCharactersOnly()
     {
         List<string> offending = [];
@@ -150,7 +144,6 @@ public class RepositoryHygieneTests
     }
 
     [TestMethod]
-    [Ignore(PendingCleanupReason)]
     public void Comments_DoNotCitePlansOrHistory()
     {
         List<string> offending = [];

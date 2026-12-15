@@ -149,6 +149,6 @@ public class ColorThemeMigrationTests
 
         configuration.Save(stream);
 
-        return Encoding.UTF8.GetString(stream.ToArray()).TrimStart('﻿');
+        return Encoding.UTF8.GetString(stream.ToArray()).TrimStart('\uFEFF');
     }
 }

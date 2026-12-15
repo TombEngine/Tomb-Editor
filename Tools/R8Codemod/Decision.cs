@@ -14,7 +14,7 @@ internal readonly record struct Decision(string? NewKey, string? Reason)
         => new(null, reason);
 }
 
-/// <summary>The kind of use that an edit or a refusal is about; the guard tests of the R8 plan count each kind on its own.</summary>
+/// <summary>The kind of use that an edit or a refusal is about; the guard tests of DarkUI.WPF count each kind on its own.</summary>
 internal enum UseKind
 {
     /// <summary>A read of an old alias key (<c>HostAliasReadTests</c>).</summary>
