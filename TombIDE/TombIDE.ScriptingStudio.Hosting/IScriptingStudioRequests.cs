@@ -7,12 +7,12 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Hosting;
 
 /// <summary>
-/// The requests that the TombIDE shell makes of the studio: one asynchronous API that replaces the <c>IDE.ScriptEditor_*</c> events (plan T27).
+/// The requests that the TombIDE shell makes of the studio: one asynchronous API that replaces the <c>IDE.ScriptEditor_*</c> events.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Each request works whether the target script files are open in the studio or not, and each is one undo step. The callers await
-/// a request from an async event handler and never block on it (plan T40). A request that the engine of the project does not support completes
+/// a request from an async event handler and never block on it. A request that the engine of the project does not support completes
 /// without a change, as the old events did when nobody listened.
 /// </para>
 /// <para>
