@@ -12,7 +12,7 @@ UI-free).
 - document symbols - `TrxDocumentSymbolProvider`
 
 The library also holds the schema service (`TRXGameFlowSchemaService` and `ITRXGameFlowSchemaService`) with the vocabulary index built from
-the schema (`JsonSchema/`), the document and line services, the tokenizer, the content nodes (`TRXNodesProvider`), the `TrxScriptWriter` that
+the schema (`JsonSchema/`), the document and line services, the tokenizer, the `TrxScriptWriter` that
 the engine integration uses to register levels, and resource catalogs such as `Keywords`. The language knows no engine: the engine version is
 data in the binding options, and the schema is read through the resource locator of the binding.
 
