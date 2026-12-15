@@ -158,7 +158,8 @@ jobs:
           $root = "BuildRelease (x64)\net10.0-windows"
           $templates = Join-Path $root "TIDE\Templates"
           $runtimes = Join-Path $root "runtimes"
-          foreach ($path in @($templates, $runtimes))
+          $assets = Join-Path $root "Assets"
+          foreach ($path in @($templates, $runtimes, $assets))
           {
               if (-not (Test-Path $path)) { throw "Expected to prune $path but it does not exist" }
           }
@@ -166,6 +167,10 @@ jobs:
           # TombIDE project templates are already-compressed archives that change
           # rarely and nothing else in the suite reads them.
           Remove-Item -Recurse -Force $templates
+
+          # The assets of the editor (the default wad alone is about 58 MB) are in every
+          # install that the overlay is applied to, and they rarely change.
+          Remove-Item -Recurse -Force $assets
 
           # Native dependencies are shipped per RID; .NET only ever probes the
           # current one, so the other platforms are dead weight in an x64 build.
