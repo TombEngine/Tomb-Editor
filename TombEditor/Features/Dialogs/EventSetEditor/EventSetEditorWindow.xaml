@@ -24,11 +24,7 @@
 
     <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
-        <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0" ColumnDefinitions="Auto,*">
             <spaced:SpacedStackPanel
                 Grid.Column="0"
                 VerticalAlignment="Center"
