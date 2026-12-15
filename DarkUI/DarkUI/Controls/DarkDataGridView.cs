@@ -73,7 +73,7 @@ namespace DarkUI.Controls
             _base.AllowDrop = true;
             _dataGridViewDoubleBuffered.SetValue(_base, true, null);
 
-            _base.BackgroundColor = Colors.GreyBackground;
+            _base.BackgroundColor = Colors.GrayBackground;
             _base.BackColor = _base.BackgroundColor;
             _base.GridColor = Colors.DarkBorder;
             _base.DefaultCellStyle = _cellStyleUnfocusedEven;
@@ -785,7 +785,7 @@ namespace DarkUI.Controls
             set { _oddRowColor = value; UpdateCellStyles(); }
         }
 
-        private Color _evenRowColor = Colors.GreyBackground;
+        private Color _evenRowColor = Colors.GrayBackground;
         [Category("Appearance")]
         [DefaultValue(typeof(Color), "0x3C3F41")]
         public Color EvenRowColor
@@ -803,7 +803,7 @@ namespace DarkUI.Controls
             set { _focusedRowColor = value; UpdateCellStyles(); }
         }
 
-        private Color _nonFocusedRowColor = Colors.GreySelection;
+        private Color _nonFocusedRowColor = Colors.GraySelection;
         [Category("Appearance")]
         [DefaultValue(typeof(Color), "0x5C5C5C")]
         public Color NonFocusedRowColor
@@ -1394,15 +1394,15 @@ namespace DarkUI.Controls
 
             // Choose button colors
             Color textColor = cellStyle.ForeColor;
-            Color borderColor = Colors.GreySelection;
-            Color fillColor = Colors.GreyBackground;
+            Color borderColor = Colors.GraySelection;
+            Color fillColor = Colors.GrayBackground;
 
             if (DataGridView.Focused && DataGridView.CurrentCellAddress == new Point(ColumnIndex, rowIndex))
                 borderColor = Colors.BlueHighlight; //Selection
 
             if (ButtonState.HasFlag(ButtonState.Inactive) || !Enabled)
             {
-                fillColor = Colors.DarkGreySelection;
+                fillColor = Colors.DarkGraySelection;
                 textColor = Colors.DisabledText;
             }
             else if (ButtonState.HasFlag(ButtonState.Checked) || ButtonState.HasFlag(ButtonState.Pushed))
@@ -1500,7 +1500,7 @@ namespace DarkUI.Controls
 
             var buttonIcon  = Icons.ComboBoxIcons.combobox_arrow;
             var buttonColor = Colors.LightBackground;
-            var borderColor = Colors.GreySelection;
+            var borderColor = Colors.GraySelection;
             var textColor   = cellStyle.ForeColor;
 
             Rectangle contentBounds = new Rectangle(cellBounds.X + _padding.Left, cellBounds.Y + _padding.Top,
@@ -1604,7 +1604,7 @@ namespace DarkUI.Controls
             Rectangle boxRect = new Rectangle(cellBounds.X + hW - hS, cellBounds.Y + hH - hS - 1, size, size);
             Rectangle checkBoxRect = new Rectangle(cellBounds.X + hW - hS + 2, cellBounds.Y + hH - qS - 1, size - 3, size - 3);
 
-            using (var b = new SolidBrush(Colors.GreyBackground))
+            using (var b = new SolidBrush(Colors.GrayBackground))
                 graphics.FillRectangle(b, boxRect);
 
             using (var p = new Pen(borderColor))

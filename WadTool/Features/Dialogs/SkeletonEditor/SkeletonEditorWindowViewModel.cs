@@ -18,7 +18,6 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.ViewModels;
-using TombLib.WPF.Views;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
 
@@ -29,7 +28,7 @@ namespace WadTool.Features.Dialogs.SkeletonEditor;
 /// (bone hierarchy, per-bone pivot / lighting / mesh, optional skin) using the WPF
 /// <see cref="PanelRenderingSkeleton"/> 3D view, committing back to the wad on OK.
 /// </summary>
-public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class SkeletonEditorWindowViewModel : DialogViewModel
 {
     private readonly WadToolClass _tool;
     private readonly DeviceManager _deviceManager;
@@ -41,8 +40,6 @@ public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDia
     private Dictionary<WadMeshBoneNode, BoneTreeNode> _nodesDictionary = new();
     private WadMeshBoneNode? _lastBone;
     private bool _initializing = true;
-
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty] private double _translationX;
     [ObservableProperty] private double _translationY;
@@ -59,8 +56,6 @@ public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDia
     [ObservableProperty] private bool _pushChecked;
 
     public ObservableCollection<BoneTreeNode> RootNodes { get; } = new();
-
-    public string Title { get; }
 
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event System.Action<string, PopupType>? MessageRaised;
@@ -481,12 +476,12 @@ public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDia
                 kf.Angles.RemoveAt(index);
 
         // Select the previous bone so the panel never keeps pointing at the deleted one.
-        var neighbour = _bones.Count == 0 ? null : _bones[Math.Max(index - 1, 0)];
+        var neighbor = _bones.Count == 0 ? null : _bones[Math.Max(index - 1, 0)];
 
-        ReloadAfterChange(neighbour, updateModel: false);
+        ReloadAfterChange(neighbor, updateModel: false);
 
         if (_panel is not null)
-            _panel.SelectedNode = neighbour;
+            _panel.SelectedNode = neighbor;
 
         UpdateUI();
     }
@@ -528,9 +523,7 @@ public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDia
             return;
 
         var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
-        var meshDialog = new MeshEditorWindow { DataContext = meshViewModel };
-        meshDialog.SetOwner(Owner);
-        meshDialog.ShowDialog();
+        DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
 
@@ -557,9 +550,7 @@ public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDia
             return;
 
         var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
-        var meshDialog = new MeshEditorWindow { DataContext = meshViewModel };
-        meshDialog.SetOwner(Owner);
-        meshDialog.ShowDialog();
+        DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
 
@@ -574,9 +565,7 @@ public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDia
 
         var theNode = SelectedBone;
         var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad, theNode.Mesh.Clone());
-        var meshDialog = new MeshEditorWindow { DataContext = meshViewModel };
-        meshDialog.SetOwner(Owner);
-        meshDialog.ShowDialog();
+        DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
 
@@ -599,9 +588,7 @@ public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDia
         var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
         viewModel.SelectPreset(_tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
 
-        var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-        settingsDialog.SetOwner(Owner);
-        settingsDialog.ShowDialog();
+        DialogHost.Show(viewModel, Owner);
 
         if (viewModel.DialogResult != true)
             return;
@@ -682,11 +669,11 @@ public partial class SkeletonEditorWindowViewModel : ObservableObject, IModalDia
         if (!SaveChanges())
             return;
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 
     private bool SaveChanges()
     {

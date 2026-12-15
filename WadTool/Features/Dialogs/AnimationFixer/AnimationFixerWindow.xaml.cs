@@ -1,16 +1,15 @@
 #nullable enable
 
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.AnimationFixer;
 
-public partial class AnimationFixerWindow : Window
+public partial class AnimationFixerWindow : DialogView
 {
     public AnimationFixerWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         // Reuses the legacy Window_FormAnimationFixer_* config slots so existing user configs keep applying.
         Loaded += (_, _) =>

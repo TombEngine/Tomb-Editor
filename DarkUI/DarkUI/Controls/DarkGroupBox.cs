@@ -16,7 +16,7 @@ namespace DarkUI.Controls
                     ControlStyles.UserPaint, true);
             Paint += DarkGroupBox_Paint;
             ForeColor = Colors.LightText;
-            BackColor = Colors.GreyBackground;
+            BackColor = Colors.GrayBackground;
             ResizeRedraw = true;
             DoubleBuffered = true;
         }

@@ -3,6 +3,7 @@
 using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows.Controls;
+using TombEditor.Commands;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -41,9 +42,9 @@ internal static class SelectedGeometryWpfContextMenu
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Add trigger", null,
-            () => CommandHandler.GetCommand("AddTrigger").Execute(new CommandArgs { Editor = editor, Window = owner })));
+            () => HostedCommands.GetCommand("AddTrigger", editor).Execute(null)));
         menu.Items.Add(Item("Add portal", null,
-            () => CommandHandler.GetCommand("AddPortal").Execute(new CommandArgs { Editor = editor, Window = owner })));
+            () => HostedCommands.GetCommand("AddPortal", editor).Execute(null)));
 
         menu.Items.Add(Sep());
 

@@ -1,0 +1,3247 @@
+{
+ "source": {
+  "repo": "microsoft/vscode",
+  "ref": "42fb26898829b207a2f2da1565350186873ed053 (main, fetched 2026-12-05)",
+  "license": "MIT"
+ },
+ "colors": {
+  "foreground": {
+   "dark": "#CCCCCC",
+   "light": "#616161",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#292929",
+   "file": "baseColors.ts"
+  },
+  "strongForeground": {
+   "dark": "#FFFFFF",
+   "light": "#000000",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#000000",
+   "file": "baseColors.ts"
+  },
+  "disabledForeground": {
+   "dark": "#CCCCCC80",
+   "light": "#61616180",
+   "hcDark": "#A5A5A5",
+   "hcLight": "#7F7F7F",
+   "file": "baseColors.ts"
+  },
+  "errorForeground": {
+   "dark": "#F48771",
+   "light": "#A1260D",
+   "hcDark": "#F48771",
+   "hcLight": "#B5200D",
+   "file": "baseColors.ts"
+  },
+  "descriptionForeground": {
+   "dark": "transparent(@foreground, 0.7)",
+   "light": "#717171",
+   "hcDark": "transparent(@foreground, 0.7)",
+   "hcLight": "transparent(@foreground, 0.7)",
+   "file": "baseColors.ts"
+  },
+  "icon.foreground": {
+   "dark": "#C5C5C5",
+   "light": "#424242",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#292929",
+   "file": "baseColors.ts"
+  },
+  "focusBorder": {
+   "dark": "#007FD4",
+   "light": "#0090F1",
+   "hcDark": "#F38518",
+   "hcLight": "#006BBD",
+   "file": "baseColors.ts"
+  },
+  "contrastBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "#6FC3DF",
+   "hcLight": "#0F4A85",
+   "file": "baseColors.ts"
+  },
+  "contrastActiveBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@focusBorder",
+   "hcLight": "@focusBorder",
+   "file": "baseColors.ts"
+  },
+  "selection.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "baseColors.ts"
+  },
+  "textLink.foreground": {
+   "dark": "#3794FF",
+   "light": "#006AB1",
+   "hcDark": "#21A6FF",
+   "hcLight": "#0F4A85",
+   "file": "baseColors.ts"
+  },
+  "textLink.activeForeground": {
+   "dark": "#3794FF",
+   "light": "#006AB1",
+   "hcDark": "#21A6FF",
+   "hcLight": "#0F4A85",
+   "file": "baseColors.ts"
+  },
+  "textSeparator.foreground": {
+   "dark": "#FFFFFF2E",
+   "light": "#0000002E",
+   "hcDark": "#000000",
+   "hcLight": "#292929",
+   "file": "baseColors.ts"
+  },
+  "textPreformat.foreground": {
+   "dark": "#D7BA7D",
+   "light": "#A31515",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#FFFFFF",
+   "file": "baseColors.ts"
+  },
+  "textPreformat.background": {
+   "dark": "#FFFFFF1A",
+   "light": "#0000001A",
+   "hcDark": null,
+   "hcLight": "#09345F",
+   "file": "baseColors.ts"
+  },
+  "textPreformat.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": null,
+   "file": "baseColors.ts"
+  },
+  "textBlockQuote.background": {
+   "dark": "#222222",
+   "light": "#F2F2F2",
+   "hcDark": null,
+   "hcLight": "#F2F2F2",
+   "file": "baseColors.ts"
+  },
+  "textBlockQuote.border": {
+   "dark": "#007ACC80",
+   "light": "#007ACC80",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#292929",
+   "file": "baseColors.ts"
+  },
+  "textCodeBlock.background": {
+   "dark": "#0A0A0A66",
+   "light": "#DCDCDC66",
+   "hcDark": "#000000",
+   "hcLight": "#F2F2F2",
+   "file": "baseColors.ts"
+  },
+  "confetti.color1": {
+   "dark": "@charts.red",
+   "light": "@charts.red",
+   "hcDark": "@charts.red",
+   "hcLight": "@charts.red",
+   "file": "confettiColors.ts"
+  },
+  "confetti.color2": {
+   "dark": "@charts.orange",
+   "light": "@charts.orange",
+   "hcDark": "@charts.orange",
+   "hcLight": "@charts.orange",
+   "file": "confettiColors.ts"
+  },
+  "confetti.color3": {
+   "dark": "@charts.yellow",
+   "light": "@charts.yellow",
+   "hcDark": "@charts.yellow",
+   "hcLight": "@charts.yellow",
+   "file": "confettiColors.ts"
+  },
+  "confetti.color4": {
+   "dark": "@charts.green",
+   "light": "@charts.green",
+   "hcDark": "@charts.green",
+   "hcLight": "@charts.green",
+   "file": "confettiColors.ts"
+  },
+  "confetti.color5": {
+   "dark": "@charts.blue",
+   "light": "@charts.blue",
+   "hcDark": "@charts.blue",
+   "hcLight": "@charts.blue",
+   "file": "confettiColors.ts"
+  },
+  "confetti.color6": {
+   "dark": "@charts.purple",
+   "light": "@charts.purple",
+   "hcDark": "@charts.purple",
+   "hcLight": "@charts.purple",
+   "file": "confettiColors.ts"
+  },
+  "input.background": {
+   "dark": "#3C3C3C",
+   "light": "#FFFFFF",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "inputColors.ts"
+  },
+  "input.foreground": {
+   "dark": "@foreground",
+   "light": "@foreground",
+   "hcDark": "@foreground",
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "input.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "inputOption.activeBorder": {
+   "dark": "#007ACC",
+   "light": "#007ACC",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "inputOption.hoverBackground": {
+   "dark": "#5A5D5E80",
+   "light": "#B8B8B850",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "inputColors.ts"
+  },
+  "inputOption.activeBackground": {
+   "dark": "transparent(@focusBorder, 0.4)",
+   "light": "transparent(@focusBorder, 0.2)",
+   "hcDark": "#00000000",
+   "hcLight": "#00000000",
+   "file": "inputColors.ts"
+  },
+  "inputOption.activeForeground": {
+   "dark": "#FFFFFF",
+   "light": "#000000",
+   "hcDark": "@foreground",
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "input.placeholderForeground": {
+   "dark": "transparent(@foreground, 0.5)",
+   "light": "transparent(@foreground, 0.5)",
+   "hcDark": "transparent(@foreground, 0.7)",
+   "hcLight": "transparent(@foreground, 0.7)",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.infoBackground": {
+   "dark": "#063B49",
+   "light": "#D6ECF2",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.infoForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.infoBorder": {
+   "dark": "#007ACC",
+   "light": "#007ACC",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.warningBackground": {
+   "dark": "#352A05",
+   "light": "#F6F5D2",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.warningForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.warningBorder": {
+   "dark": "#B89500",
+   "light": "#B89500",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.errorBackground": {
+   "dark": "#5A1D1D",
+   "light": "#F2DEDE",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.errorForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "inputValidation.errorBorder": {
+   "dark": "#BE1100",
+   "light": "#BE1100",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "dropdown.background": {
+   "dark": "#3C3C3C",
+   "light": "#FFFFFF",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "inputColors.ts"
+  },
+  "dropdown.listBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "inputColors.ts"
+  },
+  "dropdown.foreground": {
+   "dark": "#F0F0F0",
+   "light": "@foreground",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "dropdown.border": {
+   "dark": "@dropdown.background",
+   "light": "#CECECE",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "button.foreground": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#FFFFFF",
+   "file": "inputColors.ts"
+  },
+  "button.separator": {
+   "dark": "transparent(@button.foreground, 0.4)",
+   "light": "transparent(@button.foreground, 0.4)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "button.background": {
+   "dark": "#0E639C",
+   "light": "#007ACC",
+   "hcDark": "#000000",
+   "hcLight": "#0F4A85",
+   "file": "inputColors.ts"
+  },
+  "button.hoverBackground": {
+   "dark": "lighten(@button.background, 0.2)",
+   "light": "darken(@button.background, 0.2)",
+   "hcDark": "@button.background",
+   "hcLight": "@button.background",
+   "file": "inputColors.ts"
+  },
+  "button.border": {
+   "dark": "@contrastBorder",
+   "light": "@contrastBorder",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "button.secondaryForeground": {
+   "dark": "@foreground",
+   "light": "@foreground",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "button.secondaryBackground": {
+   "dark": "@list.hoverBackground",
+   "light": "@list.hoverBackground",
+   "hcDark": null,
+   "hcLight": "#FFFFFF",
+   "file": "inputColors.ts"
+  },
+  "button.secondaryBorder": {
+   "dark": "transparent(@foreground, 0.15)",
+   "light": "transparent(@foreground, 0.15)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "button.secondaryHoverBackground": {
+   "dark": "lighten(@list.hoverBackground, 0.2)",
+   "light": "lighten(@list.hoverBackground, 0.2)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "inputColors.ts"
+  },
+  "radio.activeForeground": {
+   "dark": "@inputOption.activeForeground",
+   "light": "@inputOption.activeForeground",
+   "hcDark": "@inputOption.activeForeground",
+   "hcLight": "@inputOption.activeForeground",
+   "file": "inputColors.ts"
+  },
+  "radio.activeBackground": {
+   "dark": "@inputOption.activeBackground",
+   "light": "@inputOption.activeBackground",
+   "hcDark": "@inputOption.activeBackground",
+   "hcLight": "@inputOption.activeBackground",
+   "file": "inputColors.ts"
+  },
+  "radio.activeBorder": {
+   "dark": "@inputOption.activeBorder",
+   "light": "@inputOption.activeBorder",
+   "hcDark": "@inputOption.activeBorder",
+   "hcLight": "@inputOption.activeBorder",
+   "file": "inputColors.ts"
+  },
+  "radio.inactiveForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "inputColors.ts"
+  },
+  "radio.inactiveBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "inputColors.ts"
+  },
+  "radio.inactiveBorder": {
+   "dark": "transparent(@radio.activeForeground, 0.2)",
+   "light": "transparent(@radio.activeForeground, 0.2)",
+   "hcDark": "transparent(@radio.activeForeground, 0.4)",
+   "hcLight": "transparent(@radio.activeForeground, 0.2)",
+   "file": "inputColors.ts"
+  },
+  "radio.inactiveHoverBackground": {
+   "dark": "@inputOption.hoverBackground",
+   "light": "@inputOption.hoverBackground",
+   "hcDark": "@inputOption.hoverBackground",
+   "hcLight": "@inputOption.hoverBackground",
+   "file": "inputColors.ts"
+  },
+  "checkbox.background": {
+   "dark": "@dropdown.background",
+   "light": "@dropdown.background",
+   "hcDark": "@dropdown.background",
+   "hcLight": "@dropdown.background",
+   "file": "inputColors.ts"
+  },
+  "checkbox.selectBackground": {
+   "dark": "@editorWidget.background",
+   "light": "@editorWidget.background",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "inputColors.ts"
+  },
+  "checkbox.foreground": {
+   "dark": "@dropdown.foreground",
+   "light": "@dropdown.foreground",
+   "hcDark": "@dropdown.foreground",
+   "hcLight": "@dropdown.foreground",
+   "file": "inputColors.ts"
+  },
+  "checkbox.border": {
+   "dark": "@dropdown.border",
+   "light": "@dropdown.border",
+   "hcDark": "@dropdown.border",
+   "hcLight": "@dropdown.border",
+   "file": "inputColors.ts"
+  },
+  "checkbox.selectBorder": {
+   "dark": "@icon.foreground",
+   "light": "@icon.foreground",
+   "hcDark": "@icon.foreground",
+   "hcLight": "@icon.foreground",
+   "file": "inputColors.ts"
+  },
+  "checkbox.disabled.background": {
+   "dark": "mix(@checkbox.background, @checkbox.foreground, 0.33)",
+   "light": "mix(@checkbox.background, @checkbox.foreground, 0.33)",
+   "hcDark": "mix(@checkbox.background, @checkbox.foreground, 0.33)",
+   "hcLight": "mix(@checkbox.background, @checkbox.foreground, 0.33)",
+   "file": "inputColors.ts",
+   "raw": "{ op: ColorTransformType.Mix, color: checkboxBackground, with: checkboxForeground, ratio: 0.33 }",
+   "flagged": true
+  },
+  "checkbox.disabled.foreground": {
+   "dark": "mix(@checkbox.foreground, @checkbox.background, 0.33)",
+   "light": "mix(@checkbox.foreground, @checkbox.background, 0.33)",
+   "hcDark": "mix(@checkbox.foreground, @checkbox.background, 0.33)",
+   "hcLight": "mix(@checkbox.foreground, @checkbox.background, 0.33)",
+   "file": "inputColors.ts",
+   "raw": "{ op: ColorTransformType.Mix, color: checkboxForeground, with: checkboxBackground, ratio: 0.33 }",
+   "flagged": true
+  },
+  "keybindingLabel.background": {
+   "dark": "#8080802B",
+   "light": "#DDDDDD66",
+   "hcDark": "#00000000",
+   "hcLight": "#00000000",
+   "file": "inputColors.ts"
+  },
+  "keybindingLabel.foreground": {
+   "dark": "#CCCCCC",
+   "light": "#555555",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "keybindingLabel.border": {
+   "dark": "#33333399",
+   "light": "#CCCCCC66",
+   "hcDark": "#6FC3DF",
+   "hcLight": "@contrastBorder",
+   "file": "inputColors.ts"
+  },
+  "keybindingLabel.bottomBorder": {
+   "dark": "#44444499",
+   "light": "#BBBBBB66",
+   "hcDark": "#6FC3DF",
+   "hcLight": "@foreground",
+   "file": "inputColors.ts"
+  },
+  "list.focusBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.focusForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.focusOutline": {
+   "dark": "@focusBorder",
+   "light": "@focusBorder",
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "listColors.ts"
+  },
+  "list.focusAndSelectionOutline": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.activeSelectionBackground": {
+   "dark": "#04395E",
+   "light": "#0060C0",
+   "hcDark": null,
+   "hcLight": "transparent(#0F4A85, 0.1)",
+   "file": "listColors.ts"
+  },
+  "list.activeSelectionForeground": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.activeSelectionIconForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.inactiveSelectionBackground": {
+   "dark": "#37373D",
+   "light": "#E4E6F1",
+   "hcDark": null,
+   "hcLight": "transparent(#0F4A85, 0.1)",
+   "file": "listColors.ts"
+  },
+  "list.inactiveSelectionForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.inactiveSelectionIconForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.inactiveFocusBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.inactiveFocusOutline": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.hoverBackground": {
+   "dark": "#2A2D2E",
+   "light": "#F0F0F0",
+   "hcDark": "transparent(#FFFFFF, 0.1)",
+   "hcLight": "transparent(#0F4A85, 0.1)",
+   "file": "listColors.ts"
+  },
+  "list.hoverForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.dropBackground": {
+   "dark": "#062F4A",
+   "light": "#D6EBFF",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.dropBetweenBackground": {
+   "dark": "@icon.foreground",
+   "light": "@icon.foreground",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.highlightForeground": {
+   "dark": "#2AAAFF",
+   "light": "#0066BF",
+   "hcDark": "@focusBorder",
+   "hcLight": "@focusBorder",
+   "file": "listColors.ts"
+  },
+  "list.focusHighlightForeground": {
+   "dark": "@list.highlightForeground",
+   "light": "ifDefinedThenElse(@list.activeSelectionBackground, @list.highlightForeground, #BBE7FF)",
+   "hcDark": "@list.highlightForeground",
+   "hcLight": "@list.highlightForeground",
+   "file": "listColors.ts"
+  },
+  "list.invalidItemForeground": {
+   "dark": "#B89500",
+   "light": "#B89500",
+   "hcDark": "#B89500",
+   "hcLight": "#B5200D",
+   "file": "listColors.ts"
+  },
+  "list.errorForeground": {
+   "dark": "#F88070",
+   "light": "#B01011",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.warningForeground": {
+   "dark": "#CCA700",
+   "light": "#855F00",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "listFilterWidget.background": {
+   "dark": "lighten(@editorWidget.background, 0)",
+   "light": "darken(@editorWidget.background, 0)",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "listColors.ts"
+  },
+  "listFilterWidget.outline": {
+   "dark": "#00000000",
+   "light": "#00000000",
+   "hcDark": "#F38518",
+   "hcLight": "#007ACC",
+   "file": "listColors.ts"
+  },
+  "listFilterWidget.noMatchesOutline": {
+   "dark": "#BE1100",
+   "light": "#BE1100",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "listColors.ts"
+  },
+  "listFilterWidget.shadow": {
+   "dark": "@widget.shadow",
+   "light": "@widget.shadow",
+   "hcDark": "@widget.shadow",
+   "hcLight": "@widget.shadow",
+   "file": "listColors.ts"
+  },
+  "list.filterMatchBackground": {
+   "dark": "@editor.findMatchHighlightBackground",
+   "light": "@editor.findMatchHighlightBackground",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "list.filterMatchBorder": {
+   "dark": "@editor.findMatchHighlightBorder",
+   "light": "@editor.findMatchHighlightBorder",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "listColors.ts"
+  },
+  "list.deemphasizedForeground": {
+   "dark": "#8C8C8C",
+   "light": "#8E8E90",
+   "hcDark": "#A7A8A9",
+   "hcLight": "#666666",
+   "file": "listColors.ts"
+  },
+  "tree.indentGuidesStroke": {
+   "dark": "#585858",
+   "light": "#A9A9A9",
+   "hcDark": "#A9A9A9",
+   "hcLight": "#A5A5A5",
+   "file": "listColors.ts"
+  },
+  "tree.inactiveIndentGuidesStroke": {
+   "dark": "transparent(@tree.indentGuidesStroke, 0.4)",
+   "light": "transparent(@tree.indentGuidesStroke, 0.4)",
+   "hcDark": "transparent(@tree.indentGuidesStroke, 0.4)",
+   "hcLight": "transparent(@tree.indentGuidesStroke, 0.4)",
+   "file": "listColors.ts"
+  },
+  "tree.tableColumnsBorder": {
+   "dark": "#CCCCCC20",
+   "light": "#61616120",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "tree.tableOddRowsBackground": {
+   "dark": "transparent(@foreground, 0.04)",
+   "light": "transparent(@foreground, 0.04)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "listColors.ts"
+  },
+  "editorActionList.background": {
+   "dark": "@editorWidget.background",
+   "light": "@editorWidget.background",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "listColors.ts"
+  },
+  "editorActionList.foreground": {
+   "dark": "@editorWidget.foreground",
+   "light": "@editorWidget.foreground",
+   "hcDark": "@editorWidget.foreground",
+   "hcLight": "@editorWidget.foreground",
+   "file": "listColors.ts"
+  },
+  "editorActionList.focusForeground": {
+   "dark": "@list.activeSelectionForeground",
+   "light": "@list.activeSelectionForeground",
+   "hcDark": "@list.activeSelectionForeground",
+   "hcLight": "@list.activeSelectionForeground",
+   "file": "listColors.ts"
+  },
+  "editorActionList.focusBackground": {
+   "dark": "@list.activeSelectionBackground",
+   "light": "@list.activeSelectionBackground",
+   "hcDark": "@list.activeSelectionBackground",
+   "hcLight": "@list.activeSelectionBackground",
+   "file": "listColors.ts"
+  },
+  "menu.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "menuColors.ts"
+  },
+  "menu.foreground": {
+   "dark": "@dropdown.foreground",
+   "light": "@dropdown.foreground",
+   "hcDark": "@dropdown.foreground",
+   "hcLight": "@dropdown.foreground",
+   "file": "menuColors.ts"
+  },
+  "menu.background": {
+   "dark": "@dropdown.background",
+   "light": "@dropdown.background",
+   "hcDark": "@dropdown.background",
+   "hcLight": "@dropdown.background",
+   "file": "menuColors.ts"
+  },
+  "menu.selectionForeground": {
+   "dark": "@list.activeSelectionForeground",
+   "light": "@list.activeSelectionForeground",
+   "hcDark": "@list.activeSelectionForeground",
+   "hcLight": "@list.activeSelectionForeground",
+   "file": "menuColors.ts"
+  },
+  "menu.selectionBackground": {
+   "dark": "@list.activeSelectionBackground",
+   "light": "@list.activeSelectionBackground",
+   "hcDark": "@list.activeSelectionBackground",
+   "hcLight": "@list.activeSelectionBackground",
+   "file": "menuColors.ts"
+  },
+  "menu.selectionBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "menuColors.ts"
+  },
+  "menu.separatorBackground": {
+   "dark": "transparent(@foreground, 0.2)",
+   "light": "transparent(@foreground, 0.2)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "menuColors.ts"
+  },
+  "sash.hoverBorder": {
+   "dark": "@focusBorder",
+   "light": "@focusBorder",
+   "hcDark": "@focusBorder",
+   "hcLight": "@focusBorder",
+   "file": "miscColors.ts"
+  },
+  "badge.background": {
+   "dark": "#4D4D4D",
+   "light": "#C4C4C4",
+   "hcDark": "#000000",
+   "hcLight": "#0F4A85",
+   "file": "miscColors.ts"
+  },
+  "badge.foreground": {
+   "dark": "#FFFFFF",
+   "light": "#333",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#FFFFFF",
+   "file": "miscColors.ts"
+  },
+  "activityWarningBadge.foreground": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#FFFFFF",
+   "file": "miscColors.ts"
+  },
+  "activityWarningBadge.background": {
+   "dark": "#B27C00",
+   "light": "#B27C00",
+   "hcDark": null,
+   "hcLight": "#B27C00",
+   "file": "miscColors.ts"
+  },
+  "activityErrorBadge.foreground": {
+   "dark": "lighten(#000000, 0.2)",
+   "light": "#FFFFFF",
+   "hcDark": null,
+   "hcLight": "lighten(#000000, 0.2)",
+   "file": "miscColors.ts"
+  },
+  "activityErrorBadge.background": {
+   "dark": "#F14C4C",
+   "light": "#E51400",
+   "hcDark": null,
+   "hcLight": "#F14C4C",
+   "file": "miscColors.ts"
+  },
+  "scrollbar.shadow": {
+   "dark": "#000000",
+   "light": "#DDDDDD",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "miscColors.ts"
+  },
+  "scrollbarSlider.background": {
+   "dark": "transparent(#797979, 0.4)",
+   "light": "transparent(#646464, 0.4)",
+   "hcDark": "transparent(@contrastBorder, 0.6)",
+   "hcLight": "transparent(@contrastBorder, 0.4)",
+   "file": "miscColors.ts"
+  },
+  "scrollbarSlider.hoverBackground": {
+   "dark": "transparent(#646464, 0.7)",
+   "light": "transparent(#646464, 0.7)",
+   "hcDark": "transparent(@contrastBorder, 0.8)",
+   "hcLight": "transparent(@contrastBorder, 0.8)",
+   "file": "miscColors.ts"
+  },
+  "scrollbarSlider.activeBackground": {
+   "dark": "transparent(#BFBFBF, 0.4)",
+   "light": "transparent(#000000, 0.6)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "miscColors.ts"
+  },
+  "scrollbar.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "miscColors.ts"
+  },
+  "progressBar.background": {
+   "dark": "#0E70C0",
+   "light": "#0E70C0",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "miscColors.ts"
+  },
+  "chart.line": {
+   "dark": "#236B8E",
+   "light": "#236B8E",
+   "hcDark": "#236B8E",
+   "hcLight": "#236B8E",
+   "file": "miscColors.ts"
+  },
+  "chart.axis": {
+   "dark": "transparent(#BFBFBF, 0.4)",
+   "light": "transparent(#000000, 0.6)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "miscColors.ts"
+  },
+  "chart.guide": {
+   "dark": "transparent(#BFBFBF, 0.2)",
+   "light": "transparent(#000000, 0.2)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "miscColors.ts"
+  },
+  "quickInput.background": {
+   "dark": "@editorWidget.background",
+   "light": "@editorWidget.background",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "quickpickColors.ts"
+  },
+  "quickInput.foreground": {
+   "dark": "@editorWidget.foreground",
+   "light": "@editorWidget.foreground",
+   "hcDark": "@editorWidget.foreground",
+   "hcLight": "@editorWidget.foreground",
+   "file": "quickpickColors.ts"
+  },
+  "quickInputTitle.background": {
+   "dark": "#FFFFFF1B",
+   "light": "#0000000F",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "quickpickColors.ts"
+  },
+  "pickerGroup.foreground": {
+   "dark": "#3794FF",
+   "light": "#0066BF",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#0F4A85",
+   "file": "quickpickColors.ts"
+  },
+  "pickerGroup.border": {
+   "dark": "#3F3F46",
+   "light": "#CCCEDB",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#0F4A85",
+   "file": "quickpickColors.ts"
+  },
+  "quickInput.list.focusBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "quickpickColors.ts"
+  },
+  "quickInputList.focusForeground": {
+   "dark": "@list.activeSelectionForeground",
+   "light": "@list.activeSelectionForeground",
+   "hcDark": "@list.activeSelectionForeground",
+   "hcLight": "@list.activeSelectionForeground",
+   "file": "quickpickColors.ts"
+  },
+  "quickInputList.focusIconForeground": {
+   "dark": "@list.activeSelectionIconForeground",
+   "light": "@list.activeSelectionIconForeground",
+   "hcDark": "@list.activeSelectionIconForeground",
+   "hcLight": "@list.activeSelectionIconForeground",
+   "file": "quickpickColors.ts"
+  },
+  "quickInputList.focusBackground": {
+   "dark": "oneOf(@quickInput.list.focusBackground, @list.activeSelectionBackground)",
+   "light": "oneOf(@quickInput.list.focusBackground, @list.activeSelectionBackground)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "quickpickColors.ts"
+  },
+  "quickInputList.focusHighlightForeground": {
+   "dark": "@list.focusHighlightForeground",
+   "light": "@list.focusHighlightForeground",
+   "hcDark": "@list.focusHighlightForeground",
+   "hcLight": "@list.focusHighlightForeground",
+   "file": "quickpickColors.ts"
+  },
+  "editor.background": {
+   "dark": "#1E1E1E",
+   "light": "#FFFFFF",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "editorColors.ts"
+  },
+  "editor.foreground": {
+   "dark": "#BBBBBB",
+   "light": "#333333",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@foreground",
+   "file": "editorColors.ts"
+  },
+  "editorStickyScroll.background": {
+   "dark": "@editor.background",
+   "light": "@editor.background",
+   "hcDark": "@editor.background",
+   "hcLight": "@editor.background",
+   "file": "editorColors.ts"
+  },
+  "editorStickyScrollGutter.background": {
+   "dark": "@editor.background",
+   "light": "@editor.background",
+   "hcDark": "@editor.background",
+   "hcLight": "@editor.background",
+   "file": "editorColors.ts"
+  },
+  "editorStickyScrollHover.background": {
+   "dark": "#2A2D2E",
+   "light": "#F0F0F0",
+   "hcDark": null,
+   "hcLight": "transparent(#0F4A85, 0.1)",
+   "file": "editorColors.ts"
+  },
+  "editorStickyScroll.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "editorColors.ts"
+  },
+  "editorStickyScroll.shadow": {
+   "dark": "@scrollbar.shadow",
+   "light": "@scrollbar.shadow",
+   "hcDark": "@scrollbar.shadow",
+   "hcLight": "@scrollbar.shadow",
+   "file": "editorColors.ts"
+  },
+  "editorWidget.background": {
+   "dark": "#252526",
+   "light": "#F3F3F3",
+   "hcDark": "#0C141F",
+   "hcLight": "#FFFFFF",
+   "file": "editorColors.ts"
+  },
+  "editorWidget.foreground": {
+   "dark": "@foreground",
+   "light": "@foreground",
+   "hcDark": "@foreground",
+   "hcLight": "@foreground",
+   "file": "editorColors.ts"
+  },
+  "editorWidget.border": {
+   "dark": "transparent(@editorWidget.foreground, 0.2)",
+   "light": "transparent(@editorWidget.foreground, 0.2)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "editorColors.ts"
+  },
+  "editorWidget.resizeBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editorError.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editorError.foreground": {
+   "dark": "#F14C4C",
+   "light": "#E51400",
+   "hcDark": "#F48771",
+   "hcLight": "#B5200D",
+   "file": "editorColors.ts"
+  },
+  "editorError.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "transparent(#E47777, 0.8)",
+   "hcLight": "#B5200D",
+   "file": "editorColors.ts"
+  },
+  "editorWarning.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editorWarning.foreground": {
+   "dark": "#CCA700",
+   "light": "#BF8803",
+   "hcDark": "#FFD370",
+   "hcLight": "#895503",
+   "file": "editorColors.ts"
+  },
+  "editorWarning.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "transparent(#FFCC00, 0.8)",
+   "hcLight": "transparent(#FFCC00, 0.8)",
+   "file": "editorColors.ts"
+  },
+  "editorInfo.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editorInfo.foreground": {
+   "dark": "#59A4F9",
+   "light": "#0063D3",
+   "hcDark": "#59A4F9",
+   "hcLight": "#0063D3",
+   "file": "editorColors.ts"
+  },
+  "editorInfo.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "transparent(#59A4F9, 0.8)",
+   "hcLight": "#292929",
+   "file": "editorColors.ts"
+  },
+  "editorHint.foreground": {
+   "dark": "transparent(#EEEEEE, 0.7)",
+   "light": "#6C6C6C",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editorHint.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "transparent(#EEEEEE, 0.8)",
+   "hcLight": "#292929",
+   "file": "editorColors.ts"
+  },
+  "editorLink.activeForeground": {
+   "dark": "#4E94CE",
+   "light": "#0000FF",
+   "hcDark": "#00FFFF",
+   "hcLight": "#292929",
+   "file": "editorColors.ts"
+  },
+  "editor.selectionBackground": {
+   "dark": "#264F78",
+   "light": "#ADD6FF",
+   "hcDark": "#F3F518",
+   "hcLight": "#0F4A85",
+   "file": "editorColors.ts"
+  },
+  "editor.selectionForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "editorColors.ts"
+  },
+  "editor.inactiveSelectionBackground": {
+   "dark": "transparent(@editor.selectionBackground, 0.5)",
+   "light": "transparent(@editor.selectionBackground, 0.5)",
+   "hcDark": "transparent(@editor.selectionBackground, 0.7)",
+   "hcLight": "transparent(@editor.selectionBackground, 0.5)",
+   "file": "editorColors.ts"
+  },
+  "editor.selectionHighlightBackground": {
+   "dark": "lessProminent(@editor.selectionBackground, @editor.background, 0.3, 0.6)",
+   "light": "lessProminent(@editor.selectionBackground, @editor.background, 0.3, 0.6)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editor.selectionHighlightBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "editorColors.ts"
+  },
+  "editor.compositionBorder": {
+   "dark": "#FFFFFF",
+   "light": "#000000",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#000000",
+   "file": "editorColors.ts"
+  },
+  "editor.findMatchBackground": {
+   "dark": "#515C6A",
+   "light": "#A8AC94",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editor.findMatchForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editor.findMatchHighlightBackground": {
+   "dark": "#EA5C0055",
+   "light": "#EA5C0055",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editor.findMatchHighlightForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editor.findRangeHighlightBackground": {
+   "dark": "#3A3D4166",
+   "light": "#B4B4B44D",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editor.findMatchBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "editorColors.ts"
+  },
+  "editor.findMatchHighlightBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "editorColors.ts"
+  },
+  "editor.findRangeHighlightBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "transparent(@contrastActiveBorder, 0.4)",
+   "hcLight": "transparent(@contrastActiveBorder, 0.4)",
+   "file": "editorColors.ts"
+  },
+  "editor.hoverHighlightBackground": {
+   "dark": "#264F7840",
+   "light": "#ADD6FF26",
+   "hcDark": "#ADD6FF26",
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editorHoverWidget.background": {
+   "dark": "@editorWidget.background",
+   "light": "@editorWidget.background",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "editorColors.ts"
+  },
+  "editorHoverWidget.foreground": {
+   "dark": "@editorWidget.foreground",
+   "light": "@editorWidget.foreground",
+   "hcDark": "@editorWidget.foreground",
+   "hcLight": "@editorWidget.foreground",
+   "file": "editorColors.ts"
+  },
+  "editorHoverWidget.linkForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editorHoverWidget.border": {
+   "dark": "@editorWidget.border",
+   "light": "@editorWidget.border",
+   "hcDark": "@editorWidget.border",
+   "hcLight": "@editorWidget.border",
+   "file": "editorColors.ts"
+  },
+  "editorHoverWidget.statusBarBackground": {
+   "dark": "lighten(@editorHoverWidget.background, 0.2)",
+   "light": "darken(@editorHoverWidget.background, 0.05)",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "editorColors.ts"
+  },
+  "editorInlayHint.foreground": {
+   "dark": "#969696",
+   "light": "#969696",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#000000",
+   "file": "editorColors.ts"
+  },
+  "editorInlayHint.background": {
+   "dark": "transparent(@badge.background, 0.1)",
+   "light": "transparent(@badge.background, 0.1)",
+   "hcDark": "transparent(#FFFFFF, 0.1)",
+   "hcLight": "transparent(@badge.background, 0.1)",
+   "file": "editorColors.ts"
+  },
+  "editorInlayHint.typeForeground": {
+   "dark": "@editorInlayHint.foreground",
+   "light": "@editorInlayHint.foreground",
+   "hcDark": "@editorInlayHint.foreground",
+   "hcLight": "@editorInlayHint.foreground",
+   "file": "editorColors.ts"
+  },
+  "editorInlayHint.typeBackground": {
+   "dark": "@editorInlayHint.background",
+   "light": "@editorInlayHint.background",
+   "hcDark": "@editorInlayHint.background",
+   "hcLight": "@editorInlayHint.background",
+   "file": "editorColors.ts"
+  },
+  "editorInlayHint.parameterForeground": {
+   "dark": "@editorInlayHint.foreground",
+   "light": "@editorInlayHint.foreground",
+   "hcDark": "@editorInlayHint.foreground",
+   "hcLight": "@editorInlayHint.foreground",
+   "file": "editorColors.ts"
+  },
+  "editorInlayHint.parameterBackground": {
+   "dark": "@editorInlayHint.background",
+   "light": "@editorInlayHint.background",
+   "hcDark": "@editorInlayHint.background",
+   "hcLight": "@editorInlayHint.background",
+   "file": "editorColors.ts"
+  },
+  "editorLightBulb.foreground": {
+   "dark": "#FFCC00",
+   "light": "#DDB100",
+   "hcDark": "#FFCC00",
+   "hcLight": "#007ACC",
+   "file": "editorColors.ts"
+  },
+  "editorLightBulbAutoFix.foreground": {
+   "dark": "#75BEFF",
+   "light": "#007ACC",
+   "hcDark": "#75BEFF",
+   "hcLight": "#007ACC",
+   "file": "editorColors.ts"
+  },
+  "editorLightBulbAi.foreground": {
+   "dark": "@editorLightBulb.foreground",
+   "light": "@editorLightBulb.foreground",
+   "hcDark": "@editorLightBulb.foreground",
+   "hcLight": "@editorLightBulb.foreground",
+   "file": "editorColors.ts"
+  },
+  "editor.snippetTabstopHighlightBackground": {
+   "dark": "#7C7C7C4D",
+   "light": "#0A326433",
+   "hcDark": "#7C7C7C4D",
+   "hcLight": "#0A326433",
+   "file": "editorColors.ts"
+  },
+  "editor.snippetTabstopHighlightBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editor.snippetFinalTabstopHighlightBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "editor.snippetFinalTabstopHighlightBorder": {
+   "dark": "#525252",
+   "light": "#0A326480",
+   "hcDark": "#525252",
+   "hcLight": "#292929",
+   "file": "editorColors.ts"
+  },
+  "diffEditor.insertedTextBackground": {
+   "dark": "#9CCC2C33",
+   "light": "#9CCC2C40",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditor.removedTextBackground": {
+   "dark": "#FF000033",
+   "light": "#FF000033",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditor.insertedLineBackground": {
+   "dark": "#9BB95533",
+   "light": "#9BB95533",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditor.removedLineBackground": {
+   "dark": "#FF000033",
+   "light": "#FF000033",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditorGutter.insertedLineBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditorGutter.removedLineBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditorOverview.insertedForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditorOverview.removedForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditor.insertedTextBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "#33FF2EFF",
+   "hcLight": "#374E06",
+   "file": "editorColors.ts"
+  },
+  "diffEditor.removedTextBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "#FF008F",
+   "hcLight": "#AD0707",
+   "file": "editorColors.ts"
+  },
+  "diffEditor.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "editorColors.ts"
+  },
+  "diffEditor.diagonalFill": {
+   "dark": "#CCCCCC33",
+   "light": "#22222233",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "diffEditor.unchangedRegionBackground": {
+   "dark": "@sideBar.background",
+   "light": "@sideBar.background",
+   "hcDark": "@sideBar.background",
+   "hcLight": "@sideBar.background",
+   "file": "editorColors.ts"
+  },
+  "diffEditor.unchangedRegionForeground": {
+   "dark": "@foreground",
+   "light": "@foreground",
+   "hcDark": "@foreground",
+   "hcLight": "@foreground",
+   "file": "editorColors.ts"
+  },
+  "diffEditor.unchangedCodeBackground": {
+   "dark": "#74747429",
+   "light": "#B8B8B829",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "widget.shadow": {
+   "dark": "transparent(#000000, 0.36)",
+   "light": "transparent(#000000, 0.16)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "widget.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "editorColors.ts"
+  },
+  "toolbar.hoverBackground": {
+   "dark": "#5A5D5E50",
+   "light": "#B8B8B850",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "toolbar.hoverOutline": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "editorColors.ts"
+  },
+  "toolbar.activeBackground": {
+   "dark": "lighten(@toolbar.hoverBackground, 0.1)",
+   "light": "darken(@toolbar.hoverBackground, 0.1)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "breadcrumb.foreground": {
+   "dark": "transparent(@foreground, 0.8)",
+   "light": "transparent(@foreground, 0.8)",
+   "hcDark": "transparent(@foreground, 0.8)",
+   "hcLight": "transparent(@foreground, 0.8)",
+   "file": "editorColors.ts"
+  },
+  "breadcrumb.background": {
+   "dark": "@editor.background",
+   "light": "@editor.background",
+   "hcDark": "@editor.background",
+   "hcLight": "@editor.background",
+   "file": "editorColors.ts"
+  },
+  "breadcrumb.focusForeground": {
+   "dark": "lighten(@foreground, 0.1)",
+   "light": "darken(@foreground, 0.2)",
+   "hcDark": "lighten(@foreground, 0.1)",
+   "hcLight": "lighten(@foreground, 0.1)",
+   "file": "editorColors.ts"
+  },
+  "breadcrumb.activeSelectionForeground": {
+   "dark": "lighten(@foreground, 0.1)",
+   "light": "darken(@foreground, 0.2)",
+   "hcDark": "lighten(@foreground, 0.1)",
+   "hcLight": "lighten(@foreground, 0.1)",
+   "file": "editorColors.ts"
+  },
+  "breadcrumbPicker.background": {
+   "dark": "@editorWidget.background",
+   "light": "@editorWidget.background",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "editorColors.ts"
+  },
+  "merge.currentHeaderBackground": {
+   "dark": "transparent(#40C8AE, 0.5)",
+   "light": "transparent(#40C8AE, 0.5)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "merge.currentContentBackground": {
+   "dark": "transparent(@merge.currentHeaderBackground, 0.4)",
+   "light": "transparent(@merge.currentHeaderBackground, 0.4)",
+   "hcDark": "transparent(@merge.currentHeaderBackground, 0.4)",
+   "hcLight": "transparent(@merge.currentHeaderBackground, 0.4)",
+   "file": "editorColors.ts"
+  },
+  "merge.incomingHeaderBackground": {
+   "dark": "transparent(#40A6FF, 0.5)",
+   "light": "transparent(#40A6FF, 0.5)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "merge.incomingContentBackground": {
+   "dark": "transparent(@merge.incomingHeaderBackground, 0.4)",
+   "light": "transparent(@merge.incomingHeaderBackground, 0.4)",
+   "hcDark": "transparent(@merge.incomingHeaderBackground, 0.4)",
+   "hcLight": "transparent(@merge.incomingHeaderBackground, 0.4)",
+   "file": "editorColors.ts"
+  },
+  "merge.commonHeaderBackground": {
+   "dark": "transparent(#606060, 0.4)",
+   "light": "transparent(#606060, 0.4)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "editorColors.ts"
+  },
+  "merge.commonContentBackground": {
+   "dark": "transparent(@merge.commonHeaderBackground, 0.4)",
+   "light": "transparent(@merge.commonHeaderBackground, 0.4)",
+   "hcDark": "transparent(@merge.commonHeaderBackground, 0.4)",
+   "hcLight": "transparent(@merge.commonHeaderBackground, 0.4)",
+   "file": "editorColors.ts"
+  },
+  "merge.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "#C3DF6F",
+   "hcLight": "#007ACC",
+   "file": "editorColors.ts"
+  },
+  "editorOverviewRuler.currentContentForeground": {
+   "dark": "transparent(@merge.currentHeaderBackground, 1)",
+   "light": "transparent(@merge.currentHeaderBackground, 1)",
+   "hcDark": "@merge.border",
+   "hcLight": "@merge.border",
+   "file": "editorColors.ts"
+  },
+  "editorOverviewRuler.incomingContentForeground": {
+   "dark": "transparent(@merge.incomingHeaderBackground, 1)",
+   "light": "transparent(@merge.incomingHeaderBackground, 1)",
+   "hcDark": "@merge.border",
+   "hcLight": "@merge.border",
+   "file": "editorColors.ts"
+  },
+  "editorOverviewRuler.commonContentForeground": {
+   "dark": "transparent(@merge.commonHeaderBackground, 1)",
+   "light": "transparent(@merge.commonHeaderBackground, 1)",
+   "hcDark": "@merge.border",
+   "hcLight": "@merge.border",
+   "file": "editorColors.ts"
+  },
+  "editorOverviewRuler.findMatchForeground": {
+   "dark": "#D186167E",
+   "light": "#D186167E",
+   "hcDark": "#AB5A00",
+   "hcLight": "#AB5A00",
+   "file": "editorColors.ts"
+  },
+  "editorOverviewRuler.selectionHighlightForeground": {
+   "dark": "#A0A0A0CC",
+   "light": "#A0A0A0CC",
+   "hcDark": "#A0A0A0CC",
+   "hcLight": "#A0A0A0CC",
+   "file": "editorColors.ts"
+  },
+  "problemsErrorIcon.foreground": {
+   "dark": "@editorError.foreground",
+   "light": "@editorError.foreground",
+   "hcDark": "@editorError.foreground",
+   "hcLight": "@editorError.foreground",
+   "file": "editorColors.ts"
+  },
+  "problemsWarningIcon.foreground": {
+   "dark": "@editorWarning.foreground",
+   "light": "@editorWarning.foreground",
+   "hcDark": "@editorWarning.foreground",
+   "hcLight": "@editorWarning.foreground",
+   "file": "editorColors.ts"
+  },
+  "problemsInfoIcon.foreground": {
+   "dark": "@editorInfo.foreground",
+   "light": "@editorInfo.foreground",
+   "hcDark": "@editorInfo.foreground",
+   "hcLight": "@editorInfo.foreground",
+   "file": "editorColors.ts"
+  },
+  "charts.foreground": {
+   "dark": "@foreground",
+   "light": "@foreground",
+   "hcDark": "@foreground",
+   "hcLight": "@foreground",
+   "file": "chartsColors.ts"
+  },
+  "charts.lines": {
+   "dark": "transparent(@foreground, 0.5)",
+   "light": "transparent(@foreground, 0.5)",
+   "hcDark": "transparent(@foreground, 0.5)",
+   "hcLight": "transparent(@foreground, 0.5)",
+   "file": "chartsColors.ts"
+  },
+  "charts.red": {
+   "dark": "@editorError.foreground",
+   "light": "@editorError.foreground",
+   "hcDark": "@editorError.foreground",
+   "hcLight": "@editorError.foreground",
+   "file": "chartsColors.ts"
+  },
+  "charts.blue": {
+   "dark": "@editorInfo.foreground",
+   "light": "@editorInfo.foreground",
+   "hcDark": "@editorInfo.foreground",
+   "hcLight": "@editorInfo.foreground",
+   "file": "chartsColors.ts"
+  },
+  "charts.yellow": {
+   "dark": "@editorWarning.foreground",
+   "light": "@editorWarning.foreground",
+   "hcDark": "@editorWarning.foreground",
+   "hcLight": "@editorWarning.foreground",
+   "file": "chartsColors.ts"
+  },
+  "charts.orange": {
+   "dark": "#D18616",
+   "light": "#D18616",
+   "hcDark": "#AB5A00",
+   "hcLight": "#0F4A85",
+   "file": "chartsColors.ts"
+  },
+  "charts.green": {
+   "dark": "#89D185",
+   "light": "#388A34",
+   "hcDark": "#89D185",
+   "hcLight": "#374E06",
+   "file": "chartsColors.ts"
+  },
+  "charts.purple": {
+   "dark": "#B180D7",
+   "light": "#652D90",
+   "hcDark": "#B180D7",
+   "hcLight": "#652D90",
+   "file": "chartsColors.ts"
+  },
+  "minimap.findMatchHighlight": {
+   "dark": "withOpacity(@editorOverviewRuler.findMatchForeground, 0.8)",
+   "light": "withOpacity(@editorOverviewRuler.findMatchForeground, 0.8)",
+   "hcDark": "@editor.findMatchHighlightBorder",
+   "hcLight": "@editor.findMatchHighlightBorder",
+   "file": "minimapColors.ts"
+  },
+  "minimap.selectionOccurrenceHighlight": {
+   "dark": "@editor.selectionHighlightBackground",
+   "light": "@editor.selectionHighlightBackground",
+   "hcDark": "@editor.selectionHighlightBackground",
+   "hcLight": "@editor.selectionHighlightBackground",
+   "file": "minimapColors.ts"
+  },
+  "minimap.selectionHighlight": {
+   "dark": "@editor.selectionBackground",
+   "light": "@editor.selectionBackground",
+   "hcDark": "@editor.selectionBackground",
+   "hcLight": "@editor.selectionBackground",
+   "file": "minimapColors.ts"
+  },
+  "minimap.infoHighlight": {
+   "dark": "@editorInfo.foreground",
+   "light": "@editorInfo.foreground",
+   "hcDark": "@editorInfo.border",
+   "hcLight": "@editorInfo.border",
+   "file": "minimapColors.ts"
+  },
+  "minimap.warningHighlight": {
+   "dark": "@editorWarning.foreground",
+   "light": "@editorWarning.foreground",
+   "hcDark": "@editorWarning.border",
+   "hcLight": "@editorWarning.border",
+   "file": "minimapColors.ts"
+  },
+  "minimap.errorHighlight": {
+   "dark": "#FF1212B3",
+   "light": "#FF1212B3",
+   "hcDark": "#FF3232",
+   "hcLight": "#B5200D",
+   "file": "minimapColors.ts"
+  },
+  "minimap.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "minimapColors.ts"
+  },
+  "minimap.foregroundOpacity": {
+   "dark": "#000F",
+   "light": "#000F",
+   "hcDark": "#000F",
+   "hcLight": "#000F",
+   "file": "minimapColors.ts"
+  },
+  "minimapSlider.background": {
+   "dark": "transparent(@scrollbarSlider.background, 0.5)",
+   "light": "transparent(@scrollbarSlider.background, 0.5)",
+   "hcDark": "transparent(@scrollbarSlider.background, 0.5)",
+   "hcLight": "transparent(@scrollbarSlider.background, 0.5)",
+   "file": "minimapColors.ts"
+  },
+  "minimapSlider.hoverBackground": {
+   "dark": "transparent(@scrollbarSlider.hoverBackground, 0.5)",
+   "light": "transparent(@scrollbarSlider.hoverBackground, 0.5)",
+   "hcDark": "transparent(@scrollbarSlider.hoverBackground, 0.5)",
+   "hcLight": "transparent(@scrollbarSlider.hoverBackground, 0.5)",
+   "file": "minimapColors.ts"
+  },
+  "minimapSlider.activeBackground": {
+   "dark": "transparent(@scrollbarSlider.activeBackground, 0.5)",
+   "light": "transparent(@scrollbarSlider.activeBackground, 0.5)",
+   "hcDark": "transparent(@scrollbarSlider.activeBackground, 0.5)",
+   "hcLight": "transparent(@scrollbarSlider.activeBackground, 0.5)",
+   "file": "minimapColors.ts"
+  },
+  "search.resultsInfoForeground": {
+   "dark": "transparent(@foreground, 0.65)",
+   "light": "@foreground",
+   "hcDark": "@foreground",
+   "hcLight": "@foreground",
+   "file": "searchColors.ts"
+  },
+  "searchEditor.findMatchBackground": {
+   "dark": "transparent(@editor.findMatchHighlightBackground, 0.66)",
+   "light": "transparent(@editor.findMatchHighlightBackground, 0.66)",
+   "hcDark": "@editor.findMatchHighlightBackground",
+   "hcLight": "@editor.findMatchHighlightBackground",
+   "file": "searchColors.ts"
+  },
+  "searchEditor.findMatchBorder": {
+   "dark": "transparent(@editor.findMatchHighlightBorder, 0.66)",
+   "light": "transparent(@editor.findMatchHighlightBorder, 0.66)",
+   "hcDark": "@editor.findMatchHighlightBorder",
+   "hcLight": "@editor.findMatchHighlightBorder",
+   "file": "searchColors.ts"
+  },
+  "tab.activeBackground": {
+   "dark": "@editor.background",
+   "light": "@editor.background",
+   "hcDark": "@editor.background",
+   "hcLight": "@editor.background",
+   "file": "theme.ts"
+  },
+  "tab.unfocusedActiveBackground": {
+   "dark": "@tab.activeBackground",
+   "light": "@tab.activeBackground",
+   "hcDark": "@tab.activeBackground",
+   "hcLight": "@tab.activeBackground",
+   "file": "theme.ts"
+  },
+  "tab.inactiveBackground": {
+   "dark": "#2D2D2D",
+   "light": "#ECECEC",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "tab.unfocusedInactiveBackground": {
+   "dark": "@tab.inactiveBackground",
+   "light": "@tab.inactiveBackground",
+   "hcDark": "@tab.inactiveBackground",
+   "hcLight": "@tab.inactiveBackground",
+   "file": "theme.ts"
+  },
+  "tab.activeForeground": {
+   "dark": "#FFFFFF",
+   "light": "#333333",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#292929",
+   "file": "theme.ts"
+  },
+  "tab.inactiveForeground": {
+   "dark": "transparent(@tab.activeForeground, 0.5)",
+   "light": "transparent(@tab.activeForeground, 0.7)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#292929",
+   "file": "theme.ts"
+  },
+  "tab.unfocusedActiveForeground": {
+   "dark": "transparent(@tab.activeForeground, 0.5)",
+   "light": "transparent(@tab.activeForeground, 0.7)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#292929",
+   "file": "theme.ts"
+  },
+  "tab.unfocusedInactiveForeground": {
+   "dark": "transparent(@tab.inactiveForeground, 0.5)",
+   "light": "transparent(@tab.inactiveForeground, 0.5)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#292929",
+   "file": "theme.ts"
+  },
+  "tab.hoverBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "tab.unfocusedHoverBackground": {
+   "dark": "transparent(@tab.hoverBackground, 0.5)",
+   "light": "transparent(@tab.hoverBackground, 0.7)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "tab.hoverForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "tab.unfocusedHoverForeground": {
+   "dark": "transparent(@tab.hoverForeground, 0.5)",
+   "light": "transparent(@tab.hoverForeground, 0.5)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "tab.border": {
+   "dark": "#252526",
+   "light": "#F3F3F3",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "tab.divider": {
+   "dark": "@tab.border",
+   "light": "@tab.border",
+   "hcDark": "@tab.border",
+   "hcLight": "@tab.border",
+   "file": "theme.ts"
+  },
+  "tab.lastPinnedBorder": {
+   "dark": "@tree.indentGuidesStroke",
+   "light": "@tree.indentGuidesStroke",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "tab.activeBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "tab.unfocusedActiveBorder": {
+   "dark": "transparent(@tab.activeBorder, 0.5)",
+   "light": "transparent(@tab.activeBorder, 0.7)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "tab.activeBorderTop": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": "#B5200D",
+   "file": "theme.ts"
+  },
+  "tab.unfocusedActiveBorderTop": {
+   "dark": "transparent(@tab.activeBorderTop, 0.5)",
+   "light": "transparent(@tab.activeBorderTop, 0.7)",
+   "hcDark": null,
+   "hcLight": "#B5200D",
+   "file": "theme.ts"
+  },
+  "tab.selectedBorderTop": {
+   "dark": "@focusBorder",
+   "light": "@focusBorder",
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "theme.ts"
+  },
+  "tab.selectedBackground": {
+   "dark": "@list.inactiveSelectionBackground",
+   "light": "@list.inactiveSelectionBackground",
+   "hcDark": "@list.inactiveSelectionBackground",
+   "hcLight": "@list.inactiveSelectionBackground",
+   "file": "theme.ts"
+  },
+  "tab.selectedForeground": {
+   "dark": "@tab.activeForeground",
+   "light": "@tab.activeForeground",
+   "hcDark": "@tab.activeForeground",
+   "hcLight": "@tab.activeForeground",
+   "file": "theme.ts"
+  },
+  "tab.hoverBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "tab.unfocusedHoverBorder": {
+   "dark": "transparent(@tab.hoverBorder, 0.5)",
+   "light": "transparent(@tab.hoverBorder, 0.7)",
+   "hcDark": null,
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "tab.dragAndDropBorder": {
+   "dark": "@tab.activeForeground",
+   "light": "@tab.activeForeground",
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "theme.ts"
+  },
+  "tab.activeModifiedBorder": {
+   "dark": "#3399CC",
+   "light": "#33AAEE",
+   "hcDark": null,
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "tab.inactiveModifiedBorder": {
+   "dark": "transparent(@tab.activeModifiedBorder, 0.5)",
+   "light": "transparent(@tab.activeModifiedBorder, 0.5)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "tab.unfocusedActiveModifiedBorder": {
+   "dark": "transparent(@tab.activeModifiedBorder, 0.5)",
+   "light": "transparent(@tab.activeModifiedBorder, 0.7)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "tab.unfocusedInactiveModifiedBorder": {
+   "dark": "transparent(@tab.inactiveModifiedBorder, 0.5)",
+   "light": "transparent(@tab.inactiveModifiedBorder, 0.5)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "editorPane.background": {
+   "dark": "@editor.background",
+   "light": "@editor.background",
+   "hcDark": "@editor.background",
+   "hcLight": "@editor.background",
+   "file": "theme.ts"
+  },
+  "editorGroup.emptyBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "editorGroup.focusedEmptyBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@focusBorder",
+   "hcLight": "@focusBorder",
+   "file": "theme.ts"
+  },
+  "editorGroupHeader.tabsBackground": {
+   "dark": "#252526",
+   "light": "#F3F3F3",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "editorGroupHeader.connectedTabsBackground": {
+   "dark": "@editorGroupHeader.tabsBackground",
+   "light": "@editorGroupHeader.tabsBackground",
+   "hcDark": "@editorGroupHeader.tabsBackground",
+   "hcLight": "@editorGroupHeader.tabsBackground",
+   "file": "theme.ts"
+  },
+  "editorGroupHeader.tabsBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "editorGroupHeader.noTabsBackground": {
+   "dark": "@editor.background",
+   "light": "@editor.background",
+   "hcDark": "@editor.background",
+   "hcLight": "@editor.background",
+   "file": "theme.ts"
+  },
+  "editorGroupHeader.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "editorGroup.border": {
+   "dark": "#444444",
+   "light": "#E7E7E7",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "editorGroup.dropBackground": {
+   "dark": "transparent(#53595D, 0.5)",
+   "light": "transparent(#2677CB, 0.18)",
+   "hcDark": null,
+   "hcLight": "transparent(#0F4A85, 0.5)",
+   "file": "theme.ts"
+  },
+  "editorGroup.dropIntoPromptForeground": {
+   "dark": "@editorWidget.foreground",
+   "light": "@editorWidget.foreground",
+   "hcDark": "@editorWidget.foreground",
+   "hcLight": "@editorWidget.foreground",
+   "file": "theme.ts"
+  },
+  "editorGroup.dropIntoPromptBackground": {
+   "dark": "@editorWidget.background",
+   "light": "@editorWidget.background",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "theme.ts"
+  },
+  "editorGroup.dropIntoPromptBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "sideBySideEditor.horizontalBorder": {
+   "dark": "@editorGroup.border",
+   "light": "@editorGroup.border",
+   "hcDark": "@editorGroup.border",
+   "hcLight": "@editorGroup.border",
+   "file": "theme.ts"
+  },
+  "sideBySideEditor.verticalBorder": {
+   "dark": "@editorGroup.border",
+   "light": "@editorGroup.border",
+   "hcDark": "@editorGroup.border",
+   "hcLight": "@editorGroup.border",
+   "file": "theme.ts"
+  },
+  "outputView.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "outputViewStickyScroll.background": {
+   "dark": "@outputView.background",
+   "light": "@outputView.background",
+   "hcDark": "@outputView.background",
+   "hcLight": "@outputView.background",
+   "file": "theme.ts"
+  },
+  "banner.background": {
+   "dark": "@list.activeSelectionBackground",
+   "light": "darken(@list.activeSelectionBackground, 0.3)",
+   "hcDark": "@list.activeSelectionBackground",
+   "hcLight": "@list.activeSelectionBackground",
+   "file": "theme.ts"
+  },
+  "banner.foreground": {
+   "dark": "@list.activeSelectionForeground",
+   "light": "@list.activeSelectionForeground",
+   "hcDark": "@list.activeSelectionForeground",
+   "hcLight": "@list.activeSelectionForeground",
+   "file": "theme.ts"
+  },
+  "banner.iconForeground": {
+   "dark": "@editorInfo.foreground",
+   "light": "@editorInfo.foreground",
+   "hcDark": "@editorInfo.foreground",
+   "hcLight": "@editorInfo.foreground",
+   "file": "theme.ts"
+  },
+  "statusBar.foreground": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@editor.foreground",
+   "file": "theme.ts"
+  },
+  "statusBar.noFolderForeground": {
+   "dark": "@statusBar.foreground",
+   "light": "@statusBar.foreground",
+   "hcDark": "@statusBar.foreground",
+   "hcLight": "@statusBar.foreground",
+   "file": "theme.ts"
+  },
+  "statusBar.background": {
+   "dark": "#007ACC",
+   "light": "#007ACC",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "statusBar.inactiveBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "statusBar.noFolderBackground": {
+   "dark": "#68217A",
+   "light": "#68217A",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "statusBar.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "statusBar.focusBorder": {
+   "dark": "@statusBar.foreground",
+   "light": "@statusBar.foreground",
+   "hcDark": null,
+   "hcLight": "@statusBar.foreground",
+   "file": "theme.ts"
+  },
+  "statusBar.noFolderBorder": {
+   "dark": "@statusBar.border",
+   "light": "@statusBar.border",
+   "hcDark": "@statusBar.border",
+   "hcLight": "@statusBar.border",
+   "file": "theme.ts"
+  },
+  "statusBarItem.activeBackground": {
+   "dark": "transparent(#FFFFFF, 0.18)",
+   "light": "transparent(#FFFFFF, 0.18)",
+   "hcDark": "transparent(#FFFFFF, 0.18)",
+   "hcLight": "transparent(#000000, 0.18)",
+   "file": "theme.ts"
+  },
+  "statusBarItem.focusBorder": {
+   "dark": "@statusBar.foreground",
+   "light": "@statusBar.foreground",
+   "hcDark": null,
+   "hcLight": "@contrastActiveBorder",
+   "file": "theme.ts"
+  },
+  "statusBarItem.hoverBackground": {
+   "dark": "transparent(#FFFFFF, 0.12)",
+   "light": "transparent(#000000, 0.12)",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "statusBarItem.hoverForeground": {
+   "dark": "@statusBar.foreground",
+   "light": "@statusBar.foreground",
+   "hcDark": "@statusBar.foreground",
+   "hcLight": "@statusBar.foreground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.compactHoverBackground": {
+   "dark": "transparent(#FFFFFF, 0.12)",
+   "light": "transparent(#000000, 0.12)",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "statusBarItem.prominentForeground": {
+   "dark": "@statusBar.foreground",
+   "light": "@statusBar.foreground",
+   "hcDark": "@statusBar.foreground",
+   "hcLight": "@statusBar.foreground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.prominentBackground": {
+   "dark": "transparent(#000000, 0.5)",
+   "light": "transparent(#000000, 0.5)",
+   "hcDark": "transparent(#000000, 0.5)",
+   "hcLight": "transparent(#000000, 0.5)",
+   "file": "theme.ts"
+  },
+  "statusBarItem.prominentHoverForeground": {
+   "dark": "@statusBarItem.hoverForeground",
+   "light": "@statusBarItem.hoverForeground",
+   "hcDark": "@statusBarItem.hoverForeground",
+   "hcLight": "@statusBarItem.hoverForeground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.prominentHoverBackground": {
+   "dark": "@statusBarItem.hoverBackground",
+   "light": "@statusBarItem.hoverBackground",
+   "hcDark": "@statusBarItem.hoverBackground",
+   "hcLight": "@statusBarItem.hoverBackground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.errorBackground": {
+   "dark": "darken(@errorForeground, 0.4)",
+   "light": "darken(@errorForeground, 0.4)",
+   "hcDark": null,
+   "hcLight": "#B5200D",
+   "file": "theme.ts"
+  },
+  "statusBarItem.errorForeground": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "statusBarItem.errorHoverForeground": {
+   "dark": "@statusBarItem.hoverForeground",
+   "light": "@statusBarItem.hoverForeground",
+   "hcDark": "@statusBarItem.hoverForeground",
+   "hcLight": "@statusBarItem.hoverForeground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.errorHoverBackground": {
+   "dark": "@statusBarItem.hoverBackground",
+   "light": "@statusBarItem.hoverBackground",
+   "hcDark": "@statusBarItem.hoverBackground",
+   "hcLight": "@statusBarItem.hoverBackground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.warningBackground": {
+   "dark": "darken(@editorWarning.foreground, 0.4)",
+   "light": "darken(@editorWarning.foreground, 0.4)",
+   "hcDark": null,
+   "hcLight": "#895503",
+   "file": "theme.ts"
+  },
+  "statusBarItem.warningForeground": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "statusBarItem.warningHoverForeground": {
+   "dark": "@statusBarItem.hoverForeground",
+   "light": "@statusBarItem.hoverForeground",
+   "hcDark": "@statusBarItem.hoverForeground",
+   "hcLight": "@statusBarItem.hoverForeground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.warningHoverBackground": {
+   "dark": "@statusBarItem.hoverBackground",
+   "light": "@statusBarItem.hoverBackground",
+   "hcDark": "@statusBarItem.hoverBackground",
+   "hcLight": "@statusBarItem.hoverBackground",
+   "file": "theme.ts"
+  },
+  "activityBar.background": {
+   "dark": "#333333",
+   "light": "#2C2C2C",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "activityBar.foreground": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@editor.foreground",
+   "file": "theme.ts"
+  },
+  "activityBar.inactiveForeground": {
+   "dark": "transparent(@activityBar.foreground, 0.4)",
+   "light": "transparent(@activityBar.foreground, 0.4)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@editor.foreground",
+   "file": "theme.ts"
+  },
+  "activityBar.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "activityBar.activeBorder": {
+   "dark": "@activityBar.foreground",
+   "light": "@activityBar.foreground",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "activityBar.activeFocusBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": "#B5200D",
+   "file": "theme.ts"
+  },
+  "activityBar.activeBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "activityBar.dropBorder": {
+   "dark": "@activityBar.foreground",
+   "light": "@activityBar.foreground",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "activityBarBadge.background": {
+   "dark": "#007ACC",
+   "light": "#007ACC",
+   "hcDark": "#000000",
+   "hcLight": "#0F4A85",
+   "file": "theme.ts"
+  },
+  "activityBarBadge.foreground": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "activityBarTop.foreground": {
+   "dark": "#E7E7E7",
+   "light": "#424242",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@editor.foreground",
+   "file": "theme.ts"
+  },
+  "activityBarTop.activeBorder": {
+   "dark": "@activityBarTop.foreground",
+   "light": "@activityBarTop.foreground",
+   "hcDark": "@contrastBorder",
+   "hcLight": "#B5200D",
+   "file": "theme.ts"
+  },
+  "activityBarTop.activeBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "activityBarTop.inactiveForeground": {
+   "dark": "transparent(@activityBarTop.foreground, 0.6)",
+   "light": "transparent(@activityBarTop.foreground, 0.75)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@editor.foreground",
+   "file": "theme.ts"
+  },
+  "activityBarTop.dropBorder": {
+   "dark": "@activityBarTop.foreground",
+   "light": "@activityBarTop.foreground",
+   "hcDark": "@activityBarTop.foreground",
+   "hcLight": "@activityBarTop.foreground",
+   "file": "theme.ts"
+  },
+  "activityBarTop.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "panel.background": {
+   "dark": "@editor.background",
+   "light": "@editor.background",
+   "hcDark": "@editor.background",
+   "hcLight": "@editor.background",
+   "file": "theme.ts"
+  },
+  "panel.border": {
+   "dark": "transparent(#808080, 0.35)",
+   "light": "transparent(#808080, 0.35)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "panelTitle.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@panel.border",
+   "hcLight": "@panel.border",
+   "file": "theme.ts"
+  },
+  "panelTitle.connectedTabsBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "panelTitle.activeForeground": {
+   "dark": "#E7E7E7",
+   "light": "#424242",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@editor.foreground",
+   "file": "theme.ts"
+  },
+  "panelTitle.inactiveForeground": {
+   "dark": "transparent(@panelTitle.activeForeground, 0.6)",
+   "light": "transparent(@panelTitle.activeForeground, 0.75)",
+   "hcDark": "#FFFFFF",
+   "hcLight": "@editor.foreground",
+   "file": "theme.ts"
+  },
+  "panelTitle.activeBorder": {
+   "dark": "@panelTitle.activeForeground",
+   "light": "@panelTitle.activeForeground",
+   "hcDark": "@contrastBorder",
+   "hcLight": "#B5200D",
+   "file": "theme.ts"
+  },
+  "panelTitleBadge.background": {
+   "dark": "@activityBarBadge.background",
+   "light": "@activityBarBadge.background",
+   "hcDark": "@activityBarBadge.background",
+   "hcLight": "@activityBarBadge.background",
+   "file": "theme.ts"
+  },
+  "panelTitleBadge.foreground": {
+   "dark": "@activityBarBadge.foreground",
+   "light": "@activityBarBadge.foreground",
+   "hcDark": "@activityBarBadge.foreground",
+   "hcLight": "@activityBarBadge.foreground",
+   "file": "theme.ts"
+  },
+  "panelInput.border": {
+   "dark": "@input.border",
+   "light": "#DDD",
+   "hcDark": "@input.border",
+   "hcLight": "@input.border",
+   "file": "theme.ts"
+  },
+  "panel.dropBorder": {
+   "dark": "@panelTitle.activeForeground",
+   "light": "@panelTitle.activeForeground",
+   "hcDark": "@panelTitle.activeForeground",
+   "hcLight": "@panelTitle.activeForeground",
+   "file": "theme.ts"
+  },
+  "panelSection.dropBackground": {
+   "dark": "@editorGroup.dropBackground",
+   "light": "@editorGroup.dropBackground",
+   "hcDark": "@editorGroup.dropBackground",
+   "hcLight": "@editorGroup.dropBackground",
+   "file": "theme.ts"
+  },
+  "panelSectionHeader.background": {
+   "dark": "transparent(#808080, 0.2)",
+   "light": "transparent(#808080, 0.2)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "panelSectionHeader.foreground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "panelSectionHeader.border": {
+   "dark": "@contrastBorder",
+   "light": "@contrastBorder",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "panelSection.border": {
+   "dark": "@panel.border",
+   "light": "@panel.border",
+   "hcDark": "@panel.border",
+   "hcLight": "@panel.border",
+   "file": "theme.ts"
+  },
+  "panelStickyScroll.background": {
+   "dark": "@panel.background",
+   "light": "@panel.background",
+   "hcDark": "@panel.background",
+   "hcLight": "@panel.background",
+   "file": "theme.ts"
+  },
+  "panelStickyScroll.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "panelStickyScroll.shadow": {
+   "dark": "@scrollbar.shadow",
+   "light": "@scrollbar.shadow",
+   "hcDark": "@scrollbar.shadow",
+   "hcLight": "@scrollbar.shadow",
+   "file": "theme.ts"
+  },
+  "browser.border": {
+   "dark": "@tab.border",
+   "light": "@tab.border",
+   "hcDark": "@tab.border",
+   "hcLight": "@tab.border",
+   "file": "theme.ts"
+  },
+  "profileBadge.background": {
+   "dark": "#4D4D4D",
+   "light": "#C4C4C4",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#000000",
+   "file": "theme.ts"
+  },
+  "profileBadge.foreground": {
+   "dark": "#FFFFFF",
+   "light": "#333333",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "statusBarItem.remoteBackground": {
+   "dark": "@activityBarBadge.background",
+   "light": "@activityBarBadge.background",
+   "hcDark": "@activityBarBadge.background",
+   "hcLight": "@activityBarBadge.background",
+   "file": "theme.ts"
+  },
+  "statusBarItem.remoteForeground": {
+   "dark": "@activityBarBadge.foreground",
+   "light": "@activityBarBadge.foreground",
+   "hcDark": "@activityBarBadge.foreground",
+   "hcLight": "@activityBarBadge.foreground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.remoteHoverForeground": {
+   "dark": "@statusBarItem.hoverForeground",
+   "light": "@statusBarItem.hoverForeground",
+   "hcDark": "@statusBarItem.hoverForeground",
+   "hcLight": "@statusBarItem.hoverForeground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.remoteHoverBackground": {
+   "dark": "@statusBarItem.hoverBackground",
+   "light": "@statusBarItem.hoverBackground",
+   "hcDark": "@statusBarItem.hoverBackground",
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "statusBarItem.offlineBackground": {
+   "dark": "#6C1717",
+   "light": "#6C1717",
+   "hcDark": "#6C1717",
+   "hcLight": "#6C1717",
+   "file": "theme.ts"
+  },
+  "statusBarItem.offlineForeground": {
+   "dark": "@statusBarItem.remoteForeground",
+   "light": "@statusBarItem.remoteForeground",
+   "hcDark": "@statusBarItem.remoteForeground",
+   "hcLight": "@statusBarItem.remoteForeground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.offlineHoverForeground": {
+   "dark": "@statusBarItem.hoverForeground",
+   "light": "@statusBarItem.hoverForeground",
+   "hcDark": "@statusBarItem.hoverForeground",
+   "hcLight": "@statusBarItem.hoverForeground",
+   "file": "theme.ts"
+  },
+  "statusBarItem.offlineHoverBackground": {
+   "dark": "@statusBarItem.hoverBackground",
+   "light": "@statusBarItem.hoverBackground",
+   "hcDark": "@statusBarItem.hoverBackground",
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "extensionBadge.remoteBackground": {
+   "dark": "@activityBarBadge.background",
+   "light": "@activityBarBadge.background",
+   "hcDark": "@activityBarBadge.background",
+   "hcLight": "@activityBarBadge.background",
+   "file": "theme.ts"
+  },
+  "extensionBadge.remoteForeground": {
+   "dark": "@activityBarBadge.foreground",
+   "light": "@activityBarBadge.foreground",
+   "hcDark": "@activityBarBadge.foreground",
+   "hcLight": "@activityBarBadge.foreground",
+   "file": "theme.ts"
+  },
+  "sideBar.background": {
+   "dark": "#252526",
+   "light": "#F3F3F3",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "sideBar.foreground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "sideBar.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "sideBarTitle.background": {
+   "dark": "@sideBar.background",
+   "light": "@sideBar.background",
+   "hcDark": "@sideBar.background",
+   "hcLight": "@sideBar.background",
+   "file": "theme.ts"
+  },
+  "sideBarTitle.foreground": {
+   "dark": "@sideBar.foreground",
+   "light": "@sideBar.foreground",
+   "hcDark": "@sideBar.foreground",
+   "hcLight": "@sideBar.foreground",
+   "file": "theme.ts"
+  },
+  "sideBarTitle.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@sideBar.border",
+   "hcLight": "@sideBar.border",
+   "file": "theme.ts"
+  },
+  "sideBarTitle.connectedTabsBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "sideBar.dropBackground": {
+   "dark": "@editorGroup.dropBackground",
+   "light": "@editorGroup.dropBackground",
+   "hcDark": "@editorGroup.dropBackground",
+   "hcLight": "@editorGroup.dropBackground",
+   "file": "theme.ts"
+  },
+  "sideBarSectionHeader.background": {
+   "dark": "transparent(#808080, 0.2)",
+   "light": "transparent(#808080, 0.2)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "sideBarSectionHeader.foreground": {
+   "dark": "@sideBar.foreground",
+   "light": "@sideBar.foreground",
+   "hcDark": "@sideBar.foreground",
+   "hcLight": "@sideBar.foreground",
+   "file": "theme.ts"
+  },
+  "sideBarSectionHeader.border": {
+   "dark": "@contrastBorder",
+   "light": "@contrastBorder",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "sideBarActivityBarTop.border": {
+   "dark": "@sideBarSectionHeader.border",
+   "light": "@sideBarSectionHeader.border",
+   "hcDark": "@sideBarSectionHeader.border",
+   "hcLight": "@sideBarSectionHeader.border",
+   "file": "theme.ts"
+  },
+  "sideBarStickyScroll.background": {
+   "dark": "@sideBar.background",
+   "light": "@sideBar.background",
+   "hcDark": "@sideBar.background",
+   "hcLight": "@sideBar.background",
+   "file": "theme.ts"
+  },
+  "sideBarStickyScroll.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "sideBarStickyScroll.shadow": {
+   "dark": "@scrollbar.shadow",
+   "light": "@scrollbar.shadow",
+   "hcDark": "@scrollbar.shadow",
+   "hcLight": "@scrollbar.shadow",
+   "file": "theme.ts"
+  },
+  "surface.background": {
+   "dark": "@sideBar.background",
+   "light": "@editor.background",
+   "hcDark": "@sideBar.background",
+   "hcLight": "@sideBar.background",
+   "file": "theme.ts"
+  },
+  "surface.foreground": {
+   "dark": "@sideBar.foreground",
+   "light": "@sideBar.foreground",
+   "hcDark": "@sideBar.foreground",
+   "hcLight": "@sideBar.foreground",
+   "file": "theme.ts"
+  },
+  "surface.border": {
+   "dark": "opaque(transparent(@foreground, 0.15), @surface.background)",
+   "light": "opaque(transparent(@foreground, 0.15), @surface.background)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "editor.border": {
+   "dark": "@surface.border",
+   "light": "@surface.border",
+   "hcDark": "@surface.border",
+   "hcLight": "@surface.border",
+   "file": "theme.ts"
+  },
+  "modernPanel.border": {
+   "dark": "@surface.border",
+   "light": "@surface.border",
+   "hcDark": "@surface.border",
+   "hcLight": "@surface.border",
+   "file": "theme.ts"
+  },
+  "modernSideBar.background": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "modernSideBar.foreground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "modernSideBar.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "modernSash.gripForeground": {
+   "dark": "transparent(@foreground, 0.4)",
+   "light": "transparent(@foreground, 0.4)",
+   "hcDark": "@foreground",
+   "hcLight": "@foreground",
+   "file": "theme.ts"
+  },
+  "modernTab.activeBackground": {
+   "dark": "@list.inactiveSelectionBackground",
+   "light": "@list.inactiveSelectionBackground",
+   "hcDark": "@list.inactiveSelectionBackground",
+   "hcLight": "@list.inactiveSelectionBackground",
+   "file": "theme.ts"
+  },
+  "modernTab.activeForeground": {
+   "dark": "oneOf(@list.inactiveSelectionForeground, @foreground)",
+   "light": "oneOf(@list.inactiveSelectionForeground, @foreground)",
+   "hcDark": "oneOf(@list.inactiveSelectionForeground, @foreground)",
+   "hcLight": "oneOf(@list.inactiveSelectionForeground, @foreground)",
+   "file": "theme.ts"
+  },
+  "modernTab.hoverBackground": {
+   "dark": "@list.hoverBackground",
+   "light": "@list.hoverBackground",
+   "hcDark": "@list.hoverBackground",
+   "hcLight": "@list.hoverBackground",
+   "file": "theme.ts"
+  },
+  "modernTab.hoverForeground": {
+   "dark": "oneOf(@list.hoverForeground, @foreground)",
+   "light": "oneOf(@list.hoverForeground, @foreground)",
+   "hcDark": "oneOf(@list.hoverForeground, @foreground)",
+   "hcLight": "oneOf(@list.hoverForeground, @foreground)",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.activeBackground": {
+   "dark": "@modernTab.activeBackground",
+   "light": "@modernTab.activeBackground",
+   "hcDark": "@modernTab.activeBackground",
+   "hcLight": "@modernTab.activeBackground",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.activeActionBackground": {
+   "dark": "opaque(@modernEditorTab.activeBackground, @editor.background)",
+   "light": "opaque(@modernEditorTab.activeBackground, @editor.background)",
+   "hcDark": "opaque(@modernEditorTab.activeBackground, @editor.background)",
+   "hcLight": "opaque(@modernEditorTab.activeBackground, @editor.background)",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.activeForeground": {
+   "dark": "@modernTab.activeForeground",
+   "light": "@modernTab.activeForeground",
+   "hcDark": "@modernTab.activeForeground",
+   "hcLight": "@modernTab.activeForeground",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.inactiveBackground": {
+   "dark": "#00000000",
+   "light": "#00000000",
+   "hcDark": "#00000000",
+   "hcLight": "#00000000",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.hoverBackground": {
+   "dark": "@modernTab.hoverBackground",
+   "light": "@modernTab.hoverBackground",
+   "hcDark": "@modernTab.hoverBackground",
+   "hcLight": "@modernTab.hoverBackground",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.hoverActionBackground": {
+   "dark": "opaque(@modernEditorTab.hoverBackground, @editor.background)",
+   "light": "opaque(@modernEditorTab.hoverBackground, @editor.background)",
+   "hcDark": "opaque(@modernEditorTab.hoverBackground, @editor.background)",
+   "hcLight": "opaque(@modernEditorTab.hoverBackground, @editor.background)",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.hoverForeground": {
+   "dark": "@modernTab.hoverForeground",
+   "light": "@modernTab.hoverForeground",
+   "hcDark": "@modernTab.hoverForeground",
+   "hcLight": "@modernTab.hoverForeground",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.activeHoverBackground": {
+   "dark": "@modernEditorTab.hoverBackground",
+   "light": "@modernEditorTab.hoverBackground",
+   "hcDark": "@modernEditorTab.hoverBackground",
+   "hcLight": "@modernEditorTab.hoverBackground",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.activeHoverActionBackground": {
+   "dark": "opaque(@modernEditorTab.activeHoverBackground, @editor.background)",
+   "light": "opaque(@modernEditorTab.activeHoverBackground, @editor.background)",
+   "hcDark": "opaque(@modernEditorTab.activeHoverBackground, @editor.background)",
+   "hcLight": "opaque(@modernEditorTab.activeHoverBackground, @editor.background)",
+   "file": "theme.ts"
+  },
+  "modernEditorTab.selectedActionBackground": {
+   "dark": "opaque(@tab.selectedBackground, @editor.background)",
+   "light": "opaque(@tab.selectedBackground, @editor.background)",
+   "hcDark": "opaque(@tab.selectedBackground, @editor.background)",
+   "hcLight": "opaque(@tab.selectedBackground, @editor.background)",
+   "file": "theme.ts"
+  },
+  "modernActivityBar.background": {
+   "dark": "@activityBar.background",
+   "light": "@activityBar.background",
+   "hcDark": "@activityBar.background",
+   "hcLight": "@activityBar.background",
+   "file": "theme.ts"
+  },
+  "modernActivityBar.inactiveBackground": {
+   "dark": "@modernActivityBar.background",
+   "light": "@modernActivityBar.background",
+   "hcDark": "@modernActivityBar.background",
+   "hcLight": "@modernActivityBar.background",
+   "file": "theme.ts"
+  },
+  "modernActivityBar.activeBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "modernActivityBar.activeForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "modernActivityBar.hoverBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "modernActivityBar.hoverForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "modernActivityBarItem.activeBackground": {
+   "dark": "oneOf(@modernActivityBar.activeBackground, @modernTab.activeBackground)",
+   "light": "oneOf(@modernActivityBar.activeBackground, @modernTab.activeBackground)",
+   "hcDark": "oneOf(@modernActivityBar.activeBackground, @modernTab.activeBackground)",
+   "hcLight": "oneOf(@modernActivityBar.activeBackground, @modernTab.activeBackground)",
+   "file": "theme.ts"
+  },
+  "modernActivityBarItem.activeForeground": {
+   "dark": "oneOf(@modernActivityBar.activeForeground, @modernTab.activeForeground)",
+   "light": "oneOf(@modernActivityBar.activeForeground, @modernTab.activeForeground)",
+   "hcDark": "oneOf(@modernActivityBar.activeForeground, @modernTab.activeForeground)",
+   "hcLight": "oneOf(@modernActivityBar.activeForeground, @modernTab.activeForeground)",
+   "file": "theme.ts"
+  },
+  "modernActivityBarItem.hoverBackground": {
+   "dark": "oneOf(@modernActivityBar.hoverBackground, @modernTab.hoverBackground)",
+   "light": "oneOf(@modernActivityBar.hoverBackground, @modernTab.hoverBackground)",
+   "hcDark": "oneOf(@modernActivityBar.hoverBackground, @modernTab.hoverBackground)",
+   "hcLight": "oneOf(@modernActivityBar.hoverBackground, @modernTab.hoverBackground)",
+   "file": "theme.ts"
+  },
+  "modernActivityBarItem.hoverForeground": {
+   "dark": "oneOf(@modernActivityBar.hoverForeground, @modernTab.hoverForeground)",
+   "light": "oneOf(@modernActivityBar.hoverForeground, @modernTab.hoverForeground)",
+   "hcDark": "oneOf(@modernActivityBar.hoverForeground, @modernTab.hoverForeground)",
+   "hcLight": "oneOf(@modernActivityBar.hoverForeground, @modernTab.hoverForeground)",
+   "file": "theme.ts"
+  },
+  "modernActivityBar.border": {
+   "dark": "@surface.border",
+   "light": "@surface.border",
+   "hcDark": "@surface.border",
+   "hcLight": "@surface.border",
+   "file": "theme.ts"
+  },
+  "titleBar.activeForeground": {
+   "dark": "#CCCCCC",
+   "light": "#333333",
+   "hcDark": "#FFFFFF",
+   "hcLight": "#292929",
+   "file": "theme.ts"
+  },
+  "titleBar.inactiveForeground": {
+   "dark": "transparent(@titleBar.activeForeground, 0.6)",
+   "light": "transparent(@titleBar.activeForeground, 0.6)",
+   "hcDark": null,
+   "hcLight": "#292929",
+   "file": "theme.ts"
+  },
+  "titleBar.activeBackground": {
+   "dark": "#3C3C3C",
+   "light": "#DDDDDD",
+   "hcDark": "#000000",
+   "hcLight": "#FFFFFF",
+   "file": "theme.ts"
+  },
+  "titleBar.inactiveBackground": {
+   "dark": "transparent(@titleBar.activeBackground, 0.6)",
+   "light": "transparent(@titleBar.activeBackground, 0.6)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "modernUI.shellBackground": {
+   "dark": "@titleBar.activeBackground",
+   "light": "@titleBar.activeBackground",
+   "hcDark": "@titleBar.activeBackground",
+   "hcLight": "@titleBar.activeBackground",
+   "file": "theme.ts"
+  },
+  "modernUI.inactiveShellBackground": {
+   "dark": "@titleBar.inactiveBackground",
+   "light": "@titleBar.inactiveBackground",
+   "hcDark": "@titleBar.inactiveBackground",
+   "hcLight": "@titleBar.inactiveBackground",
+   "file": "theme.ts"
+  },
+  "titleBar.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "menubar.selectionForeground": {
+   "dark": "@titleBar.activeForeground",
+   "light": "@titleBar.activeForeground",
+   "hcDark": "@titleBar.activeForeground",
+   "hcLight": "@titleBar.activeForeground",
+   "file": "theme.ts"
+  },
+  "menubar.selectionBackground": {
+   "dark": "@toolbar.hoverBackground",
+   "light": "@toolbar.hoverBackground",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "menubar.selectionBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastActiveBorder",
+   "hcLight": "@contrastActiveBorder",
+   "file": "theme.ts"
+  },
+  "commandCenter.foreground": {
+   "dark": "@titleBar.activeForeground",
+   "light": "@titleBar.activeForeground",
+   "hcDark": "@titleBar.activeForeground",
+   "hcLight": "@titleBar.activeForeground",
+   "file": "theme.ts"
+  },
+  "commandCenter.activeForeground": {
+   "dark": "@menubar.selectionForeground",
+   "light": "@menubar.selectionForeground",
+   "hcDark": "@menubar.selectionForeground",
+   "hcLight": "@menubar.selectionForeground",
+   "file": "theme.ts"
+  },
+  "commandCenter.inactiveForeground": {
+   "dark": "@titleBar.inactiveForeground",
+   "light": "@titleBar.inactiveForeground",
+   "hcDark": "@titleBar.inactiveForeground",
+   "hcLight": "@titleBar.inactiveForeground",
+   "file": "theme.ts"
+  },
+  "commandCenter.background": {
+   "dark": "transparent(#FFFFFF, 0.05)",
+   "light": "transparent(#000000, 0.05)",
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "commandCenter.activeBackground": {
+   "dark": "transparent(#FFFFFF, 0.08)",
+   "light": "transparent(#000000, 0.08)",
+   "hcDark": "@menubar.selectionBackground",
+   "hcLight": "@menubar.selectionBackground",
+   "file": "theme.ts"
+  },
+  "commandCenter.border": {
+   "dark": "transparent(@titleBar.activeForeground, 0.2)",
+   "light": "transparent(@titleBar.activeForeground, 0.2)",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "commandCenter.activeBorder": {
+   "dark": "transparent(@titleBar.activeForeground, 0.3)",
+   "light": "transparent(@titleBar.activeForeground, 0.3)",
+   "hcDark": "@titleBar.activeForeground",
+   "hcLight": "@titleBar.activeForeground",
+   "file": "theme.ts"
+  },
+  "commandCenter.inactiveBorder": {
+   "dark": "transparent(@titleBar.inactiveForeground, 0.25)",
+   "light": "transparent(@titleBar.inactiveForeground, 0.25)",
+   "hcDark": "transparent(@titleBar.inactiveForeground, 0.25)",
+   "hcLight": "transparent(@titleBar.inactiveForeground, 0.25)",
+   "file": "theme.ts"
+  },
+  "notificationCenter.border": {
+   "dark": "@widget.border",
+   "light": "@widget.border",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "notificationToast.border": {
+   "dark": "@widget.border",
+   "light": "@widget.border",
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "notifications.foreground": {
+   "dark": "@editorWidget.foreground",
+   "light": "@editorWidget.foreground",
+   "hcDark": "@editorWidget.foreground",
+   "hcLight": "@editorWidget.foreground",
+   "file": "theme.ts"
+  },
+  "notifications.background": {
+   "dark": "@editorWidget.background",
+   "light": "@editorWidget.background",
+   "hcDark": "@editorWidget.background",
+   "hcLight": "@editorWidget.background",
+   "file": "theme.ts"
+  },
+  "notificationLink.foreground": {
+   "dark": "@textLink.foreground",
+   "light": "@textLink.foreground",
+   "hcDark": "@textLink.foreground",
+   "hcLight": "@textLink.foreground",
+   "file": "theme.ts"
+  },
+  "notificationCenterHeader.foreground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null,
+   "file": "theme.ts"
+  },
+  "notificationCenterHeader.background": {
+   "dark": "lighten(@notifications.background, 0.3)",
+   "light": "darken(@notifications.background, 0.05)",
+   "hcDark": "@notifications.background",
+   "hcLight": "@notifications.background",
+   "file": "theme.ts"
+  },
+  "notifications.border": {
+   "dark": "@notificationCenterHeader.background",
+   "light": "@notificationCenterHeader.background",
+   "hcDark": "@notificationCenterHeader.background",
+   "hcLight": "@notificationCenterHeader.background",
+   "file": "theme.ts"
+  },
+  "notificationsErrorIcon.foreground": {
+   "dark": "@editorError.foreground",
+   "light": "@editorError.foreground",
+   "hcDark": "@editorError.foreground",
+   "hcLight": "@editorError.foreground",
+   "file": "theme.ts"
+  },
+  "notificationsWarningIcon.foreground": {
+   "dark": "@editorWarning.foreground",
+   "light": "@editorWarning.foreground",
+   "hcDark": "@editorWarning.foreground",
+   "hcLight": "@editorWarning.foreground",
+   "file": "theme.ts"
+  },
+  "notificationsInfoIcon.foreground": {
+   "dark": "@editorInfo.foreground",
+   "light": "@editorInfo.foreground",
+   "hcDark": "@editorInfo.foreground",
+   "hcLight": "@editorInfo.foreground",
+   "file": "theme.ts"
+  },
+  "window.activeBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  },
+  "window.inactiveBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "@contrastBorder",
+   "hcLight": "@contrastBorder",
+   "file": "theme.ts"
+  }
+ }
+}

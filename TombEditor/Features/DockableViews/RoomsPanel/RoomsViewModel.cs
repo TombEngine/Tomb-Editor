@@ -8,7 +8,7 @@ namespace TombEditor.Features.DockableViews.RoomsPanel;
 
 /// <summary>
 /// Backs the rooms dockable panel: a flat list of every existing room in the level, with
-/// two-way selection synchronised to <see cref="Editor.SelectedRoom"/>.
+/// two-way selection synchronized to <see cref="Editor.SelectedRoom"/>.
 /// </summary>
 public partial class RoomsViewModel : ObservableObject
 {

@@ -1,27 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <Configurations>Debug;Release</Configurations>
-    <Platforms>x64;x86</Platforms>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-    <OutputPath>..\..\Build ($(Platform))\</OutputPath>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Release'">
-    <OutputPath>..\..\BuildRelease ($(Platform))\</OutputPath>
-    <DebugType>none</DebugType>
-    <Optimize>true</Optimize>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Platform)'=='x64'">
-    <PlatformTarget>x64</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Platform)'=='x86'">
-    <PlatformTarget>x86</PlatformTarget>
-  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DarkUI.WPF.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Remove="Resources\down-right-16.png" />
@@ -30,12 +16,19 @@
 
   <ItemGroup>
     <PackageReference Include="CustomMessageBox.WPF" Version="1.2.1" />
-    <PackageReference Include="Dirkster.AvalonDock" Version="4.74.1" />
-    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="4.74.1" />
-    <PackageReference Include="SpacedGrid-WPF" Version="1.0.2" />
+    <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
+    <PackageReference Include="Dirkster.AvalonDock.Serializer.Xml" Version="$(AvalonDockVersion)" />
+    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="$(AvalonDockVersion)" />
+    <!-- The behaviors of DarkUI.WPF (focus on load, auto-scroll to the end, close on request) are Microsoft.Xaml.Behaviors, the package that Tomb Editor uses. -->
+    <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
+    <!-- The spaced panels (SpacedGrid, SpacedStackPanel) of every view of the suite, and of the templates of DarkUI.WPF itself (the dialog footer). -->
+    <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Theming\VsCode\vscode-color-defaults.json" />
+    <EmbeddedResource Include="Theming/darkui-tokens.json" />
+    <EmbeddedResource Include="Themes\*.json" LogicalName="DarkUI.WPF.Themes.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -62,28 +55,7 @@
     <None Update="Styles\AvalonDock\Theme.xaml">
       <Generator>MSBuild:Compile</Generator>
     </None>
-    <None Update="ClassicRoomEdit\Button.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </None>
-    <None Update="ClassicRoomEdit\CheckBox.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </None>
     <None Update="ClassicRoomEdit\ClassicColors.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </None>
-    <None Update="ClassicRoomEdit\ClassicRoomEdit.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </None>
-    <None Update="ClassicRoomEdit\ColorPickerButton.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </None>
-    <None Update="ClassicRoomEdit\ComboBox.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </None>
-    <None Update="ClassicRoomEdit\TextBox.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </None>
-    <None Update="ClassicRoomEdit\ToggleButton.xaml">
       <Generator>MSBuild:Compile</Generator>
     </None>
   </ItemGroup>

@@ -1,9 +1,11 @@
 #nullable enable
 
+using Nickelony.Toolkit.Windowing.Wpf;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 using System;
 using System.Windows;
+using System.Windows.Interop;
 
 namespace TombLib.WPF;
 
@@ -13,7 +15,7 @@ namespace TombLib.WPF;
 /// Persists a <see cref="Window"/>'s size, position and maximized flag into
 /// <see cref="ConfigurationBase"/> properties named <c>Window_&lt;key&gt;_Size / _Position / _Maximized</c>.
 /// A position of (-1,-1) (the config default) means "never moved": the window keeps the placement
-/// from its <see cref="Window.WindowStartupLocation"/>, mirroring the previous behaviour.
+/// from its <see cref="Window.WindowStartupLocation"/>, mirroring the previous behavior.
 /// </summary>
 public static class WindowConfiguration
 {
@@ -31,6 +33,20 @@ public static class WindowConfiguration
         var effectiveKey = key ?? window.GetType().Name;
         LoadWindowProperties(window, config, effectiveKey);
         window.Closing += (_, _) => SaveWindowProperties(window, config, effectiveKey);
+    }
+
+    /// <summary>
+    /// Applies <see cref="ConfigureWindow(Window, ConfigurationBase, string?)"/> to the window of the dialog service that shows a dialog view.
+    /// </summary>
+    /// <remarks>
+    /// Call it once the view is loaded. A dialog whose view sets <see cref="Dialogs.DialogView.WindowWidth"/> and
+    /// <see cref="Dialogs.DialogView.WindowHeight"/> has a window of a set size, so its size is restored and saved as well; a dialog that is sized by its
+    /// view keeps its measured size, so only its position is.
+    /// </remarks>
+    public static void ConfigureWindow(FrameworkElement view, ConfigurationBase config, string? key = null)
+    {
+        if (Window.GetWindow(view) is { } window)
+            ConfigureWindow(window, config, key);
     }
 
     private static void LoadWindowProperties(Window window, ConfigurationBase config, string key)
@@ -71,7 +87,17 @@ public static class WindowConfiguration
 
     private static void RecenterOnOwner(Window window)
     {
-        if (window.WindowStartupLocation != WindowStartupLocation.CenterOwner || window.Owner is null)
+        if (window.WindowStartupLocation != WindowStartupLocation.CenterOwner)
+            return;
+
+        // A shown window, such as the one of the dialog service, centers on its WPF or native owner in device pixels.
+        if (new WindowInteropHelper(window).Handle != IntPtr.Zero)
+        {
+            _ = window.TryCenterOverOwner();
+            return;
+        }
+
+        if (window.Owner is null)
             return;
 
         // A maximized owner reports its restored Left and Top, so use its real screen position.

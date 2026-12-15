@@ -1,15 +1,14 @@
 #nullable enable
 
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Portal;
 
-public partial class PortalWindow : Window
+public partial class PortalWindow : DialogView
 {
     public PortalWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
     }
 }

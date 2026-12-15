@@ -1,0 +1,202 @@
+{
+  "ten": {
+    "scriptRenameText": "Rename language entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": false,
+        "showScriptError": false,
+        "showLanguageError": true
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": false,
+        "showLanguageError": true
+      }
+    }
+  },
+  "trle": {
+    "scriptRenameText": "Rename script entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": false,
+        "showScriptError": false,
+        "showLanguageError": true
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": true
+      }
+    }
+  },
+  "trng": {
+    "scriptRenameText": "Rename script entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": false,
+        "showScriptError": false,
+        "showLanguageError": true
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": true
+      }
+    }
+  },
+  "tr1x": {
+    "scriptRenameText": "Rename script entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      }
+    }
+  },
+  "tr2x": {
+    "scriptRenameText": "Rename script entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      }
+    }
+  },
+  "tr3x": {
+    "scriptRenameText": "Rename script entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      }
+    }
+  },
+  "tr2main": {
+    "scriptRenameText": "Rename script entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      }
+    }
+  },
+  "tomb3": {
+    "scriptRenameText": "Rename script entry as well (Recommended)",
+    "states": {
+      "both": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "languageOnly": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      },
+      "scriptOnly": {
+        "canRenameScript": true,
+        "showScriptError": false,
+        "showLanguageError": false
+      },
+      "neither": {
+        "canRenameScript": false,
+        "showScriptError": true,
+        "showLanguageError": false
+      }
+    }
+  }
+}

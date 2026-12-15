@@ -15,8 +15,21 @@ public static class WPFUtils
 {
     private const uint RootAncestor = 2;
 
-    internal static IEnumerable<Window> OpenWindows => Application.Current?.Windows.OfType<Window>()
-        ?? PresentationSource.CurrentSources.OfType<HwndSource>().Select(source => source.RootVisual).OfType<Window>();
+    /// <summary>Returns only windows the calling thread owns; from a thread that does not own the application it returns none.</summary>
+    internal static IEnumerable<Window> OpenWindows
+    {
+        get
+        {
+            if (Application.Current is { } application)
+                return application.CheckAccess() ? application.Windows.OfType<Window>() : [];
+
+            return PresentationSource.CurrentSources.OfType<HwndSource>()
+                .Where(source => source.CheckAccess())
+                .Select(source => source.RootVisual)
+                .OfType<Window>()
+                .Where(window => window.CheckAccess());
+        }
+    }
 
     /// <summary>Gets the active WPF window handle for native dialog ownership.</summary>
     public static IWindowOwner GetWindowOwner()
@@ -37,7 +50,10 @@ public static class WPFUtils
                 active = window;
         }
 
-        return active ?? Application.Current?.MainWindow;
+        if (active is not null)
+            return active;
+
+        return Application.Current is { } application && application.CheckAccess() ? application.MainWindow : null;
     }
 
     public static Color ToWPFColor(this Vector3 color) => Color.FromRgb((byte)(color.X * 255.0f), (byte)(color.Y * 255.0f), (byte)(color.Z * 255.0f));

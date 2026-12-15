@@ -1,0 +1,158 @@
+<UserControl
+	x:Class="TombIDE.ScriptingStudio.Features.ScriptCatalog.ScriptCatalogView"
+	x:ClassModifier="internal"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:darkExt="clr-namespace:DarkUI.WPF.Extensions;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
+
+	<!--
+		The Script Catalog (plan T18): a category drop-down with counts, a search box with the Description and Open as table buttons, one read-only virtualized grid whose
+		low-priority columns hide when the pane is narrow, and a footer with the count and the hints. The empty states are on top of the grid.
+	-->
+	<Grid RowDefinitions="Auto,Auto,*,Auto">
+		<ComboBox
+			Grid.Row="0"
+			x:Name="Categories"
+			Margin="4,4,4,2"
+			ItemsSource="{Binding Categories}"
+			SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+			DisplayMemberPath="Display"
+			IsEditable="False" />
+
+		<spaced:SpacedGrid
+			Grid.Row="1"
+			Margin="4,2,4,4"
+			ColumnDefinitions="*,Auto,Auto"
+			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<!-- The Escape key goes to the view model, which clears the search at once instead of after the pause of the typing. -->
+			<darkUI:SearchBox
+				Grid.Column="0"
+				x:Name="Search"
+				workbench:PaneFocus.IsTarget="True"
+				ClearsOnEscape="False"
+				Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+				Watermark="{Binding SearchLabel}"
+				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
+				AutomationProperties.Name="{Binding SearchLabel}">
+				<darkUI:SearchBox.InputBindings>
+					<KeyBinding Key="Down" Command="{Binding SelectNextRowCommand}" />
+					<KeyBinding Key="Up" Command="{Binding SelectPreviousRowCommand}" />
+					<KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
+					<KeyBinding Key="Return" Command="{Binding OpenDescriptionCommand}" />
+				</darkUI:SearchBox.InputBindings>
+			</darkUI:SearchBox>
+
+			<!-- The tool bar buttons: the description of the row (a toggle) and the table, as flat buttons with the icons of the studio. -->
+			<ToggleButton
+				Grid.Column="1"
+				x:Name="DescriptionToggle"
+				Style="{DynamicResource ToggleButtonFlat}"
+				Padding="3"
+				IsChecked="{Binding IsDescriptionOpen, Mode=TwoWay}"
+				IsEnabled="{Binding CanShowDescription}"
+				ToolTip="{Binding DescriptionTip}"
+				AutomationProperties.Name="{Binding DescriptionTip}">
+				<icons:SvgIconImage Icon="Misc/file" />
+			</ToggleButton>
+
+			<Button
+				Grid.Column="2"
+				x:Name="TableButton"
+				Style="{DynamicResource ButtonFlat}"
+				Padding="3"
+				Command="{Binding OpenAsTableCommand}"
+				ToolTip="{Binding OpenAsTableTip}"
+				AutomationProperties.Name="{Binding OpenAsTableTip}">
+				<icons:SvgIconImage Icon="General/Multiline-text" />
+			</Button>
+		</spaced:SpacedGrid>
+
+		<DataGrid
+			Grid.Row="2"
+			x:Name="Grid"
+			ItemsSource="{Binding Rows}"
+			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+			AutoGenerateColumns="False"
+			IsReadOnly="True"
+			CanUserAddRows="False"
+			CanUserDeleteRows="False"
+			SelectionUnit="FullRow"
+			SelectionMode="Single"
+			HeadersVisibility="Column"
+			GridLinesVisibility="None"
+			ClipboardCopyMode="None"
+			AlternationCount="2"
+			EnableRowVirtualization="True"
+			VirtualizingPanel.IsVirtualizing="True"
+			VirtualizingPanel.VirtualizationMode="Recycling"
+			ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+			darkExt:DataGridColumnPriority.IsEnabled="True"
+			CurrentCellChanged="HandleCurrentCellChanged"
+			PreviewMouseLeftButtonDown="HandleGridMouseDown"
+			MouseDoubleClick="HandleGridDoubleClick"
+			PreviewMouseRightButtonDown="HandleGridRightMouseDown"
+			ContextMenuOpening="HandleContextMenuOpening">
+			<DataGrid.InputBindings>
+				<KeyBinding Key="C" Modifiers="Ctrl" Command="{Binding CopyCellCommand}" />
+				<KeyBinding Key="C" Modifiers="Ctrl+Shift" Command="{Binding CopyRowCommand}" />
+				<KeyBinding Key="Return" Command="{Binding OpenDescriptionCommand}" />
+			</DataGrid.InputBindings>
+		</DataGrid>
+
+		<!-- An empty result says so and lists the other categories that have matches; the search never switches the category by itself. -->
+		<darkUI:EmptyState Grid.Row="2" Message="{Binding NoMatchText}">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
+					<Setter Property="Visibility" Value="Collapsed" />
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding HasNoMatch}" Value="True">
+							<Setter Property="Visibility" Value="Visible" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</darkUI:EmptyState.Style>
+
+			<ItemsControl ItemsSource="{Binding OtherMatches}" HorizontalAlignment="Center">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate>
+						<Button
+							Content="{Binding Display}"
+							Command="{Binding DataContext.ShowMatchesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+							CommandParameter="{Binding}"
+							Margin="0,1"
+							Padding="8,2" />
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+		</darkUI:EmptyState>
+
+		<darkUI:EmptyState Grid.Row="2" Message="{Binding EmptyText}" IsHitTestVisible="False">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
+					<Setter Property="Visibility" Value="Collapsed" />
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding HasNoCatalog}" Value="True">
+							<Setter Property="Visibility" Value="Visible" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
+
+		<spaced:SpacedGrid Grid.Row="3" Margin="4,2" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+			<TextBlock Style="{StaticResource MutedText}" Text="{Binding Footer}" />
+			<TextBlock
+				Grid.Column="1"
+				Style="{StaticResource MutedText}"
+				Text="{Binding HintText}"
+				TextAlignment="Right"
+				TextTrimming="CharacterEllipsis"
+				ToolTip="{Binding HintText}" />
+		</spaced:SpacedGrid>
+	</Grid>
+</UserControl>

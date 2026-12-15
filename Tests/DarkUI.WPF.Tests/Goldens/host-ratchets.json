@@ -1,0 +1,76 @@
+{
+  "Files": {
+    "HostAliasRead": {},
+    "HostChromeLiteral": {},
+    "HostCornerRadiusOther": {},
+    "HostCornerRadiusPrimitive": {},
+    "HostDefaultsStatic": {},
+    "HostOverlayPair": {}
+  },
+  "HostAliasRead": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 0,
+    "ST": 0,
+    "TE": 0,
+    "TIW": 0,
+    "TLW": 0,
+    "WB": 0,
+    "WT": 0
+  },
+  "HostChromeLiteral": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 0,
+    "ST": 0,
+    "TE": 0,
+    "TIW": 0,
+    "TLW": 0,
+    "WB": 0,
+    "WT": 0
+  },
+  "HostCornerRadiusOther": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 0,
+    "ST": 0,
+    "TE": 0,
+    "TIW": 0,
+    "TLW": 0,
+    "WB": 0,
+    "WT": 0
+  },
+  "HostCornerRadiusPrimitive": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 0,
+    "ST": 0,
+    "TE": 0,
+    "TIW": 0,
+    "TLW": 0,
+    "WB": 0,
+    "WT": 0
+  },
+  "HostDefaultsStatic": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 0,
+    "ST": 0,
+    "TE": 0,
+    "TIW": 0,
+    "TLW": 0,
+    "WB": 0,
+    "WT": 0
+  },
+  "HostOverlayPair": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 0,
+    "ST": 0,
+    "TE": 0,
+    "TIW": 0,
+    "TLW": 0,
+    "WB": 0,
+    "WT": 0
+  }
+}

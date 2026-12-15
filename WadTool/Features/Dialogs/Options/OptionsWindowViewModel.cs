@@ -3,13 +3,19 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
+using TombLib.Theming.Wpf;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.Theming;
+using WadTool.Agent;
+using WadTool.Settings;
 using WpfColor = System.Windows.Media.Color;
 
 namespace WadTool.Features.Dialogs.Options
@@ -20,43 +26,78 @@ namespace WadTool.Features.Dialogs.Options
     /// read from / written to <see cref="Configuration"/> by reflection on each option's
     /// <see cref="OptionItem.ConfigName"/> (the same convention the control <c>Tag</c> used).
     /// </summary>
-    public partial class OptionsWindowViewModel : ObservableObject, IModalDialogViewModel
+    public partial class OptionsWindowViewModel : DialogViewModel
     {
         private readonly Configuration _config;
+        private readonly WadToolSettingsSession _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
+        private readonly AgentBridgeUserRequest? _agentRequest;
+        private readonly IMessageService? _messages;
+
+        // What each row showed when the dialog opened, and after each write. Only a row that differs from it is the user's change: the configuration changes under an open dialog (the save of
+        // the theme takes back what another window wrote, and so does the watcher of the agent bridge), and a stale row must never write its old value back (DECISIONS-SUITE G.26).
+        private readonly Dictionary<OptionItem, object?> _shown = [];
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
+        /// <summary>The theme picker that the General tab shows; Apply and OK store its selection, and closing the dialog shows the stored theme again.</summary>
+        public ThemePickerViewModel ThemePicker { get; }
+
         [ObservableProperty] private OptionTab? _selectedTab;
-        [ObservableProperty] private bool? _dialogResult;
         [ObservableProperty] private string _searchText = string.Empty;
 
-        public OptionsWindowViewModel(WadToolClass tool, IColorPickerService? colorPickerService = null, ILocalizationService? localizationService = null)
+        public OptionsWindowViewModel(
+            WadToolClass tool,
+            IColorPickerService? colorPickerService = null,
+            ILocalizationService? localizationService = null,
+            AppThemeService? themes = null,
+            AgentBridgeUserRequest? agentRequest = null,
+            IMessageService? messages = null)
         {
+            _messages = messages;
             _config = tool.Configuration;
+            _settings = tool.Settings;
+            _agentRequest = agentRequest;
             _colorPickerService = colorPickerService ?? new ColorPickerService();
+
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+
+            // WithKeysFor scopes the service it is called on, so the picker gets a service of its own.
+            ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
 
             BuildSchema();
             ReadConfigIntoItems(_config);
+            RememberShownValues();
             SelectedTab = Tabs.FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Ends the preview: the stored theme is shown again (a theme that was only previewed is dropped, which is what Cancel and the close button
+        /// do) and the picker stops following the theme service. After Apply or OK the stored theme is the chosen one.
+        /// </summary>
+        public override void OnClosed()
+        {
+            ThemePicker.Revert();
+            ThemePicker.Dispose();
+
+            base.OnClosed();
         }
 
         // Commands.
 
         [RelayCommand]
-        private void Apply() => WriteConfigFromItems();
+        private Task ApplyAsync() => WriteAsync();
 
         [RelayCommand]
-        private void Ok()
+        private async Task OkAsync()
         {
-            WriteConfigFromItems();
-            DialogResult = true;
+            await WriteAsync();
+            RequestClose(true);
         }
 
         [RelayCommand]
-        private void Cancel() => DialogResult = false;
+        private void Cancel() => RequestClose(false);
 
         [RelayCommand]
         private void PickColor(OptionItem item)
@@ -76,6 +117,16 @@ namespace WadTool.Features.Dialogs.Options
 
             var defaults = Activator.CreateInstance(_config.GetType())!;
             ReadConfigIntoItems(defaults, SelectedTab);
+
+            if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.ThemePicker))
+                ThemePicker.SelectDefault();
+        }
+
+        private async Task WriteAsync()
+        {
+            await ThemePicker.CommitAsync();
+
+            WriteConfigFromItems();
         }
 
         // Reflection get / set (mirrors FormOptionsBase).
@@ -86,11 +137,13 @@ namespace WadTool.Features.Dialogs.Options
         private void SetOption(string name, object? value)
             => _config.GetType().GetProperty(name)?.SetValue(_config, value);
 
+        // The picker keeps its own state and stores through the theme service, so the reflection pass leaves its row alone.
+        private IEnumerable<OptionItem> ConfigItems(OptionTab? onlyTab = null)
+            => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => item.Kind != OptionKind.ThemePicker);
+
         private void ReadConfigIntoItems(object config, OptionTab? onlyTab = null)
         {
-            var items = onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems);
-
-            foreach (var item in items)
+            foreach (var item in ConfigItems(onlyTab))
             {
                 var option = GetOption(config, item.ConfigName);
                 if (option is null)
@@ -117,13 +170,60 @@ namespace WadTool.Features.Dialogs.Options
             }
         }
 
+        // The file is read back after a change of the bridge row (DECISIONS-SUITE G.32). A choice to turn the bridge on counts only when the file says on: it stays off, and the user is told why (a
+        // session that cannot write needs a restart, a write that failed needs the file freed, and a write that went through but cannot be read back needs a moment). A choice to turn it off that the
+        // file does not clearly show leaves another window that is on serving, so the user is warned (G.34).
+        private void CheckBridgeWrite()
+        {
+            var persisted = _settings.Store.ReadAgentBridge();
+
+            if (_config.Tool_AgentBridgeEnabled)
+            {
+                if (persisted is PersistedSwitch.On)
+                    return;
+
+                // The reason is read before the revert below, which writes again.
+                string message = _settings.Store.IsReadOnly
+                    ? _localizationService["~WadToolCommands.AgentToggleReadOnly"]
+                    : _settings.Store.HasUnwrittenChanges
+                        ? _localizationService["~WadToolCommands.AgentToggleNotSaved"]
+                        : _localizationService["~WadToolCommands.AgentToggleNotRead"];
+
+                _config.Tool_AgentBridgeEnabled = false;
+                _settings.Save();
+                ShowBridgeMessage(message);
+            }
+            else if (persisted is not PersistedSwitch.Off)
+            {
+                ShowBridgeMessage(_localizationService["~WadToolCommands.AgentToggleOffNotSaved"]);
+            }
+        }
+
+        private void ShowBridgeMessage(string message)
+            => _messages?.ShowError(message, "WadTool");
+
+        private void RememberShownValues()
+        {
+            _shown.Clear();
+
+            foreach (var item in ConfigItems())
+                _shown[item] = item.Value;
+        }
+
+        private bool IsChanged(OptionItem item)
+            => !_shown.TryGetValue(item, out var shown) || !Equals(shown, item.Value);
+
         private void WriteConfigFromItems()
         {
-            foreach (var item in Tabs.SelectMany(t => t.AllItems))
+            bool bridgeChanged = false;
+
+            foreach (var item in ConfigItems().Where(IsChanged))
             {
                 var option = GetOption(_config, item.ConfigName);
                 if (option is null)
                     continue;
+
+                bridgeChanged |= item.ConfigName == nameof(Configuration.Tool_AgentBridgeEnabled);
 
                 switch (option)
                 {
@@ -148,8 +248,17 @@ namespace WadTool.Features.Dialogs.Options
                 }
             }
 
-            // Mirrors the legacy WriteConfigFromControls override.
-            _config?.SaveTry();
+            // Mirrors the legacy WriteConfigFromControls override, for the rows that the user changed. Only a write in which the user changed the check box of the agent bridge is the user's
+            // request, which tells the bridge that a start that fails is shown; a value that the save merged in from another window is not (DECISIONS-SUITE G.26).
+            using (bridgeChanged ? _agentRequest?.Begin() : null)
+                _settings.Save();
+
+            if (bridgeChanged)
+                CheckBridgeWrite();
+
+            // The save takes back what the store holds, which may differ from the rows that the user left alone (another window changed them); the dialog shows what is in effect.
+            ReadConfigIntoItems(_config);
+            RememberShownValues();
         }
 
         // Search filtering.
@@ -207,7 +316,7 @@ namespace WadTool.Features.Dialogs.Options
                     Bool(_localizationService["Opt_RenderingItem_Antialias"], "RenderingItem_Antialias"),
                     Bool(_localizationService["Opt_RenderingItem_ShowDebugInfo"], "RenderingItem_ShowDebugInfo"),
                     Bool(_localizationService["Opt_RenderingItem_Animate"], "RenderingItem_Animate"),
-                    Num(_localizationService["Opt_UI_FormColor_Brightness"], "UI_FormColor_Brightness", 50, 100, 5, 0, "%"),
+                    ThemePickerRow(_localizationService["Opt_UI_ColorTheme"], ThemePicker),
                     Color(_localizationService["Opt_RenderingItem_BackgroundColor"], "RenderingItem_BackgroundColor"),
                     Num(_localizationService["Opt_RenderingItem_FieldOfView"], "RenderingItem_FieldOfView", 10, 179),
                     Num(_localizationService["Opt_RenderingItem_NavigationSpeedMouseWheelZoom"], "RenderingItem_NavigationSpeedMouseWheelZoom", 0, 10000),
@@ -216,6 +325,7 @@ namespace WadTool.Features.Dialogs.Options
                     Num(_localizationService["Opt_RenderingItem_NavigationSpeedMouseRotate"], "RenderingItem_NavigationSpeedMouseRotate", 0, 10000)),
                 Group(_localizationService["Group_System"],
                     Bool(_localizationService["Opt_Tool_MakeEmptyWadAtStartup"], "Tool_MakeEmptyWadAtStartup"),
+                    Bool(_localizationService["Opt_Tool_AgentBridgeEnabled"], "Tool_AgentBridgeEnabled"),
                     Bool(_localizationService["Opt_Log_WriteToFile"], "Log_WriteToFile"),
                     Num(_localizationService["Opt_Log_ArchiveN"], "Log_ArchiveN", 0, 100))));
 
@@ -244,7 +354,7 @@ namespace WadTool.Features.Dialogs.Options
             // read / write stays correct.
             foreach (var tab in Tabs)
                 foreach (var group in tab.Groups)
-                    group.Items.RemoveAll(o => GetOption(_config, o.ConfigName) is null);
+                    group.Items.RemoveAll(o => o.Kind != OptionKind.ThemePicker && GetOption(_config, o.ConfigName) is null);
         }
 
         // Schema helpers.
@@ -268,6 +378,9 @@ namespace WadTool.Features.Dialogs.Options
 
         private static OptionItem Num(string label, string cfg, double min = 0, double max = 1_000_000, double inc = 1, int dec = 0, string? suffix = null)
             => new() { Kind = OptionKind.Number, Label = label, ConfigName = cfg, Minimum = min, Maximum = max, Increment = inc, DecimalPlaces = dec, Suffix = suffix };
+
+        private static OptionItem ThemePickerRow(string label, ThemePickerViewModel picker)
+            => new() { Kind = OptionKind.ThemePicker, Label = label, ConfigName = nameof(Configuration.UI_ColorTheme), Picker = picker };
 
         private static OptionItem Color(string label, string cfg)
             => new() { Kind = OptionKind.Color, Label = label, ConfigName = cfg };

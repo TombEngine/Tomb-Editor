@@ -1,0 +1,238 @@
+#nullable enable
+
+using Nickelony.Toolkit.Undo;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace WadTool.History;
+
+/// <summary>An object of the wad that a change replaced, added or removed: the instance before and the instance after, either of which is <see langword="null"/> when the slot was empty.</summary>
+/// <param name="Id">The slot.</param>
+/// <param name="Before">The object that was in the slot before the change.</param>
+/// <param name="After">The object that is in the slot after the change.</param>
+internal sealed record ObjectChange(IWadObjectId Id, IWadObject? Before, IWadObject? After);
+
+/// <summary>The state of a mesh that the conversions change in place: its lighting type and, when the conversion changes them, its polygons.</summary>
+/// <param name="Mesh">The mesh; the state is put back into this instance.</param>
+/// <param name="Lighting">The lighting type.</param>
+/// <param name="Polys">The polygons, with their textures and mapping, or <see langword="null"/> when the change leaves the polygons alone (the state then copies none).</param>
+internal sealed record MeshState(WadMesh Mesh, WadMeshLightingType Lighting, WadPolygon[]? Polys)
+{
+    /// <summary>Reads the state of a mesh now.</summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <param name="parts">What the change touches; the polygons are copied only when it includes them.</param>
+    /// <returns>The state, which owns a copy of the polygons when it holds them.</returns>
+    public static MeshState Take(WadMesh mesh, WadMeshParts parts)
+        => new(mesh, mesh.LightingType, parts.HasFlag(WadMeshParts.Polygons) ? [.. mesh.Polys] : null);
+
+    /// <summary>Reads the state of the mesh after a change, of the same parts as the state before it, and shares the array of the polygons when they did not change.</summary>
+    /// <param name="before">The state before the change.</param>
+    /// <param name="polygonsMatch">The answer of <see cref="PolygonsMatch"/> for the mesh now, which the caller has already asked.</param>
+    /// <returns>The state after.</returns>
+    public static MeshState TakeAfter(MeshState before, bool polygonsMatch)
+    {
+        var mesh = before.Mesh;
+
+        if (before.Polys is null)
+            return new MeshState(mesh, mesh.LightingType, null);
+
+        return new MeshState(mesh, mesh.LightingType, polygonsMatch ? before.Polys : [.. mesh.Polys]);
+    }
+
+    /// <summary>Tells whether the polygons of a mesh are the ones of this state; a state without polygons has nothing to differ in.</summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <returns><see langword="true"/> when the polygons are the same.</returns>
+    public bool PolygonsMatch(WadMesh mesh)
+        => Polys is null || CollectionsMarshal.AsSpan(mesh.Polys).SequenceEqual(Polys);
+
+    /// <summary>Tells whether a mesh holds this state now.</summary>
+    /// <param name="mesh">The mesh, which may be the one of the state or another that stands in for it.</param>
+    /// <returns><see langword="true"/> when the lighting and, if the state has them, the polygons are the same.</returns>
+    public bool Matches(WadMesh mesh)
+        => Lighting == mesh.LightingType && PolygonsMatch(mesh);
+
+    /// <summary>Puts the state back into the mesh, keeping the list of polygons that the mesh has.</summary>
+    public void Apply()
+    {
+        Mesh.LightingType = Lighting;
+
+        if (Polys is null)
+            return;
+
+        Mesh.Polys.Clear();
+        Mesh.Polys.AddRange(Polys);
+    }
+}
+
+/// <summary>A change of the destination wad that a command made, which the history undoes and redoes as one step.</summary>
+/// <remarks>
+/// <para>
+/// The entry holds only what the change touched: the objects of the slots that changed (the instances themselves, so an undo puts back the object that was there and a redo the one
+/// that came, with no copy and no loss of what a copy does not carry), and the meshes that a conversion changed in place (their lighting, and their polygons when the conversion changes them).
+/// </para>
+/// <para>
+/// Before an undo or a redo the entry checks that the wad still holds what the step left: every slot holds the instance that the step put there, and every captured mesh equals its state.
+/// A change that no step and no barrier recorded (an editor that missed its barrier) makes the entry refuse instead of putting back an object over it.
+/// </para>
+/// </remarks>
+internal sealed class WadChangeEntry : IUndoEntry
+{
+    private readonly WadHistory _history;
+    private readonly Wad2 _wad;
+    private readonly IReadOnlyList<ObjectChange> _objects;
+    private readonly IReadOnlyList<(MeshState Before, MeshState After)> _meshes;
+
+    public WadChangeEntry(
+        WadHistory history,
+        string description,
+        Wad2 wad,
+        IReadOnlyList<ObjectChange> objects,
+        IReadOnlyList<(MeshState Before, MeshState After)> meshes,
+        long estimatedBytes)
+    {
+        _history = history;
+        Description = description;
+        _wad = wad;
+        _objects = objects;
+        _meshes = meshes;
+        EstimatedBytes = estimatedBytes;
+    }
+
+    /// <inheritdoc />
+    public string Description { get; }
+
+    /// <inheritdoc />
+    public long EstimatedBytes { get; }
+
+    /// <inheritdoc />
+    public ValueTask<UndoReadiness> CheckUndoAsync(CancellationToken cancellationToken)
+        => ValueTask.FromResult(Check(undo: true));
+
+    /// <inheritdoc />
+    public ValueTask<UndoReadiness> CheckRedoAsync(CancellationToken cancellationToken)
+        => ValueTask.FromResult(Check(undo: false));
+
+    /// <inheritdoc />
+    public ValueTask UndoAsync(CancellationToken cancellationToken)
+    {
+        Apply(undo: true);
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public ValueTask RedoAsync(CancellationToken cancellationToken)
+    {
+        Apply(undo: false);
+
+        return ValueTask.CompletedTask;
+    }
+
+    // The state that the step left (for an undo) or took away (for a redo) must be there by reference, or the step would put an object over a change that nothing recorded.
+    // The refusal is final: the state cannot come back by itself, so the history drops the step.
+    private UndoReadiness Check(bool undo)
+    {
+        foreach (var change in _objects)
+        {
+            var expected = undo ? change.After : change.Before;
+
+            if (!ReferenceEquals(_wad.TryGet(change.Id), expected))
+                return UndoReadiness.Obsolete(_history.Text(undo ? "UndoRefusedSlot" : "RedoRefusedSlot", change.Id.ToString(_wad.GameVersion)));
+        }
+
+        foreach (var (before, after) in _meshes)
+        {
+            if (!(undo ? after : before).Matches(before.Mesh))
+                return UndoReadiness.Obsolete(_history.Text(undo ? "UndoRefusedMesh" : "RedoRefusedMesh", before.Mesh.Name ?? string.Empty));
+        }
+
+        return UndoReadiness.Ready;
+    }
+
+    private void Apply(bool undo)
+    {
+        foreach (var change in _objects)
+            SetObject(change.Id, undo ? change.Before : change.After);
+
+        foreach (var (before, after) in _meshes)
+            (undo ? before : after).Apply();
+
+        TouchOwners(_wad, _meshes.Select(static pair => pair.Before.Mesh));
+        _history.AfterApply();
+    }
+
+    /// <summary>Gives a new data version to the objects that hold meshes which a conversion changed in place, so what caches a model by the version of its object rebuilds it.</summary>
+    /// <param name="wad">The wad.</param>
+    /// <param name="meshes">The meshes that changed.</param>
+    public static void TouchOwners(Wad2 wad, IEnumerable<WadMesh> meshes)
+    {
+        var changed = new HashSet<WadMesh>(meshes, ReferenceEqualityComparer.Instance);
+
+        if (changed.Count == 0)
+            return;
+
+        foreach (var moveable in wad.Moveables.Values)
+        {
+            if (moveable.Meshes.Any(changed.Contains) || (moveable.Skin is not null && changed.Contains(moveable.Skin)))
+                moveable.Version = DataVersion.GetNext();
+        }
+
+        foreach (var wadStatic in wad.Statics.Values)
+        {
+            if (wadStatic.Mesh is not null && changed.Contains(wadStatic.Mesh))
+                wadStatic.Version = DataVersion.GetNext();
+        }
+    }
+
+    private void SetObject(IWadObjectId id, IWadObject? wadObject)
+    {
+        // The instances go back into the slots as they are: Wad2.Add would store a copy.
+        switch (id)
+        {
+            case WadMoveableId moveableId:
+                if (wadObject is WadMoveable moveable)
+                {
+                    _wad.Moveables[moveableId] = moveable;
+                    moveable.Version = DataVersion.GetNext();
+                }
+                else
+                {
+                    _wad.Moveables.Remove(moveableId);
+                }
+
+                break;
+
+            case WadStaticId staticId:
+                if (wadObject is WadStatic wadStatic)
+                {
+                    _wad.Statics[staticId] = wadStatic;
+                    wadStatic.Version = DataVersion.GetNext();
+                }
+                else
+                {
+                    _wad.Statics.Remove(staticId);
+                }
+
+                break;
+
+            case WadSpriteSequenceId sequenceId:
+                if (wadObject is WadSpriteSequence sequence)
+                {
+                    _wad.SpriteSequences[sequenceId] = sequence;
+                    sequence.Version = DataVersion.GetNext();
+                }
+                else
+                {
+                    _wad.SpriteSequences.Remove(sequenceId);
+                }
+
+                break;
+        }
+    }
+}

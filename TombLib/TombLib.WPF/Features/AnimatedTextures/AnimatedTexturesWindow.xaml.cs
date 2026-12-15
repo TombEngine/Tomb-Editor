@@ -3,17 +3,17 @@
 using System;
 using System.Windows;
 using System.Windows.Input;
+using TombLib.WPF.Dialogs;
 
 namespace TombLib.WPF.Features.AnimatedTextures
 {
-    public partial class AnimatedTexturesWindow : Window
+    public partial class AnimatedTexturesWindow : DialogView
     {
         private AnimatedTexturesWindowViewModel? _viewModel;
 
         public AnimatedTexturesWindow()
         {
             InitializeComponent();
-            this.HookModalAutoClose();
             DataContextChanged += OnDataContextChanged;
             Loaded += OnLoaded;
             Closed += OnClosed;
@@ -52,8 +52,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
         private void OnInputRequested(object? sender, TextInputRequest e)
         {
             var viewModel = new InputDialogViewModel(e.Title, e.Label, e.Value);
-            var dialog = new InputDialog { Owner = this, DataContext = viewModel };
-            if (dialog.ShowDialog() == true)
+            if (DialogHost.Show(viewModel, HostWindow))
                 e.Accept(viewModel.Value);
         }
 

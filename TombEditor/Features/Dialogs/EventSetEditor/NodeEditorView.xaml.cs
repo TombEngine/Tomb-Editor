@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using DarkUI.WPF;
 using TombLib.WPF;
 using TombLib.WPF.Input;
 
@@ -22,6 +23,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     {
         private const double WheelScrollFactor = 0.04;
         private const double ContextMenuDragThreshold = 4.0;
+        private const double GridLineOpacity = 0.25;
 
         private readonly RubberBandSelection _rubberBand;
         private Vector _dragTotal;
@@ -55,6 +57,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _rubberBand = new RubberBandSelection(rootCanvas, selectionRectangle);
             DataContextChanged += OnDataContextChanged;
             canvasScroll.ScrollChanged += OnScrollChanged;
+            _ = ThemeTokens.WhenChanged(this, RefreshGridBrush);
+        }
+
+        private void RefreshGridBrush()
+        {
+            if (ViewModel is { } viewModel)
+                UpdateGridBrush(viewModel.GridStep);
         }
 
         private NodeEditorViewModel? ViewModel => DataContext as NodeEditorViewModel;
@@ -74,7 +83,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             {
                 newViewModel.BringNodeIntoViewRequested += ScrollToNode;
                 newViewModel.ViewportProvider = GetViewport;
-                UpdateGridBrush(newViewModel);
+                UpdateGridBrush(newViewModel.GridStep);
 
                 // Start the view where the event was left, or over the event's existing nodes. Deferred so
                 // the ScrollViewer has a measured viewport (a new editor is created for every event switch).
@@ -82,21 +91,20 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        /// <summary>Draws the grid lines one cell apart, over the grid area only.</summary>
-        private void UpdateGridBrush(NodeEditorViewModel viewModel)
+        /// <summary>
+        /// Draws the canvas with the lowest surface of the palette and the grid lines one cell apart, over the grid area only. A line is the strong border color at a quarter
+        /// of its strength over the canvas: a step of the canvas color itself does not separate from it on every theme (Light and Black), the border color does.
+        /// </summary>
+        /// <param name="step">The distance of two grid lines.</param>
+        internal void UpdateGridBrush(double step)
         {
-            double step = viewModel.GridStep;
-
-            // WinForms draws the canvas in DarkBackground with grid lines 15% brighter.
-            var background = TryFindResource("DarkBackgroundColor") is Color themeColor ? themeColor : Color.FromRgb(0x2B, 0x2B, 0x2B);
-            var lineColor = Color.FromRgb((byte)(background.R * 1.15), (byte)(background.G * 1.15), (byte)(background.B * 1.15));
-            rootCanvas.Background = new SolidColorBrush(background);
+            rootCanvas.Background = ThemeTokens.Brush("Color_Surface_Sunken", scope: this);
             gridRectangle.SetValue(RenderOptions.EdgeModeProperty, EdgeMode.Aliased);
 
             var drawing = new GeometryDrawing
             {
                 Geometry = new RectangleGeometry(new Rect(0.0, 0.0, step, step)),
-                Pen = new Pen(new SolidColorBrush(lineColor), 1.0)
+                Pen = ThemeTokens.Pen("Color_Border_Strong", 1.0, GridLineOpacity, this)
             };
 
             var brush = new DrawingBrush(drawing)

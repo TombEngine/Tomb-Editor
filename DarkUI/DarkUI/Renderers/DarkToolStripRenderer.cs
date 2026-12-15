@@ -9,7 +9,7 @@ namespace DarkUI.Renderers
 {
     public class DarkToolStripRenderer : DarkMenuRenderer
     {
-        #region Initialisation Region
+        #region Initialization Region
 
         protected override void InitializeItem(ToolStripItem item)
         {
@@ -41,7 +41,7 @@ namespace DarkUI.Renderers
 
             if (e.ToolStrip is ToolStripOverflow)
             {
-                using (var p = new Pen(Colors.GreyBackground))
+                using (var p = new Pen(Colors.GrayBackground))
                 {
                     var rect = new Rectangle(e.AffectedBounds.Left, e.AffectedBounds.Top, e.AffectedBounds.Width - 1, e.AffectedBounds.Height - 1);
                     g.DrawRectangle(p, rect);
@@ -63,7 +63,7 @@ namespace DarkUI.Renderers
 
             if (e.Item.Selected || e.Item.Pressed)
             {
-                using (var b = new SolidBrush(Colors.GreySelection))
+                using (var b = new SolidBrush(Colors.GraySelection))
                 {
                     g.FillRectangle(b, rect);
                 }
@@ -90,7 +90,7 @@ namespace DarkUI.Renderers
                 if (castItem.Checked && castItem.Selected)
                 {
                     var modRect = new Rectangle(rect.Left, rect.Top, rect.Width - 1, rect.Height - 1);
-                    using (var p = new Pen(Colors.GreyHighlight))
+                    using (var p = new Pen(Colors.GrayHighlight))
                     {
                         g.DrawRectangle(p, modRect);
                     }
@@ -106,7 +106,7 @@ namespace DarkUI.Renderers
 
             if (e.Item.Selected || e.Item.Pressed)
             {
-                using (var b = new SolidBrush(Colors.GreySelection))
+                using (var b = new SolidBrush(Colors.GraySelection))
                 {
                     g.FillRectangle(b, rect);
                 }
@@ -176,7 +176,7 @@ namespace DarkUI.Renderers
 
             g.DrawImage(e.Image.SetOpacity(Colors.Brightness), new Point(e.ImageRectangle.Left, e.ImageRectangle.Top));
 
-            var overlayColor = Colors.GreyBackground;
+            var overlayColor = Colors.GrayBackground;
             if (e.Item is ToolStripButton && ((ToolStripButton)e.Item).Checked)
                 overlayColor = Colors.HighlightFill;
 
@@ -194,11 +194,11 @@ namespace DarkUI.Renderers
 
             var castItem = (ToolStripOverflowButton)e.Item;
 
-            Color bgColor = Colors.GreyBackground;
+            Color bgColor = Colors.GrayBackground;
             if (castItem.Selected)
                 bgColor = Colors.LighterBackground;
             if (castItem.Pressed)
-                bgColor = Colors.GreyBackground;
+                bgColor = Colors.GrayBackground;
 
             using (var b = new SolidBrush(bgColor))
             {

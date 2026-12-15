@@ -328,7 +328,7 @@ namespace TombLib.Utils
             using (var image = ToBitmap())
                 palette = colorThief.GetPalette(image, colorCount, 10, false);
 
-            // Sort colours by YIQ luma so they align nicely
+            // Sort colors by YIQ luma so they align nicely
             var sortedPalette = palette.OrderBy(entry => entry.CalculateYiqLuma(entry.Color));
 
             Palette.Clear();

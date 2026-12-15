@@ -2,19 +2,22 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Dialogs;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using TombLib.GeometryIO;
 using TombLib.Services.Abstract;
+using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.WPF.ViewModels;
 
-public partial class GeometryIOSettingsWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
 {
     private const string GeometryImportPresetsConfigFileName = "GeometryImportPresets.xml";
     private const string GeometryExportPresetsConfigFileName = "GeometryExportPresets.xml";
@@ -22,10 +25,7 @@ public partial class GeometryIOSettingsWindowViewModel : ObservableObject, IModa
 
     #region Properties and Fields
 
-    [ObservableProperty] private bool? _dialogResult;
-
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(WindowTitle))]
     [NotifyPropertyChangedFor(nameof(CanInvertFaces))]
     [NotifyPropertyChangedFor(nameof(CanProcessTextures))]
     [NotifyPropertyChangedFor(nameof(CanProcessGeometry))]
@@ -34,10 +34,6 @@ public partial class GeometryIOSettingsWindowViewModel : ObservableObject, IModa
     [NotifyPropertyChangedFor(nameof(CanPadPackedTextures))]
     [NotifyPropertyChangedFor(nameof(CanKeepTexturesExternal))]
     private IOGeometryInternalSettings _internalSettings;
-
-    public string WindowTitle => InternalSettings.Export
-        ? _localizationService["TitleExport"]
-        : _localizationService["TitleImport"];
 
     public bool CanInvertFaces => InternalSettings.ProcessGeometry;
     public bool CanProcessTextures => InternalSettings.ProcessGeometry && !InternalSettings.Export;
@@ -218,6 +214,7 @@ public partial class GeometryIOSettingsWindowViewModel : ObservableObject, IModa
 
         // Properties and Fields
         InternalSettings = internalSettings ?? new();
+        UpdateTitle();
 
         string targetConfigFileName = internalSettings switch
         {
@@ -227,7 +224,7 @@ public partial class GeometryIOSettingsWindowViewModel : ObservableObject, IModa
         };
 
         _customPresetConfigFilePath = customPresetConfigFilePath
-            ?? Path.Combine(DefaultPaths.GeometryIOConfigsDirectory, targetConfigFileName);
+            ?? Path.Combine(SuiteUserData.GeometryIOFolder, targetConfigFileName);
 
         _unsavedPresetName = _localizationService["CustomPresetName"];
 
@@ -349,24 +346,30 @@ public partial class GeometryIOSettingsWindowViewModel : ObservableObject, IModa
 
     #endregion Partial Methods for Property Changes
 
+    partial void OnInternalSettingsChanged(IOGeometryInternalSettings value)
+        => UpdateTitle();
+
+    private void UpdateTitle()
+        => Title = InternalSettings.Export
+            ? _localizationService["TitleExport"]
+            : _localizationService["TitleImport"];
+
     #region Relay Commands
 
     [RelayCommand(CanExecute = nameof(IsValid))]
     private void Confirm()
     {
-        DialogResult = true;
-        _dialogService.Close(this);
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
-        DialogResult = false;
-        _dialogService.Close(this);
+        RequestClose(false);
     }
 
     [RelayCommand(CanExecute = nameof(IsValid))]
-    private void SavePreset()
+    private async Task SavePresetAsync()
     {
         var inputBox = new InputBoxWindowViewModel(
             title: _localizationService["SavePresetTitle"],
@@ -374,9 +377,7 @@ public partial class GeometryIOSettingsWindowViewModel : ObservableObject, IModa
             invalidNames: [_unsavedPresetName]
         );
 
-        bool? result = _dialogService.ShowDialog(this, inputBox);
-
-        if (result is not true)
+        if (!await _dialogService.ShowDialogAsync(this, inputBox))
             return;
 
         string presetName = inputBox.Value.Trim();

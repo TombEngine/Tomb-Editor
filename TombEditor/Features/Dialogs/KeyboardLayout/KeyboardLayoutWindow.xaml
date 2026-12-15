@@ -1,8 +1,10 @@
-<Window
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:converters="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -11,54 +13,36 @@
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.KeyboardLayout"
-    Title="{tombLib:Localize Title}"
-    Width="620"
-    Height="540"
-    MinWidth="540"
-    MinHeight="420"
     d:DataContext="{d:DesignInstance Type=vm:KeyboardLayoutWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
-    mc:Ignorable="d">
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="620"
+    WindowHeight="540">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <converters:InverseBoolConverter x:Key="InverseBool" />
-    </Window.Resources>
+    </UserControl.Resources>
 
-    <controls:SpacedGrid
-        Margin="{x:Static darkUI:Defaults.MediumThickness}"
-        RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <controls:SpacedGrid
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,*,Auto,Auto">
+        <spaced:SpacedGrid
             Grid.Row="0"
-            ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+            ColumnDefinitions="Auto,*,Auto"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Label
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize SearchCommand}" />
-            <TextBox
+            <controls:SearchBox
                 Grid.Column="1"
                 VerticalAlignment="Center"
-                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}">
-                <TextBox.InputBindings>
-                    <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
-                </TextBox.InputBindings>
-            </TextBox>
+                ClearsOnEscape="False"
+                IsSearchIconVisible="False"
+                SubmitCommand="{Binding SearchCommand}"
+                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
             <Button
                 Grid.Column="2"
                 Width="28"
@@ -66,7 +50,7 @@
                 ToolTip="{tombLib:Localize ~Common.Search}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
             </Button>
-        </controls:SpacedGrid>
+        </spaced:SpacedGrid>
 
         <Grid Grid.Row="1">
             <DataGrid
@@ -96,12 +80,9 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
-                                    Height="20"
-                                    MinHeight="0"
-                                    Padding="0"
-                                    VerticalAlignment="Center"
                                     Command="{Binding DataContext.StartListeningCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                     CommandParameter="{Binding}"
+                                    Style="{DynamicResource DataGridCellButton}"
                                     ToolTip="{tombLib:Localize AddCommand}">
                                     <Image Width="14" Height="14" Source="{tomb:Icon General/plus_math}" />
                                 </Button>
@@ -112,12 +93,9 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
-                                    Height="20"
-                                    MinHeight="0"
-                                    Padding="0"
-                                    VerticalAlignment="Center"
                                     Command="{Binding DataContext.DeleteHotkeysCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                     CommandParameter="{Binding}"
+                                    Style="{DynamicResource DataGridCellButton}"
                                     ToolTip="{tombLib:Localize DeleteCommand}">
                                     <Image Width="14" Height="14" Source="{tomb:Icon General/trash}" />
                                 </Button>
@@ -134,20 +112,17 @@
                     <Style BasedOn="{StaticResource {x:Type DataGridRow}}" TargetType="DataGridRow">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsConflicting}" Value="True">
-                                <!--  Hardcoded: DarkUI has no semantic error-background brush.  -->
-                                <Setter Property="Background" Value="#80331111" />
+                                <Setter Property="darkUI:Status.Severity" Value="Error" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </DataGrid.RowStyle>
             </DataGrid>
 
-            <!--  Hardcoded colours: DarkUI has no semantic success-background brush, and the text must
-                stay white over the fixed DarkGreen backdrop regardless of the active theme.  -->
             <Border
-                Background="DarkGreen"
+                Background="{DynamicResource Brush_Status_Success_Background}"
                 BorderBrush="{DynamicResource Brush_Border}"
-                BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
+                BorderThickness="{StaticResource Metric_BorderThickness}"
                 Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}">
                 <Border.InputBindings>
                     <MouseBinding Command="{Binding StopListeningCommand}" MouseAction="LeftClick" />
@@ -155,8 +130,8 @@
                 <TextBlock
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
-                    Foreground="White"
+                    FontSize="{StaticResource Metric_LargeFontSize}"
+                    Foreground="{DynamicResource Brush_Text}"
                     Text="{Binding ListeningText}" />
             </Border>
         </Grid>
@@ -167,15 +142,10 @@
             Text="{Binding ConflictsText}"
             Visibility="{Binding HasConflicts, Converter={StaticResource BoolToVis}}" />
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="3"
-            ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+            ColumnDefinitions="Auto,*,Auto,Auto"
+            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button
                 Grid.Column="0"
                 Width="160"
@@ -183,16 +153,16 @@
                 Content="{tombLib:Localize SetToDefault}" />
             <Button
                 Grid.Column="2"
-                Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+                Width="{StaticResource Metric_StandardButtonWidth}"
                 Command="{Binding OkCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
                 IsDefault="True" />
             <Button
                 Grid.Column="3"
-                Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+                Width="{StaticResource Metric_StandardButtonWidth}"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
-        </controls:SpacedGrid>
-    </controls:SpacedGrid>
-</Window>
+        </spaced:SpacedGrid>
+    </spaced:SpacedGrid>
+</dialogs:DialogView>

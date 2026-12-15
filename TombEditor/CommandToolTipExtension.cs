@@ -1,23 +1,26 @@
 #nullable enable
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Markup;
-using System.Xaml;
-using WpfLocalizer = TombLib.WPF.Localizer;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.WPF;
+using TombLib.WPF.Services;
 
 namespace TombEditor;
 
 /// <summary>
-/// Provides a localized tooltip and appends the current UI hotkeys for a command.
+/// Provides a localized tooltip and appends the current shortcut of a command.
 /// </summary>
 [MarkupExtensionReturnType(typeof(BindingExpressionBase))]
 public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 {
+	// The source of a view that opens before the shortcuts exist (a design surface, a test): no command has a shortcut.
+	private static readonly ShortcutTexts s_noShortcuts = new();
+
 	/// <summary>
-	/// Gets or sets the command name used to resolve the hotkey set.
+	/// Gets or sets the command name used to look up the shortcut.
 	/// </summary>
 	public string CommandName { get; set; }
 
@@ -41,19 +44,15 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	/// <returns>A <see cref="MultiBinding" /> that resolves to the localized tooltip with hotkeys.</returns>
 	public override object ProvideValue(IServiceProvider serviceProvider)
 	{
-		string resolvedKey = ResolveKey(serviceProvider, Key ?? CommandName);
+		string resolvedKey = LocalizeExtension.ScopeKey(serviceProvider, Key ?? CommandName);
 		var binding = new MultiBinding { Converter = this };
 
-		binding.Bindings.Add(new Binding($"[{resolvedKey}]")
-		{
-			Mode = BindingMode.OneWay,
-			Source = WpfLocalizer.Instance
-		});
+		binding.Bindings.Add(AppLocalization.Instance.CreateBinding(resolvedKey));
 
 		binding.Bindings.Add(new Binding($"[{CommandName}]")
 		{
 			Mode = BindingMode.OneWay,
-			Source = KeyBindingsWrapper.Instance
+			Source = ServiceLocator.GetService<ShortcutTexts>() ?? s_noShortcuts
 		});
 
 		return binding.ProvideValue(serviceProvider);
@@ -62,7 +61,7 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	/// <summary>
 	/// Converts the localized tooltip text and hotkeys into a single display string.
 	/// </summary>
-	/// <param name="values">The localized tooltip text and hotkey set.</param>
+	/// <param name="values">The localized tooltip text and the shortcut.</param>
 	/// <param name="targetType">The target type.</param>
 	/// <param name="parameter">The converter parameter.</param>
 	/// <param name="culture">The active culture.</param>
@@ -71,10 +70,10 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	{
 		string text = values.Length > 0 && values[0] is string value ? value : string.Empty;
 
-		if (values.Length < 2 || values[1] is not SortedSet<Hotkey> hotkeys || hotkeys.Count == 0)
+		if (values.Length < 2 || values[1] is not string { Length: > 0 } shortcut)
 			return text;
 
-		return $"{text} ({string.Join(", ", hotkeys)})";
+		return $"{text} ({shortcut})";
 	}
 
 	/// <summary>
@@ -87,30 +86,4 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	/// <returns>This method always throws.</returns>
 	public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
 		=> throw new NotSupportedException("CommandToolTipExtension only supports one-way binding.");
-
-	private static string ResolveKey(IServiceProvider serviceProvider, string key)
-	{
-		bool isAbsoluteKey = key.StartsWith('~');
-
-		if (isAbsoluteKey)
-			return key.TrimStart('~');
-
-		if (serviceProvider.GetService(typeof(IRootObjectProvider)) is not IRootObjectProvider rootProvider)
-			return key;
-
-		Type targetType = rootProvider.RootObject.GetType();
-		return BuildFullKey(targetType, key);
-	}
-
-	private static string BuildFullKey(Type targetType, string key)
-	{
-		string componentName = targetType.Name;
-		string keyWithComponent = $"{componentName}.{key}";
-
-		string? namespaceName = targetType.Namespace?.Split('.')[0];
-
-		return string.IsNullOrEmpty(namespaceName)
-			? keyWithComponent
-			: $"{namespaceName}.{keyWithComponent}";
-	}
 }

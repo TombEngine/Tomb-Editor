@@ -1,12 +1,15 @@
 #nullable enable
 
+using AvalonDock.Core;
 using AvalonDock.Layout;
-using AvalonDock.Layout.Serialization;
+using AvalonDock.Serializer.Xml;
+using DarkUI.WPF.AvalonDock;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
+using TombLib.WPF.Dialogs;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
-using System.ComponentModel;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -14,21 +17,23 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using TombEditor.Commands;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.DockableViews;
 using TombEditor.Features.MenuSearch;
-using TombEditor.Features.MenuState;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
+using TombEditor.Features.Updates;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
-using TombLib.WPF.Views;
 
 namespace TombEditor;
 
@@ -39,7 +44,8 @@ public partial class MainWindow : Window
     private readonly Panel3D _panel3D;
     private readonly FloatingToolbox _toolPalette;
     private readonly ToolboxView _toolPaletteView;
-    private readonly MainMenuStateUpdater _menuState;
+    private readonly CommandStateRelay _stateRelay;
+    private readonly LegacyCommandStates _commandStates;
     private readonly FloatingToolbox _objectBrushToolbox;
     private readonly ObjectBrushToolboxView _objectBrushView;
 
@@ -55,13 +61,64 @@ public partial class MainWindow : Window
     private string _defaultDockState = string.Empty;
 
     private bool _sessionEnding;
+    private bool _closeConfirmed;
 
+    // Height of an anchorable caption, and the sizes of an auto-hide flyout that has none of its own yet.
+    private const double DockCaptionHeight = 25.0;
+    private const double DefaultFlyoutWidth = 286.0;
+    private const double DefaultFlyoutHeight = 226.0;
+    private const double MinFlyoutMinimum = 150.0;
+    private const double MaxFlyoutMinimum = 480.0;
+
+    // Smallest size each pane asked for while it was docked, by ContentId.
+    private readonly Dictionary<string, Size> _flyoutMinimums = [];
+    private readonly DockFlyoutSizingAttachment _flyoutSizing;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MainWindow"/> class, with the rendering device of the editor.
+    /// </summary>
+    /// <param name="editor">The editor that the window shows.</param>
     public MainWindow(Editor editor)
+        : this(editor, static editor => editor.RenderingDevice) { }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MainWindow"/> class.
+    /// </summary>
+    /// <param name="editor">The editor that the window shows.</param>
+    /// <param name="getRenderingDevice">
+    /// Gives the device that the 3D view and the previews of the browsers draw with, or <see langword="null"/> to leave them without one, which a test that builds the window without a graphics
+    /// device passes. The panels exist and keep their state; they draw nothing. The 3D view has no camera until it has a device (<c>InitializeRendering</c> resets it), so a window that is built without one
+    /// needs <c>ResetCamera</c> on the view before the configuration changes, because the handler of the view reads the camera.
+    /// </param>
+    internal MainWindow(Editor editor, Func<Editor, RenderingDevice?> getRenderingDevice)
     {
         _editor = editor;
         _messageService = ServiceLocator.ResolveService<IMessageService>();
         _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
+
+        // The menu and the buttons run commands through the host, so a failure of one reaches the user from the first click, not only once the keys are loaded.
+        _ = ServiceLocator.ResolveService<CommandFailureReporter>();
+
+        _commandStates = ServiceLocator.ResolveService<LegacyCommandStates>();
+        _stateRelay = ServiceLocator.ResolveService<CommandStateRelay>();
+        _stateRelay.Attach(editor);
+        Closed += (_, _) =>
+        {
+            _stateRelay.Detach();
+            _commandStates.PanelShown = null;
+        };
+
         InitializeComponent();
+
+        // A floating toolbox saved on a monitor that is gone (or a new layout from another monitor setup) comes back on screen.
+        FloatingWindowRescuer.Attach(dockManager);
+        FloatingWindowRescuer.Attach(editorDockManager);
+
+        // A pane that is collapsed to the side bar opens at the size it had while docked; one with no size opens at the default, and no smaller than its content asks for.
+        _flyoutSizing = DockFlyoutSizing.Attach(
+            dockManager,
+            new DockFlyoutSizing.Defaults(MinFlyoutMinimum, DefaultFlyoutWidth, MinFlyoutMinimum, DefaultFlyoutHeight),
+            anchorable => _flyoutMinimums.TryGetValue(anchorable.ContentId, out var known) ? new DockFlyoutSizing.Override(MinimumWidth: known.Width, MinimumHeight: known.Height) : null);
 
         // After a docking splitter drag, stale pixels can remain around the hosted 3D view; repaint once the layout settles.
         var redrawTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
@@ -75,7 +132,6 @@ public partial class MainWindow : Window
             redrawTimer.Stop();
             redrawTimer.Start();
         };
-        _menuState = new MainMenuStateUpdater(_editor, mainMenu, stepHeightSeparator);
         InitializeShell();
         triggerListView.TitleChanged += (_, _) => UpdateTriggerListTitle();
         texturePanelView.ActivationRequested += (_, _) => ActivatePanel("texturePanel");
@@ -85,15 +141,23 @@ public partial class MainWindow : Window
 
         // The native WPF viewport owns the Direct3D swap chain and input.
         _panel3D = new Panel3D();
-        _panel3D.InitializeRendering(
-            _editor.RenderingDevice,
-            _editor.Configuration.Rendering3D_Antialias,
-            (ObjectRenderingQuality)_editor.Configuration.Rendering3D_ObjectQuality);
+        var renderingDevice = getRenderingDevice(_editor);
+
+        if (renderingDevice is not null)
+        {
+            _panel3D.InitializeRendering(
+                renderingDevice,
+                _editor.Configuration.Rendering3D_Antialias,
+                (ObjectRenderingQuality)_editor.Configuration.Rendering3D_ObjectQuality);
+        }
 
         panel3DHost.Child = _panel3D;
 
-        importedGeometryBrowserView.InitializeRendering(_editor.RenderingDevice);
-        itemBrowserView.InitializeRendering(_editor.RenderingDevice);
+        if (renderingDevice is not null)
+        {
+            importedGeometryBrowserView.InitializeRendering(renderingDevice);
+            itemBrowserView.InitializeRendering(renderingDevice);
+        }
 
         contentBrowserView.AttachToEditor(_editor, data => _panel3D.DoDragDrop(data, TransferEffects.Copy));
 
@@ -105,9 +169,12 @@ public partial class MainWindow : Window
         _editor.EditorEventRaised += OnEditorEventRaised;
         Application.Current.SessionEnding += (_, _) => _sessionEnding = true;
 
-        // Route global editor hotkeys (the WPF shell has no ProcessCmdKey). Without this, keys
-        // pressed while the hosted Panel3D has focus never reach the editor command system.
-        InstallHotkeyFilter();
+        // Route the hotkeys: the key router takes the key presses of this window and of the floating dock windows, also the ones of the hosted Panel3D, which raises them as WPF key events.
+        // The floating toolboxes are popups with no parent, and a key event stops at the root of a popup, so each root is a scope of its own.
+        FrameworkElement[] toolboxScopes = [.. new[] { _toolPalette, _objectBrushToolbox }.Select(static toolbox => toolbox.Child).OfType<FrameworkElement>()];
+
+        if (ServiceLocator.Current is { } services)
+            _ = TombEditorKeys.StartAsync(services, this, toolboxScopes, dockManager, editorDockManager);
 
         // Apply the current configuration to the freshly-created Panel3D so toolbar toggles
         // (DrawAllRooms, DrawPortals, etc.) reflect the persisted state on first paint.
@@ -121,6 +188,10 @@ public partial class MainWindow : Window
         // states, browser content, etc.). Without this the WPF shell skips InitEvent
         // entirely and several views never finish wiring up.
         _editor.RaiseEvent(new Editor.InitEvent());
+
+        // The check marks of the Window menu read the panels, which exist now.
+        _commandStates.PanelShown = IsPanelShown;
+        _stateRelay.NotifyPanelsChanged();
 
         // Capture the XAML-declared dock arrangement as the "Default" layout, then
         // restore the user's previously-selected custom layout (if any). Loaded fires
@@ -159,18 +230,14 @@ public partial class MainWindow : Window
         ScheduleDockMinimums();
 
         ApplyToolboxPositionsFrom(ActiveLayout());
+
+        // Once the window is up and idle: an install of the old installer is offered for removal, once.
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => _ = OldInstallActions.OfferRemovalAsync(this.GetWin32Window())));
     }
 
     private void OnEditorEventRaised(IEditorEvent obj)
     {
         OnEditorEventForFloatingToolboxes(obj);
-        _menuState.Handle(obj);
-
-        if (obj is Editor.ConfigurationChangedEvent { UpdateKeyboardShortcuts: true })
-        {
-            foreach (var item in mainMenu.Items.OfType<MenuItem>())
-                EditorMenu.RefreshHotkeyText(item);
-        }
 
         if (obj is Editor.DefaultControlActivationEvent { ContainerName: not "FormMain" } activation)
             ActivateSearch(activation.ContainerName);
@@ -372,8 +439,24 @@ public partial class MainWindow : Window
 
         // Ask to save unsaved changes before quitting (not when Windows is ending the session),
         // mirroring FormMain.OnFormClosing. Window state is saved in OnClosed, so a cancelled close saves nothing.
-        if (!_sessionEnding && !EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Exit"))
+        if (!_sessionEnding && !_closeConfirmed && !EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Exit"))
             e.Cancel = true;
+    }
+
+    /// <summary>
+    /// Asks to save unsaved changes before an update closes Tomb Editor.
+    /// </summary>
+    /// <returns><see langword="false"/> when the user keeps Tomb Editor open.</returns>
+    public bool ConfirmCloseForUpdate()
+        => EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Update");
+
+    /// <summary>
+    /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
+    /// </summary>
+    public void CloseForUpdate()
+    {
+        _closeConfirmed = true;
+        Close();
     }
 
     protected override void OnClosed(System.EventArgs e)
@@ -382,8 +465,8 @@ public partial class MainWindow : Window
         // layout before disposing the toolboxes, so they survive restart.
         SaveCurrentStateToActiveLayout();
 
+        _flyoutSizing.Dispose();
         _editor.EditorEventRaised -= OnEditorEventRaised;
-        RemoveHotkeyFilter();
 
         // Each migrated WPF view subscribes to Editor.EditorEventRaised in its constructor;
         // Cleanup() unsubscribes and releases ViewModels. Without this the Editor leaks event
@@ -442,6 +525,9 @@ public partial class MainWindow : Window
             {
                 DockMinimums.Clear(dockManager);
                 anchorable.Show();
+
+                // A pane that last floated on a monitor that is gone would show up off screen.
+                FloatingWindowRescuer.RescueAll(dockManager);
             }
             else
             {
@@ -460,7 +546,7 @@ public partial class MainWindow : Window
                 ContentId = "itemProperties",
                 CanClose = false,
                 Title = "Item properties",
-                IconSource = TombLib.Icons.IconSources.Load("General/edit"),
+                IconSource = TombLib.Icons.IconSources.LoadLive("General/edit"),
                 Content = itemPropertiesView,
             }.AddToLayout(dockManager, AnchorableShowStrategy.Left | AnchorableShowStrategy.Most);
             ScheduleDockMinimums();
@@ -487,7 +573,35 @@ public partial class MainWindow : Window
     /// Sets each pane's minimum size from the size its content asks for, so splitters cannot shrink a dock
     /// below its content. AvalonDock does not write minimum sizes into saved layouts, so this runs after every load.
     /// </summary>
-    private void ScheduleDockMinimums() => Dispatcher.BeginInvoke(new Action(() => DockMinimums.Apply(dockManager)), DispatcherPriority.ContextIdle);
+    private void ScheduleDockMinimums() => Dispatcher.BeginInvoke(new Action(ApplyDockMinimums), DispatcherPriority.ContextIdle);
+
+    private void ApplyDockMinimums()
+    {
+        DockMinimums.Apply(dockManager);
+
+        // Remember what each pane asks for: once it is auto-hidden its content is not measured any more.
+        foreach (var anchorable in dockManager.Layout.Descendents().OfType<LayoutAnchorablePane>().SelectMany(pane => pane.Children.OfType<LayoutAnchorable>()))
+        {
+            if (anchorable.Content is FrameworkElement view && HasDesiredSize(view))
+                _flyoutMinimums[anchorable.ContentId] = GetFlyoutMinimum(view);
+        }
+
+        _flyoutSizing.Refresh();
+
+        // Floating windows of a restored layout exist by now.
+        FloatingWindowRescuer.RescueAll(dockManager);
+        FloatingWindowRescuer.RescueAll(editorDockManager);
+    }
+
+    private static bool HasDesiredSize(FrameworkElement view)
+        => view.DesiredSize.Width > 0 || view.DesiredSize.Height > 0;
+
+    // A content that asks for a lot (a list with auto-sized columns) must not make the flyout unusable, and one
+    // that asks for almost nothing must not make it a sliver.
+    private static Size GetFlyoutMinimum(FrameworkElement view)
+        => new(
+            Math.Clamp(Math.Ceiling(view.DesiredSize.Width), MinFlyoutMinimum, MaxFlyoutMinimum),
+            Math.Clamp(Math.Ceiling(view.DesiredSize.Height) + DockCaptionHeight, MinFlyoutMinimum, MaxFlyoutMinimum));
 
     private void ApplyFlybyTimelineVisibility()
     {
@@ -511,7 +625,7 @@ public partial class MainWindow : Window
                 ContentId = "flybyTimeline",
                 CanClose = false,
                 Title = "Flyby timeline",
-                IconSource = TombLib.Icons.IconSources.Load("Objects/movie_projector"),
+                IconSource = TombLib.Icons.IconSources.LoadLive("Objects/movie_projector"),
                 Content = flybyTimelineView,
             };
             anchorable.AddToLayout(dockManager, AnchorableShowStrategy.Bottom | AnchorableShowStrategy.Most);
@@ -563,6 +677,9 @@ public partial class MainWindow : Window
     }
 
     #endregion
+
+    private async void CheckForUpdatesMenu_Click(object sender, RoutedEventArgs e)
+        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _editor, CloseForUpdate);
 
     private void AboutMenu_Click(object sender, RoutedEventArgs e)
     {
@@ -619,47 +736,25 @@ public partial class MainWindow : Window
             anchorable.Title = triggerListView.Title;
     }
 
-    private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _menuState.UpdatePaste();
+    // The paste item depends on what the clipboard holds, which it cannot tell the editor, so the menu asks again when it opens.
+    private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _stateRelay.NotifyClipboardChanged();
 
-    private void ViewMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+    // A panel can be closed with its own button, which raises no event, so the checks of the Window menu are read again when it opens.
+    private void WindowMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _stateRelay.NotifyPanelsChanged();
+
+    // Whether the panel that a command of the Window menu shows is shown, or null for a command that is no panel.
+    private bool? IsPanelShown(string commandName)
     {
-        var configuration = _editor.Configuration;
-        _menuState.SetChecked("DrawWhiteTextureLightingOnly", configuration.Rendering3D_ShowLightingWhiteTextureOnly);
-        _menuState.SetChecked("ShowRealTintForObjects", configuration.Rendering3D_ShowRealTintForObjects);
-    }
+        if (commandName == "ShowToolPalette")
+            return _toolPalette.IsShown;
 
-    private void WindowMenu_SubmenuOpened(object sender, RoutedEventArgs e)
-    {
-        if (sender is not MenuItem windowMenu)
-            return;
+        if (commandName == "ShowFlybyTimeline")
+            return _editor.Configuration.Window_Layout.ShowFlybyTimeline;
 
-        foreach (var item in windowMenu.Items.OfType<MenuItem>())
-        {
-            string commandName = EditorMenu.GetCommand(item);
-            if (string.IsNullOrEmpty(commandName))
-                continue;
+        if (commandName == "ShowStatistics")
+            return _editor.Configuration.Window_Layout.ShowStats;
 
-            CommandObj cmd;
-            try { cmd = CommandHandler.GetCommand(commandName); }
-            catch { continue; }
-            if (cmd is null || cmd.Type != CommandType.Windows)
-                continue;
-
-            if (commandName == "ShowToolPalette")
-                SetCheckState(item, _toolPalette.IsShown);
-            else if (commandName == "ShowFlybyTimeline")
-                SetCheckState(item, _editor.Configuration.Window_Layout.ShowFlybyTimeline);
-            else if (commandName == "ShowStatistics")
-                SetCheckState(item, _editor.Configuration.Window_Layout.ShowStats);
-            else if (cmd.Execute is { } && FindAnchorable(NormalizedContentIdFor(commandName)) is { } anchorable)
-                SetCheckState(item, !anchorable.IsHidden);
-        }
-    }
-
-    private static void SetCheckState(MenuItem item, bool isChecked)
-    {
-        item.IsCheckable = true;
-        item.IsChecked = isChecked;
+        return FindAnchorable(NormalizedContentIdFor(commandName)) is { } anchorable ? !anchorable.IsHidden : null;
     }
 
     private static string NormalizedContentIdFor(string showCommandName)
@@ -919,14 +1014,7 @@ public partial class MainWindow : Window
 
                 if (i < Configuration.MaxWindowLayouts)
                 {
-                    var hotkeyName = "SwitchLayout" + (i + 1);
-                    if (config.UI_Hotkeys.Any(h => h.Key == hotkeyName))
-                    {
-                        item.InputGestureText = string.Join(", ",
-                            config.UI_Hotkeys[hotkeyName]
-                                .Select(h => h.ToString())
-                                .Where(s => !string.IsNullOrWhiteSpace(s)));
-                    }
+                    EditorMenu.BindShortcut(item, "SwitchLayout" + (i + 1));
                 }
 
                 int layoutIndex = i;
@@ -960,22 +1048,7 @@ public partial class MainWindow : Window
             invalidNames: config.Window_CustomLayouts.Select(l => l.Name).ToArray());
 
         // Own this dialog directly because MainWindow is not its own DataContext.
-        var win = new InputBoxWindow
-        {
-            DataContext = vm,
-            Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-        void onVmChanged(object _, PropertyChangedEventArgs args)
-        {
-            if (args.PropertyName == nameof(vm.DialogResult) && vm.DialogResult is not null)
-                win.Close();
-        }
-        vm.PropertyChanged += onVmChanged;
-        try { win.ShowDialog(); }
-        finally { vm.PropertyChanged -= onVmChanged; }
-
-        if (vm.DialogResult is not true)
+        if (!DialogHost.Show(vm, this))
             return;
 
         var name = vm.Value.Trim();

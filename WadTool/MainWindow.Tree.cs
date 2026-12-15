@@ -8,8 +8,8 @@ using System;
 using System.Linq;
 using TombLib.Input;
 using TombLib.Wad;
-using TombLib.WPF;
 using TombLib.WPF.Input;
+using WadTool.Commands;
 
 namespace WadTool;
 
@@ -18,6 +18,8 @@ public partial class MainWindow
 {
     private void treeDestWad_SelectedWadObjectIdsChanged(object? sender, EventArgs e)
     {
+        _tool.SetSelectedObjects(WadArea.Destination, _treeDestWad.SelectedWadObjectIds);
+
         var currentSelection = _treeDestWad.SelectedWadObjectIds.FirstOrDefault();
         if (currentSelection is not null)
             _tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = currentSelection };
@@ -29,13 +31,12 @@ public partial class MainWindow
             _treeDestWad.ContextMenu = _contextMenuStatics;
         else
             _treeDestWad.ContextMenu = null;
-
-        _viewModel.HasDestinationSelection = _treeDestWad.SelectedWadObjectIds.Any();
     }
 
     private void treeSourceWad_SelectedWadObjectIdsChanged(object? sender, EventArgs e)
     {
-        _viewModel.HasSourceSelection = _treeSourceWad.SelectedWadObjectIds.Any();
+        _tool.SetSelectedObjects(WadArea.Source, _treeSourceWad.SelectedWadObjectIds);
+
         var currentSelection = _treeSourceWad.SelectedWadObjectIds.FirstOrDefault();
         if (currentSelection is not null)
             _tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = currentSelection };
@@ -44,38 +45,22 @@ public partial class MainWindow
     private void treeDestWad_DoubleClick(object? sender, EventArgs e)
     {
         if (_treeDestWad.ItemSelected)
-            EditItemButton_Click(null, null);
+            Commands.Start(WadToolCommandIds.ObjectEdit);
     }
 
     private void treeSourceWad_DoubleClick(object? sender, EventArgs e)
     {
         if (_treeSourceWad.SelectedWadObjectIds.Count() > 0)
-            CopyObject(KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
-    }
-
-    private void treeDestWad_KeyDown(object? sender, System.Windows.Input.KeyEventArgs e)
-    {
-        // Text inputs hosted by the tree control (notes, search, game version) must keep their own Delete behavior.
-        if (e.OriginalSource is System.Windows.Controls.Primitives.TextBoxBase or System.Windows.Controls.ComboBox)
-            return;
-
-        switch (e.Key)
         {
-            case System.Windows.Input.Key.Delete:
-                WadActions.DeleteObjects(_tool, this.GetWin32Window(), WadArea.Destination, _treeDestWad.SelectedWadObjectIds.ToList());
-                break;
+            bool otherSlot = KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt);
+
+            Commands.Start(otherSlot ? WadToolCommandIds.ObjectCopyFromSourceToSlot : WadToolCommandIds.ObjectCopyFromSource);
         }
     }
 
-    private void treeDestWad_ClickOnEmpty(object? sender, EventArgs e)
-    {
-        WadActions.LoadWadOpenFileDialog(_tool, this.GetWin32Window(), true);
-    }
+    private void treeDestWad_ClickOnEmpty(object? sender, EventArgs e) => Commands.Start(WadToolCommandIds.FileOpenDestination);
 
-    private void treeSourceWad_ClickOnEmpty(object? sender, EventArgs e)
-    {
-        WadActions.LoadWadOpenFileDialog(_tool, this.GetWin32Window(), false);
-    }
+    private void treeSourceWad_ClickOnEmpty(object? sender, EventArgs e) => Commands.Start(WadToolCommandIds.FileOpenSource);
 
     private void treeDestWad_MetadataChanged(object? sender, EventArgs e)
     {

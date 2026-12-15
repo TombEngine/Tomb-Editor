@@ -1,0 +1,97 @@
+#nullable enable
+
+using Nickelony.Toolkit.KeyBindings;
+using NLog;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using TombEditor.Features.Dialogs.KeyboardLayout;
+using TombLib.Services;
+using TombLib.Utils;
+using TombLib.Workbench.Keys;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Commands;
+
+/// <summary>
+/// Opens the keyboard dialog over the keys in force: the key bindings read the file of the keys again first, so a key that another instance of the editor changed meanwhile is the one that the dialog
+/// shows and edits (DECISIONS H.29; the old XML store followed the configuration watcher).
+/// </summary>
+public static class KeyboardDialogLauncher
+{
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    private static int s_isOpening;
+
+    /// <summary>
+    /// Reads the file of the keys again and shows the dialog. A failure is shown to the user and the dialog opens over the keys in force. While the dialog is being opened or is open, a second call does nothing.
+    /// </summary>
+    /// <param name="editor">The editor, which shows messages.</param>
+    /// <param name="owner">The owner window of the dialog.</param>
+    /// <param name="keys">The key bindings.</param>
+    /// <param name="messages">Tells the user a failure.</param>
+    /// <param name="localization">The localization service, which words what the user is told.</param>
+    /// <returns>A task that ends when the dialog is on the screen. It never faults.</returns>
+    public static Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, ILocalizationService localization)
+        => ShowAsync(editor, owner, keys, messages, static (dialog, window) => DialogHost.Show(dialog, window), localization);
+
+    /// <summary>
+    /// Reads the file of the keys again and shows the dialog with a delegate; the delegate of a test does not open a window.
+    /// </summary>
+    /// <param name="editor">The editor, which shows messages.</param>
+    /// <param name="owner">The owner window of the dialog.</param>
+    /// <param name="keys">The key bindings.</param>
+    /// <param name="messages">Tells the user a failure.</param>
+    /// <param name="show">Shows the dialog, modally.</param>
+    /// <param name="localization">The localization service, which words what the user is told and which the dialog uses.</param>
+    /// <returns>A task that ends when the dialog was shown. It never faults.</returns>
+    internal static async Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, Action<KeyboardLayoutWindowViewModel, IWindowOwner> show, ILocalizationService localization)
+    {
+        // The reload can wait for the turn on the file, and the dialog is modal: a second command while either is under way would stack a second dialog on the first.
+        if (Interlocked.Exchange(ref s_isOpening, 1) == 1)
+            return;
+
+        try
+        {
+            // The reload takes the turn on the file, which waits for another instance that is writing it: not on the thread of the window.
+            KeyBindingOutcome outcome = await Task.Run(() => keys.ReloadAsync());
+
+            if (outcome is not KeyBindingOutcome.Succeeded)
+                s_logger.Warn("The key file could not be read again ({0}), so the dialog edits the keys in force.", outcome);
+
+            // A refused file refuses every save: the user learns it before editing, not when OK throws the edits away.
+            if (keys.RejectionReason is { } reason)
+            {
+                s_logger.Warn("The key file is refused ({0}); the dialog opens over the keys in force and cannot save.", reason);
+                messages.ShowError(localization.Format("~TombEditor.KeyboardLayout.RefusedFileNotice", reason));
+            }
+
+            show(new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(keys, () => keys.RejectionReason), messages, localization), owner);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            s_logger.Error(exception, "The keyboard dialog could not be opened.");
+            editor.SendMessage(DescribeOpenFailure(localization, exception), PopupType.Error);
+        }
+        finally
+        {
+            _ = Interlocked.Exchange(ref s_isOpening, 0);
+        }
+    }
+
+    // The words of the failure come from the language file, and a failure to find them must not fault a task that never faults.
+    private static string DescribeOpenFailure(ILocalizationService localization, Exception exception)
+    {
+        try
+        {
+            return localization.Format("~TombEditor.KeyboardLayout.OpenFailed", exception.Message);
+        }
+        catch (Exception formatting) when (formatting is not OutOfMemoryException)
+        {
+            s_logger.Warn(formatting, "The words of the failure to open the keyboard dialog could not be found.");
+
+            return "The keyboard dialog could not be opened: " + exception.Message;
+        }
+    }
+}

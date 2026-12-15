@@ -26,7 +26,7 @@ namespace WadTool.Features.Dialogs.StaticEditor;
 /// (visibility / collision boxes, transform, lights, shatter attributes) using the WPF
 /// <see cref="PanelRenderingStaticEditor"/> 3D view, committing back to the wad on OK.
 /// </summary>
-public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class StaticEditorWindowViewModel : DialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -38,8 +38,6 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
     private PanelRenderingStaticEditor? _panel;
     private bool _initializing = true;
     private bool _suppressLightSelectionSync;
-
-    [ObservableProperty] private bool? _dialogResult;
 
     // Transform
     [ObservableProperty] private double _positionX;
@@ -83,8 +81,6 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
     public ObservableCollection<StaticLightItem> Lights { get; } = new();
     public ObservableCollection<string> SoundIds { get; } = new();
 
-    public string Title { get; }
-
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event Action<string, PopupType>? MessageRaised;
 
@@ -94,6 +90,10 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
         _deviceManager = deviceManager;
         _wad = wad;
         _static = staticMesh.Clone();
+
+        // Clone shares the list of the lights, and its lights, with the object of the wad. The editor changes them in place, so the working copy gets lights of its own: Cancel then leaves
+        // the object as it was, and Save puts the edited ones in (DECISIONS-SUITE G.25).
+        _static.Lights = [.. staticMesh.Lights.Select(static light => new WadLight(light.Position, light.Radius, light.Intensity))];
 
         Title = "Static editor";
 
@@ -485,17 +485,26 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
             }
         }
 
+        CommitToWad();
+    }
+
+    /// <summary>The working copy of the static, which the editor changes and Save puts into the wad.</summary>
+    internal WadStatic WorkingStatic => _static;
+
+    // The part of Save that needs no viewport: the edited copy replaces the object of the wad.
+    internal void CommitToWad()
+    {
         _wad.Statics.Remove(_static.Id);
         _wad.Statics.Add(_static.Id, _static);
         _static.Version = DataVersion.GetNext();
 
         _tool.ToggleUnsavedChanges();
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 
     [RelayCommand]
     private void CalculateVisibilityBox()
@@ -606,9 +615,7 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
             return;
 
         var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad, _static.Mesh.Clone());
-        var meshDialog = new MeshEditorWindow { DataContext = meshViewModel };
-        meshDialog.SetOwner(Owner);
-        meshDialog.ShowDialog();
+        DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
 

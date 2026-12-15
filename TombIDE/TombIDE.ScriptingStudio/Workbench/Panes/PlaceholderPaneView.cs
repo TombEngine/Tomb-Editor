@@ -1,0 +1,22 @@
+using DarkUI.WPF.CustomControls;
+using System.Windows.Controls;
+
+namespace TombIDE.ScriptingStudio.Workbench.Panes;
+
+/// <summary>
+/// The empty-state view of a pane whose slice is not built yet (plan phase 5). The slices of phase 7 replace it with the real view.
+/// </summary>
+internal sealed class PlaceholderPaneView : UserControl
+{
+	/// <summary>
+	/// Initializes a new instance of the <see cref="PlaceholderPaneView"/> class.
+	/// </summary>
+	/// <param name="message">The text of the empty state.</param>
+	public PlaceholderPaneView(string message)
+	{
+		// The panes inherit the text color of the dock, but the control must name it: a UserControl has no color of its own.
+		SetResourceReference(ForegroundProperty, "Brush_Text");
+
+		Content = new EmptyState { Message = message };
+	}
+}

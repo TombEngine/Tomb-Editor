@@ -6,7 +6,6 @@
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkDock="clr-namespace:DarkUI.WPF.AvalonDock;assembly=DarkUI.WPF"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:local="clr-namespace:DarkUI.WPF.Demo"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	Title="DarkUI WPF - Demo"
@@ -35,7 +34,7 @@
 				<ScaleTransform x:Name="scaler" CenterX=".5" CenterY=".5" ScaleX="1" ScaleY="1" />
 			</ScrollViewer.LayoutTransform>
 
-			<Grid Margin="{x:Static darkUI:Defaults.LargeThickness}">
+			<Grid Margin="{StaticResource Metric_LargeThickness}">
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition />
 					<ColumnDefinition />
@@ -44,25 +43,25 @@
 				<StackPanel>
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="Button">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
 						<StackPanel Orientation="Horizontal">
 							<Button Width="Auto" Click="Button_Click">
 								<Button.Margin>
-									<Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</Button.Margin>
 								Normal
 							</Button>
 							<Button Width="Auto" Style="{DynamicResource ButtonWithIconAndText}">
 								<Button.Margin>
-									<Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</Button.Margin>
 
 								<StackPanel Orientation="Horizontal">
@@ -72,7 +71,7 @@
 							</Button>
 							<Button Width="Auto" IsDefault="True">
 								<Button.Margin>
-									<Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</Button.Margin>
 								Defaulted
 							</Button>
@@ -84,25 +83,25 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="ToggleButton">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
 						<StackPanel Orientation="Horizontal">
 							<ToggleButton Width="Auto">
 								<ToggleButton.Margin>
-									<Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</ToggleButton.Margin>
 								Normal
 							</ToggleButton>
 							<ToggleButton Width="Auto" Style="{DynamicResource ToggleButtonWithIconAndText}">
 								<ToggleButton.Margin>
-									<Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</ToggleButton.Margin>
 
 								<StackPanel Orientation="Horizontal">
@@ -112,7 +111,7 @@
 							</ToggleButton>
 							<ToggleButton Width="Auto" IsChecked="True">
 								<ToggleButton.Margin>
-									<Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</ToggleButton.Margin>
 								Checked
 							</ToggleButton>
@@ -123,31 +122,31 @@
 					</StackPanel>
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="ColorPickerButton">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
 						<StackPanel Orientation="Horizontal">
 							<Label VerticalAlignment="Center">
 								<Label.Margin>
-									<Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</Label.Margin>
 								Normal:
 							</Label>
 							<controls:ColorPickerButton Width="60">
 								<controls:ColorPickerButton.Margin>
-									<Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</controls:ColorPickerButton.Margin>
 							</controls:ColorPickerButton>
 
 							<Label VerticalAlignment="Center">
 								<Label.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.LargeThicknessWidth}" Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_LargeThicknessWidth}" Right="{StaticResource Metric_SmallThicknessWidth}" />
 								</Label.Margin>
 								Disabled:
 							</Label>
@@ -157,12 +156,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="CheckBox">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -178,19 +177,19 @@
 							</Grid.ColumnDefinitions>
 							<CheckBox>
 								<CheckBox.Margin>
-									<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 								</CheckBox.Margin>
 								Normal
 							</CheckBox>
 							<CheckBox Grid.Column="1" IsChecked="True">
 								<CheckBox.Margin>
-									<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+									<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" Left="{StaticResource Metric_MediumThicknessWidth}" />
 								</CheckBox.Margin>
 								Checked
 							</CheckBox>
 							<CheckBox Grid.Column="2" IsChecked="{x:Null}">
 								<CheckBox.Margin>
-									<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+									<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" Left="{StaticResource Metric_MediumThicknessWidth}" />
 								</CheckBox.Margin>
 								Intermediate
 							</CheckBox>
@@ -202,7 +201,7 @@
 								IsChecked="True"
 								IsEnabled="False">
 								<CheckBox.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 								</CheckBox.Margin>
 								Checked
 							</CheckBox>
@@ -212,7 +211,7 @@
 								IsChecked="{x:Null}"
 								IsEnabled="False">
 								<CheckBox.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 								</CheckBox.Margin>
 								Intermediate
 							</CheckBox>
@@ -223,12 +222,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="RadioButton">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -244,13 +243,13 @@
 
 							<RadioButton>
 								<RadioButton.Margin>
-									<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 								</RadioButton.Margin>
 								Normal
 							</RadioButton>
 							<RadioButton Grid.Column="1" IsChecked="True">
 								<RadioButton.Margin>
-									<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+									<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" Left="{StaticResource Metric_MediumThicknessWidth}" />
 								</RadioButton.Margin>
 								Checked
 							</RadioButton>
@@ -264,7 +263,7 @@
 								IsChecked="True"
 								IsEnabled="False">
 								<RadioButton.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 								</RadioButton.Margin>
 								Checked
 							</RadioButton>
@@ -273,12 +272,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="TextBox">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -295,7 +294,7 @@
 								Width="80"
 								IsEnabled="False">
 								<TextBox.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
 								</TextBox.Margin>
 								Disabled
 							</TextBox>
@@ -304,7 +303,7 @@
 								Width="80"
 								Style="{DynamicResource FlatDarkTextBox}">
 								<TextBox.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
 								</TextBox.Margin>
 								Flat
 							</TextBox>
@@ -313,12 +312,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="ComboBox">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -368,7 +367,7 @@
 								IsEnabled="False"
 								SelectedIndex="0">
 								<ComboBox.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
 								</ComboBox.Margin>
 
 								<ComboBoxItem>Disabled</ComboBoxItem>
@@ -378,12 +377,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="SearchableComboBox">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -433,7 +432,7 @@
 								IsEnabled="False"
 								SelectedIndex="0">
 								<controls:SearchableComboBox.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
 								</controls:SearchableComboBox.Margin>
 
 								<ComboBoxItem>Disabled</ComboBoxItem>
@@ -443,12 +442,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="NumericUpDown">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -489,12 +488,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="GroupBox">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -513,12 +512,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="ListBox">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -541,12 +540,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="TreeView">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -583,12 +582,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="DataGrid">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -602,12 +601,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="TabControl">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -643,12 +642,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="Menu">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -757,17 +756,17 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="ToolBar">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
 						<Border
-							Background="{DynamicResource Brush_Background_Low}"
+							Background="{DynamicResource Brush_Surface_Sunken}"
 							BorderBrush="{DynamicResource Brush_Border}"
 							BorderThickness="1">
 							<ToolBarTray
@@ -843,12 +842,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="StatusBar">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -867,12 +866,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="ProgressBar">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -881,12 +880,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="Slider">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -895,12 +894,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="AutoCompleteBox">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -909,12 +908,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="Section GroupBox">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 
@@ -922,7 +921,7 @@
 							Width="300"
 							Margin="0,0,0,5"
 							HorizontalAlignment="Left"
-							BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
+							BorderThickness="{StaticResource Metric_BorderThickness}"
 							Header="Section with Border"
 							Style="{StaticResource SectionGroupBox}">
 							<StackPanel Orientation="Horizontal">
@@ -949,12 +948,12 @@
 
 					<StackPanel>
 						<StackPanel.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 						</StackPanel.Margin>
 
 						<TextBlock FontSize="{x:Static local:LocalDefaults.LargeFontSize}" Text="AvalonDock (DarkUI theme)">
 							<TextBlock.Margin>
-								<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+								<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 

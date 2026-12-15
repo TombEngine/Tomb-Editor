@@ -1702,7 +1702,7 @@ namespace TombLib.LevelData.IO
                     instance.IsObstructedByRoomGeometry = chunkIO.Raw.ReadBoolean();
                     instance.IsDynamicallyUsed = chunkIO.Raw.ReadBoolean();
                     instance.IsStaticallyUsed = chunkIO.Raw.ReadBoolean();
-                    instance.IsUsedForImportedGeometry = instance.IsStaticallyUsed; // Expected behaviour for legacy prj2s
+                    instance.IsUsedForImportedGeometry = instance.IsStaticallyUsed; // Expected behavior for legacy prj2s
                     instance.Quality = LightQuality.Default;
 
                     // Remap fog bulb intensity from red color

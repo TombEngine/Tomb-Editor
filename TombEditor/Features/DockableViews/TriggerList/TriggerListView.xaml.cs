@@ -51,7 +51,7 @@ public partial class TriggerListView : UserControl
 
     private void TriggersList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        // Double-click on a row -> open the trigger editor, mirroring the previous panel behaviour.
+        // Double-click on a row -> open the trigger editor, mirroring the previous panel behavior.
         if (_viewModel.EditTriggerCommand.CanExecute(null))
             _viewModel.EditTriggerCommand.Execute(null);
     }

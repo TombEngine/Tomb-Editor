@@ -10,7 +10,7 @@ public interface ISoundToolDialogs
     string? SaveFile(string title, string filter, string? initialPath = null);
     string? SelectFolder(string title, string? initialPath = null);
     string? Prompt(string title, string label, string value = "");
-    void ShowOptions(Configuration configuration);
+    void ShowOptions();
     void ShowAbout();
     void Close();
 }

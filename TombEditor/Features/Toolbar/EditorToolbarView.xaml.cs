@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using TombEditor.Features.Dialogs.ToolBarLayout;
 using TombLib.Icons;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Toolbar;
 
@@ -17,19 +18,6 @@ namespace TombEditor.Features.Toolbar;
 /// </summary>
 public partial class EditorToolbarView : UserControl
 {
-    // "Draw objects" dropdown sub-items: (command, persisted config flag). Mirrors butDrawObjects.
-    private static readonly (string Command, string Flag)[] DrawObjectsItems =
-    {
-        ("DrawMoveables", "Rendering3D_ShowMoveables"),
-        ("DrawStatics", "Rendering3D_ShowStatics"),
-        ("DrawImportedGeometry", "Rendering3D_ShowImportedGeometry"),
-        ("DrawGhostBlocks", "Rendering3D_ShowGhostBlocks"),
-        ("DrawVolumes", "Rendering3D_ShowVolumes"),
-        ("DrawBoundingBoxes", "Rendering3D_ShowBoundingBoxes"),
-        ("DrawOtherObjects", "Rendering3D_ShowOtherObjects"),
-        ("DrawLightRadius", "Rendering3D_ShowLightRadius"),
-    };
-
     public EditorToolbarView()
     {
         InitializeComponent();
@@ -53,9 +41,13 @@ public partial class EditorToolbarView : UserControl
             BuildToolbar();
     }
 
-    private void BuildToolbar()
+    /// <summary>Gets the dropdown that draws objects, once the toolbar was built with its button, or <see langword="null"/>.</summary>
+    internal ContextMenu? DrawObjectsMenu { get; private set; }
+
+    internal void BuildToolbar()
     {
         ToolBarTray.ToolBars.Clear();
+        DrawObjectsMenu = null;
 
         // A single tool bar with real separators, like the legacy tool strip (one tool bar per group would give every group its own gripper).
         var toolBar = new ToolBar();
@@ -105,7 +97,7 @@ public partial class EditorToolbarView : UserControl
                 Orientation = Orientation.Horizontal,
                 Children =
                 {
-                    new Image { Source = IconSources.Load("Actions/DrawObjects") },
+                    new Image { Source = IconSources.LoadLive("Actions/DrawObjects") },
                     arrow,
                 },
             },
@@ -117,39 +109,16 @@ public partial class EditorToolbarView : UserControl
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
         };
 
-        foreach (var (command, flag) in DrawObjectsItems)
+        foreach (var (command, _) in ToolbarButtonRegistry.DrawObjectsItems)
         {
-            var item = new MenuItem { Tag = flag };
+            var item = new MenuItem();
             EditorMenu.SetCommand(item, command);
             menu.Items.Add(item);
         }
 
-        menu.Opened += DrawObjectsMenu_Opened;
+        DrawObjectsMenu = menu;
         button.Click += (_, _) => menu.IsOpen = true;
         return button;
-    }
-
-    private void DrawObjectsMenu_Opened(object sender, RoutedEventArgs e)
-    {
-        if (sender is not ContextMenu dropdown)
-            return;
-
-        foreach (var item in dropdown.Items.OfType<MenuItem>())
-        {
-            if (item.Tag is not string flagName || string.IsNullOrEmpty(flagName))
-                continue;
-
-            var prop = typeof(Configuration).GetProperty(flagName);
-            if (prop is null || prop.PropertyType != typeof(bool))
-                continue;
-
-            item.IsCheckable = true;
-            item.IsChecked = (bool)prop.GetValue(Editor.Instance.Configuration)!;
-
-            // Volumes only exist in TombEngine levels.
-            if (flagName == "Rendering3D_ShowVolumes")
-                item.IsEnabled = Editor.Instance.Level?.IsTombEngine ?? false;
-        }
     }
 
     private void CustomizeToolbar_Click(object sender, RoutedEventArgs e)
@@ -157,11 +126,6 @@ public partial class EditorToolbarView : UserControl
         // Edit the live UI_ToolbarButtons. Applying raises ConfigurationChangedEvent(UpdateToolbarLayout:
         // true), which rebuilds this toolbar. The dialog universe is the set of known toolbar tokens.
         var vm = new ToolBarLayoutWindowViewModel(Editor.Instance, ToolbarButtonRegistry.AllTokens.ToList());
-        var dialog = new ToolBarLayoutWindow
-        {
-            DataContext = vm,
-            Owner = Window.GetWindow(this),
-        };
-        dialog.ShowDialog();
+        DialogHost.Show(vm, Window.GetWindow(this));
     }
 }

@@ -19,7 +19,7 @@ public sealed record SoundEntry(WadSoundInfo Info, string DisplayName);
 
 public sealed record SoundPlayModeItem(SoundSourcePlayMode Mode, string DisplayName);
 
-public partial class SoundSourceWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class SoundSourceWindowViewModel : DialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -28,7 +28,6 @@ public partial class SoundSourceWindowViewModel : ObservableObject, IModalDialog
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _searchText = string.Empty;
 
     [ObservableProperty]
@@ -117,13 +116,13 @@ public partial class SoundSourceWindowViewModel : ObservableObject, IModalDialog
         _soundSource.SoundId = SelectedSound?.Info.Id ?? _originalSoundId;
         _soundSource.PlayMode = SelectedPlayMode.Mode;
         WadSoundPlayer.StopSample();
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
         WadSoundPlayer.StopSample();
-        DialogResult = false;
+        RequestClose(false);
     }
 }

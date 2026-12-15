@@ -2,16 +2,15 @@
 
 using System.ComponentModel;
 using System.Windows;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.ResizeRoom;
 
-public partial class ResizeRoomWindow : Window
+public partial class ResizeRoomWindow : DialogView
 {
     public ResizeRoomWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         DataContextChanged += OnDataContextChanged;
         Closed += OnClosed;

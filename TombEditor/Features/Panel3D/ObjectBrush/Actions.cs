@@ -25,6 +25,9 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         private static readonly List<UndoRedoInstance> _strokeUndoList = new List<UndoRedoInstance>();
         private static readonly List<PositionBasedObjectInstance> _strokePlacedObjects = new List<PositionBasedObjectInstance>();
         private static readonly HashSet<ObjectInstance> _strokeProcessedObjects = new HashSet<ObjectInstance>();
+        private static int s_strokeRemovedTriggers;
+        private static int s_strokeErasedObjects;
+        private static ObjectDeletionGroup s_strokeDeletions = new();
 
         // Direction angle for FollowMouseDirection mode. Set by Panel3D before each stroke call.
         internal static float? MouseDirectionAngle;
@@ -45,8 +48,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     break;
 
                 case EditorToolType.Eraser:
-                    var removed = Helpers.EraseObjectsWithBrush(editor, room, localX, localZ, sectorConstraint);
-                    _strokeUndoList.AddRange(removed.Select(r => new AddRemoveObjectUndoInstance(editor.UndoManager, r.Obj, false, r.Room)));
+                    EraseWithBrush(editor, room, localX, localZ, sectorConstraint);
                     break;
 
                 case EditorToolType.ObjectSelection:
@@ -67,12 +69,38 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             }
         }
 
+#nullable enable
+        // One undo entry per step of the stroke, recorded before the objects are removed: the objects come back at their indexes with the
+        // triggers that pointed at them. The entries are undone in reverse order, because the indexes of a step hold only after the steps
+        // that followed it are undone, so each step goes to the front of the list.
+        private static void EraseWithBrush(Editor editor, Room room, float localX, float localZ, RectangleInt2? sectorConstraint)
+        {
+            var objects = Helpers.CollectObjectsToErase(editor, room, localX, localZ, sectorConstraint);
+
+            if (objects.Count == 0)
+                return;
+
+            // The ticks of a stroke are one undo step, and its entries check themselves before any of them restores: a trigger that holds an object
+            // of an earlier tick and one of a later tick must not make the earlier entry refuse, so the entries form a group.
+            if (ObjectsDeletionUndoInstance.Capture(editor.UndoManager, objects, s_strokeDeletions) is not { } erasure)
+                return;
+
+            _strokeUndoList.Insert(0, erasure);
+            erasure.Delete();
+            s_strokeRemovedTriggers += erasure.PointingTriggerCount;
+            s_strokeErasedObjects += erasure.ObjectCount;
+        }
+#nullable restore
+
         public static Vector3 BeginBrushStroke(Editor editor, Room room, Vector3 cursorWorldPos)
         {
             _pencilItemIndex = 0;
             _strokeUndoList.Clear();
             _strokePlacedObjects.Clear();
             _strokeProcessedObjects.Clear();
+            s_strokeRemovedTriggers = 0;
+            s_strokeErasedObjects = 0;
+            s_strokeDeletions = new ObjectDeletionGroup();
 
             if (editor.Configuration.ObjectBrush_AlignToGrid && (editor.Tool.Tool == EditorToolType.Pencil || editor.Tool.Tool == EditorToolType.Line))
                 cursorWorldPos = AlignWorldPosToGrid(cursorWorldPos);
@@ -137,6 +165,12 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
             _strokeUndoList.Clear();
             _strokePlacedObjects.Clear();
+
+            // The eraser does not ask: the user is told once for the whole stroke how many triggers went with the objects.
+            DeletionNotice.Report(editor, s_strokeRemovedTriggers, inOtherRooms: false, deleted: s_strokeErasedObjects);
+            s_strokeRemovedTriggers = 0;
+            s_strokeErasedObjects = 0;
+            s_strokeDeletions = new ObjectDeletionGroup(); // The records keep their group; the field must not keep the last stroke (and its level) alive.
         }
     }
 }

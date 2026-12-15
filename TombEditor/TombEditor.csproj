@@ -1,30 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <LangVersion>12</LangVersion>
     <OutputType>WinExe</OutputType>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWPF>true</UseWPF>
-    <ImportWindowsDesktopTargets>true</ImportWindowsDesktopTargets>
-    <Configurations>Debug;Release</Configurations>
-    <Platforms>x64;x86</Platforms>
+    <Product>Tomb Editor</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <Description>Editor for Tomb Raider levels.</Description>
     <ApplicationIcon>TE.ico</ApplicationIcon>
     <StartupObject>TombEditor.Program</StartupObject>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-    <OutputPath>..\Build ($(Platform))\</OutputPath>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Release'">
-    <OutputPath>..\BuildRelease ($(Platform))\</OutputPath>
-    <DebugType>none</DebugType>
-    <Optimize>true</Optimize>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Platform)'=='x64'">
-    <PlatformTarget>x64</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Platform)'=='x86'">
-    <PlatformTarget>x86</PlatformTarget>
-  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombEditor.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <Page Update="Properties\DesignTimeResources.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -64,13 +50,9 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\GlobalAssemblyInfo.cs">
-      <Link>GlobalAssemblyInfo.cs</Link>
-    </Compile>
     <Compile Include="..\GlobalPaths.cs">
       <Link>GlobalPaths.cs</Link>
     </Compile>
-    <Compile Remove="EditorCommands.cs" />
     <Compile Update="Properties\Settings.Designer.cs">
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
       <AutoGen>True</AutoGen>
@@ -81,8 +63,11 @@
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="TE.ico" />
@@ -91,7 +76,9 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
-    <PackageReference Include="NLog" Version="5.0.0" />
+    <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Properties\Settings.settings">
@@ -117,19 +104,14 @@
     exit /b 0</PostBuildEvent>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <!-- A publish (the Velopack staging script, Installer\Velopack\Pack-Suite.ps1) gets what the build copies after the fact: the native compiler of the
+       platform beside the executables and the assets of the editor. The folder of the publish is the one that was asked for, never a fixed one. -->
   <Target Name="AfterPublishActions" AfterTargets="Publish">
-    <Exec Command="xcopy /s /y /i /q &quot;$(MSBuildProjectDirectory)\..\Libs\Native\&quot; &quot;$(MSBuildProjectDirectory)\..\~Publish\Native\&quot;" />
-    <Exec Command="xcopy /s /y /i /q &quot;$(MSBuildProjectDirectory)\Resources\assets\&quot; &quot;$(MSBuildProjectDirectory)\..\~Publish\Assets\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\linux-x64\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\linux-x86\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\linux-arm\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\linux-arm64\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\osx-x64\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\osx-x86\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\unix\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\win-arm\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\win-arm64\&quot;" />
-    <Exec Command="ren &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\&quot; &quot;runtimes_TEMP&quot;" />
-    <Exec Command="ren &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes_TEMP\&quot; &quot;Runtimes&quot;" />
+    <ItemGroup>
+      <_TombEditorNativeFile Include="$(MSBuildProjectDirectory)\..\Libs\Native\$(Platform)\**\*" />
+      <_TombEditorAssetFile Include="$(MSBuildProjectDirectory)\Resources\assets\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_TombEditorNativeFile)" DestinationFiles="@(_TombEditorNativeFile->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_TombEditorAssetFile)" DestinationFiles="@(_TombEditorAssetFile->'$(PublishDir)Assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 </Project>

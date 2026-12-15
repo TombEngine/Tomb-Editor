@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The R8 codemod (see DARKUI WPF R8 PLAN, section 2.9): moves the host XAML and C# of the app lanes from the old alias keys and from
+         Defaults to the token keys and the Metric_ resources. It is a plain console tool with no WPF dependency, so that it can be unit tested
+         (Tests/DarkUI.WPF.Tests/Codemod). It is not part of the solution; run it with dotnet run on this project and the help option. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>12</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>R8Codemod</RootNamespace>
+        <UseSharedOutputPath>false</UseSharedOutputPath>
+        <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="DarkUI.WPF.Tests" />
+    </ItemGroup>
+
+</Project>

@@ -2,31 +2,45 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
+	xmlns:extensions="clr-namespace:DarkUI.WPF.Extensions"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<Style TargetType="{x:Type controls:SearchableComboBox}">
-		<!--  Control properties  -->
-		<Setter Property="Focusable" Value="False" />
+		<!--  Control properties: the wheel steps through the items of a closed combo box  -->
+		<Setter Property="extensions:ComboBoxWheel.IsEnabled" Value="True" />
 
 		<!--  Layout  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_ComboBox_Background}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Dropdown_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.SmallThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_SmallThickness}" />
 
 		<!--  ScrollViewer  -->
 		<Setter Property="ScrollViewer.CanContentScroll" Value="True" />
 		<Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
 		<Setter Property="ScrollViewer.PanningMode" Value="Both" />
 		<Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+
+		<!--  Validation: the face and the frame report the error (Status.Severity), so the red adorner of WPF is off and the message is the tool tip  -->
+		<Setter Property="Validation.ErrorTemplate">
+			<Setter.Value>
+				<ControlTemplate>
+					<AdornedElementPlaceholder />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -39,17 +53,22 @@
 						</Grid.ColumnDefinitions>
 
 						<Popup
-							MaxHeight="{x:Static local:Defaults.ComboBox_Popup_MaxHeight}"
+							MaxHeight="{StaticResource Metric_ComboBox_Popup_MaxHeight}"
 							AllowsTransparency="False"
 							IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
 							Placement="Bottom"
 							PopupAnimation="Slide">
-							<Border
+							<controls:ControlChrome
 								MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
-								Padding="{x:Static local:Defaults.SmallThickness}"
-								Background="{DynamicResource Brush_Background_Low}"
+								Padding="{StaticResource Metric_SmallThickness}"
+								Background="{DynamicResource Brush_Surface_Sunken}"
+								BevelStyle="None"
 								BorderBrush="{TemplateBinding BorderBrush}"
-								BorderThickness="{TemplateBinding BorderThickness}">
+								BorderThickness="{TemplateBinding BorderThickness}"
+								CornerRadius="{StaticResource Metric_CornerRadius_Popup}"
+								TextElement.FontFamily="{DynamicResource Text_FontFamily}"
+								TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
+								TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 								<Grid>
 									<Grid.ColumnDefinitions>
 										<ColumnDefinition />
@@ -63,10 +82,7 @@
 									<AdornerDecorator>
 										<TextBox x:Name="PART_SearchTextBox" Text="{Binding SearchText, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}, UpdateSourceTrigger=PropertyChanged}">
 											<TextBox.BorderThickness>
-												<Thickness
-													Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-													Left="{x:Static local:Defaults.BorderThicknessWidth}"
-													Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+												<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 											</TextBox.BorderThickness>
 
 											<local:WatermarkService.Watermark>
@@ -82,7 +98,7 @@
 										<Path
 											Width="16"
 											Height="16"
-											Data="M 6.5,2 A 4.5,4.5 0 1 1 6.49,2 Z M 10,10 L 14.5,14.5"
+											Data="{DynamicResource SearchGlyph}"
 											SnapsToDevicePixels="False"
 											Stroke="{DynamicResource Brush_Text}"
 											StrokeEndLineCap="Round"
@@ -90,16 +106,18 @@
 											StrokeThickness="1.4" />
 									</Button>
 
-									<Border
+									<controls:ControlChrome
 										x:Name="itemsPresenterBorder"
 										Grid.Row="1"
 										Grid.ColumnSpan="2"
-										Background="{DynamicResource Brush_Background}"
-										BorderBrush="{DynamicResource Brush_Border}"
-										BorderThickness="{x:Static local:Defaults.BorderThickness}">
-										<Border.Margin>
-											<Thickness Top="{x:Static local:Defaults.SmallThicknessWidth}" />
-										</Border.Margin>
+										Background="{DynamicResource Brush_Popup_Background}"
+										BevelStyle="None"
+										BorderBrush="{DynamicResource Brush_Dropdown_Border}"
+										BorderThickness="{StaticResource Metric_BorderThickness}"
+										CornerRadius="{StaticResource Metric_CornerRadius_Popup}">
+										<controls:ControlChrome.Margin>
+											<StaticResource ResourceKey="Metric_SmallThickness_Top" />
+										</controls:ControlChrome.Margin>
 
 										<Grid>
 											<ScrollViewer>
@@ -113,7 +131,7 @@
 												Text="No items found.">
 												<TextBlock.Style>
 													<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
-														<Setter Property="FontSize" Value="{x:Static local:Defaults.DefaultFontSize}" />
+														<Setter Property="FontSize" Value="{StaticResource Metric_DefaultFontSize}" />
 														<Setter Property="Visibility" Value="Collapsed" />
 
 														<Style.Triggers>
@@ -125,9 +143,9 @@
 												</TextBlock.Style>
 											</TextBlock>
 										</Grid>
-									</Border>
+									</controls:ControlChrome>
 								</Grid>
-							</Border>
+							</controls:ControlChrome>
 						</Popup>
 
 						<ToggleButton
@@ -136,7 +154,8 @@
 							BorderBrush="{TemplateBinding BorderBrush}"
 							BorderThickness="{TemplateBinding BorderThickness}"
 							IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-							Style="{DynamicResource ComboBoxToggleButton}" />
+							Style="{DynamicResource ComboBoxToggleButton}"
+							local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}" />
 						<ContentPresenter
 							x:Name="contentPresenter"
 							Margin="{TemplateBinding Padding}"
@@ -155,11 +174,28 @@
 						</Trigger>
 
 						<Trigger Property="HasItems" Value="False">
-							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{x:Static local:Defaults.ComboBox_Popup_NoItemsHeight}" />
+							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{StaticResource Metric_ComboBox_Popup_NoItemsHeight}" />
 						</Trigger>
+
+						<!--  A grouped list scrolls by pixel, as the ListBox does: scrolling by item would move a whole group per wheel notch  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsGrouping" Value="True" />
+								<Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+
+		<Style.Triggers>
+			<Trigger Property="Validation.HasError" Value="True">
+				<Setter Property="local:Status.Severity" Value="Error" />
+				<Setter Property="ToolTip" Value="{Binding (Validation.Errors)/ErrorContent, RelativeSource={RelativeSource Self}}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 </ResourceDictionary>

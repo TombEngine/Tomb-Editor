@@ -10,9 +10,8 @@ using TombLib.WPF.Services.Abstract;
 
 namespace WadTool.Features.Dialogs.NewWad2;
 
-public partial class NewWad2WindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class NewWad2WindowViewModel : DialogViewModel
 {
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private TRVersion.Game _selectedGameVersion = TRVersion.Game.TR4;
 
     public IReadOnlyList<TRVersion.Game> GameVersions { get; }
@@ -25,8 +24,8 @@ public partial class NewWad2WindowViewModel : ObservableObject, IModalDialogView
     }
 
     [RelayCommand]
-    private void Confirm() => DialogResult = true;
+    private void Confirm() => RequestClose(true);
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

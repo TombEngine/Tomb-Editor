@@ -16,10 +16,11 @@
     xmlns:avalonDockControls="clr-namespace:AvalonDock.Controls;assembly=AvalonDock"
     xmlns:avalonDockConverters="clr-namespace:AvalonDock.Converters;assembly=AvalonDock"
     xmlns:avalonDockProperties="clr-namespace:AvalonDock.Properties;assembly=AvalonDock"
-    xmlns:local="clr-namespace:DarkUI.WPF"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
     xmlns:reskeys="clr-namespace:AvalonDock.Themes.VS2013.Themes;assembly=AvalonDock.Themes.VS2013"
     xmlns:shell="clr-namespace:Microsoft.Windows.Shell;assembly=AvalonDock">
     <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
         <ResourceDictionary Source="/AvalonDock.Themes.VS2013;component/OverlayButtons.xaml" />
         <ResourceDictionary Source="/AvalonDock.Themes.VS2013;component/Themes/Icons/IconGeometry.xaml" />
         <ResourceDictionary Source="/DarkUI.WPF;component/Styles/ContextMenu.xaml" />
@@ -28,100 +29,20 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!--
-        Dock brushes. AvalonDock's templates read these keys through ResourceKeys, so each one
-        is mapped to a DarkUI palette color. Color_* and Opacity_* are DynamicResource tokens,
-        so Dark, Black, Light and WinRoomEdit re-skin the dock when the palette changes.
+        The dock reads its ResourceKeys brushes (surfaces, document well tabs, floating windows, navigator, drag preview, tool window captions and tabs, docking
+        guides) from the palette: ThemeDictionaryBuilder defines each key as an alias of a token, so a theme change swaps them with the rest of the palette and
+        this dictionary shadows none of them (review 3, S6). Only what no token carries stays here: the caption grips and the auto-hide tab brushes.
     -->
 
-    <!--  Surfaces, panel borders and the tab strip.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.Background}" Color="{DynamicResource Color_Background}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.PanelBorderBrush}" Color="Transparent" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.TabBackground}" Color="{DynamicResource Color_Background_Low}" />
+    <!--
+        Auto-hide tabs (the strips that pinned panes collapse to at the window edge): every pair is a background with the text that the palette already pairs
+        with it, so each palette keeps the label readable. The template reads the token brushes directly: Legacy_Brush_Background_Control carries Brush_Text,
+        Brush_Surface_Raised carries Brush_Text, Brush_Selection carries Brush_Selection_Text (the pair of a selected document tab).
+    -->
 
-    <!--  Auto-hide tabs.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabDefaultBackground}" Color="{DynamicResource Color_Background_Low}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabDefaultBorder}" Color="{DynamicResource Color_Border}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabDefaultText}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabHoveredBackground}" Color="{DynamicResource Color_Background_High}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabHoveredBorder}" Color="{DynamicResource Color_Border}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabHoveredText}" Color="{DynamicResource Color_Text_OnHighlight}" />
-
-    <!--  Document well tabs and their buttons.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabSelectedActiveBackground}" Color="{DynamicResource Color_Selection}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabSelectedActiveText}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabSelectedInactiveText}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedBorder}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBorder}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBorder}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredGlyph}" Color="{DynamicResource Color_Text}" />
-
-    <!--  Floating windows.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.FloatingDocumentWindowBackground}" Color="{DynamicResource Color_Background}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.FloatingDocumentWindowBorder}" Color="{DynamicResource Color_WindowBorder}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.FloatingToolWindowBackground}" Color="{DynamicResource Color_Background}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.FloatingToolWindowBorder}" Color="{DynamicResource Color_WindowBorder}" />
-
-    <!--  Navigator window (Ctrl+Tab).  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.NavigatorWindowBackground}" Color="{DynamicResource Color_Background}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.NavigatorWindowForeground}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.NavigatorWindowSelectedBackground}" Color="{DynamicResource Color_Selection}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.NavigatorWindowSelectedText}" Color="{DynamicResource Color_Text_OnHighlight}" />
-
-    <!--  Drag preview.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.PreviewBoxBackgroundBrushKey}" Color="{DynamicResource Color_Selection}" Opacity="0.3" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.PreviewBoxBorderBrushKey}" Color="{DynamicResource Color_Selection}" />
-
-    <!--  Tool window captions.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionActiveBackground}" Color="{DynamicResource Color_WindowBorder}" />
+    <!--  Tool window caption grips.  -->
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionActiveGrip}" Color="Transparent" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionActiveText}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedBorder}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveBackground}" Color="{DynamicResource Color_Background_Alternative}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveGrip}" Color="Transparent" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveText}" Color="{DynamicResource Color_Text}" />
-
-    <!--  Tool window tabs.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabSelectedActiveBackground}" Color="{DynamicResource Color_Background}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabSelectedActiveText}" Color="{DynamicResource Color_Highlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabSelectedInactiveBackground}" Color="{DynamicResource Color_Background}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabSelectedInactiveText}" Color="{DynamicResource Color_Highlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="0.12" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedHoveredBackground}" Color="{DynamicResource Color_Background_Low}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedHoveredText}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedText}" Color="{DynamicResource Color_Text}" Opacity="0.6" />
-
-    <!--  Docking guides, drawn over the layout while dragging.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonForegroundArrowBrushKey}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}" Color="{DynamicResource Color_Background_Low}" Opacity="0.7" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}" Color="{DynamicResource Color_Border_High}" />
 
     <Style x:Key="DropDownControlArea" TargetType="avalonDockControls:DropDownControlArea" />
 
@@ -144,38 +65,35 @@
     <Style x:Key="AvalonDockThemeVs2013ToolButtonStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Padding" Value="{x:Static local:Defaults.InputControl_DefaultPadding}" />
+        <Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
 
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Grid Background="Transparent">
-                        <Rectangle
-                            x:Name="hoverRect"
-                            Fill="{DynamicResource Brush_HoverHighlight}"
-                            Opacity="{DynamicResource Opacity_HoveredHighlight}"
-                            Visibility="Hidden" />
-                        <Rectangle
-                            x:Name="checkedRect"
-                            Fill="{DynamicResource Brush_CheckedHighlight}"
-                            Visibility="Hidden" />
-
-                        <Border Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </Grid>
+                    <!--  One element draws the hover, checked and pressed fill under the content, and the outline above it  -->
+                    <controls:ControlChrome
+                        x:Name="Chrome"
+                        Padding="{TemplateBinding Padding}"
+                        CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+                        OutlineThickness="{StaticResource Metric_OutlineThickness}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </controls:ControlChrome>
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
-                        </Trigger>
-
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="checkedRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
                         </Trigger>
 
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="checkedRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Dock_Button_Overlay_Checked}" />
+                        </Trigger>
+
+                        <!--  A pressed tool button shows the checked look  -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Dock_Button_Overlay_Checked}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -186,35 +104,29 @@
     <Style x:Key="AvalonDockThemeVs2013ButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Padding" Value="{x:Static local:Defaults.InputControl_DefaultPadding}" />
+        <Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
 
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid Background="Transparent">
-                        <Rectangle
-                            x:Name="hoverRect"
-                            Fill="{DynamicResource Brush_HoverHighlight}"
-                            Opacity="{DynamicResource Opacity_HoveredHighlight}"
-                            Visibility="Hidden" />
-                        <Rectangle
-                            x:Name="pressRect"
-                            Fill="{DynamicResource Brush_PressHighlight}"
-                            Opacity="{DynamicResource Opacity_PressedHighlight}"
-                            Visibility="Hidden" />
-
-                        <Border Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </Grid>
+                    <!--  One element draws the hover, checked and pressed fill under the content, and the outline above it  -->
+                    <controls:ControlChrome
+                        x:Name="Chrome"
+                        Padding="{TemplateBinding Padding}"
+                        CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+                        OutlineThickness="{StaticResource Metric_OutlineThickness}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </controls:ControlChrome>
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
                         </Trigger>
 
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -226,7 +138,7 @@
     <Style x:Key="AvalonDockThemeVs2013DocumentPaneControlStyle" TargetType="{x:Type avalonDockControls:LayoutDocumentPaneControl}">
         <Setter Property="Padding" Value="0" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+        <Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutDocumentPaneControl}">
@@ -291,7 +203,7 @@
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="false">
-                            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
                         </Trigger>
 
                         <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Model.ChildrenCount}" Value="0">
@@ -312,7 +224,7 @@
                     <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                     <Setter Property="Padding">
                         <Setter.Value>
-                            <Thickness Left="{x:Static local:Defaults.MediumThicknessWidth}" Right="{x:Static local:Defaults.MediumThicknessWidth}" />
+                            <StaticResource ResourceKey="Metric_MediumThickness_LeftRight" />
                         </Setter.Value>
                     </Setter>
                 </Style>
@@ -374,7 +286,7 @@
                         </Border>
                         <avalonDockControls:AnchorablePaneTabPanel
                             x:Name="HeaderPanel"
-                            Background="{DynamicResource Dock_TabStrip}"
+                            Background="{DynamicResource Brush_Surface_Sunken}"
                             Grid.Row="1"
                             Margin="0"
                             Panel.ZIndex="1"
@@ -383,7 +295,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="false">
-                            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -453,7 +365,7 @@
                                     </MultiTrigger>
 
                                     <Trigger Property="IsEnabled" Value="false">
-                                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -485,13 +397,10 @@
         </Setter>
     </Style>
 
-    <SolidColorBrush x:Key="Dock_TabStrip" Color="{DynamicResource Color_Background_Low}" />
-    <SolidColorBrush x:Key="Dock_HeaderDark" Color="{DynamicResource Color_Border_Low}" />
-    <SolidColorBrush x:Key="Dock_HeaderLight" Color="{DynamicResource Color_Border}" />
 
     <Style TargetType="avalonDockControls:AnchorablePaneTitle">
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Dock_HeaderDark}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Subtle}" />
         <Setter Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveBackground}}" />
         <Setter Property="Foreground" Value="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveText}}" />
         <Setter Property="Template">
@@ -508,7 +417,7 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Rectangle x:Name="PART_HeaderLight" Grid.ColumnSpan="4" Height="1" Margin="-2,-2,-6,0" VerticalAlignment="Top" Fill="{DynamicResource Dock_HeaderLight}" />
+                            <Rectangle x:Name="PART_HeaderLight" Grid.ColumnSpan="4" Height="1" Margin="-2,-2,-6,0" VerticalAlignment="Top" Fill="{DynamicResource Brush_Border}" />
                             <Rectangle
                                 x:Name="DragHandleGeometryPlaceholder"
                                 Fill="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveGrip}}"
@@ -777,37 +686,52 @@
         </ItemsControl>
     </ControlTemplate>
 
+    <!--
+        The label of an auto-hide tab takes the Foreground that the tab border sets, so the hovered and active
+        states recolor it. Two things the stock look gets wrong: the VS2013 header template binds Foreground to
+        the enclosing TabItem (a side tab has none, so the binding fails and the label is black on every
+        palette), and the implicit TextBlock style of DarkUI sets Foreground, so plain inheritance does not work.
+        The padding is 8 px before and after the title (along the text, also on the sides where the tab is turned) and
+        6 px and 4 px across it (3 px and 7 px where the line of the tab is at the top).
+    -->
     <ControlTemplate x:Key="AvalonDockThemeVs2013AnchorTemplate" TargetType="{x:Type avalonDockControls:LayoutAnchorControl}">
         <Border
             x:Name="Bd"
             Margin="0,0,12,0"
-            Padding="0,6,0,4"
-            Background="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabDefaultBackground}}"
-            BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabDefaultBorder}}"
+            Padding="8,6,8,4"
+            Background="{DynamicResource Legacy_Brush_Background_Control}"
+            BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,0,0,6"
-            TextElement.Foreground="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabDefaultText}}"
-            TextOptions.TextFormattingMode="Display">
-            <ContentPresenter
-                Content="{Binding Model, RelativeSource={RelativeSource TemplatedParent}}"
-                ContentTemplate="{Binding AnchorableHeaderTemplate, Mode=OneWay, RelativeSource={RelativeSource AncestorType={x:Type avalonDock:DockingManager}, Mode=FindAncestor}}"
-                ContentTemplateSelector="{Binding AnchorableHeaderTemplateSelector, Mode=OneWay, RelativeSource={RelativeSource AncestorType={x:Type avalonDock:DockingManager}, Mode=FindAncestor}}" />
+            TextElement.Foreground="{DynamicResource Brush_Text}"
+            TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}">
+            <TextBlock
+                Foreground="{Binding Path=(TextElement.Foreground), ElementName=Bd}"
+                Text="{Binding Model.Title, RelativeSource={RelativeSource TemplatedParent}}"
+                TextTrimming="CharacterEllipsis" />
         </Border>
         <ControlTemplate.Triggers>
             <Trigger Property="Side" Value="Right">
                 <Setter TargetName="Bd" Property="BorderThickness" Value="0,6,0,0" />
-                <Setter TargetName="Bd" Property="Padding" Value="0,3,0,7" />
+                <Setter TargetName="Bd" Property="Padding" Value="8,3,8,7" />
             </Trigger>
 
             <Trigger Property="Side" Value="Top">
                 <Setter TargetName="Bd" Property="BorderThickness" Value="0,6,0,0" />
-                <Setter TargetName="Bd" Property="Padding" Value="0,3,0,7" />
+                <Setter TargetName="Bd" Property="Padding" Value="8,3,8,7" />
             </Trigger>
 
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabHoveredBackground}}" />
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabHoveredBorder}}" />
-                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabHoveredText}}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush_Surface_Raised}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource Brush_Text}" />
             </Trigger>
+
+            <!--  The pane whose flyout is open (or that has the focus) wins over the hover look.  -->
+            <DataTrigger Binding="{Binding Model.IsActive, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush_Selection}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource Brush_Selection_Text}" />
+            </DataTrigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
@@ -1348,17 +1272,16 @@
     </Style>
 
     <!--  LayoutGridResizerControl  -->
-    <!--  Grid splitters: the gap between docks, filled with the dock tab colour. The hit area is set by
+    <!--  Grid splitters: the gap between docks, filled with the dock tab color. The hit area is set by
           DockingManager.GridSplitterWidth / GridSplitterHeight in MainWindow.xaml, and AvalonDock picks these
           styles through DockingManager.GridSplitterVerticalStyle / GridSplitterHorizontalStyle.  -->
-    <SolidColorBrush x:Key="Dock_Gap" Color="{DynamicResource Color_Background_Low}" />
 
     <Style x:Key="Dock_SplitterVertical" TargetType="{x:Type avalonDockControls:LayoutGridResizerControl}">
         <Setter Property="Panel.ZIndex" Value="1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutGridResizerControl}">
-                    <Border Background="{DynamicResource Dock_Gap}" />
+                    <Border Background="{DynamicResource Brush_Surface_Sunken}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -1369,7 +1292,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutGridResizerControl}">
-                    <Border Background="{DynamicResource Dock_Gap}" />
+                    <Border Background="{DynamicResource Brush_Surface_Sunken}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -1730,6 +1653,10 @@
     </Style>
 
     <Style x:Key="{x:Type avalonDockControls:LayoutDocumentFloatingWindowControl}" TargetType="{x:Type avalonDockControls:LayoutDocumentFloatingWindowControl}">
+        <!--  Text rendering: a root of its own, so the theme sets it here and the content inherits it  -->
+        <Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingDocumentWindowBackground}}" />
         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingDocumentWindowBorder}}" />
@@ -1960,6 +1887,10 @@
     </Style>
 
     <Style x:Key="{x:Type avalonDockControls:LayoutAnchorableFloatingWindowControl}" TargetType="{x:Type avalonDockControls:LayoutAnchorableFloatingWindowControl}">
+        <!--  Text rendering: a root of its own, so the theme sets it here and the content inherits it  -->
+        <Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingToolWindowBackground}}" />
         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingToolWindowBorder}}" />
@@ -2357,6 +2288,13 @@
         <Setter Property="AnchorableStyle">
             <Setter.Value>
                 <Style TargetType="avalonDockControls:LayoutAnchorableControl">
+                    <!--
+                        An auto-hide pane is hosted in a window of its own, so the pane is a root: the theme sets the text rendering on it, and its content inherits
+                        it. Setters on the auto-hide control itself would not reach the pane.
+                    -->
+                    <Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+                    <Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+                    <Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.PanelBorderBrush}}" />
                     <Setter Property="BorderThickness" Value="1" />
                 </Style>
@@ -2419,7 +2357,7 @@
                             <Setter Property="TextElement.Foreground" Value="{DynamicResource {x:Static reskeys:ResourceKeys.NavigatorWindowSelectedText}}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="false">
-                            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -2428,7 +2366,7 @@
     </Style>
 
     <Style x:Key="{x:Type avalonDockControls:NavigatorWindow}" TargetType="{x:Type avalonDockControls:NavigatorWindow}">
-        <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" />
+        <Setter Property="Background" Value="{DynamicResource Brush_Popup_Background}" />
         <Setter Property="SizeToContent" Value="WidthAndHeight" />
         <Setter Property="ResizeMode" Value="NoResize" />
 

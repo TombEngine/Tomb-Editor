@@ -5,15 +5,29 @@
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
 	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/ListBox.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
 	<Style TargetType="{x:Type controls:AutoCompleteBox}">
+		<!--  Validation: the face and the frame of the text box report the error (Status.Severity), so the red adorner of WPF is off and the message is the tool tip  -->
+		<Setter Property="Validation.ErrorTemplate">
+			<Setter.Value>
+				<ControlTemplate>
+					<AdornedElementPlaceholder />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type controls:AutoCompleteBox}">
 					<Grid>
-						<TextBox x:Name="PART_InputTextBox" CharacterCasing="{TemplateBinding CharacterCasing}" ToolTip="{TemplateBinding ToolTip}" />
+						<TextBox
+							x:Name="PART_InputTextBox"
+							CharacterCasing="{TemplateBinding CharacterCasing}"
+							ToolTip="{TemplateBinding ToolTip}"
+							local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}" />
 
 						<Popup
 							x:Name="PART_Popup"
@@ -23,10 +37,15 @@
 							IsOpen="{Binding IsSuggestionVisible, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
 							Placement="Bottom"
 							StaysOpen="False">
-							<Border
-								Background="{DynamicResource Brush_Background}"
+							<controls:ControlChrome
+								Background="{DynamicResource Brush_Popup_Background}"
+								BevelStyle="None"
 								BorderBrush="{TemplateBinding BorderBrush}"
-								BorderThickness="{TemplateBinding BorderThickness}">
+								BorderThickness="{TemplateBinding BorderThickness}"
+								CornerRadius="{StaticResource Metric_CornerRadius_Popup}"
+								TextElement.FontFamily="{DynamicResource Text_FontFamily}"
+								TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
+								TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 								<ListBox x:Name="PART_SuggestionBox" ItemsSource="{TemplateBinding ItemsSource}">
 									<ListBox.Resources>
 										<Style BasedOn="{StaticResource {x:Type ListBox}}" TargetType="{x:Type ListBox}">
@@ -45,11 +64,18 @@
 											CommandParameter="{Binding ElementName=PART_SuggestionBox, Path=SelectedItem}" />
 									</ListBox.InputBindings>
 								</ListBox>
-							</Border>
+							</controls:ControlChrome>
 						</Popup>
 					</Grid>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+
+		<Style.Triggers>
+			<Trigger Property="Validation.HasError" Value="True">
+				<Setter Property="local:Status.Severity" Value="Error" />
+				<Setter Property="ToolTip" Value="{Binding (Validation.Errors)/ErrorContent, RelativeSource={RelativeSource Self}}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 </ResourceDictionary>

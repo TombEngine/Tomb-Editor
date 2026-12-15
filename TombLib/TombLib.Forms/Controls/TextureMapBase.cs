@@ -497,7 +497,7 @@ namespace TombLib.Controls
             }
 
             // Draw borders
-            using (Pen pen = new Pen(Colors.GreySelection, 1.0f))
+            using (Pen pen = new Pen(Colors.GraySelection, 1.0f))
                 e.Graphics.DrawRectangle(pen, new RectangleF(0, 0, ClientSize.Width - _scrollSizeTotal - 1, ClientSize.Height - _scrollSizeTotal - 1));
 
         }

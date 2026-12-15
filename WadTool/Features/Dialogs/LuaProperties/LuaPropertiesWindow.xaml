@@ -1,33 +1,23 @@
-<WindowdarkUI:WindowOptions.ShowMinMaxButtons="False" 
+<dialogs:DialogView
     x:Class="WadTool.Features.Dialogs.LuaProperties.LuaPropertiesWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:views="clr-namespace:TombLib.WPF.Views;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:WadTool.Features.Dialogs.LuaProperties"
-    Title="{tombLib:Localize Title}"
-    Width="640"
-    Height="523"
-    MinWidth="500"
-    MinHeight="350"
     d:DataContext="{d:DesignInstance Type=vm:LuaPropertiesWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
-    mc:Ignorable="d">
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="640"
+    WindowHeight="523"
+    darkUI:WindowOptions.ShowMinMaxButtons="False">
 
-    <controls:SpacedGrid Margin="{x:Static darkUI:Defaults.MediumThickness}" RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+    <spaced:SpacedGrid Margin="{StaticResource Metric_MediumThickness}" RowSpacing="{StaticResource Metric_MediumThicknessWidth}" RowDefinitions="*,Auto">
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="200" MinWidth="120" />
@@ -61,10 +51,10 @@
                 Command="{Binding ResetAllCommand}"
                 Content="{tombLib:Localize ResetAll}" />
 
-            <controls:SpacedStack
+            <spaced:SpacedStackPanel
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button
                     Width="80"
                     Command="{Binding ConfirmCommand}"
@@ -75,7 +65,7 @@
                     Command="{Binding CancelCommand}"
                     Content="{tombLib:Localize ~Common.Cancel}"
                     IsCancel="True" />
-            </controls:SpacedStack>
+            </spaced:SpacedStackPanel>
         </Grid>
-    </controls:SpacedGrid>
-</Window>
+    </spaced:SpacedGrid>
+</dialogs:DialogView>

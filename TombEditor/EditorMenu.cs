@@ -1,27 +1,23 @@
 #nullable enable
 
-using CommunityToolkit.Mvvm.Input;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
+using TombEditor.Commands;
 using TombLib.Icons;
-using TombLib.Utils;
-using TombLib.WPF;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.WPF.Services;
 
 namespace TombEditor;
 
 /// <summary>
-/// Attached property that wires a WPF <see cref="MenuItem"/> to a registered
-/// <c>CommandHandler</c> command, mirroring the runtime population that
-/// <c>FormMain.GenerateMenusRecursive</c> does on the previous menu strip.
+/// Attached properties that wire a WPF <see cref="MenuItem"/> to a command of the command host.
 /// </summary>
 /// <remarks>
-/// Usage: <c>&lt;MenuItem editor:EditorMenu.Command="NewLevel" /&gt;</c>. The attached property
-/// sets the <see cref="MenuItem.Header"/> to <c>command.FriendlyName</c> (or - for
-/// <see cref="CommandType.Windows"/> commands - <c>Name.Replace("Show","").SplitCamelcase()</c>),
-/// populates <see cref="MenuItem.InputGestureText"/> from the configured hotkeys, and binds
-/// <see cref="MenuItem.Command"/> to a <see cref="RelayCommand"/> that invokes the registered
-/// <c>CommandObj.Execute</c> with the current editor and active owner window.
+/// Usage: <c>&lt;MenuItem editor:EditorMenu.Command="NewLevel" /&gt;</c>. The attached property sets the header (the title of the command, or for the
+/// panels of the Window menu the name of the panel), binds the shortcut that the key bindings give the command, runs the command through the host when the item is clicked, and keeps
+/// the item enabled, shown and checked as the rules of the menu say (<see cref="EditorSurfaceBindings"/>). A separator with <see cref="FollowCommandProperty"/> is shown while the menu
+/// item of that command is.
 /// </remarks>
 public static class EditorMenu
 {
@@ -39,48 +35,37 @@ public static class EditorMenu
         if (d is not MenuItem menuItem || e.NewValue is not string commandName || string.IsNullOrWhiteSpace(commandName))
             return;
 
-        CommandObj? cmd;
-        try
-        {
-            cmd = CommandHandler.GetCommand(commandName);
-        }
-        catch
-        {
-            // Unknown command: leave the menu entry as a static placeholder so the XAML still parses.
-            return;
-        }
-
-        if (cmd is null)
-            return;
-
-        menuItem.Header = cmd.Type == CommandType.Windows
-            ? cmd.Name.Replace("Show", string.Empty).SplitCamelcase()
-            : cmd.FriendlyName;
-
-        RefreshHotkeyText(menuItem);
-
-        menuItem.Command = new RelayCommand(() =>
-        {
-            cmd.Execute?.Invoke(new CommandArgs
-            {
-                Editor = Editor.Instance,
-                Window = WPFUtils.GetWindowOwner(),
-            });
-        });
+        // Without the container (a design surface) the entry stays a static placeholder, so the XAML still parses.
+        ServiceLocator.GetService<EditorSurfaceBindings>()?.BindMenuItem(menuItem, commandName);
     }
 
-    /// <summary>Recomputes the shortcut text of the menu item and of all its sub-items from the configured hotkeys.</summary>
-    public static void RefreshHotkeyText(MenuItem menuItem)
+    /// <summary>Shows the shortcut of a command as the gesture text of a menu item that is not bound to a command, and follows a rebinding of the key.</summary>
+    /// <param name="menuItem">The menu item.</param>
+    /// <param name="commandName">The name of the command.</param>
+    public static void BindShortcut(MenuItem menuItem, string commandName)
     {
-        if (GetCommand(menuItem) is { Length: > 0 } commandName)
-        {
-            var hotkeys = Editor.Instance.Configuration.UI_Hotkeys[commandName];
-            menuItem.InputGestureText = string.Join(", ",
-                hotkeys.Select(h => h.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
-        }
+        if (ServiceLocator.GetService<ShortcutTexts>() is not { } shortcuts)
+            return;
 
-        foreach (var child in menuItem.Items.OfType<MenuItem>())
-            RefreshHotkeyText(child);
+        menuItem.SetBinding(MenuItem.InputGestureTextProperty, new Binding($"[{commandName}]") { Source = shortcuts, Mode = BindingMode.OneWay });
+    }
+
+    /// <summary>Makes a separator follow the visibility of a command, such as the divider that belongs to the step height items.</summary>
+    public static readonly DependencyProperty FollowCommandProperty = DependencyProperty.RegisterAttached(
+        "FollowCommand",
+        typeof(string),
+        typeof(EditorMenu),
+        new PropertyMetadata(null, OnFollowCommandChanged));
+
+    public static string? GetFollowCommand(DependencyObject obj) => (string?)obj.GetValue(FollowCommandProperty);
+    public static void SetFollowCommand(DependencyObject obj, string? value) => obj.SetValue(FollowCommandProperty, value);
+
+    private static void OnFollowCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not Separator separator || e.NewValue is not string commandName || string.IsNullOrWhiteSpace(commandName))
+            return;
+
+        ServiceLocator.GetService<EditorSurfaceBindings>()?.BindSeparator(separator, commandName);
     }
 
     public static readonly DependencyProperty IconProperty = DependencyProperty.RegisterAttached(
@@ -97,6 +82,6 @@ public static class EditorMenu
         if (d is not MenuItem menuItem || e.NewValue is not string iconPath || string.IsNullOrWhiteSpace(iconPath))
             return;
 
-        menuItem.Icon = new Image { Source = IconSources.Load(iconPath) };
+        menuItem.Icon = new Image { Source = IconSources.LoadLive(iconPath) };
     }
 }

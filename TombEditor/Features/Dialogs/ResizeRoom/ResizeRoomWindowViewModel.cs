@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ResizeRoom;
 
-public partial class ResizeRoomWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class ResizeRoomWindowViewModel : DialogViewModel
 {
     private readonly ILocalizationService _localizationService;
 
@@ -21,8 +21,6 @@ public partial class ResizeRoomWindowViewModel : ObservableObject, IModalDialogV
     public Editor Editor { get; }
     public int RecommendedDimensions { get; }
     public string VisibleDimensions { get; }
-
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty] private int _expandXNegative;
     [ObservableProperty] private int _expandXPositive;
@@ -126,8 +124,8 @@ public partial class ResizeRoomWindowViewModel : ObservableObject, IModalDialogV
     }
 
     [RelayCommand]
-    private void Confirm() => DialogResult = true;
+    private void Confirm() => RequestClose(true);
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

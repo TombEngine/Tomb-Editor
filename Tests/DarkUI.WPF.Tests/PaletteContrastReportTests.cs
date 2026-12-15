@@ -1,0 +1,89 @@
+using System.Windows;
+using System.Windows.Media;
+using DarkUI.WPF.Tests.Infrastructure;
+using TestSupport;
+
+namespace DarkUI.WPF.Tests;
+
+/// <summary>
+/// The contrast of the text, state and border tokens of the four palettes goes to the contrast report (plan, section 3.6.5, decision O3).
+/// Nothing here fails on a ratio: the report is how the new palettes of phase 3b are judged, with its targets of 4.5:1 for body text, 3:1 for
+/// muted text and indicators, and 7:1 for text on Black.
+/// </summary>
+[TestClass]
+public class PaletteContrastReportTests
+{
+    // Text on a surface: body text unless the pair says muted. The first token is the ink, the second the surface.
+    private static readonly (string Ink, string Surface, bool Muted)[] s_pairs =
+    [
+        ("Color_Text", "Color_Background", false),
+        ("Color_Text", "Color_Background_Alternative", false),
+        ("Color_Text", "Color_Background_Low", false),
+        ("Color_Text", "Color_Background_Control", false),
+        ("Color_Text", "Color_Background_TextControl", false),
+        ("Color_Text", "Color_Background_ColumnHeader", false),
+        ("Color_Text", "Color_Background_Defaulted", false),
+        ("Color_Text", "Color_Selection_LostFocus", false),
+        ("Color_Text_OnHighlight", "Color_Selection", false),
+        ("Color_Text_Muted", "Color_Background", true),
+        ("Color_Text_Error", "Color_Background", false),
+        ("Color_Text_Warning", "Color_Background", false),
+        ("Color_Text_Info", "Color_Background", false),
+        ("Color_Text_Highlight", "Color_Background", false),
+        ("Color_Text", "Color_Status_Error_Background", false),
+        ("Color_Text", "Color_Status_Warning_Background", false),
+        ("Color_Text", "Color_Status_Info_Background", false),
+        ("Color_Text", "Color_Status_Success_Background", false),
+        ("Color_Badge_Text", "Color_Badge_Background", false),
+        ("Color_Border", "Color_Background", true),
+        ("Color_Highlight", "Color_Background", true)
+    ];
+
+    [TestMethod]
+    public void TheTextAndIndicatorTokens_AreMeasuredOnTheSurfacesOfEveryPalette()
+    {
+        int measured = 0;
+
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                foreach ((string ink, string surface, bool muted) in s_pairs)
+                {
+                    Color front = Read(ink);
+                    Color back = Read(surface);
+                    double target = muted ? ContrastReport.Secondary : theme == Theme.Black ? ContrastReport.OnBlack : ContrastReport.BodyText;
+
+                    ContrastReport.Record("PaletteContrast", $"{ink} on {surface}", theme.ToString(), $"{front} on {back}", WcagContrast.Ratio(front, back), target);
+                    measured++;
+                }
+            });
+        }
+
+        Assert.AreEqual(s_pairs.Length * DarkUiTestHost.Themes.Length, measured, "Every pair is measured on every palette.");
+    }
+
+    [TestMethod]
+    public void NoTextToken_HasTheColorOfItsSurface()
+    {
+        // The defect check that stays hard: a text token equal to its surface cannot be read whatever the target is, and it is a wrong value, not a low ratio.
+        var equal = new List<string>();
+
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                foreach ((string ink, string surface, bool _) in s_pairs.Where(static pair => pair.Ink.StartsWith("Color_Text", StringComparison.Ordinal)))
+                {
+                    if (Read(ink) == Read(surface))
+                        equal.Add($"{theme}: {ink} is the colour of {surface}");
+                }
+            });
+        }
+
+        Assert.AreEqual(0, equal.Count, string.Join(Environment.NewLine, equal));
+    }
+
+    private static Color Read(string key)
+        => (Color)Application.Current.FindResource(key);
+}

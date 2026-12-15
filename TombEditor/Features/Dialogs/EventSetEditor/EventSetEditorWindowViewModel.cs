@@ -2,10 +2,12 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
@@ -22,7 +24,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     /// mirroring the previous form). The per-event node graph is, for now, edited by the hosted previous
     /// <c>TriggerManager</c>; that area is replaced by a pure-WPF node editor in later steps.
     /// </summary>
-    public partial class EventSetEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+    public partial class EventSetEditorWindowViewModel : DialogViewModel
     {
         private readonly Editor _editor;
         private readonly List<EventSet> _usedList;
@@ -32,6 +34,12 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private readonly Dictionary<VolumeInstance, int>? _backupVolumes;
         private readonly bool[] _backupVolumeState = new bool[2];
 
+        // The state at open, restored by the one undo step that an OK close pushes.
+        private readonly EventSetsSnapshot _undoSnapshot;
+
+        // The editor is modeless and works on copies of the event sets, so undo and redo wait until it is closed.
+        private IDisposable? _undoBlock;
+
         private readonly IMessageService _messageService;
         private readonly IDialogService _dialogService;
         private readonly ILocalizationService _localizationService;
@@ -39,8 +47,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private bool _lockUi;
         private bool _levelChanged;
         public bool Cancelled { get; private set; }
-
-        [ObservableProperty] private bool? _dialogResult;
 
         public bool GlobalMode { get; }
         public bool GenericMode => GlobalMode || _instance == null;
@@ -73,12 +79,15 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _usedList = global ? editor.Level.Settings.GlobalEventSets : editor.Level.Settings.VolumeEventSets;
             _instance = instance;
             GlobalMode = global;
+            UpdateTitle();
 
             EventTypes = global ? Event.GlobalEventTypes : Event.VolumeEventTypes;
             ScriptFunctions = ScriptingUtils.GetAllFunctionNames(editor.Level.Settings.MakeAbsolute(editor.Level.Settings.TenLuaScriptFile));
             _argumentProvider = new ArgumentDataProvider(editor, ScriptFunctions);
             LevelScript = new LevelScriptViewModel(editor);
             TreeRoots.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasTreeNodes));
+
+            _undoSnapshot = EventSetsSnapshot.Capture(editor.Level);
 
             // Backup for Cancel.
             _backupList = _usedList.Select(s => s.Clone()).ToList();
@@ -102,6 +111,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 SelectedSet = _instance!.EventSet;
 
             _editor.EditorEventRaised += OnEditorEventRaised;
+
+            // Last, so that a failing constructor does not leave undo blocked.
+            _undoBlock = editor.UndoManager.BlockUndo(_localizationService["UndoBlocked"]);
         }
 
         private void OnEditorEventRaised(IEditorEvent obj)
@@ -110,7 +122,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (obj is Editor.LevelChangedEvent)
             {
                 _levelChanged = true;
-                DialogResult = true;
+                ReleaseUndoBlock();
+                RequestClose(true);
             }
             else if (obj is Editor.SelectedObjectChangedEvent)
             {
@@ -145,9 +158,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         public bool HasSelectedSet => SelectedSet != null;
 
-        public string Title => GenericMode
-            ? _localizationService[GlobalMode ? "TitleGlobal" : "TitleVolume"]
-            : _localizationService.Format("TitleVolumeSpecific", _instance!.ToShortString());
+        private void UpdateTitle()
+            => Title = GenericMode
+                ? _localizationService[GlobalMode ? "TitleGlobal" : "TitleVolume"]
+                : _localizationService.Format("TitleVolumeSpecific", _instance!.ToShortString());
 
         /// <summary>Follows the editor's 3D selection to another volume (mirrors FormEventSetEditor.ChangeVolume).</summary>
         private void FollowVolume(VolumeInstance? instance)
@@ -162,7 +176,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             _instance = instance;
             OnPropertyChanged(nameof(GenericMode));
-            OnPropertyChanged(nameof(Title));
+            UpdateTitle();
             OnPropertyChanged(nameof(EnableVolume));
             OnPropertyChanged(nameof(DetectInAdjacentRooms));
             SelectedSet = _instance?.EventSet ?? SelectedSet;
@@ -336,13 +350,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             => siblings.Any(n => n.IsFolder && n != exclude && string.Equals(n.DisplayName, name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Prompts until a unique sibling folder name is given; null on cancel/empty.</summary>
-        private string? PromptUniqueFolderName(string title, string prompt, string initialValue, IEnumerable<SetTreeNode> siblings, SetTreeNode? exclude = null)
+        private async Task<string?> PromptUniqueFolderNameAsync(string title, string prompt, string initialValue, IEnumerable<SetTreeNode> siblings, SetTreeNode? exclude = null)
         {
             string current = initialValue;
             while (true)
             {
                 var inputVm = new InputBoxWindowViewModel(title, prompt, current);
-                if (_dialogService.ShowDialog(this, inputVm) != true)
+                if (!await _dialogService.ShowDialogAsync(this, inputVm))
                     return null;
 
                 string name = inputVm.Value.Trim();
@@ -358,12 +372,12 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         [RelayCommand]
-        private void NewFolder()
+        private async Task NewFolderAsync()
         {
             string parentFolder = TargetFolder();
             var siblings = GetOrCreateFolderChildren(parentFolder, out _);
 
-            string? name = PromptUniqueFolderName(
+            string? name = await PromptUniqueFolderNameAsync(
                 _localizationService["NewFolderTitle"], _localizationService["NewFolderPrompt"],
                 _localizationService["NewFolderDefaultName"], siblings);
             if (name == null)
@@ -391,13 +405,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         /// <summary>Renames a folder node (double-click in the view), keeping sibling names unique.</summary>
-        public void RenameFolder(SetTreeNode node)
+        public async Task RenameFolderAsync(SetTreeNode node)
         {
             if (!node.IsFolder)
                 return;
 
             var siblings = node.Parent?.Children ?? TreeRoots;
-            string? name = PromptUniqueFolderName(
+            string? name = await PromptUniqueFolderNameAsync(
                 _localizationService["RenameFolderTitle"], _localizationService["RenameFolderPrompt"],
                 node.DisplayName, siblings, node);
             if (name == null || name == node.DisplayName)
@@ -725,7 +739,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         return;
 
                     foreach (var set in setsInFolder)
-                        EditorActions.DeleteEventSet(set);
+                        EditorActions.DeleteEventSet(set, recordUndo: false);
                 }
 
                 (node.Parent?.Children ?? TreeRoots).Remove(node);
@@ -737,7 +751,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var toDelete = node.Set!;
             var nextSet = FindAdjacentSet(node);
 
-            EditorActions.DeleteEventSet(toDelete);
+            EditorActions.DeleteEventSet(toDelete, recordUndo: false);
             BuildTree();
 
             SelectedSet = nextSet != null && _usedList.Contains(nextSet) ? nextSet : FirstAvailableSet();
@@ -765,16 +779,57 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         [RelayCommand]
-        private void Ok() => DialogResult = true;
+        private void Ok() => RequestClose(true);
 
         [RelayCommand]
-        private void Cancel() => DialogResult = false;
+        private void Cancel() => RequestClose(false);
 
         /// <summary>
         /// Called by the view after the window has closed (any close path). Only OK keeps the changes;
         /// Cancel, the title-bar X and an external <c>Close()</c> restore the backup.
         /// </summary>
         public void OnWindowClosed()
+        {
+            try
+            {
+                CloseSession();
+            }
+            finally
+            {
+                ReleaseUndoBlock();
+            }
+        }
+
+        /// <summary>
+        /// Lets undo and redo work again. Calling it again does nothing. The window calls it when it closes, and the caller of
+        /// <see cref="Show"/> when the window cannot be shown.
+        /// </summary>
+        public void ReleaseUndoBlock()
+        {
+            _undoBlock?.Dispose();
+            _undoBlock = null;
+        }
+
+        /// <summary>
+        /// Creates the view model, which blocks undo, and hands it to <paramref name="show"/>. If showing fails, the block is released
+        /// and the exception goes on, so a window that was never built cannot leave undo blocked.
+        /// </summary>
+        public static void Show(Editor editor, bool global, VolumeInstance? instance, Action<EventSetEditorWindowViewModel> show)
+        {
+            var viewModel = new EventSetEditorWindowViewModel(editor, global, instance);
+
+            try
+            {
+                show(viewModel);
+            }
+            catch
+            {
+                viewModel.ReleaseUndoBlock();
+                throw;
+            }
+        }
+
+        private void CloseSession()
         {
             _editor.EditorEventRaised -= OnEditorEventRaised;
 
@@ -790,6 +845,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             else
             {
                 SyncFoldersFromTree();
+
+                // One undo step per session, and none if the session changed nothing.
+                _editor.UndoManager.PushEventSetsChanged(_undoSnapshot);
             }
             _editor.EventSetsChange();
         }

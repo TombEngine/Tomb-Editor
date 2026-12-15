@@ -1,15 +1,14 @@
 #nullable enable
 
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.ImportPrj;
 
-public partial class ImportPrjWindow : Window
+public partial class ImportPrjWindow : DialogView
 {
     public ImportPrjWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
     }
 }

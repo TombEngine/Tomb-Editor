@@ -11,7 +11,7 @@
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
-		<Style x:Key="FieldLabel" TargetType="TextBlock">
+		<Style x:Key="FieldLabel" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
 			<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 			<Setter Property="Margin" Value="0,0,0,3" />
 		</Style>
@@ -123,16 +123,7 @@
 			</DockPanel>
 
 			<!--  PlaySound  -->
-			<Grid x:Name="panelPlaySound" Visibility="Collapsed">
-				<Grid.RowDefinitions>
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="Auto" />
-				</Grid.RowDefinitions>
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="*" />
-				</Grid.ColumnDefinitions>
-
+			<Grid x:Name="panelPlaySound" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" Visibility="Collapsed">
 				<StackPanel
 					Grid.Row="0"
 					Grid.Column="0"

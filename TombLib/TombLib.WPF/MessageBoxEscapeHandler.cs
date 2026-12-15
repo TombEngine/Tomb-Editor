@@ -35,7 +35,7 @@ internal static class MessageBoxEscapeHandler
         if (e.Key != Key.Escape || sender is not Window window || window.GetType().FullName != MessageBoxTypeName)
             return;
 
-        var buttons = window.FindDescendants<ButtonBase>().Where(button => button.IsEnabled && button.IsVisible).ToList();
+        var buttons = window.FindVisualDescendants<ButtonBase>().Where(button => button.IsEnabled && button.IsVisible).ToList();
 
         foreach (var caption in CancelCaptions)
         {

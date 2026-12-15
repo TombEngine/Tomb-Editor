@@ -95,7 +95,7 @@ namespace DarkUI.Controls
                     using (var b = new SolidBrush(Colors.LighterBackground))
                         g.FillRectangle(b, new Rectangle(rect.Left + 2, rect.Top + 2, (int)((rect.Width - 4) * percentage), rect.Height - 4));
 
-                    using (var p = new Pen(Colors.GreySelection))
+                    using (var p = new Pen(Colors.GraySelection))
                         g.DrawRectangle(p, new Rectangle(rect.Left, rect.Top, rect.Width - 1, rect.Height - 1));
 
                     if(_textMode != DarkProgressBarMode.NoText)

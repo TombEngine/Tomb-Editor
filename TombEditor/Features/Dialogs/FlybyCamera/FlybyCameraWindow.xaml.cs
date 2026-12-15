@@ -1,27 +1,25 @@
 #nullable enable
 
-using System.ComponentModel;
 using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.FlybyCamera;
 
-public partial class FlybyCameraWindow : Window
+public partial class FlybyCameraWindow : DialogView
 {
     public FlybyCameraWindow()
     {
         InitializeComponent();
 
-        // The Width binding in XAML is not applied to a window whose DataContext is assigned after construction.
+        // The WindowWidth binding in XAML is not applied to a view whose DataContext is assigned after construction.
         DataContextChanged += (_, _) =>
         {
             if (DataContext is FlybyCameraWindowViewModel vm)
-                Width = vm.WindowWidth;
+                WindowWidth = vm.WindowWidth;
         };
-        this.HookModalAutoClose();
 
         Loaded += OnLoaded;
-        Closing += OnClosing;
         Closed += OnClosedHandler;
     }
 
@@ -31,12 +29,6 @@ public partial class FlybyCameraWindow : Window
 
         if (DataContext is FlybyCameraWindowViewModel vm)
             vm.BeginPreview();
-    }
-
-    private void OnClosing(object sender, CancelEventArgs e)
-    {
-        if (DataContext is FlybyCameraWindowViewModel vm)
-            vm.OnWindowClosing();
     }
 
     private void OnClosedHandler(object sender, System.EventArgs e)

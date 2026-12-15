@@ -20,6 +20,7 @@ namespace TombEditor.Features.Dialogs.Options
         public DataTemplate? BoolWithNumberTemplate { get; set; }
         public DataTemplate? ComboWithBoolTemplate { get; set; }
         public DataTemplate? BoolRowTemplate { get; set; }
+        public DataTemplate? ThemePickerTemplate { get; set; }
 
         public override DataTemplate? SelectTemplate(object item, DependencyObject container)
         {
@@ -34,6 +35,7 @@ namespace TombEditor.Features.Dialogs.Options
                 OptionKind.BoolWithNumber => BoolWithNumberTemplate,
                 OptionKind.ComboWithBool => ComboWithBoolTemplate,
                 OptionKind.BoolRow => BoolRowTemplate,
+                OptionKind.ThemePicker => ThemePickerTemplate,
                 _ => base.SelectTemplate(item, container)
             };
         }

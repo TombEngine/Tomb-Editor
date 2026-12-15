@@ -1,16 +1,15 @@
 using System;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Shell;
 using TombLib.Utils;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Operation;
 
-public partial class OperationDialogWindow : Window
+public partial class OperationDialogWindow : DialogView
 {
     // Taskbar progress is a View concern: the VM only exposes Progress/State and this window
     // mirrors them onto the owning window's taskbar button, like the legacy FormOperationDialog
@@ -21,9 +20,7 @@ public partial class OperationDialogWindow : Window
     public OperationDialogWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
-        Closing += OnClosing;
         Closed += OnClosed;
     }
 
@@ -46,9 +43,9 @@ public partial class OperationDialogWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (DataContext is OperationDialogWindowViewModel vm)
+        if (DataContext is OperationDialogWindowViewModel vm && HostWindow is { } host)
         {
-            var interop = new WindowInteropHelper(this);
+            var interop = new WindowInteropHelper(host);
             vm.SetWindowHandle(interop.Handle);
 
             // The dialog is hidden from the taskbar, so build/open progress must be shown on the
@@ -60,7 +57,6 @@ public partial class OperationDialogWindow : Window
             if (_taskbarWindow is not null && _taskbarWindow.TaskbarItemInfo is null)
                 _taskbarWindow.TaskbarItemInfo = new TaskbarItemInfo();
 
-            vm.LogEntries.CollectionChanged += OnLogChanged;
             vm.PropertyChanged += OnVmPropertyChanged;
 
             // Match the legacy ctor: put an (empty) progress bar on the taskbar right away.
@@ -71,25 +67,9 @@ public partial class OperationDialogWindow : Window
         }
     }
 
-    private void OnClosing(object sender, CancelEventArgs e)
-    {
-        if (DataContext is OperationDialogWindowViewModel vm)
-        {
-            if (!vm.TryRequestClose())
-                e.Cancel = true;
-        }
-    }
-
     // Match the legacy FormClosing: always clear the taskbar progress once the dialog goes away.
     private void OnClosed(object sender, EventArgs e)
         => SetTaskbarState(TaskbarItemProgressState.None);
-
-    // Match the legacy lstLog.ScrollToCaret(): auto-scroll on new log entry.
-    private void OnLogChanged(object sender, NotifyCollectionChangedEventArgs e)
-    {
-        if (e.Action == NotifyCollectionChangedAction.Add && logList.Items.Count > 0)
-            logList.ScrollIntoView(logList.Items[logList.Items.Count - 1]);
-    }
 
     private void OnVmPropertyChanged(object sender, PropertyChangedEventArgs e)
     {
@@ -105,7 +85,7 @@ public partial class OperationDialogWindow : Window
                 break;
 
             // Error bar on failure, cleared otherwise; flash the taskbar button so a completed
-            // build/load is noticed while the app is in the background (legacy behaviour).
+            // build/load is noticed while the app is in the background (legacy behavior).
             case nameof(OperationDialogWindowViewModel.State) when vm.State != OperationState.Running:
                 SetTaskbarState(vm.State == OperationState.Failed
                     ? TaskbarItemProgressState.Error

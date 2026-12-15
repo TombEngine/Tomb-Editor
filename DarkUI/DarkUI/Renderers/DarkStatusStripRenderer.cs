@@ -10,7 +10,7 @@ namespace DarkUI.Renderers
         {
             base.Initialize(statusStrip);
 
-            statusStrip.BackColor = Colors.GreyBackground;
+            statusStrip.BackColor = Colors.GrayBackground;
             statusStrip.ForeColor = Colors.LightText;
         }
 
@@ -18,7 +18,7 @@ namespace DarkUI.Renderers
         {
             base.InitializeItem(item);
 
-            item.BackColor = Colors.GreyBackground;
+            item.BackColor = Colors.GrayBackground;
         }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)

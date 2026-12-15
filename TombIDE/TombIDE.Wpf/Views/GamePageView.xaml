@@ -1,0 +1,175 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.GamePageView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
+	d:DataContext="{d:DesignInstance Type=game:GamePageViewModel}"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="GameResources.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<!--  An item of the jump bar: the title of the section, the number of its problems, and the underline of the section that is in view.  -->
+			<DataTemplate DataType="{x:Type game:GameSectionViewModel}">
+				<!--  The theme gives a button a height of its own (an input control's); the item is the 32 px of the bar, or its 2 px accent at the bottom is cut off.  -->
+				<Button
+					Height="32"
+					AutomationProperties.AutomationId="{Binding Id, StringFormat=Jump.{0}}"
+					Command="{Binding JumpCommand}">
+					<Button.Template>
+						<ControlTemplate TargetType="{x:Type Button}">
+							<darkUI:ControlChrome
+								x:Name="Underline"
+								Height="32"
+								Padding="12,0"
+								Background="Transparent"
+								BevelStyle="None"
+								BorderBrush="Transparent"
+								BorderThickness="0,0,0,2"
+								CornerRadius="{StaticResource Metric_CornerRadius_Control}">
+								<spaced:SpacedStackPanel
+									VerticalAlignment="Center"
+									Orientation="Horizontal"
+									Spacing="{StaticResource Metric_MediumThicknessWidth}">
+									<TextBlock
+										x:Name="Label"
+										VerticalAlignment="Center"
+										Foreground="{DynamicResource Brush_Text_Muted}"
+										Text="{Binding Title}" />
+									<spaced:SpacedStackPanel
+										VerticalAlignment="Center"
+										AutomationProperties.AutomationId="{Binding Id, StringFormat=JumpProblems.{0}}"
+										Orientation="Horizontal"
+										Spacing="{StaticResource Metric_SmallThicknessWidth}"
+										Visibility="{Binding HasProblems, Converter={StaticResource VisibleIfTrue}}">
+										<Image
+											Width="12"
+											Height="12"
+											RenderOptions.BitmapScalingMode="HighQuality"
+											Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
+										<TextBlock
+											VerticalAlignment="Center"
+											Text="{Binding ProblemCount}" />
+									</spaced:SpacedStackPanel>
+								</spaced:SpacedStackPanel>
+							</darkUI:ControlChrome>
+							<ControlTemplate.Triggers>
+								<DataTrigger Binding="{Binding IsCurrent}" Value="True">
+									<Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+									<Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Brush_Text}" />
+								</DataTrigger>
+								<Trigger Property="IsMouseOver" Value="True">
+									<Setter TargetName="Underline" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
+								</Trigger>
+								<Trigger Property="IsKeyboardFocused" Value="True">
+									<Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+								</Trigger>
+							</ControlTemplate.Triggers>
+						</ControlTemplate>
+					</Button.Template>
+				</Button>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The Game page (design U01 to U20): the mode heading and the jump bar stay at the top while the column scrolls under them. The column is 872 px at most (840 and 16 px at each side), centered; the
+		heading and the jump bar sit in it too. The jump bar underlines the section in view (the scroll spy), jumps on a click and shows the number of problems of each section. The sections are
+		Project, Launcher icon, Splash screen and In-game images, 24 px apart. The notice that the project file was converted is the first thing in the column.
+	-->
+	<Grid RowDefinitions="Auto,*">
+		<Border
+			Grid.Row="0"
+			BorderBrush="{DynamicResource Brush_Border}"
+			BorderThickness="0,0,0,1">
+			<StackPanel
+				MaxWidth="872"
+				Margin="16,0"
+				HorizontalAlignment="Stretch">
+				<spaced:SpacedStackPanel
+					Height="52"
+					Orientation="Horizontal"
+					Spacing="12">
+					<Image
+						Width="20"
+						Height="20"
+						VerticalAlignment="Center"
+						RenderOptions.BitmapScalingMode="HighQuality"
+						Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
+					<TextBlock
+						VerticalAlignment="Center"
+						AutomationProperties.AutomationId="GameHeading"
+						FontSize="{StaticResource Metric_H1FontSize}"
+						FontWeight="SemiBold"
+						Text="{Binding Title}" />
+					<TextBlock
+						VerticalAlignment="Center"
+						AutomationProperties.AutomationId="GameContext"
+						FontSize="{StaticResource Metric_LargeFontSize}"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding Context}" />
+				</spaced:SpacedStackPanel>
+				<ItemsControl
+					Height="32"
+					Margin="-12,0,0,0"
+					AutomationProperties.AutomationId="GameJumpBar"
+					AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.View.JumpBar}"
+					Focusable="False"
+					ItemsSource="{Binding VisibleSections}"
+					KeyboardNavigation.DirectionalNavigation="Contained"
+					KeyboardNavigation.TabNavigation="Once">
+					<ItemsControl.ItemsPanel>
+						<ItemsPanelTemplate>
+							<StackPanel Orientation="Horizontal" />
+						</ItemsPanelTemplate>
+					</ItemsControl.ItemsPanel>
+				</ItemsControl>
+			</StackPanel>
+		</Border>
+
+		<ScrollViewer
+			x:Name="Scroller"
+			Grid.Row="1"
+			Focusable="False"
+			HorizontalScrollBarVisibility="Disabled"
+			VerticalScrollBarVisibility="Auto">
+			<spaced:SpacedStackPanel
+				x:Name="Column"
+				MaxWidth="872"
+				Margin="16,16,16,32"
+				HorizontalAlignment="Stretch"
+				Spacing="{StaticResource Metric_ExtraLargeThicknessWidth}">
+				<StackPanel>
+					<ContentControl
+						Content="{Binding Notice}"
+						Focusable="False"
+						IsTabStop="False" />
+
+					<views:GameProjectSectionView
+						x:Name="ProjectSection"
+						DataContext="{Binding Project}" />
+				</StackPanel>
+				<views:GameIconSectionView
+					x:Name="IconSection"
+					DataContext="{Binding Icon}" />
+				<views:GameSplashSectionView
+					x:Name="SplashSection"
+					DataContext="{Binding Splash}" />
+				<views:GameImagesSectionView
+					x:Name="ImagesSection"
+					DataContext="{Binding Images}"
+					Visibility="{Binding DataContext.Images.IsVisible, RelativeSource={RelativeSource AncestorType={x:Type views:GamePageView}}, Converter={StaticResource VisibleIfTrue}}" />
+			</spaced:SpacedStackPanel>
+		</ScrollViewer>
+	</Grid>
+</UserControl>

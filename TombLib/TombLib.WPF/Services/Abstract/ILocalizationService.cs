@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TombLib.WPF.Services.Abstract;
 
@@ -17,7 +18,7 @@ public interface ILocalizationService
 	/// <summary>
 	/// Gets the current component name used as a prefix for localization keys.
 	/// <para>This value is added between the namespace and the actual key when resolving translations.</para>
-	/// <para>Known component suffixes (View, Window, Page, Dialog) are automatically trimmed by <see cref="Localizer"/> during key resolution.</para>
+	/// <para>Known component suffixes (View, Window, Page, Dialog) are automatically trimmed by <see cref="AppLocalization"/> during key resolution.</para>
 	/// </summary>
 	/// <value>The component name, or <see langword="null" /> if no component is set.</value>
 	string? ComponentName { get; }
@@ -35,7 +36,7 @@ public interface ILocalizationService
 	/// <para>This method extracts localization context as follows:</para>
 	/// <list type="bullet">
 	/// <item><description><c>NamespaceName</c>: Set to the first segment of <paramref name="viewModel"/>'s namespace (e.g., "TombEditor" from "TombEditor.ViewModels")</description></item>
-	/// <item><description><c>ComponentName</c>: Set to the view model's type name with "ViewModel" suffix removed (e.g., "MainWindow" from "MainWindowViewModel", or "SettingsView" from "SettingsViewViewModel"). Known component suffixes (View, Window, Page, Dialog) are then further trimmed by <see cref="Localizer"/> during key resolution.</description></item>
+	/// <item><description><c>ComponentName</c>: Set to the view model's type name with "ViewModel" suffix removed (e.g., "MainWindow" from "MainWindowViewModel", or "SettingsView" from "SettingsViewViewModel"). Known component suffixes (View, Window, Page, Dialog) are then further trimmed by <see cref="AppLocalization"/> during key resolution.</description></item>
 	/// </list>
 	/// <para>These values are then used to automatically prefix localization keys when using the indexer.</para>
 	/// </remarks>
@@ -59,9 +60,18 @@ public interface ILocalizationService
 	/// <item><description>If only <c>ComponentName</c> is set: <c>"{ComponentName}.{key}"</c></description></item>
 	/// <item><description>If neither is set: <c>"{key}"</c></description></item>
 	/// </list>
-	/// <para>The lookup is performed using the underlying <see cref="Localizer.Instance" />.</para>
+	/// <para>The lookup is performed using the underlying <see cref="AppLocalization.Instance" />.</para>
 	/// </remarks>
 	string this[string key] { get; }
+
+	/// <summary>
+	/// Gets the localized string for the specified key, telling a missing key from a found one.
+	/// <para>The key is resolved exactly as by the indexer (namespace and component prefixes, the <c>~</c> absolute prefix).</para>
+	/// </summary>
+	/// <param name="key">The localization key to look up.</param>
+	/// <param name="value">The localized string when the key exists; otherwise, <see langword="null" />.</param>
+	/// <returns><see langword="true" /> if the key exists; <see langword="false" /> when it is missing. The indexer answers the last segment of a missing key, which a caller cannot tell from a real text.</returns>
+	bool TryGet(string key, [NotNullWhen(true)] out string? value);
 
 	/// <summary>
 	/// Gets the localized string for the specified key and formats it with the provided arguments.

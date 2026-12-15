@@ -3,21 +3,20 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.SelectSlot;
 
-public partial class SelectSlotWindow : Window
+public partial class SelectSlotWindow : DialogView
 {
     public SelectSlotWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }
 
-    // Match the legacy DarkListView.SelectItem() behaviour, which also ensured visibility:
+    // Match the legacy DarkListView.SelectItem() behavior, which also ensured visibility:
     // scroll the current selection into view on first show and on each selection change
     // (e.g. when the user types an ID into the numeric field).
     private void OnLoaded(object sender, RoutedEventArgs e)

@@ -1,70 +1,50 @@
-<Window
+<dialogs:DialogView
     x:Class="WadTool.Features.Dialogs.SkeletonEditor.SkeletonEditorWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.SkeletonEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="{Binding Title}"
-    Width="820"
-    Height="700"
-    MinWidth="700"
-    MinHeight="500"
     d:DataContext="{d:DesignInstance Type=local:SkeletonEditorWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
-    mc:Ignorable="d">
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="820"
+    WindowHeight="700">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <Style x:Key="AxisLabel" TargetType="TextBlock">
+        <Style x:Key="AxisLabel" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
         </Style>
             <!--  Section panel like the WinForms DarkSectionPanel: a header band over the content, no frame  -->
-        <Style TargetType="GroupBox">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GroupBox">
-                        <DockPanel>
-                            <Border Padding="4,2" Background="{DynamicResource Brush_Background_Alternative}" DockPanel.Dock="Top">
-                                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" TextElement.Foreground="{DynamicResource Brush_Text}" />
-                            </Border>
-                            <Border Padding="2">
-                                <ContentPresenter />
-                            </Border>
-                        </DockPanel>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
+        <Style BasedOn="{StaticResource SectionGroupBoxFlat}" TargetType="GroupBox" />
+    </UserControl.Resources>
 
-    <Window.InputBindings>
+    <UserControl.InputBindings>
         <KeyBinding Key="Up" Modifiers="Control" Command="{Binding MoveBoneUpCommand}" />
         <KeyBinding Key="Down" Modifiers="Control" Command="{Binding MoveBoneDownCommand}" />
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding TogglePopCommand}" />
         <KeyBinding Key="P" Modifiers="Control" Command="{Binding TogglePushCommand}" />
-    </Window.InputBindings>
+    </UserControl.InputBindings>
 
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         <!--  Bottom row: draw options and OK / Cancel  -->
         <DockPanel DockPanel.Dock="Bottom">
             <DockPanel.Margin>
-                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
-            <controls:SpacedStack
+            <spaced:SpacedStackPanel
                 HorizontalAlignment="Right"
                 DockPanel.Dock="Right"
                 Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button
                     Width="80"
                     Command="{Binding SaveCommand}"
@@ -73,29 +53,29 @@
                     Width="80"
                     Command="{Binding CancelCommand}"
                     Content="{tombLib:Localize ~WadTool.SkeletonEditor.Cancel}" />
-            </controls:SpacedStack>
-            <controls:SpacedStack
+            </spaced:SpacedStackPanel>
+            <spaced:SpacedStackPanel
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGrid}" IsChecked="{Binding DrawGrid, Mode=TwoWay}" />
                 <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGizmo}" IsChecked="{Binding DrawGizmo, Mode=TwoWay}" />
-            </controls:SpacedStack>
+            </spaced:SpacedStackPanel>
         </DockPanel>
 
         <!--  Right column: mesh tree + bone tools  -->
         <DockPanel Width="320" DockPanel.Dock="Right" LastChildFill="True">
             <DockPanel.Margin>
-                <Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
 
-            <controls:SpacedStack
+            <spaced:SpacedStackPanel
                 DockPanel.Dock="Bottom"
                 Orientation="Vertical"
-                Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
-                <controls:SpacedStack.Margin>
-                    <Thickness Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
-                </controls:SpacedStack.Margin>
+                Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                <spaced:SpacedStackPanel.Margin>
+                    <Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
+                </spaced:SpacedStackPanel.Margin>
 
                 <!--  Bone actions  -->
                 <UniformGrid Columns="3" Rows="3">
@@ -129,18 +109,9 @@
 
                 <!--  Current mesh  -->
                 <GroupBox Header="{tombLib:Localize ~WadTool.SkeletonEditor.CurrentMesh}">
-                    <controls:SpacedStack Orientation="Vertical" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                    <spaced:SpacedStackPanel Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                         <!--  Pivot: the three axes share the row width, like the right-anchored WinForms fields  -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="78" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                        <Grid ColumnDefinitions="78,Auto,*,Auto,*,Auto,*">
                             <TextBlock Grid.Column="0" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.SkeletonEditor.Pivot}" />
                             <TextBlock Grid.Column="1" Margin="0,0,3,0" Style="{StaticResource AxisLabel}" Text="X" />
                             <controls:NumericUpDown
@@ -169,12 +140,7 @@
                         </Grid>
 
                         <!--  Light mode: the combo takes the free width up to the button  -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="78" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                        <Grid ColumnDefinitions="78,*,Auto">
                             <TextBlock Grid.Column="0" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.SkeletonEditor.LightMode}" />
                             <ComboBox Grid.Column="1" Margin="0,0,4,0" SelectedIndex="{Binding LightTypeIndex, Mode=TwoWay}">
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.SkeletonEditor.DynamicLighting}" />
@@ -186,9 +152,9 @@
                                 Command="{Binding SetToAllCommand}"
                                 Content="{tombLib:Localize ~WadTool.SkeletonEditor.SetToAll}" />
                         </Grid>
-                    </controls:SpacedStack>
+                    </spaced:SpacedStackPanel>
                 </GroupBox>
-            </controls:SpacedStack>
+            </spaced:SpacedStackPanel>
 
             <GroupBox Header="{tombLib:Localize ~WadTool.SkeletonEditor.MeshTree}">
                 <controls:AlternatingTreeView
@@ -238,4 +204,4 @@
             <Border x:Name="renderingHost" />
         </Border>
     </DockPanel>
-</Window>
+</dialogs:DialogView>

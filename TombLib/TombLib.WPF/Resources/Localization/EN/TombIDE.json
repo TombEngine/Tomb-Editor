@@ -1,1 +1,3015 @@
-{}
+{
+	"Categories": {
+		"build": "Build",
+		"irisScript": "IrisScript",
+		"document": "Document",
+		"edit": "Edit",
+		"explorer": "Explorer",
+		"file": "File",
+		"gameFlow": "GameFlow",
+		"lua": "Lua",
+		"navigation": "Navigation",
+		"options": "Options",
+		"outline": "Outline",
+		"palette": "Palette",
+		"problems": "Problems",
+		"search": "Search",
+		"tab": "Tab",
+		"view": "View"
+	},
+	"Build": {
+		"NgCenterSetup": {
+			"NonAsciiPath": "NG Center cannot build here: the folder that TombIDE runs from, {0}, has symbols outside ASCII. Move TombIDE to a folder whose path has only ASCII characters.",
+			"NotWritable": "NG Center cannot build here: TombIDE cannot write to {0}, where NG Center keeps its settings (an install under Program Files is read-only). Install TombIDE in a folder that you can write to, for example one in your user profile.",
+			"PathTooLong": "NG Center cannot build here: the folder that TombIDE runs from, {0}, is too long. Shorten its path to at most {1} characters.",
+			"SettingsMissing": "NG Center cannot build: its settings file {0} is missing. Install TombIDE again."
+		},
+		"NoBuilder": "The engine of this project has no script to build.",
+		"State": {
+			"Failed": "Build failed",
+			"Idle": "",
+			"Running": "Building...",
+			"Succeeded": "Build succeeded"
+		},
+		"Output": {
+			"Building": "Building...",
+			"BuildingAfterSave": "Building after saving {0}...",
+			"Failed": "The build failed: {0}",
+			"FailedIn": "Build failed in {0} ms.",
+			"NoBuilder": "No builder '{0}' is available.",
+			"NotSaved": "Not saved: {0} ({1}).",
+			"WrittenAgain": "Written again: {0} (its file was gone).",
+			"Started": "Build started at {0}",
+			"Succeeded": "Build succeeded in {0} ms."
+		}
+	},
+	"IrisScript": {
+		"ManualCaption": "Scripting documentation",
+		"ManualMissing": "The script manual is not installed: {0}",
+		"NotAIrisScriptDocument": "The active document is not an IrisScript document."
+	},
+	"IrisScriptLanguage": {
+		"StringTableEditor": "String Table"
+	},
+	"Commands": {
+		"build": {
+			"run": "Build Script"
+		},
+		"irisScript": {
+			"newInclude": "New File at Caret Position...",
+			"openManual": "Scripting Documentation...",
+			"typeFirstAvailableId": "Type First Available ID"
+		},
+		"document": {
+			"changeTabSize": "Change Tab Size",
+			"commentLines": "Comment Out Lines",
+			"convertIndentationToSpaces": "Convert Indentation to Spaces",
+			"convertIndentationToTabs": "Convert Indentation to Tabs",
+			"detectIndentation": "Detect Indentation from Content",
+			"indentUsingSpaces": "Indent Using Spaces",
+			"indentUsingTabs": "Indent Using Tabs",
+			"reindent": "Format Document",
+			"trimTrailingWhitespace": "Trim Trailing Whitespace",
+			"uncommentLines": "Uncomment Lines"
+		},
+		"edit": {
+			"copy": "Copy",
+			"cut": "Cut",
+			"deleteLine": "Delete Line",
+			"duplicateLineDown": "Duplicate Line Down",
+			"duplicateLineUp": "Duplicate Line Up",
+			"expandSelection": "Expand Selection",
+			"find": "Find",
+			"findAll": "Find All",
+			"findNext": "Find Next",
+			"findPrevious": "Find Previous",
+			"findReferences": "Find All References",
+			"goToBracket": "Go to Bracket",
+			"goToImplementation": "Go to Implementation",
+			"goToTypeDefinition": "Go to Type Definition",
+			"insertLineAbove": "Insert Line Above",
+			"insertLineBelow": "Insert Line Below",
+			"joinLines": "Join Lines",
+			"lookUpInCatalog": "Look Up in Script Catalog",
+			"moveLineDown": "Move Line Down",
+			"moveLineUp": "Move Line Up",
+			"openLink": "Open Link",
+			"paste": "Paste",
+			"redo": "Redo",
+			"removeDuplicateLines": "Remove Duplicate Lines",
+			"rename": "Rename Symbol...",
+			"replace": "Replace",
+			"reverseLines": "Reverse Lines",
+			"selectAll": "Select All",
+			"shrinkSelection": "Shrink Selection",
+			"sortLinesAscending": "Sort Lines Ascending",
+			"sortLinesDescending": "Sort Lines Descending",
+			"toggleCase": "Change Case",
+			"toggleBookmark": "Toggle Bookmark",
+			"triggerCompletion": "Trigger Completion",
+			"nextBookmark": "Next Bookmark",
+			"previousBookmark": "Previous Bookmark",
+			"clearBookmarks": "Clear Bookmarks",
+			"undo": "Undo",
+			"goToDefinition": "Go to Definition"
+		},
+		"explorer": {
+			"collapseAll": "Collapse All Folders",
+			"copy": "Copy",
+			"cut": "Cut",
+			"delete": "Delete",
+			"newFile": "New File",
+			"newFolder": "New Folder",
+			"openContainingFolder": "Open Containing Folder",
+			"openProjectFolder": "Open Project Folder in File Explorer",
+			"paste": "Paste",
+			"redo": "Redo File Operation",
+			"refresh": "Refresh Explorer",
+			"rename": "Rename",
+			"revealActiveFile": "Reveal Active File in Explorer",
+			"showAllFiles": "Show All Files",
+			"undo": "Undo File Operation",
+			"viewCode": "View Code",
+			"viewDesigner": "View Designer"
+		},
+		"file": {
+			"close": "Close",
+			"closeAll": "Close All",
+			"exit": "Exit",
+			"new": "New File...",
+			"open": "Open File...",
+			"save": "Save",
+			"saveAll": "Save All",
+			"saveAs": "Save As..."
+		},
+		"gameFlow": {
+			"openExtraCommandsManual": "tomb3 Extra Commands...",
+			"openManual": "Scripting Documentation..."
+		},
+		"help": {
+			"about": "About...",
+			"luaBasics": "Lua Basics..."
+		},
+		"lua": {
+			"restartServer": "Restart Lua Language Server"
+		},
+		"navigation": {
+			"back": "Navigate Back",
+			"forward": "Navigate Forward",
+			"lastEdit": "Go to Last Edit Location"
+		},
+		"options": {
+			"keyboardShortcuts": "Keyboard Shortcuts...",
+			"open": "Text Editor Settings..."
+		},
+		"outline": {
+			"collapseAll": "Collapse All Outline Items",
+			"expandAll": "Expand All Outline Items"
+		},
+		"palette": {
+			"commands": "Command Palette...",
+			"documentSymbols": "Go to Symbol in Editor...",
+			"documentSymbolsByKind": "Symbols in Editor by Kind...",
+			"files": "Go to File...",
+			"line": "Go to Line...",
+			"modes": "Show Palette Modes",
+			"openEditors": "Open Editors...",
+			"scriptCatalog": "Script Catalog...",
+			"tabSize": "Tab Size...",
+			"workspaceSymbols": "Go to Symbol in Workspace..."
+		},
+		"problems": {
+			"showErrors": "Show Errors",
+			"showWarnings": "Show Warnings"
+		},
+		"search": {
+			"findInFiles": "Find in Files",
+			"nextResult": "Go to Next Search Result",
+			"previousResult": "Go to Previous Search Result",
+			"replaceInFiles": "Replace in Files"
+		},
+		"tab": {
+			"close": "Close",
+			"closeOthers": "Close Others",
+			"closeSaved": "Close Saved",
+			"closeToTheRight": "Close to the Right",
+			"keepOpen": "Keep Open",
+			"leastRecent": "Go to Least Recently Used Tab",
+			"next": "Go to Next Tab",
+			"openContainingFolder": "Open Containing Folder",
+			"pin": "Pin Tab",
+			"previous": "Go to Previous Tab",
+			"recent": "Go to Recently Used Tab",
+			"unpin": "Unpin Tab"
+		},
+		"view": {
+			"code": "View Code",
+			"designer": "View Designer",
+			"focusNextPart": "Focus Next Part",
+			"focusPreviousPart": "Focus Previous Part",
+			"layout": {
+				"delete": "Delete Layout",
+				"reset": "Reset Layout",
+				"save": "Save Layout As..."
+			},
+			"statusBar": "Status Bar",
+			"toolbar": "Toolbar",
+			"toggleIndentationGuides": "Indentation Guides",
+			"toggleMinimap": "Minimap",
+			"toggleRenderWhitespace": "Render Whitespace",
+			"toggleScrollMap": "Scroll Map",
+			"toggleWordWrap": "Word Wrap",
+			"zoomIn": "Zoom In",
+			"zoomOut": "Zoom Out",
+			"zoomReset": "Reset Zoom"
+		}
+	},
+	"Controls": {
+		"IrisScriptFileNotFoundTooltip": "{0} (file not found)",
+		"IrisScriptVariablePlaceholderDescription": "Variable placeholder {0}. Its code is {1}: a script writes the code where it uses the placeholder.",
+		"DocumentFileOperationMessages": {
+			"DeleteFailedFormat": "\"{0}\" was not deleted: {1}.",
+			"DeleteFolderUnpublishedFormat": "\"{0}\" was not deleted: a view below it holds edits that it has not published.",
+			"DeleteUnpublishedFormat": "\"{0}\" was not deleted: a view of it holds edits that it has not published.",
+			"FileNotEmptyFormat": "The file \"{0}\" is not empty.",
+			"MoveFailedFormat": "\"{0}\" was not moved: {1}.",
+			"MoveLeaseFormat": "\"{0}\" was not moved: a view below it could not acquire its lease for the move.",
+			"MoveReplacesDocumentFormat": "\"{0}\" was not moved: a document shows \"{1}\" or an item below it, which the move would replace.",
+			"NoReasonFormat": "The operation did not complete ({0})",
+			"UnsavedFormat": "\"{0}\" has unsaved changes.",
+			"UnsavedOthersFormat": {
+				"one": "\"{1}\" and {0} more document have unsaved changes.",
+				"other": "\"{1}\" and {0} more documents have unsaved changes."
+			}
+		},
+		"DocumentSymbolQuickPickOptions": {
+			"EmptyText": "No matching editor symbols",
+			"GroupedName": "Go to symbol in editor by category",
+			"Name": "Go to symbol in editor",
+			"NoDocumentText": "Open a file with symbols to go to a symbol in it.",
+			"NoSymbolsText": "The editor has no symbols.",
+			"Placeholder": "Type the name of a symbol to go to",
+			"SymbolsLabel": "symbols"
+		},
+		"DragOptions": {
+			"CheckFailedText": "This drop could not be checked.",
+			"DeferredAgainText": "A deferred decision cannot defer again.",
+			"DropIntoItselfText": "An item cannot be dropped into itself.",
+			"EffectNotAllowedText": "The source does not allow that effect.",
+			"ItemCountFormat": {
+				"one": "{0} item",
+				"other": "{0} items"
+			},
+			"NoDropsText": "This list accepts no drops.",
+			"OrderedViewText": "A sorted or grouped list cannot be reordered by dragging",
+			"OtherHubText": "The source belongs to another drag hub"
+		},
+		"FileOperationMessages": {
+			"AlreadyExistsFormat": "\"{0}\" already exists.",
+			"AlreadyExistsInFolderFormat": "\"{0}\" already exists in this folder.",
+			"BlankName": "A name must contain a character other than a space.",
+			"CannotReplaceOtherKindFormat": "\"{0}\" cannot replace an item of another kind.",
+			"ColonWarning": "The colon of this name shows as a slash in Finder.",
+			"ControlCharacter": "A name cannot contain a control character.",
+			"ControlCharacterWarning": "This name contains a control character.",
+			"CopyChangedFormat": "\"{0}\" changed after it was copied.",
+			"CopyHintFormat": "Copy {0} to {1}",
+			"CopyIntoItselfFormat": "The folder \"{0}\" cannot be copied into itself.",
+			"CopyItemLabelFormat": "Copy {0}",
+			"CopyItemsLabelFormat": {
+				"one": "Copy {0} item",
+				"other": "Copy {0} items"
+			},
+			"CopyLabel": "Copy",
+			"CopyNameFormat": "{0} copy{1}",
+			"CopyNumberedNameFormat": "{0} copy {1}{2}",
+			"CopyUnverifiableFormat": "\"{0}\" cannot be checked for changes since it was copied.",
+			"CreateItemLabelFormat": "Create {0}",
+			"CreateLabel": "Create",
+			"DeleteItemLabelFormat": "Delete {0}",
+			"DeleteItemsLabelFormat": {
+				"one": "Delete {0} item",
+				"other": "Delete {0} items"
+			},
+			"DropIntoItself": "A folder cannot be dropped into itself.",
+			"DropIntoSameFolder": "The items are in this folder already.",
+			"FileCannotHoldFormat": "\"{0}\" is a file, so it cannot hold \"{1}\".",
+			"FileNotEmptyFormat": "The file \"{0}\" is not empty.",
+			"FolderGoneFormat": "The folder \"{0}\" is gone.",
+			"FolderHoldsLinkFormat": "The folder \"{0}\" holds the link \"{1}\", which does not move to another volume.",
+			"FolderMissingFormat": "The folder \"{0}\" does not exist.",
+			"FolderNotEmptyFormat": "The folder \"{0}\" is not empty.",
+			"FolderNotPutBackFormat": "The folder \"{0}\" could not be put back; its content is in \"{1}\".",
+			"ForbiddenCharacterFormat": "A name cannot contain \"{0}\".",
+			"GoneFromTrashFormat": "\"{0}\" is gone from the trash.",
+			"InvalidNameFormat": "\"{0}\" is not a valid name.",
+			"ItemCountFormat": {
+				"one": "{0} item",
+				"other": "{0} items"
+			},
+			"ItemGoneFormat": "\"{0}\" is gone.",
+			"KeepsNameInvalidFormat": "\"{0}\" keeps its name: {1}",
+			"KeepsNameTakenFormat": "\"{0}\" keeps its name, because \"{1}\" exists.",
+			"LeadingDotWarning": "A name that starts with a dot hides the item.",
+			"LeadingSlash": "A name cannot start with a slash; type a path relative to the folder.",
+			"MoveHintFormat": "Move {0} to {1}",
+			"MoveIntoItselfFormat": "The folder \"{0}\" cannot be moved into itself.",
+			"MoveItemLabelFormat": "Move {0}",
+			"MoveItemsLabelFormat": {
+				"one": "Move {0} item",
+				"other": "Move {0} items"
+			},
+			"MoveLabel": "Move",
+			"NameEndsWithDotOrSpace": "A name cannot end with a dot or a space.",
+			"NameRequired": "Type a name.",
+			"NameStartsWithSpace": "A name cannot start with a space.",
+			"NameTooLongFormat": "A name is limited to {0} characters.",
+			"NameTooLongInBytesFormat": "A name is limited to {0} bytes in UTF-8.",
+			"NulCharacter": "A name cannot contain a NUL character.",
+			"OperationCanceled": "The operation was canceled.",
+			"OperationFailedFormat": "{0} failed.",
+			"OperationIncomplete": "The operation did not complete.",
+			"RenameItemLabelFormat": "Rename {0}",
+			"RenameLabel": "Rename",
+			"RenameToLabelFormat": "Rename {0} to {1}",
+			"ReservedDeviceNameFormat": "\"{0}\" is a reserved device name.",
+			"RootCannotBeRenamed": "A root cannot be renamed.",
+			"SlashInName": "A name cannot contain a slash.",
+			"SlashInRename": "A name cannot contain a slash. Move the item to put it in another folder.",
+			"SourceNotRemovedFormat": "The folder \"{0}\" was copied to \"{1}\", but the original could not be removed: {2}",
+			"TransferPartial": "Some items were not transferred.",
+			"UndoLabelFormat": "Undo {0}",
+			"UnpairedSurrogate": "A name cannot contain an unpaired surrogate."
+		},
+		"FindBarLabels": {
+			"AutomationName": "Find and replace",
+			"ClearName": "Clear",
+			"ClearTooltip": "Clear",
+			"CloseKeyText": "Escape",
+			"CloseName": "Close",
+			"CloseTooltip": "Close",
+			"FindAllKeyText": "Alt+Enter",
+			"FindAllName": "Find All",
+			"FindAllTooltip": "Find All",
+			"FindBoxName": "Find",
+			"FindBoxPlaceholder": "Find",
+			"FindBoxTooltip": "Find",
+			"FindHistoryName": "Search history",
+			"FindHistoryTooltip": "Recent searches",
+			"FindNextMenuName": "Find Next options",
+			"HistoryKeyText": "Alt+Down",
+			"InvalidPattern": "Invalid pattern",
+			"MatchCaseKeyText": "Alt+C",
+			"MatchCaseName": "Match Case",
+			"MatchCaseTooltip": "Match Case",
+			"MatchPositionFormat": "{0} of {1}",
+			"MatchWholeWordKeyText": "Alt+W",
+			"MatchWholeWordName": "Match Whole Word",
+			"MatchWholeWordTooltip": "Match Whole Word",
+			"MoreMatchesSuffix": "+",
+			"NextKeyText": "F3",
+			"NextName": "Find Next",
+			"NextTooltip": "Find Next",
+			"NoResults": "No results",
+			"PreserveCaseKeyText": "Alt+P",
+			"PreserveCaseName": "Preserve Case",
+			"PreserveCaseTooltip": "Preserve Case",
+			"PreviousKeyText": "Shift+F3",
+			"PreviousName": "Find Previous",
+			"PreviousTooltip": "Find Previous",
+			"ReplaceAllKeyText": "Ctrl+Alt+Enter",
+			"ReplaceAllName": "Replace All",
+			"ReplaceAllTooltip": "Replace All",
+			"ReplaceBoxName": "Replace",
+			"ReplaceBoxPlaceholder": "Replace",
+			"ReplaceBoxTooltip": "Replace",
+			"ReplaceHistoryName": "Replace history",
+			"ReplaceHistoryTooltip": "Recent replacements",
+			"ReplaceKeyText": "Enter",
+			"ReplaceName": "Replace Next",
+			"ReplaceToggleName": "Show replace",
+			"ReplaceToggleTooltip": "Toggle Replace",
+			"ReplaceTooLargeFormat": "Replace All would make the text longer than {0:N0} characters, so nothing was replaced.",
+			"ReplaceTooltip": "Replace Next",
+			"ResizeName": "Resize the find widget",
+			"ScopeBlockFormat": "Current block ({0})",
+			"ScopeDocumentText": "Current document",
+			"ScopeName": "Search scope",
+			"ScopeOpenDocumentsText": "All open documents",
+			"ScopeProjectText": "Current project",
+			"ScopeSelectionText": "Selection",
+			"ScopeTooltip": "Search scope",
+			"SearchTimedOut": "The search took too long. Use a simpler pattern.",
+			"SearchingTooltip": "Searching...",
+			"TooLarge": "Too large",
+			"TooSlow": "Too slow",
+			"TooltipWithKeyFormat": "{0} ({1})",
+			"UnknownPosition": "?",
+			"UseRegexKeyText": "Alt+R",
+			"UseRegexName": "Use regular expression",
+			"UseRegexTooltip": "Use Regular Expression"
+		},
+		"GoToLineQuickPickOptions": {
+			"HintFormat": "Current line: {0}, column: {1}. Type a line number between 1 and {2} to go to it.",
+			"LineColumnFormat": "Go to line {0}, column {1}",
+			"LineFormat": "Go to line {0}",
+			"Name": "Go to line",
+			"NoEditorText": "Open a file to go to a line in it.",
+			"Placeholder": "Type a line number, or line:column, to go to"
+		},
+		"OpenEditorsQuickPickOptions": {
+			"EmptyText": "No matching open editors",
+			"Name": "Open editors",
+			"Placeholder": "Select an open editor to switch to",
+			"UnsavedText": "unsaved"
+		},
+		"TreeListControllerOptions": {
+			"AccessibleName": "Tree list",
+			"ErrorText": "Failed to load",
+			"FilterAccessibleName": "Filter",
+			"LoadingText": "Loading..."
+		},
+		"WorkspaceSymbolQuickPickOptions": {
+			"ContainerSeparator": " \u2022 ",
+			"EmptyText": "No matching workspace symbols",
+			"Name": "Go to symbol in workspace",
+			"Placeholder": "Type the name of a symbol to open"
+		}
+	},
+	"DocumentOutlineView": {
+		"EmptyState": "No outline items available.",
+		"SearchLabel": "Search",
+		"SearchPlaceholder": "Search"
+	},
+	"DocumentOutlineViewModel": {
+		"Title": "Document Outline"
+	},
+	"Documents": {
+		"CancelSave": "Cancel",
+		"ClearBookmarksPrompt": "Are you sure you want to clear all bookmarks from the current document?",
+		"ConfirmEditCaption": "Confirm changes",
+		"ConfirmEditPrompt": "A language service asks you to confirm these changes before they are applied:\n\n{0}\n\nApply them?",
+		"DecideLater": "Decide later",
+		"DeleteBackupsCaption": "Delete backup files?",
+		"DeleteBackupsPrompt": "{0} backup file(s) of the old Scripting Studio cannot be moved to the recycle bin, because their drive has none:\n\n{1}\n\nDelete them permanently? Choose No to leave them where they are.",
+		"ExternalChangeCaption": "File changed on disk",
+		"ExternalChangePrompt": "The file {0} was changed by another program, and it has unsaved changes here.\n\nReload from disk drops your unsaved changes. Keep my version overwrites the file with your text.",
+		"FindReferences": "Find References",
+		"GoToDefinition": "Go to Definition",
+		"KeepMine": "Keep my version",
+		"OverwriteFile": "Overwrite file",
+		"QuickFix": "Quick Fix...",
+		"ReloadFromDisk": "Reload from disk",
+		"RenameNotFollowedCaption": "File renamed",
+		"RenameNotFollowedPrompt": "{0} was renamed to {1} by another program, but its tab could not follow. The tab stays where it is and keeps its text; saving it writes to {0}, not to {1}.",
+		"ReopenCaption": "Reopen with encoding",
+		"ReopenFailedPrompt": "{0} could not be read with {1}.",
+		"ReopenUnsavedPrompt": "{0} has unsaved changes. Save them before the file is read again with {1}?\n\nYes saves them, No drops them.",
+		"RestoreSessionCaption": "Restore session?",
+		"RestoreSessionPrompt": "Looks like your previous Scripting Studio session was unsuccessfully closed.\nWould you like to restore the unsaved files?",
+		"RestoredDraftChangedCaption": "Unsaved changes restored",
+		"RestoredDraftChangedPrompt": "Your unsaved changes to {0} were restored, but another program changed the file since.\n\nKeep my version keeps your text unsaved; saving it later overwrites the other change. Reload from disk drops your text.",
+		"SaveAsAnotherFile": "Save As...",
+		"SaveAsUtf8Bom": "Save as UTF-8 with BOM",
+		"SaveChangesCaption": "Unsaved changes",
+		"SaveChangesPrompt": "Do you want to save the changes to {0}?",
+		"SaveConflictPrompt": "{0} was changed by another program since you opened it, so it was not saved.\n\nOverwrite file replaces it with your text. Reload from disk drops your unsaved changes. Save As writes your text to another file. Cancel keeps everything as it is.",
+		"SaveFailedCaption": "Cannot save",
+		"SaveFailedPrompt": "{0} could not be saved.\n\n{1}\n\nTry again?",
+		"SaveWithEncodingFailedPrompt": "{0} could not be saved as {1}.\n\n{2}",
+		"UnencodableCaption": "Character cannot be saved",
+		"UnencodableGamePrompt": "{0} contains the character {1} (line {2}, column {3}), which Windows-1252 cannot store.\n\nThe game and its compilers read script files as Windows-1252, so the build rejects this character. Cancel keeps the file as it is. Save as UTF-8 with BOM keeps your text, but the build rejects the file until the character is removed.",
+		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text.",
+		"UseOtherVersion": "Use the other version",
+		"ViewConflictCaption": "Conflicting changes",
+		"ViewConflictPrompt": "The text of {0} that you typed overlaps a change that another editor or a tool made to the same lines, so your typing is held back and cannot be saved yet.\n\nKeep my version keeps your text where the changes overlap. Use the other version takes the other change there. The rest of both changes stays."
+	},
+	"Edit": {
+		"CellEditing": "A cell is being edited: its own box takes the keys.",
+		"NoEditor": "No document is open.",
+		"NoLanguageFeature": "The language of this document does not offer this.",
+		"NothingToRedo": "There is nothing to redo.",
+		"NothingToUndo": "There is nothing to undo.",
+		"ReadOnly": "This file is read-only.",
+		"TextFocus": "The keyboard focus is in the find box or another box of the editor, not in the text.",
+		"ViewOptionFailedCaption": "View",
+		"ViewOptionFailedPrompt": "The option \"{0}\" could not be changed: {1}"
+	},
+	"GameFlow": {
+		"ManualCaption": "Scripting documentation",
+		"ManualMissing": "The manual is not installed: {0}"
+	},
+	"FileExplorerView": {
+		"DeleteItem": "Delete",
+		"EmptyState": "No files to show.",
+		"NewFile": "New File",
+		"NewFileButton": "New File",
+		"NewFolder": "New Folder",
+		"NewFolderButton": "New Folder",
+		"OpenInExplorer": "Open In Explorer",
+		"RenameItem": "Rename",
+		"ViewCode": "View Code",
+		"ViewInEditor": "View In Editor"
+	},
+	"FileExplorerViewModel": {
+		"DefaultFolderName": "New Folder",
+		"DeleteFileMessage": "Move file '{0}' to the recycle bin?",
+		"DeleteFolderMessage": "Move folder '{0}' to the recycle bin?",
+		"DeleteTitle": "Are you sure?",
+		"EnterFileName": "Enter a file name.",
+		"EnterFolderName": "Enter a folder name.",
+		"EnterNewName": "Enter a new name.",
+		"ErrorTitle": "Error",
+		"FileAlreadyExistsMessage": "A file with the same name already exists in that directory.",
+		"FolderAlreadyExistsMessage": "A folder with the same name already exists in that directory.",
+		"InvalidNameMessage": "Invalid name.",
+		"ItemAlreadyExistsMessage": "An item with the same name already exists in that directory.",
+		"NewFileTitle": "Create New File",
+		"NewFolderTitle": "Create New Folder",
+		"RenameTitle": "Rename Item",
+		"UnsavedChangesMessage": "Save changes to '{0}' before deleting?",
+		"UnsavedChangesTitle": "Unsaved changes",
+		"Title": "File Explorer"
+	},
+	"Layouts": {
+		"BuiltInName": "'{0}' is the name of a built-in layout, which cannot be replaced. Choose another name.",
+		"BuiltInUndeletable": "A built-in layout cannot be deleted.",
+		"Classic": "Classic",
+		"Default": "Default",
+		"DeleteCaption": "Delete layout",
+		"DeletePrompt": "Do you want to delete the layout '{0}'?",
+		"NotReady": "The workbench is not ready.",
+		"SaveAsCaption": "Save layout",
+		"SaveAsPrompt": "Name of the layout:"
+	},
+	"Menus": {
+		"Appearance": "Appearance",
+		"Bookmarks": "Bookmarks",
+		"Build": "Build",
+		"Edit": "Edit",
+		"File": "File",
+		"Go": "Go",
+		"Help": "Help",
+		"Layout": "Layout",
+		"Preferences": "Preferences",
+		"Selection": "Selection",
+		"Transform Lines": "Transform Lines",
+		"View": "View"
+	},
+	"MenuKeys": {
+		"Appearance": "A",
+		"Bookmarks": "B",
+		"Build": "B",
+		"Edit": "E",
+		"File": "F",
+		"Go": "G",
+		"Help": "H",
+		"Layout": "y",
+		"Preferences": "P",
+		"Selection": "S",
+		"Transform Lines": "T",
+		"View": "V"
+	},
+	"Agent": {
+		"Approval": {
+			"AllowForSession": "Allow for this session",
+			"AllowOnce": "Allow once",
+			"Arguments": "Arguments: {0}",
+			"Caption": "Agent request",
+			"Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking.",
+			"Command": "Command: {0} ({1})",
+			"Intro": "An AI agent wants to run a command in this application.",
+			"Refuse": "Refuse",
+			"WhatItDoes": "What it does: {0}"
+		},
+		"NameInUse": "Another TombIDE already serves the agent bridge of this Windows account, so this one did not start it. Close the other TombIDE, or turn the agent bridge off there.",
+		"NotReady": "The agent bridge cannot start yet: the window is not ready.",
+		"StartFailed": "The agent bridge did not start: {0}",
+		"StartFailedCaption": "Agent bridge",
+		"CopySetup": "Copy Agent Setup",
+		"CopySetupFailed": "The setup text could not be copied.",
+		"NotRunning": "The agent bridge is off. Turn it on in Options > Agent bridge.",
+		"SetupCopied": "The setup of the agent bridge is on the clipboard.",
+		"Review": {
+			"Accept": "Apply the selected changes",
+			"Caption": "Review the change of an agent",
+			"ChangesName": "Proposed changes",
+			"DescriptionLabel": "The agent describes this change as:",
+			"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
+			"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",
+			"DocumentNamedTwice": "{0} is named twice in one change, by two spellings of one path, so nothing was applied. Name each file once.",
+			"HunkInserted": "Before line {0}: {2} line(s) added",
+			"HunkRemoved": "Line {0}: {1} line(s) removed",
+			"HunkReplaced": "Line {0}: {1} line(s) replaced by {2}",
+			"Intro": "An agent proposes this change. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents, and one undo step takes them back.",
+			"Reject": "Reject all",
+			"SelectAll": "Select all",
+			"SelectNone": "Select none",
+			"TooLarge": "{0} is too large to review: a change is taken up to {1} lines or {2} MB for each document. Propose it in smaller parts.",
+			"UndoName": "Change by an agent"
+		}
+	},
+	"Settings": {
+		"agent": {
+			"allow": {
+				"build": {
+					"Description": "Lets an agent run the build of the script. A build saves every modified file first, as the Build command does. The errors come back through the problems list.",
+					"Title": "Agent: build the script"
+				},
+				"findInFiles": {
+					"Description": "Lets an agent search the files of the script folder for a text or a regular expression (unsaved text included).",
+					"Title": "Agent: find in files"
+				},
+				"goTo": {
+					"Description": "Lets an agent move the caret to a line and character, select a range and scroll a line into view. Going to a place in a file opens the file and makes it the active document, so together with reading the active document it reaches every file of the script folder.",
+					"Title": "Agent: go to a place in a document"
+				},
+				"listProblems": {
+					"Description": "Lets an agent read the problems of the open documents and of the whole project.",
+					"Title": "Agent: list the problems"
+				},
+				"openFile": {
+					"Description": "Lets an agent open a file of the project in a tab. It cannot open a file outside the script folder.",
+					"Title": "Agent: open a file"
+				},
+				"proposeChange": {
+					"Description": "Lets an agent propose a change to documents. You review the change in a window and accept or reject it; an accepted change stays unsaved and is one undo step.",
+					"Title": "Agent: propose a change (you review it)"
+				},
+				"readDocument": {
+					"Description": "Lets an agent read the active document, its selection, the visible lines and the list of open documents.",
+					"Title": "Agent: read the active document"
+				}
+			},
+			"enabled": {
+				"Description": "Starts the agent bridge: a local AI agent (an MCP client) can then ask TombIDE to run the commands that you allow below. It is off until you turn it on, it listens on a pipe of your Windows account only (no network), and TombIDE asks you before an agent runs each command for the first time in a session. Use the command Copy Agent Setup for the entry that goes into the configuration of the agent.",
+				"Title": "Allow AI agents to connect (agent bridge)"
+			}
+		},
+		"irisScript": {
+			"build": {
+				"onSave": {
+					"Description": "Builds the script after you save a script, include or language file, without taking the focus. Not available while the build uses NG_Center.",
+					"Title": "Build when a script file is saved"
+				},
+				"useNewIncludeMethod": {
+					"Description": "Expands the #INCLUDE lines of Script.txt before NG_Center compiles. It has no effect with IrisScript.",
+					"Title": "Use the new #INCLUDE method (NG_Center only)"
+				},
+				"useNgCenter": {
+					"Description": "Builds with the old NG_Center compiler instead of IrisScript. The errors shown while you type still come from IrisScript. Build on save is off while this is selected.",
+					"Title": "Build with NG_Center (old compiler)"
+				}
+			},
+			"sectionSeparators": {
+				"Description": "Draws a thin line above each [Section] header.",
+				"Title": "Show section separators"
+			},
+			"format": {
+				"spaceBeforeEquals": {
+					"Description": "Puts a space before the equals sign when a script is reindented.",
+					"Title": "Space before ="
+				},
+				"spaceAfterEquals": {
+					"Description": "Puts a space after the equals sign when a script is reindented.",
+					"Title": "Space after ="
+				},
+				"spaceBeforeComma": {
+					"Description": "Puts a space before each comma when a script is reindented.",
+					"Title": "Space before commas"
+				},
+				"spaceAfterComma": {
+					"Description": "Puts a space after each comma when a script is reindented.",
+					"Title": "Space after commas"
+				},
+				"collapseSpaces": {
+					"Description": "Turns several spaces in a row into one when a script is reindented.",
+					"Title": "Reduce the amount of spaces"
+				}
+			}
+		},
+		"catalog": {
+			"itemsOpenIn": {
+				"Choice": {
+					"preview": "One preview tab",
+					"tabs": "Their own tabs"
+				},
+				"Description": "One preview tab shows one item of the Script Catalog at a time, and the next item replaces it. Their own tabs shows an item you click or look up in a preview tab, and keeps the tab of an item you open with a double click, Enter or the menu, or with Keep Open on the tab, so the next item opens beside it.",
+				"Title": "Script catalog items open in"
+			}
+		},
+		"documents": {
+			"autoSave": {
+				"Description": "Saves a changed file shortly after you stop typing and when the window loses the focus. It never starts a build on save.",
+				"Title": "Save files automatically"
+			}
+		},
+		"find": {
+			"replaceHistory": {
+				"Description": "The last texts that the find widget replaced with.",
+				"Title": "Recent replacements"
+			},
+			"searchHistory": {
+				"Description": "The last texts that the find widget searched for.",
+				"Title": "Recent searches"
+			},
+			"width": {
+				"Description": "The width that the find widget of the editors had when it was last resized.",
+				"Title": "Width of the find widget"
+			}
+		},
+		"editor": {
+			"autoClose": {
+				"braces": {
+					"Description": "Types the closing } when you type {.",
+					"Title": "Close braces"
+				},
+				"brackets": {
+					"Description": "Types the closing ] when you type [.",
+					"Title": "Close brackets"
+				},
+				"parentheses": {
+					"Description": "Types the closing ) when you type (.",
+					"Title": "Close parentheses"
+				},
+				"quotes": {
+					"Description": "Types the closing quote when you type one.",
+					"Title": "Close quotes"
+				}
+			},
+			"autocomplete": {
+				"Description": "Offers a list of completions while you type.",
+				"Title": "Completion"
+			},
+			"bracketPairColorization": {
+				"Description": "Gives each level of nested brackets its own color, and an unmatched bracket the color of an error. A file of more than 200,000 characters gets no colors.",
+				"Title": "Color the brackets by depth"
+			},
+			"bracketPairHighlight": {
+				"Description": "Marks the bracket next to the caret and its partner. A file of more than 200,000 characters gets no marks.",
+				"Title": "Highlight the matching bracket"
+			},
+			"characterMarks": {
+				"Description": "Draws a box with a short name for a character that cannot be seen (a zero-width space, a no-break space, a text direction control), so it is not mistaken for nothing.",
+				"Title": "Show invisible characters"
+			},
+			"codeLenses": {
+				"Description": "Shows the lines above a definition that the language server of the language sends (the count of references). Only a language that has a server shows any.",
+				"Title": "Code lenses"
+			},
+			"detectIndentation": {
+				"Description": "Reads the style and the size of the indentation from the text of a file when it opens. Without it every file takes the two settings above.",
+				"Title": "Detect the indentation of a file"
+			},
+			"fontFamily": {
+				"Description": "The font of the script editors. A fixed-width font keeps the columns of a script aligned.",
+				"Title": "Font family"
+			},
+			"fontSize": {
+				"Description": "The size of the editor text in points (8 to 36). Ctrl and the mouse wheel change it for a moment, and Ctrl+0 resets that.",
+				"Title": "Font size"
+			},
+			"highlightCurrentLine": {
+				"Description": "Gives the line of the caret a background.",
+				"Title": "Highlight the current line"
+			},
+			"hoverDelay": {
+				"Description": "How long the mouse rests on a word before its information shows. 0 uses the delay of the editor.",
+				"Title": "Hover delay (milliseconds)"
+			},
+			"indentationGuides": {
+				"Description": "Draws a vertical line at each level of the indentation, and marks the line of the block that the caret is in.",
+				"Title": "Indentation guides"
+			},
+			"inlayHints": {
+				"Description": "Shows the hints that the language server of the language sends (the names of parameters, the types). Only a language that has a server shows any.",
+				"Title": "Inlay hints"
+			},
+			"insertFinalNewlineOnSave": {
+				"Description": "Ends the file with a line break when you save it and it has none. An .editorconfig file that sets insert_final_newline decides for its files.",
+				"Title": "Insert a final newline on save"
+			},
+			"insertSpaces": {
+				"Description": "The Tab key inserts spaces instead of a tab character, for a file whose .editorconfig and text show no style of their own.",
+				"Title": "Indent with spaces"
+			},
+			"lineNumbers": {
+				"Description": "Shows the line numbers beside the text.",
+				"Title": "Line numbers"
+			},
+			"minimap": {
+				"Description": "Draws a small picture of the code, in the colors of the syntax, in front of the scroll map. It needs the scroll map.",
+				"Title": "Minimap",
+				"hideWhenNarrow": {
+					"Description": "Hides the minimap when the editor is too narrow to leave it room. Off keeps it always, however narrow the editor is.",
+					"Title": "Hide in a narrow editor"
+				},
+				"renderCharacters": {
+					"Description": "Draws the shape of each character in the minimap instead of a block. It does not change the width: a cell is as wide as the scale in both modes. The shapes read clearly from about scale 2.",
+					"Title": "Draw the characters"
+				},
+				"scale": {
+					"Description": "How wide a cell of the minimap is, in device-independent pixels (0.5 to 3, in steps of 0.25), the same with blocks and with characters. The minimap is as many times wider (its width is the number of columns times the scale) and, with the Proportional size, as many times taller for the same lines. The shapes of characters read clearly from about scale 2.",
+					"Title": "Scale"
+				},
+				"size": {
+					"Choice": {
+						"fill": "Fill",
+						"fit": "Fit",
+						"proportional": "Proportional"
+					},
+					"Description": "How much of its height the minimap uses. Proportional keeps the size of every line, so a long file shows a window that scrolls with the editor. Fill and Fit show the whole file by drawing every n-th line of a long one; Fill also spaces out the lines of a short one.",
+					"Title": "Size"
+				},
+				"slider": {
+					"Choice": {
+						"always": "Always",
+						"mouseOver": "Only while the pointer is over it"
+					},
+					"Description": "When the minimap draws the slider that marks the part of the file the editor shows: always, or only while the pointer is over the minimap.",
+					"Title": "Show the slider"
+				}
+			},
+			"liveErrors": {
+				"Description": "Underlines the errors and warnings of the language in the text as the language service reports them.",
+				"Title": "Underline errors while typing"
+			},
+			"overviewRuler": {
+				"Description": "Shows a strip beside the editor that maps the whole file: the errors and warnings, the matches of Find, the selection, the caret line, the bookmarks and the changed lines. A click or a drag in it scrolls the editor.",
+				"Title": "Scroll map"
+			},
+			"pasteReindent": {
+				"Description": "Indents pasted lines to the level of the line they land on.",
+				"Title": "Reindent pasted text"
+			},
+			"stickyScroll": {
+				"Description": "Keeps the lines that open the block you are in at the top of the editor while you scroll.",
+				"Title": "Sticky scroll"
+			},
+			"tabSize": {
+				"Description": "The columns of one indentation level (1 to 8): the spaces of one indent, or the width of a tab. A file whose .editorconfig or text shows a size takes that one.",
+				"Title": "Tab size"
+			},
+			"trimTrailingWhitespaceOnSave": {
+				"Description": "Removes the spaces and tabs at the end of the lines when you save a file (the line the caret is on keeps its own). An .editorconfig file that sets trim_trailing_whitespace decides for its files.",
+				"Title": "Trim trailing whitespace on save"
+			},
+			"undoStackSize": {
+				"Description": "How many steps of one editor Undo can take back (16 to 1,024).",
+				"Title": "Undo steps"
+			},
+			"visualSpaces": {
+				"Description": "Draws a dot for each space.",
+				"Title": "Show spaces"
+			},
+			"visualTabs": {
+				"Description": "Draws an arrow for each tab.",
+				"Title": "Show tabs"
+			},
+			"wheelZoom": {
+				"Description": "Ctrl and the mouse wheel change the size of the text of an editor.",
+				"Title": "Zoom with Ctrl and the mouse wheel"
+			},
+			"wordHighlight": {
+				"Description": "Marks the other places of the word that the caret is in. A language that has a language server marks the symbol instead. A file of more than 200,000 characters gets no marks.",
+				"Title": "Highlight the word at the caret"
+			},
+			"wordWrap": {
+				"Description": "Continues a long line on the next row of the editor, instead of scrolling sideways.",
+				"Title": "Word wrap"
+			}
+		},
+		"gameFlow": {
+			"build": {
+				"pauseCompiler": {
+					"Description": "The window of the GameFlow compiler waits for a key when it finishes, so its messages can be read.",
+					"Title": "Keep the compiler window open after the build"
+				}
+			}
+		},
+		"Group": {
+			"Editor": {
+				"Features": "Language features",
+				"Font": "Font",
+				"Indentation": "Indentation",
+				"Minimap": "Minimap",
+				"Saving": "Saving",
+				"Theme": "Theme",
+				"Typing": "Typing",
+				"View": "View"
+			},
+			"IrisScript": {
+				"Formatting": "Reindent"
+			}
+		},
+		"Keys": {
+			"Add": "Add",
+			"AddTip": "Gives the command these keys next to the keys it has.",
+			"Assign": "Assign",
+			"Changed": "Changed from the default",
+			"Classic": "Classic TombIDE keys",
+			"ClassicTip": "Gives the commands whose shortcut changed in this version the keys of the classic TombIDE.",
+			"Command": "Command",
+			"InUse": "These keys are used by \"{0}\" ({1}). Take over removes them from it.",
+			"Keywords": "keyboard shortcut key binding hotkey chord",
+			"NotApplied": "The shortcut of \"{0}\" was not saved.",
+			"NotAppliedBecause": "Nothing was saved: the shortcut of \"{0}\" was refused. {1}",
+			"PerUser": "Shortcuts are personal: they are not saved with the project.",
+			"Prefix": "These keys and the keys of \"{0}\" start the same way, so one of them could never run.",
+			"PrefixOther": "These keys and the keys of \"{0}\" ({1}) start the same way: in the Scripting Studio one of them could never run. Take over removes them from it.",
+			"PressKeys": "Press the keys:",
+			"PressKeysTip": "Click here and press the shortcut, then choose Assign. Escape clears the box.",
+			"Refused": "These keys cannot be used.",
+			"Remove": "Remove",
+			"Replaces": "Assign replaces {0}; Add keeps it.",
+			"Reserved": "The window keeps these keys.",
+			"ReservedCommand": "The shortcut of this command cannot be changed.",
+			"Reset": "Reset",
+			"ResetAll": "Reset all",
+			"ScopeGlobal": "Everywhere",
+			"Shared": "In the Scripting Studio, \"{0}\" takes these keys first; \"{1}\" gets them when it cannot run.",
+			"Shortcut": "Shortcut",
+			"TakeOver": "Take over",
+			"Where": "Where",
+			"WhereEditor": "Script editor",
+			"WhereShell": "Outside the Studio",
+			"WhereStudio": "Scripting Studio"
+		},
+		"build": {
+			"showOutput": {
+				"Description": "Shows the Compiler Output pane after every build. A build that failed always shows it.",
+				"Title": "Show the output after a build"
+			}
+		},
+		"lua": {
+			"server": {
+				"enabled": {
+					"Description": "Completion, diagnostics, navigation and the other language features of Lua files come from the Lua language server. A change applies when the server restarts.",
+					"Title": "Use the Lua language server"
+				}
+			}
+		},
+		"Note": {
+			"NeedsMinimap": "Used only while the minimap and the scroll map are on.",
+			"NotWithOldCompiler": "Not available while the old compiler is selected: it builds only when you ask.",
+			"OnlyWithOldCompiler": "Used by the NG_Center compiler only."
+		},
+		"Page": {
+			"Agent": "Agent bridge",
+			"Build": "Build",
+			"IrisScript": "IrisScript",
+			"Documents": "Documents",
+			"Editor": "Editor",
+			"GameFlow": "GameFlow",
+			"Keyboard": "Keyboard shortcuts",
+			"Lua": "Lua",
+			"Startup": "Startup",
+			"Theme": "Theme",
+			"TRX": "TRX",
+			"Workbench": "Window"
+		},
+		"Startup": {
+			"Keywords": "start startup open last project remember reopen start page",
+			"OpenLastProject": "Open the last project at startup",
+			"OpenLastProjectDescription": "Opens the project that was in front when TombIDE closed, instead of the start page. Going back to the start page forgets the project. A project file that you start TombIDE with is opened instead."
+		},
+		"Theme": {
+			"Keywords": "colour color theme scheme syntax highlighting dark light window code text rendering aliased smooth anti-aliasing classic",
+			"TextRendering": "Text rendering",
+			"TextRendering_Aliased": "Aliased",
+			"TextRendering_Smooth": "Smooth",
+			"TextRendering_SmoothInScriptEditor": "Smooth in the script editor",
+			"TextRenderingClassicOnly": "Applies to the Classic theme. The other themes always draw smooth text.",
+			"TextRenderingDescription": "How the Classic theme draws text. Aliased is the look of Windows XP, Smooth is the anti-aliased text of the other themes, and Smooth in the script editor keeps the window aliased and smooths the code.",
+			"WindowThemeDescription": "The colors of the whole window: the panels, the editors and the code. Drop a VS Code color theme file in the themes folder to add one."
+		},
+		"trx": {
+			"autoAddCommas": {
+				"Description": "Typing { or [ in a game flow file inserts the closing bracket followed by a comma, so the entries of a list need no comma typed.",
+				"Title": "Add a comma after a closed bracket"
+			}
+		},
+		"workbench": {
+			"statusBar": {
+				"visible": {
+					"Description": "Shows the status bar at the bottom of the window. View > Status Bar changes it too.",
+					"Title": "Show the status bar"
+				}
+			},
+			"toolbar": {
+				"visible": {
+					"Description": "Shows the toolbar row under the menu. View > Toolbar changes it too.",
+					"Title": "Show the toolbar"
+				}
+			}
+		}
+	},
+	"ViewSwitch": {
+		"CodeTip": "Show this file as text",
+		"DesignerTip": "Show this file in its designer"
+	},
+	"Tabs": {
+		"AlreadyPinned": "The tab is pinned already.",
+		"NoFile": "The tab shows no file.",
+		"NoOtherTab": "There is no other tab in this group.",
+		"NoTab": "No tab is open.",
+		"NotPinned": "The tab is not pinned.",
+		"NothingToTheRight": "There is no tab to the right.",
+		"PinnedClose": "Unpin the tab to close it."
+	},
+	"StatusBar": {
+		"ChangeTabSize": "Change Tab Size",
+		"ConvertIndentationToSpaces": "Convert Indentation to Spaces",
+		"ConvertIndentationToTabs": "Convert Indentation to Tabs",
+		"DetectIndentation": "Detect Indentation from Content",
+		"Encoding": "Encoding",
+		"EncodingTip": "{0}, {1}: click to reopen the file or to save it with another encoding",
+		"GoToLineTip": "Go to Line...",
+		"IndentUsingSpaces": "Indent Using Spaces",
+		"IndentUsingTabs": "Indent Using Tabs",
+		"IndentationChosen": "Chosen for this document. Click to change the indentation.",
+		"IndentationDefault": "The file shows no indentation, so the settings apply. Click to change the indentation.",
+		"IndentationDetected": "Read from the text of the file. Click to change the indentation.",
+		"IndentationEditorConfig": "Set by an .editorconfig file. Click to change the indentation.",
+		"IndentationSettings": "Taken from the settings, because the detection of the indentation is off. Click to change the indentation.",
+		"IndentationSpaces": "Spaces: {0}",
+		"IndentationTabs": "Tab Size: {0}",
+		"LanguageTip": "Language of the active document: {0}",
+		"LineEndingMixedTip": "The line endings differ: click to convert them to LF or to CRLF",
+		"LineEndingTip": "Line ending: click to convert every line ending to LF or to CRLF",
+		"Position": "Ln {0}, Col {1}",
+		"ProblemsErrors": "{0} errors",
+		"ProblemsWarnings": "{0} warnings",
+		"ReopenWithEncoding": "Reopen with Encoding",
+		"ResetZoom": "Reset",
+		"ResetZoomTip": "Reset the zoom of the editor",
+		"SaveWithEncoding": "Save with Encoding",
+		"Selected": "({0} selected)",
+		"ShowErrors": "Show the errors in the Problems list",
+		"ShowWarnings": "Show the warnings in the Problems list",
+		"StringRow": "Row {0} of {1}",
+		"Zoom": "Zoom: {0}%"
+	},
+	"Explorer": {
+		"CancelButton": "Cancel",
+		"CollapseAll": "Collapse",
+		"ConflictCaption": "Name conflict",
+		"ConflictManyPrompt": "{0} and {1} more already exist in the target folder.",
+		"ConflictPrompt": "{0} already exists in the target folder.",
+		"DeleteCaption": "Delete",
+		"DeletePermanentlyPrompt": "{0} is on a drive that has no recycle bin, so it would be deleted permanently and cannot be brought back.\n\nDelete it permanently?",
+		"DeletePrompt": "Move {0} to the recycle bin?",
+		"Empty": "The script folder has no files to list.",
+		"ErrorCaption": "File Explorer",
+		"FilterTip": "Type to filter the files",
+		"ItemCount": "{0} items",
+		"KeepBoth": "Keep both",
+		"MoveRequiredPrompt": "The engine needs {0} in this place. The script cannot be built while it is somewhere else.\n\nMove it anyway?",
+		"NoActiveFile": "No file is open.",
+		"NoMatch": "No file matches the filter.",
+		"NothingSelected": "Nothing is selected.",
+		"NothingToRedo": "There is no file operation to redo.",
+		"NothingToUndo": "There is no file operation to undo.",
+		"Refresh": "Refresh",
+		"RenameRequiredPrompt": "The engine needs {0}. The script cannot be built until it has this name again.\n\nRename it anyway?",
+		"Replace": "Replace",
+		"RequiredCaption": "The engine needs this file",
+		"RequiredPrompt": "The engine needs {0}. The script cannot be built without it.",
+		"RequiredTip": "The engine needs this file.",
+		"ShowAllFiles": "Show all files"
+	},
+	"FindInFiles": {
+		"Cancel": "Cancel",
+		"Canceled": "The search was canceled.",
+		"ClearResults": "Clear results",
+		"CollapseAll": "Collapse all",
+		"ExcludePlaceholder": "Files to exclude",
+		"ExpandAll": "Expand all",
+		"FindPlaceholder": "Search",
+		"IncludePlaceholder": "Files to include",
+		"NoResultToGoTo": "There is no search result to go to, so F4 launches the game.",
+		"Refresh": "Refresh results",
+		"ReplacePlaceholder": "Replace",
+		"ReplaceTimedOut": "{0} files took too long to search, so a replacement would miss them. Narrow the search with include globs or a simpler pattern.",
+		"TimedOut": "{0}; {1} files took too long to search",
+		"ToggleDetails": "Toggle search details",
+		"Empty": "Type what to find and press Enter.",
+		"ExcludeTip": "Files and folders to leave out (globs, separated by commas)",
+		"Failed": "The search failed: {0}",
+		"Find": "Find",
+		"FindTip": "What to find (Enter searches)",
+		"IncludeTip": "Only these files (globs, separated by commas; empty means all)",
+		"InvalidPattern": "The pattern is not valid: {0}",
+		"MatchCase": "Match case",
+		"MatchWholeWord": "Match whole word",
+		"NoResults": "No match for '{0}'.",
+		"NothingToFind": "There is nothing to find.",
+		"Progress": "{0} results in {1} files, {2} files searched...",
+		"Replace": "Replace",
+		"ReplaceAll": "Replace All",
+		"ReplaceCaption": "Replace in Files",
+		"ReplaceDescription": "Replace '{0}' with '{1}' in files",
+		"ReplaceFailed": "The replacement failed: {0}",
+		"ReplacePrompt": "Replace {0} results in {1} files?\n\n'{2}' becomes '{3}'. The files that no tab shows are written; the open ones stay unsaved, and one Undo takes it all back.",
+		"ReplaceTip": "What to replace it with",
+		"ReplaceTruncated": "The search stopped at its limit of {0} results or {1} files, so a replacement would miss files. Narrow the search with include globs.",
+		"Replaced": "Replaced {0} results in {1} files.",
+		"Summary": "{0} results in {1} files",
+		"SummaryOne": "1 result in 1 file",
+		"SummaryOneFile": "{0} results in 1 file",
+		"Truncated": "{0}; the search stopped at its limit",
+		"Searching": "Searching for '{0}'...",
+		"UseRegex": "Use regular expression",
+		"ReplaceChanged": "The files changed since the search ({0} results were confirmed, {1} are there now), so nothing was replaced. Search again."
+	},
+	"Files": {
+		"InvalidName": "Invalid file name.",
+		"NameExists": "A file with the same name already exists in that directory.",
+		"NewFileCaption": "Creating New File...",
+		"NewFileFailedPrompt": "{0} could not be created.\n\n{1}",
+		"NewFilePrompt": "File name:",
+		"NothingToSave": "There is nothing to save.",
+		"OpenTitle": "Open File",
+		"SaveAsFailedPrompt": "{0} could not be saved as {1}.\n\n{2}",
+		"SaveAsTitle": "Save As"
+	},
+	"Navigation": {
+		"NoBack": "There is no place to go back to.",
+		"NoForward": "There is no place to go forward to.",
+		"NoLastEdit": "There is no earlier edit place.",
+		"TargetMissing": "Couldn't find the target file.\n\n{0}",
+		"TargetMissingCaption": "Go to File"
+	},
+	"Outline": {
+		"Empty": "The active document has no outline.",
+		"FilterTip": "Type to filter the outline",
+		"Groups": {
+			"Defines": "Defines",
+			"Includes": "Includes",
+			"Levels": "Levels",
+			"Sections": "Sections"
+		}
+	},
+	"References": {
+		"Empty": "Put the caret on a name and press {0} to list its references.",
+		"EmptyUnbound": "Put the caret on a name and run Find All References to list its references.",
+		"Failed": "The references could not be read: {0}",
+		"ClearResults": "Clear references",
+		"CollapseAll": "Collapse all",
+		"ExpandAll": "Expand all",
+		"Found": "{0} references in {1} files",
+		"FoundInOneFile": "{0} references in 1 file",
+		"FoundOne": "1 reference in 1 file",
+		"Implementations": "{0} implementations of '{1}'",
+		"ImplementationsOne": "1 implementation of '{0}'",
+		"NameRequired": "Type a name.",
+		"NameUnchanged": "This is the name it has.",
+		"NoEdits": "The language found nothing to change.",
+		"None": "No references to '{0}' were found.",
+		"NotRenameable": "This cannot be renamed here.",
+		"RenameCaption": "Rename Symbol",
+		"RenameConfirm": "Rename '{0}' to '{1}'?\n\n{2} places in {3} files change, as one step that one Undo takes back.",
+		"RenameDescription": "Rename '{0}' to '{1}'",
+		"RenameFailed": "The rename failed: {0}",
+		"RenameFileOperations": "The language also wants to rename or move files, which a rename here does not do.",
+		"RenamePrompt": "New name for '{0}':",
+		"RenameUnavailable": "The language server did not start, did not answer in time or lost its connection, so the rename could not be done.",
+		"Renamed": "Renamed {0} places in {1} files."
+	},
+	"Results": {
+		"GroupName": "{0}, {1} results",
+		"MatchName": "{0}, line {1}: {2}"
+	},
+	"Search": {
+		"Clear": "Clear"
+	},
+	"Output": {
+		"AutoScroll": "Follow the end",
+		"Clear": "Clear",
+		"Copy": "Copy",
+		"CopyAll": "Copy all",
+		"Empty": "The output of a build appears here.",
+		"WordWrap": "Word wrap"
+	},
+	"Problems": {
+		"AllSources": "All sources",
+		"Badge": "{0} errors, {1} warnings",
+		"Columns": {
+			"Code": "Code",
+			"Column": "Column",
+			"Description": "Description",
+			"File": "File",
+			"Row": "Row",
+			"Severity": "Severity",
+			"Source": "Source"
+		},
+		"Empty": "No problems.",
+		"RowName": "{0}: {1}. {2}, line {3}, column {4}.",
+		"RowNameNoLine": "{0}: {1}. {2}.",
+		"ErrorsToggle": "Errors: {0}",
+		"GroupByFile": "Group by file",
+		"MessagesToggle": "Messages: {0}",
+		"NoneShown": "No problem matches the filters.",
+		"Scope": {
+			"CurrentDocument": "Current document",
+			"EntireProject": "Entire project",
+			"OpenDocuments": "Open documents"
+		},
+		"ScopeTip": "Which documents the list covers",
+		"SearchTip": "Search the problems",
+		"Severity": {
+			"Error": "Error",
+			"Hint": "Hint",
+			"Information": "Message",
+			"Warning": "Warning"
+		},
+		"SourceTip": "Only the problems of one source",
+		"WarningsToggle": "Warnings: {0}",
+		"Source": {
+			"Build": "Build",
+			"Project": "{0} (project)",
+			"Server": "{0} server ({1})"
+		}
+	},
+	"ScriptCatalog": {
+		"CopyColumn": "Copy {0}",
+		"CopyHint": "Ctrl+C copies {0}, Ctrl+Shift+C the row, Enter opens the description.",
+		"CopyRow": "Copy Row",
+		"DescriptionTip": "Show the description beside the code and follow the selection",
+		"Empty": "The engine of this project has no Script Catalog.",
+		"Footer": "{0} of {1} entries",
+		"LookupCaption": "Script Catalog",
+		"NoDecimalValue": "Couldn't identify the decimal value for the given context.",
+		"NoDescription": "No description found for the {0} flag.",
+		"NoHexValue": "Couldn't identify the hexadecimal value for the given context.",
+		"NoMatch": "No entry of this category matches. Other categories with matches:",
+		"OpenAsTableTip": "Open the whole category as a table beside the code",
+		"OpenDescription": "Open Description",
+		"ShortHeaders": {
+			"Dec": "Dec",
+			"Hex": "Hex"
+		},
+		"Search": "Search {0}",
+		"NoCatalogForLanguage": "The Script Catalog has no entries for this language.",
+		"OpenLink": "Open in Script Catalog"
+	},
+	"Palette": {
+		"Catalog": {
+			"Empty": "No matching Script Catalog entry",
+			"Name": "Script Catalog",
+			"Placeholder": "Type the name of a mnemonic, a command or an index"
+		},
+		"Files": {
+			"Empty": "No matching files",
+			"Placeholder": "Type the name of a file to open"
+		},
+		"TabSize": {
+			"Current": "current",
+			"Empty": "No document is open",
+			"Name": "Tab Size",
+			"Placeholder": "Select the tab size of the current file"
+		},
+		"Unsaved": "unsaved"
+	},
+	"Panes": {
+		"explorer": {
+			"Empty": "The file explorer is not available yet.",
+			"Title": "File Explorer"
+		},
+		"findInFiles": {
+			"Empty": "Find in Files is not available yet.",
+			"Title": "Find in Files"
+		},
+		"output": {
+			"Empty": "The compiler output is not available yet.",
+			"Title": "Compiler Output"
+		},
+		"outline": {
+			"Empty": "The outline is not available yet.",
+			"Title": "Outline"
+		},
+		"problems": {
+			"Empty": "The problems are not available yet.",
+			"Title": "Problems"
+		},
+		"references": {
+			"Empty": "The references are not available yet.",
+			"Title": "References"
+		},
+		"scriptCatalog": {
+			"Empty": "The Script Catalog is not available yet.",
+			"Title": "Script Catalog"
+		}
+	},
+	"ReferenceBrowserView": {
+		"CopyLabel": "Copy",
+		"SearchLabel": "Search",
+		"SearchPlaceholder": "Search"
+	},
+	"ReferenceBrowserViewModel": {
+		"ArgumentRange": "Argument {0} Range",
+		"DecimalValue": "Decimal Value",
+		"Description": "Description",
+		"EnemyDamageValues": "Enemy Damage Values",
+		"ErrorTitle": "Error",
+		"HexadecimalValue": "Hexadecimal Value",
+		"KeyboardScancodes": "Keyboard Scancodes",
+		"Macro": "Macro",
+		"MnemonicConstants": "Mnemonic Constants",
+		"MoveableSlotIndices": "Moveable Slot Indices",
+		"NewCommandsList": "New Commands List",
+		"OCBList": "OCB List",
+		"OldCommandsList": "Old Commands List",
+		"SoundIndices": "Sound Indices",
+		"Sounds": "Sounds",
+		"StaticObjectIndices": "Static Object Indices",
+		"Title": "Reference Browser",
+		"Variable": "Variable",
+		"VariablePlaceholders": "Variable Placeholders"
+	},
+	"StudioPlaceholder": {
+		"Message": "The new Scripting Studio opens here. Its workbench is not built yet."
+	},
+	"Lua": {
+		"NoServerRunning": "No Lua language server is running.",
+		"ServerMissing": "The Lua language server ({0}) is not installed, so the Lua language features are unavailable.",
+		"StartupFailed": "The Lua language server ({0}) did not start: {1}",
+		"State": {
+			"Failed": "Lua ({0}): server failed",
+			"Missing": "Lua ({0}): server not found",
+			"NotStarted": "Lua ({0}): not started",
+			"Off": "Lua ({0}): server off",
+			"Ready": "Lua ({0}): ready",
+			"Starting": "Lua ({0}): starting..."
+		}
+	},
+	"CommandCenter": {
+		"Placeholder": "Go to file or command",
+		"Tooltip": "Go to File ({0}), Command Palette ({1})"
+	},
+	"StringTable": {
+		"AddDescription": "Add string",
+		"AddString": "Add String",
+		"ChangeDescription": "Edit strings",
+		"Columns": {
+			"Hex": "Hex",
+			"Id": "ID",
+			"Text": "String"
+		},
+		"EditDescription": "Edit string {0}",
+		"FilterPlaceholder": "Filter strings...",
+		"FilterTip": "Filter the strings by text, ID or hex ID (Ctrl+F)",
+		"NotATable": "The text is not a string table (line {0}: {1}) and is read-only here. Fix it in the code view.",
+		"RemoveDescription": "Remove last string",
+		"RemoveLastString": "Remove Last String",
+		"Sections": "Sections",
+		"TabSuffix": "[Strings]",
+		"ViewCode": "View Code"
+	},
+	"Options": {
+		"Title": "Options",
+		"SearchHint": "Search the settings",
+		"NoResults": "No setting matches the search.",
+		"UserScope": "User",
+		"ProjectScope": "This project",
+		"ScopeTip": "Where the changes are saved: for you, or in the file of the project, which its team shares.",
+		"DefaultFormat": "Default: {0}",
+		"InheritedFormat": "Your value: {0}",
+		"OverriddenFormat": "This project sets {0}, which applies here.",
+		"ModifiedTip": "This setting is not at its default.",
+		"ResetTip": "Reset this setting",
+		"ResetPage": "Reset to defaults",
+		"ResetPageCaption": "Reset?",
+		"ResetPageConfirm": "Are you sure you want to reset all settings of \"{0}\" to their defaults?\n\nThe values that you chose on this page are removed at once, and the Cancel button does not bring them back.",
+		"ResetKeysConfirm": "Are you sure you want to reset every keyboard shortcut to its default?\n\nThis also resets the shortcuts of TombIDE outside the Scripting Studio. The keys that you chose are removed at once, and the Cancel button does not bring them back.",
+		"On": "on",
+		"Off": "off",
+		"SaveFailedFormat": "The settings were not saved: {0}"
+	},
+	"Game": {
+		"Slot": {
+			"LoadingScreen": "Loading screen",
+			"TitleLogo": "Title logo",
+			"LegalScreen": "Legal screen",
+			"MenuImage": "Menu image",
+			"TitleLoadingScreen": "Title loading screen",
+			"IntroImage": "Intro image"
+		},
+		"Splash": {
+			"Picture": "Splash picture"
+		}
+	},
+	"Shell": {
+		"Title": "TombIDE",
+		"Unexpected": "Something went wrong, and TombIDE could not finish what it was doing. You can go on working. The details are in the log:\n{0}",
+		"NoticeClose": "Close",
+		"EmptyShell": {
+			"Heading": "No project is open",
+			"Hint": "The start pages come with the next steps of the new TombIDE."
+		},
+		"Open": {
+			"InvalidFileType": "Invalid file type. TombIDE can only open .trproj files.",
+			"FileMissing": "The project file {0} is not there. The project may have been moved or deleted, or its drive is not connected.",
+			"Unreadable": "The project file {0} cannot be opened: {1}",
+			"Locked": "The project {0} is open in another TombIDE ({1}). Close it there first.",
+			"UnknownHolder": "another program",
+			"NotFoundInFolder": "The folder has no project file that can be told from the others ({0} found).",
+			"Failed": "The project {0} could not be opened.",
+			"Busy": "The project {0} is being renamed. Open it again when the rename is done."
+		},
+		"Close": {
+			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}"
+		},
+		"Busy": {
+			"Message": "{0} is still working on the page {1}. Wait until it is done, or cancel it, and try again."
+		},
+		"Browse": {
+			"Title": "Select the folder that the project was moved to"
+		},
+		"CloseProjects": {
+			"Title": "Close projects",
+			"Message": "These projects are open. Closing TombIDE closes all of them.",
+			"Unsaved": "Unsaved changes",
+			"UnsavedNote": "You are asked about each unsaved document before its project closes.",
+			"Accept": "Close projects",
+			"Cancel": "Cancel"
+		},
+		"JumpList": {
+			"Category": "Recent projects"
+		},
+		"Launch": {
+			"Failed": "The game of {0} could not be started: {1}",
+			"Started": "Started {0}",
+			"AlreadyRunning": "The game of {0} is running already.",
+			"NeedsCompiledScript": "Before launching the game, you must compile your first script using the Scripting Studio.",
+			"NoLauncher": "{0} has no program that starts the game."
+		},
+		"OpenFolder": {
+			"Failed": "The folder {0} could not be opened: {1}"
+		},
+		"OpenFile": {
+			"Title": "Open a TombIDE project",
+			"Filter": "TombIDE projects (*.trproj)"
+		},
+		"Switcher": {
+			"StartPage": "Start Page",
+			"UnsavedWork": "Unsaved changes",
+			"Active": "Active",
+			"CloseProject": "Close Project",
+			"Tooltip": "Switch project ({0})",
+			"FilterHint": "Search open and recent projects",
+			"OpenProjects": "Open projects ({0})",
+			"RecentProjects": "Recent projects",
+			"NoMatch": "No project matches the search.",
+			"NewProject": "Create a New Project...",
+			"OpenProjectFile": "Open a .trproj File...",
+			"ImportProject": "Import Project Using a .exe File...",
+			"Exit": "Exit TombIDE",
+			"ExitShortcut": "Alt+F4",
+			"Hint": "{0} opens this list - # in the Command Center searches projects, > runs any command"
+		},
+		"TitleBar": {
+			"LaunchGame": "Launch Game",
+			"LaunchGameTooltip": "Launch the game of {0} ({1})",
+			"OpenFolderTooltip": "Open Project Folder: {0} ({1})",
+			"HelpTooltip": "Help and About",
+			"CheckForUpdates": "Check for TombIDE Updates...",
+			"CheckForUpdatesNoBrowser": "TombIDE could not open a web browser. The releases are at:\n{0}",
+			"UpdateUpToDate": "TombIDE {0} is the newest version ({1} channel).",
+			"UpdateCheckFailed": "The check for updates failed: {0}",
+			"UpdateAvailable": "Version {0} of Tomb Editor and TombIDE is available (this is {1}).\n\nDownload and install it now? Your projects close, then WadTool, SoundTool and Tomb Editor are asked to close, and TombIDE exits. Start it again once the update is installed.",
+			"UpdateNow": "Update",
+			"UpdateLater": "Not Now",
+			"UpdateDownloadFailed": "The update could not be installed: {0}",
+			"UpdateToolsStayOpen": "The update is downloaded, but these tools stay open:\n{0}\n\nClose them and check for updates again to install it.",
+			"About": "About TombIDE",
+			"Back": "Back ({0})",
+			"BackTo": "Back to {0} ({1})",
+			"Forward": "Forward ({0})",
+			"ForwardTo": "Forward to {0} ({1})",
+			"Shortcuts": "Keyboard Shortcuts..."
+		},
+		"ConfigFolder": {
+			"IsLegacy": "The folder {0} is the configuration folder of the old TombIDE, which writes its own files there. Choose another folder for --config-dir or TOMBIDE_WPF_CONFIG_DIR."
+		},
+		"Startup": {
+			"SaveFailed": "The startup setting could not be saved: {0}"
+		},
+		"StatusBar": {
+			"ProblemOne": "1 problem",
+			"Problems": "{0} problems",
+			"Ready": "Ready",
+			"ProjectsOpen": "{0} projects open",
+			"EngineTooltip": "Engine version. Select to open Update Engine."
+		},
+		"StartPage": {
+			"BackTooltip": "Back to the Start Page ({0})",
+			"Title": "Start Page",
+			"SearchHint": "Search projects by name or path",
+			"NoMatch": "No project matches the search.",
+			"ProjectCount": "{0} projects",
+			"OneProject": "1 project",
+			"OpenAndTotal": "{0} open, {1}",
+			"Group": {
+				"Open": "Open projects",
+				"Today": "Today",
+				"Yesterday": "Yesterday",
+				"ThisWeek": "This week",
+				"Older": "Older"
+			},
+			"Active": "Active",
+			"Missing": "Not available",
+			"MissingTooltip": "The project file was not found. Browse for the moved project, or remove it from the list.",
+			"MissingDetail": "{0} \u00b7 folder not found",
+			"Legacy": "Legacy project structure",
+			"LegacyTooltip": "Opens normally. Some newer features are not available for this project.",
+			"UnsavedWork": "Unsaved changes",
+			"RenameTooltip": "Rename Project... (F2)",
+			"OpenFolder": "Open Project Folder",
+			"OpenFolderMissingTooltip": "Open Folder (the nearest folder that exists)",
+			"RemoveTooltip": "Remove from List (Del)",
+			"CloseTooltip": "Close Project (Del)",
+			"BrowseTooltip": "Browse... (find the moved project folder)",
+			"Menu": {
+				"Open": "Open",
+				"Switch": "Switch to Project",
+				"Browse": "Browse...",
+				"Rename": "Rename Project...",
+				"OpenFolder": "Open Project Folder",
+				"Remove": "Remove from List",
+				"Close": "Close Project"
+			},
+			"OpenSelected": "Open Selected Project",
+			"SwitchSelected": "Switch to Selected Project",
+			"Tile": {
+				"New": {
+					"Title": "Create a New Project...",
+					"Text": "Start from an engine template."
+				},
+				"Open": {
+					"Title": "Open a .trproj File...",
+					"Text": "Open an existing TombIDE project."
+				},
+				"Import": {
+					"Title": "Import Project Using a .exe File...",
+					"Text": "Import a game folder without a project."
+				}
+			},
+			"FirstRun": {
+				"Title": "No projects yet",
+				"Text": "Create, open or import a project to begin. You can also drop a .trproj file or a game .exe here."
+			},
+			"Removed": "Removed {0} from the list.",
+			"ListUnavailable": "The list of projects cannot be changed now: {0}",
+			"Undo": "Undo",
+			"NoFolder": "The folder {0} and its parent folders are not there.",
+			"OpenFolderFailed": "The folder {0} could not be shown: {1}",
+			"NewProject": {
+				"Heading": "Create a New Project"
+			},
+			"ImportProject": {
+				"Heading": "Import Project"
+			}
+		},
+		"NewProject": {
+			"Title": "Create a New Project",
+			"Step1": "Step 1 of 2 \u00b7 General Information",
+			"Step2": "Step 2 of 2 \u00b7 Extra Options \u00b7 {0} ({1})",
+			"NameLabel": "Project name:",
+			"LocationLabel": "Project location:",
+			"LocationHelp": "Where the project is installed. Browse adds the project name to the folder you pick.",
+			"Browse": "Browse...",
+			"Cancel": "Cancel",
+			"Next": "Next",
+			"Back": "Back",
+			"Create": "Create",
+			"EnginesHeader": "Engines ({0})",
+			"Retry": "Retry",
+			"RetryTooltip": "Check the package source again",
+			"Install": "Install from File...",
+			"InstallTooltip": "Install an engine package from a file you downloaded",
+			"AboutTitle": "About this engine",
+			"AboutNone": "No description is available for this engine.",
+			"State": {
+				"Bundled": "Bundled",
+				"Installed": "Installed",
+				"Download": "Download",
+				"Offline": "Unavailable offline",
+				"NotAvailable": "Not available"
+			},
+			"Name": {
+				"Reserved": "\"{0}\" cannot be the name of a project: it is the name of the folder inside a project."
+			},
+			"Location": {
+				"PickerTitle": "Choose the folder to make the project in"
+			},
+			"Folder": {
+				"PickerTitle": "Choose a folder"
+			},
+			"Levels": {
+				"Title": "Levels location",
+				"Description": "Where new levels of this project are stored.",
+				"Default": "Store newly created Levels inside the project folder (Default)",
+				"Custom": "Use a different \"Levels\" location"
+			},
+			"Script": {
+				"Title": "Script location",
+				"Description": "The folder that holds the script files of the project.",
+				"FixedDescription": "Fixed for this engine.",
+				"Default": "Create a \"{0}\" folder inside the project (Default)",
+				"Custom": "Use a different \"{0}\" location",
+				"Fixed": "Scripts are kept in {0} inside the project."
+			},
+			"Plugins": {
+				"Title": "Plugins location",
+				"Description": "Where the plugins of this project are kept and deployed from.",
+				"Default": "Store plugins inside the project folder (Default)",
+				"Custom": "Use a different \"Plugins\" location"
+			},
+			"Flep": {
+				"Title": "FLEP",
+				"Description": "Extra tools and patches for Tomb Raider: The Next Generation. They are not part of the engine package.",
+				"Option": "Include FLEP tools & patches",
+				"Note": "Adds FLEP.exe to the project and to the top of its sidebar shortcuts."
+			},
+			"Music": {
+				"Title": "Music",
+				"Description": "This engine needs the game's /music/ folder. Download music.zip, then select it. The file is not changed.",
+				"Link": "Download music.zip",
+				"Use": "Use this music.zip:",
+				"None": "Install project without any music",
+				"Choose": "Select the music.zip file, or install the project without any music.",
+				"Valid": "Valid .zip file, {0} files",
+				"NotZip": "This file is not a zip file.",
+				"Unreadable": "This file cannot be read.",
+				"PickerTitle": "Select music.zip",
+				"Filter": "Zip files"
+			},
+			"Audio": {
+				"Title": "Original audio",
+				"Description": "Optional. Copy the audio files from the audio folder of your copy of the game.",
+				"Missing": "The folder has no {0}.",
+				"Found": "All {0} audio files are there."
+			},
+			"Summary": {
+				"WillCreate": "Will create {0} with the latest {1}.",
+				"WillCreateDownload": "Will create {0} with the latest {1}. The {1} package ({2}) downloads when you select Create.",
+				"DownloadsThenCreates": "Downloads the {0} package ({1}), then creates {2}",
+				"LevelsIn": "Levels in {0}",
+				"ScriptIn": "Script in {0}",
+				"PluginsIn": "Plugins in {0}",
+				"WithFlep": "with FLEP",
+				"MusicFrom": "music from {0}",
+				"NoMusic": "without music"
+			},
+			"Status": {
+				"Creating": "Creating {0}...",
+				"Created": "Created {0}.",
+				"Canceled": "Creating {0} was canceled.",
+				"Failed": "Creating {0} failed."
+			},
+			"Progress": {
+				"Preparing": "Preparing...",
+				"Extracting": "Copying engine files...",
+				"Finishing": "Finishing...",
+				"AddingLauncher": "Adding the launcher...",
+				"Saving": "Saving the project..."
+			},
+			"Engines": {
+				"ten": {
+					"Tagline": "Modern, Lua scripting",
+					"About": "#### Tomb Engine\n\nby: The Tomb Engine Team\n\nTomb Engine is a powerful and flexible engine with modern enhancements, including 60 FPS rendering, SSAO, dynamic shadows, and more. Built for both experienced developers and newcomers, it offers advanced features while remaining easy to use. With Lua programming support and an intuitive node system, it allows for deep customization and creativity.\n\n**Note:** This engine is actively being developed, and changes to the scripting API may occur."
+				},
+				"trle": {
+					"Tagline": "The classic engine",
+					"About": "#### Tomb Raider 4 (Original TRLE)\n\nby: Core Design\n\nThis is the original, unmodified Tomb Raider 4 engine, exactly as it was released with the original TRLE editor. Perfect for creators seeking to build custom levels within the classic, traditional framework.\n\n**Warning:** This engine has never received any updates since its original release. It may not function correctly on modern systems."
+				},
+				"trng": {
+					"Tagline": "TRLE plus plugins",
+					"About": "#### Tomb Raider Next-Generation\n\nby: Paolone\n\nThis enhanced Tomb Raider 4 engine, featuring the Next-Generation addon, expands creative possibilities with advanced scripting tools and a plugin system. It gives level builders greater control over gameplay mechanics, allowing for complex interactions, custom events, and deeper game logic customization.\n\n**Note:** Some anti-virus software, including Windows Defender, may flag this engine as a false positive. To prevent this, add the project directory to your anti-virus exceptions list.\n\n**Warning:** This engine is known to not function correctly on modern systems. External software, such as dgVoodoo, might be required for proper operation."
+				},
+				"tr1x": {
+					"Tagline": "First classic, rebuilt",
+					"About": "#### Tomb Raider 1 (TR1X) / Tomb Raider 2 (TR2X) / Tomb Raider 3 (TR3X)\n\nby: Lost Artefacts Team\n\nThese are enhanced engines for Tomb Raider 1, 2 and 3, offering smooth, true 60 FPS gameplay and expanded creative tools. They preserve the original feel while adding flexibility through full game-flow scripting in a simple JSON format, and an injection system that unlocks new features and removes engine limitations."
+				},
+				"tr2x": {
+					"Tagline": "Second classic, rebuilt",
+					"About": "#### Tomb Raider 1 (TR1X) / Tomb Raider 2 (TR2X) / Tomb Raider 3 (TR3X)\n\nby: Lost Artefacts Team\n\nThese are enhanced engines for Tomb Raider 1, 2 and 3, offering smooth, true 60 FPS gameplay and expanded creative tools. They preserve the original feel while adding flexibility through full game-flow scripting in a simple JSON format, and an injection system that unlocks new features and removes engine limitations."
+				},
+				"tr3x": {
+					"Tagline": "Third classic, rebuilt",
+					"About": "#### Tomb Raider 1 (TR1X) / Tomb Raider 2 (TR2X) / Tomb Raider 3 (TR3X)\n\nby: Lost Artefacts Team\n\nThese are enhanced engines for Tomb Raider 1, 2 and 3, offering smooth, true 60 FPS gameplay and expanded creative tools. They preserve the original feel while adding flexibility through full game-flow scripting in a simple JSON format, and an injection system that unlocks new features and removes engine limitations."
+				}
+			},
+			"InstallDialog": {
+				"Title": "Install an engine package",
+				"Filter": "Engine packages",
+				"Done": "Installed the {0} package."
+			}
+		},
+		"Setup": {
+			"FolderEmpty": "Enter a folder.",
+			"FolderNotFull": "Enter a full path, such as C:\\Projects\\My Project.",
+			"FolderInvalid": "This is not a valid folder name.",
+			"FolderIsFile": "{0} is a file, not a folder.",
+			"FolderNotEmpty": "The folder {0} is not empty.",
+			"FolderUnreadable": "The folder {0} cannot be read.",
+			"FolderIsProject": "This is the project folder itself. Choose another folder.",
+			"Error": {
+				"InvalidName": "The project has no usable name.",
+				"ReservedName": "The name of the project cannot be Engine: that is the name of the folder inside a project.",
+				"FoldersOverlap": "The script, levels and plugins folders must be three different folders, and none of them the project folder.",
+				"ArchiveMissing": "The file {0} that the install needs is not there. Install TombIDE again.",
+				"AudioIncomplete": "The audio folder has no {0}.",
+				"MusicInvalid": "The music pack {0} is not a zip file.",
+				"PackageIncomplete": "The engine package is incomplete: {0} is missing.",
+				"InstallFailed": "The project could not be created: {0}",
+				"FolderNotWritable": "The folder {0} cannot be written to. Choose another folder or check its permissions.",
+				"FileBlocked": "A file of the project could not be written. An antivirus or another program may have blocked it. Allow the folder {0} in your antivirus, then try again.",
+				"EngineNotChosen": "Choose an engine.",
+				"FolderMissing": "The folder {0} is not there.",
+				"ProjectFileExists": "A project file named {0} is already in the folder.",
+				"FolderNotNamed": "Name the levels folder.",
+				"Other": "The project could not be set up: {0}"
+			},
+			"Package": {
+				"NotAnArchive": "{0} is not a zip file.",
+				"ManifestMissing": "{0} is not an engine package: it has no engine.json at its root.",
+				"ManifestInvalid": "The engine.json of {0} is not valid.",
+				"UnknownEngine": "{0} is a package for an engine that this TombIDE does not know.",
+				"EngineNotOffered": "{0} is a package for an engine that new projects are not made for any more.",
+				"HashMismatch": "{0} is damaged: its checksum is not the one that the package source names.",
+				"Offline": "The package source cannot be reached. Check your connection and select Retry, or install a package from a file.",
+				"Unreadable": "{0} cannot be read."
+			}
+		},
+		"ImportProject": {
+			"Title": "Import Project Using a .exe File",
+			"Detected": "Detected: {0} in {1}",
+			"PickerTitle": "Select the .exe file of the game",
+			"PickerFilter": "Programs",
+			"ExecutableLabel": "Game's .exe path:",
+			"LauncherLabel": "Launcher file location:",
+			"EngineLabel": "Engine package:",
+			"NameLabel": "Project name:",
+			"ScriptLabel": "Script location:",
+			"LevelsLabel": "Levels location:",
+			"Engine": {
+				"Choose": "Choose the engine of this game",
+				"None": "No engine was found",
+				"Newer": "{0} is available; the import does not update."
+			},
+			"Script": {
+				"NotFound": "No script folder was found.",
+				"Fixed": "Fixed for {0}. The existing script folder is used.",
+				"Choose": "The folder that holds the script files. Browse to choose another.",
+				"Required": "Choose the script folder.",
+				"PickerTitle": "Choose the script folder"
+			},
+			"Levels": {
+				"Suggested": "Suggested path. No /Levels/ or /Maps/ folder was found, so TombIDE suggests one; it is created on import. New levels are stored here.",
+				"Found": "The existing levels folder. New levels are stored here.",
+				"HoldsProject": "The levels folder cannot hold the project folder: every .prj2 file below it would become a level of this project.",
+				"PickerTitle": "Choose the levels folder"
+			},
+			"BackupTitle": "Backup",
+			"BackupOption": "Back up the Levels folder before import",
+			"Backup": {
+				"NoteOn": "{0} .prj2 files will have their Game setting changed to {1}. The backup goes to {2}.",
+				"NoteOff": "{0} .prj2 files will have their Game setting changed to {1}. No backup is made.",
+				"None": "No .prj2 files were found, so there is nothing to back up or change."
+			},
+			"Notice": {
+				"Title": "One-time conversion",
+				"Body": "This folder has a project file from TombIDE 1.x ({0}). Importing converts it to the new project format. The original is kept as {1}.",
+				"Note": "TombIDE 1.x cannot open the converted file. To go back, restore the backup."
+			},
+			"ImportButton": "Import {0} Project",
+			"OpenButton": "Open {0} Project",
+			"Summary": {
+				"Create": "Will create {0} and add it to the recent projects",
+				"Convert": "Will convert {0} to the new project format and open it. The original is kept as a .v1.bak file.",
+				"Open": "{0} is a project already. Import opens it."
+			},
+			"Issue": {
+				"EngineNotFound": "No engine executable was found in this folder.",
+				"EngineAmbiguous": "The files do not tell which engine this game has. Choose it below.",
+				"ScriptFolderNotFound": "The script folder was not found.",
+				"MainScriptMissing": "The script folder has no main script of the engine.",
+				"FolderUnreadable": "A folder of the project cannot be read, so something may be missing from what was found."
+			},
+			"Status": {
+				"Importing": "Importing {0}...",
+				"Imported": "Imported {0}: {1} .prj2 files updated.",
+				"Canceled": "Importing {0} was canceled.",
+				"Failed": "Importing {0} failed."
+			},
+			"Progress": "Updating .prj2 files... {0} of {1}",
+			"Failures": "{0} .prj2 files could not be updated, and the import went on without them:\n{1}"
+		},
+		"Rename": {
+			"NameLabel": "Name:",
+			"Accept": "OK",
+			"Cancel": "Cancel",
+			"Project": {
+				"Title": "Rename Project",
+				"Help": "The project keeps its levels, scripts and settings.",
+				"Section": "Files and folders",
+				"FileLine": "Project file: {0} \u2192 {1}",
+				"FileNote": "Always renamed with the project. Characters a file name cannot hold are left out.",
+				"FolderOption": "Rename the project folder as well",
+				"FolderPreview": "{0} \u2192 {1}",
+				"ErrorEmpty": "Enter a name for the project.",
+				"ErrorReserved": "\"{0}\" cannot be the name of a project: it is the name of the folder inside a project.",
+				"ErrorFileExists": "A project file named {0} is already in the project folder.",
+				"ErrorFolderExists": "A folder named \"{0}\" already exists in {1}.",
+				"ErrorLocked": "The project folder {0} cannot be renamed. A file in it may be in use; close the program that uses it and try again.",
+				"ErrorFailed": "The project {0} could not be renamed: {1}",
+				"ErrorOpenedMeanwhile": "The project {0} was opened while the dialog was shown. Rename it again.",
+				"Done": "Renamed {0} to {1}.",
+				"DoneLeftBehind": "Renamed {0} to {1}. The old project file {2} could not be removed."
+			},
+			"Level": {
+				"Title": "Rename Level",
+				"Help": "Characters a level name cannot hold are left out.",
+				"FilesSection": "Files and folders",
+				"FolderOption": "Rename the level folder as well (Recommended)",
+				"FolderPreview": "{0} \u2192 {1}",
+				"FolderKept": "The folder keeps its name: {0}",
+				"FolderExternal": "External level: its folder is outside the project, so it keeps its name.",
+				"FileLine": "PRJ2 / DATA name: {0}",
+				"FileNote": "Kept: the .prj2 file and the compiled level keep their names.",
+				"ScriptSection": "Script",
+				"ScriptOption": {
+					"Language": "Rename the language entry as well (Recommended)",
+					"Script": "Rename the script entry as well (Recommended)",
+					"Both": "Rename the script entry and language string as well (Recommended)"
+				},
+				"ScriptPreview": "Script entry: \"{0}\" \u2192 \"{1}\"",
+				"LanguagePreview": "Language string: \"{0}\" \u2192 \"{1}\"",
+				"ScriptMissing": "The main script has no entry for {0}. Rename it in the Scripting Studio.",
+				"LanguageMissing": "The language file has no string for {0}. Rename it in the Scripting Studio.",
+				"ErrorEmpty": "Enter a name for the level.",
+				"ErrorNameInUse": "The project has a level called {0} already.",
+				"ErrorFolderExists": "A folder named \"{0}\" already exists in {1}.",
+				"ErrorFailed": "The level {0} could not be renamed: {1}",
+				"ScriptFailed": "The level {0} was renamed to {1}, but the Scripting Studio could not rename its entries in the scripts: {2}",
+				"Done": "Renamed the level {0} to {1}."
+			},
+			"Launcher": {
+				"Title": "Rename Launcher",
+				"Help": "Characters a file name cannot hold are left out.",
+				"Section": "File",
+				"Line": "{0} \u2192 {1}",
+				"Note": "The launcher stays recognizable under any name: Launch Game, Live Preview, the launcher update and Publish keep finding it.",
+				"ErrorEmpty": "Enter a name for the launcher.",
+				"ErrorTaken": "A file or folder named {0} is already in the project folder.",
+				"ErrorEngine": "{0} is the program of the engine, which the launcher starts.",
+				"ErrorNoLauncher": "The project has no launcher.",
+				"ErrorInvalid": "{0} is not a name that Windows lets a file have.",
+				"ErrorFailed": "The launcher {0} could not be renamed. It may be running.",
+				"Done": "Renamed the launcher {0} to {1}."
+			}
+		},
+		"Commands": {
+			"Categories": {
+				"Project": "Project",
+				"Navigation": "Navigation",
+				"Game": "Game",
+				"Levels": "Levels",
+				"Plugins": "Plugins",
+				"Help": "Help"
+			},
+			"LaunchGame": "Launch Game",
+			"OpenProjectFolder": "Open Project Folder",
+			"SwitchProject": "Switch Project",
+			"ShowStartPage": "Show Start Page",
+			"NewProject": "Create a New Project",
+			"OpenProjectFile": "Open a Project File",
+			"ImportProject": "Import Project Using a .exe File",
+			"RenameProject": "Rename Project...",
+			"CloseProject": "Close Project",
+			"Exit": "Exit TombIDE",
+			"NavigateBack": "Go Back",
+			"NavigateForward": "Go Forward",
+			"CheckForUpdates": "Check for TombIDE Updates",
+			"About": "About TombIDE",
+			"GoToAnything": "Go to Page",
+			"ShowAllCommands": "Show All Commands",
+			"SearchProjects": "Search Projects",
+			"ShowShortcuts": "Keyboard Shortcuts...",
+			"LevelOpenInEditor": "Open Level in Tomb Editor",
+			"LevelRebuild": "Re-build Level",
+			"LevelRebuildAll": "Re-build All Levels",
+			"LevelPublish": "Publish...",
+			"LevelDeleteLogs": "Delete Logs and Error Dumps...",
+			"UpdateEngine": "Update Engine...",
+			"ReapplyEngineUpdate": "Reapply Engine Update...",
+			"LevelMoveUp": "Move Level Up",
+			"LevelMoveDown": "Move Level Down",
+			"LevelRename": "Rename Level...",
+			"LevelDelete": "Delete Level...",
+			"PluginInstallArchive": "Install Plugin from .zip Archive...",
+			"PluginInstallFolder": "Install Plugin from Folder...",
+			"PluginRefresh": "Refresh Plugin List",
+			"PluginOpenFolder": "Open Plugin Folder",
+			"PluginRemove": "Remove Plugin from Project...",
+			"PluginDownload": "Download More Plugins",
+			"DeleteSelected": "Delete Selected Item...",
+			"GameRenameLauncher": "Rename Launcher...",
+			"GameChangeIcon": "Change Launcher Icon...",
+			"GameResetIcon": "Reset Launcher Icon to Default",
+			"GameChangeSplash": "Change Splash Picture...",
+			"GameEditSplashBars": "Edit Splash Screen Bars",
+			"GameSplashLivePreview": "Live Preview of the Splash Screen",
+			"GameChangeScriptFolder": "Change Script Folder...",
+			"GameChangeLevelsFolder": "Change Levels Folder...",
+			"GameChangePluginsFolder": "Change Plugins Folder...",
+			"GameOpenEngineFolder": "Open Engine Folder",
+			"GameOpenScriptFolder": "Open Script Folder",
+			"GameOpenLevelsFolder": "Open Levels Folder",
+			"GameNextProblem": "Go to the Next Problem",
+			"GamePreviousProblem": "Go to the Previous Problem",
+			"GameChangeLoadingScreen": "Change Loading Screen...",
+			"GameChangeTitleLogo": "Change Title Logo...",
+			"GameChangeLegalScreen": "Change Legal Screen...",
+			"GameChangeMenuImage": "Change Menu Image...",
+			"GameChangeTitleLoadingScreen": "Change Title Loading Screen...",
+			"GameChangeIntroImage": "Change Intro Image...",
+			"OutOfFocus": "This key works while the list has the focus.",
+			"Unavailable": "This command cannot run right now.",
+			"InStudio": "The Scripting Studio has this key while it has the focus."
+		},
+		"CommandCenter": {
+			"Placeholder": "Go to file or command",
+			"Tooltip": "Go to File or Page ({0}), Show All Commands ({1})",
+			"Recent": "recently used",
+			"GoTo": {
+				"Name": "Go to page",
+				"Placeholder": "Go to a page. Type > for commands, 'project ' for projects, 'page ' for pages, 'file ' for files",
+				"Empty": "No matching pages",
+				"Page": "Go to {0}"
+			},
+			"Commands": {
+				"Name": "Commands",
+				"Placeholder": "Type the name of a command",
+				"Empty": "No matching commands"
+			},
+			"Projects": {
+				"Name": "Projects",
+				"Placeholder": "Type the name of a project",
+				"Empty": "No matching projects",
+				"Open": "Open projects",
+				"Recent": "Recent projects"
+			},
+			"Modes": {
+				"Name": "Modes",
+				"Placeholder": "Select a mode",
+				"Empty": "No matching mode"
+			}
+		},
+		"EmptyPage": {
+			"Title": "Project"
+		},
+		"Modes": {
+			"Levels": {
+				"Title": "Level Manager",
+				"Label": "Levels",
+				"Context": "{0} levels",
+				"ContextOne": "{0} level"
+			},
+			"Script": {
+				"Title": "Scripting Studio",
+				"Label": "Script"
+			},
+			"Plugins": {
+				"Title": "Plugin Manager",
+				"Label": "Plugins",
+				"Context": "{0} plugins",
+				"ContextOne": "{0} plugin"
+			},
+			"Game": {
+				"Title": "Game",
+				"Label": "Game"
+			},
+			"CodeEditor": {
+				"Label": "VS Code",
+				"Tooltip": "Open project in Visual Studio Code..."
+			}
+		},
+		"ModePage": {
+			"EmptyTitle": "Nothing to show yet",
+			"EmptyText": "This page is built in a later step of the new TombIDE."
+		},
+		"Sidebar": {
+			"AddShortcut": "Add a program shortcut",
+			"AddShortcutTitle": "Select the program you want to add",
+			"AddShortcutFilter": "Programs (*.exe, *.bat)",
+			"DuplicateShortcut": "Program shortcut already exists.",
+			"StartFailed": "{0} could not be started: {1}",
+			"RemoveShortcut": "Remove",
+			"NewContent": "New content"
+		},
+		"VsCode": {
+			"OpenFailed": "Visual Studio Code could not open {0}: {1}",
+			"Browse": {
+				"Title": "Select the Code.exe file of Visual Studio Code",
+				"Filter": "Executable files (*.exe)"
+			},
+			"Invalid": {
+				"Title": "Invalid executable",
+				"Text": "The selected file is not a valid Visual Studio Code executable.\nPlease select the Code.exe file in the installation folder of Visual Studio Code."
+			},
+			"Missing": {
+				"Title": "Visual Studio Code not found",
+				"Text": "Visual Studio Code is not installed on this computer.\n\nIf you use a portable version, or installed it in a custom folder, choose \"Select Code.exe...\" and pick the Code.exe file.",
+				"Download": "Download Visual Studio Code",
+				"Browse": "Select Code.exe...",
+				"Cancel": "Cancel"
+			},
+			"Lua": {
+				"Title": "Lua extension not found",
+				"Text": "The Lua extension for Visual Studio Code is not installed.\nWould you like to install sumneko.lua now?",
+				"Install": "Install",
+				"NotNow": "Not Now",
+				"Never": "Don't Ask Again"
+			}
+		},
+		"Shortcuts": {
+			"Title": "Keyboard Shortcuts",
+			"Accept": "OK",
+			"Cancel": "Cancel"
+		},
+		"Loading": {
+			"Title": "Opening {0}",
+			"Subtitle": "{0} \u00b7 {1}",
+			"Cancel": "Cancel",
+			"Steps": {
+				"Read": "Reading the project file",
+				"Convert": "Converting the project file to the new format",
+				"ConvertDetail": "one time",
+				"Launcher": "Checking the launcher",
+				"Files": "Completing the project files",
+				"Studio": "Preparing the Scripting Studio",
+				"StudioDetail": "continues in the background"
+			},
+			"Current": {
+				"Read": "Reading the project file...",
+				"Launcher": "Checking the launcher...",
+				"Files": "Completing the project files..."
+			},
+			"Launcher": {
+				"Updated": "updated to the bundled version, icons kept",
+				"UpToDate": "up to date",
+				"Failed": "could not be updated, the current launcher is kept",
+				"UpdatedStatus": "The launcher of {0} was updated to the bundled version.",
+				"FailedStatus": "The launcher of {0} could not be updated: {1}"
+			},
+			"Converted": {
+				"Title": "This project was converted to the new project format",
+				"Body": "It was saved by TombIDE 1.x. The original file is kept as {0} in the project folder. TombIDE 1.x cannot open the converted file; to go back, restore the backup.",
+				"ShowBackup": "Show Backup in Explorer",
+				"Dismiss": "Dismiss",
+				"Status": "{0} was converted to the new project format. The original is kept as {1}."
+			}
+		},
+		"Reload": {
+			"Title": "Project Changed on Disk",
+			"Message": "The project file of {0} was changed outside TombIDE.",
+			"Question": "Reload takes what the file holds now. Keep Mine writes the open project over the file. Not Now changes neither and asks again when the file changes again.",
+			"Reload": "Reload",
+			"Keep": "Keep Mine",
+			"NotNow": "Not Now",
+			"Reloaded": "{0} was reloaded from its project file.",
+			"Kept": "{0} was kept as it is open; its project file was written again.",
+			"Missing": "The project file {0} is gone. It is written again with the next change."
+		},
+		"LevelManager": {
+			"ExternalPrefix": "(Ext.) ",
+			"SearchCount": "{0} of {1}",
+			"Hint": {
+				"Reorder": "Drag to reorder, or use {0} and {1}",
+				"Filtered": "Clear the search to reorder"
+			},
+			"Toolbar": {
+				"Create": "Create a New Level...",
+				"Import": "Import an Existing Level...",
+				"Refresh": "Refresh List"
+			},
+			"Heading": {
+				"RebuildAll": "Re-build All Levels",
+				"Publish": "Publish...",
+				"DeleteLogs": "Delete Logs..."
+			},
+			"Search": {
+				"Hint": "Search levels",
+				"NoMatch": "No level matches the search."
+			},
+			"Empty": {
+				"Title": "No levels yet",
+				"Text": "Create a level from the level template of the engine, or import a .prj2 file that you already have."
+			},
+			"Tile": {
+				"New": {
+					"Title": "Create a New Level...",
+					"Text": "Start from the level template of the engine."
+				},
+				"Import": {
+					"Title": "Import an Existing Level...",
+					"Text": "Copy or link .prj2 files that you already have."
+				}
+			},
+			"Action": {
+				"Rebuild": "Re-build Level",
+				"OpenInEditor": "Open in Tomb Editor"
+			},
+			"Menu": {
+				"MoveUp": "Move Up",
+				"MoveDown": "Move Down",
+				"Rename": "Rename Level...",
+				"OpenFolder": "Open Level Folder",
+				"Delete": "Delete Level..."
+			},
+			"Tooltip": {
+				"Rename": "Rename Level...",
+				"OpenFolder": "Open Level Folder",
+				"Delete": "Delete Level..."
+			},
+			"Health": {
+				"FolderMissing": "The folder of the level is not there.",
+				"NoLevelFile": "The folder of the level has no .prj2 file.",
+				"StartupFileMissing": "The .prj2 file that the level opens is not in its folder."
+			},
+			"Build": {
+				"Queued": "Queued",
+				"Running": "{0} %",
+				"Failed": "Failed",
+				"SucceededTooltip": "The last build succeeded",
+				"Strip": {
+					"Level": "Re-build Level: {0}",
+					"All": "{0}: {1} of {2}"
+				},
+				"Status": {
+					"Building": "Building {0}",
+					"BuildingOf": "Building {0} ({1} of {2})",
+					"Failed": "{0} failed"
+				},
+				"Summary": {
+					"Succeeded": "{0}: built {1} levels",
+					"SucceededOne": "{0}: built {1} level",
+					"Failed": "{0}: built {1}, {2} failed",
+					"Canceled": "{0}: canceled",
+					"NotRun": "{0}: not built"
+				},
+				"Output": {
+					"Title": "Output",
+					"ShowFrom": "Show output from:",
+					"Source": "Build",
+					"OutputTab": "Output",
+					"ProblemsTab": "Problems",
+					"ProblemsTabCount": "Problems ({0})",
+					"NoProblems": "The builds found no problems.",
+					"Empty": "Nothing was built yet.",
+					"Clear": "Clear Output",
+					"Close": "Close Output",
+					"CancelBuild": "Cancel Build",
+					"OpenInEditor": "Open in Tomb Editor",
+					"LevelSettings": "Level settings",
+					"Started": "{0}: Tomb Editor builds {1} levels without a window.",
+					"Building": "{0}: building",
+					"ProgressPercent": "{0}: {1} %",
+					"ProgressStep": "{0}: {1}",
+					"ProgressBoth": "{0}: {1} %, {2}",
+					"Built": "{0}: built in {1:0.0} s, {2}",
+					"BuiltNoFile": "{0}: built in {1:0.0} s",
+					"Failed": "{0}: failed. {1}",
+					"Skipped": "{0}: skipped, it is not a .prj2 file",
+					"LevelCanceled": "{0}: canceled",
+					"NothingToBuild": "No level can be built: none has its folder and its .prj2 file.",
+					"NoFile": "{0} cannot be built: it has no .prj2 file.",
+					"Ended": "The build ended without a result ({0})."
+				}
+			},
+			"Delete": {
+				"Title": "Delete Level",
+				"Folder": "Delete the level {0}? Its folder and all its files go into the recycle bin.",
+				"List": "Remove the level {0} from the list? Its folder and its files are not touched.",
+				"Confirm": "Delete Level",
+				"ConfirmList": "Remove from List",
+				"Cancel": "Cancel",
+				"Status": "Removed the level {0}."
+			},
+			"Open": {
+				"NoEditor": "Tomb Editor was not found next to TombIDE.",
+				"Invalid": "The level {0} cannot be opened: {1} Refresh the list, or remove the level.",
+				"Failed": "Tomb Editor could not open {0}: {1}",
+				"Status": "Opened {0} in Tomb Editor."
+			},
+			"Status": {
+				"OpenFolderMissing": "The folder {0} is not there."
+			},
+			"Scan": {
+				"Added": "Found {0} new levels in the levels folder.",
+				"AddedOne": "Found a new level in the levels folder.",
+				"None": "No new levels in the levels folder.",
+				"Stray": "{0} .prj2 files lie directly in the levels folder; each level belongs in a folder of its own.",
+				"Failed": "The levels folder could not be scanned: {0}"
+			},
+			"New": {
+				"Title": "New Level",
+				"Create": "Create",
+				"Progress": "Creating {0}...",
+				"Summary": "Will create {0} from the {1} level template and add it to the end of the level list",
+				"Status": {
+					"Creating": "Creating {0}...",
+					"Created": "Created {0}",
+					"Canceled": "Canceled the creation of {0}",
+					"Failed": "{0} could not be created"
+				}
+			},
+			"Import": {
+				"Title": "Import Level",
+				"Import": "Import Level",
+				"PickerTitle": "Choose the .prj2 file that you want to import",
+				"PickerFilter": "Tomb Editor levels (*.prj2)",
+				"SourceLabel": "Source .prj2:",
+				"ModeLabel": "Import mode:",
+				"ModeSpecified": "Only import the specified .prj2 file and copy it into the project's /Levels/ folder",
+				"ModeSelected": "Import selected .prj2 files from the specified folder and copy them",
+				"ModeKeep": "Import the whole specified folder but keep its original location (Not recommended)",
+				"SelectAll": "Select All",
+				"DeselectAll": "Deselect All",
+				"UpdateSettings": "Set the Game settings of the .prj2 files in the folder to those of the project",
+				"BackupCannot": "Backup, cannot be imported",
+				"Progress": "Copying {0} of {1} files",
+				"Summary": {
+					"Copy": "Copies {0} .prj2 files into {1} and adds {2} to the end of the level list",
+					"CopyOne": "Copies {0} .prj2 file into {1} and adds {2} to the end of the level list",
+					"Keep": "Adds {0} to the end of the level list; its files stay in {1}"
+				},
+				"Status": {
+					"Importing": "Importing {0}...",
+					"Imported": "Imported {0}",
+					"Canceled": "Canceled the import of {0}",
+					"Failed": "{0} could not be imported"
+				},
+				"Failures": "The level was imported, but the game settings of {0} .prj2 files could not be updated:\n{1}"
+			},
+			"Form": {
+				"NameLabel": "Level name:",
+				"CustomName": "Use custom PRJ2 / DATA name",
+				"FileLabel": "PRJ2 / DATA name:",
+				"Derived": "derived from the name"
+			},
+			"Script": {
+				"Title": "Script",
+				"GenerateLua": "Generate Lua script",
+				"GenerateClassic": "Generate a new [Level] section in {0}",
+				"GenerateGameflow": "Add the level to {0}",
+				"AmbientLabel": "Ambient sound ID:",
+				"AmbientInvalid": "The ambient sound is a number that is not negative.",
+				"OpenAudio": "Open /{0}/",
+				"Horizon": "Enable HORIZON",
+				"HorizonNote": "Makes the skybox visible in the level.",
+				"DescriptionOff": "The level is not added to the scripts. Add it by hand after it is made.",
+				"DescriptionLua": "Creates Scripts\\Levels\\{0}.lua, adds the level to {1} and its name to {2}.",
+				"DescriptionClassic": "Adds a [Level] section to {0} and the name of the level to the language file.",
+				"DescriptionGameflow": "Adds a level entry to {0}.",
+				"DescriptionGameflowHorizon": "Adds a level entry to {0}, with the horizon setting.",
+				"RegisterFailed": "The level {0} was added, but the Scripting Studio could not register it in the scripts: {1}"
+			},
+			"Logs": {
+				"Title": "Delete Logs and Error Dumps",
+				"Confirm": "Move {0} log files and error dumps of the engine folder into the recycle bin?",
+				"ConfirmOne": "Move {0} log file or error dump of the engine folder into the recycle bin?",
+				"ConfirmButton": "Move to Recycle Bin",
+				"CancelButton": "Cancel",
+				"None": "No log files or error dumps were found.",
+				"Done": "Moved {0} log files and error dumps into the recycle bin.",
+				"DoneOne": "Moved {0} log file or error dump into the recycle bin.",
+				"DonePartly": "Moved {0} into the recycle bin. {1} could not be moved: a program may have them open.",
+				"ListFailed": "The log files could not be listed: {0}"
+			},
+			"Details": {
+				"SettingsTab": "Settings",
+				"ResourcesTab": "Resources",
+				"Header": "Selected level: {0}",
+				"HeaderNone": "Selected level",
+				"Intro": "Which .prj2 file opens in Tomb Editor and gets built",
+				"UseLatest": "Use the latest .prj2 file by date as the default level file",
+				"UseSpecific": "Use a specific .prj2 file from the folder:",
+				"ShowAll": "Show all .prj2 files (includes backup files)",
+				"FileColumn": "File",
+				"ModifiedColumn": "Modified",
+				"Backup": "Backup",
+				"Today": "Today {0:HH:mm}",
+				"Yesterday": "Yesterday {0:HH:mm}",
+				"Date": "{0:d} {0:HH:mm}",
+				"Opens": "The level opens {0}.",
+				"NoFile": "The level has no .prj2 file to open.",
+				"EmptyTitle": "No level selected",
+				"EmptyText": "Select a level to choose its main .prj2 file and see its textures, wads and imported geometry."
+			},
+			"Resources": {
+				"Textures": "Textures",
+				"Wads": "Wad Files",
+				"Geometry": "Imported Geometry",
+				"NotFound": "File not found",
+				"Loading": "Loading resources...",
+				"None": "This level names no textures, wads or imported geometry.",
+				"Open": "Open",
+				"OpenFolder": "Open Containing Folder",
+				"OpenWith": "Open With...",
+				"OpenFailed": "{0} could not be opened: {1}"
+			},
+			"Error": {
+				"InvalidName": "The level name has nothing left after the characters that a folder or a script cannot have are removed.",
+				"NameNotPlainText": "The level name must be plain English text: letters, digits and the usual punctuation.",
+				"InvalidDataFileName": "The data file name has nothing left after its special characters are replaced.",
+				"DataFileNameNotPlainText": "The data file name must be plain English text: letters, digits and underscores.",
+				"NameInUse": "The project has a level called {0} already.",
+				"FolderNotEmpty": "The folder {0} is in the levels folder and has files in it.",
+				"SourceMissing": "The file {0} is not there.",
+				"NotAPrj2File": "{0} is not a .prj2 file.",
+				"BackupFile": "{0} is a backup of the level editor and cannot be imported.",
+				"AlreadyInLevelsFolder": "This file is in the levels folder of the project already.",
+				"AlreadyListed": "The project lists the level in {0} already.",
+				"NothingSelected": "Select at least one .prj2 file to copy.",
+				"NotListed": "The project does not list the level any more. Refresh the list.",
+				"ExternalFolder": "The folder of an external level is never deleted.",
+				"FolderMissing": "The folder {0} is not there.",
+				"FolderExists": "A folder called {0} is there already.",
+				"FolderLocked": "The folder {0} is in use, so the level cannot be changed.",
+				"FileNotInLevel": "{0} is not a .prj2 file in the folder of the level.",
+				"Failed": "The level could not be made: {0}",
+				"Other": "{0}"
+			}
+		},
+		"PluginManager": {
+			"SearchCount": "{0} of {1}",
+			"Heading": {
+				"Download": "Download More Plugins"
+			},
+			"Toolbar": {
+				"InstallArchive": "Install Plugin from .zip Archive...",
+				"InstallFolder": "Install Plugin from Folder...",
+				"InstallArchiveShort": "Install from .zip...",
+				"InstallFolderShort": "Install from Folder...",
+				"Refresh": "Refresh Plugin List"
+			},
+			"Search": {
+				"Hint": "Search plugins",
+				"NoMatch": "No plugin matches the search."
+			},
+			"Empty": {
+				"Title": "No plugins yet",
+				"Text": "Install a plugin from a .zip archive or a folder, or drop one here."
+			},
+			"Tile": {
+				"Archive": {
+					"Title": "Install Plugin from .zip Archive...",
+					"Text": "Install a plugin packed as a .zip file."
+				},
+				"Folder": {
+					"Title": "Install Plugin from Folder...",
+					"Text": "Install a plugin from an unpacked folder."
+				}
+			},
+			"Menu": {
+				"OpenFolder": "Open Plugin Folder",
+				"Remove": "Remove from Project...",
+				"Install": "Install"
+			},
+			"Tooltip": {
+				"OpenFolder": "Open Plugin Folder",
+				"Remove": "Remove from Project...",
+				"Deploy": "Install: copy the plugin into the engine folder",
+				"CancelInstall": "Cancel Install"
+			},
+			"Drop": {
+				"Nothing": "Drop a .zip archive or a folder to install a plugin."
+			},
+			"Unsupported": {
+				"Title": "This engine has no plugins",
+				"Text": "The Plugin Manager is for the engines that load plugins."
+			},
+			"Details": {
+				"Header": "Selected plugin: {0}",
+				"HeaderNone": "Selected plugin",
+				"EmptyTitle": "No plugin selected",
+				"EmptyText": "Select a plugin to read its description.",
+				"SplitterTooltip": "Drag to give the banner more room",
+				"NoDescription": "This plugin has no description."
+			},
+			"Install": {
+				"ArchiveTitle": "Select the archive of the plugin you want to install",
+				"ArchiveFilter": "ZIP archives (*.zip)",
+				"FolderTitle": "Select the folder of the plugin you want to install",
+				"Step": {
+					"Reading": "Installing: reading the plugin",
+					"Copying": "Installing: copying the files ({0} %)",
+					"Deploying": "Installing: deploying to the engine"
+				},
+				"Status": {
+					"Installing": "Installing {0}...",
+					"Canceled": "Canceled the install of {0}",
+					"Failed": "{0} could not be installed",
+					"Installed": "Installed {0}",
+					"InstalledNotDeployed": "Installed {0}. It is not deployed to the engine yet: {1}"
+				},
+				"RegisterFailed": "The plugin {0} was installed, but the Scripting Studio could not add it to the scripts: {1}"
+			},
+			"Studio": {
+				"Failed": "The Scripting Studio could not follow the change of the plugins: {0}"
+			},
+			"Refresh": {
+				"Done": "Refreshed the plugin list.",
+				"NotDeployed": "Refreshed the plugin list. A plugin is not deployed to the engine: {0}"
+			},
+			"Migration": {
+				"One": "Took {0} plugin from the older install of the IDE.",
+				"Many": "Took {0} plugins from the older install of the IDE.",
+				"Failed": "The plugins of an older install could not be taken: {0}"
+			},
+			"Remove": {
+				"Title": "Remove Plugin",
+				"Message": "Remove the plugin {0} from your project? Its folder and its library in the engine folder go into the recycle bin. The entries of the plugin in the scripts are not removed.",
+				"ConfirmButton": "Remove Plugin",
+				"Cancel": "Cancel",
+				"Status": "Removed the plugin {0}.",
+				"StatusNotDeployed": "Removed the plugin {0}. The other plugins are not deployed to the engine yet: {1}"
+			},
+			"Deploy": {
+				"Status": "Deployed the plugins to the engine folder."
+			},
+			"Download": {
+				"Failed": "The page {0} could not be opened: {1}"
+			},
+			"Status": {
+				"OpenFolderMissing": "The folder {0} is not there."
+			},
+			"Error": {
+				"NotSupported": "The engine of this project has no plugins.",
+				"NoLibrary": "{0} has no plugin library, so it is not a plugin.",
+				"SeveralLibraries": "{0} has more than one plugin library. Install one plugin at a time.",
+				"SourceUnreadable": "{0} cannot be read: it is not there, or it is not a zip file that can be opened.",
+				"UnsafeArchive": "{0} has files that would be written outside of the plugin folder, so it was not installed.",
+				"InstallFailed": "The files of the plugin cannot be written into {0}: {1}",
+				"FileBlocked": "A file of the plugin could not be written. An antivirus or another program may have blocked it. Allow the folder {0} in your antivirus, then try again.",
+				"DeployFailed": "{0} cannot be written, so the plugins are not deployed: {1}",
+				"RemoveFailed": "The plugin {0} cannot be removed: {1}",
+				"Other": "{0}"
+			}
+		},
+		"Publish": {
+			"Title": "Publish",
+			"ReadmeLabel": "README.txt text:",
+			"ReadmeNote": "Optional. Font and colors follow your Scripting Studio editor settings.",
+			"ArchiveLabel": "Archive file:",
+			"Browse": "Browse...",
+			"ContainTitle": "The archive will contain",
+			"EstimatedSize": "Estimated size",
+			"Reminder": "Please manually verify the files in the archive after it has been created.",
+			"Generate": "Generate Archive",
+			"ShowInExplorer": "Show in Explorer",
+			"GenerateAgain": "Generate Again",
+			"PickerTitle": "Choose where the archive is saved",
+			"PickerFilter": "Zip Archive (*.zip)",
+			"Plan": {
+				"Engine": "Engine and launcher",
+				"Files": "{0} files",
+				"Levels": "Compiled levels (*{0})",
+				"Readme": "README.txt",
+				"ReadmeFromText": "from the text on the left",
+				"ReadmeNone": "none"
+			},
+			"Replace": {
+				"Title": "Replace Archive",
+				"Message": "{0} is there already. Replace it with the new archive? The old one stays until the new one is complete.",
+				"Confirm": "Replace",
+				"Cancel": "Cancel"
+			},
+			"Progress": {
+				"Start": "Listing the files...",
+				"File": "{0} %  -  Compressing {1}"
+			},
+			"Status": {
+				"Writing": "Writing {0}...",
+				"Created": "Created the archive {0}.",
+				"Canceled": "Canceled. No archive was made.",
+				"Failed": "The archive could not be made."
+			},
+			"Done": {
+				"Text": "Archive created: {0} ({1})"
+			},
+			"Error": {
+				"List": "The files of the archive could not be listed: {0}",
+				"NothingToPublish": "The project has no file that the engine ships, so there is nothing to publish.",
+				"PathEmpty": "Enter the path of the archive.",
+				"NotZip": "The archive is a file with the extension .zip.",
+				"FolderMissing": "The folder {0} is not there.",
+				"PathInvalid": "This is not a path that a file can have.",
+				"Write": "The archive {0} could not be written: {1}"
+			}
+		},
+		"EngineUpdate": {
+			"Title": "Update Engine",
+			"Checking": "Checking the engine...",
+			"Item": {
+				"Latest": "Latest",
+				"Available": "Update available",
+				"Outdated": "Outdated",
+				"Newer": "Newer than this TombIDE",
+				"Tooltip": "Engine version. Select to open Update Engine.",
+				"TooltipNone": "The version is not checked for this engine"
+			},
+			"Notice": {
+				"Available": "This project uses {0} {1}. The latest version is {2}.",
+				"Update": "Update Engine...",
+				"DontShowAgain": "Don't Show Again",
+				"Manual": {
+					"VersionTooOld": "This project uses {0} {1}, which is too old to update automatically. Update it by hand.",
+					"BreakingChanges": "The next release of {0} changed the layout of the project, so {1} cannot be updated automatically. Update it by hand."
+				},
+				"Newer": "Engine {0} is newer than this TombIDE.",
+				"CheckTombIde": "Check for TombIDE Updates",
+				"Legacy": "Legacy project structure. The project opens normally; some newer features are not available.",
+				"LegacyLink": "What does this mean?",
+				"LegacyExplain": "This project has no Engine folder and no launcher of TombIDE. It opens and works as before, but the features that need the folder are not available: updating the engine, the launcher, and the archive of a game."
+			},
+			"Blocker": {
+				"EngineFolderMissing": "The project has no Engine folder (a legacy project structure), so it cannot be updated.",
+				"GameRunning": "The game is running ({0}). Close it to continue.",
+				"FileLocked": "{0} is open in another program. Close it to continue.",
+				"NotWritable": "{0} cannot be written to."
+			},
+			"BlockerShort": {
+				"EngineFolderMissing": "The project has no Engine folder.",
+				"GameRunning": "Close the game to update.",
+				"FileLocked": "An engine file is open in another program.",
+				"NotWritable": "An engine file cannot be written to."
+			},
+			"Page": {
+				"Unreadable": "The state of the engine could not be read.",
+				"Available": "{0} {1} is available",
+				"AvailableLine": "This project uses {0}.",
+				"Installed": "{0} {1} is installed",
+				"InstalledLine": "The engine of this project is up to date. Applying the update again puts back every file that it replaces.",
+				"UsesLine": "This project uses {0} {1}.",
+				"NoPackage": "TombIDE has no package of {0} to update from.",
+				"NotSupported": "TombIDE does not update {0}.",
+				"Package": "Package: {0}"
+			},
+			"Replaced": {
+				"Title": "What will be replaced",
+				"Text": "{0}. A backup is made first."
+			},
+			"Kept": {
+				"Title": "What is kept",
+				"Text": "Your levels, your scripts, the launcher and everything else in the project folder."
+			},
+			"Check": {
+				"Title": "Before updating",
+				"Folder": "The project has an Engine folder",
+				"Game": "The game is not running",
+				"Files": "The engine files can be written to",
+				"Build": "No level is being built",
+				"BuildRunning": "A level is being built. Wait until the build is done, or cancel it in the Output pane of the Level Manager."
+			},
+			"Footer": {
+				"Blocked": "Fix what is marked, then check again.",
+				"Update": "Update Engine",
+				"Reapply": "Reapply Engine Update",
+				"NotNow": "Not Now",
+				"CheckAgain": "Check Again"
+			},
+			"Working": {
+				"Headline": "Updating to {0} {1}",
+				"Line": "{0}, from {1}",
+				"Next": "Next: back up the engine files, then replace them. You can cancel until files are replaced."
+			},
+			"Step": {
+				"Checking": "Checking the project...",
+				"Acquiring": "Getting the package...",
+				"BackingUp": "Backing up the engine files...",
+				"Replacing": "Replacing the engine files...",
+				"Finishing": "Finishing..."
+			},
+			"Status": {
+				"Updating": "Updating {0}...",
+				"Canceled": "The update was canceled.",
+				"Updated": "Updated {0} to {1}.",
+				"Failed": "The update of {0} did not finish."
+			},
+			"Done": {
+				"Headline": "Updated to {0} {1}",
+				"Line": "{0} was on {1}.",
+				"Replaced": "Replaced {0} paths. Your levels and scripts were not changed.",
+				"Backup": "Backup: {0}",
+				"Warning": "{0}",
+				"Rebuild": "Re-build your levels to use the new engine.",
+				"ShowBackup": "Show Backup in Explorer",
+				"Done": "Done"
+			},
+			"Failed": {
+				"Headline": "The update did not finish",
+				"Line": "{0} is still on {1} {2}.",
+				"Restored": "The previous engine files were restored from the backup. Nothing else was changed.",
+				"NotRestored": "The previous engine files could not be put back. They are in the backup: {0}",
+				"Unchanged": "Nothing was changed.",
+				"Problem": {
+					"NotSupported": "TombIDE does not update this engine: {0}",
+					"NotApplicable": "The engine cannot be updated now: {0}",
+					"Blocked": "The update cannot start: {0}",
+					"PackageUnusable": "The package cannot be used: {0}",
+					"BackupFailed": "The backup could not be made: {0}",
+					"ReplacingFailed": "The engine files could not be replaced: {0}",
+					"ReplacingBlocked": "A file of the engine could not be replaced. An antivirus or another program may have blocked it. Allow the folder {0} in your antivirus, then try again.",
+					"Other": "{0}"
+				},
+				"ShowLog": "Show Log",
+				"Close": "Close",
+				"TryAgain": "Try Again",
+				"NoLog": "The application writes no log file now."
+			}
+		},
+		"Game": {
+			"Context": "What players see, and where the project lives",
+			"View": {
+				"JumpBar": "Sections of the page",
+				"ShowDetails": "Show the details",
+				"HideDetails": "Hide the details",
+				"Open": "Open",
+				"OpenTooltip": "Show the folder in the file explorer",
+				"Change": "Change...",
+				"Fixed": "Fixed",
+				"FixedTooltip": "The engine keeps this folder where it is.",
+				"CopyFullPath": "Copy Full Path",
+				"RenameProject": "Rename Project...",
+				"RenameLauncher": "Rename Launcher...",
+				"Project": {
+					"Name": "Project name",
+					"NameDescription": "As the project list and the title bar show it.",
+					"Launcher": "Launcher",
+					"LauncherDescription": "The program that starts the game.",
+					"Locations": "Locations",
+					"LocationsDescription": "Where the folders of the project are."
+				},
+				"Icon": {
+					"Change": "Change Icon...",
+					"Reset": "Reset to Default",
+					"ResetTooltip": "Write the default icon of the engine into the launcher."
+				},
+				"Slot": {
+					"Change": "Change Picture...",
+					"ShapeChip": "Screen shape of the preview"
+				},
+				"Splash": {
+					"NoPicture": "No splash picture",
+					"NoPictureHint": "Choose a picture to have the launcher show a splash screen.",
+					"Message": "Starting the game...",
+					"RemovePicture": "Remove Picture",
+					"LivePreview": "Live Preview",
+					"BarsDisabled": "The bars show around a picture. Choose a picture first.",
+					"Flow": "Flow",
+					"Start": "Start",
+					"End": "End",
+					"StartColor": "Start color",
+					"EndColor": "End color",
+					"StartAlpha": "Start opacity",
+					"EndAlpha": "End opacity",
+					"Window": "Window",
+					"Text": "Text",
+					"TextColor": "Text color",
+					"Accent": "Accent",
+					"Time": "Time",
+					"Seconds": "seconds",
+					"RestoreDefaults": "Restore Defaults"
+				},
+				"Color": {
+					"Recent": "Recent colors",
+					"Standard": "Standard colors",
+					"Hex": "Hex",
+					"Red": "R",
+					"Green": "G",
+					"Blue": "B",
+					"RedName": "Red",
+					"GreenName": "Green",
+					"BlueName": "Blue",
+					"HueName": "Hue",
+					"SquareName": "Saturation and value",
+					"SwatchGridName": "Color swatches",
+					"EmptySwatchName": "Empty slot",
+					"Details": "Details",
+					"Accept": "OK",
+					"Cancel": "Cancel"
+				}
+			},
+			"Undo": "Undo",
+			"Undone": "{0}: changed back.",
+			"ChangeReferenceDescription": "Change the name of a picture in {0}",
+			"UndoFailed": "The change to {0} could not be taken back. A file may be open in another program, or a script may have been changed since.",
+			"ShowFailed": "{0} could not be shown in Explorer. The details are in the log.",
+			"Cancel": "Cancel",
+			"Dismiss": "Dismiss",
+			"FixAndUse": "Fix and Use",
+			"FixBothAndUse": "Fix Both and Use",
+			"And": "and",
+			"Or": "or",
+			"Legacy": "This project has the legacy structure: it has no launcher, so it has no launcher icon or splash screen to set up.",
+			"Project": {
+				"Title": "Project",
+				"Guide": "The name of the project, its launcher and where its folders are.",
+				"Details": "Rename Project... renames the project and, if you choose, its folder. Rename Launcher... renames the launcher file. The launcher stays recognizable under any name, so Launch Game, Live Preview, the launcher update and Publish keep finding it. The engine folder never changes."
+			},
+			"Icon": {
+				"Title": "Launcher icon",
+				"Guide": "The icon of the launcher in Windows: on the desktop, in the taskbar and in Explorer.",
+				"Details": "The icon needs the sizes that Windows reads: 256, 48, 32 and 16 pixels. 24 pixels is optional. A launcher that is signed cannot take another icon, because that would break its signature. Your .ico file is checked first and never changed.",
+				"Name": "Launcher icon",
+				"Default": "Default icon of the engine",
+				"Custom": "Custom icon",
+				"Dark": "Dark",
+				"Light": "Light",
+				"DarkTooltip": "Show the icon on a dark surface",
+				"LightTooltip": "Show the icon on a light surface",
+				"Surface": "Surface of the icon",
+				"Tile": "Scaled to {1} px",
+				"TileTooltip": "How the Large icons view of Explorer shows the icon: the {0} px image scaled down to {1} px.",
+				"TileFallback": "Windows uses {0} px",
+				"TileFallbackTooltip": "The icon has no 256 px image, so the Large icons view of Explorer shows the {0} px image as it is, centered in its cell.",
+				"NoIcon": "This launcher has no icon. Windows shows its default program icon.",
+				"SlotName": "{0} px",
+				"SlotEmptyName": "{0} px, empty",
+				"SlotEmptyTooltip": "The icon has no image for {0} px.",
+				"SlotFallbackName": "{0} px, fallback: Windows uses {1} px",
+				"Fallback": "{0}: Windows uses {1} px",
+				"FallbackShort": "{0} ({1})",
+				"FallbackTooltip": "The icon lacks {0} px. Windows draws the {1} px image there instead.",
+				"Missing": "missing",
+				"Optional": "optional",
+				"Used": "The launcher has a new icon.",
+				"WasReset": "The launcher has the default icon again.",
+				"SizesAdded": "The sizes that the icon lacked were added.",
+				"Lacks": "The icon lacks {0}. Windows needs them.",
+				"LacksOne": "The icon lacks {0}. Windows needs it.",
+				"LacksNoFix": "The icon lacks {0}. A smaller image cannot make them: choose another icon.",
+				"LacksNoFixOne": "The icon lacks {0}. A smaller image cannot make it: choose another icon.",
+				"LacksMixed": "The icon lacks {0}. Windows needs them. Its largest image can make {1}, but not {2}: a smaller image cannot make a larger one.",
+				"Sizes": "{0} px",
+				"AddSizes": "Add {0}",
+				"NotUsedYet": "{0} is not used yet",
+				"ProblemSubject": "Sizes",
+				"PickerTitle": "Choose an icon for the launcher",
+				"PickerFilter": "Icons",
+				"ReadFailed": "{0} could not be read. It may be open in another program.",
+				"NotAnIcon": "{0} is not an icon file that TombIDE can read.",
+				"Signed": "The launcher is signed, so it cannot take another icon: that would break its signature.",
+				"Unreadable": "The launcher cannot be read, so its icon cannot be shown.",
+				"Unexpected": "Something went wrong with the launcher icon, so nothing was changed. The details are in the log.",
+				"Error": {
+					"NoLauncher": "The project has no launcher.",
+					"Signed": "The launcher is signed, so it cannot take another icon: that would break its signature.",
+					"NotReady": "The icon is not an icon with every size.",
+					"DefaultMissing": "The default icon of the engine is not in the templates of TombIDE.",
+					"Unreadable": "The launcher cannot be read.",
+					"CannotTakeIcon": "The launcher has no place for another icon.",
+					"WriteFailed": "The launcher could not be written. It may be running.",
+					"ChangedSince": "The launcher is not the file that got the new icon: an update of the engine may have replaced it. The old launcher is not put back."
+				}
+			},
+			"Splash": {
+				"Title": "Splash screen",
+				"Guide": "The picture and the settings of the splash screen that the launcher shows while the game starts. The settings are saved as you change them.",
+				"Details": "The picture is a bitmap of 512 x 256, 768 x 384 or 1024 x 512 pixels. A PNG or a JPG is converted. A picture that is not 2 to 1 is fitted with black bars or filled by cropping. The opacity of a color runs from 0 to 255, and the splash screen is shown for 1.0 to 5.0 seconds.",
+				"Settings": "Splash settings",
+				"TopBar": "Top bar",
+				"BottomBar": "Bottom bar",
+				"Saved": "Saved splash.xml",
+				"SaveFailed": "splash.xml could not be saved. It may be open in another program.",
+				"FileUnreadable": "splash.xml cannot be read, so changes are not saved. Another program may be using it.",
+				"FileInvalid": "splash.xml cannot be read as settings, so changes are not saved. Fix the file, or delete it and TombIDE writes a new one.",
+				"Restored": "Restored the default splash settings.",
+				"Flow": {
+					"LeftToRight": "Left to right",
+					"TopToBottom": "Top to bottom",
+					"RightToLeft": "Right to left",
+					"BottomToTop": "Bottom to top"
+				},
+				"Accent": {
+					"None": "None",
+					"Gradient": "Gradient",
+					"TransparentGradient": "Transparent gradient",
+					"BlurBehind": "Blur behind",
+					"AcrylicBlur": "Acrylic blur",
+					"Invalid": "Invalid state"
+				},
+				"LivePreview": {
+					"Ready": "Show the splash screen as the launcher draws it, from what is saved.",
+					"NoLauncher": "The project has no launcher.",
+					"NotTombIdeLauncher": "Live Preview needs the launcher of TombIDE. Its original file name is launch.exe.",
+					"NoPicture": "Choose a picture first.",
+					"Failed": "The splash screen could not be shown. The launcher could not be started."
+				}
+			},
+			"Images": {
+				"Title": "In-game images",
+				"Guide": "The pictures that players see in the game: loading screens, logos and title pictures. What the game accepts depends on the engine.",
+				"Details": "Hover the name of a file to see the formats and sizes that its picture accepts. A picture that the game cannot use as it is waits, with a fix for each problem. Your own file is never changed. Use Blank, Reset to Default and Remove act at once and offer Undo in the status bar."
+			},
+			"Location": {
+				"Project": "Project folder",
+				"Engine": "Engine",
+				"Script": "Script",
+				"Levels": "Levels",
+				"Plugins": "Plugins",
+				"Launcher": "Launcher",
+				"EngineIsProject": "(the project folder)",
+				"ProjectPrefix": "Project folder"
+			},
+			"Folder": {
+				"PickerTitle": {
+					"Script": "Choose the script folder",
+					"Levels": "Choose the levels folder",
+					"Plugins": "Choose the plugins folder"
+				},
+				"Accept": "OK",
+				"Cancel": "Cancel",
+				"Summary": {
+					"Script": "The script folder changes from {0} to {1}.",
+					"Levels": "The levels folder changes from {0} to {1}.",
+					"Plugins": "The plugins folder changes from {0} to {1}."
+				},
+				"Creates": "The folder {0} is made.",
+				"Leaves": "{0} levels leave the list of the project, because they are not in the new folder: {1}.",
+				"LeavesOne": "{0} level leaves the list of the project, because it is not in the new folder: {1}.",
+				"RestartsStudio": "The Scripting Studio of the project starts again.",
+				"Failed": "The folder {0} could not be set. A file in it may be in use.",
+				"Done": {
+					"Script": "The script folder is {0} now.",
+					"Levels": "The levels folder is {0} now.",
+					"Plugins": "The plugins folder is {0} now."
+				},
+				"Error": {
+					"FolderExists": "A folder named {0} exists already.",
+					"FolderLocked": "The folder {0} cannot be changed. A file in it may be in use.",
+					"WriteFailed": "The project file could not be written.",
+					"ScriptFolderNotChangeable": "The engine of this project keeps its script folder where it is.",
+					"PluginsNotSupported": "The engine of this project has no plugins.",
+					"FolderMissing": "The folder {0} is not there.",
+					"MainScriptMissing": "The folder has no main script of the engine.",
+					"LanguageFileMissing": "The folder has no file for the language of the project: {0}",
+					"NothingToChange": "The project has this folder already.",
+					"FileExists": "A file named {0} exists already.",
+					"LevelsFolderHoldsProject": "The levels folder cannot hold the project folder. It must be the project folder, or a folder inside it or beside it."
+				}
+			},
+			"Slot": {
+				"NotUsedYet": "{0} is not used yet",
+				"NotUsedYetText": "The game cannot use it as it is. Your file is never changed: a fix is applied to the copy that TombIDE writes.",
+				"HasProblemsOne": "{0} has a problem.",
+				"HasProblems": "{0} has problems.",
+				"NotAPicture": "{0} is not a picture that TombIDE can read.",
+				"ReadFailed": "{0} could not be read. It may be open in another program.",
+				"Unexpected": "Something went wrong with {0}, so nothing was changed. The details are in the log.",
+				"PickerTitle": "Choose a picture for {0}",
+				"PickerFilter": "Pictures",
+				"VersionPickerTitle": "Choose the {1} version of {0}",
+				"FileScript": "{0} names {1}",
+				"Used": "{0} has a new picture.",
+				"BlankUsed": "{0} is blank now.",
+				"WasReset": "{0} has the default picture again.",
+				"Removed": "{0} was removed.",
+				"VersionAdded": "Added the {1} version of {0}.",
+				"VersionRemoved": "Removed the {1} version of {0}.",
+				"Error": {
+					"PictureHasProblems": "The picture has problems that were not fixed.",
+					"NotAvailable": "The slot has no blank, or no default picture.",
+					"ScriptNotFound": "The script that names the picture was not found.",
+					"ScriptNotChanged": "The script was not changed: it names another picture than the page expected, or has no place for the name.",
+					"ScriptUnsaved": "Save or close {0} first: it has changes that are not saved, and the picture is named in it.",
+					"ScriptEncoding": "{0} is not saved as UTF-8, so TombIDE does not change it: its characters would change. Save it as UTF-8, or change the name of the picture in it yourself.",
+					"DefaultMissing": "The default picture is not in the templates of TombIDE.",
+					"WriteFailed": "{0} could not be changed. It may be open in another program."
+				}
+			},
+			"Status": {
+				"Default": "Default",
+				"Custom": "Custom",
+				"Blank": {
+					"BlackPixel": "Blank: the game shows a black screen.",
+					"BlackImage": "Blank: the game shows no logo."
+				},
+				"NotSet": {
+					"loading-screen": "Not set: the game shows its own.",
+					"title-logo": "Not set: the game shows no logo.",
+					"legal-screen": "Not set: the game shows no legal screen.",
+					"menu-image": "Not set: the title level shows behind the menu.",
+					"title-loading-screen": "Not set: the game shows the last frame.",
+					"intro-image": "Not set: the game skips the intro image.",
+					"splash": "No splash picture: the launcher shows no splash screen."
+				},
+				"Missing": "Missing: {0}",
+				"MissingInformation": "{0} is not in the project, so the game skips it.",
+				"Unreadable": "The file cannot be read.",
+				"ScriptMissing": "The script that names the picture was not found.",
+				"WithVersion": "with a {0} version",
+				"WithVersions": "with {0} versions"
+			},
+			"Action": {
+				"ChoosePicture": "Choose Picture...",
+				"ChoosePictureTooltip": "Choose a picture for this slot.",
+				"ChangePicture": "Change Picture...",
+				"ChangePictureTooltip": "Choose another picture. It is checked before anything is written.",
+				"ChangeLogo": "Change Logo...",
+				"ChangeLogoTooltip": "Choose another logo. It is checked before anything is written.",
+				"UseBlank": "Use Blank",
+				"UseBlankTooltip": {
+					"BlackPixel": "Write a black picture: the game shows a black screen.",
+					"BlackImage": "Write a black picture: the game shows no logo."
+				},
+				"Reset": "Reset to Default",
+				"ResetTooltip": "Bring back the picture that the engine ships with.",
+				"ScriptLink": "Go to {0}",
+				"ScriptLinkTooltip": "Open {0} in the Scripting Studio, where this picture is set.",
+				"ScriptLinkUnavailable": "The Scripting Studio is not available for this project, so {0} cannot be opened here.",
+				"ShowInExplorer": "Show in Explorer",
+				"ShowInExplorerTooltip": "Show the file of the picture in the file explorer."
+			},
+			"Problem": {
+				"Unreadable": {
+					"Subject": "File",
+					"Text": "The file is not a picture that TombIDE can read."
+				},
+				"Size": {
+					"Subject": "Size",
+					"Text": "The picture is {0}. The game accepts {1}."
+				},
+				"PartialAlpha": {
+					"Subject": "Transparency",
+					"Text": "The game does not blend: every pixel has to be transparent or opaque."
+				},
+				"VersionFileName": {
+					"Subject": "File name",
+					"Text": "A version uses the main picture's file name ({0}), so it has to be a {1} file too. Saving both as PNG keeps the names matched.",
+					"PictureText": "The versions of this picture use its file name, so they have to be {0} files too, which TombIDE cannot write. Saving both as PNG keeps the names matched.",
+					"PictureTextOne": "The version of this picture uses its file name, so it has to be a {0} file too, which TombIDE cannot write. Saving both as PNG keeps the names matched."
+				},
+				"VersionShape": {
+					"Subject": "Shape",
+					"Text": "The picture is not near {0}, the shape of its folder."
+				},
+				"Missing": {
+					"Subject": "File",
+					"Text": "The script names {0}, which the project does not have."
+				},
+				"ScriptMissing": {
+					"Subject": "Script",
+					"Text": "The script that names the picture was not found, or it has no place for the name."
+				}
+			},
+			"Fix": {
+				"Fit": "Fit",
+				"Fill": "Fill",
+				"Resize": "Resize to {0}",
+				"RoundAlpha": "Round Alpha",
+				"CropToShape": "Crop to {0}",
+				"SaveBothAsPng": "Save Both as PNG",
+				"ResetToDefault": "Reset to Default"
+			},
+			"Rules": {
+				"Formats": "Formats: {0}",
+				"AnySize": "Size: any",
+				"Sizes": "Size: {0}",
+				"BinaryAlpha": "Transparency: every pixel is transparent or opaque.",
+				"BlackIsTransparent": "Black is transparent."
+			},
+			"Mode": {
+				"Fills": "fills the screen",
+				"Stretched": "stretched",
+				"SideBars": "with bars at the sides",
+				"CroppedAtSides": "cropped at the sides",
+				"CroppedAtTopAndBottom": "cropped at the top and bottom"
+			},
+			"Caption": {
+				"Plain": "{0}, {1}",
+				"Uses": "Uses {0}",
+				"NoVersion": "No {0} version: {1}, {2}"
+			},
+			"Shape": {
+				"Add": "Add a {0} Version...",
+				"Replace": "Replace the {0} Version...",
+				"Remove": "Remove the {0} Version",
+				"Note": {
+					"None": "",
+					"Stretch": "The game stretches the picture to the screen.",
+					"Smart": "The game keeps the shape of the picture and uses the version made for the shape nearest to the screen's.",
+					"Cover": "The game fills the screen with the picture and crops what does not fit."
+				}
+			}
+		},
+		"Studio": {
+			"ExternalChange": "The Scripting Studio changed script files of {0}."
+		}
+	}
+}

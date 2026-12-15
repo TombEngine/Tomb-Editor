@@ -123,7 +123,7 @@ public class PaletteGrid : FrameworkElement
             if (_palette[i] == color)
             {
                 _selectedIndex = i;
-                editor.LastUsedPaletteColourChange(SelectedColorC);
+                editor.LastUsedPaletteColorChange(SelectedColorC);
 
                 InvalidateVisual();
                 return;
@@ -158,7 +158,7 @@ public class PaletteGrid : FrameworkElement
 
         if (e.ClickCount == 2 && Editable)
         {
-            PickColourFromDialog();
+            PickColorFromDialog();
             e.Handled = true;
             return;
         }
@@ -166,7 +166,7 @@ public class PaletteGrid : FrameworkElement
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
         {
             if (Editable)
-                PickColourFromDialog(false);
+                PickColorFromDialog(false);
 
             e.Handled = true;
             return;
@@ -227,7 +227,7 @@ public class PaletteGrid : FrameworkElement
         if (HasSelectedPaletteColor)
         {
             ApplySelectedColorToObject(editor);
-            editor.LastUsedPaletteColourChange(SelectedColorC);
+            editor.LastUsedPaletteColorChange(SelectedColorC);
         }
 
         InvalidateVisual();
@@ -246,7 +246,7 @@ public class PaletteGrid : FrameworkElement
             EditorActions.ApplyObjectColor(instance, SelectedColor.ToFloat3Color() * 2.0f);
     }
 
-    private void PickColourFromDialog(bool onlyFromPalette = true)
+    private void PickColorFromDialog(bool onlyFromPalette = true)
     {
         var editor = _editor;
 

@@ -1,6 +1,6 @@
 #nullable enable
 
-using DarkUI.WPF.Config;
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
@@ -12,11 +12,18 @@ using System.Windows;
 using System.Windows.Threading;
 using TombLib.Services;
 using TombLib.Services.Abstract;
+using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using Velopack;
+using WadTool.Agent;
+using WadTool.Composition;
+using WadTool.Features.Dialogs;
+using WadTool.Settings;
 
 namespace WadTool;
 
@@ -26,33 +33,60 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var initialEvents = new List<LogEventInfo>();
-        var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
-        Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
+        // Velopack runs its hooks in the main executable only; here it only notes the start.
+        SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.WadTool, args).Run();
+        UserSettingsMigration.CopyLatestWhenMissing();
 
-        var services = WPFInitializer.InitializeWPF();
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+        // An agent starts WadTool.exe --mcp-relay to reach the running program. The relay creates no window and must come before anything that looks at the other instances.
+        if (WadToolAgentRelay.TryRun(args))
+            return;
+
+        var initialEvents = new List<LogEventInfo>();
+
+        // The first start migrates the XML configuration and the recent files of the earlier versions into the JSON file; the live configuration is filled from the store.
+        var settings = WadToolSettingsStore.Open(WadToolUserData.SettingsFile, () => WadToolSettingsMigration.ReadInstalled(initialEvents), initialEvents);
+        var session = new WadToolSettingsSession(settings);
+        var configuration = session.Configuration;
+
+        // Like Tomb Editor, this tool keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
+        WheelBehavior.RequireFocus = false;
+
+        // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
+        var themeStore = ConfigurationThemeStore.Create(session);
+
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.WadTool) }, WadToolDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
+        services.AddWadTool(session, WadToolUserData.KeyBindingsFile);
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
         using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
-        configuration.SaveTry();
+        settings.EndStartupLog();
         if (!DefaultPaths.CheckCatalog(DefaultPaths.EngineCatalogsDirectory, message => provider.GetRequiredService<IMessageService>().ShowError(message, "WadTool")))
             return;
 
         TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
         var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(application.Dispatcher));
-        Run(application, configuration, args, log, provider.GetRequiredService<IMessageService>());
+        Run(application, provider, args, log);
         application.Shutdown();
+
+        // The container and the log are disposed here, because the exit below skips the end of this scope. The settings are written at the close of the window already, and what
+        // the container disposes (the commands, the shell, the tool object) holds no thread or device of its own.
+        provider.Dispose();
+        log.Dispose();
 
         // The shared rendering device owns a foreground thread after the application shuts down.
         Environment.Exit(0);
     }
 
-    private static void Run(Application application, Configuration configuration, string[] args, Logging log, IMessageService messages)
+    private static void Run(Application application, IServiceProvider provider, string[] args, Logging log)
     {
+        var messages = provider.GetRequiredService<IMessageService>();
+        var themes = provider.GetRequiredService<AppThemeService>();
+
         void ReportException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             log.HandleException(e.Exception);
@@ -61,16 +95,30 @@ internal static class Program
         }
 
         application.DispatcherUnhandledException += ReportException;
-        using var tool = new WadToolClass(configuration);
         try
         {
+            var tool = provider.GetRequiredService<WadToolClass>();
             var startup = ParseArguments(args);
-            var mainWindow = new MainWindow(tool);
+            var mainWindow = provider.GetRequiredService<MainWindow>();
+
+            // An update that another tool runs asks WadTool to save and close. The slot stays taken until the process ends.
+            _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.WadTool, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
+
             mainWindow.ContentRendered += (_, _) => {
-                if (startup.ReferenceLevel is not null)
-                    WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);
-                if (startup.Wad is not null)
-                    WadActions.LoadWad(tool, mainWindow.GetWin32Window(), true, startup.Wad);
+                // The themes folder is read and watched once the window is up.
+                themes.StartWatching();
+
+                // The agent bridge starts when the user turned it on in Options, and the keys load without blocking the window; a failure of either is logged and the menus and buttons work.
+                _ = WadToolStartup.StartAsync(provider, mainWindow);
+
+                // The loads can show a box, and the agent bridge is open already: they are the user's work, so the runs of an agent wait (DECISIONS-SUITE G.27).
+                using (provider.GetRequiredService<WadToolRunActivity>().BeginUserRun())
+                {
+                    if (startup.ReferenceLevel is not null)
+                        WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);
+                    if (startup.Wad is not null)
+                        WadActions.LoadWad(tool, mainWindow.GetWin32Window(), true, startup.Wad);
+                }
             };
             application.Run(mainWindow);
         }

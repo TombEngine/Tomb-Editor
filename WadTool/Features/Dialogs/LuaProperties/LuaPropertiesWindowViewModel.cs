@@ -18,7 +18,7 @@ namespace WadTool.Features.Dialogs.LuaProperties;
 /// <summary>A wad object entry in the dialog's object list.</summary>
 public sealed record ObjectEntry(IWadObjectId Id, string Name);
 
-public partial class LuaPropertiesWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class LuaPropertiesWindowViewModel : DialogViewModel
 {
     private readonly WadToolClass _tool;
     private readonly Wad2 _wad;
@@ -30,7 +30,6 @@ public partial class LuaPropertiesWindowViewModel : ObservableObject, IModalDial
     // Track whether any property value was actually modified.
     private bool _anyChanges;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private ObjectEntry? _selectedObject;
 
     /// <summary>All moveables and statics of the wad.</summary>
@@ -134,13 +133,34 @@ public partial class LuaPropertiesWindowViewModel : ObservableObject, IModalDial
         if (_anyChanges)
             _tool.ToggleUnsavedChanges();
 
-        DialogResult = true;
+        RequestClose(true);
+    }
+
+    /// <summary>
+    /// Treats the close box of the window as a cancel: the grid writes every value into the objects as it is edited, so a window that closes without the answer of a button
+    /// would keep those values with no unsaved mark and no end of the undo history (DECISIONS-SUITE G.24).
+    /// </summary>
+    public override bool CanClose()
+    {
+        if (DialogResult is null)
+        {
+            RestoreOriginals();
+            RecordResult(false);
+        }
+
+        return true;
     }
 
     [RelayCommand]
     private void Cancel()
     {
-        // Restore all original properties.
+        RestoreOriginals();
+        RequestClose(false);
+    }
+
+    // Restores all original properties.
+    private void RestoreOriginals()
+    {
         foreach (var kvp in _originalProperties)
         {
             IWadObject? wadObject = _wad.TryGet(kvp.Key);
@@ -155,8 +175,6 @@ public partial class LuaPropertiesWindowViewModel : ObservableObject, IModalDial
                     container.SetValue(prop.Key, prop.Value);
             }
         }
-
-        DialogResult = false;
     }
 
     [RelayCommand]

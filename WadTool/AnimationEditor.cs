@@ -329,7 +329,51 @@ namespace WadTool
             UpdateTransform(meshIndex, newPos, QuatStrategy);
         }
 
-        public void ReplaceAnimCommands(WadAnimCommand oldCommand, WadAnimCommand newCommand) => 
-            Animations.ForEach(a => a.WadAnimation.AnimCommands.ForEach(ac => { if (ac == oldCommand) ac = newCommand.Clone(); }));
+        /// <summary>
+        /// Replaces every anim command of every animation that matches <paramref name="oldCommand"/> (see
+        /// <see cref="WadAnimCommand.DistinctiveEquals"/>, frames not considered) with its own clone of <paramref name="newCommand"/>.
+        /// A frame-based command keeps the frame (<see cref="WadAnimCommand.Parameter1"/>) of the command that it replaces. This is the
+        /// operation of the Replace button of the Replace anim commands dialog for all of its matches; the dialog itself replaces or
+        /// deletes only the selected matches, so it has its own loop. The animations that change are pushed to the undo stack first and
+        /// reported afterwards.
+        /// </summary>
+        /// <returns>The number of replaced commands.</returns>
+        public int ReplaceAnimCommands(WadAnimCommand oldCommand, WadAnimCommand newCommand)
+        {
+            var changed = Animations
+                .Where(anim => anim.WadAnimation.AnimCommands.Any(command => WadAnimCommand.DistinctiveEquals(command, oldCommand, false)))
+                .ToList();
+
+            if (changed.Count == 0)
+                return 0;
+
+            Tool.UndoManager.PushAnimationChanged(this, changed);
+
+            int count = 0;
+
+            foreach (var anim in changed)
+            {
+                var commands = anim.WadAnimation.AnimCommands;
+
+                for (int i = 0; i < commands.Count; i++)
+                {
+                    if (!WadAnimCommand.DistinctiveEquals(commands[i], oldCommand, false))
+                        continue;
+
+                    var replacement = newCommand.Clone();
+
+                    if (replacement.FrameBased && commands[i].FrameBased)
+                        replacement.Parameter1 = commands[i].Parameter1;
+
+                    commands[i] = replacement;
+                    count++;
+                }
+            }
+
+            foreach (var anim in changed)
+                Tool.AnimationEditorAnimationChanged(anim, false);
+
+            return count;
+        }
     }
 }

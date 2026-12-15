@@ -1,16 +1,15 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.ToolBarLayout;
 
-public partial class ToolBarLayoutWindow : Window
+public partial class ToolBarLayoutWindow : DialogView
 {
     public ToolBarLayoutWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
     }
 
     // Like the previous dialog, double-clicking a button moves it to the other list.

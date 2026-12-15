@@ -26,14 +26,14 @@ public partial class FlybyTimelineControl
         if (w <= 0 || h <= 0)
             return;
 
-        context.DrawRectangle(BackgroundBrush, null, new Rect(0, 0, w, h));
-        context.DrawRectangle(RulerBrush, null, new Rect(0, 0, w, FlybyConstants.TimelineRulerHeight));
+        context.DrawRectangle(_palette.Background, null, new Rect(0, 0, w, h));
+        context.DrawRectangle(_palette.Ruler, null, new Rect(0, 0, w, FlybyConstants.TimelineRulerHeight));
 
         DrawTimeRuler(context, w);
 
         const float trackY = FlybyConstants.TimelineRulerHeight;
         float trackHeight = Math.Max(1.0f, h - FlybyConstants.TimelineRulerHeight);
-        context.DrawRectangle(TrackBrush, null, new Rect(0, trackY, w, trackHeight));
+        context.DrawRectangle(_palette.Track, null, new Rect(0, trackY, w, trackHeight));
 
         DrawSegmentRegions(context, w, trackY, trackHeight);
         DrawSpeedCurve(context, w, trackY, trackHeight);
@@ -42,18 +42,18 @@ public partial class FlybyTimelineControl
         if (_interactionMode == InteractionMode.RangeSelecting && HasExceededSelectionThreshold(_rangeEndPoint))
         {
             GetRangeSelectionBounds(out float selLeft, out float selRight);
-            context.DrawRectangle(SelectionBrush, null, new Rect(selLeft, trackY, selRight - selLeft, trackHeight));
+            context.DrawRectangle(_palette.Selection, null, new Rect(selLeft, trackY, selRight - selLeft, trackHeight));
         }
 
         if (_isMouseOver && _mouseX >= 0 && _mouseX <= w)
-            context.DrawLine(CursorLinePen, new Point(_mouseX, 0), new Point(_mouseX, h));
+            context.DrawLine(_palette.CursorLine, new Point(_mouseX, 0), new Point(_mouseX, h));
 
         if (_playheadSeconds >= 0)
         {
             float phX = TimeToPixel(_playheadSeconds, w);
 
             if (phX >= 0 && phX <= w)
-                context.DrawLine(PlayheadPen, new Point(phX, 0), new Point(phX, h));
+                context.DrawLine(_palette.Playhead, new Point(phX, 0), new Point(phX, h));
         }
     }
 
@@ -97,7 +97,7 @@ public partial class FlybyTimelineControl
 
             lastTickX = x;
 
-            context.DrawLine(GridLinePen, new Point(x, 0), new Point(x, ActualHeight));
+            context.DrawLine(_palette.GridLine, new Point(x, 0), new Point(x, ActualHeight));
 
             string label = FlybySequenceHelper.FormatRulerLabel(rulerTime);
             var formattedText = GetRulerLabelText(label, pixelsPerDip);
@@ -139,7 +139,7 @@ public partial class FlybyTimelineControl
 
         formattedText = new FormattedText(
             label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            DefaultTypeface, 9, RulerTextBrush, pixelsPerDip);
+            DefaultTypeface, 9, _palette.RulerText, pixelsPerDip);
 
         _rulerTextCache[label] = formattedText;
         return formattedText;
@@ -160,8 +160,8 @@ public partial class FlybyTimelineControl
         foreach (var (cutLeft, cutRight) in _visibleCutSpans)
         {
             float cutWidth = cutRight - cutLeft;
-            context.DrawRectangle(CameraCutRegionRulerBrush, null, new Rect(cutLeft, 0, cutWidth, FlybyConstants.TimelineRulerHeight));
-            DrawDiagonalHatch(context, cutLeft, trackY, cutWidth, trackHeight, CameraCutPen);
+            context.DrawRectangle(_palette.CameraCutRegionRuler, null, new Rect(cutLeft, 0, cutWidth, FlybyConstants.TimelineRulerHeight));
+            DrawDiagonalHatch(context, cutLeft, trackY, cutWidth, trackHeight, _palette.CameraCut);
         }
 
         for (int i = 0; i < _markers.Count; i++)
@@ -179,7 +179,7 @@ public partial class FlybyTimelineControl
                 float freezeLeft = Math.Max(0.0f, startX);
 
                 if (freezeRight > freezeLeft)
-                    context.DrawRectangle(FreezeRegionBrush, null, new Rect(freezeLeft, trackY, freezeRight - freezeLeft, trackHeight));
+                    context.DrawRectangle(_palette.FreezeRegion, null, new Rect(freezeLeft, trackY, freezeRight - freezeLeft, trackHeight));
             }
         }
     }
@@ -315,7 +315,7 @@ public partial class FlybyTimelineControl
         geometry.Freeze();
 
         context.PushClip(new RectangleGeometry(new Rect(0, trackY, width, trackHeight)));
-        context.DrawGeometry(SpeedCurveFillBrush, null, geometry);
+        context.DrawGeometry(_palette.SpeedCurveFill, null, geometry);
         context.Pop();
     }
 
@@ -382,7 +382,7 @@ public partial class FlybyTimelineControl
                 continue;
 
             var fill = GetMarkerFillBrush(marker);
-            DrawMarker(context, marker, fill, MarkerOutlinePen, x, centerY);
+            DrawMarker(context, marker, fill, _palette.MarkerOutline, x, centerY);
         }
 
         if (_interactionMode == InteractionMode.Repositioning)
@@ -392,15 +392,15 @@ public partial class FlybyTimelineControl
     /// <summary>
     /// Returns the fill brush for a marker based on its state.
     /// </summary>
-    private static Brush GetMarkerFillBrush(FlybyTimelineMarker marker)
+    private Brush GetMarkerFillBrush(FlybyTimelineMarker marker)
     {
         if (marker.IsDuplicate)
-            return MarkerErrorBrush;
+            return _palette.MarkerError;
 
         if (marker.IsSelected)
-            return MarkerSelectedBrush;
+            return _palette.MarkerSelected;
 
-        return MarkerBrush;
+        return _palette.Marker;
     }
 
     /// <summary>
@@ -475,7 +475,7 @@ public partial class FlybyTimelineControl
         if (_repositionFromIndex < 0 || _repositionFromIndex >= _markers.Count)
             return;
 
-        DrawMarker(context, _markers[_repositionFromIndex], GhostMarkerBrush, GhostMarkerPen, _repositionGhostX, centerY);
+        DrawMarker(context, _markers[_repositionFromIndex], _palette.GhostMarker, _palette.GhostMarkerOutline, _repositionGhostX, centerY);
 
         if (_repositionTargetIndex >= 0 && _repositionTargetIndex < _markers.Count &&
             _repositionTargetIndex != _repositionFromIndex)
@@ -483,7 +483,7 @@ public partial class FlybyTimelineControl
             if (TryGetMarkerPixel(_markers[_repositionTargetIndex], width, out float targetX) &&
                 targetX >= 0.0f && targetX <= width)
             {
-                DrawMarker(context, _markers[_repositionTargetIndex], GhostMarkerBrush, GhostMarkerPen, targetX, centerY);
+                DrawMarker(context, _markers[_repositionTargetIndex], _palette.GhostMarker, _palette.GhostMarkerOutline, targetX, centerY);
             }
         }
     }

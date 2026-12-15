@@ -2,7 +2,7 @@
     x:Class="WadTool.Features.DockableViews.AnimationEditor.AnimationListPanel"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:wadControls="clr-namespace:WadTool.Controls">
@@ -21,7 +21,7 @@
                         Margin="2,0,0,0"
                         Command="{Binding ResetFilterCommand}"
                         ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ResetFiltering}">
-                        <Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/delete}" />
+                        <Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/close}" />
                     </Button>
                     <Button
                         DockPanel.Dock="Right"
@@ -42,7 +42,7 @@
                 </DockPanel>
 
                 <!--  Add / delete  -->
-                <controls:SpacedStack
+                <spaced:SpacedStackPanel
                     DockPanel.Dock="Bottom"
                     HorizontalAlignment="Right"
                     Margin="0,4,0,0"
@@ -50,7 +50,7 @@
                     Spacing="2">
                     <Button Style="{StaticResource BorderedIconBtn}" Command="{Binding AddAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddNewAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>
                     <Button Style="{StaticResource BorderedIconBtn}" Command="{Binding DeleteSelectedAnimationsCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.DeleteSelectedAnimations}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
-                </controls:SpacedStack>
+                </spaced:SpacedStackPanel>
 
                 <ListBox
                     x:Name="animationList"

@@ -26,10 +26,30 @@
         "LoadError": "Could not load the material for '{0}'. A default material has been opened.\n{1}",
         "SaveError": "Could not save the material for '{0}'. The previous sidecar has been preserved.\n{1}"
     },
+    "WadTree": { "EmptyMessage": "Click here to load new wad file." },
     "ColorPicker": {
         "Title": "Select color",
         "CustomColors": "Custom colors",
-        "SaveCustom": "Save color to selected slot"
+        "SaveCustom": "Save color to selected slot",
+
+        "Hex": "Hex",
+        "Red": "R",
+        "Green": "G",
+        "Blue": "B",
+        "Alpha": "A",
+        "RedName": "Red",
+        "GreenName": "Green",
+        "BlueName": "Blue",
+        "AlphaName": "Alpha",
+        "HueName": "Hue",
+        "Intensity": "Intensity",
+        "SquareName": "Saturation and value",
+        "RecentColors": "Recent colors",
+        "SwatchGridName": "Color swatches",
+        "EmptySwatchName": "Empty slot",
+        "Details": "Details",
+        "Accept": "OK",
+        "Cancel": "Cancel"
     },
     "GeometryIOSettings": {
         "Title": "Geometry I/O Settings",
@@ -153,5 +173,22 @@
         "ColumnEdge1": "Edge 1",
         "ColumnEdge2": "Edge 2",
         "ColumnEdge3": "Edge 3"
+    },
+    "ThemePicker": {
+        "Theme": "Theme",
+        "OpenFolder": "Open themes folder",
+        "Reload": "Reload",
+        "UseInAllApps": "Use this theme in all apps",
+        "UseInAllAppsHint": "Tomb Editor, Wad Tool, Sound Tool and TombIDE show the same theme, and follow a change at once; resetting this page to its defaults while the box is checked gives all of them Dark. The colors of the 3D and 2D views stay with each app.",
+        "IssuesTitle": "Some themes could not be used.",
+        "Group_User": "Your themes",
+        "MissingLabel": "{0} (missing)",
+        "MissingTheme": "The theme \"{0}\" was not found in the themes folder. {1} is shown until it returns.",
+        "Vanished": "The theme \"{0}\" is no longer in the themes folder.",
+        "BuiltIn_darkui_dark": "Dark",
+        "BuiltIn_darkui_light": "Light",
+        "BuiltIn_darkui_black": "Black",
+        "BuiltIn_darkui_classic": "Classic",
+        "BuiltIn_darkui_dark_original": "Dark (Original)"
     }
 }

@@ -14,6 +14,12 @@ public partial class FlybyTimelineControl
     private void OnUnloaded(object? sender, RoutedEventArgs e)
         => StopSmoothViewport(false);
 
+    private void RefreshPalette()
+    {
+        _palette = FlybyTimelinePalette.Create();
+        InvalidateVisual();
+    }
+
     /// <summary>
     /// Advances the smooth viewport animation toward its target range.
     /// </summary>

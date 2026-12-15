@@ -1,37 +1,31 @@
-<Window
+<dialogs:DialogView
 	x:Class="WadTool.Features.Dialogs.AnimCommandsEditor.AnimCommandsEditorWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:local="clr-namespace:WadTool.Features.Dialogs.AnimCommandsEditor"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:wadTool="clr-namespace:WadTool"
-	Title="{tombLib:Localize Title}"
-	Width="381"
-	Height="382"
-	MinWidth="397"
-	MinHeight="420"
 	d:DataContext="{d:DesignInstance Type=local:AnimCommandsEditorWindowViewModel}"
-	Background="{DynamicResource Brush_Background}"
-	ShowInTaskbar="False"
-	Style="{DynamicResource CustomWindowStyle}"
-	WindowStartupLocation="CenterOwner"
-	mc:Ignorable="d">
-	<DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+	Background="{DynamicResource Brush_Surface}"
+	mc:Ignorable="d"
+	WindowWidth="381"
+	WindowHeight="382">
+	<DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
 		<!--  Bottom strip: Apply / OK / Cancel  -->
-		<controls:SpacedStack
+		<spaced:SpacedStackPanel
 			DockPanel.Dock="Bottom"
 			HorizontalAlignment="Right"
 			Orientation="Horizontal"
-			Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
-			<controls:SpacedStack.Margin>
-				<Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
-			</controls:SpacedStack.Margin>
+			Spacing="{StaticResource Metric_MediumThicknessWidth}">
+			<spaced:SpacedStackPanel.Margin>
+				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
+			</spaced:SpacedStackPanel.Margin>
 			<Button
 				Width="80"
 				Command="{Binding ApplyCommand}"
@@ -46,14 +40,14 @@
 				Command="{Binding CancelCommand}"
 				Content="{tombLib:Localize ~Common.Cancel}"
 				IsCancel="True" />
-		</controls:SpacedStack>
+		</spaced:SpacedStackPanel>
 
 		<wadTool:AnimCommandEditor
 			x:Name="commandEditor"
 			Height="150"
 			DockPanel.Dock="Bottom">
 			<wadTool:AnimCommandEditor.Margin>
-				<Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
 			</wadTool:AnimCommandEditor.Margin>
 		</wadTool:AnimCommandEditor>
 
@@ -63,10 +57,11 @@
 				<!--  Side controls in the order of the legacy form: add / copy / copy to all / delete on top, up / down at the bottom  -->
 				<DockPanel DockPanel.Dock="Right" LastChildFill="False">
 					<DockPanel.Margin>
-						<Thickness Left="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+						<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
 					</DockPanel.Margin>
-					<controls:SpacedStack DockPanel.Dock="Top" Orientation="Vertical" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+					<spaced:SpacedStackPanel DockPanel.Dock="Top" Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -75,6 +70,7 @@
 						<Image Width="16" Height="16" Source="{tomb:Icon General/plus_math}" />
 					</Button>
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -83,14 +79,16 @@
 						<Image Width="16" Height="16" Source="{tomb:Icon General/copy}" />
 					</Button>
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
 						Command="{Binding CopyToAllCommand}"
 						ToolTip="{tombLib:Localize CopyToAllTooltip}">
-						<Image Width="16" Height="16" Source="{tomb:Icon Misc/copy-to-all}" />
+						<Image Width="16" Height="16" Source="{tomb:Icon General/copy_comments}" />
 					</Button>
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -98,9 +96,10 @@
 						ToolTip="{tombLib:Localize DeleteTooltip}">
 						<Image Width="16" Height="16" Source="{tomb:Icon General/trash}" />
 					</Button>
-					</controls:SpacedStack>
-					<controls:SpacedStack DockPanel.Dock="Bottom" Orientation="Vertical" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+					</spaced:SpacedStackPanel>
+					<spaced:SpacedStackPanel DockPanel.Dock="Bottom" Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -109,6 +108,7 @@
 						<Image Width="16" Height="16" Source="{tomb:Icon General/ArrowUp}" />
 					</Button>
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -116,7 +116,7 @@
 						ToolTip="{tombLib:Localize MoveDownTooltip}">
 						<Image Width="16" Height="16" Source="{tomb:Icon General/ArrowDown}" />
 					</Button>
-					</controls:SpacedStack>
+					</spaced:SpacedStackPanel>
 				</DockPanel>
 
 				<DataGrid
@@ -145,4 +145,4 @@
 			</DockPanel>
 		</Border>
 	</DockPanel>
-</Window>
+</dialogs:DialogView>

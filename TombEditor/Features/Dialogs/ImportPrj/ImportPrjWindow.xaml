@@ -1,30 +1,24 @@
-<Window
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.ImportPrj.ImportPrjWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.ImportPrj"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    Title="{Binding WindowTitle}"
-    Width="520"
     d:DataContext="{d:DesignInstance Type=vm:ImportPrjWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
-    ResizeMode="NoResize"
-    ShowInTaskbar="False"
-    SizeToContent="Height"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
-    mc:Ignorable="d">
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="520">
 
-    <StackPanel Margin="{x:Static darkUI:Defaults.MediumThickness}">
+    <StackPanel Margin="{StaticResource Metric_MediumThickness}">
 
         <GroupBox Header="{tombLib:Localize ImportSettingsGroup}">
-            <StackPanel Margin="{x:Static darkUI:Defaults.SmallThickness}">
+            <StackPanel Margin="{StaticResource Metric_SmallThickness}">
                 <CheckBox
                     Content="{tombLib:Localize RespectMousepatch}"
                     IsChecked="{Binding RespectMousepatchOnFlybyHandling, Mode=TwoWay}" />
@@ -45,7 +39,7 @@
         </GroupBox>
 
         <GroupBox Margin="0,8,0,0" Header="{tombLib:Localize BaseSoundCatalogGroup}">
-            <StackPanel Margin="{x:Static darkUI:Defaults.SmallThickness}">
+            <StackPanel Margin="{StaticResource Metric_SmallThickness}">
                 <DockPanel>
                     <Button
                         Width="80"
@@ -54,8 +48,8 @@
                         Command="{Binding BrowseSoundsCatalogCommand}"
                         DockPanel.Dock="Right">
                         <StackPanel Orientation="Horizontal">
-                            <Image Width="16" Height="16" Margin="0,0,4,0" Source="{tomb:Icon General/Open}" />
-                            <TextBlock Text="{tombLib:Localize ~Generic.Browse}" />
+                            <Image Width="16" Height="16" Margin="0,0,4,0" Source="{tomb:Icon General/folder}" />
+                            <TextBlock Text="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                         </StackPanel>
                     </Button>
                     <TextBox VerticalAlignment="Center" Text="{Binding SoundsPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -68,11 +62,11 @@
             </StackPanel>
         </GroupBox>
 
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             Margin="0,12,0,0"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button
                 Width="80"
                 Command="{Binding ConfirmCommand}"
@@ -83,5 +77,5 @@
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
-        </controls:SpacedStack>
-    </StackPanel></Window>
+        </spaced:SpacedStackPanel>
+    </StackPanel></dialogs:DialogView>

@@ -1,12 +1,16 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
 	<Style TargetType="{x:Type ScrollViewer}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -42,7 +46,7 @@
 							x:Name="corner"
 							Grid.Row="1"
 							Grid.Column="1"
-							Fill="{DynamicResource Brush_Background_Low}" />
+							Fill="{DynamicResource Brush_ScrollBar_Track}" />
 					</Grid>
 				</ControlTemplate>
 			</Setter.Value>
@@ -50,7 +54,9 @@
 	</Style>
 
 	<Style x:Key="ScrollBarButton" TargetType="{x:Type RepeatButton}">
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<!--  Keyboard: a scroll bar is not a tab stop, and neither are its buttons (the default template of WPF has it so)  -->
+		<Setter Property="Focusable" Value="False" />
+		<Setter Property="Background" Value="{DynamicResource Brush_ScrollBar_Track}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type RepeatButton}">
@@ -63,7 +69,8 @@
 	</Style>
 
 	<Style x:Key="RepeatButtonTransparent" TargetType="{x:Type RepeatButton}">
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Focusable" Value="False" />
+		<Setter Property="Background" Value="{DynamicResource Brush_ScrollBar_Track}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type RepeatButton}">
@@ -77,10 +84,10 @@
 	</Style>
 
 	<Style x:Key="ScrollBarThumbVertical" TargetType="{x:Type Thumb}">
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_ScrollBar_Track}" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Left="{x:Static local:Defaults.SmallThicknessWidth}" Right="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_SmallThickness_LeftRight" />
 			</Setter.Value>
 		</Setter>
 
@@ -91,23 +98,25 @@
 						Width="{TemplateBinding Width}"
 						Height="{TemplateBinding Height}"
 						Background="{TemplateBinding Background}">
-						<Rectangle
-							x:Name="rectangle"
+						<!--  The thumb is one element: its color is the background and its hover and drag colors are the state fill  -->
+						<controls:ControlChrome
+							x:Name="Chrome"
 							Margin="{TemplateBinding Padding}"
-							Fill="{DynamicResource Brush_Border}" />
+							Background="{DynamicResource Brush_ScrollBar_Thumb}"
+							CornerRadius="{StaticResource Metric_CornerRadius_ScrollThumb}" />
 					</Border>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="rectangle" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="Chrome" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="rectangle" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_ScrollBar_Thumb_Overlay_Hover}" />
 						</Trigger>
 
 						<Trigger Property="IsDragging" Value="True">
-							<Setter TargetName="rectangle" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_ScrollBar_Thumb_Overlay_Pressed}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -116,10 +125,10 @@
 	</Style>
 
 	<Style x:Key="ScrollBarThumbHorizontal" TargetType="{x:Type Thumb}">
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_ScrollBar_Track}" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Bottom="{x:Static local:Defaults.SmallThicknessWidth}" Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_SmallThickness_TopBottom" />
 			</Setter.Value>
 		</Setter>
 
@@ -130,23 +139,25 @@
 						Width="{TemplateBinding Width}"
 						Height="{TemplateBinding Height}"
 						Background="{TemplateBinding Background}">
-						<Rectangle
-							x:Name="rectangle"
+						<!--  The thumb is one element: its color is the background and its hover and drag colors are the state fill  -->
+						<controls:ControlChrome
+							x:Name="Chrome"
 							Margin="{TemplateBinding Padding}"
-							Fill="{DynamicResource Brush_Border}" />
+							Background="{DynamicResource Brush_ScrollBar_Thumb}"
+							CornerRadius="{StaticResource Metric_CornerRadius_ScrollThumb}" />
 					</Border>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="rectangle" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="Chrome" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="rectangle" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_ScrollBar_Thumb_Overlay_Hover}" />
 						</Trigger>
 
 						<Trigger Property="IsDragging" Value="True">
-							<Setter TargetName="rectangle" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_ScrollBar_Thumb_Overlay_Pressed}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -156,13 +167,13 @@
 
 	<Style TargetType="{x:Type ScrollBar}">
 		<!--  Layout  -->
-		<Setter Property="Width" Value="{x:Static local:Defaults.ScrollBar_Width}" />
-		<Setter Property="MinWidth" Value="{x:Static local:Defaults.ScrollBar_Width}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="Width" Value="{StaticResource Metric_ScrollBar_Width}" />
+		<Setter Property="MinWidth" Value="{StaticResource Metric_ScrollBar_Width}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_ScrollBar_Track}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -170,9 +181,9 @@
 				<ControlTemplate TargetType="{x:Type ScrollBar}">
 					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Grid.RowDefinitions>
-							<RowDefinition MaxHeight="{x:Static local:Defaults.ScrollBar_Height}" />
+							<RowDefinition MaxHeight="{StaticResource Metric_ScrollBar_Height}" />
 							<RowDefinition />
-							<RowDefinition MaxHeight="{x:Static local:Defaults.ScrollBar_Height}" />
+							<RowDefinition MaxHeight="{StaticResource Metric_ScrollBar_Height}" />
 						</Grid.RowDefinitions>
 
 						<Border Grid.RowSpan="3" Background="{TemplateBinding Background}" />
@@ -182,11 +193,11 @@
 							Style="{StaticResource ScrollBarButton}">
 							<Path
 								x:Name="arrowUpGlyph"
-								Margin="{x:Static local:Defaults.SmallThickness}"
+								Margin="{StaticResource Metric_SmallThickness}"
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
 								Data="{DynamicResource WideArrowUp}"
-								Fill="{DynamicResource Brush_Border}"
+								Fill="{DynamicResource Brush_ScrollBar_Thumb}"
 								Stretch="Uniform" />
 						</RepeatButton>
 						<Track
@@ -210,11 +221,11 @@
 							Style="{StaticResource ScrollBarButton}">
 							<Path
 								x:Name="arrowDownGlyph"
-								Margin="{x:Static local:Defaults.SmallThickness}"
+								Margin="{StaticResource Metric_SmallThickness}"
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
 								Data="{DynamicResource WideArrowDown}"
-								Fill="{DynamicResource Brush_Border}"
+								Fill="{DynamicResource Brush_ScrollBar_Thumb}"
 								Stretch="Uniform" />
 						</RepeatButton>
 					</Grid>
@@ -231,7 +242,7 @@
 								<Condition Binding="{Binding IsPressed, ElementName=PART_LineUpButton}" Value="True" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter TargetName="arrowUpGlyph" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="arrowUpGlyph" Property="Fill" Value="{DynamicResource Brush_Border_Strong}" />
 						</MultiDataTrigger>
 
 						<MultiDataTrigger>
@@ -240,7 +251,7 @@
 								<Condition Binding="{Binding IsPressed, ElementName=PART_LineDownButton}" Value="True" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter TargetName="arrowDownGlyph" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="arrowDownGlyph" Property="Fill" Value="{DynamicResource Brush_Border_Strong}" />
 						</MultiDataTrigger>
 
 						<MultiDataTrigger>
@@ -249,7 +260,7 @@
 								<Condition Binding="{Binding IsPressed, ElementName=PART_LineUpButton}" Value="False" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter TargetName="arrowUpGlyph" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="arrowUpGlyph" Property="Fill" Value="{DynamicResource Brush_Border_Strong}" />
 						</MultiDataTrigger>
 
 						<MultiDataTrigger>
@@ -258,7 +269,7 @@
 								<Condition Binding="{Binding IsPressed, ElementName=PART_LineDownButton}" Value="False" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter TargetName="arrowDownGlyph" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="arrowDownGlyph" Property="Fill" Value="{DynamicResource Brush_Border_Strong}" />
 						</MultiDataTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -269,11 +280,11 @@
 			<Trigger Property="Orientation" Value="Horizontal">
 				<!--  Layout  -->
 				<Setter Property="Width" Value="Auto" />
-				<Setter Property="Height" Value="{x:Static local:Defaults.ScrollBar_Height}" />
+				<Setter Property="Height" Value="{StaticResource Metric_ScrollBar_Height}" />
 				<Setter Property="MinWidth" Value="0" />
-				<Setter Property="MinHeight" Value="{x:Static local:Defaults.ScrollBar_Height}" />
-				<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-				<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+				<Setter Property="MinHeight" Value="{StaticResource Metric_ScrollBar_Height}" />
+				<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+				<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 				<!--  Template  -->
 				<Setter Property="Template">
@@ -281,9 +292,9 @@
 						<ControlTemplate TargetType="{x:Type ScrollBar}">
 							<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 								<Grid.ColumnDefinitions>
-									<ColumnDefinition MaxWidth="{x:Static local:Defaults.ScrollBar_Width}" />
+									<ColumnDefinition MaxWidth="{StaticResource Metric_ScrollBar_Width}" />
 									<ColumnDefinition />
-									<ColumnDefinition MaxWidth="{x:Static local:Defaults.ScrollBar_Width}" />
+									<ColumnDefinition MaxWidth="{StaticResource Metric_ScrollBar_Width}" />
 								</Grid.ColumnDefinitions>
 
 								<Border Grid.ColumnSpan="3" Background="{TemplateBinding Background}" />
@@ -293,11 +304,11 @@
 									Style="{StaticResource ScrollBarButton}">
 									<Path
 										x:Name="arrowLeftGlyph"
-										Margin="{x:Static local:Defaults.SmallThickness}"
+										Margin="{StaticResource Metric_SmallThickness}"
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										Data="{DynamicResource WideArrowLeft}"
-										Fill="{DynamicResource Brush_Border}"
+										Fill="{DynamicResource Brush_ScrollBar_Thumb}"
 										Stretch="Uniform" />
 								</RepeatButton>
 								<Track x:Name="PART_Track" Grid.Column="1">
@@ -318,11 +329,11 @@
 									Style="{StaticResource ScrollBarButton}">
 									<Path
 										x:Name="arrowRightGlyph"
-										Margin="{x:Static local:Defaults.SmallThickness}"
+										Margin="{StaticResource Metric_SmallThickness}"
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										Data="{DynamicResource WideArrowRight}"
-										Fill="{DynamicResource Brush_Border}"
+										Fill="{DynamicResource Brush_ScrollBar_Thumb}"
 										Stretch="Uniform" />
 								</RepeatButton>
 							</Grid>
@@ -339,7 +350,7 @@
 										<Condition Binding="{Binding IsPressed, ElementName=PART_LineLeftButton}" Value="True" />
 									</MultiDataTrigger.Conditions>
 
-									<Setter TargetName="arrowLeftGlyph" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+									<Setter TargetName="arrowLeftGlyph" Property="Fill" Value="{DynamicResource Brush_Border_Strong}" />
 								</MultiDataTrigger>
 
 								<MultiDataTrigger>
@@ -348,7 +359,7 @@
 										<Condition Binding="{Binding IsPressed, ElementName=PART_LineRightButton}" Value="True" />
 									</MultiDataTrigger.Conditions>
 
-									<Setter TargetName="arrowRightGlyph" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+									<Setter TargetName="arrowRightGlyph" Property="Fill" Value="{DynamicResource Brush_Border_Strong}" />
 								</MultiDataTrigger>
 
 								<MultiDataTrigger>
@@ -357,7 +368,7 @@
 										<Condition Binding="{Binding IsPressed, ElementName=PART_LineLeftButton}" Value="False" />
 									</MultiDataTrigger.Conditions>
 
-									<Setter TargetName="arrowLeftGlyph" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+									<Setter TargetName="arrowLeftGlyph" Property="Fill" Value="{DynamicResource Brush_Border_Strong}" />
 								</MultiDataTrigger>
 
 								<MultiDataTrigger>
@@ -366,7 +377,7 @@
 										<Condition Binding="{Binding IsPressed, ElementName=PART_LineRightButton}" Value="False" />
 									</MultiDataTrigger.Conditions>
 
-									<Setter TargetName="arrowRightGlyph" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+									<Setter TargetName="arrowRightGlyph" Property="Fill" Value="{DynamicResource Brush_Border_Strong}" />
 								</MultiDataTrigger>
 							</ControlTemplate.Triggers>
 						</ControlTemplate>

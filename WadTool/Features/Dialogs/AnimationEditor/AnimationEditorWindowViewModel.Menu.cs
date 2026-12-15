@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using TombLib.Graphics;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.Services;
@@ -200,9 +201,7 @@ public partial class AnimationEditorWindowViewModel
             return;
 
         var vm = new AnimationFixerWindowViewModel(_editor, animations);
-        var dialog = new AnimationFixerWindow { DataContext = vm };
-        dialog.SetOwner(Owner);
-        dialog.ShowDialog();
+        DialogHost.Show(vm, Owner);
 
         if (vm.Outcome == AnimationFixerOutcome.NothingFixed)
         {
@@ -220,9 +219,7 @@ public partial class AnimationEditorWindowViewModel
     private void FindReplaceAnimCommands()
     {
         var vm = new ReplaceAnimCommandsWindowViewModel(_editor);
-        var dialog = new ReplaceAnimCommandsWindow { DataContext = vm };
-        dialog.SetOwner(Owner);
-        dialog.ShowDialog();
+        DialogHost.Show(vm, Owner);
 
         if (vm.EditingWasDone)
             SetSaved(false);

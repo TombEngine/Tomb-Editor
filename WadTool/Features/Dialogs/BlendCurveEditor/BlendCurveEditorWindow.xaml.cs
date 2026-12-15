@@ -4,7 +4,7 @@ using System;
 using System.ComponentModel;
 using System.Windows;
 using TombLib.Types;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 
 namespace WadTool.Features.Dialogs.BlendCurveEditor;
@@ -13,7 +13,7 @@ namespace WadTool.Features.Dialogs.BlendCurveEditor;
 /// WPF shell replacing the previous <c>FormBlendCurveEditor</c>; the curve canvas is the WPF
 /// <see cref="BezierCurveEditor"/> control.
 /// </summary>
-public partial class BlendCurveEditorWindow : Window
+public partial class BlendCurveEditorWindow : DialogView
 {
     private readonly BezierCurveEditor _curveEditor;
     private BlendCurveEditorWindowViewModel? _viewModel;
@@ -21,22 +21,20 @@ public partial class BlendCurveEditorWindow : Window
     public BlendCurveEditorWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         _curveEditor = curveEditor;
         _curveEditor.ValueChanged += CurveEditor_ValueChanged;
 
         DataContextChanged += OnDataContextChanged;
+        Closed += OnClosed;
     }
 
-    protected override void OnClosed(EventArgs e)
+    private void OnClosed(object? sender, EventArgs e)
     {
         _curveEditor.ValueChanged -= CurveEditor_ValueChanged;
         DataContextChanged -= OnDataContextChanged;
         if (_viewModel is not null)
             _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
-
-        base.OnClosed(e);
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)

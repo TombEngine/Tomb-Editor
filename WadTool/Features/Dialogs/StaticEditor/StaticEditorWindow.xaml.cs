@@ -5,13 +5,13 @@ using System;
 using System.Windows;
 using TombLib.Input;
 using TombLib.Utils;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 
 namespace WadTool.Features.Dialogs.StaticEditor;
 
 /// <summary>Native WPF StaticEditor view with a Direct3D viewport and MVVM editing tools.</summary>
-public partial class StaticEditorWindow : Window
+public partial class StaticEditorWindow : DialogView
 {
     private readonly PanelRenderingStaticEditor _panel;
     private readonly PopUpInfo _popup = new();
@@ -20,7 +20,6 @@ public partial class StaticEditorWindow : Window
     public StaticEditorWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         _panel = new PanelRenderingStaticEditor();
         _panel.MouseDoubleClick += OnPanelMouseDoubleClick;

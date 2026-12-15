@@ -13,7 +13,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Static;
 
-public partial class StaticWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class StaticWindowViewModel : DialogViewModel
 {
     private readonly StaticInstance _staticMesh;
     private readonly Editor _editor;
@@ -24,7 +24,6 @@ public partial class StaticWindowViewModel : ObservableObject, IModalDialogViewM
     private short _newOcb;
     private bool _isApplying;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _ocbText = "0";
 
     // Standard flag bits (non-scalable mode).
@@ -180,14 +179,14 @@ public partial class StaticWindowViewModel : ObservableObject, IModalDialogViewM
 
         _editor.UndoManager.PushObjectPropertyChanged(_staticMesh);
         _staticMesh.Ocb = ocb;
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
         _staticMesh.Color = _originalColor;
-        DialogResult = false;
+        RequestClose(false);
     }
 
     [RelayCommand]

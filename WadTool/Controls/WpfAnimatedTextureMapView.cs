@@ -7,7 +7,7 @@ using TombLib.WPF.Features.AnimatedTextures;
 namespace WadTool.Controls;
 
 /// <summary>
-/// Wad Tool flavour of the WPF texture-map view for the animated-textures editor: same
+/// Wad Tool flavor of the WPF texture-map view for the animated-textures editor: same
 /// configuration hooks as the shared <see cref="PanelTextureMap"/>, plus the animated-texture
 /// set outlines (WPF counterpart of <c>PanelTextureMapForAnimations</c>).
 /// </summary>

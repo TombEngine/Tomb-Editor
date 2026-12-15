@@ -18,6 +18,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TextDataFormat = System.Windows.TextDataFormat;
+using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Features.Dialogs.FlybyCamera;
@@ -45,6 +47,7 @@ using TombLib.LevelData.VisualScripting;
 using TombLib.Rendering;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -53,7 +56,6 @@ using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Threading;
 using TombLib.WPF.ViewModels;
-using TombLib.WPF.Views;
 
 #nullable restore
 
@@ -64,6 +66,14 @@ namespace TombEditor
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
         private static Editor _editor => Editor.Instance;
+
+        /// <summary>The toast of a portal over a corner of the room.</summary>
+        public const string PortalCornerMessage = "You have selected one of the four room's corners.";
+
+        /// <summary>The toast of a portal that has no room to lead to.</summary>
+        public const string PortalNoCandidatesMessage = "There are no possible room candidates for a portal.";
+
+        private static ObjectServices ObjectCommands => ObjectServices.For(_editor);
 
         public static bool ContinueOnFileDrop(IWindowOwner owner, string description)
         {
@@ -113,7 +123,7 @@ namespace TombEditor
             if (!disableUndo)
             {
                 if (smooth)
-                    _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom.AndAdjoiningRooms);
+                    _editor.UndoManager.PushGeometryChanged(room.AndAdjoiningRooms);
                 else
                 {
                     HashSet<Room> affectedRooms = room.GetAdjoiningRoomsFromArea(area);
@@ -153,7 +163,7 @@ namespace TombEditor
                 bool[] corners = new bool[4] { true, true, true, true };
 
                 // Adjust editing area to exclude the side on which the arrow starts
-                // This is a superset of the behaviour of the old editor to smooth edit a single edge or side.
+                // This is a superset of the behavior of the old editor to smooth edit a single edge or side.
                 switch (arrow)
                 {
                     case ArrowType.EdgeE:
@@ -677,7 +687,7 @@ namespace TombEditor
 
         public static void FlipFloorSplit(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -690,7 +700,7 @@ namespace TombEditor
 
         public static void FlipCeilingSplit(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -813,15 +823,13 @@ namespace TombEditor
 
             // Display dialog for additional root trigger setup.
             {
-                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(trigger, _editor.Level);
-                var triggerDialog = new TombEditor.Features.Dialogs.Trigger.TriggerWindow(
-                    trigger, _editor.Level,
-                    obj => _editor.ShowObject(obj),
-                    r => _editor.SelectRoom(r))
-                { DataContext = triggerVm };
-                if (owner is not null)
-                    triggerDialog.SetOwner(owner);
-                triggerDialog.ShowDialog();
+                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(trigger, _editor.Level)
+                {
+                    SelectObject = obj => _editor.ShowObject(obj),
+                    SelectRoom = r => _editor.SelectRoom(r)
+                };
+
+                DialogHost.Show(triggerVm, owner);
 
                 if (triggerVm.DialogResult != true)
                     return;
@@ -851,46 +859,7 @@ namespace TombEditor
         }
 
         public static void AddGhostBlocks(Room room, RectangleInt2 area)
-        {
-            var ghostList = new List<GhostBlockInstance>();
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    if (!room.Sectors[x, z].HasGhostBlock && !room.Sectors[x, z].IsAnyWall)
-                    {
-                        var ghost = new GhostBlockInstance() { SectorPosition = new VectorInt2(x, z) };
-                        room.AddObject(_editor.Level, ghost);
-                        _editor.ObjectChange(ghost, ObjectChangeType.Add);
-                        ghostList.Add(ghost);
-                    }
-                }
-
-            if (ghostList.Count == 0)
-            {
-                _editor.SendMessage("No ghost blocks were added. You already have it in specified area.", PopupType.Warning);
-                return;
-            }
-
-            _editor.RoomSectorPropertiesChange(room);
-            _editor.UndoManager.PushGhostBlockCreated(ghostList); // Undo
-        }
-
-        public static void AddVolume(VolumeShape shape)
-        {
-            if (!VersionCheck(_editor.Level.IsTombEngine, "Volume"))
-                return;
-
-            switch (shape)
-            {
-                case VolumeShape.Box:
-                    _editor.Action = new EditorActionPlace(false, (l, r) => new BoxVolumeInstance());
-                    break;
-                case VolumeShape.Sphere:
-                    _editor.Action = new EditorActionPlace(false, (l, r) => new SphereVolumeInstance());
-                    break;
-            }
-        }
+            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.AddGhostBlocks(room, area));
 
         public static void AddBoxVolumeInSelectedArea(IWindowOwner owner)
         {
@@ -1023,27 +992,7 @@ namespace TombEditor
             if (instance == null)
                 return;
 
-            if(instance.Room == null || !instance.Room.ExistsInLevel || newRoom == null || !newRoom.ExistsInLevel)
-            {
-                _editor.SendMessage("Can't move object from or to non-existent room", PopupType.Error);
-                return;
-            }
-
-            if (instance.Room == newRoom)
-            {
-                _editor.SendMessage("Object is already in current room", PopupType.Info);
-                return;
-            }
-
-            _editor.UndoManager.PushObjectTransformed(instance);
-            var sourceRoom = instance.Room;
-            newRoom.MoveObjectFrom(_editor.Level, instance.Room, instance);
-
-            // Update state
-            if (instance is LightInstance)
-                _editor.UpdateRoomsLighting([sourceRoom, newRoom]);
-
-            _editor.ObjectChange(instance, ObjectChangeType.Change);
+            CommandRefusedException.ReportOn(_editor, () => ObjectCommands.MoveToRoom(instance, newRoom));
         }
 
         public static void RotateObject(ObjectInstance instance, RotationAxis axis, float angleInDegrees, float quantization = 0.0f, bool delta = true, bool disableUndo = false)
@@ -1128,8 +1077,7 @@ namespace TombEditor
                 }
                 else
                 {
-                    luaInstance.LuaName = result;
-                    _editor.ObjectChange(luaInstance, ObjectChangeType.Change);
+                    CommandRefusedException.ReportOn(_editor, () => ObjectCommands.Rename(luaInstance, result));
                 }
             }
         }
@@ -1144,12 +1092,7 @@ namespace TombEditor
                 {
                     var moveableViewModel = new MoveableWindowViewModel((MoveableInstance)instance);
 
-                    var moveableDialog = new MoveableWindow { DataContext = moveableViewModel };
-
-                    if (owner is not null)
-                        moveableDialog.SetOwner(owner);
-
-                    moveableDialog.ShowDialog();
+                    DialogHost.Show(moveableViewModel, owner);
 
                     if (moveableViewModel.DialogResult != true)
                         return;
@@ -1168,12 +1111,7 @@ namespace TombEditor
                 {
                     var staticViewModel = new StaticWindowViewModel((StaticInstance)instance);
 
-                    var staticDialog = new StaticWindow { DataContext = staticViewModel };
-
-                    if (owner is not null)
-                        staticDialog.SetOwner(owner);
-
-                    staticDialog.ShowDialog();
+                    DialogHost.Show(staticViewModel, owner);
 
                     if (staticViewModel.DialogResult != true)
                         return;
@@ -1191,12 +1129,7 @@ namespace TombEditor
                 {
                     var flybyViewModel = new FlybyCameraWindowViewModel(flybyCamera);
 
-                    var flybyDialog = new FlybyCameraWindow { DataContext = flybyViewModel };
-
-                    if (owner is not null)
-                        flybyDialog.SetOwner(owner);
-
-                    flybyDialog.ShowDialog();
+                    DialogHost.Show(flybyViewModel, owner);
 
                     if (flybyViewModel.DialogResult != true)
                         return;
@@ -1214,12 +1147,7 @@ namespace TombEditor
             {
                 var viewModel = new CameraWindowViewModel(cameraInstance);
 
-                var cameraDialog = new CameraWindow { DataContext = viewModel };
-
-                if (owner is not null)
-                    cameraDialog.SetOwner(owner);
-
-                cameraDialog.ShowDialog();
+                DialogHost.Show(viewModel, owner);
 
                 if (viewModel.DialogResult != true)
                     return;
@@ -1232,12 +1160,7 @@ namespace TombEditor
                     return;
 
                 var spriteViewModel = new TombEditor.Features.Dialogs.Sprite.SpriteWindowViewModel(spriteInstance);
-                var spriteDialog = new TombEditor.Features.Dialogs.Sprite.SpriteWindow { DataContext = spriteViewModel };
-
-                if (owner is not null)
-                    spriteDialog.SetOwner(owner);
-
-                spriteDialog.ShowDialog();
+                DialogHost.Show(spriteViewModel, owner);
 
                 if (spriteViewModel.DialogResult != true)
                     return;
@@ -1248,12 +1171,7 @@ namespace TombEditor
             {
                 var sinkViewModel = new SinkWindowViewModel(sinkInstance);
 
-                var sinkDialog = new SinkWindow { DataContext = sinkViewModel };
-
-                if (owner is not null)
-                    sinkDialog.SetOwner(owner);
-
-                sinkDialog.ShowDialog();
+                DialogHost.Show(sinkViewModel, owner);
 
                 if (sinkViewModel.DialogResult != true)
                     return;
@@ -1264,12 +1182,7 @@ namespace TombEditor
             {
                 var soundSourceViewModel = new SoundSourceWindowViewModel(soundSourceInstance);
 
-                var soundSourceDialog = new SoundSourceWindow { DataContext = soundSourceViewModel };
-
-                if (owner is not null)
-                    soundSourceDialog.SetOwner(owner);
-
-                soundSourceDialog.ShowDialog();
+                DialogHost.Show(soundSourceViewModel, owner);
 
                 if (soundSourceViewModel.DialogResult != true)
                     return;
@@ -1278,15 +1191,13 @@ namespace TombEditor
             }
             else if (instance is TriggerInstance triggerInstance)
             {
-                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(triggerInstance, _editor.Level);
-                var triggerDialog = new TombEditor.Features.Dialogs.Trigger.TriggerWindow(
-                    triggerInstance, _editor.Level,
-                    obj => _editor.ShowObject(obj),
-                    r => _editor.SelectRoom(r))
-                { DataContext = triggerVm };
-                if (owner is not null)
-                    triggerDialog.SetOwner(owner);
-                triggerDialog.ShowDialog();
+                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(triggerInstance, _editor.Level)
+                {
+                    SelectObject = obj => _editor.ShowObject(obj),
+                    SelectRoom = r => _editor.SelectRoom(r)
+                };
+
+                DialogHost.Show(triggerVm, owner);
 
                 if (triggerVm.DialogResult != true)
                     return;
@@ -1298,17 +1209,14 @@ namespace TombEditor
                     EditColor(owner, (ImportedGeometryInstance)instance);
                 else
                 {
+                    // The dialog changes the model of the instance, so the undo step of the settings carries the old model along.
+                    var modelUndo = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, (ImportedGeometryInstance)instance);
                     var geometryViewModel = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, _editor.Level.Settings);
-                    var geometryWindow = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindow { DataContext = geometryViewModel };
-
-                    if (owner is not null)
-                        geometryWindow.SetOwner(owner);
-
-                    geometryWindow.ShowDialog();
+                    DialogHost.Show(geometryViewModel, owner);
 
                     if (geometryViewModel.DialogResult != true)
                         return;
-                    _editor.UpdateLevelSettings(geometryViewModel.NewLevelSettings);
+                    _editor.UpdateLevelSettingsWithUndo(geometryViewModel.NewLevelSettings, modelUndo);
                 }
                 _editor.ObjectChange(instance, ObjectChangeType.Change);
             }
@@ -1327,12 +1235,7 @@ namespace TombEditor
             {
                 var memoViewModel = new MemoWindowViewModel(memoInstance);
 
-                var memoDialog = new MemoWindow { DataContext = memoViewModel };
-
-                if (owner is not null)
-                    memoDialog.SetOwner(owner);
-
-                memoDialog.ShowDialog();
+                DialogHost.Show(memoViewModel, owner);
 
                 if (memoViewModel.DialogResult != true)
                     return;
@@ -1346,12 +1249,7 @@ namespace TombEditor
 
                 var portalViewModel = new PortalWindowViewModel(portalInstance);
 
-                var portalDialog = new PortalWindow { DataContext = portalViewModel };
-
-                if (owner is not null)
-                    portalDialog.SetOwner(owner);
-
-                portalDialog.ShowDialog();
+                DialogHost.Show(portalViewModel, owner);
 
                 if (portalViewModel.DialogResult != true)
                     return;
@@ -1398,7 +1296,9 @@ namespace TombEditor
             }
         }
 
-        public static void DeleteObjects(IEnumerable<ObjectInstance> objects, IWindowOwner owner = null, bool undo = true)
+        /// <param name="announceTriggers">Whether a delete that does not ask tells the user how many triggers went with the objects.
+        /// A caller that asked the user already (with the count) passes <see langword="false"/>.</param>
+        public static void DeleteObjects(IEnumerable<ObjectInstance> objects, IWindowOwner owner = null, bool undo = true, bool announceTriggers = true)
         {
             if (!objects.Any())
                 return;
@@ -1407,10 +1307,16 @@ namespace TombEditor
             silent &= (!objects.Any(obj => obj is TriggerInstance) && !objects.Any(obj => obj is PortalInstance));
             silent |= owner == null;
 
+            // Deleting an object also deletes the triggers that point at it; the user is told how many.
+            int pointingTriggers = DeletionNotice.CountForObjects(_editor.Level, objects);
+            int deletedItems = DeletionNotice.CountPointable(objects);
+
             if (!silent)
             {
                 string prompt = "Do you really want to delete ";
                 prompt += (objects.Count() > 1 || objects.Any(o => o is ObjectGroup)) ? "specified objects?" : (objects.First() + "?");
+
+                prompt = DeletionNotice.WithNotice(prompt, pointingTriggers, inOtherRooms: false, deletedItems);
 
                 if (UserDialogs.Show(owner, prompt, "Confirm delete", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                     return;
@@ -1418,20 +1324,8 @@ namespace TombEditor
 
             if (undo)
             {
-                // Prepare undo
-                var undoList = new List<UndoRedoInstance>();
-                foreach (var instance in objects)
-                {
-                    if (instance is ObjectGroup)
-                        undoList.AddRange(((ObjectGroup)instance).Select(o => new AddRemoveObjectUndoInstance(_editor.UndoManager, o, false)));
-                    else if (instance is PositionBasedObjectInstance )
-                        undoList.Add(new AddRemoveObjectUndoInstance(_editor.UndoManager, (PositionBasedObjectInstance)instance, false));
-                    else if (instance is GhostBlockInstance)
-                        undoList.Add(new AddRemoveGhostBlockUndoInstance(_editor.UndoManager, (GhostBlockInstance)instance, false));
-                }
-
-                // Push undo
-                _editor.UndoManager.Push(undoList);
+                // Prepare undo: one step for the whole delete (ghost blocks, portals as a room structure step, objects and triggers).
+                ObjectsDeletionStep.Capture(_editor.UndoManager, objects.ToList()).Push();
             }
 
             // Delete objects
@@ -1443,12 +1337,24 @@ namespace TombEditor
                     if (_editor.SelectedObject == instance)
                         _editor.SelectedObject = null;
                 }
-                else
+                else if (instance.Room is not null) // A trigger has no room when the delete of its target object removed it already.
+                {
                     DeleteObjectWithoutUpdate(instance);
+                }
             }
 
-            return;
+            // A delete that asked for a confirmation told the user already.
+            if (silent && announceTriggers)
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: false, deletedItems);
         }
+
+        /// <summary>
+        /// Finds the objects of a room that have no entry in the wads of the level (the objects that "Delete missing objects" deletes).
+        /// </summary>
+        public static List<PositionBasedObjectInstance> FindMissingObjects(Level level, Room room)
+            => room.Objects.Where(obj => (obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model == null) ||
+                                         (obj is MoveableInstance && level.Settings.WadTryGetMoveable(((MoveableInstance)obj).WadObjectId) == null) ||
+                                         (obj is StaticInstance && level.Settings.WadTryGetStatic(((StaticInstance)obj).WadObjectId) == null)).ToList();
 
         public static void DeleteObject(ObjectInstance instance, IWindowOwner owner = null)
         {
@@ -1501,39 +1407,34 @@ namespace TombEditor
             }
         }
 
-        private static TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindow _eventSetEditorWindow;
-
         public static void EditEventSets(IWindowOwner owner, bool global, VolumeInstance targetVolume = null)
         {
-            if (_eventSetEditorWindow != null)
+            var dialogs = DialogHost.Current;
+
+            if (dialogs.FindTool<TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel>() is { } open)
             {
-                if (((TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel)_eventSetEditorWindow.DataContext).GlobalMode != global)
+                if (open.GlobalMode != global)
                 {
-                    _eventSetEditorWindow.Close();
-                    _eventSetEditorWindow = null;
+                    dialogs.CloseTool(open);
                 }
                 else
                 {
-                    _eventSetEditorWindow.Activate();
+                    dialogs.ActivateTool(open);
                     return;
                 }
             }
 
-            var viewModel = new TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel(_editor, global, targetVolume);
-            var window = new TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindow { DataContext = viewModel };
-
-            if (owner != null)
-                window.SetOwner(owner);
-
-            window.Closed += (s, e) => { if (_eventSetEditorWindow == window) _eventSetEditorWindow = null; };
-            _eventSetEditorWindow = window;
-            window.Show();
+            TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel.Show(_editor, global, targetVolume,
+                viewModel => dialogs.ShowTool(viewModel, owner, viewModel.ReleaseUndoBlock));
         }
 
-        public static void DeleteEventSet(EventSet eventSet)
+        public static void DeleteEventSet(EventSet eventSet, bool recordUndo = true)
         {
             if (eventSet == null)
                 return;
+
+            // The event set editor passes false, because it pushes one undo step for its whole session.
+            var undoSnapshot = recordUndo ? EventSetsSnapshot.Capture(_editor.Level) : null;
 
             if (_editor.Level.Settings.GlobalEventSets.Contains(eventSet))
             {
@@ -1552,6 +1453,9 @@ namespace TombEditor
                     }
                 }
             }
+
+            if (undoSnapshot != null)
+                _editor.UndoManager.PushEventSetsChanged(undoSnapshot);
         }
 
         public static void ReplaceEventSetNames(List<EventSet> list, string oldName, string newName)
@@ -1780,13 +1684,38 @@ namespace TombEditor
         private static bool _textureAtrributeMessageState = false;
         private static int  _textureAttributeMessageCount = 0;
 
+        private static bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
+            => _editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
+                !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
+
+        private static void SwitchToSkybox(Room room)
+        {
+            room.Properties.FlagHorizon = true;
+            _editor.RoomPropertiesChange(room);
+        }
+
+        // Pushes the undo step of a texture application. When the application switches the room to a skybox, the
+        // step holds the geometry and the room properties, so one undo restores both, and the switch happens here.
+        private static void PushTextureUndo(Room room, TextureArea texture)
+        {
+            if (!ShouldAutoSwitchToSkybox(room, texture))
+            {
+                _editor.UndoManager.PushGeometryChanged(room);
+                return;
+            }
+
+            _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(room, room);
+            SwitchToSkybox(room);
+        }
+
         private static bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true)
         {
-            if (_editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
-                !room.Properties.FlagHorizon && texture.TextureIsInvisible)
+            // Callers that push their own undo step switch the room before this point. Only callers that disabled
+            // undo (brush and grid-paint drags) get here with the switch pending, and it gets its own step.
+            if (ShouldAutoSwitchToSkybox(room, texture))
             {
-                room.Properties.FlagHorizon = true;
-                _editor.RoomPropertiesChange(room);
+                _editor.UndoManager.PushRoomPropertiesChanged(room);
+                SwitchToSkybox(room);
             }
 
             Sector sector = room.GetSector(pos);
@@ -2006,7 +1935,7 @@ namespace TombEditor
         public static bool ApplyTexture(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool disableUndo = false)
         {
             if(!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                PushTextureUndo(room, texture);
 
             texture.ParentArea = new Rectangle2();
 
@@ -2342,7 +2271,7 @@ namespace TombEditor
         public static void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false)
         {
             if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                PushTextureUndo(room, texture);
 
             if (pickedFace.IsCeiling()) texture.Mirror();
             RectangleInt2 area = selection != SectorSelection.None ? selection.Area : _editor.SelectedRoom.LocalArea;
@@ -2433,9 +2362,10 @@ namespace TombEditor
             _editor.RoomTextureChange(room);
         }
 
-        public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type)
+        public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type, bool disableUndo = false)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            if (!disableUndo)
+                PushTextureUndo(room, texture);
 
             if (type == SectorFaceType.Ceiling) texture.Mirror();
             RectangleInt2 area = selection.Valid ? selection.Area : _editor.SelectedRoom.LocalArea;
@@ -2533,64 +2463,18 @@ namespace TombEditor
         public static void PlaceLight(LightType type)
         {
             var color = (type == LightType.FogBulb && _editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR4) ?
-                Vector3.One : (Vector3)_editor.LastUsedPaletteColour * 2.0f;
+                Vector3.One : (Vector3)_editor.LastUsedPaletteColor * 2.0f;
 
             _editor.Action = new EditorActionPlace(false, (l, r) => new LightInstance(type) { Color = color });
         }
 
-        private static bool ObjectInstanceIsMoveable(ObjectInstance instance) =>
-            instance is ItemInstance item && !item.ItemType.IsStatic;
-
-        private static bool ObjectGroupContainsMoveable(ObjectGroup group) =>
-            group.Any(ObjectInstanceIsMoveable);
-
-        private static bool IsInvalidMoveablePlacement(Room room, ObjectInstance instance)
-        {
-            if (!room.IsAlternate)
-                return false;
-
-            if (instance is ObjectGroup group)
-                return ObjectGroupContainsMoveable(group);
-
-            return ObjectInstanceIsMoveable(instance);
-        }
-
         public static void PlaceObject(Room room, VectorInt2 pos, ObjectInstance instance)
-        {
-            if (!(instance is ISpatial))
-                return;
+            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.Place(room, pos, instance));
 
-            if (IsInvalidMoveablePlacement(room, instance))
-            {
-                _editor.SendMessage("You can't add moveables to a flipped room.", PopupType.Info);
-                return;
-            }
+        public static void PlaceObjectWithoutUpdate(Room room, VectorInt2 pos, PositionBasedObjectInstance instance, bool updateLighting = true, bool select = true) =>
+            PlaceObjectWithoutUpdate(room, new Vector2(pos.X, pos.Y), instance, updateLighting, select);
 
-            if (instance is ObjectGroup)
-            {
-                PlaceObjectGroupContents(room, pos, (ObjectGroup)instance);
-            }
-            else if (instance is PositionBasedObjectInstance)
-            {
-                var posInstance = (PositionBasedObjectInstance)instance;
-
-                PlaceObjectWithoutUpdate(room, pos, posInstance);
-                _editor.UndoManager.PushObjectCreated(posInstance);
-            }
-            else if (instance is GhostBlockInstance)
-            {
-                var ghost = (GhostBlockInstance)instance;
-                if (PlaceGhostBlockWithoutUpdate(room, pos, ghost))
-                    _editor.UndoManager.PushGhostBlockCreated(ghost);
-                else
-                    _editor.SendMessage("You can't place two ghost blocks in one sector.", PopupType.Info);
-            }
-        }
-
-        public static void PlaceObjectWithoutUpdate(Room room, VectorInt2 pos, PositionBasedObjectInstance instance, bool updateLighting = true) =>
-            PlaceObjectWithoutUpdate(room, new Vector2(pos.X, pos.Y), instance, updateLighting);
-
-        public static void PlaceObjectWithoutUpdate(Room room, Vector2 pos, PositionBasedObjectInstance instance, bool updateLighting = true)
+        public static void PlaceObjectWithoutUpdate(Room room, Vector2 pos, PositionBasedObjectInstance instance, bool updateLighting = true, bool select = true)
         {
             instance.Position = room.GetFloorMidpointPosition(pos.X, pos.Y);
             room.AddObject(_editor.Level, instance);
@@ -2601,10 +2485,12 @@ namespace TombEditor
             AllocateScriptIds(instance);
 
             _editor.ObjectChange(instance, ObjectChangeType.Add);
-            _editor.SelectedObject = instance;
+
+            if (select)
+                _editor.SelectedObject = instance;
         }
 
-        public static bool PlaceGhostBlockWithoutUpdate(Room room, VectorInt2 pos, GhostBlockInstance instance)
+        public static bool PlaceGhostBlockWithoutUpdate(Room room, VectorInt2 pos, GhostBlockInstance instance, bool select = true)
         {
             Sector sector = room.GetSector(pos);
             if (sector.HasGhostBlock)
@@ -2614,13 +2500,16 @@ namespace TombEditor
 
             room.AddObject(_editor.Level, instance);
             _editor.ObjectChange(instance, ObjectChangeType.Add);
-            _editor.SelectedObject = instance;
+
+            if (select)
+                _editor.SelectedObject = instance;
+
             _editor.RoomSectorPropertiesChange(room);
 
             return true;
         }
 
-        public static void PlaceObjectGroupContents(Room room, VectorInt2 pos, ObjectGroup instance)
+        public static void PlaceObjectGroupContents(Room room, VectorInt2 pos, ObjectGroup instance, bool select = true)
         {
             var undoList = new List<UndoRedoInstance>();
             var addedObjects = new List<ObjectInstance>();
@@ -2643,7 +2532,9 @@ namespace TombEditor
 
             // Update state
             _editor.UndoManager.Push(undoList);
-            _editor.SelectedObject = instance;
+
+            if (select)
+                _editor.SelectedObject = instance;
 
             // Relight room just once
             RebuildLightsForObject(instance);
@@ -2722,7 +2613,7 @@ namespace TombEditor
             }
         }
 
-        public static void MakeNewRoom(int index)
+        public static void MakeNewRoom(int index, bool select = true)
         {
             Room newRoom = new Room(_editor.Level,
                         _editor.Configuration.Editor_DefaultNewRoomSize,
@@ -2733,18 +2624,35 @@ namespace TombEditor
             _editor.Level.Rooms[index] = newRoom;
             _editor.RoomListChange();
             _editor.UndoManager.PushRoomCreated(newRoom);
-            _editor.SelectRoom(newRoom);
+
+            if (select)
+                _editor.SelectRoom(newRoom);
 
             // Make border wall grids, as in dxtre3d
             if (_editor.Configuration.Editor_GridNewRoom)
                 GridWallsSquares(newRoom, newRoom.LocalArea, false, false);
         }
 
-        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null)
+        public static void RenameRoom(Room room, string name)
+        {
+            if (room.Name == name)
+                return;
+
+            _editor.UndoManager.PushRoomNameChanged(room);
+
+            room.Name = name;
+            _editor.RoomPropertiesChange(room);
+            _editor.RoomListChange();
+        }
+
+        /// <param name="announceTriggers">Whether a delete that does not ask tells the user how many triggers went with the rooms.
+        /// A caller that asked the user already (with the count) passes <see langword="false"/>.</param>
+        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null, bool recordUndo = true, bool announceTriggers = true)
         {
             if (!rooms_.Any())
                 return;
 
+            int selectedRoomCount = rooms_.Distinct().Count();
             rooms_ = rooms_.SelectMany(room => room.Versions).Distinct();
             HashSet<Room> rooms = new HashSet<Room>(rooms_);
 
@@ -2757,15 +2665,18 @@ namespace TombEditor
             }
 
             // Ask for confirmation. No owner = silent mode!
+            int pointingTriggers = DeletionNotice.CountForRooms(_editor.Level, rooms);
+
             if (owner != null && UserDialogs.Show(owner,
-                    "All objects (including portals) inside rooms will be deleted and \n" +
-                    "triggers pointing to them will be removed.",
+                    DeletionNotice.WithNotice("All objects (including portals) inside rooms will be deleted and \n" +
+                    "triggers pointing to them will be removed.", pointingTriggers, inOtherRooms: true, selectedRoomCount),
                     "Delete rooms?", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
             {
                 return;
             }
 
             // Do it finally
+            using var undo = recordUndo ? new RoomStructureUndoInstance(_editor.UndoManager, rooms) : null;
             List<Room> adjoiningRooms = rooms.SelectMany(room => room.Portals)
                 .Select(portal => portal.AdjoiningRoom)
                 .Distinct()
@@ -2779,8 +2690,13 @@ namespace TombEditor
 
             // Update sector highlights in rooms where triggers for related objects were removed
             foreach (var r in affectedRooms)
+            {
                 if (_editor.Level.Rooms.Contains(r)) // Room itself may be removed from level by now if multiselection was used
+                {
                     _editor.RoomPropertiesChange(r);
+                    _editor.RoomSectorPropertiesChange(r);
+                }
+            }
 
             // Update selection
             foreach (Room adjoiningRoom in adjoiningRooms)
@@ -2800,6 +2716,11 @@ namespace TombEditor
 
             _editor.RoomListChange();
             _editor.RoomGeometryChange(_editor.SelectedRoom);
+
+            undo?.Push();
+
+            if (owner == null && announceTriggers)
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: true, selectedRoomCount);
         }
 
         public static void CropRoom(Room room, RectangleInt2 newArea, IWindowOwner owner)
@@ -2814,12 +2735,7 @@ namespace TombEditor
             {
                 var resizeViewModel = new ResizeRoomWindowViewModel(_editor, room, newArea);
 
-                var resizeDialog = new ResizeRoomWindow { DataContext = resizeViewModel };
-
-                if (owner is not null)
-                    resizeDialog.SetOwner(owner);
-
-                resizeDialog.ShowDialog();
+                DialogHost.Show(resizeViewModel, owner);
 
                 if (resizeViewModel.DialogResult != true)
                     return;
@@ -2830,11 +2746,30 @@ namespace TombEditor
 
             // Estimate wether triggers or portals must be removed
             // Ask the user again if portals or triggers are being removed in process.
-            if (room.Portals.Any(portal => portal.Direction != PortalDirection.Floor && portal.Direction != PortalDirection.Ceiling && !newArea.Inflate(-1).Contains(portal.Area)) ||
-                room.Triggers.Any(trigger => !newArea.Inflate(-1).Contains(trigger.Area)))
+            if (CropRemovesPortalsOrTriggers(room, newArea))
                 if (UserDialogs.Show(owner, "Warning: if you crop this room, all portals and triggers outside the new area will be deleted." +
                     " Do you want to continue?", "Crop room", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                     return;
+
+            CropRoomToArea(room, newArea, useFloor);
+        }
+
+        /// <summary>
+        /// Tells whether cropping a room to an area deletes a portal on a side or a trigger of the room.
+        /// </summary>
+        /// <param name="room">The room.</param>
+        /// <param name="newArea">The area that the room keeps, with its border sectors.</param>
+        /// <returns><see langword="true"/> when a portal or a trigger lies outside the area without its border.</returns>
+        public static bool CropRemovesPortalsOrTriggers(Room room, RectangleInt2 newArea)
+            => room.Portals.Any(portal => portal.Direction != PortalDirection.Floor && portal.Direction != PortalDirection.Ceiling && !newArea.Inflate(-1).Contains(portal.Area)) ||
+                room.Triggers.Any(trigger => !newArea.Inflate(-1).Contains(trigger.Area));
+
+        /// <summary>
+        /// Crops the room and its flip room to the area and records one undo entry. The dialogs of <see cref="CropRoom"/> come before this.
+        /// </summary>
+        public static void CropRoomToArea(Room room, RectangleInt2 newArea, bool useFloor)
+        {
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Resize room
             var relevantRooms = new HashSet<Room>(room.Portals.Select(p => p.AdjoiningRoom));
@@ -2859,11 +2794,13 @@ namespace TombEditor
                 _editor.RoomPropertiesChange(relevantRoom);
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
+
+            undo.Push();
         }
 
         public static void SetDiagonalFloorSplit(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -2939,7 +2876,7 @@ namespace TombEditor
 
         public static void SetDiagonalCeilingSplit(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3015,7 +2952,7 @@ namespace TombEditor
 
         public static void SetDiagonalWall(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3117,7 +3054,7 @@ namespace TombEditor
 
         public static void SetWall(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3135,7 +3072,7 @@ namespace TombEditor
 
         public static void SetFloor(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
             SetSurfaceWithoutUpdate(room, area, false);
             SmartBuildGeometry(room, area);
             _editor.RoomSectorPropertiesChange(room);
@@ -3143,7 +3080,7 @@ namespace TombEditor
 
         public static void SetCeiling(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
             SetSurfaceWithoutUpdate(room, area, true);
             SmartBuildGeometry(room, area);
             _editor.RoomSectorPropertiesChange(room);
@@ -3224,7 +3161,7 @@ namespace TombEditor
 
         public static void ToggleForceFloorSolid(Room room, RectangleInt2 area)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3234,14 +3171,27 @@ namespace TombEditor
             _editor.RoomSectorPropertiesChange(room);
         }
 
-        public static void AddPortal(Room room, RectangleInt2 area, IWindowOwner owner)
+        /// <summary>
+        /// Asks the user which of several rooms a portal leads to. The chosen room also becomes the selected room, as it did when the dialog was part of the old AddPortal of this class.
+        /// </summary>
+        /// <returns>The chosen room, or <see langword="null"/> when the user cancelled.</returns>
+        public static Room ChoosePortalDestination(IEnumerable<Room> candidates, IWindowOwner owner)
         {
-            if (room.CornerSelected(area))
-            {
-                _editor.SendMessage("You have selected one of the four room's corners.", PopupType.Error);
-                return;
-            }
+            var chooseRoomViewModel = new ChooseRoomWindowViewModel(
+                "More than one possible room found that can be connected. Please choose one:",
+                candidates,
+                selectedRoom => _editor.SelectedRoom = selectedRoom);
 
+            DialogHost.Show(chooseRoomViewModel, owner);
+
+            return chooseRoomViewModel.DialogResult == true ? chooseRoomViewModel.SelectedRoom : null;
+        }
+
+        /// <summary>
+        /// Finds the rooms that a portal over an area of a room could lead to, with the direction of the portal for each. A room that touches the area in two ways is listed once for each.
+        /// </summary>
+        public static List<Tuple<PortalDirection, Room>> FindPortalCandidates(Room room, RectangleInt2 area)
+        {
             // Check vertical space
             int floorLevel = int.MaxValue;
             int ceilingLevel = int.MinValue;
@@ -3317,33 +3267,16 @@ namespace TombEditor
                 }
             }
 
-            if (candidates.Count > 1)
-            {
-                var chooseRoomViewModel = new ChooseRoomWindowViewModel(
-                    "More than one possible room found that can be connected. Please choose one:",
-                    candidates.Select(candidate => candidate.Item2),
-                    selectedRoom => _editor.SelectedRoom = selectedRoom);
+            return candidates;
+        }
 
-                var chooseRoomDialog = new ChooseRoomWindow { DataContext = chooseRoomViewModel };
-
-                if (owner is not null)
-                    chooseRoomDialog.SetOwner(owner);
-
-                chooseRoomDialog.ShowDialog();
-
-                if (chooseRoomViewModel.DialogResult != true || chooseRoomViewModel.SelectedRoom is null)
-                    return;
-
-                candidates.RemoveAll(candidate => candidate.Item2 != chooseRoomViewModel.SelectedRoom);
-            }
-            if (candidates.Count != 1)
-            {
-                _editor.SendMessage("There are no possible room candidates for a portal.", PopupType.Error);
-                return;
-            }
-
-            PortalDirection destinationDirection = candidates[0].Item1;
-            Room destination = candidates[0].Item2;
+        /// <summary>
+        /// Creates the portal of an area of a room to a destination room, as one structure step of the undo history, and resets the selection when asked to.
+        /// </summary>
+        public static void CreatePortal(Room room, RectangleInt2 area, PortalDirection destinationDirection, Room destination, bool resetSelection = true)
+        {
+            // The portal is a structure step (it cuts the splits of a wall portal and adds portals to the flip rooms too).
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room, destination]);
 
             // Create portals
             var mainPortal = new PortalInstance(area, destinationDirection, destination);
@@ -3374,21 +3307,26 @@ namespace TombEditor
             foreach (PortalInstance portal in portals)
                 _editor.ObjectChange(portal, ObjectChangeType.Add);
 
-            // Reset selection
-            _editor.Action = null;
-            _editor.SelectedSectors = SectorSelection.None;
-            _editor.SelectedObject = null;
-            _editor.SelectedRooms = new[] { _editor.SelectedRoom };
+            // Reset selection (the user's commands do; the agent leaves the selection and the tool action of the user alone)
+            if (resetSelection)
+            {
+                _editor.Action = null;
+                _editor.SelectedSectors = SectorSelection.None;
+                _editor.SelectedObject = null;
+                _editor.SelectedRooms = new[] { _editor.SelectedRoom };
+            }
 
             _editor.RoomSectorPropertiesChange(room);
             _editor.RoomSectorPropertiesChange(destination);
 
             // Undo
-            _editor.UndoManager.PushSectorObjectCreated(mainPortal);
+            undo.Push();
         }
 
         public static void AlternateRoomEnable(Room room, short AlternateGroup)
         {
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+
             // Create new room
             var newRoom = room.Clone(_editor.Level, instance => instance.CopyToAlternateRooms);
 
@@ -3410,18 +3348,35 @@ namespace TombEditor
 
             _editor.RoomPropertiesChange(room);
             _editor.RoomPropertiesChange(newRoom);
+
+            undo.Push();
         }
 
         public static void AlternateRoomDisableWithWarning(Room room, IWindowOwner owner)
         {
             room = room.AlternateBaseRoom ?? room;
 
-            // Ask for confirmation
-            if (UserDialogs.Show(owner, "Do you really want to delete the flip room?",
+            // Ask for confirmation; the flip room goes with its objects, and with the triggers of other rooms that point at them or at it.
+            if (UserDialogs.Show(owner, DeletionNotice.FlipRoomQuestion(_editor.Level, room),
                 "Delete flipped room", DialogButtons.YesNo, DialogIcon.Question, DialogDefaultButton.Button2) != DialogChoice.Yes)
             {
                 return;
             }
+
+            AlternateRoomDisable(room);
+        }
+
+        /// <summary>
+        /// Deletes the flip room of the room without asking, and records one undo entry. Does nothing if the room has no flip room.
+        /// </summary>
+        public static void AlternateRoomDisable(Room room)
+        {
+            room = room.AlternateBaseRoom ?? room;
+
+            if (room.AlternateRoom == null)
+                return;
+
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Change room selection if necessary
             if (_editor.SelectedRoom == room.AlternateRoom)
@@ -3434,18 +3389,27 @@ namespace TombEditor
 
             // Update sector highlights in rooms where triggers for related objects were removed
             foreach (var r in affectedRooms)
+            {
                 _editor.RoomPropertiesChange(r);
+                _editor.RoomSectorPropertiesChange(r);
+            }
 
             _editor.RoomListChange();
             _editor.RoomPropertiesChange(room);
+
+            undo.Push();
         }
 
         public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
+            => SmoothRandom(room, area, strengthDirection, vertical, new Random());
+
+        public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            int step = stepHeight ?? _editor.IncrementReference;
+
+            _editor.UndoManager.PushGeometryChanged(room);
 
             float[,] changes = new float[area.Width + 2, area.Height + 2];
-            Random rng = new Random();
             for (int x = 1; x <= area.Width; x++)
                 for (int z = 1; z <= area.Height; z++)
                     changes[x, z] = (float)rng.NextDouble() * strengthDirection;
@@ -3454,28 +3418,32 @@ namespace TombEditor
                 for (int z = 0; z <= area.Height; z++)
                     for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                         room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
-                            (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * _editor.IncrementReference);
+                            (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * step);
 
             SmartBuildGeometry(room, area);
         }
 
         public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
-        {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            => SharpRandom(room, area, strengthDirection, vertical, new Random());
 
-            Random rng = new Random();
+        public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
+        {
+            int step = stepHeight ?? _editor.IncrementReference;
+
+            _editor.UndoManager.PushGeometryChanged(room);
+
             for (int x = 0; x <= area.Width; x++)
                 for (int z = 0; z <= area.Height; z++)
                     for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                         room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
-                            (int)Math.Round((float)rng.NextDouble() * strengthDirection) * _editor.IncrementReference);
+                            (int)Math.Round((float)rng.NextDouble() * strengthDirection) * step);
 
             SmartBuildGeometry(room, area);
         }
 
         public static void AverageSectors(Room room, RectangleInt2 area, SectorVerticalPart vertical, int increments)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3496,7 +3464,7 @@ namespace TombEditor
 
         public static void GridWalls(Room room, RectangleInt2 area, bool fiveDivisions = false)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
@@ -3577,7 +3545,7 @@ namespace TombEditor
         {
             // Don't undo if action is called implicitly (e.g. new room/level creation)
             if (fromUI)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                _editor.UndoManager.PushGeometryChanged(room);
 
             int minFloor = int.MaxValue;
             int maxCeiling = int.MinValue;
@@ -3697,23 +3665,41 @@ namespace TombEditor
 
         public static Room CreateAdjoiningRoom(Room room, SectorSelection selection, PortalDirection direction, bool grid, int roomDepth, bool switchRoom = true, bool clearAdjoiningArea = false)
         {
+            Room newRoom = null;
+
+            CommandRefusedException.ReportOn(_editor, () => newRoom = CreateAdjoiningRoomOrRefuse(room, selection, direction, grid, roomDepth, switchRoom, clearAdjoiningArea));
+
+            return newRoom;
+        }
+
+        /// <summary>
+        /// Creates a room next to a room, connected by a portal, as one structure step of the undo history.
+        /// </summary>
+        /// <exception cref="CommandRefusedException">The selection is invalid, inside the border walls, holds a portal already, or does not touch the border for a room at a side; or the level has no free room slot.</exception>
+        public static Room CreateAdjoiningRoomOrRefuse(Room room, SectorSelection selection, PortalDirection direction, bool grid, int roomDepth, bool switchRoom = true, bool clearAdjoiningArea = false)
+        {
             if (!selection.Empty && !selection.Valid)
-            {
-                _editor.SendMessage("Selection is invalid. Can't create new room.", PopupType.Error);
-                return null;
-            }
+                throw new CommandRefusedException("Selection is invalid. Can't create new room.", PopupType.Error);
 
             var clampedSelection = (selection.Empty ? new SectorSelection { Area = room.LocalArea } : selection).ClampToRoom(room, PortalInstance.GetDirection(direction));
             if (!clampedSelection.HasValue)
-            {
-                _editor.SendMessage("Can't create adjoining room. \nSelection is inside border walls.", PopupType.Error);
-                return null;
-            }
+                throw new CommandRefusedException("Can't create adjoining room. \nSelection is inside border walls.", PopupType.Error);
 
             if (room.IsAnyPortal(direction, clampedSelection.Value.Area))
+                throw new CommandRefusedException("Can't create adjoining room. \nSelection contains existing portals.", PopupType.Error);
+
+            // The new room is a structure step: it covers the flattening of the parent area and the portal of the parent room.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+
+            // A room at a side is refused for its border first, then for a full level; nothing was changed before the check, so there is nothing to roll back.
+            void RefuseWhenFull()
             {
-                _editor.SendMessage("Can't create adjoining room. \nSelection contains existing portals.", PopupType.Error);
-                return null;
+                if (HasFreeRoomSlots(1))
+                    return;
+
+                undo.Discard();
+
+                throw new CommandRefusedException(FullLevelMessage, PopupType.Error);
             }
 
             int roomSizeX, roomSizeY, roomSizeZ;
@@ -3733,9 +3719,13 @@ namespace TombEditor
                 case PortalDirection.WallPositiveX:
                     if (!(clampedSelection.Value.Area.Start.X == selectionRefPoint || clampedSelection.Value.Area.End.X == selectionRefPoint))
                     {
-                        _editor.SendMessage("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
-                        return null; // Don't create room aside if selection doesn't touch border wall
+                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
+
+                        // Don't create room aside if selection doesn't touch border wall
+                        throw new CommandRefusedException("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
                     }
+
+                    RefuseWhenFull();
 
                     // Inflate small selection to define min/max height later based on neighbor sector heights
                     if (clampedSelection.Value.Area.Size.X == 0)
@@ -3769,9 +3759,13 @@ namespace TombEditor
                 case PortalDirection.WallPositiveZ:
                     if (!(clampedSelection.Value.Area.Start.Y == selectionRefPoint || clampedSelection.Value.Area.End.Y == selectionRefPoint))
                     {
-                        _editor.SendMessage("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
-                        return null; // Don't create room aside if selection doesn't touch border wall
+                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
+
+                        // Don't create room aside if selection doesn't touch border wall
+                        throw new CommandRefusedException("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
                     }
+
+                    RefuseWhenFull();
 
                     // Inflate small selection to define min/max height later based on neighbor sector heights
                     if (clampedSelection.Value.Area.Size.Y == 0)
@@ -3804,6 +3798,8 @@ namespace TombEditor
                 case PortalDirection.Floor:
                 case PortalDirection.Ceiling:
                 default:
+                    RefuseWhenFull();
+
                     roomSizeX = clampedSelection.Value.Area.Size.X + 3;
                     roomSizeY = roomDepth;
                     roomSizeZ = clampedSelection.Value.Area.Size.Y + 3;
@@ -3816,7 +3812,7 @@ namespace TombEditor
 
                     // Reset parent floor or ceiling to adjoin new portal
                     if(clearAdjoiningArea)
-                        FlattenRoomArea(room, clampedSelection.Value.Area, null, direction == PortalDirection.Ceiling, false, false);
+                        FlattenRoomArea(room, clampedSelection.Value.Area, null, direction == PortalDirection.Ceiling, false, false, disableUndo: true);
                     break;
             }
 
@@ -3852,6 +3848,10 @@ namespace TombEditor
             }, () =>
             {
                 room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            }, () =>
+            {
+                // The new portal is in the flip room too, so its geometry changes as well.
+                room.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             });
 
             if (switchRoom && (_editor.SelectedRoom == room || _editor.SelectedRoom == room.AlternateOpposite))
@@ -3863,7 +3863,7 @@ namespace TombEditor
             }
 
             // Undo
-            _editor.UndoManager.PushAdjoiningRoomCreated(newRoom);
+            undo.Push();
 
             return newRoom;
         }
@@ -3871,7 +3871,7 @@ namespace TombEditor
         public static void FlattenRoomArea(Room room, RectangleInt2 area, int? height, bool ceiling, bool includeWalls, bool rebuild, bool disableUndo = false)
         {
             if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                _editor.UndoManager.PushGeometryChanged(room);
 
             if (!height.HasValue)
                 height = ceiling ? room.GetHighestCorner() : room.GetLowestCorner();
@@ -3896,11 +3896,28 @@ namespace TombEditor
 
         public static void MergeRoomsHorizontally(IEnumerable<Room> rooms, IWindowOwner owner)
         {
+            CommandRefusedException.ReportOn(_editor, () => MergeRoomsHorizontally(
+                rooms,
+                priority => UserDialogs.Show(owner, "The selected rooms overlap horizontally. To resolve the conflict manually, put down walls on the overlapped sectors. " +
+                    "You can continue anyway, the rooms are then taken in this priority: " + string.Join(", ", priority.Select(room => room.Name)),
+                    "Rooms are overlapping", DialogButtons.OKCancel, DialogIcon.Information) == DialogChoice.OK,
+                (size, maxSize) => UserDialogs.Show(owner, "After merging all rooms, the new room will have size " + size.X + " by " + size.Y + ". It is bigger than " +
+                    maxSize + " by " + maxSize + " which is maximum size for the engine. You can continue anyway," +
+                    " but in game there will be issues with rendering. Are you sure?", "Room too big", DialogButtons.YesNo, DialogIcon.Exclamation, DialogDefaultButton.Button2) == DialogChoice.Yes));
+        }
+
+        /// <summary>
+        /// Merges rooms side by side into one room, as one structure step of the undo history.
+        /// </summary>
+        /// <param name="rooms">The rooms; the first (or the first flipped) room is kept and takes the sectors of the others.</param>
+        /// <param name="confirmOverlap">Decides whether to go on when the rooms overlap; it gets the rooms in the order of their priority.</param>
+        /// <param name="confirmOversize">Decides whether to go on when the merged room is bigger than the engine allows; it gets the size in sectors and the limit.</param>
+        /// <returns>The merged room.</returns>
+        /// <exception cref="CommandRefusedException">There are fewer than two rooms, or a callback declined.</exception>
+        public static Room MergeRoomsHorizontally(IEnumerable<Room> rooms, Func<IEnumerable<Room>, bool> confirmOverlap, Func<VectorInt2, int, bool> confirmOversize)
+        {
             if (rooms.Count() < 2)
-            {
-                _editor.SendMessage("Select at least 2 rooms to merge them.", PopupType.Info);
-                return;
-            }
+                throw new CommandRefusedException("Select at least 2 rooms to merge them.", PopupType.Info);
 
             bool alternated = rooms.Any(room => room.Alternated);
             if (alternated)
@@ -3940,10 +3957,8 @@ namespace TombEditor
 
             // If there are overlaps, ask the user about it
             if (baseRoomOverlaps || alternateRoomOverlaps)
-                if (UserDialogs.Show(owner, "The selected rooms overlap horizontally. To resolve the conflict manually, put down walls on the overlapped sectors. " +
-                    "You can continue anyway, the rooms are then taken in this priority: " + string.Join(", ", rooms.Select(room => room.Name)),
-                    "Rooms are overlapping", DialogButtons.OKCancel, DialogIcon.Information) != DialogChoice.OK)
-                    return;
+                if (!confirmOverlap(rooms))
+                    return null;
 
             // Figure out position and size of the merged room
             VectorInt2 minSectorPos = new VectorInt2(int.MaxValue, int.MaxValue);
@@ -3956,12 +3971,11 @@ namespace TombEditor
             VectorInt2 size = maxSectorPos - minSectorPos + new VectorInt2(2, 2);
             int maxSize = TrCatalog.GetLimit(_editor.Level.Settings.GameVersion, Limit.RoomDimensions);
             if (size.X >= maxSize || size.Y >= maxSize)
-                if (UserDialogs.Show(owner, "After merging all rooms, the new room will have size " + size.X + " by " + size.Y + ". It is bigger than " +
-                    maxSize + " by " + maxSize + " which is maximum size for the engine. You can continue anyway," +
-                    " but in game there will be issues with rendering. Are you sure?", "Room too big", DialogButtons.YesNo, DialogIcon.Exclamation, DialogDefaultButton.Button2) != DialogChoice.Yes)
-                    return;
+                if (!confirmOversize(size, maxSize))
+                    return null;
 
             // Create new room and start merging
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, rooms);
             var relevantRooms = new HashSet<Room>(rooms.SelectMany(room => room.Portals).Select(portal => portal.AdjoiningRoom));
             Room newRoom = alternated ? rooms.First(room => room.Alternated) : rooms.First();
             var resizeParameter = RectangleInt2.FromLTRB(minSectorPos - newRoom.SectorPos - VectorInt2.One, size);
@@ -4165,6 +4179,19 @@ namespace TombEditor
                 relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             });
 
+            // The content of a merged room lives on in the kept room, so the triggers that point at the merged room (or at its flip room)
+            // point at the kept room (or at its flip room) from now on, instead of being deleted with the merged room.
+            var replacements = new Dictionary<Room, Room>();
+            foreach (Room room in mergeRooms)
+            {
+                replacements[room] = newRoom;
+
+                if (room.AlternateOpposite is { } mergedFlipRoom)
+                    replacements[mergedFlipRoom] = newRoom.AlternateOpposite ?? newRoom;
+            }
+
+            var remappedRooms = _editor.Level.ReplaceRoomReferences(replacements);
+
             // Add room and update the editor
             foreach (Room room in mergeRooms)
                 _editor.Level.DeleteRoomWithAlternate(room);
@@ -4175,23 +4202,41 @@ namespace TombEditor
                 _editor.RoomPropertiesChange(relevantRoom);
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
+
+            foreach (Room remappedRoom in remappedRooms)
+            {
+                if (remappedRoom.ExistsInLevel && !relevantRooms.Contains(remappedRoom))
+                    _editor.RoomSectorPropertiesChange(remappedRoom);
+            }
+
             _editor.RoomListChange();
+
+            undo.Push();
+
+            return newRoom;
         }
 
         public static void SplitRoom(IWindowOwner owner)
-        {
-            if (!CheckForRoomAndSectorSelection(owner))
-                return;
+            => RoomCommandWrappers.For(_editor).Split(owner);
 
-            var room = _editor.SelectedRoom;
-            room = room.AlternateBaseRoom ?? room;
-            RectangleInt2 area = _editor.SelectedSectors.Area.Inflate(1).Intersect(room.LocalArea);
+        /// <summary>
+        /// Splits the sectors around an area off a room (and off its flip room), as one structure step of the undo history.
+        /// </summary>
+        /// <param name="selectedRoom">The room, or one of its flip rooms; the base room is split.</param>
+        /// <param name="selectedArea">The selected sectors; the split takes one sector more around them, within the room.</param>
+        /// <returns>The new room.</returns>
+        /// <exception cref="CommandRefusedException">The area is not suitable for splitting, or the level has no free room slot for the new room (two for a room with a flip room).</exception>
+        public static Room SplitRoom(Room selectedRoom, RectangleInt2 selectedArea)
+        {
+            var room = selectedRoom.AlternateBaseRoom ?? selectedRoom;
+            RectangleInt2 area = selectedArea.Inflate(1).Intersect(room.LocalArea);
 
             if (area.Width < 2 || area.Height < 2)
-            {
-                _editor.SendMessage("Selected area is not suitable for splitting.", PopupType.Error);
-                return;
-            }
+                throw new CommandRefusedException("Selected area is not suitable for splitting.", PopupType.Error);
+
+            RequireFreeRoomSlots(room.Alternated ? 2 : 1);
+
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Split alternate room
             var relevantRooms = new HashSet<Room>(room.Portals.Select(p => p.AdjoiningRoom));
@@ -4225,6 +4270,10 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
             _editor.RoomListChange();
+
+            undo.Push();
+
+            return splitRoom;
         }
 
         public static void SelectConnectedRooms()
@@ -4232,15 +4281,48 @@ namespace TombEditor
             _editor.SelectRooms(_editor.Level.GetConnectedRooms(_editor.SelectedRooms).ToList());
         }
 
-        public static void DuplicateRoom(IWindowOwner owner)
+        /// <summary>
+        /// Checks that the level has free room slots for new rooms, so that a command that makes rooms refuses before it changes anything.
+        /// </summary>
+        /// <param name="count">The number of rooms that the command makes.</param>
+        /// <exception cref="CommandRefusedException">The level has fewer free slots (the toast is the one of the command that adds a room).</exception>
+        public static void RequireFreeRoomSlots(int count)
         {
+            if (!HasFreeRoomSlots(count))
+                throw new CommandRefusedException(FullLevelMessage, PopupType.Error);
+        }
+
+        /// <summary>
+        /// Tells whether the level has free room slots for new rooms.
+        /// </summary>
+        /// <param name="count">The number of rooms.</param>
+        /// <returns><see langword="true"/> when there are at least that many free slots.</returns>
+        public static bool HasFreeRoomSlots(int count)
+            => _editor.Level.Rooms.Count(room => room is null) >= count;
+
+        /// <summary>The words of the refusal of every command that makes a room when the level has no free slot.</summary>
+        internal const string FullLevelMessage = "Maximum amount of rooms reached. Can't create new room.";
+
+        public static void DuplicateRoom(IWindowOwner owner)
+            => CommandRefusedException.ReportOn(_editor, () => _editor.SelectedRoom = DuplicateRoom(_editor.SelectedRoom));
+
+        /// <summary>
+        /// Copies a room into a free slot, as one structure step of the undo history. The copy is not selected here (see the overload that takes the window of a command).
+        /// </summary>
+        /// <param name="source">The room to copy.</param>
+        /// <returns>The copy.</returns>
+        /// <exception cref="CommandRefusedException">The level has no free room slot.</exception>
+        public static Room DuplicateRoom(Room source)
+        {
+            RequireFreeRoomSlots(1);
+
             // Prevent "Copy of Copy of Copy" situation
-            int foundPostfixPos = _editor.SelectedRoom.Name.IndexOf(" (copy");
+            int foundPostfixPos = source.Name.IndexOf(" (copy");
             string buffer = string.Empty;
             if (foundPostfixPos != -1)
             {
                 int potentialCopyNumber = 0;
-                buffer = _editor.SelectedRoom.Name.Substring(foundPostfixPos, _editor.SelectedRoom.Name.Length - foundPostfixPos);
+                buffer = source.Name.Substring(foundPostfixPos, source.Name.Length - foundPostfixPos);
                 int enclosingBracketPos = buffer.IndexOf(")");
 
                 if (enclosingBracketPos != -1)
@@ -4256,15 +4338,19 @@ namespace TombEditor
                 else
                     buffer = string.Empty;
             }
-            var cutName = _editor.SelectedRoom.Name.Substring(0, foundPostfixPos == -1 ? _editor.SelectedRoom.Name.Length : foundPostfixPos);
+            var cutName = source.Name.Substring(0, foundPostfixPos == -1 ? source.Name.Length : foundPostfixPos);
 
-            var newRoom = _editor.SelectedRoom.Clone(_editor.Level);
+            // The duplicate is a structure step: undo removes the copy (with its script IDs), redo brings back the same room.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, []);
+
+            var newRoom = source.Clone(_editor.Level);
             newRoom.Name = cutName + " (copy" + buffer + ")";
             newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             _editor.Level.AssignRoomToFree(newRoom);
             _editor.RoomListChange();
-            _editor.UndoManager.PushRoomCreated(newRoom);
-            _editor.SelectedRoom = newRoom;
+            undo.Push();
+
+            return newRoom;
         }
 
         public static bool CheckForRoomAndSectorSelection(IWindowOwner owner)
@@ -4284,7 +4370,8 @@ namespace TombEditor
             return supported;
         }
 
-        public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms)
+        /// <param name="ask">Answers the question to unlock the rooms; <see langword="null"/> shows the message box.</param>
+        public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms, Func<string, DialogChoice> ask = null)
         {
             if (rooms.All(room => !room.Properties.Locked))
                 return false;
@@ -4297,18 +4384,32 @@ namespace TombEditor
             }
 
             // Inform user and offer an option to unlock the room position
-            if (UserDialogs.Show(owner, "Can't move rooms because some rooms are locked. Unlock and continue?\n" + lockedRoomList, "Locked rooms", DialogButtons.YesNo,
-                DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.No)
+            string question = "Can't move rooms because some rooms are locked. Unlock and continue?\n" + lockedRoomList;
+            DialogChoice choice = ask is null
+                ? UserDialogs.Show(owner, question, "Locked rooms", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2)
+                : ask(question);
+
+            if (choice == DialogChoice.No)
                 return true;
 
-            // Unlock rooms
-            foreach (Room room in rooms)
-                if (room.Properties.Locked)
-                {
-                    room.Properties.Locked = false;
-                    _editor.RoomPropertiesChange(room);
-                }
+            UnlockRooms(rooms);
             return true;
+        }
+
+        public static void UnlockRooms(IEnumerable<Room> rooms)
+        {
+            var lockedRooms = rooms.Where(room => room.Properties.Locked).ToList();
+
+            if (lockedRooms.Count == 0)
+                return;
+
+            _editor.UndoManager.PushRoomPropertiesChanged(lockedRooms);
+
+            foreach (Room room in lockedRooms)
+            {
+                room.Properties.Locked = false;
+                _editor.RoomPropertiesChange(room);
+            }
         }
 
         // Callers that manage undo themselves leave pushUndo disabled.
@@ -4380,45 +4481,73 @@ namespace TombEditor
 
 #nullable restore
 
-        public static bool BuildLevel(bool autoCloseWhenDone, IWindowOwner owner, bool silent = false, string forceDirectory = null)
+        public static bool BuildLevel(bool autoCloseWhenDone, IWindowOwner owner)
         {
             Level level = _editor.Level;
 
             if (!level.Settings.Wads.All(wad => wad.Wad != null))
             {
-                if (!silent)
-                    _editor.SendMessage("Wads are missing. Can't compile level without wads.", PopupType.Error);
+                _editor.SendMessage("Wads are missing. Can't compile level without wads.", PopupType.Error);
                 return false;
             }
 
             if (!level.Settings.Textures.All(texture => texture.IsAvailable))
             {
-                if (!silent)
-                    _editor.SendMessage("Textures are missing. Can't compile level without textures.", PopupType.Error);
+                _editor.SendMessage("Textures are missing. Can't compile level without textures.", PopupType.Error);
                 return false;
             }
 
-            string fileName = string.IsNullOrEmpty(forceDirectory) ? level.Settings.MakeAbsolute(level.Settings.GameLevelFilePath) : forceDirectory;
+            string fileName = level.Settings.MakeAbsolute(level.Settings.GameLevelFilePath);
             string directory = PathC.GetDirectoryNameTry(fileName);
 
             if (!Directory.Exists(directory))
             {
-                if (!silent)
-                {
-                    _editor.SendMessage("Specified folder for level file does not exist.\nPlease specify different folder in level settings.", PopupType.Error);
-                    return false;
-                }
-                else
-                    Directory.CreateDirectory(directory); // Just silently make dir and put level there
+                _editor.SendMessage("Specified folder for level file does not exist.\nPlease specify different folder in level settings.", PopupType.Error);
+                return false;
             }
 
             if (string.IsNullOrEmpty(Path.GetExtension(fileName)))
             {
-                if (!silent)
-                    _editor.SendMessage("Specified level file name is incorrect.\nPlease add an extension.", PopupType.Error);
+                _editor.SendMessage("Specified level file name is incorrect.\nPlease add an extension.", PopupType.Error);
                 return false;
             }
 
+            var whatLoaded = PrepareSettingsForBuild(level);
+
+            if (!string.IsNullOrEmpty(whatLoaded))
+                _editor.SendMessage(whatLoaded, PopupType.Info);
+
+            {
+                var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("Build level", autoCloseWhenDone, false,
+                    (progressReporter, cancelToken) =>
+                    {
+                        var statistics = CompileLevel(level, fileName, progressReporter, cancelToken);
+
+                        // Raise an event for statistics update
+                        _editor.RaiseEvent(new Editor.LevelCompilationCompletedEvent
+                        {
+                            BoxCount = statistics.BoxCount,
+                            OverlapCount = statistics.OverlapCount,
+                            TextureCount = statistics.ObjectTextureCount,
+                            InfoString = statistics.ToString()
+                        });
+
+                        // Force garbage collector to compact memory
+                        GC.Collect();
+                    });
+
+                DialogHost.Show(operationVm, owner);
+                return operationVm.DialogResult == true;
+            }
+        }
+
+        /// <summary>
+        /// Fills in what a level needs to be compiled and does not have: the default sound catalog, the sounds, the stock samples and the executable path of the Tomb Engine.
+        /// The level must be the level of the editor.
+        /// </summary>
+        /// <returns>A description of what was added, or an empty string when nothing was.</returns>
+        public static string PrepareSettingsForBuild(Level level)
+        {
             var whatLoaded = string.Empty;
 
             if (level.Settings.SoundCatalogs.Count == 0)
@@ -4436,54 +4565,29 @@ namespace TombEditor
             if (AutoLoadSamplePath(level.Settings))
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Stock samples" : "\nAlso stock samples") + " were assigned because some samples were missing.";
 
-
             if (level.Settings.ConvertLegacyTombEngineExecutablePath())
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Executable path" : "\nAlso executable path") + " was upgraded to new TEN directory structure.";
 
-            if (!string.IsNullOrEmpty(whatLoaded))
-                _editor.SendMessage(whatLoaded, PopupType.Info);
+            return whatLoaded;
+        }
 
+        /// <summary>
+        /// Compiles a level with the compiler of its game version and reports the time it took.
+        /// </summary>
+        public static CompilerStatistics CompileLevel(Level level, string fileName, IProgressReporter progressReporter, CancellationToken cancelToken)
+        {
+            using (var compiler = level.Settings.GameVersion <= TRVersion.Game.TRNG ?
+                    (LevelCompiler)(new LevelCompilerClassicTR(level, fileName, progressReporter)) :
+                    (LevelCompiler)(new LevelCompilerTombEngine(level, fileName, progressReporter)))
             {
-                var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("Build level", autoCloseWhenDone, false,
-                    (progressReporter, cancelToken) =>
-                    {
-                        using (var compiler = level.Settings.GameVersion <= TRVersion.Game.TRNG ?
-                                (LevelCompiler)(new LevelCompilerClassicTR(level, fileName, progressReporter)) :
-                                (LevelCompiler)(new LevelCompilerTombEngine(level, fileName, progressReporter)))
-                        {
-                            var watch = new Stopwatch();
-                            watch.Start();
-                            var statistics = compiler.CompileLevel(cancelToken);
-                            watch.Stop();
+                var watch = new Stopwatch();
+                watch.Start();
+                var statistics = compiler.CompileLevel(cancelToken);
+                watch.Stop();
 
-                            progressReporter.ReportProgress(100, $"\nElapsed time: {FormatElapsedSmart(watch.Elapsed.TotalMilliseconds)}");
+                progressReporter.ReportProgress(100, $"\nElapsed time: {FormatElapsedSmart(watch.Elapsed.TotalMilliseconds)}");
 
-                            // Raise an event for statistics update
-                            _editor.RaiseEvent(new Editor.LevelCompilationCompletedEvent
-                            {
-                                BoxCount = statistics.BoxCount,
-                                OverlapCount = statistics.OverlapCount,
-                                TextureCount = statistics.ObjectTextureCount,
-                                InfoString = statistics.ToString()
-                            });
-                        }
-
-                        // Force garbage collector to compact memory
-                        GC.Collect();
-                    });
-
-                var operationDialog = new TombEditor.Features.Dialogs.Operation.OperationDialogWindow { DataContext = operationVm };
-
-                if (owner is null)
-                {
-                    operationDialog.WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen;
-                    operationDialog.ShowInTaskbar = true;
-                }
-                else
-                    operationDialog.SetOwner(owner);
-
-                operationDialog.ShowDialog();
-                return operationVm.DialogResult == true;
+                return statistics;
             }
         }
 
@@ -4535,45 +4639,6 @@ namespace TombEditor
                 _editor.SendMessage("No Lara found. Place Lara to play level.", PopupType.Error);
         }
 
-        public static void BuildInBatch(Editor editor, BatchCompileList batchList, string startFile)
-        {
-            int successCounter = 0;
-            try
-            {
-                foreach (var path in batchList.Files)
-                {
-                    if (!path.EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase))
-                        continue;
-
-                    if (OpenLevel(null, path, true))
-                    {
-                        // If specified, replace build path with custom build path.
-                        string customPath = null;
-                        if (!string.IsNullOrEmpty(batchList.Location) && Directory.Exists(Path.GetPathRoot(batchList.Location)))
-                            customPath = Path.Combine(batchList.Location, Path.GetFileName(editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameLevelFilePath)));
-                        if (BuildLevel(true, null, true, customPath))
-                            successCounter++;
-                    }
-                }
-
-                // Clean up and delete batch XML.
-                // It won't happen in case XML was of wrong structure (foolproofing for potentially using wrong XML).
-                if (File.Exists(startFile))
-                    File.Delete(startFile);
-            }
-            catch (Exception ex)
-            {
-                if (ex is OperationCanceledException)
-                    return;
-                else
-                {
-                    UserDialogs.Show("Batch build failed! \n" + "Exception: " + ex.Message,
-                        "Error", DialogButtons.OK, DialogIcon.Error);
-                    return;
-                }
-            }
-        }
-
         public static bool IsLaraInLevel()
         {
             return _editor?.Level?.Settings?.WadTryGetMoveable(WadMoveableId.Lara) != null &&
@@ -4583,7 +4648,7 @@ namespace TombEditor
 
         public static bool AddAndPlaceImportedGeometry(IWindowOwner owner, VectorInt2 position, string file)
         {
-            if (!File.Exists(file))
+            if (!File.Exists(file) || !_editor.EnsureNoResourceChangePending())
                 return false;
 
             file = _editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory);
@@ -4591,19 +4656,37 @@ namespace TombEditor
             ImportedGeometry geometryToPlace = _editor.Level.Settings.ImportedGeometries.Find(
                 item => _editor.Level.Settings.MakeRelative(item.Info.Path, VariableType.LevelDirectory).Equals(file, StringComparison.InvariantCultureIgnoreCase));
 
-            if (geometryToPlace == null)
-                geometryToPlace = AddImportedGeometry(owner, file);
-
-            if (geometryToPlace != null)
+            if (geometryToPlace is null)
             {
-                PlaceObject(_editor.SelectedRoom, position, new ImportedGeometryInstance { Model = geometryToPlace });
+                geometryToPlace = LoadImportedGeometry(owner, file);
+
+                if (geometryToPlace is null)
+                    return false;
+
+                AddAndPlaceImportedGeometry(geometryToPlace, position);
                 return true;
             }
 
-            return false;
+            PlaceObject(_editor.SelectedRoom, position, new ImportedGeometryInstance { Model = geometryToPlace });
+            return true;
         }
 
         public static ImportedGeometry AddImportedGeometry(IWindowOwner owner, string predefinedPath = null)
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return null;
+
+            var geometry = LoadImportedGeometry(owner, predefinedPath);
+
+            if (geometry is null)
+                return null;
+
+            AddImportedGeometryToLevel(geometry).Dispose();
+            return geometry;
+        }
+
+        // Asks for the file and the import settings and loads the geometry. The level does not change.
+        private static ImportedGeometry LoadImportedGeometry(IWindowOwner owner, string predefinedPath)
         {
             string path = (predefinedPath ?? LevelFileDialog.BrowseFile(owner, _editor.Level.Settings,
                 PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
@@ -4618,9 +4701,7 @@ namespace TombEditor
             var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
             viewModel.SelectPreset(config?.GeometryIO_LastUsedGeometryImportPresetName);
 
-            var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-            settingsDialog.SetOwner(owner);
-            settingsDialog.ShowDialog();
+            DialogHost.Show(viewModel, owner);
 
             if (viewModel.DialogResult != true)
                 return null;
@@ -4631,14 +4712,54 @@ namespace TombEditor
             var settings = viewModel.GetCurrentSettings();
             var info = new ImportedGeometryInfo(path, settings);
             _editor.Level.Settings.ImportedGeometryUpdate(geometry, info);
-            _editor.Level.Settings.ImportedGeometries.Add(geometry);
-            _editor.LoadedImportedGeometriesChange();
 
             return geometry;
         }
 
+#nullable enable
+
+        /// <summary>
+        /// Adds a loaded geometry to the level and places its first instance in the selected room. The geometry and the instance are
+        /// one undo step.
+        /// </summary>
+        public static void AddAndPlaceImportedGeometry(ImportedGeometry geometry, VectorInt2 position)
+        {
+            using var undo = AddImportedGeometryToLevel(geometry);
+            var instance = new ImportedGeometryInstance { Model = geometry };
+
+            PlaceObjectWithoutUpdate(_editor.SelectedRoom, position, instance);
+            undo.AddCompanion(new AddRemoveObjectUndoInstance(_editor.UndoManager, instance, true));
+        }
+
+        /// <summary>
+        /// Adds a loaded geometry to the level. Dispose the returned scope to push the undo step, after adding what belongs to the same
+        /// user action, for example the first instance of the geometry.
+        /// </summary>
+        public static ResourceChangeScope AddImportedGeometryToLevel(ImportedGeometry geometry)
+        {
+            var undo = _editor.BeginResourceChange(settings => settings.ImportedGeometries.Add(geometry));
+
+            try
+            {
+                _editor.Level.Settings.ImportedGeometries.Add(geometry);
+                _editor.LoadedImportedGeometriesChange();
+            }
+            catch
+            {
+                undo.Fail();
+                throw;
+            }
+
+            return undo;
+        }
+
+#nullable restore
+
         public static IEnumerable<LevelTexture> AddTexture(IWindowOwner owner, IEnumerable<string> predefinedPaths = null)
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return new LevelTexture[0];
+
             List<string> paths = (predefinedPaths ?? LevelFileDialog.BrowseFiles(owner, _editor.Level.Settings,
                 PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
                 "Load texture files", ImageC.FileExtensions, VariableType.LevelDirectory)).ToList();
@@ -4669,24 +4790,37 @@ namespace TombEditor
                     }
 
             // Update level
-            _editor.Level.Settings.Textures.AddRange(results.Where(result => result != null));
-            _editor.LoadedTexturesChange(results.FirstOrDefault(result => result != null));
-            return results.Where(result => result != null);
+            var loadedTextures = results.Where(result => result != null).ToList();
+
+            using var undo = _editor.BeginResourceChange(settings => settings.Textures.AddRange(loadedTextures));
+
+            _editor.Level.Settings.Textures.AddRange(loadedTextures);
+            _editor.LoadedTexturesChange(loadedTextures.FirstOrDefault());
+            return loadedTextures;
         }
 
         public static void ClearAllTexturesInLevel(Level level)
         {
             var emptyTexture = new TextureArea() { Texture = null };
+
+            // One undo step for the geometry of every room that has a textured face, taken before any texture changes.
+            var texturedRooms = level.ExistingRooms
+                .Where(room => room.Sectors.Cast<Sector>().Any(sector => sector.GetFaceTextures().Values.Any(texture => texture.Texture != null)))
+                .ToList();
+
+            if (texturedRooms.Count > 0)
+                _editor.UndoManager.PushGeometryChanged(texturedRooms);
+
             foreach (var room in level.Rooms)
             {
-                if (room != null)
+                if (room is not null)
                 {
                     var selection = new SectorSelection();
                     selection.Area = new RectangleInt2(VectorInt2.Zero, new VectorInt2(room.NumXSectors - 1, room.NumZSectors - 1));
 
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Floor);
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Ceiling);
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Wall);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Floor, disableUndo: true);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Ceiling, disableUndo: true);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Wall, disableUndo: true);
                 }
             }
         }
@@ -4696,37 +4830,100 @@ namespace TombEditor
             if (UserDialogs.Show(owner, "Are you sure to unload ALL " + _editor.Level.Settings.Textures.Count +
                 " texture files loaded?", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                 return;
+
+            UnloadAllTextures();
+        }
+
+#nullable enable
+
+        /// <summary>
+        /// Forgets the path and the image of every texture but keeps the texture entries and what uses them. The path is level data,
+        /// so this is one undo step; the image comes back with the path.
+        /// </summary>
+        public static void UnloadAllTextures()
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
+            using var undo = _editor.BeginResourceChange();
+
             foreach (LevelTexture texture in _editor.Level.Settings.Textures)
                 texture.SetPath(_editor.Level.Settings, null);
+
             _editor.LoadedTexturesChange();
         }
+
+#nullable restore
 
         public static void RemoveTextures(IWindowOwner owner)
         {
             if (UserDialogs.Show(owner, "Are you sure to DELETE ALL " + _editor.Level.Settings.Textures.Count +
                 " texture files loaded? Everything will be untextured.", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                 return;
-            _editor.SelectedTexture = TextureArea.None;
-            _editor.Level.RemoveTextures(texture => true);
-            _editor.Level.Settings.Textures.Clear();
-            _editor.Level.Settings.AnimatedTextureSets.Clear();
-            _editor.LoadedTexturesChange();
+
+            RemoveAllTextures();
         }
+
+#nullable enable
+
+        /// <summary>
+        /// Removes every texture and animated texture set, and untextures everything that used them. One undo step brings it all back.
+        /// </summary>
+        public static void RemoveAllTextures()
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
+            // The replacement settings are applied like the level settings window does, which strips the faces, frames and the
+            // default texture of the removed textures, and which the undo step records.
+            var settings = _editor.Level.Settings.Clone();
+
+            settings.Textures.Clear();
+            settings.AnimatedTextureSets.Clear();
+
+            _editor.SelectedTexture = TextureArea.None;
+            _editor.UpdateLevelSettingsWithUndo(settings);
+        }
+
+#nullable restore
 
         public static void RemoveTexture(IWindowOwner owner, LevelTexture textureToDelete)
         {
             if (UserDialogs.Show(owner, "Are you sure to DELETE the texture " + textureToDelete +
                 "? Everything using the texture will be untextured.", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                 return;
+
+            RemoveTexture(textureToDelete);
+        }
+
+#nullable enable
+
+        /// <summary>
+        /// Removes one texture and untextures everything that used it. One undo step brings it all back.
+        /// </summary>
+        public static void RemoveTexture(LevelTexture textureToDelete)
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
+            var settings = _editor.Level.Settings.Clone();
+
+            settings.Textures.RemoveAll(texture => texture.UniqueID == textureToDelete.UniqueID);
+
             if (_editor.SelectedTexture.Texture == textureToDelete)
                 _editor.SelectedTexture = TextureArea.None;
-            _editor.Level.Settings.Textures.Remove(textureToDelete);
-            _editor.Level.RemoveTextures(texture => texture == textureToDelete);
+
+            _editor.UpdateLevelSettingsWithUndo(settings);
             _editor.LoadedTexturesChange(_editor.Level.Settings.Textures.FirstOrDefault());
         }
 
+#nullable restore
+
         public static IEnumerable<ReferencedWad> AddWad(IWindowOwner owner, IEnumerable<string> predefinedPaths = null)
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return new ReferencedWad[0];
+
             List<string> paths = (predefinedPaths ?? LevelFileDialog.BrowseFiles(owner, _editor.Level.Settings,
                 PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
                 "Load object files (*.wad)", Wad2.FileExtensions, VariableType.LevelDirectory)).ToList();
@@ -4794,20 +4991,38 @@ namespace TombEditor
                     DispatcherEvents.ProcessPending(); // Keep dialog handler responsive, otherwise wad loading can deadlock waiting on GUI thread, while GUI thread is waiting for Parallel.For.
                 }
 
-            var loadedWads = results.Where(result => result != null);
+            var loadedWads = results.Where(result => result != null).ToList();
 
+            AddWadsToLevel(loadedWads, soundsResults.Where(result => result != null).ToList());
+            return loadedWads;
+        }
+
+#nullable enable
+
+        /// <summary>
+        /// Adds loaded wads and their sound catalogs to the level and switches the game version to the one of the wads if needed.
+        /// All of it is one undo step.
+        /// </summary>
+        public static void AddWadsToLevel(List<ReferencedWad> wads, List<ReferencedSoundCatalog> soundCatalogs)
+        {
             // Don't do anything if there's nothing to load
-            if (!loadedWads.Any())
-                return loadedWads;
+            if (wads.Count == 0 || !_editor.EnsureNoResourceChangePending())
+                return;
 
             // Check if there's unknown chunks present
-            if (loadedWads.Any(result => result?.Wad.HasUnknownData ?? false))
+            if (wads.Any(result => result.Wad?.HasUnknownData ?? false))
                 _editor.SendMessage("Loaded wad2 is of newer version than your editor.\n" +
                     "Some data was lost. Please use newer version of Tomb Editor.", PopupType.Warning);
 
             // Update level
-            _editor.Level.Settings.Wads.InsertRange(0, results.Where(result => result != null));
-            _editor.Level.Settings.SoundCatalogs.InsertRange(0, soundsResults.Where(result => result != null));
+            using var undo = _editor.BeginResourceChange(settings =>
+            {
+                settings.Wads.InsertRange(0, wads);
+                settings.SoundCatalogs.InsertRange(0, soundCatalogs);
+            });
+
+            _editor.Level.Settings.Wads.InsertRange(0, wads);
+            _editor.Level.Settings.SoundCatalogs.InsertRange(0, soundCatalogs);
             _editor.LoadedWadsChange();
 
             // Autoswitch game version if necessary
@@ -4816,9 +5031,9 @@ namespace TombEditor
                 _editor.GameVersionChange();
                 _editor.SendMessage("Game version was changed to " + _editor.Level.Settings.GameVersion + " to match loaded wads version.", PopupType.Info);
             }
-
-            return results.Where(result => result != null);
         }
+
+#nullable restore
 
         public static bool AutoswitchGameVersion(LevelSettings settings, IEnumerable<Wad2> wads = null)
         {
@@ -4833,10 +5048,10 @@ namespace TombEditor
             }
 
             // Clean up missing wads
-            wads = wads.Where(w => w != null);
+            wads = wads?.Where(w => w != null);
 
             // No wads specified, no wads loaded, nothing to do
-            if (!wads.Any())
+            if (wads is null || !wads.Any())
                 return false;
 
             var incomingVersion = wads.First().GameVersion.Native();
@@ -4866,10 +5081,30 @@ namespace TombEditor
             if (UserDialogs.Show(owner, "Are you sure to delete ALL " + _editor.Level.Settings.Wads.Count +
                 " wad files loaded?", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                 return;
-            _editor.Level.Settings.Wads.Clear();
-            _editor.LoadedWadsChange();
+
+            RemoveAllWads();
         }
 
+#nullable enable
+
+        /// <summary>
+        /// Removes every wad from the level as one undo step. The sound catalogs stay.
+        /// </summary>
+        public static void RemoveAllWads()
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
+            var settings = _editor.Level.Settings.Clone();
+
+            settings.Wads.Clear();
+            _editor.UpdateLevelSettingsWithUndo(settings);
+        }
+
+#nullable restore
+
+        // No undo step: the paths stay as they are and only the content of the files is read again. An undo would have to bring
+        // back the content that the files had before, which lives outside the level.
         public static void ReloadWads(IWindowOwner owner)
         {
             var dialogHandler = new GraphicalDialogHandler(owner);
@@ -4884,6 +5119,18 @@ namespace TombEditor
                 "Select a new file for " + toReplace.ResourceType.ToString(), toReplace.FileExtensions, VariableType.LevelDirectory, false);
 
             if (string.IsNullOrEmpty(path) || (path == toReplace.GetPath() && toReplace?.LoadException == null))
+                return false;
+
+            return ReloadResourceFromPath(owner, settings, toReplace, path, sendEvent, searchForOthers, onCompleted);
+        }
+
+        // The replacement of the file of a resource, after the user has picked the new file.
+        public static bool ReloadResourceFromPath(
+            IWindowOwner owner, LevelSettings settings, IReloadableResource toReplace, string path, bool sendEvent, bool searchForOthers, Action onCompleted)
+        {
+            bool isLevelSettings = ReferenceEquals(settings, _editor.Level.Settings);
+
+            if (isLevelSettings && !_editor.EnsureNoResourceChangePending())
                 return false;
 
             var resourceTypeString = toReplace.ResourceType.ToString().SplitCamelcase().ToLower();
@@ -4913,6 +5160,30 @@ namespace TombEditor
                 }
             }
 
+            // Replacing the files of the resources of the level is one undo step, pushed on the UI thread when all are replaced.
+            // Undo is blocked until then, because the files are replaced in the background, and an undo in the meantime would
+            // race with it and be cleared by the late push. The settings of an open level settings window are a copy, which that
+            // window applies and undoes as a whole.
+            var undo = isLevelSettings
+                ? _editor.BeginResourceChange(null, "Undo is blocked while the files of resources are being replaced.")
+                : null;
+
+            try
+            {
+                ReplaceResourceFiles(settings, toReplace, list, message, sendEvent, onCompleted, undo);
+            }
+            catch
+            {
+                undo?.Fail();
+                throw;
+            }
+
+            return true;
+        }
+
+        private static void ReplaceResourceFiles(LevelSettings settings, IReloadableResource toReplace, Dictionary<IReloadableResource, string> list,
+            Action<string> message, bool sendEvent, Action onCompleted, ResourceChangeScope undo)
+        {
             if (toReplace.ResourceType == ReloadableResourceType.ImportedGeometry)
             {
                 // HACK: Because imp geo uses extremely hacky DX model workflow, we need
@@ -4928,6 +5199,8 @@ namespace TombEditor
                         onCompleted?.Invoke();
                     }, null);
                 });
+
+                SynchronizationContext.Current.Post(tmp => undo?.Dispose(), null);
             }
             else
             {
@@ -4952,12 +5225,11 @@ namespace TombEditor
                     });
 
                     onCompleted?.Invoke();
-                });
+                }).ContinueWith(task => _editor.SynchronizationContext.Post(tmp => undo?.Dispose(), null));
             }
-
-            return true;
         }
 
+        // No undo step, for the same reason as ReloadWads.
         public static void ReloadSounds(IWindowOwner owner)
         {
             var dialogHandler = new GraphicalDialogHandler(owner);
@@ -4966,28 +5238,56 @@ namespace TombEditor
             _editor.LoadedSoundsCatalogsChange();
         }
 
-        public static bool EnsureNoOutsidePortalsInSelecton(IWindowOwner owner)
+        private static bool ConfirmOutsidePortalRemoval(IWindowOwner owner, IReadOnlyList<PortalInstance> list)
         {
-            return Room.RemoveOutsidePortals(_editor.Level, _editor.SelectedRooms, list =>
-            {
-                StringBuilder portalsToRemoveList = list.Aggregate(new StringBuilder(), (str, room) => str.Append(room).Append("\n"), str => str.Remove(str.Length - 1, 1));
-                return UserDialogs.Show(owner, "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside? " +
-                    " Portals to remove: " + portalsToRemoveList.ToString(),
-                    "Outside portals", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.Yes;
-            });
+            StringBuilder portalsToRemoveList = list.Aggregate(new StringBuilder(), (str, room) => str.Append(room).Append("\n"), str => str.Remove(str.Length - 1, 1));
+            return UserDialogs.Show(owner, "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside? " +
+                " Portals to remove: " + portalsToRemoveList.ToString(),
+                "Outside portals", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.Yes;
         }
 
         public static bool TransformRooms(RectTransformation transformation, IWindowOwner owner)
+            => TransformSelectedRooms(transformation, list => ConfirmOutsidePortalRemoval(owner, list));
+
+        /// <summary>
+        /// Rotates or mirrors the selected rooms. When portals lead to rooms outside the selection,
+        /// <paramref name="confirmOutsidePortalRemoval"/> decides whether to remove them and go on.
+        /// </summary>
+        /// <returns><see langword="true"/> if the rooms were transformed; <see langword="false"/> if the callback declined.</returns>
+        public static bool TransformSelectedRooms(RectTransformation transformation, Func<IReadOnlyList<PortalInstance>, bool> confirmOutsidePortalRemoval)
+            => TransformRooms(_editor.SelectedRooms, transformation, confirmOutsidePortalRemoval) is not null;
+
+        /// <summary>
+        /// Rotates or mirrors rooms. When portals lead to rooms outside the given rooms, <paramref name="confirmOutsidePortalRemoval"/> decides whether to remove them and go on.
+        /// The rooms are replaced by new instances. With <paramref name="select"/> the new rooms are selected and the camera is reset, as the commands of the user do; without it the selection and the camera stay as they are,
+        /// except that a selected room that was transformed is replaced by its new room in the selection (the camera still stays), because the old instance is gone.
+        /// </summary>
+        /// <returns>The new rooms, in the order of the rooms with their flip rooms; <see langword="null"/> if the callback declined.</returns>
+        public static IReadOnlyList<Room> TransformRooms(IReadOnlyList<Room> rooms, RectTransformation transformation, Func<IReadOnlyList<PortalInstance>, bool> confirmOutsidePortalRemoval, bool select = true)
         {
-            if (!EnsureNoOutsidePortalsInSelecton(owner))
-                return false;
-            var newRooms = _editor.Level.TransformRooms(_editor.SelectedRooms, transformation);
+            // The snapshot is taken before the confirmation (and the portal removal that follows it) on purpose: removing the
+            // portals to rooms outside the selection changes those rooms, and the undo has to bring the portals back.
+            // A declined confirmation changes nothing.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, rooms);
+
+            if (!Room.RemoveOutsidePortals(_editor.Level, rooms, confirmOutsidePortalRemoval))
+            {
+                undo.Discard();
+                return null;
+            }
+
+            // The rooms that the level replaces, in the order in which it gives the new ones.
+            Room[] oldRooms = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
+            var newRooms = _editor.Level.TransformRooms(rooms, transformation);
             foreach (Room room in newRooms)
             {
                 room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             }
 
-            _editor.SelectRoomsAndResetCamera(newRooms);
+            if (select)
+                _editor.SelectRoomsAndResetCamera(newRooms);
+            else
+                ReplaceTransformedRoomsInSelection(oldRooms, newRooms);
 
             _editor.RoomListChange();
             foreach (Room room in newRooms)
@@ -4995,7 +5295,25 @@ namespace TombEditor
                 _editor.RoomGeometryChange(room);
                 _editor.RoomSectorPropertiesChange(room);
             }
-            return true;
+
+            // The triggers of the other rooms that hold a transformed room point at the new room now.
+            foreach (Room room in _editor.Level.FindTriggersPointingAt([], newRooms).Select(trigger => trigger.Room).Distinct().Except(newRooms))
+                _editor.RoomSectorPropertiesChange(room);
+
+            undo.Push();
+            return newRooms;
+        }
+
+        // A selected room that a transform replaced would stay in the selection as an instance that is no longer in the level, so it is swapped for its new room, without a reset of the camera. A selection that holds no replaced room
+        // stays as it is.
+        private static void ReplaceTransformedRoomsInSelection(Room[] oldRooms, IReadOnlyList<Room> newRooms)
+        {
+            IReadOnlyList<Room> selected = _editor.SelectedRooms;
+
+            if (!selected.Any(room => Array.IndexOf(oldRooms, room) >= 0))
+                return;
+
+            _editor.SelectRooms(selected.Select(room => Array.IndexOf(oldRooms, room) is var index and >= 0 ? newRooms[index] : room).ToList());
         }
 
         public static void TryCopyObject(ObjectInstance instance, IWindowOwner owner)
@@ -5129,28 +5447,7 @@ namespace TombEditor
         }
 
         public static void MoveLara(IWindowOwner owner, Room targetRoom, VectorInt2 p)
-        {
-            // Search for first Lara and remove her
-            foreach (Room room in _editor.Level.ExistingRooms)
-                foreach (var instance in room.Objects)
-                {
-                    var lara = instance as MoveableInstance;
-                    if (lara != null && lara.WadObjectId == WadMoveableId.Lara)
-                    {
-                        _editor.UndoManager.PushObjectTransformed(lara);
-
-                        room.RemoveObject(_editor.Level, instance);
-                        _editor.ObjectChange(lara, ObjectChangeType.Remove, room);
-
-                        // Move lara to current sector
-                        PlaceObjectWithoutUpdate(targetRoom, p, lara);
-                        return;
-                    }
-                }
-
-            // Add lara to current sector
-            PlaceObject(targetRoom, p, new MoveableInstance { WadObjectId = WadMoveableId.Lara });
-        }
+            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.MoveLara(targetRoom, p));
 
         public static int DragDropCommonFiles(DragEventArgs e, IWindowOwner owner)
         {
@@ -5192,6 +5489,9 @@ namespace TombEditor
                 return;
             }
 
+            if (portal.Opacity != opacity)
+                _editor.UndoManager.PushPortalPropertiesChanged(portal);
+
             portal.Opacity = opacity;
             portal.Room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             _editor.RoomGeometryChange(portal.Room);
@@ -5209,6 +5509,8 @@ namespace TombEditor
                 _editor.SendMessage("No portal selected.", PopupType.Error);
                 return;
             }
+
+            _editor.UndoManager.PushPortalPropertiesChanged(portal);
 
             portal.Effect = (portal.Effect == PortalEffectType.ClassicMirror) ? PortalEffectType.None : PortalEffectType.ClassicMirror;
             _editor.ObjectChange(portal, ObjectChangeType.Change);
@@ -5258,16 +5560,11 @@ namespace TombEditor
 
         public static ItemType? GetCurrentItemWithMessage()
         {
-            foreach (var obj in _editor.ChosenItems)
-            {
-                if (obj is WadMoveable m)
-                    return new ItemType(m.Id);
-                if (obj is WadStatic s)
-                    return new ItemType(s.Id);
-            }
+            ItemType? item = null;
 
-            _editor.SendMessage("Select an item first.", PopupType.Error);
-            return null;
+            CommandRefusedException.ReportOn(_editor, () => item = ObjectCommands.GetChosenItem());
+
+            return item;
         }
 
         public static void FindItem()
@@ -5315,20 +5612,7 @@ namespace TombEditor
 
         public static void ReplaceObject(IWindowOwner owner, bool fromContext = false)
         {
-            foreach (System.Windows.Window w in System.Windows.Application.Current.Windows)
-            {
-                if (w is TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindow existing)
-                {
-                    existing.Activate();
-                    return;
-                }
-            }
-
-            var vm = new TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindowViewModel(_editor, fromContext);
-            var dialog = new TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindow { DataContext = vm };
-            if (owner is not null)
-                dialog.SetOwner(owner);
-            dialog.Show();
+            DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindowViewModel(_editor, fromContext), owner);
         }
 
         public static void ExportCurrentRoom(IWindowOwner owner)
@@ -5364,9 +5648,7 @@ namespace TombEditor
 
             viewModel.SelectPreset(config?.GeometryIO_LastUsedGeometryExportPresetName);
 
-            var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-            settingsDialog.SetOwner(owner);
-            settingsDialog.ShowDialog();
+            DialogHost.Show(viewModel, owner);
 
             if (viewModel.DialogResult != true)
                 return;
@@ -5525,10 +5807,7 @@ namespace TombEditor
             {
                 var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("TombEngine level converter", false, true, (progressReporter, cancelToken) =>
                     newLevel = TombEngineConverter.Start(fileName, progressReporter, cancelToken));
-                var operationDialog = new TombEditor.Features.Dialogs.Operation.OperationDialogWindow { DataContext = operationVm };
-                if (owner is not null)
-                    operationDialog.SetOwner(owner);
-                operationDialog.ShowDialog();
+                DialogHost.Show(operationVm, owner);
 
                 if (operationVm.DialogResult != true || string.IsNullOrEmpty(newLevel))
                     return false;
@@ -5540,7 +5819,7 @@ namespace TombEditor
             }
         }
 
-        public static bool OpenLevel(IWindowOwner owner, string fileName = null, bool silent = false)
+        public static bool OpenLevel(IWindowOwner owner, string fileName = null)
         {
             if (!ContinueOnFileDrop(owner, "Open level"))
                 return false;
@@ -5556,17 +5835,7 @@ namespace TombEditor
                 {
                     var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("Open level", true, true, (progressReporter, cancelToken) =>
                         newLevel = Prj2Loader.LoadFromPrj2(fileName, progressReporter, cancelToken, new Prj2Loader.Settings()));
-                    var operationDialog = new TombEditor.Features.Dialogs.Operation.OperationDialogWindow { DataContext = operationVm };
-
-                    if (owner is null)
-                    {
-                        operationDialog.WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen;
-                        operationDialog.ShowInTaskbar = true;
-                    }
-                    else
-                        operationDialog.SetOwner(owner);
-
-                    operationDialog.ShowDialog();
+                    DialogHost.Show(operationVm, owner);
 
                     if (operationVm.DialogResult != true || newLevel == null)
                         return false;
@@ -5581,19 +5850,16 @@ namespace TombEditor
                         return false;
                     }
 
-                    if (!silent)
-                    {
-                        foreach (Room r in newLevel.ExistingRooms)
-                            r.RebuildLighting(_editor.Configuration.Rendering3D_HighQualityLightPreview);
-                        AddProjectToRecent(fileName);
-                    }
+                    foreach (Room r in newLevel.ExistingRooms)
+                        r.RebuildLighting(_editor.Configuration.Rendering3D_HighQualityLightPreview);
+                    AddProjectToRecent(fileName);
 
                     _editor.Level = newLevel;
                     newLevel = null;
                     GC.Collect(); // Clean up memory
                     _editor.HasUnsavedChanges = hasUnsavedChanges;
 
-                    if (!silent && _editor.Level.Settings.HasUnknownData)
+                    if (_editor.Level.Settings.HasUnknownData)
                         _editor.SendMessage("This project was created in newer version of Tomb Editor.\nSome data was lost. Project is in read-only mode.", PopupType.Warning);
                     return true;
                 }
@@ -5605,11 +5871,10 @@ namespace TombEditor
                 if (exc is FileNotFoundException)
                 {
                     RemoveProjectFromRecent(fileName);
-                    if (!silent)
-                        _editor.SendMessage("Project file not found!", PopupType.Warning);
+                    _editor.SendMessage("Project file not found!", PopupType.Warning);
                     _editor.LevelFileNameChange();  // Updates recent files on the main form
                 }
-                else if (!silent)
+                else
                     _editor.SendMessage("There was an error while opening project file. File may be in use or may be corrupted. \nException: " + exc.Message, PopupType.Error);
                 return false;
             }
@@ -5654,12 +5919,7 @@ namespace TombEditor
                 _editor.Configuration.Editor_RespectFlybyPatchOnPrjImport,
                 _editor.Configuration.Editor_UseHalfPixelCorrectionOnPrjImport);
 
-            var importDialog = new ImportPrjWindow { DataContext = importViewModel };
-
-            if (owner is not null)
-                importDialog.SetOwner(owner);
-
-            importDialog.ShowDialog();
+            DialogHost.Show(importViewModel, owner);
 
             if (importViewModel.DialogResult != true)
                 return;
@@ -5672,10 +5932,7 @@ namespace TombEditor
                             importViewModel.RespectMousepatchOnFlybyHandling,
                             importViewModel.UseHalfPixelCorrection,
                             progressReporter, cancelToken));
-                    var operationDialog = new TombEditor.Features.Dialogs.Operation.OperationDialogWindow { DataContext = operationVm };
-                    if (owner is not null)
-                        operationDialog.SetOwner(owner);
-                    operationDialog.ShowDialog();
+                    DialogHost.Show(operationVm, owner);
 
                     if (operationVm.DialogResult != true || newLevel == null)
                         return;
@@ -5691,29 +5948,7 @@ namespace TombEditor
         }
 
         public static void MoveSelectedRooms(VectorInt3 positionDelta)
-        {
-            if (_editor.SelectedRooms == null)
-                return;
-
-            // Collect all rooms at once
-            var allRooms = _editor.SelectedRooms.SelectMany(r => r.Versions).Distinct().ToList();
-
-            // Don't move rooms if any of the selected rooms is locked
-            if (CheckForLockedRooms(null, allRooms))
-                return;
-
-            // Check if any selected rooms are connected to non-selected. If this is the case, a potential
-            // portal disjointment situation is in effect, and foolproof action must be taken.
-            if ((positionDelta.X != 0 || positionDelta.Z != 0) &&
-                allRooms.Any(r => r.Portals.Any(p => !allRooms.Contains(p.AdjoiningRoom))))
-            {
-                _editor.SendMessage("Can't perform room movement because there are other rooms\nconnected to selected. Remove portals and try again.", PopupType.Warning);
-                return;
-            }
-
-            _editor.UndoManager.PushRoomsMoved(allRooms, positionDelta);
-            MoveRooms(positionDelta, allRooms, true);
-        }
+            => RoomCommandWrappers.For(_editor).MoveSelected(positionDelta);
 
         public static void MoveRooms(VectorInt3 positionDelta, IEnumerable<Room> rooms, bool disableUndo = false)
         {
@@ -5760,77 +5995,10 @@ namespace TombEditor
                 _editor.SendMessage("Please select a sector object as well as some sectors.", PopupType.Info);
                 return;
             }
+
             RectangleInt2 area = _editor.SelectedSectors.Area;
-            Room room = @object.Room;
-            if (!@object.Area.Intersects(area))
-            {
-                _editor.SendMessage("Object and sectors don't intersect. No operation performed", PopupType.Info);
-                return;
-            }
-            bool wasSelected = _editor.SelectedObject == @object;
 
-            // Figure out where trigger was placed
-            int[,] triggerIndices = null;
-            if (@object is TriggerInstance)
-            {
-                triggerIndices = new int[@object.Area.Width + 1, @object.Area.Height + 1];
-                for (int x = 0; x <= @object.Area.Width; ++x)
-                    for (int z = 0; z <= @object.Area.Height; ++z)
-                        triggerIndices[x, z] = room.Sectors[x + @object.Area.X0, z + @object.Area.Y0].Triggers.IndexOf((TriggerInstance)@object);
-            }
-
-            // Handle both base room and alternated room
-            var newObjects = new List<ObjectInstance>();
-            SectorBasedObjectInstance newObject = null;
-            Action<Room, SectorBasedObjectInstance> handleRoomVersion = (roomVersion, objectVersion) =>
-            {
-                // Remove object
-                roomVersion.RemoveObjectAndSingularPortal(_editor.Level, objectVersion);
-                _editor.ObjectChange(objectVersion, ObjectChangeType.Remove, roomVersion);
-
-                // Readd in smaller pieces
-                foreach (SectorBasedObjectInstance splitInstance in objectVersion.SplitIntoRectangles(pos => !area.Contains(pos), new VectorInt2()))
-                    newObjects.Add(roomVersion.AddObjectAndSingularPortal(_editor.Level, splitInstance));
-                newObject = objectVersion.Clone(objectVersion.Area.Intersect(area));
-                newObjects.Add(roomVersion.AddObjectAndSingularPortal(_editor.Level, newObject));
-            };
-            if (@object is PortalInstance && room.Alternated)
-                handleRoomVersion(room.AlternateOpposite, ((PortalInstance)@object).FindAlternatePortal(room.AlternateOpposite));
-            handleRoomVersion(room, @object);
-
-            // Handle special objects
-            if (@object is PortalInstance)
-            {
-                var relevantRooms = new HashSet<Room> { room, ((PortalInstance)@object).AdjoiningRoom };
-                Room.FixupNeighborPortals(_editor.Level, new[] { room }, new[] { room }, ref relevantRooms);
-                Parallel.ForEach(relevantRooms, relevantRoom =>
-                {
-                    relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
-                });
-                foreach (Room relevantRoom in relevantRooms)
-                    _editor.RoomPropertiesChange(relevantRoom);
-            }
-            else if (@object is TriggerInstance)
-            {
-                // Make sure that the trigger is in the same place in the trigger list.
-                // We don't want to change the order.
-                for (int x = 0; x <= @object.Area.Width; ++x)
-                    for (int z = 0; z <= @object.Area.Height; ++z)
-                    {
-                        var triggersOnSector = room.Sectors[x + @object.Area.X0, z + @object.Area.Y0].Triggers;
-                        TriggerInstance last = triggersOnSector[triggersOnSector.Count - 1];
-                        triggersOnSector.RemoveAt(triggersOnSector.Count - 1);
-                        triggersOnSector.Insert(triggerIndices[x, z], last);
-                    }
-            }
-
-            // Update
-            _editor.RoomSectorPropertiesChange(room);
-            if (room.AlternateOpposite != null)
-                _editor.RoomSectorPropertiesChange(room.AlternateOpposite);
-            _editor.ObjectChange(newObjects, ObjectChangeType.Add);
-            if (wasSelected)
-                _editor.SelectedObject = newObject;
+            CommandRefusedException.ReportOn(_editor, () => ObjectCommands.SplitSectorObject(@object, area));
         }
 
         public static void BookmarkObject(ObjectInstance objectToBookmark)
@@ -5898,39 +6066,34 @@ namespace TombEditor
             _editor.ConfigurationChange();
         }
 
-        public static void SelectWaterRooms()
+        public static IReadOnlyList<Room> SelectWaterRooms()
         {
             var waterRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.Type == RoomType.Water);
-            TrySelectRooms(waterRooms);
+            return TrySelectRooms(waterRooms);
         }
 
-        public static void SelectSkyRooms()
+        public static IReadOnlyList<Room> SelectSkyRooms()
         {
             var skyRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.FlagHorizon);
-            TrySelectRooms(skyRooms);
+            return TrySelectRooms(skyRooms);
         }
 
-        public static void SelectQuicksandRooms()
+        public static IReadOnlyList<Room> SelectQuicksandRooms()
         {
             var quicksandRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.Type == RoomType.Quicksand);
-            TrySelectRooms(quicksandRooms);
+            return TrySelectRooms(quicksandRooms);
         }
-        public static void SelectOutsideRooms()
+        public static IReadOnlyList<Room> SelectOutsideRooms()
         {
             var outsideRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.FlagOutside);
-            TrySelectRooms(outsideRooms);
+            return TrySelectRooms(outsideRooms);
         }
 
         public static void SelectRoomsByTags(IWindowOwner owner)
         {
             var tagsViewModel = new SelectRoomByTagsWindowViewModel(_editor);
 
-            var tagsDialog = new SelectRoomByTagsWindow { DataContext = tagsViewModel };
-
-            if (owner is not null)
-                tagsDialog.SetOwner(owner);
-
-            tagsDialog.ShowDialog();
+            DialogHost.Show(tagsViewModel, owner);
 
             if (tagsViewModel.DialogResult != true)
                 return;
@@ -5939,7 +6102,17 @@ namespace TombEditor
             if (!tags.Any())
                 return;
 
-            bool findAllTags = tagsViewModel.FindAllTags;
+            SelectRoomsByTags(tags, tagsViewModel.FindAllTags);
+        }
+
+        /// <summary>
+        /// Selects the rooms that have the tags, when there are some.
+        /// </summary>
+        /// <param name="tags">The tags.</param>
+        /// <param name="findAllTags">Whether a room needs all the tags; otherwise one is enough.</param>
+        /// <returns>The rooms that have the tags; the selection stays as it was when there are none.</returns>
+        public static IReadOnlyList<Room> SelectRoomsByTags(string[] tags, bool findAllTags)
+        {
             var matchingRooms = _editor.Level.ExistingRooms.Where(r =>
             {
                 if (findAllTags)
@@ -5947,28 +6120,21 @@ namespace TombEditor
                 else
                     return r.Properties.Tags.Intersect(tags).Any();
             });
-            TrySelectRooms(matchingRooms);
+            return TrySelectRooms(matchingRooms);
         }
 
-        private static void TrySelectRooms(IEnumerable<Room> rooms)
+        private static IReadOnlyList<Room> TrySelectRooms(IEnumerable<Room> rooms)
         {
-            if (rooms.Any())
-                _editor.SelectRooms(rooms);
+            List<Room> matches = rooms.ToList();
+
+            if (matches.Count > 0)
+                _editor.SelectRooms(matches);
+
+            return matches;
         }
 
         public static void SetStaticMeshesColorToRoomAmbientLight()
-        {
-            IEnumerable<Room> SelectedRooms = _editor.SelectedRooms;
-            foreach (Room room in SelectedRooms)
-            {
-                IEnumerable<StaticInstance> staticMeshes = room.Objects.OfType<StaticInstance>();
-                foreach (StaticInstance staticMesh in staticMeshes)
-                {
-                    staticMesh.Color = room.Properties.AmbientLight;
-                    _editor.ObjectChange(staticMesh, ObjectChangeType.Change);
-                }
-            }
-        }
+            => ObjectCommands.ColorStaticMeshes([.. _editor.SelectedRooms], null);
 
 #nullable enable
         public static void SetStaticMeshesColor(IWindowOwner owner)
@@ -5978,11 +6144,7 @@ namespace TombEditor
             if (picker.PickColor(Vector3.Zero) is not { } color)
                 return;
 
-            foreach (var staticMesh in _editor.SelectedRooms.SelectMany(room => room.Objects.OfType<StaticInstance>()))
-            {
-                staticMesh.Color = color;
-                _editor.ObjectChange(staticMesh, ObjectChangeType.Change);
-            }
+            ObjectCommands.ColorStaticMeshes([.. _editor.SelectedRooms], color);
         }
 #nullable restore
 
@@ -6002,12 +6164,7 @@ namespace TombEditor
             if (items.Count <= 1)
             {
                 var vm = new QuickItemGroupWindowViewModel(_editor);
-                var dialog = new QuickItemGroupWindow { DataContext = vm };
-
-                if (owner is not null)
-                    dialog.SetOwner(owner);
-
-                dialog.ShowDialog();
+                DialogHost.Show(vm, owner);
 
                 if (vm.DialogResult != true || vm.SelectedValue is null)
                     return;

@@ -99,8 +99,8 @@ namespace WadTool
                     if (animation == null || _control.SelectedMesh == null)
                         return Vector3.Zero;
                     var meshIndex = model.Meshes.IndexOf(_control.SelectedMesh);
-                    var centre = new Vector3(0, 0, 0);
-                    return MathC.HomogenousTransform(centre, model.AnimationTransforms[meshIndex]);
+                    var center = new Vector3(0, 0, 0);
+                    return MathC.HomogenousTransform(center, model.AnimationTransforms[meshIndex]);
                 }
                 else
                     return Vector3.Zero;
@@ -146,7 +146,7 @@ namespace WadTool
         protected override Vector3 Scale => Vector3.One;
         protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
 
-        protected override float CentreCubeSize => _configuration.GizmoAnimationEditor_CenterCubeSize;
+        protected override float CenterCubeSize => _configuration.GizmoAnimationEditor_CenterCubeSize;
         protected override float TranslationConeSize => _configuration.GizmoAnimationEditor_TranslationConeSize;
         protected override float Size => _configuration.GizmoAnimationEditor_Size;
         protected override float ScaleCubeSize => _configuration.GizmoAnimationEditor_ScaleCubeSize;

@@ -22,7 +22,10 @@ namespace TombEditor.Features.Dialogs.Options
         ColorSchemePreset,
         BoolWithNumber,
         ComboWithBool,
-        BoolRow
+        BoolRow,
+
+        /// <summary>The theme picker of the application; it has no configuration property, the picker stores its own choice.</summary>
+        ThemePicker
     }
 
     /// <summary>
@@ -59,6 +62,9 @@ namespace TombEditor.Features.Dialogs.Options
         [ObservableProperty] private object? _value;
 
         [ObservableProperty] private bool _isVisible = true;
+
+        /// <summary>A disabled option is shown but cannot be changed, for a value that does not apply to the current state of the dialog.</summary>
+        [ObservableProperty] private bool _isEnabled = true;
     }
 
     public partial class OptionGroup : ObservableObject

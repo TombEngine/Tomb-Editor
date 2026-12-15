@@ -29,7 +29,7 @@ public partial class ResultRow : ObservableObject
 /// View model of the "Find &amp; replace anim commands" dialog
 /// (WPF port of the legacy <c>FormReplaceAnimCommands</c>).
 /// </summary>
-public partial class ReplaceAnimCommandsWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
 {
     private readonly AnimationEditor _editor;
     private readonly ILocalizationService _localizationService;
@@ -38,7 +38,6 @@ public partial class ReplaceAnimCommandsWindowViewModel : ObservableObject, IMod
     // "Search for" editor don't desync the results grid (mirrors the legacy _backupCommand).
     private WadAnimCommand? _backupCommand;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _statusText = string.Empty;
 
     /// <summary>The animation editor this dialog operates on. Used by the view to initialize the WPF editors.</summary>
@@ -91,7 +90,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : ObservableObject, IMod
     private void DeselectAll() => SelectOrDeselectAll(false);
 
     [RelayCommand]
-    private void Close() => DialogResult = false;
+    private void Close() => RequestClose(false);
 
     private void SelectOrDeselectAll(bool select)
     {

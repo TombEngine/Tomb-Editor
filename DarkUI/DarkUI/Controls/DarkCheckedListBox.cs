@@ -31,10 +31,10 @@ namespace DarkUI.Controls
 
             // Background
             var odd = e.Index % 2 != 0;
-            var bgColor = !odd ? Colors.HeaderBackground : Colors.GreyBackground;
+            var bgColor = !odd ? Colors.HeaderBackground : Colors.GrayBackground;
 
             if ((e.State & DrawItemState.Selected) == DrawItemState.Selected)
-                bgColor = Focused ? Colors.BlueSelection : Colors.GreySelection;
+                bgColor = Focused ? Colors.BlueSelection : Colors.GraySelection;
 
             using (var b = new SolidBrush(bgColor))
                 e.Graphics.FillRectangle(b, bounds);

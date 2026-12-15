@@ -19,9 +19,9 @@ public class PopUpInfo : IDisposable
     private const float FinalOpacity = 0.85f; // Non-animated opacity.
     private const float AverageReadSpeed = 2.5f;  // Average reading speed.
 
-    private static readonly Color WarningColor = Color.FromRgb(255, 192, 128);
-    private static readonly Color ErrorColor = Color.FromRgb(255, 128, 128);
-    private static readonly Color InfoColor = Color.FromRgb(192, 192, 255);
+    private const string WarningBrushKey = "Brush_Text_Warning";
+    private const string ErrorBrushKey = "Brush_Text_Error";
+    private const string InfoBrushKey = "Brush_Text_Info";
 
     private readonly DispatcherTimer _animTimer = new() { Interval = TimeSpan.FromMilliseconds(10) };
     private float _animProgress = 0.0f;
@@ -276,7 +276,7 @@ public class PopUpInfo : IDisposable
 
             _title = new TextBlock { FontWeight = FontWeights.Bold, Margin = new Thickness(6, 3, 6, 3) };
             _titlePanel = new Border { Child = _title };
-            _titlePanel.SetResourceReference(Border.BackgroundProperty, "Brush_Background_Low");
+            _titlePanel.SetResourceReference(Border.BackgroundProperty, "Brush_Surface_Sunken");
             _message = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 4, 6, 4) };
             _message.SetResourceReference(TextBlock.ForegroundProperty, "Brush_Text");
 
@@ -285,7 +285,7 @@ public class PopUpInfo : IDisposable
             stack.Children.Add(_message);
 
             var border = new Border { Child = stack, BorderThickness = new Thickness(1) };
-            border.SetResourceReference(Border.BackgroundProperty, "Brush_Background");
+            border.SetResourceReference(Border.BackgroundProperty, "Brush_Surface");
             border.SetResourceReference(Border.BorderBrushProperty, "Brush_Border");
 
             Content = border;
@@ -303,11 +303,11 @@ public class PopUpInfo : IDisposable
             bool titleIsVisible = type == PopupType.None || title != string.Empty;
             _titlePanel.Visibility = titleIsVisible ? Visibility.Visible : Visibility.Collapsed;
             _title.Text = title;
-            _title.Foreground = new SolidColorBrush(type switch
+            _title.SetResourceReference(TextBlock.ForegroundProperty, type switch
             {
-                PopupType.Warning => WarningColor,
-                PopupType.Error => ErrorColor,
-                _ => InfoColor
+                PopupType.Warning => WarningBrushKey,
+                PopupType.Error => ErrorBrushKey,
+                _ => InfoBrushKey
             });
 
             MaxWidth = Math.Max(maxWidth, 60.0);

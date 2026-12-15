@@ -28,7 +28,7 @@
     xmlns:statusBar="clr-namespace:TombEditor.Features.StatusBar"
     xmlns:toolbar="clr-namespace:TombEditor.Features.Toolbar"
     Title="Tomb Editor"
-    Icon="pack://application:,,,/TE.ico"
+    Icon="pack://application:,,,/TombEditor;component/TE.ico"
     Width="1280"
     Height="800"
     MinWidth="800"
@@ -65,7 +65,7 @@
         <Menu x:Name="mainMenu">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
                 <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
-                <MenuItem editor:EditorMenu.Command="OpenLevel" editor:EditorMenu.Icon="General/Open" />
+                <MenuItem editor:EditorMenu.Command="OpenLevel" editor:EditorMenu.Icon="General/folder" />
                 <MenuItem x:Name="openRecentMenu" Header="Open recent" SubmenuOpened="OpenRecentMenu_SubmenuOpened">
                     <MenuItem /><!-- placeholder so SubmenuOpened fires -->
                 </MenuItem>
@@ -102,7 +102,7 @@
                 <MenuItem editor:EditorMenu.Command="SearchAndReplaceObjects" editor:EditorMenu.Icon="General/Find-and-replace" />
             </MenuItem>
 
-            <MenuItem Header="View" SubmenuOpened="ViewMenu_SubmenuOpened">
+            <MenuItem Header="View">
                 <MenuItem editor:EditorMenu.Command="ResetCamera" editor:EditorMenu.Icon="Actions/center_direction" />
                 <MenuItem editor:EditorMenu.Command="RelocateCamera" />
                 <MenuItem editor:EditorMenu.Command="ToggleFlyMode" editor:EditorMenu.Icon="General/airplane" />
@@ -221,7 +221,7 @@
             <MenuItem Header="Transform">
                 <MenuItem editor:EditorMenu.Command="IncreaseStepHeight" />
                 <MenuItem editor:EditorMenu.Command="DecreaseStepHeight" />
-                <Separator x:Name="stepHeightSeparator" />
+                <Separator editor:EditorMenu.FollowCommand="IncreaseStepHeight" />
                 <MenuItem editor:EditorMenu.Command="SmoothRandomFloorUp" />
                 <MenuItem editor:EditorMenu.Command="SmoothRandomFloorDown" />
                 <MenuItem editor:EditorMenu.Command="SmoothRandomCeilingUp" />
@@ -284,6 +284,8 @@
             </MenuItem>
 
             <MenuItem Header="Help">
+                <MenuItem Header="Check for Updates..." Click="CheckForUpdatesMenu_Click" />
+                <Separator />
                 <MenuItem Header="About Tomb Editor..." Click="AboutMenu_Click">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/AboutIcon}" />
@@ -422,7 +424,7 @@
                                                                 ContentId="view3D"
                                                                 CanClose="False"
                                                                 Title="3D View">
-                                                                <Border x:Name="panel3DHost" Background="{DynamicResource Brush_Background_Low}" />
+                                                                <Border x:Name="panel3DHost" Background="{DynamicResource Brush_Surface_Sunken}" />
                                                             </avalonDock:LayoutDocument>
                                                             <avalonDock:LayoutDocument
                                                                 x:Name="view2DDocument"
@@ -466,7 +468,7 @@
                                 <avalonDock:LayoutAnchorable
                                     ContentId="contentBrowser"
                                     CanClose="False"
-                                    IconSource="{tomb:Icon General/Open}"
+                                    IconSource="{tomb:Icon General/folder}"
                                     Title="Content Browser">
                                     <contentBrowser:ContentBrowserView x:Name="contentBrowserView" />
                                 </avalonDock:LayoutAnchorable>

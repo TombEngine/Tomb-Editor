@@ -24,9 +24,9 @@ using WadTool.Features.Dialogs.StateChangesEditor;
 namespace WadTool.Features.Dialogs.AnimEditor;
 
 /// <summary>Coordinates animation editing, playback and native WPF viewport tools.</summary>
-public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class AnimationEditorWindowViewModel : DialogViewModel
 {
-    private static string L(string key) => Localizer.Instance["WadTool.AnimationEditor." + key];
+    private static string L(string key) => AppLocalization.Instance["WadTool.AnimationEditor." + key];
 
     private static string L(string key, params object[] args) => string.Format(L(key), args);
 
@@ -38,8 +38,6 @@ public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDi
     private AnimationTrackBar? _timeline;
     private BezierCurveEditor? _bezier;
     private DispatcherTimer? _playTimer;
-    private AnimCommandsEditorWindow? _animCommandsWindow;
-    private StateChangesEditorWindow? _stateChangesWindow;
     private readonly Stopwatch _playClock = Stopwatch.StartNew();
     private TimeSpan _playNextTick;
     private bool _allowUpdate = true;
@@ -66,9 +64,6 @@ public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDi
     private readonly AnimBlendPreviewState _blendState = new();
     private int _overallPlaybackCount = 30 * 3;
     private int _currentMaterialIndex;
-
-    [ObservableProperty] private bool? _dialogResult;
-    [ObservableProperty] private string _title;
 
     private bool _isSaved = true;
     [ObservableProperty] private string _statusText = string.Empty;
@@ -141,7 +136,7 @@ public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDi
         _deviceManager = deviceManager;
         _moveableId = id;
         _editor = new AnimationEditor(tool, wad, id);
-        _title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
+        Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
 
         // Max state value in TR5 was 137 but just in case.
         for (uint i = 0; i < MaxStateId; i++)
@@ -469,51 +464,63 @@ public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDi
 
     [RelayCommand]
     private void Ok()
-    {
-        DialogResult = null;
-        DialogResult = true;
-    }
+        => RequestClose(true);
 
     [RelayCommand]
     private void Cancel()
     {
-        DialogResult = null;
-        DialogResult = false;
+        // Like closing the window, cancel asks what to do with unsaved changes.
+        if (CanClose())
+            RequestClose(DialogResult == true);
     }
 
     /// <summary>
-    /// Asks what to do with unsaved changes (like the previous form) and saves on OK. Returns false to keep the window open.
+    /// Asks what to do with unsaved changes (like the previous form) and keeps the window open when the user chooses to continue editing.
     /// </summary>
-    public bool HandleClosing()
+    public override bool CanClose()
     {
-        if (!_isSaved && DialogResult != true)
+        if (_isSaved || DialogResult == true)
+            return true;
+
+        var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),
+            "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+
+        switch (result)
         {
-            var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),
-                "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+            case DialogChoice.Yes:
+                RecordResult(true);
+                return true;
 
-            switch (result)
-            {
-                case DialogChoice.Yes:
-                    DialogResult = true;
-                    break;
+            case DialogChoice.No:
+                RecordResult(false);
+                return true;
 
-                case DialogChoice.No:
-                    DialogResult = false;
-                    break;
-
-                default:
-                    // Reset, otherwise the next Cancel sets the same value again and the window never closes.
-                    DialogResult = null;
-                    return false;
-            }
+            default:
+                return false;
         }
+    }
 
+    /// <summary>Stops the playback, closes the tool windows of the editor and saves the changes of an accepted editor, whichever way the window closed.</summary>
+    public override void OnClosed()
+    {
         if (_playTimer is not null)
             _playTimer.Stop();
 
+        CloseTools();
+
         if (DialogResult == true)
             _editor.SaveChanges();
+    }
 
-        return true;
+    // A tool that stays open would outlive the editor, and the next editor would find it still bound to this editor.
+    private static void CloseTools()
+    {
+        var dialogs = DialogHost.Current;
+
+        if (dialogs.FindTool<AnimCommandsEditorWindowViewModel>() is { } animCommands)
+            dialogs.CloseTool(animCommands);
+
+        if (dialogs.FindTool<StateChangesEditorWindowViewModel>() is { } stateChanges)
+            dialogs.CloseTool(stateChanges);
     }
 }

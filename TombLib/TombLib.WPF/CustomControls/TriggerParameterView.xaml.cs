@@ -128,7 +128,7 @@ public partial class TriggerParameterView : UserControl
 	{
 		if (_suppressEvents || numericPart.Visibility != Visibility.Visible)
 			return;
-		// Mirror legacy behaviour: clamp via signed↔unsigned roundtrip.
+		// Mirror legacy behavior: clamp via signed↔unsigned roundtrip.
 		var value = (int)numericPart.Value;
 		Parameter = new TriggerParameterUshort(BitConverter.ToUInt16(BitConverter.GetBytes(value), 0));
 	}

@@ -2,12 +2,12 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DarkUI.WPF;
 using NLog;
 using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib;
 using TombLib.Services;
@@ -27,29 +27,16 @@ public enum OperationState
     Failed
 }
 
-public partial class OperationDialogWindowViewModel : ObservableObject, IModalDialogViewModel, IProgressReporter
+public partial class OperationDialogWindowViewModel : DialogViewModel, IProgressReporter
 {
     public sealed class LogEntry
     {
         public string Text { get; init; } = string.Empty;
-        // Full-width row background; the text itself is always white (see the view), so warnings/errors
-        // read as solid coloured rows rather than the old partial-width "striped" highlights.
-        public Brush Background { get; init; } = Brushes.Transparent;
-    }
 
-    private static Brush Frozen(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
+        // The view draws the full-width row in the status color of the severity, so warnings and errors
+        // read as solid colored rows rather than partial-width "striped" highlights.
+        public StatusSeverity Severity { get; init; } = StatusSeverity.None;
     }
-
-    // Dark, white-text-readable equivalents of the legacy previous log colours.
-    private static readonly Brush DefaultLogBrush = Frozen(0x2D, 0x2D, 0x30);
-    private static readonly Brush WarningRowBrush = Frozen(0x8F, 0x7A, 0x1E);
-    private static readonly Brush ErrorRowBrush = Frozen(0x8B, 0x3A, 0x3A);
-    private static readonly Brush SuccessLogBrush = Frozen(0x35, 0x6B, 0x35);
-    private static readonly Brush FailureLogBrush = Frozen(0x6E, 0x3A, 0x3A);
 
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -62,14 +49,12 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
     private Task? _task;
     private IntPtr _hwnd = IntPtr.Zero;
 
-    [ObservableProperty] private bool? _dialogResult;
-    [ObservableProperty] private string _title = string.Empty;
     [ObservableProperty] private bool _isProgressVisible = true;
     [ObservableProperty] private int _progress;
     [ObservableProperty] private OperationState _state = OperationState.Running;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(OkCommand))] private bool _isOkEnabled;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(CancelCommand))] private bool _isCancelEnabled = true;
-    [ObservableProperty] private Brush _logBackground = DefaultLogBrush;
+    [ObservableProperty] private StatusSeverity _logSeverity = StatusSeverity.None;
 
     public ObservableCollection<LogEntry> LogEntries { get; } = new();
 
@@ -116,7 +101,7 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
             if (ex.InnerException is not null)
                 message += " : " + ex.InnerException.Message;
 
-            AppendLine(message, ErrorRowBrush);
+            AppendLine(message, StatusSeverity.Error);
 #if DEBUG
             throw;
 #endif
@@ -132,7 +117,7 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
         Progress = 0;
         IsCancelEnabled = true;
         IsOkEnabled = false;
-        LogBackground = FailureLogBrush;
+        LogSeverity = StatusSeverity.Error;
     }
 
     private void OnSuccess()
@@ -142,10 +127,10 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
         Progress = 100;
         IsOkEnabled = true;
         IsCancelEnabled = false;
-        LogBackground = SuccessLogBrush;
+        LogSeverity = StatusSeverity.Success;
 
         if (_autoCloseWhenDone)
-            DialogResult = true;
+            RequestClose(true);
     }
 
     private void AddMessage(float? progress, string message, bool isWarning)
@@ -159,12 +144,12 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
                 Progress = (int)Math.Round(MathC.Clamp(progress.Value, 0, 100), 0);
 
             if (!string.IsNullOrEmpty(message))
-                AppendLine(message, isWarning ? WarningRowBrush : Brushes.Transparent);
+                AppendLine(message, isWarning ? StatusSeverity.Warning : StatusSeverity.None);
         });
     }
 
-    private void AppendLine(string message, Brush background)
-        => LogEntries.Add(new LogEntry { Text = message, Background = background });
+    private void AppendLine(string message, StatusSeverity severity)
+        => LogEntries.Add(new LogEntry { Text = message, Severity = severity });
 
     void IProgressReporter.ReportWarn(string message)
     {
@@ -192,16 +177,14 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
     }
 
     [RelayCommand(CanExecute = nameof(IsOkEnabled))]
-    private void Ok() => DialogResult = true;
+    private void Ok() => RequestClose(true);
 
     [RelayCommand(CanExecute = nameof(IsCancelEnabled))]
     private void Cancel()
     {
         if (_task is not null && _task.Status >= TaskStatus.RanToCompletion)
         {
-            // Reset first so assigning false raises a change even if a veto left it at false before.
-            DialogResult = null;
-            DialogResult = false;
+            RequestClose(false);
             return;
         }
         EndThread();
@@ -210,11 +193,11 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
     private void EndThread()
     {
         _cts.Cancel();
-        AppendLine(_localizationService["StoppingProcess"], ErrorRowBrush);
+        AppendLine(_localizationService["StoppingProcess"], StatusSeverity.Error);
     }
 
-    /// <summary>Called by the View when the user attempts to close while running.</summary>
-    public bool TryRequestClose()
+    /// <summary>Asks to end the operation when the user closes the window while it runs, which keeps the window open until it has stopped.</summary>
+    public override bool CanClose()
     {
         if (_task is null)
             return true;

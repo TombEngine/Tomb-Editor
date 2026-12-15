@@ -1,0 +1,214 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.LevelManagerView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
+	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
+	d:DataContext="{d:DesignInstance Type=levels:LevelManagerPageViewModel}"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+			<converters:DoubleToGridLengthConverter x:Key="PixelsToGridLength" />
+			<converters:BoolToDoubleConverter
+				x:Key="OutputMinHeight"
+				FalseValue="0"
+				TrueValue="120" />
+			<converters:BoolToDoubleConverter
+				x:Key="OutputMaxHeight"
+				FalseValue="0"
+				TrueValue="Infinity" />
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The Level Manager (design V09 to V12): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 levels", all on one center line, 52 px tall) with the project-wide commands on
+		its right as ToolBar buttons (Re-build All Levels, a separator, Publish...), the notice that the project file was converted, then the list on the left and the details of the selected level on
+		the right with a draggable splitter between them. The list has a minimum width of 480 px. With no levels the details pane and the splitter are hidden and the list's empty state fills the page.
+		The page margin is 16 px. Under them the Output pane of the build, with a splitter (the grip of the design) that the user drags to give the list and the details or the output more room: the pane has
+		the height that the user kept (the setting of the IDE, the same for every project) and at least 120 px, and the list and the details keep at least 240 px. With no output there is no splitter and no row.
+	-->
+	<Grid>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="Auto" />
+			<RowDefinition
+				Height="*"
+				MinHeight="240" />
+			<RowDefinition Height="Auto" />
+			<RowDefinition
+				Height="{Binding Build.PaneHeight, Mode=TwoWay, Converter={StaticResource PixelsToGridLength}}"
+				MinHeight="{Binding Build.IsVisible, Converter={StaticResource OutputMinHeight}}"
+				MaxHeight="{Binding Build.IsVisible, Converter={StaticResource OutputMaxHeight}}" />
+		</Grid.RowDefinitions>
+		<Grid.Margin>
+			<Thickness Left="{StaticResource Metric_LargeThicknessWidth}" Right="{StaticResource Metric_LargeThicknessWidth}" Bottom="{StaticResource Metric_LargeThicknessWidth}" />
+		</Grid.Margin>
+
+		<DockPanel
+			Height="52"
+			Margin="0,0,0,4">
+			<spaced:SpacedStackPanel
+				VerticalAlignment="Center"
+				DockPanel.Dock="Right"
+				Orientation="Horizontal"
+				Spacing="{StaticResource Metric_SmallThicknessWidth}">
+				<Button
+					AutomationProperties.AutomationId="RebuildAllLevels"
+					Command="{Binding RebuildAllLevelsCommand}"
+					Style="{StaticResource ShellBarButton}">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+						<Image
+							Source="{Binding Source=Actions/compile, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+						<TextBlock
+							VerticalAlignment="Center"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.RebuildAll}" />
+					</spaced:SpacedStackPanel>
+				</Button>
+				<Border
+					Width="1"
+					Height="16"
+					Background="{DynamicResource Brush_Border}" />
+				<Button
+					AutomationProperties.AutomationId="PublishProject"
+					Command="{Binding PublishCommand}"
+					Style="{StaticResource ShellBarButton}">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+						<Image
+							Source="{Binding Source=Misc/archive-folder, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+						<TextBlock
+							VerticalAlignment="Center"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.Publish}" />
+					</spaced:SpacedStackPanel>
+				</Button>
+				<Border
+					Width="1"
+					Height="16"
+					Background="{DynamicResource Brush_Border}" />
+				<Button
+					AutomationProperties.AutomationId="DeleteLogs"
+					Command="{Binding DeleteLogsCommand}"
+					Style="{StaticResource ShellBarButton}">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+						<Image
+							Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+						<TextBlock
+							VerticalAlignment="Center"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.DeleteLogs}" />
+					</spaced:SpacedStackPanel>
+				</Button>
+			</spaced:SpacedStackPanel>
+
+			<spaced:SpacedStackPanel
+				Orientation="Horizontal"
+				Spacing="12">
+				<Image
+					Width="20"
+					Height="20"
+					VerticalAlignment="Center"
+					RenderOptions.BitmapScalingMode="HighQuality"
+					Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
+				<TextBlock
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="LevelManagerHeading"
+					FontSize="{StaticResource Metric_H1FontSize}"
+					FontWeight="SemiBold"
+					Text="{Binding Title}" />
+				<TextBlock
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="LevelManagerContext"
+					FontSize="{StaticResource Metric_LargeFontSize}"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding Context}" />
+			</spaced:SpacedStackPanel>
+		</DockPanel>
+
+		<!--  The notices under the heading: that the open converted the project file (until it is dismissed), the state of the engine that needs the user, and the legacy project structure.  -->
+		<StackPanel Grid.Row="1">
+			<ContentControl
+				Content="{Binding Notice}"
+				Focusable="False"
+				IsTabStop="False" />
+			<ContentControl
+				Content="{Binding EngineNotice}"
+				Focusable="False"
+				IsTabStop="False" />
+			<ContentControl
+				Content="{Binding LegacyNotice}"
+				Focusable="False"
+				IsTabStop="False" />
+		</StackPanel>
+
+		<Grid Grid.Row="2">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition
+					Width="*"
+					MinWidth="480" />
+				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition
+					Width="*"
+					MinWidth="320" />
+			</Grid.ColumnDefinitions>
+
+			<!--  The list spans the page while it is empty: the empty state is centered, with no details pane beside it.  -->
+			<views:LevelListView DataContext="{Binding List}">
+				<views:LevelListView.Style>
+					<Style TargetType="{x:Type views:LevelListView}">
+						<Setter Property="Grid.ColumnSpan" Value="1" />
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding IsEmpty}" Value="True">
+								<Setter Property="Grid.ColumnSpan" Value="3" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</views:LevelListView.Style>
+			</views:LevelListView>
+
+			<GridSplitter
+				Grid.Column="1"
+				Width="16"
+				HorizontalAlignment="Center"
+				AutomationProperties.AutomationId="LevelListSplitter"
+				ResizeBehavior="PreviousAndNext"
+				ResizeDirection="Columns"
+				Style="{StaticResource GripGridSplitterStyle}"
+				Visibility="{Binding List.HasLevels, Converter={StaticResource VisibleIfTrue}}" />
+
+			<views:LevelDetailsView
+				Grid.Column="2"
+				DataContext="{Binding Details}"
+				Visibility="{Binding DataContext.List.HasLevels, RelativeSource={RelativeSource AncestorType={x:Type views:LevelManagerView}}, Converter={StaticResource VisibleIfTrue}}" />
+		</Grid>
+
+		<!--  The splitter above the Output pane: it is the 16 px gap between the panes, so it shows only while the pane does.  -->
+		<GridSplitter
+			Grid.Row="3"
+			Height="16"
+			HorizontalAlignment="Stretch"
+			AutomationProperties.AutomationId="BuildOutputSplitter"
+			ResizeBehavior="PreviousAndNext"
+			ResizeDirection="Rows"
+			Style="{StaticResource GripGridSplitterStyle}"
+			Visibility="{Binding Build.IsVisible, Converter={StaticResource VisibleIfTrue}}" />
+
+		<!--  The Output pane of the build (design V16): under the list and the details, shown from the first build until the user closes it.  -->
+		<views:BuildOutputView
+			Grid.Row="4"
+			DataContext="{Binding Build}"
+			Visibility="{Binding IsVisible, Converter={StaticResource VisibleIfTrue}}" />
+	</Grid>
+</UserControl>

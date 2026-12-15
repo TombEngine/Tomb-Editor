@@ -97,7 +97,7 @@ namespace TombLib.LevelData
         public static int FromWorld(int worldUnits)
             => (int)Math.Round(worldUnits / (float)Level.FullClickHeight);
 
-        /// <inheritdoc />
+        /// <inheritdoc/>
         public static int FromWorld(int worldUnits, RoundingMethod roundingMethod) => roundingMethod switch
         {
             RoundingMethod.ToFloor => (int)Math.Floor(worldUnits / (float)Level.FullClickHeight),
@@ -382,6 +382,9 @@ namespace TombLib.LevelData
                 result = result.Concat(level.DeleteTriggersForObject(instance)).ToList();
             }
 
+            // Triggers of other rooms that point at this room through their target, timer or extra.
+            result = result.Concat(level.DeleteTriggersForRoom(this)).ToList();
+
             // Inform of room removal
             DeletedEvent?.Invoke(this);
 
@@ -485,6 +488,23 @@ namespace TombLib.LevelData
         }
 
         public IReadOnlyList<PositionBasedObjectInstance> Objects => _objects;
+
+#nullable enable
+        /// <summary>
+        /// Moves an object of the room to the given index of <see cref="Objects"/>. An index past the end moves it to the end.
+        /// </summary>
+        public void MoveObjectToIndex(PositionBasedObjectInstance instance, int index)
+        {
+            int current = _objects.IndexOf(instance);
+
+            if (current < 0)
+                throw new ArgumentException("The object '" + instance + "' is not part of room '" + this + "'.", nameof(instance));
+
+            _objects.RemoveAt(current);
+            _objects.Insert(Math.Clamp(index, 0, _objects.Count), instance);
+        }
+#nullable restore
+
         public IEnumerable<VolumeInstance> Volumes => _objects.OfType<VolumeInstance>();
 
         public IEnumerable<ObjectInstance> AnyObjects
@@ -1891,7 +1911,7 @@ namespace TombLib.LevelData
 
                         // HACK: Find a vertex with same coordinates and merge with it.
                         // This is needed to overcome disjointed vertices bug buried deep in geometry importer AND assimp's own
-                        // strange behaviour which splits imported geometry based on materials.
+                        // strange behavior which splits imported geometry based on materials.
                         // We still preserve sharp edges if explicitly specified by flag though.
 
                         int existingIndex;

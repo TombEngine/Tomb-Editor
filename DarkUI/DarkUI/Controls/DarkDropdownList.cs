@@ -273,7 +273,7 @@ namespace DarkUI.Controls
                 }
                 else
                 {
-                    item.BackColor = Colors.GreyBackground;
+                    item.BackColor = Colors.GrayBackground;
                     item.Font = new Font(Font, FontStyle.Regular);
                 }
             }

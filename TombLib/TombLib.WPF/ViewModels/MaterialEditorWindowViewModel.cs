@@ -19,7 +19,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.WPF.ViewModels;
 
 /// <summary>Edits a material document using the shared typed WPF property grid.</summary>
-public partial class MaterialEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class MaterialEditorWindowViewModel : DialogViewModel
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private static readonly string[] MapKeys = [nameof(MaterialData.ColorMap), nameof(MaterialData.NormalMap),
@@ -33,7 +33,6 @@ public partial class MaterialEditorWindowViewModel : ObservableObject, IModalDia
     private MaterialTextureEntry? _selectedTexture;
     private bool _loading;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _materialName = string.Empty;
     [ObservableProperty] private MaterialTypeDefinition? _selectedType;
     [ObservableProperty] private bool _isDirty;
@@ -273,11 +272,11 @@ public partial class MaterialEditorWindowViewModel : ObservableObject, IModalDia
     private void Confirm()
     {
         if (TrySave())
-            DialogResult = true;
+            RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 
     private enum SaveChoice
     {

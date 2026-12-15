@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Search;
 
-public partial class SearchWindowViewModel : ObservableObject, IModalDialogViewModel, IDisposable
+public partial class SearchWindowViewModel : DialogViewModel, IDisposable
 {
     public enum ScopeMode
     {
@@ -45,7 +45,6 @@ public partial class SearchWindowViewModel : ObservableObject, IModalDialogViewM
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private ScopeMode _scope = ScopeMode.Everything;
     [ObservableProperty] private string _keyword = string.Empty;
     [ObservableProperty]
@@ -320,19 +319,41 @@ public partial class SearchWindowViewModel : ObservableObject, IModalDialogViewM
             }
         }
 
-        if ((objectsToDelete.Count > 0 || roomsToDelete.Count > 0) &&
-            _messageService.ShowConfirmation(_localizationService["DeleteConfirmationMessage"], _localizationService["DeleteConfirmationTitle"]))
+        if (objectsToDelete.Count > 0 || roomsToDelete.Count > 0)
         {
-            // Triggers go first to avoid clashes with the objects they reference.
-            EditorActions.DeleteObjects(objectsToDelete.OrderBy(o => o is not TriggerInstance).ToList(), null, false);
-            EditorActions.DeleteRooms(roomsToDelete, null);
+            // The question names how many triggers go with the selection, so the deletes below do not tell the user again.
+            var versions = roomsToDelete.SelectMany(room => room.Versions).Distinct().ToList();
+            int pointingTriggers = DeletionNotice.Count(_editor.Level, objectsToDelete, versions);
+            string message = BuildDeleteQuestion(_localizationService, _localizationService["DeleteConfirmationMessage"], pointingTriggers,
+                DeletionNotice.CountPointable(objectsToDelete) + roomsToDelete.Count);
+
+            if (_messageService.ShowConfirmation(message, _localizationService["DeleteConfirmationTitle"]))
+            {
+                // Triggers go first to avoid clashes with the objects they reference.
+                EditorActions.DeleteObjects(objectsToDelete.OrderBy(o => o is not TriggerInstance).ToList(), null, false, announceTriggers: false);
+                EditorActions.DeleteRooms(roomsToDelete, null, announceTriggers: false);
+            }
         }
 
         if (illegalOperation)
             _messageService.ShowInformation(_localizationService["MapOnlyDeleteMessage"]);
     }
+
+    /// <summary>
+    /// Adds the count of the triggers that go with the selection to the question of the delete, from the localized texts.
+    /// </summary>
+    internal static string BuildDeleteQuestion(ILocalizationService texts, string question, int triggers, int deleted)
+    {
+        if (triggers <= 0)
+            return question;
+
+        string pronoun = deleted > 1 ? "Them" : "It";
+
+        return question + "\n" + (triggers == 1 ? texts["DeleteNoticeOne" + pronoun] : texts.Format("DeleteNoticeMany" + pronoun, triggers));
+    }
+
     [RelayCommand]
-    private void Close() => DialogResult = false;
+    private void Close() => RequestClose(false);
 
     public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
 }

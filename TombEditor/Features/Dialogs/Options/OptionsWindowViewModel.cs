@@ -9,12 +9,15 @@ using System.Drawing;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using System.Threading.Tasks;
 using TombLib.LevelData;
+using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.Theming;
 using WpfColor = System.Windows.Media.Color;
 
 namespace TombEditor.Features.Dialogs.Options
@@ -26,7 +29,7 @@ namespace TombEditor.Features.Dialogs.Options
     /// (the same convention the previous control <c>Tag</c> used), including the <c>UI_ColorScheme</c>
     /// sub-fields for the color options.
     /// </summary>
-    public partial class OptionsWindowViewModel : ObservableObject, IModalDialogViewModel, IDisposable
+    public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
         private const string ColorSchemeProperty = "UI_ColorScheme";
 
@@ -39,16 +42,22 @@ namespace TombEditor.Features.Dialogs.Options
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
+        /// <summary>Gets the theme picker of the "User interface" tab: selecting a theme previews it, OK and Apply store it, Cancel and closing show the stored one again.</summary>
+        public ThemePickerViewModel ThemePicker { get; }
+
         [ObservableProperty] private OptionTab? _selectedTab;
-        [ObservableProperty] private bool? _dialogResult;
         [ObservableProperty] private string _searchText = string.Empty;
 
-        public OptionsWindowViewModel(Editor editor, IColorPickerService? colorPickerService = null, ILocalizationService? localizationService = null)
+        public OptionsWindowViewModel(Editor editor, IColorPickerService? colorPickerService = null, ILocalizationService? localizationService = null, AppThemeService? themes = null)
         {
             _editor = editor;
             _config = editor.Configuration;
             _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
+
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+
+            // The service keeps the keys of the view model that asked last, so the picker gets a service of its own.
+            ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
 
             BuildSchema();
             ReadConfigIntoItems(_config);
@@ -57,8 +66,14 @@ namespace TombEditor.Features.Dialogs.Options
             _editor.EditorEventRaised += OnEditorEventRaised;
         }
 
-        /// <summary>Stops listening for configuration changes made elsewhere while the dialog is open.</summary>
-        public void Dispose() => _editor.EditorEventRaised -= OnEditorEventRaised;
+        /// <summary>Stops listening for configuration changes made elsewhere while the dialog is open, and shows the stored theme again when the window closes without a commit.</summary>
+        public void Dispose()
+        {
+            _editor.EditorEventRaised -= OnEditorEventRaised;
+
+            ThemePicker.Revert();
+            ThemePicker.Dispose();
+        }
 
         // Keeps the displayed values in sync when the configuration changes from outside (Apply, other windows).
         private void OnEditorEventRaised(IEditorEvent editorEvent)
@@ -70,22 +85,31 @@ namespace TombEditor.Features.Dialogs.Options
         // Commands.
 
         [RelayCommand]
-        private void Apply()
+        private async Task ApplyAsync()
+            => await CommitAsync();
+
+        [RelayCommand]
+        private async Task OkAsync()
         {
-            WriteConfigFromItems();
-            _editor.ConfigurationChange();
+            await CommitAsync();
+            RequestClose(true);
         }
 
         [RelayCommand]
-        private void Ok()
+        private void Cancel()
         {
-            WriteConfigFromItems();
-            _editor.ConfigurationChange();
-            DialogResult = true;
+            ThemePicker.Revert();
+            RequestClose(false);
         }
 
-        [RelayCommand]
-        private void Cancel() => DialogResult = false;
+        // The theme is stored first (it saves the configuration through the store of the application), then the other options are written.
+        private async Task CommitAsync()
+        {
+            await ThemePicker.CommitAsync();
+
+            WriteConfigFromItems();
+            _editor.ConfigurationChange();
+        }
 
         [RelayCommand]
         private void PickColor(OptionItem item)
@@ -102,6 +126,9 @@ namespace TombEditor.Features.Dialogs.Options
         {
             if (SelectedTab is null)
                 return;
+
+            if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.ThemePicker))
+                ThemePicker.SelectDefault();
 
             var defaults = Activator.CreateInstance(_config.GetType())!;
             ReadConfigIntoItems(defaults, SelectedTab);
@@ -138,7 +165,7 @@ namespace TombEditor.Features.Dialogs.Options
 
             foreach (var item in items)
             {
-                if (item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow)
+                if (item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker)
                     continue;
 
                 var option = GetOption(config, item.ConfigName);
@@ -173,7 +200,7 @@ namespace TombEditor.Features.Dialogs.Options
         {
             foreach (var item in Tabs.SelectMany(t => t.AllItems))
             {
-                if (item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow)
+                if (item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker)
                     continue;
 
                 var option = GetOption(_config, item.ConfigName);
@@ -332,6 +359,8 @@ namespace TombEditor.Features.Dialogs.Options
 
             // User interface
             Tabs.Add(Tab(Loc("Tab_UserInterface"),
+                Group(Loc("Group_Theme"),
+                    ThemePickerRow("Opt_ColorTheme")),
                 Group(Loc("Group_General"),
                     Bool("Opt_UI_WarnBeforeDeletingObjects", "UI_WarnBeforeDeletingObjects"),
                     Bool("Opt_UI_OnlyShowSmallMessageWhenRoomIsLocked", "UI_OnlyShowSmallMessageWhenRoomIsLocked"),
@@ -342,11 +371,12 @@ namespace TombEditor.Features.Dialogs.Options
                     Bool("Opt_UI_AutoFillTriggerTypesForSwitchAndKey", "UI_AutoFillTriggerTypesForSwitchAndKey"),
                     Bool("Opt_UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture", "UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture"),
                     Bool("Opt_UI_GenerateRoomDescriptions", "UI_GenerateRoomDescriptions"),
-                    Bool("Opt_Palette_PickColorFromSelectedObject", "Palette_PickColorFromSelectedObject")),
+                    Bool("Opt_Palette_PickColorFromSelectedObject", "Palette_PickColorFromSelectedObject"))));
+
+            // View colors: the color scheme of the 3D view, the 2D map and the sector grid, which no theme changes. A tab of its own, so its page defaults leave the theme alone.
+            Tabs.Add(Tab(Loc("Tab_ViewColors"),
                 Group(Loc("Group_ColorScheme"),
-                    Num("Opt_UI_FormColor_Brightness", "UI_FormColor_Brightness", 50, 100, 1, 0, "%"),
                     Preset("Opt_ColorSchemePreset", presetNames),
-                    Color("Opt_UI_FormColor_ButtonHighlight", "UI_FormColor_ButtonHighlight"),
                     Color("Opt_ColorSelection", "ColorSelection"),
                     Color("Opt_Color3DBackground", "Color3DBackground"),
                     Color("Opt_Color2DBackground", "Color2DBackground"),
@@ -481,7 +511,7 @@ namespace TombEditor.Features.Dialogs.Options
             // that actually exist on the configuration so reflection read/write stays correct.
             foreach (var tab in Tabs)
                 foreach (var group in tab.Groups)
-                    group.Items.RemoveAll(o => o.Kind is not (OptionKind.ColorSchemePreset or OptionKind.BoolRow) && GetOption(_config, o.ConfigName) == null);
+                    group.Items.RemoveAll(o => o.Kind is not (OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker) && GetOption(_config, o.ConfigName) == null);
 
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))
@@ -553,6 +583,10 @@ namespace TombEditor.Features.Dialogs.Options
 
         private OptionItem Preset(string labelKey, IReadOnlyList<object> items)
             => new() { Kind = OptionKind.ColorSchemePreset, Label = Loc(labelKey), Items = items };
+
+        // The shared theme picker; it has no configuration property, the picker view model stores its own choice.
+        private OptionItem ThemePickerRow(string labelKey)
+            => new() { Kind = OptionKind.ThemePicker, Label = Loc(labelKey) };
 
         // A checkbox followed by a numeric box on the same row.
         private OptionItem BoolWithNumber(string labelKey, string boolCfg, string numberCfg)

@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF;
 using System;
 using System.Numerics;
 using System.Windows;
@@ -38,6 +39,9 @@ public class BezierCurveEditor : FrameworkElement
     public BezierCurveEditor()
     {
         IsEnabledChanged += (_, _) => InvalidateVisual();
+
+        // The editor redraws on a change of the theme only while it is in a window.
+        _ = ThemeTokens.WhenChanged(this, InvalidateVisual);
     }
 
     /// <summary>Redraws after the curve was mutated externally (e.g. a preset was applied).</summary>
@@ -52,7 +56,7 @@ public class BezierCurveEditor : FrameworkElement
     /// <summary>
     /// Screen positions of the four control points. For an exactly linear curve the handles sit
     /// on the corners, so they are displayed at 1/3 and 2/3 of the diagonal to stay grabbable
-    /// (same behaviour as the control).
+    /// (same behavior as the control).
     /// </summary>
     private Point[] GetScreenPoints()
     {
@@ -91,9 +95,6 @@ public class BezierCurveEditor : FrameworkElement
         return -1;
     }
 
-    private Color GetColor(string resourceKey, Color fallback)
-        => TryFindResource(resourceKey) is Color color ? color : fallback;
-
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
@@ -102,11 +103,11 @@ public class BezierCurveEditor : FrameworkElement
         if (w <= 0 || h <= 0)
             return;
 
-        Color background = GetColor("GreyBackgroundColor", Color.FromRgb(0x3C, 0x3F, 0x41));
-        Color lightBorder = GetColor("LightBorderColor", Color.FromRgb(0x51, 0x51, 0x51));
-        Color disabled = GetColor("DarkGreySelectionColor", Color.FromRgb(0x52, 0x52, 0x52));
-        Color curveColor = IsEnabled ? GetColor("LightestBackgroundColor", Color.FromRgb(0xB2, 0xB2, 0xB2)) : disabled;
-        Color handleLine = IsEnabled ? GetColor("GreyHighlightColor", Color.FromRgb(0x7A, 0x80, 0x84)) : disabled;
+        Color background = ThemeTokens.Color("Color_Surface", this);
+        Color lightBorder = ThemeTokens.Color("Color_Border", this);
+        Color disabled = ThemeTokens.Color("Color_Control_Background_Disabled", this);
+        Color curveColor = IsEnabled ? ThemeTokens.Color("Color_Border_Strong", this) : disabled;
+        Color handleLine = IsEnabled ? ThemeTokens.Color("Color_Text_Muted", this) : disabled;
 
         var backgroundBrush = new SolidColorBrush(background);
         backgroundBrush.Freeze();

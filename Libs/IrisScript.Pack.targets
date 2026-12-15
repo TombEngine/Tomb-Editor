@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- Imported into the projects of NG_Scripter.NET while Update-NGScripterPackages.ps1 packs them (CustomAfterMicrosoftCommonTargets), so
+       the packages carry the files that a project reference used to copy, with no change to that repository. They go under data/, which
+       NuGet gives no meaning: TombLib.Scripting.IrisScript copies them from the package folder itself. The pack runs in the outer build of
+       the target frameworks (no TargetFramework), which has no default items, so the files are named there and nowhere else. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'IrisScript.Core' and '$(TargetFramework)' == ''">
+    <None Include="scripter_constants.txt" Pack="true" PackagePath="data/" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'IrisScript.LanguageService' and '$(TargetFramework)' == ''">
+    <None Include="Grammar\*.json" Pack="true" PackagePath="data/grammar/" />
+  </ItemGroup>
+
+</Project>

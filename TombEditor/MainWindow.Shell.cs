@@ -5,7 +5,6 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using TombEditor.Features.Toolbar;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Input;
@@ -56,8 +55,7 @@ public partial class MainWindow
     {
         if (messageId == WmClipboardUpdate)
         {
-            _menuState.UpdatePaste();
-            ToolbarEnableRules.NotifyClipboardChanged();
+            _stateRelay.NotifyClipboardChanged();
             return IntPtr.Zero;
         }
 

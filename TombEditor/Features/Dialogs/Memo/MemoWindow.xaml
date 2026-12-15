@@ -1,42 +1,33 @@
-<WindowdarkUI:WindowOptions.ShowMinMaxButtons="False" 
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.Memo.MemoWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Memo"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    Title="{tombLib:Localize Title}"
-    Width="560"
-    Height="300"
-    MinWidth="300"
-    MinHeight="250"
     d:DataContext="{d:DesignInstance Type=vm:MemoWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
-    mc:Ignorable="d">
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="560"
+    WindowHeight="300"
+    darkUI:WindowOptions.ShowMinMaxButtons="False">
 
-    <Window.InputBindings>
+    <UserControl.InputBindings>
         <KeyBinding
             Key="Enter"
             Command="{Binding ConfirmCommand}"
             Modifiers="Control" />
-    </Window.InputBindings>
+    </UserControl.InputBindings>
 
-    <controls:SpacedGrid
-        Margin="{x:Static darkUI:Defaults.MediumThickness}"
-        RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
-
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="*,Auto">
         <!--  CallMethodAction MethodName="Focus" crashes at Loaded (UIElement.Focus returns bool,
             the action only accepts void methods) - focus declaratively instead.  -->
         <!--  Height=Auto overrides the theme's fixed single-line input height so the
@@ -53,22 +44,17 @@
             VerticalContentAlignment="Top"
             VerticalScrollBarVisibility="Auto" />
 
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
             <CheckBox
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize AlwaysDisplay}"
                 IsChecked="{Binding AlwaysDisplay, Mode=TwoWay}" />
 
-            <controls:SpacedStack
+            <spaced:SpacedStackPanel
                 Grid.Column="1"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button
                     Width="80"
                     Command="{Binding ConfirmCommand}"
@@ -78,7 +64,7 @@
                     Command="{Binding CancelCommand}"
                     Content="{tombLib:Localize ~Common.Cancel}"
                     IsCancel="True" />
-            </controls:SpacedStack>
+            </spaced:SpacedStackPanel>
         </Grid>
-    </controls:SpacedGrid>
-</Window>
+    </spaced:SpacedGrid>
+</dialogs:DialogView>

@@ -4,15 +4,15 @@ using System;
 using System.Windows;
 using System.Windows.Threading;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.TextureRemap;
 
-public partial class TextureRemapWindow : Window
+public partial class TextureRemapWindow : DialogView
 {
     public TextureRemapWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += (_, _) =>
         {
             WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormTextureRemap");

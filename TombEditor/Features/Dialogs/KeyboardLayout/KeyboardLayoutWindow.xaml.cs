@@ -1,16 +1,14 @@
-using System.Windows;
 using System.Windows.Input;
 using TombLib.Input;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.KeyboardLayout;
 
-public partial class KeyboardLayoutWindow : Window
+public partial class KeyboardLayoutWindow : DialogView
 {
     public KeyboardLayoutWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         PreviewKeyDown += OnPreviewKeyDown;
         PreviewKeyUp += OnPreviewKeyUp;
     }

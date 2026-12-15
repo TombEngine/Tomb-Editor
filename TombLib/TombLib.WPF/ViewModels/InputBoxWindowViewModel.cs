@@ -9,17 +9,14 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.WPF.ViewModels;
 
-public partial class InputBoxWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class InputBoxWindowViewModel : DialogViewModel
 {
-    [ObservableProperty] private string _title;
     [ObservableProperty] private string _label;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsValueNotEmpty))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     private string _value = string.Empty;
-
-    [ObservableProperty] private bool? _dialogResult;
 
     public bool IsValueNotEmpty => !string.IsNullOrWhiteSpace(Value);
 
@@ -61,10 +58,10 @@ public partial class InputBoxWindowViewModel : ObservableObject, IModalDialogVie
             }
         }
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
-        => DialogResult = false;
+        => RequestClose(false);
 }

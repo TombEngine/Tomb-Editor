@@ -2,7 +2,14 @@ Version 2.0.3
 =============
 
 Tomb Editor:
+ * Added sound radius for sound sources when selected.
  * Fixed slowdowns when copypasting lights.
+
+TombIDE:
+ * TR4 scripts are now compiled by IrisScript instead of SCRIPT.EXE in DOSBox, and DOSBox is no longer shipped.
+ * The level registration of TombIDE now writes Level= last in the block of a TR4 or TRNG level, so the horizon of a new level follows its Horizon= setting (SCRIPT.EXE ignored a Horizon= line below Level=). Levels that an earlier TombIDE registered keep Horizon= and LoadCamera= below Level= and still ignore them: move those lines above Level= by hand to get the horizon.
+ * F1 types the first available ID in the script editor again, as in the classic TombIDE. The Quick Pick and the command palette no longer open on F1; they keep Ctrl+Shift+P.
+ * TombIDE now writes a small ".migrations" file beside each shortcut file (ShellKeyBindings.json.migrations and ScriptingStudioKeyBindings.json.migrations) that lists the one-time shortcut updates it has applied, so the F1 change runs once and a key you choose later is kept. Keep the file with your shortcuts when you copy them to another computer; deleting it only runs the update again.
 
 Version 2.0.2
 =============

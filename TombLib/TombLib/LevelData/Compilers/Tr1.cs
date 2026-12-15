@@ -22,7 +22,7 @@ namespace TombLib.LevelData.Compilers
                 int numTextureTiles = _texture32Data.GetLength(0) / (256 * 256 * 4);
                 writer.Write(numTextureTiles);
 
-                // Predefine hardcoded palette colours
+                // Predefine hardcoded palette colors
                 var predefinedPaletteColors = new List<Color>();
 
                 // Colors 0-23 reserved for HP bar

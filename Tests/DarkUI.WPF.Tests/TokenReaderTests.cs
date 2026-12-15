@@ -1,0 +1,101 @@
+using DarkUI.WPF.Tests.Infrastructure;
+using DarkUI.WPF.Theming;
+
+namespace DarkUI.WPF.Tests;
+
+/// <summary>
+/// DarkUI's own templates read the component tokens of their family (review 3, M2), so a VS Code theme that sets <c>input.border</c>,
+/// <c>statusBar.background</c> or <c>tab.activeForeground</c> changes what the control draws. Two scans guard it: every token that a VS Code key
+/// maps to has a reader inside DarkUI.WPF, except a short and justified list; and the old alias keys are read no more often than the ceiling,
+/// which can only go down.
+/// </summary>
+[TestClass]
+public class TokenReaderTests
+{
+    /// <summary>
+    /// The number of reads of an old alias key (<c>Brush_Background</c>, <c>Color_Highlight</c>, <c>Dock_Gap</c> and the others of the alias list of
+    /// <c>darkui-tokens.json</c>) inside DarkUI.WPF. It may be lowered, never raised: a template reads the token that owns the color instead.
+    /// </summary>
+    private const int AliasReadCeiling = 0;
+
+    /// <summary>
+    /// The tokens that a VS Code key maps to and that no DarkUI.WPF template reads, each with the cause. An entry may only be added with a cause that
+    /// names what reads it later; the list must stay short.
+    /// </summary>
+    private static readonly Dictionary<string, string> s_unread = new(StringComparer.Ordinal)
+    {
+        ["Color_Accent"] = "No DarkUI template draws an accent stroke yet; the hosts read it (active editor tab bar, badges).",
+        ["Color_Text_Highlight"] = "Matched text: read by the hosts only; DarkUI has no template that draws it.",
+        ["Color_ProgressBar_Fill"] = "Blue on Light and Black, while the ProgressBar draws its percent text in Color_Text over the fill (3B3B3B on 005FB8 on Light): waits for a text on fill token (R7)."
+    };
+
+    [TestMethod]
+    public void EveryTokenThatAVsCodeKeyMapsTo_HasAReaderInDarkUi_ExceptTheList()
+    {
+        var reads = ReadResourceKeys();
+        var problems = new List<string>();
+
+        foreach (var token in TokenTable.Instance.Tokens.Where(static token => token.VsCodeKeys.Count > 0))
+        {
+            bool read = reads.Contains(token.Name) || reads.Contains(ThemeDictionaryBuilder.BrushKey(token.Name)) || ReadsThroughTheDock(reads, token.Name);
+
+            if (!read && !s_unread.ContainsKey(token.Name))
+                problems.Add($"{token.Name} ({string.Join(", ", token.VsCodeKeys)}) is read by no DarkUI.WPF template. Read it where its family draws it, or list it with a cause.");
+
+            if (read && s_unread.ContainsKey(token.Name))
+                problems.Add($"{token.Name} is read now: remove it from the list of unread tokens.");
+        }
+
+        foreach (string name in s_unread.Keys.Where(name => !TokenTable.Instance.Tokens.Any(token => token.Name == name && token.VsCodeKeys.Count > 0)))
+            problems.Add($"{name} is on the list of unread tokens but is not a token with a VS Code key.");
+
+        Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
+    }
+
+    [TestMethod]
+    public void TheUnreadList_StaysShort()
+        => Assert.IsTrue(s_unread.Count <= 6, "The list of unread tokens grows: give the token a reader instead.");
+
+    [TestMethod]
+    public void TheOldAliasKeys_AreReadNoMoreOftenThanTheCeiling()
+    {
+        var aliases = TokenTable.Instance.Aliases.Select(static alias => alias.Key).Where(static key => !key.StartsWith('[')).ToHashSet(StringComparer.Ordinal);
+        var found = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (SourceFile file in ResourceKeyReads.DarkUiFiles())
+        {
+            foreach (string key in ResourceKeyReads.ReadKeys(file).Where(aliases.Contains))
+                found[$"{file.RelativePath}|{key}"] = found.GetValueOrDefault($"{file.RelativePath}|{key}") + 1;
+        }
+
+        int count = found.Values.Sum();
+
+        Assert.IsTrue(
+            count <= AliasReadCeiling,
+            $"DarkUI.WPF reads old alias keys {count} time(s) and the ceiling is {AliasReadCeiling}. Read the token of the family instead:{Environment.NewLine}"
+            + string.Join(Environment.NewLine, found.Select(static pair => $"{pair.Key} x{pair.Value}")));
+    }
+
+    [TestMethod]
+    public void TheScans_FindTheReadsThatTheyShould()
+    {
+        // A scan that read nothing would pass both tests above.
+        var reads = ReadResourceKeys();
+
+        Assert.IsTrue(reads.Contains("Brush_Text"), "The scan does not see Brush_Text.");
+        Assert.IsTrue(reads.Contains("Brush_Input_Border"), "The scan does not see Brush_Input_Border.");
+        Assert.IsTrue(reads.Contains("Color_List_Header_Background"), "The scan does not see a colour read.");
+        Assert.IsTrue(ResourceKeyReads.DarkUiFiles().Count(static file => file.IsXaml) > 30, "The scan reads too few XAML files.");
+        Assert.IsTrue(ResourceKeyReads.ReadKeys(new SourceFile("a.cs", "x.SetResourceReference(p, \"Brush_Background\");")).Contains("Brush_Background"), "The scan does not see a key in C#.");
+        Assert.IsTrue(ResourceKeyReads.ReadKeys(new SourceFile("a.xaml", "<Setter Value=\"{DynamicResource Brush_Background_Low}\" />")).Contains("Brush_Background_Low"), "The scan does not see a key in XAML.");
+        Assert.IsFalse(ResourceKeyReads.ReadKeys(new SourceFile("a.xaml", "<SolidColorBrush x:Key=\"Dock_Gap\" />")).Any(), "The scan takes a definition for a read.");
+        Assert.IsTrue(TokenTable.Instance.Aliases.Count(static alias => !alias.Key.StartsWith('[')) > 40, "The alias list is not read.");
+    }
+
+    private static HashSet<string> ReadResourceKeys()
+        => [.. ResourceKeyReads.DarkUiFiles().SelectMany(ResourceKeyReads.ReadKeys)];
+
+    // The dock reads a ResourceKeys brush by its member, and the palette defines the key as an alias of a token.
+    private static bool ReadsThroughTheDock(HashSet<string> reads, string tokenName)
+        => TokenTable.Instance.Aliases.Any(alias => alias.Key.StartsWith("[ResourceKeys.", StringComparison.Ordinal) && alias.Target == tokenName && reads.Contains(alias.Key));
+}

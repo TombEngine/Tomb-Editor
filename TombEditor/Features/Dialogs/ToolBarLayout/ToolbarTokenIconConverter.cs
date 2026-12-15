@@ -12,7 +12,7 @@ namespace TombEditor.Features.Dialogs.ToolBarLayout;
 internal sealed class ToolbarTokenIconConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is string token && ToolbarButtonRegistry.TryGet(token, out var spec) ? IconSources.Load(spec.Icon) : null;
+        => value is string token && ToolbarButtonRegistry.TryGet(token, out var spec) ? IconSources.LoadLive(spec.Icon) : null;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

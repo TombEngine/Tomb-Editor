@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -103,6 +104,7 @@ namespace TombEditor.Features.Map2D
         private const double _probeRadius = 18;
 
         private System.Windows.Controls.ContextMenu _currentContextMenu;
+        private IDisposable _themeSubscription;
         private bool _disposed;
 
         public Panel2DMap()
@@ -131,6 +133,7 @@ namespace TombEditor.Features.Map2D
                 UpdateBrushes();
             }
 
+            _themeSubscription = ThemeTokens.WhenChanged(this, RefreshThemeBrushes);
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }
@@ -147,6 +150,12 @@ namespace TombEditor.Features.Map2D
         private void OnUnloaded(object sender, RoutedEventArgs e)
             => _movementTimer.Stop();
 
+        private void RefreshThemeBrushes()
+        {
+            _depthBar?.UpdateThemeBrushes();
+            InvalidateVisual();
+        }
+
         public void Dispose()
         {
             if (_disposed)
@@ -154,6 +163,8 @@ namespace TombEditor.Features.Map2D
 
             if (_editor is not null)
                 _editor.EditorEventRaised -= EditorEventRaised;
+
+            _themeSubscription?.Dispose();
 
             _movementTimer.Stop();
             _movementTimer.Tick -= MoveTimerTick;

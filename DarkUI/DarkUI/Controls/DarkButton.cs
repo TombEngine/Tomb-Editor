@@ -363,7 +363,7 @@ namespace DarkUI.Controls
             var rect = new Rectangle(0, 0, ClientSize.Width, ClientSize.Height);
 
             var textColor = UseForeColor? ForeColor : Colors.LightText;
-            var borderColor = Colors.GreySelection;
+            var borderColor = Colors.GraySelection;
             var fillColor = _useGenericBackColor ? (_isDefault ? Colors.DarkBlueBackground : Colors.LightBackground) : BackColor.Multiply(Colors.Brightness);
             var hoverColor = _useGenericBackColor ? (_isDefault ? Colors.BlueBackground : Colors.LighterBackground) : ControlPaint.Light(BackColor.Multiply(Colors.Brightness));
 
@@ -376,7 +376,7 @@ namespace DarkUI.Controls
                     switch (ButtonState)
                     {
                         case DarkControlState.Hover:
-                            borderColor = Colors.GreyHighlight;
+                            borderColor = Colors.GrayHighlight;
                             break;
 
                         case DarkControlState.Normal:
@@ -406,7 +406,7 @@ namespace DarkUI.Controls
                             switch (ButtonState)
                             {
                                 case DarkControlState.Normal:
-                                    fillColor = Colors.GreyBackground;
+                                    fillColor = Colors.GrayBackground;
                                     break;
                                 case DarkControlState.Hover:
                                     fillColor = Colors.MediumBackground;
@@ -422,7 +422,7 @@ namespace DarkUI.Controls
             else
             {
                 textColor = Colors.DisabledText;
-                fillColor = Colors.DarkGreySelection;
+                fillColor = Colors.DarkGraySelection;
             }
 
             using (var b = new SolidBrush(fillColor))

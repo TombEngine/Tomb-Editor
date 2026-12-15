@@ -5,6 +5,9 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using TestSupport;
+using TombLib.WPF.Dialogs;
+using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.DockableViews.AnimationEditor;
 
@@ -17,7 +20,7 @@ public class AnimationEditorPanelTests
     [TestMethod]
     public void PanelsLoadTheirXaml()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var styles = new ResourceDictionary { Source = new Uri("/WadTool;component/Features/DockableViews/AnimationEditor/PanelStyles.xaml", UriKind.Relative) };
             Assert.IsTrue(styles.Contains("Axis") && styles.Contains("Val") && styles.Contains("Nud") && styles.Contains("TbBtn"));
@@ -45,7 +48,7 @@ public class AnimationEditorPanelTests
     [TestMethod]
     public void WindowLoadsItsXaml()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var window = new AnimationEditorWindow();
 
@@ -55,17 +58,34 @@ public class AnimationEditorPanelTests
     }
 
     [TestMethod]
-    public void EveryDialogWindowLoadsItsXaml()
+    public void EveryDialogViewModelHasARegisteredView()
+    {
+        var catalog = new DialogCatalog();
+
+        WadToolDialogs.Register(catalog);
+
+        string[] unregistered =
+        [
+            .. typeof(WadToolClass).Assembly.GetTypes()
+                .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DialogViewModel)) && !catalog.Locator.CanLocate(type))
+                .Select(type => type.FullName!)
+        ];
+
+        Assert.AreEqual(0, unregistered.Length, "No dialog view is registered for: " + string.Join(", ", unregistered));
+    }
+
+    [TestMethod]
+    public void EveryDialogViewLoadsItsXaml()
     {
         var failures = new System.Collections.Generic.List<string>();
 
         foreach (var type in typeof(WadToolClass).Assembly.GetTypes().Where(type => type.Name.EndsWith("Window") && type.Namespace?.StartsWith("WadTool.Features.Dialogs") == true))
         {
-            StaTestHost.Run(() =>
+            StaUiThread.Run(() =>
             {
                 try
                 {
-                    Assert.IsInstanceOfType(Activator.CreateInstance(type), typeof(Window));
+                    Assert.IsInstanceOfType(Activator.CreateInstance(type), typeof(DialogView));
                 }
                 catch (Exception exception)
                 {

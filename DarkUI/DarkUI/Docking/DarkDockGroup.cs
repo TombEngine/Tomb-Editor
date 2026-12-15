@@ -734,7 +734,7 @@ namespace DarkUI.Docking
         {
             var g = e.Graphics;
 
-            using (var b = new SolidBrush(Colors.GreyBackground))
+            using (var b = new SolidBrush(Colors.GrayBackground))
             {
                 g.FillRectangle(b, ClientRectangle);
             }
@@ -769,7 +769,7 @@ namespace DarkUI.Docking
 
             // Color divider
             var isActiveGroup = DockPanel.ActiveGroup == this;
-            var divColor = isActiveGroup ? Colors.BlueSelection : Colors.GreySelection;
+            var divColor = isActiveGroup ? Colors.BlueSelection : Colors.GraySelection;
             using (var b = new SolidBrush(divColor))
             {
                 var divRect = new Rectangle(_tabArea.ClientRectangle.Left, _tabArea.ClientRectangle.Bottom - 2,
@@ -803,7 +803,7 @@ namespace DarkUI.Docking
             var bgColor = isVisibleTab ? Colors.BlueSelection : Colors.DarkBackground;
 
             if (!isActiveGroup)
-                bgColor = isVisibleTab ? Colors.GreySelection : Colors.DarkBackground;
+                bgColor = isVisibleTab ? Colors.GraySelection : Colors.DarkBackground;
 
             if (tab.Hot && !isVisibleTab)
                 bgColor = Colors.MediumBackground;
@@ -868,7 +868,7 @@ namespace DarkUI.Docking
 
             var isVisibleTab = VisibleContent == tab.DockContent;
 
-            var bgColor = isVisibleTab ? Colors.GreyBackground : Colors.DarkBackground;
+            var bgColor = isVisibleTab ? Colors.GrayBackground : Colors.DarkBackground;
 
             if (tab.Hot && !isVisibleTab)
                 bgColor = Colors.MediumBackground;

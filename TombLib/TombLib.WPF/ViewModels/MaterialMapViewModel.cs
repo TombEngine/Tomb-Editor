@@ -30,7 +30,7 @@ public partial class MaterialMapViewModel : ObservableObject
     public string Key { get; }
 
     /// <summary>Gets the localized map label.</summary>
-    public string Label => Localizer.Instance[$"TombLib.MaterialEditorWindow.{Key}"];
+    public string Label => AppLocalization.Instance[$"TombLib.MaterialEditorWindow.{Key}"];
 
     /// <summary>Gets whether the base color map is fixed to the selected texture.</summary>
     public bool IsReadOnly { get; }

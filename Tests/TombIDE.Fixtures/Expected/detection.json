@@ -1,0 +1,120 @@
+{
+  "ten": {
+    "engine": "ten",
+    "engineExecutable": "Engine/Bin/x64/TombEngine.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Engine/Scripts",
+    "pluginsDirectory": null
+  },
+  "trle": {
+    "engine": "trle",
+    "engineExecutable": "Engine/tomb4.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Script",
+    "pluginsDirectory": null
+  },
+  "trng": {
+    "engine": "trng",
+    "engineExecutable": "Engine/tomb4.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Script",
+    "pluginsDirectory": "Plugins"
+  },
+  "tr2main": {
+    "engine": "tr2main",
+    "engineExecutable": "Engine/Tomb2.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Script",
+    "pluginsDirectory": null
+  },
+  "tomb3": {
+    "engine": "tomb3",
+    "engineExecutable": "Engine/tomb3.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Script",
+    "pluginsDirectory": null
+  },
+  "tr1x": {
+    "engine": "tr1x",
+    "engineExecutable": "Engine/TRX.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Engine/cfg",
+    "pluginsDirectory": null
+  },
+  "tr2x": {
+    "engine": "tr2x",
+    "engineExecutable": "Engine/TRX.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Engine/cfg",
+    "pluginsDirectory": null
+  },
+  "tr3x": {
+    "engine": "tr2x",
+    "engineExecutable": "Engine/TRX.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Engine/cfg",
+    "pluginsDirectory": null,
+    "knownGap": "A TRX.exe with .tr2 level data is always reported as tr2x; tr3x is never detected (GameProjectIdentifier.cs:327). The value is what the legacy code returns today."
+  },
+  "trle:legacy-structure": {
+    "engine": "trle",
+    "engineExecutable": "tomb4.exe",
+    "launcher": "tomb4.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Script",
+    "pluginsDirectory": null
+  },
+  "trle:maps-folder": {
+    "engine": "trle",
+    "engineExecutable": "Engine/tomb4.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "maps",
+    "scriptDirectory": "Script",
+    "pluginsDirectory": null
+  },
+  "ten:ten-without-bin": {
+    "engine": "ten",
+    "engineExecutable": "Engine/TombEngine.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Engine/Scripts",
+    "pluginsDirectory": null
+  },
+  "tr1x:legacy-executable": {
+    "engine": "tr1x",
+    "engineExecutable": "Engine/Tomb1Main.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Engine/cfg",
+    "pluginsDirectory": null
+  },
+  "tr2x:legacy-executable": {
+    "engine": "tr2x",
+    "engineExecutable": "Engine/TR2X.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Engine/cfg",
+    "pluginsDirectory": null
+  }
+}

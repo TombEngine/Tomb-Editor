@@ -3,16 +3,15 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
-public partial class SpriteSequenceEditorWindow : Window
+public partial class SpriteSequenceEditorWindow : DialogView
 {
     public SpriteSequenceEditorWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }
@@ -21,7 +20,7 @@ public partial class SpriteSequenceEditorWindow : Window
     // end of the list); mirror that by scrolling the selection into view on each selection change.
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // The sprite list starts with the keyboard focus, so its selected row shows in the active colour (WinForms).
+        // The sprite list starts with the keyboard focus, so its selected row shows in the active color (WinForms).
         Dispatcher.InvokeAsync(() => spritesGrid.Focus(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
         ScrollToSelection();

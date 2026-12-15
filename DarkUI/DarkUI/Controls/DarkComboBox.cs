@@ -18,7 +18,7 @@ namespace DarkUI.Controls
 
         // Visual look
         private static readonly Brush _focusBrush = new SolidBrush(SystemColors.Highlight);
-        private Color _borderColor = Colors.GreySelection;
+        private Color _borderColor = Colors.GraySelection;
         private ButtonBorderStyle _borderStyle = ButtonBorderStyle.Solid;
         private Color _buttonColor = Colors.LightBackground;
         private Bitmap _buttonIcon = DefaultButtonIcon;

@@ -3,16 +3,15 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.SoundSource;
 
-public partial class SoundSourceWindow : Window
+public partial class SoundSourceWindow : DialogView
 {
     public SoundSourceWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }

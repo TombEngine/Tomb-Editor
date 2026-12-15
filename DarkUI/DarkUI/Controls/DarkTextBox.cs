@@ -89,7 +89,7 @@ namespace DarkUI.Controls
                 using (var g = Graphics.FromHdcInternal(hdc))
                 {
                     var rect = new Rectangle(0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
-                    using (var p = new Pen(Colors.GreySelection))
+                    using (var p = new Pen(Colors.GraySelection))
                         g.DrawRectangle(p, rect);
                 }
                 Native.ReleaseDC(Handle, hdc);

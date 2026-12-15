@@ -1,29 +1,35 @@
 #nullable enable
 
+using SoundTool.Commands;
+using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Wpf.Commands;
 
 namespace SoundTool;
 
 /// <summary>WPF shell responsible only for window lifecycle and native message routing.</summary>
 public partial class MainWindow : Window
 {
-    private readonly Configuration _configuration;
+    private readonly ISoundToolSettingsStore _settings;
     private readonly MainViewModel _viewModel;
+    private bool _closeConfirmed;
 
-    public MainWindow(Configuration configuration, MainViewModel viewModel)
+    public MainWindow(ISoundToolSettingsStore settings, MainViewModel viewModel, HostCommands commands, HostCommandTitles titles, ShortcutTexts shortcuts)
     {
-        _configuration = configuration;
+        _settings = settings;
         _viewModel = viewModel;
+        Commands = commands;
+        Titles = titles;
+        Shortcuts = shortcuts;
         InitializeComponent();
         DataContext = viewModel;
 
@@ -33,6 +39,10 @@ public partial class MainWindow : Window
 
         RestorePlacement();
         Closing += WindowClosing;
+
+        // A move of the keyboard focus ends the run of edits that merge into one undo step.
+        PreviewGotKeyboardFocus += (_, _) => _viewModel.EndEditRun();
+
         SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WindowMessage);
         viewModel.PropertyChanged += (_, e) => {
             if (e.PropertyName == nameof(MainViewModel.SelectedSound) && viewModel.SelectedSound is not null)
@@ -40,27 +50,14 @@ public partial class MainWindow : Window
         };
     }
 
-    // Copy and paste of sound infos work window-wide, except while a text input has the focus.
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
-    {
-        base.OnPreviewKeyDown(e);
+    /// <summary>Gets the commands of the command host, which the menus and the buttons bind to as <c>Commands[file.save]</c>.</summary>
+    public HostCommands Commands { get; }
 
-        if (e.Handled || Keyboard.Modifiers != ModifierKeys.Control || Keyboard.FocusedElement is TextBoxBase or PasswordBox)
-            return;
+    /// <summary>Gets the titles that the commands have now, which the menus show as <c>Titles[edit.undo]</c>.</summary>
+    public HostCommandTitles Titles { get; }
 
-        var command = e.Key switch
-        {
-            Key.C => _viewModel.CopyCommand,
-            Key.V => _viewModel.PasteCommand,
-            _ => null
-        };
-
-        if (command is null)
-            return;
-
-        command.Execute(null);
-        e.Handled = true;
-    }
+    /// <summary>Gets the shortcuts that the commands have now, which the menus show as <c>Shortcuts[file.save]</c>.</summary>
+    public ShortcutTexts Shortcuts { get; }
 
     private void SoundsSelectionChanged(object sender, SelectionChangedEventArgs e) =>
         _viewModel.SelectedSounds = [.. ((DataGrid)sender).SelectedItems.OfType<SoundInfoViewModel>()];
@@ -76,48 +73,62 @@ public partial class MainWindow : Window
         for (int i = 0; i < _viewModel.RecentFiles.Count; i++)
         {
             var file = _viewModel.RecentFiles[i];
-            RecentMenu.Items.Insert(i, new MenuItem { Header = new TextBlock { Text = file }, Command = _viewModel.OpenCommand, CommandParameter = file });
+            var command = Commands.Create(SoundToolCommandIds.FileOpen, new OpenCatalogArguments(file));
+            RecentMenu.Items.Insert(i, new MenuItem { Header = new TextBlock { Text = file }, Command = command });
         }
     }
 
-    private void SoundListDoubleClick(object sender, MouseButtonEventArgs e) => _viewModel.PlayCommand.Execute(null);
+    private void SoundListDoubleClick(object sender, MouseButtonEventArgs e) => Commands[SoundToolCommandIds.SoundPlay].Execute(null);
+
+    /// <summary>
+    /// Asks to save unsaved changes before an update closes SoundTool.
+    /// </summary>
+    /// <returns><see langword="false"/> when the user keeps SoundTool open.</returns>
+    public bool ConfirmCloseForUpdate()
+        => _viewModel.CanClose();
+
+    /// <summary>
+    /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
+    /// </summary>
+    public void CloseForUpdate()
+    {
+        _closeConfirmed = true;
+        Close();
+    }
 
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
-        if (!_viewModel.CanClose())
+        if (!_closeConfirmed && !_viewModel.CanClose())
         {
             e.Cancel = true;
             return;
         }
 
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
-        _configuration.Window_FormMain_Position = new System.Drawing.Point((int)bounds.Left, (int)bounds.Top);
-        _configuration.Window_FormMain_Size = new System.Drawing.Size((int)bounds.Width, (int)bounds.Height);
-        _configuration.Window_FormMain_Maximized = WindowState == WindowState.Maximized;
-        _configuration.SaveTry();
+        var placement = new SoundToolWindowPlacement((int)bounds.Left, (int)bounds.Top, (int)bounds.Width, (int)bounds.Height, WindowState == WindowState.Maximized);
+        _settings.Update(settings => settings with { Window = placement });
         WadSoundPlayer.StopSample();
     }
 
     private void RestorePlacement()
     {
-        var size = _configuration.Window_FormMain_Size;
-        Width = Math.Max(MinWidth, size.Width);
-        Height = Math.Max(MinHeight, size.Height);
-        var position = _configuration.Window_FormMain_Position;
-        if (position.X >= 0 && position.Y >= 0)
+        var placement = _settings.Current.Window;
+        Width = Math.Max(MinWidth, placement.Width);
+        Height = Math.Max(MinHeight, placement.Height);
+        if (placement.Left is >= 0 and int left && placement.Top is >= 0 and int top)
         {
-            var bounds = new Rect(position.X, position.Y, Width, Height);
+            var bounds = new Rect(left, top, Width, Height);
             var desktop = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
                 SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
             if (desktop.IntersectsWith(bounds))
             {
                 WindowStartupLocation = WindowStartupLocation.Manual;
-                Left = position.X;
-                Top = position.Y;
+                Left = left;
+                Top = top;
             }
         }
 
-        if (_configuration.Window_FormMain_Maximized)
+        if (placement.IsMaximized)
             WindowState = WindowState.Maximized;
     }
 
@@ -134,7 +145,7 @@ public partial class MainWindow : Window
         {
             var filename = SingleInstanceManagement.Catch(messageId, lParam);
             if (filename is not null)
-                Dispatcher.BeginInvoke(new Action(() => _viewModel.Open(filename)));
+                Dispatcher.BeginInvoke(new Action(() => Commands.Create(SoundToolCommandIds.FileOpen, new OpenCatalogArguments(filename)).Execute(null)));
         }
 
         handled = true;

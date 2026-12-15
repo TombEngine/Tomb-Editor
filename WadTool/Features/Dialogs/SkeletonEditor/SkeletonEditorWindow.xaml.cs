@@ -2,17 +2,16 @@
 
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
-using System.Drawing;
 using System.Windows;
 using TombLib.Input;
 using TombLib.Utils;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 
 namespace WadTool.Features.Dialogs.SkeletonEditor;
 
 /// <summary>Native WPF SkeletonEditor view with a Direct3D viewport and MVVM editing tools.</summary>
-public partial class SkeletonEditorWindow : Window
+public partial class SkeletonEditorWindow : DialogView
 {
     private readonly PanelRenderingSkeleton _panel;
     private readonly PopUpInfo _popup = new();
@@ -22,7 +21,6 @@ public partial class SkeletonEditorWindow : Window
     public SkeletonEditorWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         _panel = new PanelRenderingSkeleton();
         _panel.MouseDown += OnPanelMouseDown;

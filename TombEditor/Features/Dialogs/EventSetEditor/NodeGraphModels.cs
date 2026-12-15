@@ -27,7 +27,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private const double ConditionGripWidth = GripWidth / 2.0;
 
-        private static readonly Vector3 GreyBackground = new(60.0f / 255.0f, 63.0f / 255.0f, 65.0f / 255.0f);
+        private static readonly Vector3 GrayBackground = new(60.0f / 255.0f, 63.0f / 255.0f, 65.0f / 255.0f);
         private static readonly Vector3 ConditionTint = new(0.8f, 1.0f, 0.8f);
         private static readonly Vector3 ActionTint = new(0.8f, 0.8f, 1.0f);
 
@@ -74,8 +74,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             LayoutItems = [this, .. Arguments];
         }
 
-        /// <summary>Gets the color a new node starts with: the grey background tinted green for conditions and blue for actions.</summary>
-        public static Vector3 GetDefaultColor(bool condition) => GreyBackground * (condition ? ConditionTint : ActionTint);
+        /// <summary>Gets the color a new node starts with: the gray background tinted green for conditions and blue for actions.</summary>
+        public static Vector3 GetDefaultColor(bool condition) => GrayBackground * (condition ? ConditionTint : ActionTint);
 
         public bool IsCondition => Node is TriggerNodeCondition;
 
@@ -102,7 +102,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public bool IsUnsupported { get; }
 
         /// <summary>Gets the text drawn above the node: its name, or a warning when its function is not supported by the event type.</summary>
-        public string LabelText => IsUnsupported ? Localizer.Instance["TombEditor.NodeEditor.NotSupported"] : Node.Name;
+        public string LabelText => IsUnsupported ? AppLocalization.Instance["TombEditor.NodeEditor.NotSupported"] : Node.Name;
 
         /// <summary>Gets the tooltip of the function combo: the function description with line breaks.</summary>
         public string FunctionDescription => TombLib.Utils.TextExtensions.SingleLineToMultiLine(_function?.Description ?? string.Empty);
@@ -161,7 +161,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        public string FunctionName => string.IsNullOrEmpty(_functionDisplay) ? Localizer.Instance["TombEditor.NodeEditor.NoFunction"] : _functionDisplay;
+        public string FunctionName => string.IsNullOrEmpty(_functionDisplay) ? AppLocalization.Instance["TombEditor.NodeEditor.NoFunction"] : _functionDisplay;
         public double Width => Node.Size;
 
         [ObservableProperty] private double _height = 64;

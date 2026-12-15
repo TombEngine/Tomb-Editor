@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The view models of the new TombIDE, one folder per slice, on CommunityToolkit.Mvvm (rewrite plan, section 2). No WPF types, so that a later port
+       to another UI framework reuses them; the rule is enforced by the architecture tests of TombIDE.Core.Tests. -->
+  <PropertyGroup>
+    <Product>TombIDE Presentation</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TombIDE.Presentation</RootNamespace>
+    <AssemblyName>TombIDE.Presentation</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <!-- The UI-free parts of the Toolkit: the dialog service and the dialog view model base, and the dispatcher interface. Their WPF halves are in TombIDE.Wpf. -->
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs" Version="$(NickelonyVersion)" />
+    <!-- The texts of the view models: the localizer reads the language files of TombIDE.json; its WPF half (the markup extension of the views) is in TombIDE.Wpf. -->
+    <PackageReference Include="Nickelony.Toolkit.Localization" Version="$(NickelonyVersion)" />
+    <!-- The quick pick of the Command Center: the controller, the modes and the providers are UI-free; its WPF half (the popup) is in TombIDE.Wpf. -->
+    <PackageReference Include="Nickelony.Toolkit.QuickPick" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombIDE.Core.Tests" />
+  </ItemGroup>
+
+</Project>

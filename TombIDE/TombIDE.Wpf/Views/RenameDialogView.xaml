@@ -1,0 +1,192 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.RenameDialogView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:behaviors="clr-namespace:DarkUI.WPF.Behaviors;assembly=DarkUI.WPF"
+	xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:rename="clr-namespace:TombIDE.Presentation.Rename;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	d:DataContext="{d:DesignInstance Type=rename:RenameDialogViewModel}"
+	Width="520"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+
+			<!--  A line of a section: its text, and the muted note under it.  -->
+			<DataTemplate DataType="{x:Type rename:RenameLineViewModel}">
+				<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
+					<spaced:SpacedStackPanel.Margin>
+						<Thickness Bottom="{StaticResource Metric_MediumThicknessWidth}" />
+					</spaced:SpacedStackPanel.Margin>
+					<TextBlock
+						Text="{Binding Text}"
+						TextWrapping="Wrap" />
+					<TextBlock
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding Note}"
+						TextWrapping="Wrap"
+						Visibility="{Binding HasNote, Converter={StaticResource VisibleIfTrue}}" />
+				</spaced:SpacedStackPanel>
+			</DataTemplate>
+
+			<!--  An option: the check box, and under it the live preview of what it does (or, when it cannot be used, the reason with a warning icon).  -->
+			<DataTemplate DataType="{x:Type rename:RenameOptionViewModel}">
+				<StackPanel>
+					<StackPanel.Margin>
+						<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
+					</StackPanel.Margin>
+					<CheckBox
+						Content="{Binding Label}"
+						IsChecked="{Binding IsChecked, Mode=TwoWay}"
+						IsEnabled="{Binding IsAvailable}" />
+					<TextBlock
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding Preview}"
+						TextWrapping="Wrap">
+						<TextBlock.Margin>
+							<Thickness
+								Left="19"
+								Top="{StaticResource Metric_SmallThicknessWidth}" />
+						</TextBlock.Margin>
+						<TextBlock.Style>
+							<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+								<Setter Property="Visibility" Value="Collapsed" />
+								<Style.Triggers>
+									<MultiDataTrigger>
+										<MultiDataTrigger.Conditions>
+											<Condition Binding="{Binding IsAvailable}" Value="True" />
+											<Condition Binding="{Binding IsChecked}" Value="True" />
+										</MultiDataTrigger.Conditions>
+										<Setter Property="Visibility" Value="Visible" />
+									</MultiDataTrigger>
+								</Style.Triggers>
+							</Style>
+						</TextBlock.Style>
+					</TextBlock>
+					<spaced:SpacedStackPanel
+						Orientation="Horizontal"
+						Spacing="4"
+						Visibility="{Binding IsUnavailable, Converter={StaticResource VisibleIfTrue}}">
+						<spaced:SpacedStackPanel.Margin>
+							<Thickness
+								Left="19"
+								Top="{StaticResource Metric_SmallThicknessWidth}" />
+						</spaced:SpacedStackPanel.Margin>
+						<Image
+							Width="14"
+							Height="14"
+							VerticalAlignment="Top"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
+						<TextBlock
+							MaxWidth="440"
+							Text="{Binding UnavailableReason}"
+							TextWrapping="Wrap" />
+					</spaced:SpacedStackPanel>
+				</StackPanel>
+			</DataTemplate>
+
+			<!--  A section (design V06, V15): a rule over it, the title at 13 px semibold, the lines and the options.  -->
+			<DataTemplate DataType="{x:Type rename:RenameSectionViewModel}">
+				<Border
+					BorderBrush="{DynamicResource Brush_Border}"
+					BorderThickness="0,1,0,0">
+					<Border.Margin>
+						<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
+					</Border.Margin>
+					<Border.Padding>
+						<Thickness Top="12" />
+					</Border.Padding>
+					<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
+						<TextBlock
+							FontSize="{StaticResource Metric_LargeFontSize}"
+							FontWeight="SemiBold"
+							Text="{Binding Title}" />
+						<StackPanel>
+							<ItemsControl
+								Focusable="False"
+								ItemsSource="{Binding Lines}" />
+							<ItemsControl
+								Focusable="False"
+								ItemsSource="{Binding Options}" />
+						</StackPanel>
+					</spaced:SpacedStackPanel>
+				</Border>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The shared rename dialog (design R9, V06, V15): the content of a framed dialog, 520 px wide with 16 px padding. The name box has the only focus ring; the line under it is the muted help
+		and becomes the error (a 14 px error icon and the text in the error color) without changing the height of the dialog. The frame adds the title and the Cancel and OK buttons.
+	-->
+	<StackPanel Margin="{StaticResource Metric_LargeThickness}">
+		<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
+			<TextBlock Text="{Binding NameLabel}" />
+			<spaced:SpacedDockPanel HorizontalSpacing="6">
+				<!--  What follows the name (.exe for a launcher), so that the user types the name and not the extension.  -->
+				<TextBlock
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="RenameNameSuffix"
+					DockPanel.Dock="Right"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding NameSuffix}"
+					Visibility="{Binding HasNameSuffix, Converter={StaticResource VisibleIfTrue}}" />
+				<TextBox
+					x:Name="NameBox"
+					AutomationProperties.AutomationId="RenameName"
+					Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
+					<i:Interaction.Behaviors>
+						<behaviors:FocusOnLoadBehavior />
+					</i:Interaction.Behaviors>
+				</TextBox>
+			</spaced:SpacedDockPanel>
+
+			<Grid MinHeight="30">
+				<TextBlock
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding Line}"
+					TextWrapping="Wrap">
+					<TextBlock.Style>
+						<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding HasError}" Value="True">
+									<Setter Property="Visibility" Value="Collapsed" />
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</TextBlock.Style>
+				</TextBlock>
+				<spaced:SpacedStackPanel
+					Orientation="Horizontal"
+					Spacing="4"
+					Visibility="{Binding HasError, Converter={StaticResource VisibleIfTrue}}">
+					<Image
+						Width="14"
+						Height="14"
+						VerticalAlignment="Top"
+						RenderOptions.BitmapScalingMode="HighQuality"
+						Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
+					<TextBlock
+						MaxWidth="460"
+						AutomationProperties.AutomationId="RenameError"
+						Foreground="{DynamicResource Brush_Text_Error}"
+						Text="{Binding Line}"
+						TextWrapping="Wrap" />
+				</spaced:SpacedStackPanel>
+			</Grid>
+		</spaced:SpacedStackPanel>
+
+		<ItemsControl
+			Focusable="False"
+			ItemsSource="{Binding Sections}" />
+	</StackPanel>
+</UserControl>

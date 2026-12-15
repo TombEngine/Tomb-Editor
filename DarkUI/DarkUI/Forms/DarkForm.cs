@@ -45,7 +45,7 @@ namespace DarkUI.Forms
 
         public DarkForm()
         {
-            BackColor = Colors.GreyBackground;
+            BackColor = Colors.GrayBackground;
             Font = Consts.DefaultFont;
         }
 

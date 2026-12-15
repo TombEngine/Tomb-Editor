@@ -132,7 +132,7 @@ namespace DarkUI.Controls
             if (BorderStyle != BorderStyle.None)
             {
                 var rect = new Rectangle(0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
-                using (var p = new Pen(Colors.GreySelection))
+                using (var p = new Pen(Colors.GraySelection))
                     e.Graphics.DrawRectangle(p, rect);
             }
         }

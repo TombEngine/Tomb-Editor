@@ -19,9 +19,9 @@ public partial class ToolboxViewModel : ObservableObject
     private readonly Editor _editor;
     private readonly ILocalizationService _localizationService;
 
-    private static readonly System.Windows.Media.ImageSource GridPaintIcon2x2 = TombLib.Icons.IconSources.Load("Toolbox/GridPaint2x2");
-    private static readonly System.Windows.Media.ImageSource GridPaintIcon3x3 = TombLib.Icons.IconSources.Load("Toolbox/GridPaint3x3");
-    private static readonly System.Windows.Media.ImageSource GridPaintIcon4x4 = TombLib.Icons.IconSources.Load("Toolbox/GridPaint4x4");
+    private static readonly System.Windows.Media.ImageSource GridPaintIcon2x2 = TombLib.Icons.IconSources.LoadLive("Toolbox/GridPaint2x2");
+    private static readonly System.Windows.Media.ImageSource GridPaintIcon3x3 = TombLib.Icons.IconSources.LoadLive("Toolbox/GridPaint3x3");
+    private static readonly System.Windows.Media.ImageSource GridPaintIcon4x4 = TombLib.Icons.IconSources.LoadLive("Toolbox/GridPaint4x4");
 
     public ToolboxViewModel(ILocalizationService? localizationService = null)
     {

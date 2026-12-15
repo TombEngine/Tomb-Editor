@@ -7,6 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Linq;
 using System.Windows.Controls;
+using TestSupport;
 
 namespace WadTool.Tests;
 
@@ -14,7 +15,7 @@ namespace WadTool.Tests;
 [DoNotParallelize]
 public class DockLayoutHelperTests
 {
-    private static void RunSta(Action action) => StaTestHost.Run(action);
+    private static void RunSta(Action action) => StaUiThread.Run(action);
 
     private static DockingManager CreateManager()
     {

@@ -1,0 +1,82 @@
+{
+  "ten": {
+    "levelFormat": "TombEngine",
+    "aggressiveTexturePacking": false,
+    "texturePadding": 8,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\Levels\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/Bin/x64/TombEngine.exe",
+    "scriptDirectory": "Engine/Scripts",
+    "gameLevelFile": "Engine/data/tide_pool.ten"
+  },
+  "trle": {
+    "levelFormat": "TR4",
+    "aggressiveTexturePacking": false,
+    "texturePadding": 8,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/tomb4.exe",
+    "scriptDirectory": "Script",
+    "gameLevelFile": "Engine/data/tide_pool.tr4"
+  },
+  "trng": {
+    "levelFormat": "TRNG",
+    "aggressiveTexturePacking": false,
+    "texturePadding": 8,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/tomb4.exe",
+    "scriptDirectory": "Script",
+    "gameLevelFile": "Engine/data/tide_pool.tr4"
+  },
+  "tr1x": {
+    "levelFormat": "TR1X",
+    "aggressiveTexturePacking": true,
+    "texturePadding": 1,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/TRX.exe",
+    "scriptDirectory": "Engine/cfg",
+    "gameLevelFile": "Engine/data/tide_pool.phd"
+  },
+  "tr2x": {
+    "levelFormat": "TR2X",
+    "aggressiveTexturePacking": true,
+    "texturePadding": 1,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/TRX.exe",
+    "scriptDirectory": "Engine/cfg",
+    "gameLevelFile": "Engine/data/tide_pool.tr2"
+  },
+  "tr3x": {
+    "levelFormat": "TR3X",
+    "aggressiveTexturePacking": true,
+    "texturePadding": 1,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/TRX.exe",
+    "scriptDirectory": "Engine/cfg",
+    "gameLevelFile": "Engine/data/tide_pool.tr2"
+  },
+  "tr2main": {
+    "levelFormat": "TR2",
+    "aggressiveTexturePacking": true,
+    "texturePadding": 1,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/Tomb2.exe",
+    "scriptDirectory": "Script",
+    "gameLevelFile": "Engine/data/tide_pool.tr2"
+  },
+  "tomb3": {
+    "levelFormat": "TR3",
+    "aggressiveTexturePacking": true,
+    "texturePadding": 1,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/tomb3.exe",
+    "scriptDirectory": "Script",
+    "gameLevelFile": "Engine/data/tide_pool.tr2"
+  }
+}

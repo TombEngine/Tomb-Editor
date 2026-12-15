@@ -3,7 +3,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NLog;
+using Nickelony.Toolkit.Dialogs;
 using System;
+using System.Threading.Tasks;
 using System.Windows;
 using TombLib;
 using TombLib.LevelData;
@@ -17,7 +19,7 @@ using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Features.Dialogs.Trigger;
 
-public partial class TriggerWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class TriggerWindowViewModel : DialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -37,9 +39,6 @@ public partial class TriggerWindowViewModel : ObservableObject, IModalDialogView
     private ITriggerParameter? _extra;
 
     private string? _scriptWithComments;
-
-    [ObservableProperty] private bool? _dialogResult;
-    [ObservableProperty] private string _title = string.Empty;
 
     [ObservableProperty] private bool _isNG;
 
@@ -63,6 +62,18 @@ public partial class TriggerWindowViewModel : ObservableObject, IModalDialogView
     /// and the view should redisplay it in the parameter controls.
     /// </summary>
     public event Action<TriggerInstance>? TriggerImported;
+
+    /// <summary>Gets the trigger that the dialog edits.</summary>
+    public TriggerInstance Trigger => _trigger;
+
+    /// <summary>Gets the level that the trigger belongs to.</summary>
+    public Level Level => _level;
+
+    /// <summary>Gets or sets what the parameter controls call to show an object of the level.</summary>
+    public Action<ObjectInstance> SelectObject { get; init; } = _ => { };
+
+    /// <summary>Gets or sets what the parameter controls call to select a room of the level.</summary>
+    public Action<Room> SelectRoom { get; init; } = _ => { };
 
     public TriggerWindowViewModel(
         TriggerInstance trigger,
@@ -277,11 +288,11 @@ public partial class TriggerWindowViewModel : ObservableObject, IModalDialogView
         _trigger.CodeBits = CodeBits;
         _trigger.OneShot = OneShot;
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 
     [RelayCommand]
     private void CopyToClipboard()
@@ -298,14 +309,14 @@ public partial class TriggerWindowViewModel : ObservableObject, IModalDialogView
     }
 
     [RelayCommand]
-    private void CopyAsAnimcommand()
+    private async Task CopyAsAnimcommandAsync()
     {
         var frameVm = new InputBoxWindowViewModel(
             title: _localizationService["AnimcommandFrameTitle"],
             label: _localizationService["AnimcommandFrameLabel"],
             initialValue: "-1");
 
-        bool confirmed = _dialogService.ShowDialog(this, frameVm) == true;
+        bool confirmed = await _dialogService.ShowDialogAsync(this, frameVm);
 
         if (!confirmed || !int.TryParse(frameVm.Value, out int frame) || frame < -1 || frame > 254)
         {
@@ -324,17 +335,17 @@ public partial class TriggerWindowViewModel : ObservableObject, IModalDialogView
             label: _localizationService["AnimcommandExportLabel"],
             initialValue: result);
 
-        _dialogService.ShowDialog(this, outVm);
+        await _dialogService.ShowDialogAsync(this, outVm);
     }
 
     [RelayCommand]
-    private void SearchTrigger()
+    private async Task SearchTriggerAsync()
     {
         var inputVm = new InputBoxWindowViewModel(
             title: _localizationService["ImportTriggerTitle"],
             label: _localizationService["ImportTriggerLabel"]);
 
-        if (_dialogService.ShowDialog(this, inputVm) != true)
+        if (!await _dialogService.ShowDialogAsync(this, inputVm))
             return;
 
         var imported = NgParameterInfo.ImportFromScriptTrigger(_level, inputVm.Value);

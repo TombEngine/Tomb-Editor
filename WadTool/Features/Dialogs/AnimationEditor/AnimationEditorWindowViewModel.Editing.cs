@@ -5,6 +5,7 @@ using System;
 using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.WPF;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
@@ -234,23 +235,16 @@ public partial class AnimationEditorWindowViewModel
         if (_editor.CurrentAnim is null) return;
 
         // The window is modeless and follows the current animation live, so reuse an open one.
-        if (_animCommandsWindow is not null)
+        var dialogs = DialogHost.Current;
+
+        if (dialogs.FindTool<AnimCommandsEditorWindowViewModel>() is { } open && dialogs.ActivateTool(open))
         {
-            _animCommandsWindow.Activate();
-            (_animCommandsWindow.DataContext as AnimCommandsEditorWindowViewModel)?.SelectCommandOrAdd(command);
+            open.SelectCommandOrAdd(command);
             return;
         }
 
         var vm = new AnimCommandsEditorWindowViewModel(_editor, _editor.CurrentAnim, command);
-        var window = new AnimCommandsEditorWindow { DataContext = vm };
-        _animCommandsWindow = window;
-        window.Closed += (_, _) =>
-        {
-            _animCommandsWindow = null;
-            _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false);
-        };
-        window.SetOwner(Owner);
-        window.Show();
+        dialogs.ShowTool(vm, Owner, () => _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false));
     }
 
     [RelayCommand]
@@ -260,18 +254,13 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.CurrentAnim is null) return;
 
-        if (_stateChangesWindow is not null)
-        {
-            _stateChangesWindow.Activate();
+        var dialogs = DialogHost.Current;
+
+        if (dialogs.FindTool<StateChangesEditorWindowViewModel>() is { } open && dialogs.ActivateTool(open))
             return;
-        }
 
         var vm = new StateChangesEditorWindowViewModel(_editor, _editor.CurrentAnim, newStateChange);
-        var window = new StateChangesEditorWindow { DataContext = vm };
-        _stateChangesWindow = window;
-        window.Closed += (_, _) => _stateChangesWindow = null;
-        window.SetOwner(Owner);
-        window.Show();
+        dialogs.ShowTool(vm, Owner);
     }
 
     [RelayCommand]

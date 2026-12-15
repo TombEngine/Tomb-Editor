@@ -9,9 +9,8 @@ using TombLib.WPF.Services.Abstract;
 
 namespace WadTool.Features.Dialogs.BlendCurveEditor;
 
-public partial class BlendCurveEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class BlendCurveEditorWindowViewModel : DialogViewModel
 {
-    [ObservableProperty] private bool? _dialogResult;
 
     /// <summary>Index into the preset combo; -1 means a custom curve (no preset selected).</summary>
     [ObservableProperty] private int _selectedPresetIndex = -1;
@@ -30,8 +29,8 @@ public partial class BlendCurveEditorWindowViewModel : ObservableObject, IModalD
     }
 
     [RelayCommand]
-    private void Confirm() => DialogResult = true;
+    private void Confirm() => RequestClose(true);
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

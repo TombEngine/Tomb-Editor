@@ -163,7 +163,7 @@ namespace TombLib.Utils
             {
                 // Additive blending is for TR3-5 only and TRX. Extra modes is however
                 // enabled in WadTool context for TR1-2. For non-TRX versions of those
-                // games, modes will be normalised on compilation in TE.
+                // games, modes will be normalized on compilation in TE.
                 if (settings.GameVersion >= TRVersion.Game.TR3 || enableExtraModes)
                     blendCount = 2;
                 else

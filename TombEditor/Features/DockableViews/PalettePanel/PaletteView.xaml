@@ -2,23 +2,22 @@
     x:Class="TombEditor.Features.DockableViews.PalettePanel.PaletteView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:editor="clr-namespace:TombEditor"
     xmlns:local="clr-namespace:TombEditor.Features.DockableViews.PalettePanel"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     d:DesignHeight="120"
     d:DesignWidth="645"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d">
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.SmallThickness}" LastChildFill="True">
-        <controls:SpacedStack
+    <DockPanel Margin="{StaticResource Metric_SmallThickness}" LastChildFill="True">
+        <spaced:SpacedStackPanel
             x:Name="PaletteToolbar"
             DockPanel.Dock="Left"
-            Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+            Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button
                 Command="{Binding ResetPaletteCommand}"
                 IsEnabled="{Binding CanResetPalette}"
@@ -40,7 +39,7 @@
                 ToolTip="{editor:CommandToolTip EditObjectColor, Key=EditObjectColorTooltip}">
                 <Image Source="{tomb:Icon General/edit}" />
             </Button>
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <local:PaletteGrid x:Name="PaletteGridControl" />
     </DockPanel>

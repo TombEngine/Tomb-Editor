@@ -141,8 +141,8 @@ namespace DarkUI.Docking
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public new Color BackColor
         {
-            get { return Colors.GreyBackground; }
-            set { base.BackColor = Colors.GreyBackground; }
+            get { return Colors.GrayBackground; }
+            set { base.BackColor = Colors.GrayBackground; }
         }
 
         #endregion
@@ -162,7 +162,7 @@ namespace DarkUI.Docking
 
             CreateRegions(); 
             
-            base.BackColor = Colors.GreyBackground;
+            base.BackColor = Colors.GrayBackground;
         }
 
         #endregion
