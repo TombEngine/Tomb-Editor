@@ -87,7 +87,8 @@ public interface ISessionStudio
 	void Start();
 
 	/// <summary>
-	/// Mounts the studio into a container that the view of the session offers. The container is a view object that only the view layer knows (a record of a WPF panel and its window); the studio of that layer knows what to do with it. A studio that is mounted into another container moves.
+	/// Mounts the studio into a container that the view of the session offers. The container is a view object that only the view layer knows
+	/// (a record of a WPF panel and its window); the studio of that layer knows what to do with it. A studio that is mounted into another container moves.
 	/// </summary>
 	/// <param name="container">The container that shows the studio.</param>
 	void Mount(object container);

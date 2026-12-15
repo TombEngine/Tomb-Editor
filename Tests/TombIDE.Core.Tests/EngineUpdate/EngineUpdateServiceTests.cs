@@ -13,8 +13,9 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.EngineUpdate;
 
 /// <summary>
-/// The engine update on generated projects and packages: the files that are replaced, deleted, kept and added (the file rules of the legacy update services), the status for every version case, the preflight check, the backup, and the recovery of a failed update. The programs of the project
-/// and the process list are fakes; nothing is started.
+/// The engine update on generated projects and packages: the files that are replaced, deleted, kept and added (the file rules of the legacy update
+/// services), the status for every version case, the preflight check, the backup, and the recovery of a failed update. The programs of the project and
+/// the process list are fakes; nothing is started.
 /// </summary>
 [TestClass]
 public class EngineUpdateServiceTests

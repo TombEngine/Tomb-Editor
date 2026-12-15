@@ -6,8 +6,9 @@ using TombIDE.Presentation.Shell.Headings;
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// What a page that runs an operation has in common, whether it sets a project up (New Project, Import Project) or works in the Level Manager (New Level, Import Level): the heading with its Back, the summary line above the footer, the busy state in which only Cancel is live with its progress bar, and the Cancel that leaves the page when
-/// nothing runs.
+/// What a page that runs an operation has in common, whether it sets a project up (New Project, Import Project) or works in the Level Manager
+/// (New Level, Import Level): the heading with its Back, the summary line above the footer, the busy state in which only Cancel is live with its
+/// progress bar, and the Cancel that leaves the page when nothing runs.
 /// </summary>
 public abstract class OperationPageViewModelBase : ShellPageViewModel
 {

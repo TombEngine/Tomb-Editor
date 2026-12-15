@@ -76,7 +76,7 @@ public class ProjectDocumentWriterTests
 	[TestMethod]
 	public async Task TwoLevelCreationsFromOneStaleProjectBothSurviveThroughOneSharedGate()
 	{
-		// Each service wrote a whole document made from its own copy of the project, so the second write took the first level back.
+		// Without the shared gate, each service would write a whole document made from its own copy of the project, and the second write would take the first level back.
 		Project stale = CreateProject();
 		var creator = new LevelCreator(_writer);
 

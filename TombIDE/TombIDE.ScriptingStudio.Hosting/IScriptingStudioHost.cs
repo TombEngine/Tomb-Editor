@@ -59,8 +59,7 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	/// <summary>
 	/// Gives the studio the quick pick and the navigation history of the host. Call it before <see cref="Start"/> and the first mount: from then on the studio shows no palette popup, no command
 	/// center box and no Back and Forward of its own, opens the quick pick of the host when one of its palette commands runs, and reports where the user is to the host. A host that never calls
-	/// it keeps the studio standalone, with a palette popup, a command
-	/// center box and a Back and Forward of its own.
+	/// it keeps the studio standalone, with a palette popup, a command center box and a Back and Forward of its own.
 	/// </summary>
 	/// <param name="link">The link to the host.</param>
 	void AttachShell(IScriptingStudioShellLink link);

@@ -308,7 +308,7 @@ public class EngineUpdateTests
 
 		Task running = update.UpdateCommand.ExecuteAsync(null);
 
-		// The sidebar, the title bar's Back, the engine item and the Command Center all navigate through the session (the page was left, made again on the next visit,
+		// The sidebar, the title bar's Back, the engine item and the Command Center all navigate through the session (otherwise the page would be left, made again on the next visit,
 		// and a second update could start over the same engine folder).
 		Assert.IsFalse(session.CanLeaveCurrentPage);
 		Assert.IsFalse(session.NavigateTo(ShellPageIds.Levels));

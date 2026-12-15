@@ -136,7 +136,7 @@ public class LogCleanerTests
 
 		LogItems found = await new LogCleaner(_recycler).FindAsync(project);
 
-		// The files behind a link are not the engine's (the recursive pattern followed junctions out of the project).
+		// The files behind a link are not the engine's (a recursive pattern would follow junctions out of the project).
 		CollectionAssert.AreEqual(new[] { own }, found.Files.ToArray());
 		Assert.AreEqual(0, found.Folders.Count, "A logs folder that is a link is left alone.");
 		Assert.IsTrue(File.Exists(foreign));
