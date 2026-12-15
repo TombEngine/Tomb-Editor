@@ -48,7 +48,7 @@ public sealed class EnginePackageCatalog : IEnginePackageCatalog
 		IReadOnlyList<EnginePackage>? remote = null;
 
 		// The remote source is asked only when an engine is without a package here; a computer that has every package never goes online for the page.
-		EngineDefinition[] offered = [.. _engines.Engines.Where(static engine => engine.OfferedForNewProjects)];
+		EngineDefinition[] offered = [.. _engines.Engines.Where(static engine => engine.OfferedForNewProjects).OrderBy(static engine => engine.ListOrder)];
 		bool needsRemote = offered.Any(engine => !bundled.Any(package => IsFor(package, engine)) && !installed.Any(package => IsFor(package, engine)));
 
 		if (needsRemote)

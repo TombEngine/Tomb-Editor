@@ -32,10 +32,11 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Item1_TheNewProjectListHasTheLegacyOrderAndLeavesOutTheEnginesThatAreNoLongerOffered()
+	public void Item1_TheNewProjectListPutsTrleLastAndLeavesOutTheEnginesThatAreNoLongerOffered()
 	{
-		// Legacy list: TR1X, TR2X, TR2Main, TR3X, tomb3, TR4 (TRLE), TRNG, Tomb Engine. TR2Main and tomb3 stay in the catalog for existing projects.
-		string[] order = [EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr2Main, EngineIds.Tr3x, EngineIds.Tomb3, EngineIds.Trle, EngineIds.Trng, EngineIds.Ten];
+		// Tomb Engine first and TRLE last: TRLE is offered for its history, and a place near the top would read as a recommendation. TR2Main and tomb3 stay in the catalog for
+		// existing projects, beside the engines of their game.
+		string[] order = [EngineIds.Ten, EngineIds.Trng, EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr2Main, EngineIds.Tr3x, EngineIds.Tomb3, EngineIds.Trle];
 
 		CollectionAssert.AreEqual(order, s_catalog.Engines.OrderBy(static engine => engine.ListOrder).Select(static engine => engine.Id).ToArray());
 		CollectionAssert.AreEqual(new[] { EngineIds.Tr2Main, EngineIds.Tomb3 }, s_catalog.Engines.Where(static engine => !engine.OfferedForNewProjects).Select(static engine => engine.Id).ToArray());

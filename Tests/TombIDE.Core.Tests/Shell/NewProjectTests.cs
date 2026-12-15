@@ -57,14 +57,14 @@ public class NewProjectTests
 	}
 
 	[TestMethod]
-	public async Task TheEngineListHasEveryOfferedEngineInTheOrderOfTheCatalogWithTheStateOfItsPackage()
+	public async Task TheEngineListHasEveryOfferedEngineInListOrderWithTheStateOfItsPackage()
 	{
 		NewProjectViewModel page = await OpenPageAsync();
 
 		CollectionAssert.AreEqual(
-			new[] { EngineIds.Ten, EngineIds.Trle, EngineIds.Trng, EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr3x },
+			new[] { EngineIds.Ten, EngineIds.Trng, EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr3x, EngineIds.Trle },
 			page.Engines.Select(static row => row.Offer.Engine.Id).ToArray(),
-			"TR2Main and tomb3 are not offered for new projects.");
+			"TR2Main and tomb3 are not offered for new projects, and TRLE comes last.");
 		Assert.AreEqual("TombIDE.Shell.NewProject.EnginesHeader(6)", page.EnginesHeader);
 		Assert.AreEqual("TombIDE.Shell.NewProject.State.Bundled", Row(page, EngineIds.Ten).StateText);
 		Assert.AreEqual("TombIDE.Shell.NewProject.State.Bundled", Row(page, EngineIds.Trle).StateText);
