@@ -131,19 +131,23 @@ mention the fallback when it materially limits repository context.
     Some older code, such as `Editor.cs` and `Controls/Panel3D`, still references
     `Features` types: do not add references of that kind.
 - Libraries group by capability (`Hover/`, `Documents/`, `Navigation/`) or by
-    reusable component, not by feature. A shared dialog is a slice under
-    `Dialogs/<Name>/` with its view, view model, service, and interface. Put a
-    shared control in the library's existing control folder (`Controls/` in
-    `TombLib.WPF`, `CustomControls/` in `DarkUI.WPF`) and do not start another
-    one. The older `CustomControls/` folder of `TombLib.WPF` is not added to. The `Features/` folders that already exist in `TombLib.WPF`,
+    reusable component, not by feature. Put a new shared dialog in a slice
+    under `Dialogs/<Name>/` (view, view model, service, and interface). The
+    shared dialogs that sit in the `Features/`, `Views/`, and `ViewModels/`
+    folders of `TombLib.WPF` stay there until a dedicated change moves them; do
+    not add new files to those folders.
+- Put a shared control in the library's existing control folder (`Controls/`
+    in `TombLib.WPF`, `CustomControls/` in `DarkUI.WPF`) and do not start
+    another one. The older `CustomControls/` folder of `TombLib.WPF` is not
+    added to. The `Features/` folders that already exist in `TombLib.WPF`,
     `TombLib.Scripting.Wpf`, and `TombLib.Scripting.IrisScript` stay until a
     dedicated change moves them; do not add new ones.
 - When the layering rules split a slice across projects on purpose, both halves
     use the same slice name. TombIDE keeps UI-free view models in
-    `TombIDE.Presentation/<Slice>/` and views in `TombIDE/Views/<Slice>/`, and
-    architecture tests enforce the layering. New views go in a slice folder; the
-    views that already sit directly in `TombIDE/Views` stay there until they are
-    moved.
+    `TombIDE/TombIDE.Presentation/<Slice>/` and views in
+    `TombIDE/TombIDE/Views/<Slice>/`, and architecture tests enforce the
+    layering. New views go in a slice folder; the views that already sit
+    directly in `TombIDE/TombIDE/Views` stay there until they are moved.
 - A namespace equals its folder path under the project's root namespace.
     Exceptions: the part files of a partial class keep the namespace of the class
     when they sit in a sub-folder (`TombEditor/Controls/Panel3D/MouseHandler`);
@@ -165,13 +169,19 @@ mention the fallback when it materially limits repository context.
     `d:DesignInstance`; `component/<old path>` pack URIs in XAML and tests; the
     path-keyed files `Tests/TombEditor.Tests/Characterization/Goldens/CommandCatalog.txt`,
     `Tests/DarkUI.WPF.Tests/Goldens/host-allowlists.json`, and
-    `Tests/DarkUI.WPF.Tests/Goldens/spacing-ratchet.json`; workflow
-    `paths-ignore` entries, test skip lists, and `Tools/ViewRender` links.
+    `Tests/DarkUI.WPF.Tests/Goldens/spacing-ratchet.json` (keyed by XAML path);
+    workflow `paths-ignore` entries, test skip lists, and `Tools/ViewRender`
+    links.
 - Regenerate the generated files in the same commit and do not edit them by
     hand: the DarkUI.WPF goldens and the token table with `DARKUI_REGENERATE=1`
-    (see `docs/darkui-wpf.md`), the characterization goldens such as
-    `CommandCatalog.txt` with `TE_UPDATE_GOLDENS=1`, and `spacing-ratchet.json`
-    with `SPACING_RATCHET_UPDATE=1`. `host-allowlists.json` is kept by hand.
+    (see `docs/darkui-wpf.md`) and the characterization goldens such as
+    `CommandCatalog.txt` with `TE_UPDATE_GOLDENS=1`.
+- `host-allowlists.json` and `spacing-ratchet.json` are kept by hand. A move
+    renames the keys of the moved files and keeps their counts; the diff of
+    those files shows only renamed keys. `SPACING_RATCHET_UPDATE=reset` on an
+    otherwise unchanged tree writes the same result. `SPACING_RATCHET_UPDATE=1`
+    is only for lowering counts after a margin conversion: it never adds a file,
+    so it cannot handle a move.
 - Build the tools that the solution does not cover: `Tools/ViewRender`,
     `Tools/ViewRender/StudioViews`, `Tools/DarkUiAbRender`,
     `Tools/DependencyAudit`, and `TombLib/TombLib.Icons/Tools/IconPipeline`.
@@ -352,7 +362,8 @@ private string GetDisplayName(Item item)
     design or ticket ids, owner decisions, dates, "today", or preview package
     versions. Keep compatibility rationale such as byte-compatible output, a
     cross-process mutex name, file names pinned by packaging, and serializer type
-    names. `RepositoryHygieneTests` checks these patterns.
+    names. `RepositoryHygieneTests` checks these patterns in source, project, and
+    workflow comments.
 - Check a "not built yet", "later step", or "temporary" claim against the code:
     delete it when the work is done, otherwise restate it as the current limit.
 - Do not leave commented-out code or wholly commented-out files; git keeps the
@@ -416,7 +427,8 @@ private string GetDisplayName(Item item)
 - Reuse the existing DarkUI controls for existing DarkUI WinForms workflows.
 - Use `TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml` and its view
     model (`TombLib/TombLib.WPF/ViewModels/GeometryIOSettingsWindowViewModel.cs`)
-    as the local reference for new WPF view structure and service usage.
+    as the local reference for new WPF view structure and service usage, not
+    for folder placement.
 - Use MVVM for WPF views and controls by default. Keep presentation state,
     commands, and workflow logic in ViewModels. Direct control logic is an
     exception for genuinely performance-critical or high-frequency controls

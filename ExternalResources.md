@@ -35,6 +35,7 @@ A version that is set by a property is named by that property: it is defined in 
 | CoreCLR-NCalc          | NuGet                      | 2.2.101    | MIT           | https://github.com/sklose/NCalc2 |
 | Microsoft.IO.RecyclableMemoryStream | NuGet         | 3.0.1      | MIT           | https://github.com/Microsoft/Microsoft.IO.RecyclableMemoryStream |
 | System.IO.Hashing, System.Drawing.Common | NuGet    | 6.0.0      | MIT           | https://dot.net |
+| System.IO.Pipelines    | NuGet                      | `SystemIoPipelinesVersion` | MIT | https://dot.net |
 | NG_Scripter.NET (IrisScript.Core, .Compiler, .LanguageService) | NuGet from the in-repo folder `Libs/NGScripter` (`IrisScriptVersion`), packed from the repository by `Libs/Update-NGScripterPackages.ps1` | `IrisScriptVersion`; the commit is in `Libs/NGScripter/README.md` | MIT | https://github.com/Nickelony/NG_Scripter.NET |
 | Nickelony.Toolkit.* (UI-free and WPF building blocks) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
 | Nickelony.CodeKit.* (the editor and language-feature layers) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
