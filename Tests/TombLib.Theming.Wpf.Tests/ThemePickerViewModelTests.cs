@@ -9,7 +9,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The view model of the theme picker (slice P1, R9 plan sections 5 and 8.4): the lines and their groups, the line of a stored theme that is missing,
+/// The view model of the theme picker: the lines and their groups, the line of a stored theme that is missing,
 /// the preview after the delay, the commit, the revert, and the problems that are listed. The tests run on the one UI thread of the
 /// test project, and a theme service of their own owns the contributor slot while a test runs.
 /// </summary>

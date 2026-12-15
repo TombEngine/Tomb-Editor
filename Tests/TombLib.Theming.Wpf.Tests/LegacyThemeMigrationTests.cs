@@ -4,7 +4,7 @@ using TombLib.Theming.Wpf;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The UI brightness of older versions becomes the Black theme once (F43, decision 34): at 75 percent or less on Dark, or with no theme chosen.
+/// The UI brightness of older versions becomes the Black theme once: at 75 percent or less on Dark, or with no theme chosen.
 /// </summary>
 [TestClass]
 public class LegacyThemeMigrationTests

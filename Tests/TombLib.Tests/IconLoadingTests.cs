@@ -192,7 +192,7 @@ public class IconLoadingTests
         }
     });
 
-    // The restore-defaults glyph reads as a stronger form of Reset (General/undo): a circular arrow that runs counterclockwise, with a clear head at its end (F76).
+    // The restore-defaults glyph reads as a stronger form of Reset (General/undo): a circular arrow that runs counterclockwise, with a clear head at its end.
     [TestMethod]
     public void TheResetAllIcon_IsACounterclockwiseArrow_WhoseHeadPointsAlongTheArc() => RunOnOwnThread(() =>
     {

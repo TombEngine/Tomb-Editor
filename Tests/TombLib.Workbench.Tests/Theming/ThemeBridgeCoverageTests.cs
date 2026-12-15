@@ -43,7 +43,7 @@ public class ThemeBridgeCoverageTests
     // The color keys the bridge leaves to their owners, by the start of the key name.
     private static readonly string[] s_leftToTheEditorTheme =
     [
-        // The editor surface and what draws on it belong to the VS Code theme (T31), whose colors follow the editor background.
+        // The editor surface and what draws on it belong to the VS Code theme, whose colors follow the editor background.
         "EditorSurface",
         "OverviewRuler",
         "DiagnosticsRenderer",
@@ -295,7 +295,7 @@ public class ThemeBridgeCoverageTests
     [TestMethod]
     public void EveryTextPairOfTheBridge_IsMeasuredOnEveryTheme()
     {
-        // The 44 pairs go to the contrast report (decision O3); what stays hard is that every pair resolves to brushes.
+        // The 44 pairs go to the contrast report; what stays hard is that every pair resolves to brushes.
         WpfTestHost.Run(() =>
         {
             try

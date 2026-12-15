@@ -9,7 +9,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Workbench.Tests.Theming;
 
 /// <summary>
-/// The keyboard model of the DarkUI styles (phase 10 part C): a toolbar is one tab stop and the arrow keys move inside it, as the default style of WPF has it; a style that replaces
+/// The keyboard model of the DarkUI styles: a toolbar is one tab stop and the arrow keys move inside it, as the default style of WPF has it; a style that replaces
 /// the template must keep that, or Tab walks every button and never leaves (the Explorer toolbar held the focus in the real exe, so its tree could not be reached by Tab).
 /// </summary>
 [TestClass]

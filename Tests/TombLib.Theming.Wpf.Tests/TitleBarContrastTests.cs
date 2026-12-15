@@ -8,7 +8,7 @@ using System.Windows.Media;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The title bar of every theme is readable (round 5, F78): the text and the glyphs take the foreground that goes with the title bar background
+/// The title bar of every theme is readable: the text and the glyphs take the foreground that goes with the title bar background
 /// (<c>titleBar.activeForeground</c> on <c>activeBackground</c>, the inactive pair on the inactive bar), and they stay readable on the fill of a hovered
 /// and a pressed caption button or tool bar button. High Contrast Light drew the bar in its contrast border color (dark blue) and the text in
 /// its own dark foreground, which no theme-level check of Color_Text against the surfaces can see.

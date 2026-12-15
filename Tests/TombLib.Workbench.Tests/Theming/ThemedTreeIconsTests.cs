@@ -9,7 +9,7 @@ using TombLib.Workbench.Wpf.Theming;
 namespace TombLib.Workbench.Tests.Theming;
 
 /// <summary>
-/// The icons of a tree list follow the palette (plan phase 10; phase 9 visual/iris review 8): the follower listens to a static event, so it must not keep a tree alive that nobody uses.
+/// The icons of a tree list follow the palette: the follower listens to a static event, so it must not keep a tree alive that nobody uses.
 /// </summary>
 [TestClass]
 public class ThemedTreeIconsTests

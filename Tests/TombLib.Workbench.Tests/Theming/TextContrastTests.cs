@@ -14,8 +14,8 @@ namespace TombLib.Workbench.Tests.Theming;
 
 /// <summary>
 /// The text that a person reads most (body text, the documentation of a hover, the text of a tab) is measured against 4.5:1, the WCAG level for normal text, on
-/// every palette. The ratio is guidance and goes to the contrast report (decision O3); the measured table is written to the temp folder too, for the
-/// record of the visual pass.
+/// every palette. The ratio is guidance and goes to the contrast report; the measured table is written to the temp folder too, for
+/// review.
 /// </summary>
 [TestClass]
 public class TextContrastTests

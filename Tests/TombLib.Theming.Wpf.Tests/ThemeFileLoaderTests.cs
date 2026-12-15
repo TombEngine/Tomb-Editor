@@ -627,7 +627,7 @@ public class ThemeFileLoaderTests
         StringAssert.Contains(issue.Message, "in use");
     }
 
-    // The old copy of the bundled folder in the user's folder (review 7, decision R7-1)
+    // The old copy of the bundled folder in the user's folder
 
     [TestMethod]
     public void AUserFolder_ThatHoldsTheBundledSet_ListsOnlyTheRealUserFile()

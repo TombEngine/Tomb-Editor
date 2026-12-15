@@ -10,7 +10,7 @@ using TombLib.WPF.Services;
 namespace TombLib.Workbench.Tests.Options;
 
 /// <summary>
-/// The model of the Options window (plan phase 8, T16, T43): what is generated from a descriptor, the search, the modified marker, the reset, Apply and Cancel, the two scopes and
+/// The model of the Options window: what is generated from a descriptor, the search, the modified marker, the reset, Apply and Cancel, the two scopes and
 /// the pages that follow the values.
 /// </summary>
 [TestClass]
@@ -113,7 +113,7 @@ public class OptionsViewModelTests
     [TestMethod]
     public void TheFontList_FollowsASwitchOfTheScope_AndAStoredNameThatDiffersInCase() => WpfTestHost.Run(() =>
     {
-        // Review of phase 8, finding 5: the list is built again when the value that the control shows changes.
+        // The list is built again when the value that the control shows changes.
         string project = Path.Combine(_folder, "project", ".tide", "settings.json");
 
         Directory.CreateDirectory(Path.GetDirectoryName(project)!);
@@ -604,7 +604,7 @@ public class OptionsViewModelTests
     [TestMethod]
     public void TheProjectScope_CanStoreAValueThatEqualsTheValueOfTheUser() => WpfTestHost.Run(() =>
     {
-        // Review of phase 8, finding 3: a project file that holds the value is what shares it with the team, so it is written whatever the user has.
+        // A project file that holds the value is what shares it with the team, so it is written whatever the user has.
         Fixture.WriteUser(_folder, """{ "editor.wordWrap": true }""");
         using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
 
@@ -630,7 +630,7 @@ public class OptionsViewModelTests
     [TestMethod]
     public void TheUserScope_SaysThatTheProjectFileOverridesTheSetting() => WpfTestHost.Run(() =>
     {
-        // Review of phase 8, finding 4: the project file beats the user file, so the user is told which value is in force.
+        // The project file beats the user file, so the user is told which value is in force.
         string project = Path.Combine(_folder, "project", ".tide", "settings.json");
 
         Directory.CreateDirectory(Path.GetDirectoryName(project)!);

@@ -13,7 +13,7 @@ using TombLib.WPF.Dialogs;
 namespace TombLib.Workbench.Tests.Dialogs;
 
 /// <summary>
-/// The message boxes and the dialogs of the services open centered over their owner (round 6, F102), whether the owner is a WPF window, a WPF window that the host registered as the owner of
+/// The message boxes and the dialogs of the services open centered over their owner, whether the owner is a WPF window, a WPF window that the host registered as the owner of
 /// every dialog, or a native window that only a handle names (the WinForms form that hosts TombIDE), and whether it is maximized.
 /// </summary>
 [TestClass]

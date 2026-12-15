@@ -4,7 +4,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Workbench.Tests.Theming;
 
 /// <summary>
-/// The one WCAG contrast helper that the code and the theme tests share (plan phase 10; phase 9 visual/iris review 9).
+/// The one WCAG contrast helper that the code and the theme tests share.
 /// </summary>
 [TestClass]
 public class ColorContrastTests

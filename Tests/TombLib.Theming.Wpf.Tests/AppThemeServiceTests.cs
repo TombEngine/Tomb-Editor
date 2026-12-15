@@ -10,7 +10,7 @@ using TestSupport;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The theme service (slice B4, R9 plan section 8.1): selection and persistence, the one apply, the contributors and the live edit of the
+/// The theme service: selection and persistence, the one apply, the contributors and the live edit of the
 /// applied file. The tests run on the one UI thread of the test project; the service gets a store, a read delegate and a debounce of its
 /// own, so nothing here depends on the clock or the disk of the machine beyond a temporary folder.
 /// </summary>

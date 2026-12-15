@@ -10,15 +10,15 @@ using TombLib.Workbench.Commands;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Tests.Infrastructure;
 
-namespace TombLib.Workbench.Tests.Exit;
+namespace TombLib.Workbench.Tests.Integration;
 
 /// <summary>
-/// The exit criteria of phase 4, one test each: a window shows the emitted menu and toolbar in the DarkUI style, shortcuts work from an
+/// Tests on a window that is composed the way the studio composes the workbench: it shows the emitted menu and toolbar in the DarkUI style, shortcuts work from an
 /// editor and from a non-editor control, the palette lists the commands, and <c>TombLib.Workbench</c> builds as <c>net10.0</c> with no
 /// WPF reference. <c>Manual_ShowTheWorkbenchWindow</c> shows the same window on screen.
 /// </summary>
 [TestClass]
-public class Phase4ExitTests
+public class WorkbenchWindowTests
 {
     [TestMethod]
     public void TheWindowShowsTheEmittedMenuAndToolbarInTheDarkUiStyle()

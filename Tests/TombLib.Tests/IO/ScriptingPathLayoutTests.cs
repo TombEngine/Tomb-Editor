@@ -4,8 +4,8 @@ using TombLib.Scripting.GameFlowScript.Compilers;
 
 namespace TombLib.Tests;
 
-// Phase 2 path-layout tests: prove the typed path layouts compose the same installation-relative
-// directories as the removed linked GlobalPaths.cs, using an explicit temporary root.
+// Path-layout tests: prove the typed path layouts compose the installation-relative directories,
+// using an explicit temporary root.
 [TestClass]
 public class ScriptingPathLayoutTests
 {

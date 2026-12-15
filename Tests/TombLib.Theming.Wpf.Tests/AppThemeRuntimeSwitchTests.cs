@@ -13,7 +13,7 @@ using Winforms = System.Windows.Forms;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// A theme switch through the service reaches everything that is alive (slice G1, R9 plan section 8.2, the remainder of R3a): the templates of a live window, an
+/// A theme switch through the service reaches everything that is alive: the templates of a live window, an
 /// old alias key, a key that a contributor writes, a key of the dialogs bridge, and the content of an <c>ElementHost</c> in a WinForms form, which WPF does not
 /// tell about a change of the application resources. Every switch is exactly one replace of the palette.
 /// </summary>
