@@ -4,7 +4,7 @@ using TombIDE.Core.ProjectSetup;
 namespace TombIDE.Core.Tests.ProjectSetup;
 
 /// <summary>
-/// <see cref="BlockedFileClassifier"/> (round 4, F51): which failures of the install mean that another program, usually an antivirus, held, blocked or removed a file.
+/// <see cref="BlockedFileClassifier"/>: which failures of the install mean that another program, usually an antivirus, held, blocked or removed a file.
 /// </summary>
 [TestClass]
 public class BlockedFileClassifierTests

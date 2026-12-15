@@ -11,7 +11,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Projects;
 
 /// <summary>
-/// The JSON <c>.trproj</c> (plan step 1.4): the format, the schema file, the source-generated serializer, the atomic save, and the format version rules.
+/// The JSON <c>.trproj</c>: the format, the schema file, the source-generated serializer, the atomic save, and the format version rules.
 /// </summary>
 [TestClass]
 public class TrprojJsonTests

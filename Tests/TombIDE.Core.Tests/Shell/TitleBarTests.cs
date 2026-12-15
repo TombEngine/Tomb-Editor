@@ -5,7 +5,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The title bar (plan step 4.2a): the project actions that show for the project in front, their tooltips, and the Help button.
+/// The title bar: the project actions that show for the project in front, their tooltips, and the Help button.
 /// </summary>
 [TestClass]
 public class TitleBarTests

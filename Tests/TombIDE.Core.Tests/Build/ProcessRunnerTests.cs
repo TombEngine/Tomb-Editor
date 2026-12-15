@@ -5,7 +5,7 @@ using System.Text;
 namespace TombIDE.Core.Tests.Build;
 
 /// <summary>
-/// What the IDE relies on from the process runner of the Toolkit (plan step 3.5 started with a runner of its own, and the Toolkit one replaced it), checked on the command interpreter of
+/// What the IDE relies on from the process runner of the Toolkit, checked on the command interpreter of
 /// Windows, which every machine that runs the IDE has: the lines of both streams, the exit code, a program that is not there, a cancellation that kills the whole process tree, and a
 /// run that ends although a surviving child keeps the pipes open. Nothing of the repository is started.
 /// </summary>

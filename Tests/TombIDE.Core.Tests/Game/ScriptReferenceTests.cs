@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// Reading and changing the name of a picture in a game flow file and in a Lua script (plan step 8.2b, decision Q4): on the files that the packages of TombIDE ship, and on scripts that
+/// Reading and changing the name of a picture in a game flow file and in a Lua script: on the files that the packages of TombIDE ship, and on scripts that
 /// have what a real project has (comments, other quotes, other line endings).
 /// </summary>
 [TestClass]

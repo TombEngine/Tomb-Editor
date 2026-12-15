@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// What the slot store keeps safe (plan step 8.2b, the rules of section 2): every write follows a rename of the project, nothing is written through a link that leads out of the engine
+/// What the slot store keeps safe: every write follows a rename of the project, nothing is written through a link that leads out of the engine
 /// folder, a script that cannot be changed takes its files back, and what is removed goes to the recycle bin.
 /// </summary>
 [TestClass]

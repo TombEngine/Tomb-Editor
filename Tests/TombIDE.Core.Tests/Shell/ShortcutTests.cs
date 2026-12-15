@@ -5,8 +5,8 @@ using TombIDE.Presentation.Shell.Commands;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The hotkey map of the shell (plan step 4.6, [SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]): the defaults are consistent, every primary action has a key or a place in the Command Center, and the
-/// shortcuts command opens the one shortcut table (F47), whose rules TombIDE.Tests checks.
+/// The hotkey map of the shell: the defaults are consistent, every primary action has a key or a place in the Command Center, and the
+/// shortcuts command opens the one shortcut table, whose rules TombIDE.Tests checks.
 /// </summary>
 [TestClass]
 public class ShortcutTests
@@ -42,7 +42,7 @@ public class ShortcutTests
 		Assert.AreEqual("Ctrl+P", ShellShortcuts.GetDefaultText(ShellCommandIds.GoToAnything));
 		Assert.AreEqual("Alt+Left", ShellShortcuts.GetDefaultText(ShellCommandIds.NavigateBack));
 		Assert.AreEqual("Alt+Right", ShellShortcuts.GetDefaultText(ShellCommandIds.NavigateForward));
-		CollectionAssert.AreEqual(new[] { "Ctrl+Shift+P" }, ShellShortcuts.GetDefaults(ShellCommandIds.ShowAllCommands).ToArray(), "F1 is \"Type first available ID\" of the script editor (owner round 6, F101), so the Quick Pick keeps Ctrl+Shift+P only.");
+		CollectionAssert.AreEqual(new[] { "Ctrl+Shift+P" }, ShellShortcuts.GetDefaults(ShellCommandIds.ShowAllCommands).ToArray(), "F1 is \"Type first available ID\" of the script editor, so the Quick Pick keeps Ctrl+Shift+P only.");
 		Assert.IsFalse(ShellShortcuts.Defaults.Values.Any(static texts => texts.Contains("F1")), "No command of the shell has F1.");
 	}
 
@@ -61,7 +61,7 @@ public class ShortcutTests
 	{
 		await _parts.Shell.ShowShortcutsCommand.ExecuteAsync(null);
 
-		Assert.AreSame(_parts.Shell, _parts.Shortcuts.Opened.Single(), "Help > Keyboard Shortcuts opens the shared table (F47), owned by the shell.");
+		Assert.AreSame(_parts.Shell, _parts.Shortcuts.Opened.Single(), "Help > Keyboard Shortcuts opens the shared table, owned by the shell.");
 	}
 
 	[TestMethod]

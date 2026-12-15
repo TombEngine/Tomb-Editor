@@ -6,7 +6,7 @@ namespace TombIDE.Fixtures;
 public sealed record FixtureOptions
 {
 	/// <summary>
-	/// A project with no <c>Engine</c> folder and no launcher: the engine files lie in the project folder (the "legacy project structure" of plan section 2).
+	/// A project with no <c>Engine</c> folder and no launcher: the engine files lie in the project folder (the "legacy project structure").
 	/// </summary>
 	public bool LegacyStructure { get; init; }
 

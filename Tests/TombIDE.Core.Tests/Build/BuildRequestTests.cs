@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Build;
 
 /// <summary>
-/// The requests that Re-build Level and Re-build All Levels make (plan step 3.5): the <c>.prj2</c> file that a level opens, and every level of the project that is there, in the order of the list.
+/// The requests that Re-build Level and Re-build All Levels make: the <c>.prj2</c> file that a level opens, and every level of the project that is there, in the order of the list.
 /// </summary>
 [TestClass]
 public class BuildRequestTests

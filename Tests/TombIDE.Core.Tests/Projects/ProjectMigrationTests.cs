@@ -10,8 +10,8 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Projects;
 
 /// <summary>
-/// Reading a V1 <c>.trproj</c> and migrating it (plan step 1.5). The V1 files are the ones that the phase 0 fixtures generate in the format that the legacy code wrote,
-/// in a temporary copy of a project; the expected results are the phase 0 expected files.
+/// Reading a V1 <c>.trproj</c> and migrating it. The V1 files are the ones that the shared fixtures generate in the format that the legacy code wrote,
+/// in a temporary copy of a project; the expected results are in the expected files.
 /// </summary>
 [TestClass]
 public class ProjectMigrationTests

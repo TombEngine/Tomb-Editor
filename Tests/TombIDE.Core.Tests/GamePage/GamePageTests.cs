@@ -12,7 +12,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.GamePage;
 
 /// <summary>
-/// The Game page as a whole (plan step 8.2d, design U01, U05, U11, U13): its four sections and the jump bar, the problems that count and F8, the status bar count, the commands of the
+/// The Game page as a whole: its four sections and the jump bar, the problems that count and F8, the status bar count, the commands of the
 /// Command Center, and a page that cannot be left while it writes.
 /// </summary>
 [TestClass]

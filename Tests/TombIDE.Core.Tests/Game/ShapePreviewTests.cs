@@ -5,8 +5,8 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The geometry of the screen shape preview (plan step 8.2b), with the cases of the Game page design: U16 for the TRX games (the pick of a version, stretch within a tenth, side bars,
-/// crop), U17 for the Tomb Engine (cover) and the classic engines (stretch), and the rules of U18.
+/// The geometry of the screen shape preview for the TRX games (the pick of a version, stretch within a tenth, side bars,
+/// crop), the Tomb Engine (cover) and the classic engines (stretch).
 /// </summary>
 [TestClass]
 public class ShapePreviewTests

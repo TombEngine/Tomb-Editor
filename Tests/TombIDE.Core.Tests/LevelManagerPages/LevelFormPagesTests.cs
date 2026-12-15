@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The New Level and Import Level pages (plan step 6.3, design V13, V14, R9) and the Script section that they share: the name rows, the validation, the summary line, the creation and the import
+/// The New Level and Import Level pages and the Script section that they share: the name rows, the validation, the summary line, the creation and the import
 /// that return to the list with the new level selected, and the request to the Scripting Studio that follows the choice of the section. The real services of Core work in a temporary folder.
 /// </summary>
 [TestClass]

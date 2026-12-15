@@ -11,7 +11,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.GamePage;
 
 /// <summary>
-/// The Splash screen section of the Game page (plan step 8.2d, design U01, U04, U05): the settings of <c>splash.xml</c> are saved as they change, debounced, with Undo for Restore Defaults;
+/// The Splash screen section of the Game page: the settings of <c>splash.xml</c> are saved as they change, debounced, with Undo for Restore Defaults;
 /// the picture is checked like the others; Live Preview runs the launcher.
 /// </summary>
 [TestClass]

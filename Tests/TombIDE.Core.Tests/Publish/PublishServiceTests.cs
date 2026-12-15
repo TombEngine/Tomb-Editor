@@ -10,8 +10,8 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Publish;
 
 /// <summary>
-/// The release archive (plan step 3.8) on generated projects: what each engine ships (the shared fixture of the characterization tests, so that the same set of game files gives the same
-/// archive through Core), the empty saves folder, the launcher, the README, the <c>.tide</c> folder that never ships, and a publish that is canceled or fails and leaves nothing behind.
+/// The release archive on generated projects: what each engine ships (the shared fixture, so that the same set of game files gives the same
+/// archive as the legacy publish), the empty saves folder, the launcher, the README, the <c>.tide</c> folder that never ships, and a publish that is canceled or fails and leaves nothing behind.
 /// </summary>
 [TestClass]
 public class PublishServiceTests
@@ -87,7 +87,7 @@ public class PublishServiceTests
 	[DynamicData(nameof(EngineKeys))]
 	public async Task TheArchiveShipsTheFoldersAndFilesOfItsEngine(string engineId)
 	{
-		// Research items 53 to 55, through the release layout of the engine record.
+		// Through the release layout of the engine record.
 		(_, Project project) = CreateProject(engineId);
 
 		List<string> entries = await PublishAsync(project);
@@ -143,7 +143,7 @@ public class PublishServiceTests
 	[TestMethod]
 	public async Task OnlyTheSavesFolderOfTheTomb3EngineIsCreatedEmpty()
 	{
-		// Item 55: Engine/saves/keep.me for tomb3, and for no other engine.
+		// Engine/saves/keep.me for tomb3, and for no other engine.
 		(_, Project project) = CreateProject(EngineIds.Tomb3, gameFiles: false);
 
 		List<string> entries = await PublishAsync(project);

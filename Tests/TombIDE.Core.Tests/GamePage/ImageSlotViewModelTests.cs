@@ -13,7 +13,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.GamePage;
 
 /// <summary>
-/// The slots of the Game page (plan step 8.2d, design U02, U03, U05, U09, U16, U17): a picture of the user is checked before it is written, fixed on the copy, and written at once when the
+/// The slots of the Game page: a picture of the user is checked before it is written, fixed on the copy, and written at once when the
 /// game can use it; Use Blank, Reset to Default and Remove act at once and offer Undo in the status bar; the screen shape preview draws what the game does.
 /// </summary>
 [TestClass]

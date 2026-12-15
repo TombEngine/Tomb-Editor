@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Sessions;
 
 /// <summary>
-/// The comparison of the project file with the open project (plan step 4.7, [SHELL-RELOAD]): the file that something else edited is found, Reload takes it, Keep Mine writes the open project over it,
+/// The comparison of the project file with the open project: the file that something else edited is found, Reload takes it, Keep Mine writes the open project over it,
 /// and a write of the session itself is never an external change.
 /// </summary>
 [TestClass]

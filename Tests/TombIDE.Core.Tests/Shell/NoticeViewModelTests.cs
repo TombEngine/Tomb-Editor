@@ -6,7 +6,7 @@ using TombIDE.Presentation.Shell.Notices;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The one notice of the application (plan step 8.2d, design U20): a severity with its icon, the text, the buttons beside it, problems with their own fixes, and the footer. The notices of the
+/// The one notice of the application: a severity with its icon, the text, the buttons beside it, problems with their own fixes, and the footer. The notices of the
 /// project and of the engine are made of it.
 /// </summary>
 [TestClass]

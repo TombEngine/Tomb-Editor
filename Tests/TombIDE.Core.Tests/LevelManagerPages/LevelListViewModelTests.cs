@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The list pane of the Level Manager (plan step 6.1, design V10, V12): the rows in the order of the project file, the search that switches the reorder off, the reorder by keys and by a drop, the
+/// The list pane of the Level Manager: the rows in the order of the project file, the search that switches the reorder off, the reorder by keys and by a drop, the
 /// actions of the selected level, and the commands that change the list as a whole. The real services of Core work on a project that was generated in a temporary folder; the recycle bin, the
 /// level editor and the dialogs are fakes.
 /// </summary>
@@ -315,10 +315,10 @@ public class LevelListViewModelTests
 
 		list.SelectedRow = list.Items[0];
 
-		Assert.IsTrue(list.RenameCommand.CanExecute(null), "The page sets Rename Level (step 6.4).");
-		Assert.IsTrue(list.RebuildCommand.CanExecute(null), "The page sets Re-build Level (step 6.5).");
+		Assert.IsTrue(list.RenameCommand.CanExecute(null), "The page sets Rename Level.");
+		Assert.IsTrue(list.RebuildCommand.CanExecute(null), "The page sets Re-build Level.");
 		Assert.IsTrue(page.RebuildAllLevelsCommand.CanExecute(null));
-		Assert.IsTrue(page.PublishCommand.CanExecute(null), "The page sets Publish (step 6.7).");
+		Assert.IsTrue(page.PublishCommand.CanExecute(null), "The page sets Publish.");
 
 		list.RenameLevelAsync = row => Task.Run(() => renamed.Add(row.Name));
 		list.RebuildLevelAsync = row => Task.Run(() => rebuilt.Add(row.Name));

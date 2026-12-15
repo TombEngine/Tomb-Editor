@@ -12,7 +12,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// "Don't Show Again" on the engine update notice of the Level Manager (owner decision 2026-11-29): the notice is hidden for the version that it offered, in that project only; the item of the
+/// "Don't Show Again" on the engine update notice of the Level Manager: the notice is hidden for the version that it offered, in that project only; the item of the
 /// status bar stays and opens the update; the answer is kept in the state folder of the project, so it stays when the project is opened again; a newer offered version shows the notice again.
 /// </summary>
 [TestClass]

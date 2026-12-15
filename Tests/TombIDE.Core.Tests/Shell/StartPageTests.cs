@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The start page (plan step 5.1; [START-RECENTS], [START-ACTIONS], [START-PERSISTENCE], [START-SESSION]): the groups by the time of the last opening, the search, the open projects, the
+/// The start page: the groups by the time of the last opening, the search, the open projects, the
 /// missing projects, the inline actions, the tiles and the first-run state.
 /// </summary>
 [TestClass]

@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The Import Project page (plan step 5.3; [FLOW-IMPORT-PROJECT]): what the detection found, the name and the folders, the suggested levels folder, the backup of the <c>.prj2</c> files, the
+/// The Import Project page: what the detection found, the name and the folders, the suggested levels folder, the backup of the <c>.prj2</c> files, the
 /// conversion notice for a project file of TombIDE 1.x, importing with progress and Cancel, and the opening of the project in a session.
 /// </summary>
 [TestClass]
@@ -26,7 +26,7 @@ public class ImportProjectTests
 	public void DeleteShell()
 		=> _parts.Dispose();
 
-	// A game folder without a project file of the new IDE, with real level files, the way the legacy IDE left it.
+	// A game folder without a project file of the current format, with real level files, the way the legacy IDE left it.
 	private FixtureProject CreateGame(string engineId = EngineIds.Ten, string name = "Amber Halls", FixtureOptions? options = null)
 	{
 		FixtureProject fixture = _parts.Workspace.CreateProject(engineId, options ?? new FixtureOptions { WithExternalLevel = false }, name);

@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.GamePage;
 
 /// <summary>
-/// The Project section of the Game page (plan step 8.2d, design U01, U06, U12): the name with Rename Project..., the launcher with Rename Launcher..., and the folders as read-only rows with
+/// The Project section of the Game page: the name with Rename Project..., the launcher with Rename Launcher..., and the folders as read-only rows with
 /// Open and Change... where the engine allows it.
 /// </summary>
 [TestClass]

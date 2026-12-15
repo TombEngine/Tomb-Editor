@@ -3,7 +3,7 @@ using TombIDE.Core.EnginePackages;
 namespace TombIDE.Core.Tests.EnginePackages;
 
 /// <summary>
-/// The packages that an engine update can use (plan step 6.6): the bundled and the installed packages together, the installed one winning when its version is not older, and each package
+/// The packages that an engine update can use: the bundled and the installed packages together, the installed one winning when its version is not older, and each package
 /// acquired from the source that listed it.
 /// </summary>
 [TestClass]

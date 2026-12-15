@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Engines;
 
 /// <summary>
-/// The engine and project detection (plan step 1.2) over the phase 0 fixtures. Where the legacy code had a known gap, the expected value is the corrected one and
+/// The engine and project detection over the shared fixtures. Where the legacy code had a known gap, the expected value is the corrected one and
 /// the test names the legacy test that it supersedes.
 /// </summary>
 [TestClass]
@@ -58,14 +58,14 @@ public class EngineDetectionTests
 		EngineDetection detection = s_engines.DetectFromFolder(fixture.Root);
 
 		Assert.AreEqual(EngineIds.Tr3x, detection.Engine);
-		Assert.IsNotNull(s_expected[EngineIds.Tr3x].KnownGap, "The phase 0 expected file still flags the gap.");
+		Assert.IsNotNull(s_expected[EngineIds.Tr3x].KnownGap, "The expected file still flags the gap.");
 	}
 
 	[TestMethod]
 	public void ATr3xProjectHasTheTrxExecutableAndNoOtherName()
 	{
 		// As in the legacy code (GameProjectIdentifierTests.AnOldTr3xExecutableNameIsNotAnEngineExecutable_KnownGap): all presets ship Engine/TRX.exe and there is no
-		// evidence that a TR3X.exe ever existed, so the name is not made up (owner, 2026-11-26).
+		// evidence that a TR3X.exe ever existed, so the name is not made up.
 		using var workspace = new FixtureWorkspace();
 		string executable = workspace.PathOf("TR3X.exe");
 
@@ -513,7 +513,7 @@ public class EngineDetectionTests
 	[TestMethod]
 	public void AProjectWithoutAnEngineFolderAndWithoutALauncherHasTheLegacyStructure()
 	{
-		// Plan section 2: a layout property of the project, unrelated to the age of the engine.
+		// A layout property of the project, unrelated to the age of the engine.
 		using var workspace = new FixtureWorkspace();
 		FixtureProject modern = workspace.CreateProject(EngineIds.Tr1x, new FixtureOptions { LegacyExecutableName = true }, "Modern");
 		FixtureProject legacy = workspace.CreateProject(EngineIds.Ten, new FixtureOptions { LegacyStructure = true }, "Old");

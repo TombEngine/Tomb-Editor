@@ -11,7 +11,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManager;
 
 /// <summary>
-/// The Level Manager services write through the project of the session (plan step 6.1, the rule of the phase 5 checkpoint): a service that is given a function for the project as it is now writes to
+/// The Level Manager services write through the project of the session: a service that is given a function for the project as it is now writes to
 /// the project file where it is when the write has its turn, so a rename of the project that ran after the service looked at the project does not send the write to the old file.
 /// </summary>
 [TestClass]

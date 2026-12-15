@@ -5,7 +5,7 @@ using TombIDE.Core.Tests.Support;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The test of a file inside the engine folder (plan step 8.2b): a link on the way leads out of the folder, also one whose reparse data cannot be read.
+/// The test of a file inside the engine folder: a link on the way leads out of the folder, also one whose reparse data cannot be read.
 /// </summary>
 [TestClass]
 public class ImageSlotFilesLinkTests

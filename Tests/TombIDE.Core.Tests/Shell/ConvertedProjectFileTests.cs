@@ -9,7 +9,7 @@ namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
 /// A project of TombIDE 1.x is converted when it opens, and the new file is named after the project (<c>TombEngine.trproj</c> becomes <c>Quick Fix Check.trproj</c>). What still holds the old path (a row
-/// of the start page that was made before, a shortcut, a command line, a list that another TombIDE changed) finds the converted file where it went (round 4).
+/// of the start page that was made before, a shortcut, a command line, a list that another TombIDE changed) finds the converted file where it went.
 /// </summary>
 [TestClass]
 public class ConvertedProjectFileTests

@@ -6,7 +6,7 @@ using TombIDE.Core.Tests.Support;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The fixes of a picture (plan step 8.2b): none makes a picture larger, none changes the picture it is given, and the crop of a version is the middle of it.
+/// The fixes of a picture: none makes a picture larger, none changes the picture it is given, and the crop of a version is the middle of it.
 /// </summary>
 [TestClass]
 public class ImageFixesTests

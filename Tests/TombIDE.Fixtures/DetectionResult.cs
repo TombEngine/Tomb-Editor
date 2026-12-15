@@ -10,7 +10,7 @@ namespace TombIDE.Fixtures;
 /// <param name="LevelsDirectory">The levels folder.</param>
 /// <param name="ScriptDirectory">The script folder.</param>
 /// <param name="PluginsDirectory">The plugins folder, or <see langword="null"/> for an engine without plugins.</param>
-/// <param name="KnownGap">When the result is wrong for the fixture's engine, a short note on why. The test asserts the value as it is today.</param>
+/// <param name="KnownGap">When the result is wrong for the fixture's engine, a short note on why. The test asserts the value as the code reports it.</param>
 public sealed record DetectionResult(
 	string Engine,
 	string EngineExecutable,

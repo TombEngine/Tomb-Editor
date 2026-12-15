@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The logo button and its list (design V23, plan step 4.2a): the project in front, the open and recent projects, the commands of the old File menu, and the filter.
+/// The logo button and its list: the project in front, the open and recent projects, the commands of the old File menu, and the filter.
 /// </summary>
 [TestClass]
 public class SwitcherTests
@@ -165,7 +165,7 @@ public class SwitcherTests
 		Assert.AreEqual("Verdant Temple", recent.Name);
 		Assert.AreEqual(EngineCatalog.BuiltIn.Get(EngineIds.Ten).LevelBadge, recent.EngineBadge);
 		Assert.AreEqual("Tomb Engine", recent.EngineName);
-		Assert.AreEqual(Path.GetFileName(first.Session.Project.FindLauncher()), Path.GetFileName(recent.LauncherPath), "The row shows the icon of the game (F65).");
+		Assert.AreEqual(Path.GetFileName(first.Session.Project.FindLauncher()), Path.GetFileName(recent.LauncherPath), "The row shows the icon of the game.");
 
 		recent.OpenCommand.Execute(null);
 

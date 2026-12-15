@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The Rename Level dialog and its flow (plan step 6.4, design R9, V15, [FLOW-RENAME-LEVEL]): the options that the engine and the scripts allow, the live previews, the validation, the rename
+/// The Rename Level dialog and its flow: the options that the engine and the scripts allow, the live previews, the validation, the rename
 /// through the project of the session, and the request to the studio for the entries of the scripts.
 /// </summary>
 [TestClass]

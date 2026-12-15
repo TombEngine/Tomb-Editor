@@ -11,7 +11,7 @@ using TombIDE.Presentation.StartPage;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The texts of the new TombIDE against the real <c>TombIDE.json</c> (rewrite plan, step 4.1): every key that a view model, a service of the app or a view asks for is in the file. A
+/// The texts of TombIDE against the real <c>TombIDE.json</c>: every key that a view model, a service of the app or a view asks for is in the file. A
 /// key that is missing shows on the screen as its last segment, and a view model double that echoes keys cannot tell.
 /// </summary>
 [TestClass]

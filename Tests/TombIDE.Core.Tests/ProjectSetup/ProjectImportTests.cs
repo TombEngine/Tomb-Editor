@@ -11,7 +11,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.ProjectSetup;
 
 /// <summary>
-/// Importing a project (plan step 3.2b): the plan for the page, the backup of the levels, the change of the game settings of their <c>.prj2</c> files, and the project file. The
+/// Importing a project: the plan for the page, the backup of the levels, the change of the game settings of their <c>.prj2</c> files, and the project file. The
 /// expected game settings are those that the legacy code gave a new level (the shared <c>level-setup.json</c>).
 /// </summary>
 [TestClass]
@@ -34,7 +34,7 @@ public class ProjectImportTests
 	public void DeleteWorkspace()
 		=> _workspace.Dispose();
 
-	// A project folder as the legacy IDE left it, without a project file of the new IDE, and with real level files.
+	// A project folder as the legacy IDE left it, without a project file of the current format, and with real level files.
 	private FixtureProject CreateUnimportedProject(string engineId, FixtureOptions? options = null, string name = "Fixture Project")
 	{
 		FixtureProject fixture = _workspace.CreateProject(engineId, options ?? new FixtureOptions { WithExternalLevel = false }, name);

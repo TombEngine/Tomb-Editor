@@ -3,7 +3,7 @@ using TombIDE.Presentation.Shell.Commands;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The icons of the commands of the shell (owner feedback F99): a command that the title bar and the Help menu show has the icon there that the Command Center shows for it, and Back and
+/// The icons of the commands of the shell: a command that the title bar and the Help menu show has the icon there that the Command Center shows for it, and Back and
 /// Forward are two different pictures.
 /// </summary>
 [TestClass]

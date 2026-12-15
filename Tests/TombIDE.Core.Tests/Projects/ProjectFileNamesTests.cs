@@ -4,7 +4,7 @@ using TombIDE.Fixtures;
 namespace TombIDE.Core.Tests.Projects;
 
 /// <summary>
-/// The file name of a project file (plan step 1.5): any project name gives a file name that Windows accepts, on its own and with the extension.
+/// The file name of a project file: any project name gives a file name that Windows accepts, on its own and with the extension.
 /// </summary>
 [TestClass]
 public class ProjectFileNamesTests

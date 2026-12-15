@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The pictures of the Tomb Engine (plan step 8.2b): files of a fixed name, and pictures that <c>Gameflow.lua</c> names, with the information state of the intro image whose file no package
+/// The pictures of the Tomb Engine: files of a fixed name, and pictures that <c>Gameflow.lua</c> names, with the information state of the intro image whose file no package
 /// ships.
 /// </summary>
 [TestClass]

@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManager;
 
 /// <summary>
-/// Creating a level (plan step 3.4a). The phase 0 expectations of the legacy <c>LevelSetupService</c> hold through Core: the folder, the level file, the settings of the
+/// Creating a level. The expectations of the legacy <c>LevelSetupService</c> hold through Core: the folder, the level file, the settings of the
 /// <c>.prj2</c> for every engine (the shared <c>level-setup.json</c>), the engine defaults of the script section (<c>engine-features.json</c>), and the refusals.
 /// </summary>
 [TestClass]
@@ -146,16 +146,16 @@ public class LevelCreationTests
 		LevelScriptSection section = LevelScriptSection.For(engine);
 		EngineFeatureExpectation expected = s_features[engineId];
 
-		Assert.AreEqual(expected.AmbientSoundId, section.DefaultAmbientSoundId, "Item 43");
-		Assert.AreEqual(expected.HorizonSetting, section.HasHorizon, "Item 45");
-		Assert.IsTrue(expected.ScriptGeneration, "Item 44: every engine registers its levels in a script");
+		Assert.AreEqual(expected.AmbientSoundId, section.DefaultAmbientSoundId, "The default ambient sound.");
+		Assert.AreEqual(expected.HorizonSetting, section.HasHorizon, "The horizon setting.");
+		Assert.IsTrue(expected.ScriptGeneration, "Every engine registers its levels in a script");
 		Assert.AreEqual(expected.IsTrxProject, section.Target == LevelScriptTarget.GameflowFile, "The checkbox of the TRX engines names the gameflow file");
 	}
 
 	[TestMethod]
 	public void TheAudioFolderIsTheSameOnEveryPage()
 	{
-		// Item 47: the new level page opens music for TRX and audio for the others; the legacy import page always opened audio.
+		// The new level page opens music for TRX and audio for the others; the legacy import page always opened audio.
 		foreach (string engineId in EngineIds.All)
 		{
 			using var workspace = new FixtureWorkspace();

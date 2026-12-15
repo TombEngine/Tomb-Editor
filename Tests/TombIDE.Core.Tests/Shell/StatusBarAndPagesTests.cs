@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The status bar, the mode pages and the heading of a sub-page (plan step 4.3, design V07, V09 and R8 to R10).
+/// The status bar, the mode pages and the heading of a sub-page.
 /// </summary>
 [TestClass]
 public class StatusBarAndPagesTests

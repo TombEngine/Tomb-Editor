@@ -5,7 +5,7 @@ using TombIDE.Core.Tests.Support;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The logo file of the classic engines, <c>data/uklogo.pak</c> (plan step 8.2b, ported from the old page): the size of the raw picture as a 32-bit number, then the raw picture
+/// The logo file of the classic engines, <c>data/uklogo.pak</c> (ported from the old page): the size of the raw picture as a 32-bit number, then the raw picture
 /// compressed with zlib.
 /// </summary>
 [TestClass]

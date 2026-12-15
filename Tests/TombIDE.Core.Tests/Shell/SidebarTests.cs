@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The sidebar (plan step 4.3, design V07, [SHELL-MODES] and [SHELL-SHORTCUTS]): the modes of the project in front, the program shortcuts, FLEP, and the status bar.
+/// The sidebar: the modes of the project in front, the program shortcuts, FLEP, and the status bar.
 /// </summary>
 [TestClass]
 public class SidebarTests

@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The check of a picture that the user chose for a slot (plan step 8.2b, rules U05): a picture that fits is used as it is or converted without asking; one that does not shows its problems
+/// The check of a picture that the user chose for a slot: a picture that fits is used as it is or converted without asking; one that does not shows its problems
 /// with their fixes; the file of the user is never changed.
 /// </summary>
 [TestClass]

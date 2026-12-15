@@ -4,7 +4,7 @@ using TombIDE.Core.Settings;
 namespace TombIDE.Core.Tests.Settings;
 
 /// <summary>
-/// The app-wide stores when two TombIDE processes write them at the same moment (the extra step of phase 5): a write takes the turn on the file, reads it as it is then, and applies its
+/// The app-wide stores when two TombIDE processes write them at the same moment: a write takes the turn on the file, reads it as it is then, and applies its
 /// change to that, so one process never drops the change of another. Two store objects over one folder are two writers: each has a gate of its own, so only the lock on the file keeps their
 /// writes apart, as it does for two processes (the lock is a file that is open without sharing).
 /// </summary>

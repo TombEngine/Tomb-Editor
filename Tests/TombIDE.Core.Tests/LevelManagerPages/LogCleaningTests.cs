@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The command Delete Logs and Error Dumps of the Level Manager (plan step 6.8): nothing found says so without a question, a question with two buttons whose default is Cancel, the recycle bin, and
+/// The command Delete Logs and Error Dumps of the Level Manager: nothing found says so without a question, a question with two buttons whose default is Cancel, the recycle bin, and
 /// the count in the status bar, with what could not be moved.
 /// </summary>
 [TestClass]

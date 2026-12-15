@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.EnginePackages;
 
 /// <summary>
-/// The package sources, the index with its SHA-256 hashes and the reading of the version of the engine in a package (plan step 3.1).
+/// The package sources, the index with its SHA-256 hashes and the reading of the version of the engine in a package.
 /// </summary>
 [TestClass]
 public class EnginePackageTests

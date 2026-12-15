@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The height of the Output pane of the Level Manager (owner decision, 2026-11-29): the user drags the splitter above the pane, the height has a least value, and it is kept in the settings of
+/// The height of the Output pane of the Level Manager: the user drags the splitter above the pane, the height has a least value, and it is kept in the settings of
 /// the IDE for every project, not in a project.
 /// </summary>
 [TestClass]

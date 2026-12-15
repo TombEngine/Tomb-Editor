@@ -3,7 +3,7 @@ using TombIDE.Presentation.Shell.Studio;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The deferred mount of the studio (plan step 4.8, ported from the tests of the old IDE): the studio mounts after the files are made, and never into a session that is closing.
+/// The deferred mount of the studio (ported from the tests of the old IDE): the studio mounts after the files are made, and never into a session that is closing.
 /// </summary>
 [TestClass]
 public class DeferredStudioMountTests

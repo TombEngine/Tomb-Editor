@@ -3,8 +3,8 @@ using TombLib.Scripting.Tests.Architecture;
 namespace TombIDE.Core.Tests.Architecture;
 
 /// <summary>
-/// The source rules of <see cref="NewProjectsArchitectureTests"/> on sample sources: they must find what they are written to find. The new projects are empty
-/// today, so these tests are what shows that the rules will bite once Core has code.
+/// The source rules of <see cref="NewProjectsArchitectureTests"/> on sample sources: they must find what they are written to find, whatever the sources of the projects hold at
+/// the time.
 /// </summary>
 [TestClass]
 public class SourceRulesTests

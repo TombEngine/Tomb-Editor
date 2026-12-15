@@ -11,7 +11,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The icon of the launcher (plan step 8.2c, decision Q2): the images are read from the resource of the program, the check wants 256, 48, 32 and 16 pixels (24 is allowed), the missing
+/// The icon of the launcher: the images are read from the resource of the program, the check wants 256, 48, 32 and 16 pixels (24 is allowed), the missing
 /// small sizes are made from the 256 pixel image, and the icon is written through the icon writer of the Toolkit. The tests use the launcher that TombIDE ships.
 /// </summary>
 [TestClass]

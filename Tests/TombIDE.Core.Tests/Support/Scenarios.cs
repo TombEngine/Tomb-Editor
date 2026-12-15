@@ -6,8 +6,8 @@ namespace TombIDE.Core.Tests.Support;
 
 /// <summary>
 /// The fixture projects that the tests run over. A scenario key is an engine id, or an engine id and a layout variant separated by a colon
-/// (<c>trle:custom-script-folder</c>). The same keys are the keys of the expected-results files. This is the same convention as in the characterization tests
-/// of the legacy code, so that both read the same files.
+/// (<c>trle:custom-script-folder</c>). The same keys are the keys of the expected-results files. The convention is the one that the legacy code
+/// used, so that the expected results stay valid.
 /// </summary>
 internal static class Scenarios
 {

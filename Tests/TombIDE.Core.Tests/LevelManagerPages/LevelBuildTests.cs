@@ -8,8 +8,8 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The build output of the Level Manager (plan step 6.5, design V16): Re-build Level and Re-build All Levels over the build service, the build state of the rows, the lines of the Output
-/// pane and its Problems, the status bar, Cancel Build and the queue, and what is disabled while a build runs (design M02). The build service is a fake that reports what the test scripts.
+/// The build output of the Level Manager: Re-build Level and Re-build All Levels over the build service, the build state of the rows, the lines of the Output
+/// pane and its Problems, the status bar, Cancel Build and the queue, and what is disabled while a build runs. The build service is a fake that reports what the test scripts.
 /// </summary>
 [TestClass]
 public class LevelBuildTests
@@ -137,9 +137,9 @@ public class LevelBuildTests
 		Assert.IsFalse(page.List.CreateCommand.CanExecute(null));
 		Assert.IsFalse(page.List.ImportCommand.CanExecute(null));
 		Assert.IsFalse(page.List.RebuildCommand.CanExecute(null), "Re-build Level is disabled for the level that is building.");
-		Assert.IsFalse(page.List.RenameCommand.CanExecute(null), "The level that Tomb Editor reads is not renamed under it (phase 6 checkpoint).");
-		Assert.IsFalse(page.List.DeleteCommand.CanExecute(null), "The level that Tomb Editor reads is not removed under it (phase 6 checkpoint).");
-		Assert.IsFalse(page.PublishCommand.CanExecute(null), "An archive would take the compiled level half written (phase 6 checkpoint).");
+		Assert.IsFalse(page.List.RenameCommand.CanExecute(null), "The level that Tomb Editor reads is not renamed under it.");
+		Assert.IsFalse(page.List.DeleteCommand.CanExecute(null), "The level that Tomb Editor reads is not removed under it.");
+		Assert.IsFalse(page.PublishCommand.CanExecute(null), "An archive would take the compiled level half written.");
 		Assert.IsTrue(_parts.StatusBar.HasProgress);
 		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Status.Building(Moss Garden)", _parts.StatusBar.Message);
 

@@ -16,7 +16,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.PluginManager;
 
 /// <summary>
-/// The plugin services (plan step 3.7) on a generated project of an engine with plugins and generated plugins: the list with the display names, installing from a zip file or a folder
+/// The plugin services on a generated project of an engine with plugins and generated plugins: the list with the display names, installing from a zip file or a folder
 /// (the extraction is confined), deploying to the engine folder and to the folder of the plugin mnemonics, removing through the recycle bin, and taking the plugins of an older install.
 /// The recycle bin is a recorder; the mnemonics folder is a folder of the test.
 /// </summary>
@@ -367,7 +367,7 @@ public class PluginServiceTests
 	[TestMethod]
 	public async Task AZipFileWithAnEntryThatLeavesThePluginFolderInstallsNothing()
 	{
-		// The legacy install wrote the entry wherever its name said (plan step 0.2): every entry is confined to the plugin folder.
+		// The legacy install wrote the entry wherever its name said: every entry is confined to the plugin folder.
 		string zip = MakeZip("slip", ("Lanterns/plugin_slip.dll", "dll"), ("Lanterns/../../escaped.txt", "bad"), ("Lanterns/ok.txt", "ok"));
 		string[] before = Scenarios.Snapshot(_fixture.Root);
 
@@ -731,7 +731,7 @@ public class PluginServiceTests
 	[TestMethod]
 	public async Task ThePluginsOfAnOlderInstallAreTakenFromTheArchiveAndFromTheIde_WhenThePluginsFolderIsEmpty()
 	{
-		// Item 62: the engine folder says which plugins the project uses (their libraries); the archive and the plugins that shipped inside the IDE have their files.
+		// The engine folder says which plugins the project uses (their libraries); the archive and the plugins that shipped inside the IDE have their files.
 		_ = FixtureProjects.WriteText(EngineFolder, "plugin_one.dll", "engine dll");
 		_ = FixtureProjects.WriteText(EngineFolder, "plugin_two.dll", "engine dll");
 		_ = FixtureProjects.WriteText(EngineFolder, "plugin_three.dll", "engine dll");
@@ -790,7 +790,7 @@ public class PluginServiceTests
 	[TestMethod]
 	public async Task AnEntryOfTheOldArchiveThatLeavesThePluginsFolderIsNotExtracted()
 	{
-		// The legacy migration extracted the entries of the archive without a check (plan step 0.2).
+		// The legacy migration extracted the entries of the archive without a check.
 		_ = FixtureProjects.WriteText(EngineFolder, "plugin_one.dll", "engine dll");
 
 		_ = Zips.Write(Path.Combine(EngineFolder, "plugins.parc"), [("plugin_one\\plugin_one.dll", "ok"), ("plugin_one\\..\\..\\escaped.txt", "bad")]);

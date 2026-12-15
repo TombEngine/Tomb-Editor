@@ -13,7 +13,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The Publish page of the Level Manager (plan step 6.7, design V18): the archive path and its checks, what the archive will contain, Generate Archive with its progress, Cancel and the question about
+/// The Publish page of the Level Manager: the archive path and its checks, what the archive will contain, Generate Archive with its progress, Cancel and the question about
 /// an archive that is there, the footer after success, and the failures. The service is the real one over generated game files, except where a test needs one that waits or fails.
 /// </summary>
 [TestClass]

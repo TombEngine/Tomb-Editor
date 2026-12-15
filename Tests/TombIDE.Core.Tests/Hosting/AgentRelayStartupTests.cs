@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace TombIDE.Core.Tests.Hosting;
 
 /// <summary>
-/// Starts the real executable of the new TombIDE in relay mode (plan step 4.8): it must reach the bridge check before any UI library loads, create no window, and say why when
-/// nobody listens (the bridge is off by default, and the studio that serves it is hosted in step 8.1).
+/// Starts the real executable of TombIDE in relay mode: it must reach the bridge check before any UI library loads, create no window, and say why when
+/// nobody listens (the bridge is off by default, and the studio of the session serves it).
 /// </summary>
 [TestClass]
 public class AgentRelayStartupTests

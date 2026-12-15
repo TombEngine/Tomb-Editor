@@ -5,10 +5,10 @@ namespace TombIDE.Core.Tests.Architecture;
 
 /// <summary>
 /// The architecture of the TombIDE projects. The rules read the project files, the sources (as syntax, through the
-/// <c>SourceScanner</c> of the studio architecture tests) and the compiled assemblies, so they hold from the first line of code in a project.
+/// <c>SourceScanner</c> of the studio architecture tests) and the compiled assemblies, so they hold from the first line of code in the projects.
 /// <para>
 /// UI-free is not a property of the target framework: Core and Presentation are net10.0-windows like TombLib. TombLib is referenced, so WPF and
-/// WinForms types are reachable through it, and the source scan below is the guard; the project file and assembly rules look at the own references of
+/// WinForms types become reachable through it, and the source scan below is the guard; the project file and assembly rules look at the own references of
 /// each project, not at the ones that TombLib brings along.
 /// </para>
 /// </summary>
@@ -90,17 +90,16 @@ public class NewProjectsArchitectureTests
 	[TestMethod]
 	public void TheLayersReferenceEachOtherInOneDirection()
 	{
-		// Core reads .prj2 files and makes the TEN API stubs, which TombLib and LuaApiBuilder do (plan section 2), and applies the rule of the .tide state folder of TombLib.Scripting; it references no project of the app, and no UI library (the next rules).
+		// Core reads .prj2 files and makes the TEN API stubs, which TombLib and LuaApiBuilder do, and applies the rule of the .tide state folder of TombLib.Scripting; it references no project of the app, and no UI library (the next rules).
 		string[] coreReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Core))];
 
 		CollectionAssert.AreEquivalent(new[] { "TombLib", "LuaApiBuilder", "TombLib.Scripting" }, coreReferences, "Core references TombLib, LuaApiBuilder and TombLib.Scripting (the .tide rule; UI-free) and no project of the app");
 		CollectionAssert.AreEqual(new[] { NewProjects.Core }, NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Presentation)).ToArray(), "Presentation references Core only");
 
 		// The app is the one layer that has a UI: besides the layers below it, it references the UI libraries that the other applications of the repository share (the DarkUI
-		// theme, the theme library, the icons, TombLib.WPF with the dialogs and the localization, TombLib.Updates with the updater of the suite), and the libraries of the host that are free of UI types
-		// (the scripting core for its integration types, the Workbench with its WPF library and the WPF hosting library).
+		// theme, the icons, TombLib.WPF with the dialogs and the localization, TombLib.Updates with the updater of the suite), and the libraries of the host that are free of UI types.
 		string[] ideReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Ide))];
-		string[] allowed = [NewProjects.Core, NewProjects.Presentation, "DarkUI.WPF", "TombLib.Icons", "TombLib.Theming.Wpf", "TombLib.WPF", "TombLib.Updates", "TombLib", "TombLib.Scripting", "TombLib.Workbench", "TombLib.Workbench.Wpf", "TombLib.Workbench.Wpf.Hosting", "TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
+		string[] allowed = [NewProjects.Core, NewProjects.Presentation, "DarkUI.WPF", "TombLib.Icons", "TombLib.WPF", "TombLib.Updates", "TombLib", "TombLib.Workbench", "TombLib.Workbench.Wpf", "TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
 
 		CollectionAssert.IsSubsetOf(ideReferences, allowed, "The app references the layers below it, the shared WPF libraries and the Scripting Studio with its hosting contract only");
 		CollectionAssert.IsSubsetOf(new[] { NewProjects.Core, NewProjects.Presentation }, ideReferences, "The app builds on both layers");
@@ -110,7 +109,7 @@ public class NewProjectsArchitectureTests
 	[DynamicData(nameof(AppProjects))]
 	public void NothingOutsideTheEnginesFolderBranchesOnAnEngine(string project)
 	{
-		// The engine catalog and the quirk services live in the Engines folder of Core (plan section 2). Everything else asks the engine definition
+		// The engine catalog and the quirk services live in the Engines folder of Core. Everything else asks the engine definition
 		// (what it supports), never which engine it is.
 		var findings = new List<string>();
 
@@ -147,11 +146,11 @@ public class NewProjectsArchitectureTests
 	public static IEnumerable<object[]> StudioProjects
 		=> NewProjects.Studio.Select(static project => new object[] { project });
 
-	// The places where the studio branches on an engine today, as the number of findings in each file. The studio is reused as is (plan section 2), and its languages and features are per engine;
+	// The places where the studio branches on an engine, as the number of findings in each file. The studio is reused as is, and its languages and features are per engine;
 	// a new branch must go through the engine data or the studio's engine services, or be added here on purpose with the reason in review.
 	private static readonly Dictionary<string, int> s_studioEngineBranches = new(StringComparer.OrdinalIgnoreCase)
 	{
-		// The options of the NG Center compiler apply to the profile of one engine only (the temporary compiler switch).
+		// The options of the NG Center compiler apply to the profile of one engine only.
 		["TombIDE.ScriptingStudio/Settings/OptionsService.cs"] = 3
 	};
 
@@ -181,7 +180,7 @@ public class NewProjectsArchitectureTests
 	[DynamicData(nameof(UiFreeProjects))]
 	public void NoActiveProjectSingletonExists(string project)
 	{
-		// Core and Presentation services take the session or the project as input; only the shell holds the pointer to the front session (plan section 2).
+		// Core and Presentation services take the session or the project as input; only the shell holds the pointer to the front session.
 		var findings = new List<string>();
 
 		foreach ((string path, string source) in NewProjects.SourcesOf(project))

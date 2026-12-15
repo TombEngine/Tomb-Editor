@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The picture of the splash screen (plan step 8.2c, rules U04, U05 and U12): a bitmap of one of three sizes, PNG and JPG converted, a picture of another shape fitted or cropped, Remove
+/// The picture of the splash screen: a bitmap of one of three sizes, PNG and JPG converted, a picture of another shape fitted or cropped, Remove
 /// Picture with Undo, and the preview that runs the launcher of TombIDE with <c>-p</c>.
 /// </summary>
 [TestClass]

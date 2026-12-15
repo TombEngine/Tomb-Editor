@@ -3,7 +3,7 @@ using TombIDE.Core.Settings;
 namespace TombIDE.Core.Tests.Settings;
 
 /// <summary>
-/// The rules of the sidebar shortcuts (plan step 4.3, [SHELL-SHORTCUTS]) and the settings file that keeps them.
+/// The rules of the sidebar shortcuts and the settings file that keeps them.
 /// </summary>
 [TestClass]
 public class SidebarShortcutRulesTests

@@ -3,7 +3,7 @@ using TombIDE.Presentation.Shell.Navigation;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The history of a session (the list under Back and Forward, plan step 4.2b): going somewhere drops what lay forward, and the history keeps 50 entries.
+/// The history of a session (the list under Back and Forward): going somewhere drops what lay forward, and the history keeps 50 entries.
 /// </summary>
 [TestClass]
 public class SessionNavigationTests

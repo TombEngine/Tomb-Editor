@@ -13,7 +13,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The shell (plan step 4.4): several projects open at once, the one in front, the background projects, closing a session and the Close Projects review.
+/// The shell: several projects open at once, the one in front, the background projects, closing a session and the Close Projects review.
 /// </summary>
 [TestClass]
 public class ShellViewModelTests
