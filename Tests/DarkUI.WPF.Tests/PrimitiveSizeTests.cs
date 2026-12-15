@@ -91,7 +91,7 @@ public class PrimitiveSizeTests
         Assert.AreEqual(
             0,
             unexpected.Count,
-            "Themes are colours only: the size of a primitive must be the same on every theme." + Environment.NewLine
+            "Themes are colors only: the size of a primitive must be the same on every theme." + Environment.NewLine
             + string.Join(Environment.NewLine, unexpected));
 
         GoldenFiles.AssertText(GoldenFile, Serialize(shared, themeSpecific), nameof(PrimitiveSizeTests));

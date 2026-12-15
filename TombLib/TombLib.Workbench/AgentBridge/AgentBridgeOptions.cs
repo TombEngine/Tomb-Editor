@@ -55,8 +55,7 @@ public sealed record AgentBridgeOptions
     /// <summary>
     /// Gets a check that every call of an agent passes before a command is shown or run, or <see langword="null"/> for none (every command that the rule lists is open). It runs on a thread of the
     /// bridge, once for each listed command of the rule and each call, so it reads no UI state; a check that does I/O is paid for on every call. A command for which it answers
-    /// <see langword="false"/> is not found, as one that the rule does not list. An application uses it for a command that opens no undo group (a query), which <see cref="BeginRun"/> never sees.
-    /// A command that this check closes is reported to the agent as not found, with no text of the host.
+    /// <see langword="false"/> is not found, as one that the rule does not list, and the agent gets no text of the host. An application uses it for a command that opens no undo group (a query), which <see cref="BeginRun"/> never sees.
     /// </summary>
     public Func<CommandDescriptor, bool>? IsOpenFor { get; init; }
 }

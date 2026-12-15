@@ -14,5 +14,5 @@ public class HostDefaultsStaticTests
         => HostRatchets.Check(
             "HostDefaultsStatic",
             HostScans.DefaultsReads(),
-            "Use {StaticResource Metric_X} in XAML (the Defaults member has the same name); run the codemod that rewrites the member to the resource.");
+            "Use {StaticResource Metric_X} in XAML (the Defaults member has the same name); run Tools/R8Codemod, which rewrites the member to the resource.");
 }

@@ -283,7 +283,7 @@ public class IconLoadingTests
         }
     });
 
-    // The glyphs that the menus of the studio got in F99: the thumbtack of Pin Tab, its filled twin for Unpin Tab, two crossed-out marks for Close All and the Forward of the shell.
+    // The glyphs of the studio menus: the thumbtack of Pin Tab, its filled twin for Unpin Tab, two crossed-out marks for Close All and the Forward of the shell.
     private static readonly string[] s_menuIcons = ["General/pin", "General/pinned", "General/close-all", "Actions/forward"];
 
     // Like their neighbors they are white lines, so the library turns them black on a light palette (and the high contrast palettes use the same two states) and nothing else needs to change.

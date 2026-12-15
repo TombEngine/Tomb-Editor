@@ -15,7 +15,7 @@ public class DarkOriginalThemeFileTests
 {
     private const string FileName = "darkui-dark-original-color-theme.json";
 
-    // The tokens that the refined A Dark changed, with the pre-refinement value (the original file) and the refined value (the built-in Dark).
+    // The tokens that the refined Dark changed, with the pre-refinement value (the original file) and the refined value (the built-in Dark).
     private static readonly (string Token, string Original, string Refined)[] s_refined =
     [
         ("Color_Border", "#5C5C5C", "#4F5355"),

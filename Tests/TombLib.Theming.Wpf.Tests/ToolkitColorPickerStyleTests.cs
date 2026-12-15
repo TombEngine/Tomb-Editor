@@ -19,12 +19,12 @@ public class ToolkitColorPickerStyleTests
     // The keys that the style leaves to the package, each with the reason. The bridge merges the Dark or the Light file of the package under the style.
     private static readonly Dictionary<string, string> s_leftToThePackage = new()
     {
-        [nameof(ColorPickerResourceKeys.ColorSquareThumbOuterBorderBrush)] = "The ring of the thumb sits on the colour of the square: a black ring reads on every colour of every palette.",
-        [nameof(ColorPickerResourceKeys.ColorSquareThumbInnerBorderBrush)] = "The ring of the thumb sits on the colour of the square: a white ring inside the black one reads on every colour of every palette.",
+        [nameof(ColorPickerResourceKeys.ColorSquareThumbOuterBorderBrush)] = "The ring of the thumb sits on the color of the square: a black ring reads on every color of every palette.",
+        [nameof(ColorPickerResourceKeys.ColorSquareThumbInnerBorderBrush)] = "The ring of the thumb sits on the color of the square: a white ring inside the black one reads on every color of every palette.",
         [nameof(ColorPickerResourceKeys.ColorSliderThumbBackground)] = "The thumb of a slider sits on the gradient of its channel, not on a surface of the palette.",
         [nameof(ColorPickerResourceKeys.ColorSliderThumbBorderBrush)] = "The dark outline of the thumb reads on the gradient of its channel on every palette.",
-        [nameof(ColorPickerResourceKeys.ColorPickerCheckerboardBrush)] = "The checkerboard shows the transparency behind a colour with alpha, which the picker of the editors has not; the package has a dark and a light grey.",
-        [nameof(ColorPickerResourceKeys.ColorPickerCheckerboardAlternateBrush)] = "The second grey of the checkerboard, as above.",
+        [nameof(ColorPickerResourceKeys.ColorPickerCheckerboardBrush)] = "The checkerboard shows the transparency behind a color with alpha, which the picker of the editors has not; the package has a dark and a light gray.",
+        [nameof(ColorPickerResourceKeys.ColorPickerCheckerboardAlternateBrush)] = "The second gray of the checkerboard, as above.",
         [nameof(ColorPickerResourceKeys.ColorPickerCheckerboardSize)] = "The size of a cell of the checkerboard is a number, which no palette changes (the default template of the package sets it)."
     };
 
@@ -68,7 +68,7 @@ public class ToolkitColorPickerStyleTests
 
             Assert.AreEqual(0, unaccounted.Count, "Keys that the style neither maps nor leaves to the package on purpose (a new key of the package?): " + string.Join(", ", unaccounted));
             Assert.AreEqual(0, both.Count, "Keys that are mapped and also listed as left out: " + string.Join(", ", both));
-            Assert.AreEqual(31, keys, "The package has a different number of colour keys than the 31 that this slice counted; review the new ones.");
+            Assert.AreEqual(31, keys, "The package has a different number of color keys than the 31 that ToolkitColorPickerStyle.xaml handles; map or list the new ones.");
         });
     }
 
