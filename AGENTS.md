@@ -115,9 +115,12 @@ mention the fallback when it materially limits repository context.
     feature-private services. Put a new feature directly under `Features/`. Do not
     add a kind layer such as `Dialogs/` or `DockableViews/`: the window kind is
     not part of the path, and dialogs are registered in the dialog catalogs
-    (`EditorDialogs`, `WadToolDialogs`). The slices that already sit in the
+    (`EditorDialogs` in `TombEditor` and the static `WadToolDialogs` in
+    `WadTool.Features.Dialogs`). The slices that already sit in the
     `Features/Dialogs` and `Features/DockableViews` folders of `TombEditor` and
-    `WadTool` stay there until a dedicated change moves them.
+    `WadTool` stay there until a dedicated change moves them. `SoundTool` is
+    small and keeps its `Views/` and `ViewModels/` folders; do not add a
+    `Features/` folder there.
 - A large slice gets sub-folders named by sub-feature (for example `NodeEditor/`
     or `LevelScript/`), never by layer (`UI/`, `ViewModel/`, `Preview/`). Older
     slices that still use layer or kind folders are not a model for new code.
@@ -129,10 +132,13 @@ mention the fallback when it materially limits repository context.
     `Features` types: do not add references of that kind.
 - Libraries group by capability (`Hover/`, `Documents/`, `Navigation/`) or by
     reusable component, not by feature. A shared dialog is a slice under
-    `Dialogs/<Name>/` with its view, view model, service, and interface; a shared
-    control goes under `Controls/`. The `Features/` folders that already exist in
-    `TombLib.WPF`, `TombLib.Scripting.Wpf`, and `TombLib.Scripting.IrisScript` stay
-    until a dedicated change moves them; do not add new ones.
+    `Dialogs/<Name>/` with its view, view model, service, and interface. Each
+    library has one control folder: put a shared control in the existing one
+    (`Controls/` in `TombLib.WPF`, `CustomControls/` in `DarkUI.WPF`) and do not
+    start a second one. The older `CustomControls/` folder of `TombLib.WPF` is not
+    added to. The `Features/` folders that already exist in `TombLib.WPF`,
+    `TombLib.Scripting.Wpf`, and `TombLib.Scripting.IrisScript` stay until a
+    dedicated change moves them; do not add new ones.
 - When the layering rules split a slice across projects on purpose, both halves
     use the same slice name. TombIDE keeps UI-free view models in
     `TombIDE.Presentation/<Slice>/` and views in `TombIDE/Views/<Slice>/`, and
@@ -142,8 +148,9 @@ mention the fallback when it materially limits repository context.
 - A namespace equals its folder path under the project's root namespace.
     Exceptions: the part files of a partial class keep the namespace of the class
     when they sit in a sub-folder (`TombEditor/Controls/Panel3D/MouseHandler`);
-    the folders of `TombLib.Workbench.Wpf.Hosting` use the root namespace
-    `TombLib.Workbench.Wpf`; WadTool's animation editor namespace ends in
+    `TombLib.Workbench.Wpf.Hosting` sets its root namespace to
+    `TombLib.Workbench.Wpf`, so its folders have no `Hosting` segment and share
+    namespaces such as `TombLib.Workbench.Wpf.Surfaces` with that project; WadTool's animation editor namespace ends in
     `AnimEditor`, because a namespace named `AnimationEditor` would shadow the
     class `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
     their namespace until they are moved deliberately.
@@ -355,7 +362,8 @@ private string GetDisplayName(Item item)
     `darkui-tokens.json`) and is regenerated, never edited by hand.
 - READMEs do not state the target framework, counts that go stale, commit hashes
     as examples, or machine paths. `Directory.Build.props` is the source of truth
-    for versions.
+    for the target framework and the shared package versions; other versions are
+    in the project files.
 
 ## Code Organization
 
@@ -377,7 +385,10 @@ private string GetDisplayName(Item item)
     build). A type whose only callers are tests is dead: delete it with its tests
     in one commit. Data files that users load, such as sound and engine catalogs,
     are not dead because no C# reads them by name. Keep a picture file only when a
-    project `Resource` item, a `.resx` file reference, or a pack URI uses it.
+    project `Resource` item, a `.resx` file reference, a pack URI, or a
+    `TombLib.Icons` id (`Category/Name`) in code or XAML uses it. The icon PNGs
+    of `TombLib.Icons` are generated from its SVGs and are never deleted on
+    their own.
     `Export-LegacyIcons.ps1` reads a pinned commit and is not edited to follow
     renames in the working tree.
 - Names that are persisted by type name stay as they are. `ConfigurationBase`
@@ -442,9 +453,12 @@ private string GetDisplayName(Item item)
 - Add a unit test only when it guards real behavior that could regress
     unnoticed. Do not add tests that pin one id, value, or property of the code,
     or that restate the implementation.
-- Put a test in the existing test project for the production project it covers
+- Put a test in the existing test project that covers the production project
     (`Tests/<Project>.Tests/`; `WadTool.Tests` and `SoundTool.Tests` sit beside
     their applications), in a folder that mirrors the folder of the type under
-    test. Do not create topic folders. Test infrastructure goes in
+    test. Some test projects cover several projects: `TombLib.Scripting.Tests`
+    has a folder per scripting library, and `TombIDE.Core.Tests` covers
+    `TombIDE.Core` and `TombIDE.Presentation`. Do not create a new test project
+    for one test, and do not create topic folders. Test infrastructure goes in
     `Infrastructure/` of the test project, or in `Tests/Shared/` when two test
     projects use it.
