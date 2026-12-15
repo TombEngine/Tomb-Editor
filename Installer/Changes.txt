@@ -21,6 +21,11 @@ TEN nodes:
 TEN property system updates:
  * Added WRECKING_BALL properties.
 
+ TEN base WAD:
+ * Rename LADDER animations and state ID's to WALL_CLIMB.
+ * Add [LADDER_ONE_SIDED] and [LADDER_DOUBLE_SIDED] objects and animations.
+
+
 Version 2.0.1
 =============
 
