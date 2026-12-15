@@ -42,7 +42,7 @@
             TextWrapping="Wrap" />
 
         <!--
-            The choice "Text rendering" of the Classic theme (F82), beside the theme: it stays on the page when another theme is selected and is disabled then, so the page does not
+            The choice "Text rendering" of the Classic theme, beside the theme: it stays on the page when another theme is selected and is disabled then, so the page does not
             jump; its sentence says what it applies to.
         -->
         <spaced:SpacedStackPanel

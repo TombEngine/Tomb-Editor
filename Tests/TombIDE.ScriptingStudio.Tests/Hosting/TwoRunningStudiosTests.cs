@@ -25,7 +25,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
 /// <summary>
-/// Two studios that really run at once, the way the new TombIDE runs the sessions of two open projects (plan step 8.1): each project has a container of its own, so each has its own commands,
+/// Two studios that really run at once, the way the new TombIDE runs the sessions of two open projects: each project has a container of its own, so each has its own commands,
 /// documents and close question, and the settings and the named layouts of the user are the one thing they share. The studio is composed the way the application composes it, over a temporary
 /// configuration folder.
 /// </summary>
@@ -88,7 +88,7 @@ public class TwoRunningStudiosTests
 
 		ScriptingStudioHost studio = rig.AddStudio("Readme", TRVersion.Game.TR4);
 
-		// The editor of the README of the Publish page (plan step 6.7): the studio starts for it and takes its settings from its own scope.
+		// The editor of the README of the Publish page: the studio starts for it and takes its settings from its own scope.
 		using IStudioTextEditor editor = await studio.CreateTextEditorAsync();
 
 		var surface = (ICSharpCode.AvalonEdit.TextEditor)editor.View;

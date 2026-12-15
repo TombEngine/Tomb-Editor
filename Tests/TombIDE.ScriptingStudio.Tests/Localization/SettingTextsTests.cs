@@ -6,7 +6,7 @@ using TombLib.WPF.Services;
 namespace TombIDE.ScriptingStudio.Tests.Localization;
 
 /// <summary>
-/// The texts of the settings (plan T43, phase 6 review #20): every setting that the studio declares has its title and description in the string table, so the
+/// The texts of the settings: every setting that the studio declares has its title and description in the string table, so the
 /// Options window shows the translated text and not the English fallback of the descriptor.
 /// </summary>
 [TestClass]

@@ -10,13 +10,13 @@ using TombLib.Theming.Wpf;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Gives the editors their colors (plan T31, R9 slice I3a; F43): the code colors of the one theme of the application, set on every view as the code theme and written as
+/// Gives the editors their colors: the code colors of the one theme of the application, set on every view as the code theme and written as
 /// editor colors by the contributors that this service adds to the theme service of the application.
 /// </summary>
 /// <remarks>
 /// The editor colors are part of the swap of the theme: <see cref="EditorColorsContributor"/> and <see cref="EditorTabSurface"/> write into the dictionary that the swap
 /// brings, so a switch of the theme recolors the editors in the same step and nothing is written to the application resources afterwards. After each swap
-/// <see cref="Changed"/> tells the views to take the code theme again. There is no editor-only theme: an <c>editor.theme</c> value that an older preview stored in the
+/// <see cref="Changed"/> tells the views to take the code theme again. There is no editor-only theme: an <c>editor.theme</c> value that an earlier build stored in the
 /// settings file is kept there and never read.
 /// </remarks>
 internal sealed class EditorThemeService : IDisposable

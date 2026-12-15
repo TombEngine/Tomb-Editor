@@ -12,7 +12,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// F6 and Shift+F6 (phase 10 part C, owner-delegated): the focus cycles through the active editor, the side panes, the bottom panes and the status bar, and back, as Visual Studio Code
+/// F6 and Shift+F6: the focus cycles through the active editor, the side panes, the bottom panes and the status bar, and back, as Visual Studio Code
 /// does with Focus Next Part. The docking library has no such command.
 /// </summary>
 [TestClass]
@@ -130,7 +130,7 @@ public class PartCycleTests
 
 		WpfTestHost.Flush();
 
-		// Visual Studio Code has them in no menu either (owner feedback O21): the keys and the palette reach them.
+		// Visual Studio Code has them in no menu either: the keys and the palette reach them.
 		string[] entries = [.. studio.View.Menu.Items.OfType<MenuItem>().SelectMany(static menu => MenuHeader.ShownDeep(menu)).Select(static item => MenuHeader.Of(item.Header))];
 
 		CollectionAssert.DoesNotContain(entries, "Focus Next Part");

@@ -7,12 +7,12 @@ using TombLib.Scripting.Profiles;
 namespace TombIDE.ScriptingStudio.Languages;
 
 /// <summary>
-/// The studio's side of one script language (plan 2.5): the language itself as the studio needs it, and what the studio adds around it, which is
+/// The studio's side of one script language: the language itself as the studio needs it, and what the studio adds around it, which is
 /// custom editors, commands, a settings page, status segments, build hooks and automation.
 /// </summary>
 /// <remarks>
 /// <para>
-/// One module for each language, never for an engine: a module does not know which engine its binding belongs to (T17, T32, T33), so no
+/// One module for each language, never for an engine: a module does not know which engine its binding belongs to, so no
 /// <c>is LuaEditor</c> test and no game version appears in it. The studio activates a module for each <see cref="TombLib.Scripting.Profiles.LanguageBinding"/>
 /// of the engine profile whose language it answers (<see cref="LanguageBindingRegistry"/>). A module is a scoped service: it lives as long as
 /// the project is open, and every member runs on the UI thread.

@@ -13,7 +13,7 @@ using TombLib.Workbench.Palette;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// Where a language module adds entries to the context menu of the text editor of its files (plan T47e, parity inventory 1c).
+/// Where a language module adds entries to the context menu of the text editor of its files.
 /// </summary>
 public interface IStudioEditorMenus
 {
@@ -27,7 +27,7 @@ public interface IStudioEditorMenus
 }
 
 /// <summary>
-/// The context menu of the text editors (plan T47e, parity inventory 1c; the order of Visual Studio Code, owner feedback O21): the navigation of the language, rename and format, cut, copy and
+/// The context menu of the text editors (in the order of Visual Studio Code): the navigation of the language, rename and format, cut, copy and
 /// paste, the comment commands, the bookmark and the lookup in the catalog, the groups that the module of the language of the file added, and the command palette.
 /// </summary>
 /// <remarks>

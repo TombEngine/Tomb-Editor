@@ -5,7 +5,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages;
 
 /// <summary>
-/// Fills the labels records of the language libraries from the localization service (plan T3): a library has no localization service,
+/// Fills the labels records of the language libraries from the localization service: a library has no localization service,
 /// so the composition root translates the texts that the library produces itself.
 /// </summary>
 internal static class StudioLanguageLabels

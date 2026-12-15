@@ -22,7 +22,7 @@ namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
 /// The result panes of the studio (Compiler Output, Find in Files, References, the group header that Problems shares, the toolbar buttons and the command center) on the four
-/// palettes and at 100, 150 and 200 percent of display scaling (owner feedback 18 and the sweep of that round): every text and icon is drawn with ink that reads on its surface,
+/// palettes and at 100, 150 and 200 percent of display scaling: every text and icon is drawn with ink that reads on its surface,
 /// the colors of a selected row and of a match read, and no toolbar is wider than its pane. The renders are written to <see cref="ThemeTestKit.RenderFolder"/> for a person to look at.
 /// </summary>
 [TestClass]
@@ -301,7 +301,7 @@ public class ResultPanesPaletteTests
 
 						measured.Add($"{where} text '{text.Text}' {ink:0.0}");
 
-						// The text of a column header of the grid is measured against the contrast of body text: the Classic header read 2.7:1 (phase 10, visual pass).
+						// The text of a column header of the grid is measured against the contrast of body text: the Classic header read 2.7:1.
 						double required = Ancestors<DataGridColumnHeader>(text).Any() ? ContrastReport.BodyText : ContrastReport.Secondary;
 
 						ContrastReport.Record("ResultPanes", $"text '{text.Text}'", where, "ink of the render", ink, required);

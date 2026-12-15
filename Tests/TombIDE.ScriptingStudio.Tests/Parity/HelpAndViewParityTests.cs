@@ -15,7 +15,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// Parity pass of phase 10, menus (inventory section 1a): the Help entries that the first version of the new studio lacked (About, and Lua Basics for TombEngine) and the View entry
+/// The Help entries of the menus (About, and Lua Basics for TombEngine) and the View entry
 /// of the status bar (the Status Strip of WinForms).
 /// </summary>
 [TestClass]

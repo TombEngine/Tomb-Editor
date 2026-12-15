@@ -6,7 +6,7 @@ using System.Linq;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The registry behind the status bar of one project: the segments of each zone, in order. It is the one registration API (plan phase 5):
+/// The registry behind the status bar of one project: the segments of each zone, in order. It is the one registration API:
 /// slices and modules contribute through <see cref="IStatusBarContributor"/> or call <see cref="Register"/> themselves.
 /// </summary>
 /// <remarks>

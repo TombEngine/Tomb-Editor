@@ -12,7 +12,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The recycle bin of the documents (plan T47f, parity inventory 6): a deleted file or folder is moved to the recycle bin, not erased, and a file that
+/// The recycle bin of the documents: a deleted file or folder is moved to the recycle bin, not erased, and a file that
 /// changed since it was read is not deleted. The logic is tested over a fake bin; one test uses the real bin when the environment asks for it.
 /// </summary>
 [TestClass]

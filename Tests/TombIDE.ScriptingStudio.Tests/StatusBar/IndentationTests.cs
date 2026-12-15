@@ -19,7 +19,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
 
 /// <summary>
-/// The indentation of a document in the studio (owner feedback 2, Q3): the status bar item ("Spaces: 4", "Tab Size: 4") and its menu, the commands, the settings that seed a
+/// The indentation of a document in the studio: the status bar item ("Spaces: 4", "Tab Size: 4") and its menu, the commands, the settings that seed a
 /// new document, and the choice that reaches every editor of one document.
 /// </summary>
 [TestClass]

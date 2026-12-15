@@ -78,7 +78,7 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 		_position.ToolTip = localization["~TombIDE.StatusBar.GoToLineTip"];
 		_position.Click += (_, _) => _commands.Start(PaletteModes.Line.CommandId);
 
-		// A click on a count opens the Problems list limited to that kind (T20). The icons carry the severity, so the buttons show the number only.
+		// A click on a count opens the Problems list limited to that kind. The icons carry the severity, so the buttons show the number only.
 		_errorsButton = StatusBarItems.CreateCounter(StudioIcon.Error, out _errorsCount);
 		_warningsButton = StatusBarItems.CreateCounter(StudioIcon.Warning, out _warningsCount);
 		_errorsButton.ToolTip = localization["~TombIDE.StatusBar.ShowErrors"];

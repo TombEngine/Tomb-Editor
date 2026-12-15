@@ -10,15 +10,15 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The commands that open the Options window: Text Editor Settings (File > Preferences; WinForms, parity inventory 1a) and Keyboard Shortcuts (Help).
+/// The commands that open the Options window: Text Editor Settings (File > Preferences) and Keyboard Shortcuts (Help).
 /// </summary>
 /// <remarks>
 /// <para>
-/// The command opens the Options window (<see cref="OptionsService"/>), which is generated from the settings registry (plan T43). It takes no key by default in the editor
+/// The command opens the Options window (<see cref="OptionsService"/>), which is generated from the settings registry. It takes no key by default in the editor
 /// scope; Ctrl+Comma, the key of VS Code and Visual Studio, opens it from anywhere in the studio.
 /// </para>
 /// <para>
-/// Keyboard Shortcuts opens the window on the page of the shortcut table (F47). Every host has the command, a studio that the shell of TombIDE hosts included, so the Help menu of the studio never
+/// Keyboard Shortcuts opens the window on the page of the shortcut table. Every host has the command, a studio that the shell of TombIDE hosts included, so the Help menu of the studio never
 /// opens another window. The Command Center of the shell leaves this command out of its one list of commands, because the shell's own Keyboard Shortcuts opens the same table and the list shows
 /// the name once.
 /// </para>

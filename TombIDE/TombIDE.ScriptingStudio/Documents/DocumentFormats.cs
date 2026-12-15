@@ -5,7 +5,7 @@ using System.Text;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// The text formats of the studio (plan T47a): the encodings a file is opened in, the format of a new file, and the formats the status bar offers.
+/// The text formats of the studio: the encodings a file is opened in, the format of a new file, and the formats the status bar offers.
 /// </summary>
 internal static class DocumentFormats
 {
@@ -28,7 +28,7 @@ internal static class DocumentFormats
 
 	/// <summary>
 	/// Gets the format of a new IrisScript (TR4, TRNG) or GameFlow (TR2, TR3) file: Windows-1252, no byte-order mark, CRLF. It is the native format of
-	/// every compiler involved, and the game reads nothing else (owner decision, 2026-11-22).
+	/// every compiler involved, and the game reads nothing else.
 	/// </summary>
 	public static TextFileFormat NewGameScript { get; } = new(TextEncoding.Windows1252, HasBom: false, LineTerminatorStyle.CrLf);
 

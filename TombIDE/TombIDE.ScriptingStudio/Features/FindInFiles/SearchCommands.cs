@@ -15,7 +15,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 
 /// <summary>
-/// The commands of the search over the files (plan phase 7): Find in Files and Replace in Files open the pane on the find box, seeded with the selection of the
+/// The commands of the search over the files: Find in Files and Replace in Files open the pane on the find box, seeded with the selection of the
 /// editor, and are in the Edit menu and the palette.
 /// </summary>
 internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel search, DocumentSession documents, StudioLayoutService layouts, ResultNavigator results, ILocalizationService localization) : IStudioStartupStep, IDisposable

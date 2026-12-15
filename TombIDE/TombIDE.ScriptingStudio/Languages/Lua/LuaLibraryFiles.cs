@@ -8,7 +8,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Languages.Lua;
 
 /// <summary>
-/// Keeps the library files of a Lua binding read-only (plan phase 6, Lua module): the API stubs that the <c>.luarc.json</c> of the project lists under
+/// Keeps the library files of a Lua binding read-only: the API stubs that the <c>.luarc.json</c> of the project lists under
 /// <c>workspace.library</c> are read, never edited, by a person or by a workspace edit.
 /// </summary>
 /// <remarks>

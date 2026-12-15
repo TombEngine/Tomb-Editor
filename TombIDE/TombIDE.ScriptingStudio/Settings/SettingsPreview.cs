@@ -10,7 +10,7 @@ using TombLib.Workbench.Wpf.Options;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The live preview under the settings of a page and beside the themes (plan phase 8): a real editor with a short script for each language, which takes the settings that the
+/// The live preview under the settings of a page and beside the themes: a real editor with a short script for each language, which takes the settings that the
 /// window holds the moment a control changes, before anything is applied. It shows the text and how it looks (the font, the colors, the whitespace, the guides) and nothing
 /// around the text (no minimap, scroll map or code lenses), and a language with Reindent options shows its script reindented with them.
 /// </summary>

@@ -14,7 +14,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// The access keys of the menus (phase 10 part C, owner decision): Alt and a letter open a top-level menu (File, Edit, View and so on), and the common items have a letter of their own.
+/// The access keys of the menus: Alt and a letter open a top-level menu (File, Edit, View and so on), and the common items have a letter of their own.
 /// The letters of the menu bar are strings of the string table, the letters of the items are the table of the catalog (<see cref="StudioAccessKeys"/>).
 /// </summary>
 [TestClass]
@@ -196,7 +196,7 @@ public class MenuAccessKeyTests
 		Walk(studio.View.Menu);
 
 		// A header that the template shows as plain text would show the underscore itself. The activation by Alt and the letter is the work of WPF on a window that is active, and is
-		// checked in the real executable (decision log of phase 10 part C), where the window is hosted in a WinForms form.
+		// checked in the real executable, where the window is hosted in a WinForms form.
 		CollectionAssert.AreEqual(new[] { "_File", "_Edit", "_Selection", "_View", "_Go", "_Build", "_Help" }, texts, "Each top-level header is an access text with its mark.");
 	});
 

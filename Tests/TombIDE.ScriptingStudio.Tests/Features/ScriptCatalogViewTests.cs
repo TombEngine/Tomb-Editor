@@ -31,7 +31,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The Script Catalog view (plan T18, phase 7): the current column and the copies, the Description toggle, the reference descriptions in the reference split, the table
+/// The Script Catalog view: the current column and the copies, the Description toggle, the reference descriptions in the reference split, the table
 /// tab, the F12 lookup and the column hiding of a narrow pane.
 /// </summary>
 [TestClass]
@@ -191,7 +191,7 @@ public class ScriptCatalogViewTests
 
 		Assert.AreEqual(category.Catalog.Columns.Count + 2, items.Length);
 
-		// F99: the copies show the Copy icon of the Edit menu, and Open Description the icon of the description toggle.
+		// The copies show the Copy icon of the Edit menu, and Open Description the icon of the description toggle.
 		Assert.IsTrue(items[..^1].All(static item => item.Icon is Image { Source: { } source } && ReferenceEquals(source, IconSources.Load(IconId.Parse(CatalogMenuIcons.Copy)))), "The copy items show the Copy icon.");
 		Assert.IsTrue(items[^1].Icon is Image { Source: { } description } && ReferenceEquals(description, IconSources.Load(IconId.Parse(CatalogMenuIcons.Description))), "Open Description shows the description icon.");
 
@@ -1165,7 +1165,7 @@ public class ScriptCatalogViewTests
 		window.Close();
 	});
 
-	// Review M1 (parity P27): Ctrl+PageUp and Ctrl+PageDown switch the tab of a document, except where a control uses them itself: the category box of the catalog.
+	// Ctrl+PageUp and Ctrl+PageDown switch the tab of a document, except where a control uses them itself: the category box of the catalog.
 	[TestMethod]
 	public void CtrlPageDownInTheCatalog_SwitchesTheCategory_AndLeavesTheTab() => WpfTestHost.RunAsync(async () =>
 	{
@@ -1192,7 +1192,7 @@ public class ScriptCatalogViewTests
 		Assert.AreSame(shown, documents.Layout.ActiveTab, "The tab stayed.");
 	});
 
-	// Review S-B: the whole pane cycles the categories on Ctrl+PageUp and Ctrl+PageDown, not the category box alone.
+	// The whole pane cycles the categories on Ctrl+PageUp and Ctrl+PageDown, not the category box alone.
 	[TestMethod]
 	public void CtrlPageDownInTheSearchBoxAndInTheGrid_SwitchesTheCategory_AndLeavesTheTab() => WpfTestHost.RunAsync(async () =>
 	{

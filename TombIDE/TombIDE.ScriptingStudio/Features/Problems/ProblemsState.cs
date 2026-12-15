@@ -1,7 +1,7 @@
 namespace TombIDE.ScriptingStudio.Features.Problems;
 
 /// <summary>
-/// Which problems the list shows (plan T20): the documents it covers.
+/// Which problems the list shows: the documents it covers.
 /// </summary>
 internal enum ProblemScope
 {
@@ -16,7 +16,7 @@ internal enum ProblemScope
 }
 
 /// <summary>
-/// The choices of the Problems list of a project, in <c>.tide\state\problems.json</c> (plan T20, T46).
+/// The choices of the Problems list of a project, in <c>.tide\state\problems.json</c>.
 /// </summary>
 /// <param name="Version">The version of the form; a file of another version is read as no state, and the next save replaces it.</param>
 /// <param name="Scope">The documents the list covers.</param>

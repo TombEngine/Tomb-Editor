@@ -17,7 +17,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 
 /// <summary>
-/// The scopes of the find widget of an editor that reach past its document: the open documents and the files of the project (plan owner feedback 3, F4 and F5).
+/// The scopes of the find widget of an editor that reach past its document: the open documents and the files of the project.
 /// </summary>
 /// <remarks>
 /// <para>

@@ -13,7 +13,7 @@ public class HostingContractTests
 	[TestMethod]
 	public void HostingProject_DoesNotReferenceTheStudio()
 	{
-		// The restore result lists every project and package the contract resolves, the transitive ones included (plan T27).
+		// The restore result lists every project and package the contract resolves, the transitive ones included.
 		string assets = Path.Combine(FindRepositoryRoot(), "TombIDE", "TombIDE.ScriptingStudio.Hosting", "obj", "project.assets.json");
 
 		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));

@@ -28,8 +28,8 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Settings;
 
 /// <summary>
-/// The Options window of the studio on the shell (plan phase 8): the generated pages of the declared settings, the editor settings that reach the open editors at once, the
-/// page "Theme", the page of the keyboard shortcuts, the rules of the temporary compiler switch, and the start with old configuration files in the profile.
+/// The Options window of the studio on the shell: the generated pages of the declared settings, the editor settings that reach the open editors at once, the
+/// page "Theme", the page of the keyboard shortcuts, the rules of the compiler switch, and the start with old configuration files in the profile.
 /// </summary>
 [TestClass]
 public class OptionsTests
@@ -233,10 +233,10 @@ public class OptionsTests
 		OptionItemViewModel onSave = model.FindItem(IrisScriptSettings.BuildOnSave.Id)!;
 
 		Assert.IsTrue(old.IsVisible, "A TRNG project has the switch.");
-		Assert.IsFalse(old.ToggleValue, "It starts at its default (T30).");
+		Assert.IsFalse(old.ToggleValue, "It starts at its default.");
 		Assert.IsTrue(onSave.IsEnabled);
 		Assert.IsFalse(include.IsEnabled, "The include method is for the old compiler only.");
-		Assert.AreEqual("Used by the NG_Center compiler only.", include.Note, "The hint says why it is disabled while the build path is not NG Center (parity recheck P7).");
+		Assert.AreEqual("Used by the NG_Center compiler only.", include.Note, "The hint says why it is disabled while the build path is not NG Center.");
 		Assert.AreEqual(true, include.ToggleValue, "It is on by default, as it was in the WinForms studio.");
 		Assert.AreEqual(true, IrisScriptSettings.UseNewIncludeMethod.DefaultValue);
 
@@ -324,7 +324,7 @@ public class OptionsTests
 	[TestMethod]
 	public void ThePreview_StillFollowsTheDraftsAfterTheUserLeavesThePageAndComesBack() => WpfTestHost.RunAsync(async () =>
 	{
-		// Review of phase 8, finding 1: the preview was disposed when its page was taken out of the window, and the same, disposed instance came back.
+		// The preview was disposed when its page was taken out of the window, and the same, disposed instance came back.
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		OptionsViewModel model = await CreateModelAsync(studio);
@@ -350,7 +350,7 @@ public class OptionsTests
 	[TestMethod]
 	public void TheSelectedDocumentTab_TakesTheSurfaceOfTheEditorTheme_AndGivesItBackWhenTheStudioStops() => WpfTestHost.RunAsync(async () =>
 	{
-		// Visual pass 8, the owner's choice D: the active tab joins the editor surface, whatever theme is on.
+		// The active tab joins the editor surface, whatever theme is on.
 		object? before;
 
 		await using (StudioHarness studio = await StudioHarness.StartAsync())
@@ -423,7 +423,7 @@ public class OptionsTests
 	[TestMethod]
 	public void ATheme_ThatNamesNoPopupKeys_LeavesThePopupsInTheColorsOfTheWindow() => WpfTestHost.RunAsync(async () =>
 	{
-		// Preview.69 writes a popup surface only when the theme names its own keys; a theme with an editor background alone must leave every popup, the breadcrumb and the Markdown to the window.
+		// The library writes a popup surface only when the theme names its own keys; a theme with an editor background alone must leave every popup, the breadcrumb and the Markdown to the window.
 		using var files = new UserThemeFiles();
 
 		files.Add("minimal.json", """{ "name": "Minimal Light", "type": "light", "colors": { "editor.background": "#FAFAFA", "editor.foreground": "#101010" }, "tokenColors": [] }""");
@@ -499,7 +499,7 @@ public class OptionsTests
 		Assert.IsTrue(pageModel.Picker.HasIssues, "A theme file that cannot be read says so on the page.");
 		StringAssert.Contains(pageModel.Picker.Issues.First(), "broken.json");
 
-		// A valid theme that is dropped while the window is open appears in the list at once (review of phase 8, finding 7).
+		// A valid theme that is dropped while the window is open appears in the list at once.
 		int before = pageModel.Picker.Items.Count;
 
 		files.Add("dropped.json", """{ "name": "Dropped In", "type": "dark", "colors": { "editor.background": "#101010", "editor.foreground": "#EEEEEE" }, "tokenColors": [] }""");
@@ -609,7 +609,7 @@ public class OptionsTests
 
 		Assert.AreEqual("F9", Show("build.run"));
 		Assert.AreEqual("Ctrl+B", Show("edit.toggleBookmark"));
-		Assert.AreEqual("Ctrl+,", Show("edit.previousBookmark"), "Parity recheck P18: the bookmark keys come back with the preset.");
+		Assert.AreEqual("Ctrl+,", Show("edit.previousBookmark"), "The bookmark keys come back with the preset.");
 		Assert.AreEqual("Ctrl+.", Show("edit.nextBookmark"));
 		Assert.AreEqual("Ctrl+Shift+B", Show("edit.clearBookmarks"));
 		Assert.AreEqual(string.Empty, Show("options.open"), "Ctrl+Comma went to the bookmark, as in the classic TombIDE.");
@@ -666,7 +666,7 @@ public class OptionsTests
 		OptionsViewModel model = await studio.Services.GetRequiredService<OptionsService>().CreateModelAsync(keys, CancellationToken.None);
 		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
-		Assert.AreEqual("shell.openProjectFolder", page.AllRows[0].CommandId, "The one table lists the keys of the host (F47), its groups first.");
+		Assert.AreEqual("shell.openProjectFolder", page.AllRows[0].CommandId, "The one table lists the keys of the host, its groups first.");
 		Assert.AreEqual("Outside the Studio", page.AllRows[0].Where);
 		Assert.AreEqual("Everywhere", page.AllRows.Single(static row => row.CommandId == "shell.launchGame").Where);
 		Assert.IsTrue(page.AllRows.Any(static row => row.CommandId == "file.save"), "And the keys of the studio.");
@@ -714,7 +714,7 @@ public class OptionsTests
 					Assert.IsTrue(FindAll<GroupItem>(content).Count() >= 3, "The table opens each category with a band.");
 					Assert.AreEqual(2, FindAll<DataGrid>(content).Single().AlternationCount, "The rows are striped.");
 
-					// F53: the page says in one line why the keys have no project scope; every button of the table has an icon.
+					// The page says in one line why the keys have no project scope; every button of the table has an icon.
 					Assert.IsTrue(FindAll<TextBlock>(content).Any(static text => text.Visibility == Visibility.Visible && text.Text == "Shortcuts are personal: they are not saved with the project."), "The scope note of the page.");
 					Assert.AreEqual(7, FindAll<SvgIconImage>(content).Count(static icon => icon.Source is not null), "Each of the seven buttons has an icon.");
 				}
@@ -753,7 +753,7 @@ public class OptionsTests
 		CommandHost host = studio.Provider.GetRequiredService<CommandHost>();
 
 		Assert.IsTrue(host.Catalog.Descriptors.Any(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts), "The palette of a studio that stands alone reaches the shortcut table.");
-		Assert.AreEqual("General/keyboard", host.Catalog.Descriptors.Single(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts).IconKey, "The Help menu and the palette show the keyboard (F54).");
+		Assert.AreEqual("General/keyboard", host.Catalog.Descriptors.Single(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts).IconKey, "The Help menu and the palette show the keyboard.");
 	});
 
 	// The table of a host with one command that works everywhere, and the keys of the studio that the test gives it.

@@ -4,10 +4,10 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Languages.Lua;
 
 /// <summary>
-/// The settings of the Lua module (plan T35, T43), declared once; the module registers them while a Lua binding is active.
+/// The settings of the Lua module, declared once; the module registers them while a Lua binding is active.
 /// </summary>
 /// <remarks>
-/// The language server is configured by the <c>.luarc.json</c> of the project (T32), never by a setting of the studio, so the page holds only what is about the
+/// The language server is configured by the <c>.luarc.json</c> of the project, never by a setting of the studio, so the page holds only what is about the
 /// studio's use of the server.
 /// </remarks>
 public static class LuaSettings

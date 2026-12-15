@@ -21,7 +21,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The core commands (plan T47f, T47b, T47e): the File, Edit, Document, Options and View menus, and what each command does.
+/// The core commands: the File, Edit, Document, Options and View menus, and what each command does.
 /// </summary>
 [TestClass]
 public class CoreCommandsTests
@@ -488,7 +488,7 @@ public class CoreCommandsTests
 		foreach (string id in new[] { StudioCommandIds.EditExpandSelection, StudioCommandIds.EditShrinkSelection, StudioCommandIds.EditGoToTypeDefinition, StudioCommandIds.EditGoToImplementation })
 			Assert.IsFalse(Commands(studio).CanRun(id), id);
 
-		// A binding with the providers (the language modules of phase 6 attach one): go to type definition shows the file the provider names.
+		// A binding with the providers (the language modules attach one): go to type definition shows the file the provider names.
 		string target = Path.Combine(studio.Root, "Notes.txt");
 		var location = new DefinitionLocation(new TextPositionRange(new TextPosition(0, 5), new TextPosition(0, 10)), DocumentUri.FromLocalPath(target));
 

@@ -12,7 +12,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Languages.Trx;
 
 /// <summary>
-/// The studio's module for TRX (plan 2.5, T17, T26, T33): the JSON5 game flow files of the TR1X, TR2X and TR3X engines.
+/// The studio's module for TRX: the JSON5 game flow files of the TR1X, TR2X and TR3X engines.
 /// </summary>
 /// <remarks>
 /// <para>

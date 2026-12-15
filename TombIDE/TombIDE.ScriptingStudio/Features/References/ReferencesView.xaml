@@ -9,7 +9,7 @@
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
 
-	<!-- The references of a name (owner feedback 18): the header names the symbol and counts the places, below it the grouped results of Find in Files. -->
+	<!-- The references of a name: the header names the symbol and counts the places, below it the grouped results of Find in Files. -->
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 	</UserControl.Resources>

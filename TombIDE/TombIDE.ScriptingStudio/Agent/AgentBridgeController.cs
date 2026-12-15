@@ -18,7 +18,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// Runs the agent bridge as the settings say (plan T7, phase 9): the bridge starts when the user turns it on in the Options window and stops when they turn it off or the studio stops,
+/// Runs the agent bridge as the settings say: the bridge starts when the user turns it on in the Options window and stops when they turn it off or the studio stops,
 /// its list of allowed commands follows the permissions as they change, and the command Copy Agent Setup puts the configuration entry for an agent on the clipboard.
 /// </summary>
 /// <remarks>

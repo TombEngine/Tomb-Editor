@@ -14,7 +14,7 @@
 		<ResourceDictionary Source="/TombIDE.ScriptingStudio;component/Features/Results/ResultStyles.xaml" />
 	</UserControl.Resources>
 
-	<!-- The Problems list (plan T20): the filters of the Error List (scope, Errors / Warnings / Messages with their counts, source, text, group by file), then a sortable, virtualized grid; Enter or a double-click goes to the place of the problem. -->
+	<!-- The Problems list: the filters of the Error List (scope, Errors / Warnings / Messages with their counts, source, text, group by file), then a sortable, virtualized grid; Enter or a double-click goes to the place of the problem. -->
 	<Grid RowDefinitions="Auto,*">
 		<spaced:SpacedWrapPanel
 			Grid.Row="0"

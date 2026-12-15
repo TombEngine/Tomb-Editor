@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Where a deleted file or folder goes: the recycle bin of the system, so the user can bring it back (plan T47f, parity inventory 6).
+/// Where a deleted file or folder goes: the recycle bin of the system, so the user can bring it back.
 /// </summary>
 /// <remarks>
 /// A seam over the shell, so the logic of <see cref="RecycleBinDocumentFileSystem"/> is tested without touching the recycle bin of the user.

@@ -16,7 +16,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The session of a project (plan T6, T15, T46): the open tabs with their caret and scroll, the pinned and active tabs, the arrangement of
+/// The session of a project: the open tabs with their caret and scroll, the pinned and active tabs, the arrangement of
 /// the dock and the layout in force, restored when the studio opens the project again.
 /// </summary>
 [TestClass]

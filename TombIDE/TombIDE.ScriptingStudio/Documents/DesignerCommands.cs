@@ -13,7 +13,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
 /// The way between the two views of a file that has a designer: "View Code" shows the file in its text editor and "View Designer" shows it in its designer, each beside the other when the
-/// other is open (owner feedback round 6, F84).
+/// other is open.
 /// </summary>
 /// <remarks>
 /// <para>

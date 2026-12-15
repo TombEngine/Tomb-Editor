@@ -13,7 +13,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
-/// The Help entry that the modules do not add: About (parity inventory 1a; the shared dialog of the WinForms studio, with the banner of TombIDE).
+/// The Help entry that the modules do not add: About (the shared dialog of the WinForms studio, with the banner of TombIDE).
 /// </summary>
 /// <remarks>
 /// A startup step of the stage of the modules that is registered after the activation of the languages, so the entry comes last in the Help menu, behind the manuals that the

@@ -18,7 +18,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The review of a change that an agent proposes (<c>editor.proposeChange</c>, plan T7, phases 9 and 10): the user sees every changed line, chooses the hunks to apply, and the chosen ones
+/// The review of a change that an agent proposes (<c>editor.proposeChange</c>): the user sees every changed line, chooses the hunks to apply, and the chosen ones
 /// go into the open documents as one undo step and stay unsaved, so the user saves them, or takes them back, as any change of their own.
 /// </summary>
 /// <remarks>
@@ -50,7 +50,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 	public async Task<IReadOnlyList<DocumentReviewDecision>> ReviewAsync(ChangeReviewRequest request, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
 		// The library built the proposed text from the text that the document had when it read it, which is the text that is read here, before the wait for another review. A review in front
-		// of this one can change the document, so the text is read again after the wait and a difference refuses the change (phase 10 part A review 2).
+		// of this one can change the document, so the text is read again after the wait and a difference refuses the change.
 		List<(ProposedDocument Proposal, string OldText)> proposals = [];
 
 		foreach (ProposedDocument named in request.Documents)
@@ -98,7 +98,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		string[] templates = [localization["~TombIDE.Agent.Review.HunkInserted"], localization["~TombIDE.Agent.Review.HunkRemoved"], localization["~TombIDE.Agent.Review.HunkReplaced"]];
 		List<AgentDocumentChange> changes = [];
 
-		// The diff of a large document takes seconds; it runs on the pool so that the window keeps answering while the agent waits (phase 10 part A review 3).
+		// The diff of a large document takes seconds; it runs on the pool so that the window keeps answering while the agent waits.
 		foreach ((ProposedDocument proposal, string oldText) in proposals)
 		{
 			DocumentUri uri = proposal.DocumentUri;
@@ -128,7 +128,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		return Decide(changes, applied: true);
 	}
 
-	// A proposal over the size that the window can take is refused with the reason, so the agent splits it (phase 10 part A review 3).
+	// A proposal over the size that the window can take is refused with the reason, so the agent splits it.
 	private void RefuseWhenTooLarge(ProposedDocument proposal, string oldText)
 	{
 		if (!IsTooLarge(oldText) && !IsTooLarge(proposal.Text))
@@ -156,7 +156,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 	}
 
 	// The path of a document as the review shows it: relative to the script folder, or the whole path for a file that is not below it, so two files of one name in two folders are told
-	// apart and a file outside the folder does not pass for one inside (phase 10 part A review 6).
+	// apart and a file outside the folder does not pass for one inside.
 	private string DescribePath(DocumentUri uri)
 	{
 		if (uri.LocalPath is not { } path)

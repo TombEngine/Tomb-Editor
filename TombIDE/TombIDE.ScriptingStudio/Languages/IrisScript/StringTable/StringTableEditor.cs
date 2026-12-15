@@ -8,7 +8,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 
 /// <summary>
-/// The string table in a tab (plan phase 6, string table editor): the grid, its view of the document, and the record of its changes in the history.
+/// The string table in a tab: the grid, its view of the document, and the record of its changes in the history.
 /// </summary>
 /// <remarks>
 /// <para>

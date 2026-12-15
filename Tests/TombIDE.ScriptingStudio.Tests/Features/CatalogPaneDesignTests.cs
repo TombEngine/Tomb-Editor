@@ -9,7 +9,7 @@ using ScriptCatalogModel = TombLib.Scripting.Catalogs.ScriptCatalog;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The look of the Script Catalog of the owner's first feedback: the name leads and the number follows, the hidden columns have short labels, and a language without a
+/// The look of the Script Catalog: the name leads and the number follows, the hidden columns have short labels, and a language without a
 /// catalog gives its slot to the Outline.
 /// </summary>
 [TestClass]

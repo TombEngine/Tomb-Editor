@@ -19,8 +19,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Creates a new file of the project (File > New File, Ctrl+N): asks for a name, writes the file with a header comment, and opens it (plan T47f,
-/// parity inventory 6).
+/// Creates a new file of the project (File > New File, Ctrl+N): asks for a name, writes the file with a header comment, and opens it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,7 +31,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// <para>
 /// The file is written at once with the comment <c>FILE: &lt;path below the script folder&gt;</c> in the comment style of its language, in the format of a new
 /// file (<see cref="NewFileFormatPolicy"/>: Windows-1252 for a game script); a path with a character that format cannot store leaves the file empty. The
-/// explorer of phase 7 offers its own dialog with a folder tree and calls the same creation.
+/// explorer offers its own dialog with a folder tree and calls the same creation.
 /// </para>
 /// </remarks>
 internal sealed class NewFileService(
@@ -124,7 +123,7 @@ internal sealed class NewFileService(
 	}
 
 	/// <summary>
-	/// Writes the header comment into a file that the explorer just created empty, so a file made there reads as one made by File > New File (parity recheck P11).
+	/// Writes the header comment into a file that the explorer just created empty, so a file made there reads as one made by File > New File.
 	/// </summary>
 	/// <param name="path">The full path of the new, empty file.</param>
 	/// <returns><see langword="true"/> when the header was written; <see langword="false"/> for a file that is not empty, that no language of the profile owns, or that could not be written (logged).</returns>

@@ -12,7 +12,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// Makes the service container of the studio of one project and owns the few services that the studios of all projects share (plan step 8.1): the host that opens several projects at once
+/// Makes the service container of the studio of one project and owns the few services that the studios of all projects share: the host that opens several projects at once
 /// gets a studio of its own for each, in a container of its own.
 /// </summary>
 /// <remarks>

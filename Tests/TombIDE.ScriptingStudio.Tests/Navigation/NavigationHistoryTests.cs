@@ -14,7 +14,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Navigation;
 
 /// <summary>
-/// The navigation history (plan T14): back, forward and go to last edit over one history for the workbench, their availability, their keys and
+/// The navigation history: back, forward and go to last edit over one history for the workbench, their availability, their keys and
 /// their buttons.
 /// </summary>
 [TestClass]

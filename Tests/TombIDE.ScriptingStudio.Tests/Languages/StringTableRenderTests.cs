@@ -13,7 +13,7 @@ using TombLib.WPF;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The string table editor and the code view of its file drawn in Dark, Light and Classic (owner feedback round 6, F83 and F84), for a person to look at. The folder is the one of the
+/// The string table editor and the code view of its file drawn in Dark, Light and Classic, for a person to look at. The folder is the one of the
 /// <c>R6C_RENDER_DIR</c> environment variable, or the render folder of the theme tests.
 /// </summary>
 [TestClass]

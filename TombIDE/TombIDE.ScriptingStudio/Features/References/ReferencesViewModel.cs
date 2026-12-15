@@ -22,15 +22,15 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.References;
 
 /// <summary>
-/// Find All References and Rename Symbol (plan phase 7, T47g): the references of the name at the caret in the shared grouped results tree, and a rename that asks for
+/// Find All References and Rename Symbol: the references of the name at the caret in the shared grouped results tree, and a rename that asks for
 /// the new name and, when it reaches other files, for confirmation with the counts.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The references come from the <c>IReferenceProvider</c> of the language features of the active editor (Lua through the language server today; a language with
+/// The references come from the <c>IReferenceProvider</c> of the language features of the active editor (Lua through the language server; a language with
 /// none says so in the pane). A row is a file with its number of references and a row for each place with the text of the line; Enter or a double-click goes
 /// there through the navigation service. Rename takes the name with a prompt that refuses an empty name or the same one, asks the provider for the edits, and
-/// applies them as one workspace edit (one undo step). There is no preview in release 1 (T47g): an edit that touches only the active document is applied at once
+/// applies them as one workspace edit (one undo step). There is no preview: an edit that touches only the active document is applied at once
 /// (one Undo takes it back), and an edit that reaches other files is described first (the number of places and files) and confirmed.
 /// </para>
 /// </remarks>

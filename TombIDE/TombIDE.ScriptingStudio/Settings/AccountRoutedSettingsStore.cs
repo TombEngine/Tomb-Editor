@@ -10,7 +10,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The user scope of the settings service as two files (plan phase 10, phase 9 review 9): the settings that the predicate names (the agent bridge) live in the file of the Windows account,
+/// The user scope of the settings service as two files: the settings that the predicate names (the agent bridge) live in the file of the Windows account,
 /// and every other setting in the user file of the installation. Whatever the user file of the installation holds for an account setting is ignored, so a portable or zipped TombIDE that
 /// arrives with <c>agent.enabled</c> turned on does not turn the bridge on for the account that runs it.
 /// </summary>

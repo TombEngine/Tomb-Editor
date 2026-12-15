@@ -10,7 +10,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Commands;
 
 /// <summary>
-/// The key catalog of the studio as one composition (plan "Core commands"): every slice declares its keys, no chord belongs to two commands, and every
+/// The key catalog of the studio as one composition: every slice declares its keys, no chord belongs to two commands, and every
 /// declared command exists.
 /// </summary>
 [TestClass]

@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.Explorer;
 
 /// <summary>
-/// The problem badges of the File Explorer (plan T29, phase 7): a file with errors or warnings shows their count, and so does every folder above it.
+/// The problem badges of the File Explorer: a file with errors or warnings shows their count, and so does every folder above it.
 /// </summary>
 /// <remarks>
 /// <para>

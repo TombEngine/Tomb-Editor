@@ -31,7 +31,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The Lua module (plan phase 6): one language server provider for each binding, started on the first Lua document, with a state in the status bar, a problem when it
+/// The Lua module: one language server provider for each binding, started on the first Lua document, with a state in the status bar, a problem when it
 /// cannot start, a restart command, a setting that turns it off, and read-only library files. The tests serve the module with a fake provider, so no server process starts.
 /// </summary>
 [TestClass]

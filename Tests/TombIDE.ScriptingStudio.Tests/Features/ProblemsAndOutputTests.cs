@@ -12,7 +12,7 @@ using TombLib.Scripting.Building;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The Problems list and the Compiler Output (plan phase 7, pulled forward by T45; T20): what feeds them, what the rows show, and what a click does.
+/// The Problems list and the Compiler Output: what feeds them, what the rows show, and what a click does.
 /// </summary>
 [TestClass]
 public class ProblemsAndOutputTests

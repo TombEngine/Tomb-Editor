@@ -19,7 +19,7 @@ using TombLib.Scripting.Building;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// The keyboard pass of phase 10 part C, in process: where the focus lands when a command or F6 moves it into a pane, that Tab leaves a toolbar and a data grid (one stop each, the
+/// The keyboard behavior in process: where the focus lands when a command or F6 moves it into a pane, that Tab leaves a toolbar and a data grid (one stop each, the
 /// arrow keys move inside), and that a row of the Problems list is read by its words and not by the text of its record.
 /// </summary>
 [TestClass]

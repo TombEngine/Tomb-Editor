@@ -7,7 +7,7 @@ using TombIDE.ScriptingStudio.State;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The project state slice of the composition root: the one owner of <c>.tide</c> (plan T46).
+/// The project state slice of the composition root: the one owner of <c>.tide</c>.
 /// </summary>
 public static class StudioProjectStateServiceCollectionExtensions
 {

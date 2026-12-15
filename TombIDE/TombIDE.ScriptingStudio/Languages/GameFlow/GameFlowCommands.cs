@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages.GameFlow;
 
 /// <summary>
-/// The commands of the GameFlow module (parity inventory 1a, Help menu): the manual and the manual of the extra commands of tomb3.
+/// The commands of the GameFlow module: the manual and the manual of the extra commands of tomb3.
 /// </summary>
 /// <remarks>
 /// <para>

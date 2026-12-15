@@ -15,7 +15,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The documents core (plan 2.5, T36, T40): the undo histories of the editors, the one workspace edit applier, the save origins, and the
+/// The documents core: the undo histories of the editors, the one workspace edit applier, the save origins, and the
 /// questions about unsaved text.
 /// </summary>
 [TestClass]
@@ -104,13 +104,13 @@ public class DocumentsCoreTests
 	[TestMethod]
 	public void AClosedAsciiGameScript_ThatGetsACharacterWindows1252CannotStore_IsLeftAsItWas_AndNotTrackedAsUnsaved() => WpfTestHost.RunAsync(async () =>
 	{
-		// Review of phase 8, finding 13: the document that the apply opened and could not save stayed tracked and dirty, with no tab.
+		// The document that the apply opened and could not save stayed tracked and dirty, with no tab.
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio => File.WriteAllBytes(Path.Combine(studio.ScriptFolder, "English.txt"), "[Strings]\r\nCafe\r\n"u8.ToArray()));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		string path = Path.Combine(studio.ScriptFolder, "English.txt");
 		byte[] before = File.ReadAllBytes(path);
-		var edit = new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(path), [new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 4)), "Cafł")])]);
+		var edit = new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(path), [new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 4)), "Caf\u0142")])]);
 
 		DocumentEditResult result = await documents.ApplyEditAsync(edit);
 

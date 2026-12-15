@@ -11,7 +11,7 @@ using TombLib.Workbench.DependencyInjection;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The search slice of the composition root (phase 7): Find in Files, Replace in Files, and the references and the rename of a symbol.
+/// The search slice of the composition root: Find in Files, Replace in Files, and the references and the rename of a symbol.
 /// </summary>
 public static class StudioSearchServiceCollectionExtensions
 {

@@ -10,7 +10,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
-/// The "plugins changed" request of the shell (plan phase 9, replaces <c>ScriptEditor_ReloadSyntaxHighlighting</c>): installing, updating or removing a TRNG plugin makes the
+/// The "plugins changed" request of the shell: installing, updating or removing a TRNG plugin makes the
 /// Script Catalog list the mnemonics of the plugin, and the compiler diagnostics of the project follow the constants that the plugin defines. The plugins folder is not watched, so
 /// without the request the studio would keep what it read at the start.
 /// </summary>

@@ -5,7 +5,7 @@ using System;
 namespace TombIDE.ScriptingStudio.Navigation;
 
 /// <summary>
-/// Where a jump goes (plan 2.5): a file, optionally a range in it and optionally the identity of the symbol the range belongs to. Outline,
+/// Where a jump goes: a file, optionally a range in it and optionally the identity of the symbol the range belongs to. Outline,
 /// search results, problems, references, output links and the Script Catalog all produce one and hand it to <see cref="INavigationService"/>.
 /// </summary>
 /// <remarks>

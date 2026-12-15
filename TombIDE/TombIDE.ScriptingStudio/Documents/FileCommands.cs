@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// The File menu (plan T47f, parity inventory 1a and 1d): new, open, save, save as, save all, close, close all and exit.
+/// The File menu: new, open, save, save as, save all, close, close all and exit.
 /// </summary>
 /// <remarks>
 /// <para>

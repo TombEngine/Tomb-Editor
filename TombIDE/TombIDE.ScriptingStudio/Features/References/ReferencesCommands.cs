@@ -19,7 +19,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.References;
 
 /// <summary>
-/// The commands of the references (plan phase 7): Find All References (Shift+F12) and Rename Symbol (F2), in the Edit menu after the go-to commands, available while
+/// The commands of the references: Find All References (Shift+F12) and Rename Symbol (F2), in the Edit menu after the go-to commands, available while
 /// the language of the active document offers them.
 /// </summary>
 internal sealed class ReferencesCommands(CommandHost host, ReferencesViewModel references, DocumentSession documents, StudioLayoutService layouts, ILocalizationService localization) : IStudioStartupStep, IDisposable

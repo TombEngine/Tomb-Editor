@@ -4,7 +4,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Languages.Trx;
 
 /// <summary>
-/// The settings of the TRX module (plan T43), declared once; the module registers them while a TRX binding is active.
+/// The settings of the TRX module, declared once; the module registers them while a TRX binding is active.
 /// </summary>
 public static class TrxSettings
 {

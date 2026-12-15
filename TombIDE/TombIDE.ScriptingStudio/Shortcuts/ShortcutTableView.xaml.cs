@@ -6,7 +6,7 @@ using System.Windows.Input;
 namespace TombIDE.ScriptingStudio.Shortcuts;
 
 /// <summary>
-/// The shortcut table (F47): the commands with their keys, the box that records the keys, and the buttons that assign, remove and reset them. Its data context is a
+/// The shortcut table: the commands with their keys, the box that records the keys, and the buttons that assign, remove and reset them. Its data context is a
 /// <see cref="ShortcutTableViewModel"/>.
 /// </summary>
 public sealed partial class ShortcutTableView : UserControl

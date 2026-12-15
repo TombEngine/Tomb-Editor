@@ -13,7 +13,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Editing;
 
 /// <summary>
-/// The code scroll map in the studio (owner feedback 2, Q4): every editor has the strip, and the settings of the Options window show and hide it and the minimap in the
+/// The code scroll map in the studio: every editor has the strip, and the settings of the Options window show and hide it and the minimap in the
 /// editors that are open.
 /// </summary>
 [TestClass]

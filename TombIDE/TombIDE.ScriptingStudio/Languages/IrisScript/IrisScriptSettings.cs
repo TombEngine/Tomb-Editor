@@ -6,7 +6,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// The settings of the IrisScript module (plan T13, T36, T43), declared once; the module registers them while an IrisScript binding is active.
+/// The settings of the IrisScript module, declared once; the module registers them while an IrisScript binding is active.
 /// </summary>
 /// <remarks>
 /// The ids follow the convention <c>&lt;language&gt;.&lt;name&gt;</c>. Build on save is <c>&lt;language&gt;.build.onSave</c> for every language that offers it: the build
@@ -15,7 +15,7 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 public static class IrisScriptSettings
 {
 	/// <summary>
-	/// Draws a thin line above each section header (parity inventory section 5). On by default.
+	/// Draws a thin line above each section header. On by default.
 	/// </summary>
 	public static SettingDescriptor<bool> SectionSeparators { get; } = new(
 		"irisScript.sectionSeparators",
@@ -25,7 +25,7 @@ public static class IrisScriptSettings
 		new LocalizedText("~TombIDE.Settings.irisScript.sectionSeparators.Description", "Draws a thin line above each [Section] header."));
 
 	/// <summary>
-	/// Builds after a script file is saved by the user. Off until the owner has signed off the IrisScript parity (T13); it has no effect while the build
+	/// Builds after a script file is saved by the user. Off by default; it has no effect while the build
 	/// uses NG_Center.
 	/// </summary>
 	public static SettingDescriptor<bool> BuildOnSave { get; } = new(
@@ -37,7 +37,7 @@ public static class IrisScriptSettings
 		SettingScopes.User | SettingScopes.Project);
 
 	/// <summary>
-	/// The temporary option that builds with the old NG_Center compiler instead of IrisScript (T13). Removed after the parity sign-off.
+	/// The option that builds with the NG_Center compiler instead of IrisScript. IrisScript still reports the errors shown while a script is edited.
 	/// </summary>
 	public static SettingDescriptor<bool> UseNgCenter { get; } = new(
 		"irisScript.build.useNgCenter",
@@ -47,7 +47,7 @@ public static class IrisScriptSettings
 		new LocalizedText("~TombIDE.Settings.irisScript.build.useNgCenter.Description", "Builds with the old NG_Center compiler instead of IrisScript. The errors shown while you type still come from IrisScript. Build on save is off while this is selected."));
 
 	/// <summary>
-	/// The "Use New #INCLUDE Method" flag of NG_Center. It applies to NG_Center only, and is on by default as it was in the WinForms studio (parity recheck P7).
+	/// The "Use New #INCLUDE Method" flag of NG_Center. It applies to NG_Center only, and is on by default as it was in the WinForms studio.
 	/// </summary>
 	public static SettingDescriptor<bool> UseNewIncludeMethod { get; } = new(
 		"irisScript.build.useNewIncludeMethod",

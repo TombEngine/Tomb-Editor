@@ -6,7 +6,7 @@ using TombIDE.ScriptingStudio.Agent;
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
 /// <summary>
-/// The search of the agent command <c>search.query</c> stops at its cap (phase 9 review 15; phase 10 part A review 8): the walk and the reading of the files end at the match after the 200th,
+/// The search of the agent command <c>search.query</c> stops at its cap: the walk and the reading of the files end at the match after the 200th,
 /// they do not run on through a large folder only to be thrown away.
 /// </summary>
 [TestClass]

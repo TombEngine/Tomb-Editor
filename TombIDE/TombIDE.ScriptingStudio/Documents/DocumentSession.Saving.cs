@@ -72,7 +72,7 @@ internal sealed partial class DocumentSession
 		=> UnderRenameGateAsync(() => SaveCoreAsync(documentUri, origin, cancellationToken), cancellationToken);
 
 	// Every write of the file of an open document (a save, a save with another format, the answer "keep mine" to a conflict, Save As and the rename of the studio) runs here, one at a time with the
-	// follow of a rename, so a tab never moves to a renamed file while a write of its old path is running, and no write starts on a document that was just closed (parity recheck P5, review S-A).
+	// follow of a rename, so a tab never moves to a renamed file while a write of its old path is running, and no write starts on a document that was just closed.
 	// The autosaver writes only documents with unsaved text, which the follow does not move, and its stamp no longer matches after a rename, so it cannot write the old path under a tab that
 	// moves. A rename that a workspace edit makes is not under the gate; one that puts a file at the old path is caught by the look at the old path in the step.
 	private async Task<TResult> UnderRenameGateAsync<TResult>(Func<Task<TResult>> write, CancellationToken cancellationToken)

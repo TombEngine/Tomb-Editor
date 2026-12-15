@@ -27,21 +27,21 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 
 /// <summary>
-/// Find in Files and Replace in Files (plan phase 7, T46, T47g): a search over the script folder with include and exclude globs, the unsaved text of the open
+/// Find in Files and Replace in Files: a search over the script folder with include and exclude globs, the unsaved text of the open
 /// documents, grouped results, and a replacement that is one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The search is the <see cref="FileSearchOperations"/> of the toolkit on a pool thread; the results arrive here on the UI thread and fill a
 /// <see cref="ResultListModel"/> (a node for each file with its number of matches, a child for each match). A newer search cancels the one that runs, and its late
-/// files never reach the list. The exclude globs start with <c>.tide</c> and <c>.API</c> (the state folder of the project and the stubs of the Lua server, T46).
+/// files never reach the list. The exclude globs start with <c>.tide</c> and <c>.API</c> (the state folder of the project and the stubs of the Lua server).
 /// The text of an open document with unsaved changes is searched as the editor holds it. A file in a folder that the profile leaves out in full (the <c>Engine</c> folder of a
 /// TombEngine script folder, the engine's own Lua files) is not the user's script and never reaches the list, as it is not listed in the Explorer.
 /// </para>
 /// <para>
 /// Replace All replaces the results that the list shows now, and only those: a result that the user removed with Delete keeps its text, and the search is not run again
 /// behind the user (a list that is not the result of the fields, because none was made or the text changed, is made first by the same search as Find). It shows the number of
-/// files and results and asks (there is no preview in release 1, T47g), refuses a search that stopped at its limit (the files it did not reach would keep their text), and
+/// files and results and asks (there is no preview), refuses a search that stopped at its limit (the files it did not reach would keep their text), and
 /// applies one workspace edit over every file through the document session: one undo step, the open documents stay unsaved for the user to look at, and the files no tab shows
 /// are written. The places are planned again on the current text, so a place that moved or went since the search stops the replacement.
 /// </para>
@@ -185,8 +185,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	public string EmptyText => _localization["~TombIDE.FindInFiles.Empty"];
 
 	/// <summary>
-	/// Gets or sets how long a search that runs waits before it shows the files found so far for the first time; each later show waits twice as long as the one before (phase 10 part A
-	/// review 8 and 9; the tests shorten it). A show appends the rows of the files that arrived since the last one to the list and leaves the rows in view alone, so it costs what
+	/// Gets or sets how long a search that runs waits before it shows the files found so far for the first time; each later show waits twice as long as the one before (the tests shorten it). A show appends the rows of the files that arrived since the last one to the list and leaves the rows in view alone, so it costs what
 	/// the new files cost; the wait still bounds how much layout work the UI thread takes while the search runs.
 	/// </summary>
 	internal TimeSpan ProgressInterval { get; set; } = TimeSpan.FromMilliseconds(300);
@@ -253,8 +252,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 				// The list grows as files arrive. Each show makes the nodes of the files that arrived since the last one and appends their rows (the first show replaces the list of the
 				// search before), so it costs what the new files cost and the rows in view stay put. It is still limited: the list is shown at most every 300 ms and each wait is twice
-				// the one before, so the layout of the new rows does not hold the UI thread while a search of thousands of files runs (a stall over 100 ms in the performance pass of
-				// phase 10, when every show reset every row). The end of the search sorts the files by path, which resets the rows once, and only when the order of arrival was not it.
+				// the one before, so the layout of the new rows does not hold the UI thread while a search of thousands of files runs (a stall over 100 ms when every show reset every row). The end of the search sorts the files by path, which resets the rows once, and only when the order of arrival was not it.
 				if (found.Count % 25 == 0 && sinceShown.Elapsed >= interval)
 				{
 					Show(found, nodes, ref shown);

@@ -3,7 +3,7 @@ using TombIDE.ScriptingStudio.Features.Results;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The grouped result list of Find in Files and References (owner feedback 18): the rows of the groups, opening and closing, the next and previous result with its wrap-around,
+/// The grouped result list of Find in Files and References: the rows of the groups, opening and closing, the next and previous result with its wrap-around,
 /// the keys of the list as commands, removing a result, and the text of a row with the match marked.
 /// </summary>
 [TestClass]

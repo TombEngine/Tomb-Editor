@@ -18,7 +18,7 @@ using TombLib.WPF.Services;
 namespace TombIDE.ScriptingStudio.Tests.Localization;
 
 /// <summary>
-/// The texts of the library records (plan T3): every text of a filled record has a key in the string table, and a text that the table lacks or that the library
+/// The texts of the library records: every text of a filled record has a key in the string table, and a text that the table lacks or that the library
 /// refuses keeps its English default.
 /// </summary>
 [TestClass]

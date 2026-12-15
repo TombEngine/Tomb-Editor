@@ -11,7 +11,7 @@ using TombIDE.ScriptingStudio.Tests.Performance;
 namespace TombIDE.ScriptingStudio.Tests.State;
 
 /// <summary>
-/// The state writes of the project (plan phase 10, the trace of 30 tab opens put 1.05 s of UI time into the atomic writer): the file work runs on the thread pool, the writes of the
+/// The state writes of the project: the file work runs on the thread pool, the writes of the
 /// files keep their order, a burst of writes of one file costs the writes that the writer reaches and the last document wins, and the disposal of the service flushes the queue.
 /// The document carries a converter that runs where the toolkit serializes it, so the tests see on which thread the write works and can hold it.
 /// </summary>

@@ -17,7 +17,7 @@ using TombLib.Workbench.Palette;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// F1 is "Type first available ID" in an IrisScript editor, as it was in the classic TombIDE (owner round 6, F101), and it opens the Quick Pick nowhere. Ctrl+Shift+P keeps the Quick Pick.
+/// F1 is "Type first available ID" in an IrisScript editor, as it was in the classic TombIDE, and it opens the Quick Pick nowhere. Ctrl+Shift+P keeps the Quick Pick.
 /// The tests press the key through the real key bindings of the studio, with the focus probe saying that an editor has the focus (the system focus of a window cannot be had in every run).
 /// </summary>
 [TestClass]

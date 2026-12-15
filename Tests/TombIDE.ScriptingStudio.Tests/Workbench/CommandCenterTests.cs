@@ -9,7 +9,7 @@ using TombLib.Workbench.Palette;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The command center at the right end of the toolbar row (the toolbar line of the UI proposal, owner feedback 19): a box that opens the files palette as Ctrl+P does.
+/// The command center at the right end of the toolbar row: a box that opens the files palette as Ctrl+P does.
 /// </summary>
 [TestClass]
 public class CommandCenterTests

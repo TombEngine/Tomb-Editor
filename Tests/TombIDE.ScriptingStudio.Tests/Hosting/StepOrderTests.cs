@@ -5,7 +5,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
 /// <summary>
-/// The order of the startup and stop steps (phase 5 review #6): it is the stage of each step and then the registration order, and it is pinned here so
+/// The order of the startup and stop steps: it is the stage of each step and then the registration order, and it is pinned here so
 /// moving an <c>Add...</c> call cannot reorder the restore of a project.
 /// </summary>
 [TestClass]

@@ -4,10 +4,10 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Languages.GameFlow;
 
 /// <summary>
-/// The settings of the GameFlow module (plan T36, T43), declared once; the module registers them while a GameFlow binding is active.
+/// The settings of the GameFlow module, declared once; the module registers them while a GameFlow binding is active.
 /// </summary>
 /// <remarks>
-/// GameFlow has no build on save: its compilers are external programs that run in their own console, which a save must not start (D8), so the module declares no
+/// GameFlow has no build on save: its compilers are external programs that run in their own console, which a save must not start, so the module declares no
 /// <c>gameFlow.build.onSave</c> and the build on save service finds none for the language.
 /// </remarks>
 public static class GameFlowSettings

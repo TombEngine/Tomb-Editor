@@ -19,7 +19,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Navigation;
 
 /// <summary>
-/// Back, forward and go to last edit (plan T14, T47f): the three commands over the navigation history of the workbench, in the Edit menu and, for
+/// Back, forward and go to last edit: the three commands over the navigation history of the workbench, in the Edit menu and, for
 /// back and forward, as the first two buttons of the toolbar.
 /// </summary>
 /// <remarks>
@@ -125,7 +125,7 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 }
 
 /// <summary>
-/// The default keys of the navigation commands (plan T14): Alt+Left and Alt+Right and the back and forward buttons of the mouse, and Ctrl+K
+/// The default keys of the navigation commands: Alt+Left and Alt+Right and the back and forward buttons of the mouse, and Ctrl+K
 /// Ctrl+Q for the last edit. They are in the global tier, so they work from every pane.
 /// </summary>
 internal sealed class NavigationKeyBindings(StudioShellHosting? shellHosting = null) : TombLib.Workbench.Keys.IKeyBindingContributor

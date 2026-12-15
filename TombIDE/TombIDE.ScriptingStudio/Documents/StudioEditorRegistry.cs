@@ -8,7 +8,7 @@ using TombIDE.ScriptingStudio.Languages;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// What a custom editor factory is given to create the editor of one file (phase 5 review #5).
+/// What a custom editor factory is given to create the editor of one file.
 /// </summary>
 /// <param name="Session">The documents of the project: the factory binds its editor to the coordinator and the document.</param>
 /// <param name="Snapshot">The document, already open in the store.</param>
@@ -35,7 +35,7 @@ internal interface IStudioEditorFactory
 }
 
 /// <summary>
-/// The custom editors that the language modules offer, by id (phase 5 review #5; plan 2.2).
+/// The custom editors that the language modules offer, by id.
 /// </summary>
 /// <remarks>
 /// A language names its custom editors (file pattern, content check, default); a module registers the factory that builds one. The session picks the

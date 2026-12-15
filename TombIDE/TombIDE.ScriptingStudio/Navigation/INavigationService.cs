@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 namespace TombIDE.ScriptingStudio.Navigation;
 
 /// <summary>
-/// The one way to jump somewhere in the studio (plan 2.5): outline, search results, problems, references, output links and the Script Catalog all
+/// The one way to jump somewhere in the studio: outline, search results, problems, references, output links and the Script Catalog all
 /// call it. It opens the file in a tab (or shows the tab that has it), puts the caret and selection at the target, and records the place the user
 /// leaves in the navigation history before it jumps.
 /// </summary>

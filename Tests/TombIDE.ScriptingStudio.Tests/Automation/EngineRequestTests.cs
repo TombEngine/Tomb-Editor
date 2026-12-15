@@ -10,7 +10,7 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
-/// The script requests of the shell for the engines of phase 6 (TR3 GameFlow, Tomb Engine, TRX), through the real router, the real integration of the profile and
+/// The script requests of the shell for the engines of the language modules (TR3 GameFlow, Tomb Engine, TRX), through the real router, the real integration of the profile and
 /// the real documents: the edits land in the open tab, the closed files are written, the file of a level is created, and an open script is one undo step.
 /// </summary>
 [TestClass]

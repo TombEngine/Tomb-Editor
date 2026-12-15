@@ -6,7 +6,7 @@ using System.Windows;
 namespace TombIDE.ScriptingStudio.Workbench.Panes;
 
 /// <summary>
-/// A pane that a language module adds to the dock (phase 5 review #8), next to the fixed panes of the studio.
+/// A pane that a language module adds to the dock, next to the fixed panes of the studio.
 /// </summary>
 /// <param name="Id">The id of the pane: unique in the dock, and stable, because the saved arrangement names it.</param>
 /// <param name="Title">The title of the pane, already localized.</param>

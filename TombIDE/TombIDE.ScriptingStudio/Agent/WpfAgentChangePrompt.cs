@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The window that shows a change of an agent (plan phase 10): a modal window over the main window of TombIDE.
+/// The window that shows a change of an agent: a modal window over the main window of TombIDE.
 /// </summary>
 internal sealed class WpfAgentChangePrompt(IUiDispatcher dispatcher, ProjectScope scope, ILocalizationService localization) : IAgentChangePrompt
 {

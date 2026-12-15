@@ -8,7 +8,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The Outline slice of the composition root (plan T21, phase 7): the view model, the groupings of the languages, the commands and the pane.
+/// The Outline slice of the composition root: the view model, the groupings of the languages, the commands and the pane.
 /// </summary>
 public static class StudioOutlineServiceCollectionExtensions
 {

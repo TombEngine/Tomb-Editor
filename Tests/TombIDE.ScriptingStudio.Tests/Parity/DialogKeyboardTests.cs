@@ -18,7 +18,7 @@ using TombLib.WPF.Features.About;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// The keyboard pass of phase 10 part C over the dialogs of the studio that are WPF windows (Options, About, the review of an agent change): Tab walks the controls and comes back to
+/// The keyboard use of the dialogs of the studio that are WPF windows (Options, About, the review of an agent change): Tab walks the controls and comes back to
 /// where it started, every control that takes the focus has a name for a screen reader, and the window answers Enter and Escape through a default and a cancel button.
 /// </summary>
 [TestClass]

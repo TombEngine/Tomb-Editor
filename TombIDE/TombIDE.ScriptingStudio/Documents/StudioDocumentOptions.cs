@@ -8,7 +8,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// </summary>
 /// <param name="DraftsFolder">
 /// The folder that holds the drafts of every project, in the user data of the application. Each project gets a sub folder named by a hash of its root
-/// (plan T46: a draft is private text that must not travel in a shared or zipped project, so it never lives in <c>.tide</c>).
+/// (a draft is private text that must not travel in a shared or zipped project, so it never lives in <c>.tide</c>).
 /// </param>
 /// <param name="DraftDelay">How long a document must be quiet before its draft is written; zero or more.</param>
 /// <param name="AutosaveDelay">How long a document must be quiet before the autosaver saves it, when the setting is on; more than zero.</param>

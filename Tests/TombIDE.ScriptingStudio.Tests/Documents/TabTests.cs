@@ -16,7 +16,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The behavior of the tabs (plan T47f): the close rules through the closer, pinned tabs, Ctrl+Tab in the order of use, and the tab menu.
+/// The behavior of the tabs: the close rules through the closer, pinned tabs, Ctrl+Tab in the order of use, and the tab menu.
 /// </summary>
 [TestClass]
 public class TabTests
@@ -242,7 +242,7 @@ public class TabTests
 		}
 	});
 
-	// Parity recheck P27: the tab control of WinForms switched the tabs by position with Ctrl+PageDown and Ctrl+PageUp.
+	// The tab control of WinForms switched the tabs by position with Ctrl+PageDown and Ctrl+PageUp.
 	[TestMethod]
 	public void CtrlPageDownAndUp_VisitTheTabsInTheOrderOfTheStrip_AndWrapAtTheEnds() => WpfTestHost.RunAsync(async () =>
 	{
@@ -276,7 +276,7 @@ public class TabTests
 		}
 	});
 
-	// Parity recheck P28 (a drop for the panes of tools, which AvalonDock does not close by the middle button): the tabs of documents still close that way.
+	// The tabs of documents close by the middle button, which AvalonDock does not do for the panes of tools.
 	[TestMethod]
 	public void AMiddleClickOnTheTabOfADocument_ClosesIt() => WpfTestHost.RunAsync(async () =>
 	{
@@ -305,7 +305,7 @@ public class TabTests
 		}
 	});
 
-	// Parity recheck P12: the tooltip of a tab is the path of its file relative to the script folder, which tells same-named files apart.
+	// The tooltip of a tab is the path of its file relative to the script folder, which tells same-named files apart.
 	[TestMethod]
 	public void TheTooltipOfATab_IsThePathRelativeToTheScriptFolder_AndTheFullPathOutsideIt() => WpfTestHost.RunAsync(async () =>
 	{
@@ -367,7 +367,7 @@ public class TabTests
 
 		IReadOnlyList<string> ids = TabCommands.ContextMenuCommandIds;
 
-		// WinForms: Save, Close, Open Containing Folder (parity inventory 1d); the rules and the pin are new.
+		// WinForms: Save, Close, Open Containing Folder; the rules and the pin are new.
 		CollectionAssert.IsSubsetOf(new[] { StudioCommandIds.FileSave, StudioCommandIds.TabClose, StudioCommandIds.TabOpenContainingFolder }, ids.ToArray());
 
 		foreach (string id in ids)

@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// "Reopen with encoding" and "Save with encoding" (plan T47a), which the encoding item of the status bar offers.
+/// "Reopen with encoding" and "Save with encoding", which the encoding item of the status bar offers.
 /// </summary>
 /// <remarks>
 /// <para>

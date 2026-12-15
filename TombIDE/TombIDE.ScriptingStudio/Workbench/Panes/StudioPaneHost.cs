@@ -11,7 +11,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Workbench.Panes;
 
 /// <summary>
-/// Adds the panes of the language modules to the dock of the project (phase 5 review #8).
+/// Adds the panes of the language modules to the dock of the project.
 /// </summary>
 /// <remarks>
 /// <para>

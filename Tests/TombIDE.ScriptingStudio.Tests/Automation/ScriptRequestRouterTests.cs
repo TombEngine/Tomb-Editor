@@ -153,7 +153,7 @@ public class ScriptRequestRouterTests
 		services.AddScoped<IScriptIntegrationFactory>(_ => new FakeFactory(integration));
 		await using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
-		// The bundled profiles name no integration yet (phase 6), so the host answers with its default for a project without one.
+		// The bundled profiles name no integration yet, so the host answers with its default for a project without one.
 		IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource { GameVersion = TRVersion.Game.TR4 });
 
 		LevelScriptStatus status = await host.Requests.GetLevelStatusAsync("Temple");

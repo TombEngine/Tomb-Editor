@@ -11,7 +11,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The shortcuts of the file commands work from every pane (plan, tests of the documents phase): the key goes to the global tier whatever the focus is, and
+/// The shortcuts of the file commands work from every pane: the key goes to the global tier whatever the focus is, and
 /// a key of the editor tier waits until an editor has the focus.
 /// </summary>
 [TestClass]
@@ -69,7 +69,7 @@ public class ShortcutTests
 	[TestMethod]
 	public void ACloseAllChord_CompletesWhenTheSecondStrokeIsAKeyThatClosesATab_AndTheFirstStrokeAloneChangesNothing() => WpfTestHost.RunAsync(async () =>
 	{
-		// Review of phase 8, finding 8: Ctrl+K Ctrl+W (close all) shares its prefix with the chords of the editor tier, and its second stroke is the key of Close.
+		// Ctrl+K Ctrl+W (close all) shares its prefix with the chords of the editor tier, and its second stroke is the key of Close.
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();

@@ -9,7 +9,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The File Explorer slice of the composition root: the tree, its file operations, its commands and its pane (plan T29, phase 7).
+/// The File Explorer slice of the composition root: the tree, its file operations, its commands and its pane.
 /// </summary>
 public static class StudioExplorerServiceCollectionExtensions
 {

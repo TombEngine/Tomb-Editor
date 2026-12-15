@@ -24,7 +24,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.Outline;
 
 /// <summary>
-/// The Outline (plan T21): the symbols of the active document as a tree, beside the File Explorer.
+/// The Outline: the symbols of the active document as a tree, beside the File Explorer.
 /// </summary>
 /// <remarks>
 /// <para>

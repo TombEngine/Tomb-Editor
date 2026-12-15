@@ -15,14 +15,14 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages.Lua;
 
 /// <summary>
-/// The studio's module for Lua (plan 2.5, T17, T32, T35): the Lua files of any engine that scripts in Lua.
+/// The studio's module for Lua: the Lua files of any engine that scripts in Lua.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Every Lua binding of the profile owns one language server provider through its feature set, which starts the server lazily, on the first Lua document or the first
 /// workspace-wide request, with the root of the binding as its workspace folder; the server path comes from the resource locator, and a server that is not installed leaves the
 /// features unavailable, which is a problem in the list and a state in the status bar, never an error. The server is configured by the <c>.luarc.json</c> of the
-/// project and nothing else (T32): the module calls no engine service, repeats no setting of the server, and knows no stub folder, no engine and no constant of an engine. What the
+/// project and nothing else: the module calls no engine service, repeats no setting of the server, and knows no stub folder, no engine and no constant of an engine. What the
 /// module adds around the server: the settings page, the restart command (it recreates the feature set and gives the open files the new providers), a status segment and a problem
 /// for each server, the report of the open documents to it (<see cref="LuaDocumentSync"/>: the editor does not do that, so without it the server knows only the saved files), and the read-only marking of the library files that the <c>.luarc.json</c> lists. The events of a provider come from its own threads and are posted to the UI
 /// dispatcher.

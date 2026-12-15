@@ -10,7 +10,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The segments of the status bar that follow the string table of the active tab (parity recheck P14): the row of the selected string in its section and the zoom of the
+/// The segments of the status bar that follow the string table of the active tab: the row of the selected string in its section and the zoom of the
 /// grid, with the button that resets it. The segments of <see cref="EditorStatusContributor"/> follow the text view, so they collapse while a table is shown, and these
 /// collapse while a text editor or nothing is shown.
 /// </summary>

@@ -12,7 +12,7 @@
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<!--
-		Find in Files (owner feedback 18, in the style of the Search view of VS Code): the find box with the three toggles of the find bar and a switch for the details (the include and
+		Find in Files (in the style of the Search view of VS Code): the find box with the three toggles of the find bar and a switch for the details (the include and
 		exclude globs), the replace row, a summary line with the actions of the results, and the results grouped by file.
 	-->
 	<UserControl.Resources>

@@ -7,7 +7,7 @@ using TombIDE.ScriptingStudio.Hosting;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The drafts slice of the composition root: what the studio keeps of the text the user has not saved (plan T36).
+/// The drafts slice of the composition root: what the studio keeps of the text the user has not saved.
 /// </summary>
 public static class StudioDraftsServiceCollectionExtensions
 {

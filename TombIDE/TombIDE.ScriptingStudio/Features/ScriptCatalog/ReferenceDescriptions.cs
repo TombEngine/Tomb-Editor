@@ -10,7 +10,7 @@ using TombIDE.ScriptingStudio.Localization;
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
 /// <summary>
-/// Draws the description of a reference (plan T18): the view of the reference split. Plain text today; a renderer of Markdown can take its place without a change of
+/// Draws the description of a reference: the view of the reference split. Plain text; a renderer of Markdown can take its place without a change of
 /// the tab that holds it.
 /// </summary>
 internal interface IReferenceDescriptionRenderer

@@ -14,7 +14,7 @@ using TombLib.Scripting.State;
 namespace TombIDE.ScriptingStudio.State;
 
 /// <summary>
-/// The one owner of the state folder of a project, <c>&lt;project root&gt;\.tide</c> (plan T46, T6): the machine-local <c>state\</c> files and the path of the
+/// The one owner of the state folder of a project, <c>&lt;project root&gt;\.tide</c>: the machine-local <c>state\</c> files and the path of the
 /// shareable <c>settings.json</c>, and the check that every restored path belongs to the project.
 /// </summary>
 /// <remarks>
@@ -29,7 +29,7 @@ namespace TombIDE.ScriptingStudio.State;
 /// persisted state. A state file that cannot be read is ignored and logged once, and the next write replaces it.
 /// </para>
 /// <para>
-/// The writes never run on the thread that asks for them (the trace of 30 tab opens in phase 10 put 1.05 s of UI time into the atomic writer of the state files). A write is
+/// The writes never run on the thread that asks for them (writing the state files on the UI thread stalled the window when many tabs opened in a row). A write is
 /// queued and a writer on the thread pool takes the queue in order, one file at a time. A file that is written again while an older write of it still waits keeps only the newest
 /// document, so a burst of changes costs one write, and the last document always wins. <see cref="FlushAsync"/> and the disposal of the service wait until the queue is empty,
 /// so what was asked before the studio closes is on disk.
@@ -37,7 +37,7 @@ namespace TombIDE.ScriptingStudio.State;
 /// <para>
 /// A <c>.tide</c> folder can arrive inside someone else's archive, so its content is data, never a command: a restored path is accepted only when it lies below the
 /// project root or the script folder (which may lie outside the root), is not a network path unless the project itself lives on a network share, and is not
-/// inside <c>.tide</c> itself (plan T46).
+/// inside <c>.tide</c> itself.
 /// </para>
 /// </remarks>
 internal sealed class ProjectStateService : IAsyncDisposable

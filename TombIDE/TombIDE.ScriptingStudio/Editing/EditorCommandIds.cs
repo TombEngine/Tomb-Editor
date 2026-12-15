@@ -1,7 +1,7 @@
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The ids of the editor commands of the quality-of-life slice (owner feedback 2): the indentation commands, the line commands, the toggles of the view and the
+/// The ids of the editor commands of the quality-of-life slice: the indentation commands, the line commands, the toggles of the view and the
 /// bracket command. The core commands are <see cref="TombIDE.ScriptingStudio.Commands.StudioCommandIds"/>.
 /// </summary>
 public static class EditorCommandIds

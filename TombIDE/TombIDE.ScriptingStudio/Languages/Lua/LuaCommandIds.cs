@@ -1,7 +1,7 @@
 namespace TombIDE.ScriptingStudio.Languages.Lua;
 
 /// <summary>
-/// The ids of the commands of the Lua module (plan T4: <c>area.action</c>).
+/// The ids of the commands of the Lua module, in the form <c>area.action</c>.
 /// </summary>
 public static class LuaCommandIds
 {

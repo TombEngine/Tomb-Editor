@@ -5,7 +5,7 @@ using TombLib.WPF;
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
 /// <summary>
-/// A WPF dialog of TombIDE is owned by the main form (owner feedback F12): without an owner, the main window came to the front over a modal dialog after the user
+/// A WPF dialog of TombIDE is owned by the main form: without an owner, the main window came to the front over a modal dialog after the user
 /// switched to another application and back, and the dialog, which still blocks the form, could not be reached.
 /// </summary>
 [TestClass]

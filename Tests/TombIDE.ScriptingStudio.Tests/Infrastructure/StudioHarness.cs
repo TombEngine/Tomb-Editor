@@ -61,7 +61,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <param name="engineVersion">The version of the engine, or <see langword="null"/> when it is not known.</param>
 	/// <param name="pluginsFolder">The plugins folder of the project (a TRNG project), or <see langword="null"/>.</param>
 	/// <param name="beforeSteps">Runs after the scope exists and the project files are seeded and before the first startup step, for a test that watches the steps.</param>
-	/// <param name="scriptFolderIsRoot">Whether the script folder is the project folder (the custom script folder of T46), so <c>.tide</c> lies below it.</param>
+	/// <param name="scriptFolderIsRoot">Whether the script folder is the project folder (a custom script folder), so <c>.tide</c> lies below it.</param>
 	public static async Task<StudioHarness> StartAsync(
 		Action<StudioHarness>? seed = null,
 		Action<IServiceCollection>? configure = null,

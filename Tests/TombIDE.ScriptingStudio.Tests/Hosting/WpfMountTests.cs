@@ -13,7 +13,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
 /// <summary>
-/// The WPF mount of the hosting contract (plan step 8.1): the new TombIDE shows the studio as the child of a container of its window, and it must be able to take the studio out of that
+/// The WPF mount of the hosting contract: the new TombIDE shows the studio as the child of a container of its window, and it must be able to take the studio out of that
 /// container and put it into another one (a page that is shown again is a new view) without losing the studio, and to run the studios of several projects in one window.
 /// </summary>
 [TestClass]

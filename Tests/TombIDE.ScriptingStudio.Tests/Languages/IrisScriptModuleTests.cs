@@ -18,7 +18,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The IrisScript module (plan phase 6, T13, T47e): the language of the script files of a project, the commands, the settings and the section
+/// The IrisScript module: the language of the script files of a project, the commands, the settings and the section
 /// separators, on the real module and the real language.
 /// </summary>
 [TestClass]

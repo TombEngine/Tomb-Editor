@@ -20,7 +20,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// Go to Definition in an IrisScript document (round 5, F80): F12 and Ctrl+click on an item of the project (a define, an include) go to its place, and on an item of the
+/// Go to Definition in an IrisScript document: F12 and Ctrl+click on an item of the project (a define, an include) go to its place, and on an item of the
 /// language (a command, a constant) show its entry of the Script Catalog beside the code. The two gestures answer alike, and a language that has definitions of its own keeps them.
 /// </summary>
 /// <remarks>
@@ -205,7 +205,7 @@ public class IrisScriptDefinitionTests
 		CollectionAssert.AreEqual(new[] { "Script.txt" }, OpenFileNames(documents));
 	});
 
-	// Every kind of item that the language itself defines opens its entry of the Script Catalog, as the WinForms lookup did (F111): a command, a section header, a constant and a
+	// Every kind of item that the language itself defines opens its entry of the Script Catalog, as the WinForms lookup did: a command, a section header, a constant and a
 	// directive. The first line of each case is the word, the second the title that the entry shows (a header is listed in brackets, a command with its equals sign).
 	[DataTestMethod]
 	[DataRow("Options", "", "[Options]")]

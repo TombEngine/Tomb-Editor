@@ -12,7 +12,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The editing commands of the quality-of-life slice (owner feedback 2): go to the matching bracket and the line commands (duplicate, move, delete, insert, join, sort, reverse,
+/// The editing commands of the quality-of-life slice: go to the matching bracket and the line commands (duplicate, move, delete, insert, join, sort, reverse,
 /// remove duplicates, change case). The toggles of the View menu are <see cref="EditorViewCommands"/>.
 /// </summary>
 /// <remarks>

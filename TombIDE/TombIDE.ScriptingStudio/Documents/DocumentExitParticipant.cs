@@ -5,7 +5,7 @@ using TombIDE.ScriptingStudio.Hosting;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Holds up the close of TombIDE while a document has unsaved text: asks what to do with each one (plan T40, parity inventory 12).
+/// Holds up the close of TombIDE while a document has unsaved text: asks what to do with each one.
 /// </summary>
 /// <remarks>
 /// The host awaits the question from the async close of the main window, which cancelled the first close and closes again when the answer is

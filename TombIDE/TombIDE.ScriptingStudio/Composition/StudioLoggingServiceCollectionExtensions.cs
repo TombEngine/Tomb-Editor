@@ -6,7 +6,7 @@ using System;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// Routes <see cref="ILogger"/> output into NLog (plan T42, T47f).
+/// Routes <see cref="ILogger"/> output into NLog.
 /// </summary>
 public static class StudioLoggingServiceCollectionExtensions
 {

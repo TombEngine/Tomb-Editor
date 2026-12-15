@@ -24,7 +24,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// Following the files on disk (plan T47f): a clean document reloads, a document with unsaved text asks what should win (and waits for the main
+/// Following the files on disk: a clean document reloads, a document with unsaved text asks what should win (and waits for the main
 /// window), <c>.tide</c> is never reported, and the language bindings are told what changed.
 /// </summary>
 [TestClass]
@@ -114,7 +114,7 @@ public class ReloadTests
 	private static string[] TitlesOf(DocumentSession documents)
 		=> [.. documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.GetTitle)];
 
-	// Parity recheck P5: WinForms retargeted the tab of a file that another program renamed.
+	// WinForms retargeted the tab of a file that another program renamed.
 	[TestMethod]
 	public void ACleanTab_FollowsAFileThatAnotherProgramRenamed() => WpfTestHost.RunAsync(async () =>
 	{
@@ -140,7 +140,7 @@ public class ReloadTests
 		Assert.IsNull(documents.Layout.FindTab(tab.DocumentUri), "No tab shows the old path.");
 	});
 
-	// Owner decision, 2026-12-13 (review 4): a document with unsaved text is not followed, so nothing that the user typed moves between two sets of views. The old tab keeps its text, undo
+	// A document with unsaved text is not followed, so nothing that the user typed moves between two sets of views. The old tab keeps its text, undo
 	// history, caret and bookmarks, and the user is told that saving writes to the old path.
 	[TestMethod]
 	public void ADirtyTab_IsNotFollowed_KeepsItsTextUndoAndBookmarks_AndTheUserIsTold() => WpfTestHost.RunAsync(async () =>
@@ -176,13 +176,13 @@ public class ReloadTests
 		StringAssert.Contains(messages.Questions[0].Message, "Dirty.txt");
 		StringAssert.Contains(messages.Questions[0].Message, "DirtyMoved.txt");
 
-		// Review 5 S-2: saving writes the old path, as the message says; a file that is gone has nothing to conflict with, so no question comes first.
+		// Saving writes the old path, as the message says; a file that is gone has nothing to conflict with, so no question comes first.
 		Assert.AreEqual(DocumentSessionSaveOutcome.Saved, (await documents.SaveAsync(tab.DocumentUri)).Outcome);
 		Assert.AreEqual("typed one\r\ntwo\r\n", File.ReadAllText(path));
 		Assert.IsFalse(documents.IsModified(tab.DocumentUri));
 	});
 
-	// Review S1: the new tab opens first, and the old one goes only when the new one is there, so unsaved text survives a file that cannot be opened.
+	// The new tab opens first, and the old one goes only when the new one is there, so unsaved text survives a file that cannot be opened.
 	[TestMethod]
 	public void ATabWhoseNewFileCannotBeOpened_StaysWhereItIs_AndTheUserIsTold() => WpfTestHost.RunAsync(async () =>
 	{
@@ -209,14 +209,14 @@ public class ReloadTests
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
 		StringAssert.Contains(messages.Questions[0].Message, "HeldMoved.txt");
 
-		// Review S-C: the new document did not stay in the store, so the file that is free again can be followed at once.
+		// The new document did not stay in the store, so the file that is free again can be followed at once.
 		hold.Dispose();
 
 		Assert.IsTrue(await documents.FollowRenameAsync(path, moved), "The second follow onto the same path works.");
 		Assert.AreEqual("held\r\n", DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)))?.Editor.Text);
 	});
 
-	// Review S-D: a preview tab is not replaced by a follow that fails.
+	// A preview tab is not replaced by a follow that fails.
 	[TestMethod]
 	public void APreviewTabWhoseFollowFails_IsStillThere() => WpfTestHost.RunAsync(async () =>
 	{
@@ -262,7 +262,7 @@ public class ReloadTests
 			=> _release.TrySetResult();
 	}
 
-	// Review M-A, owner decision 2026-12-13: what the user types into the old tab after the follow began stops the follow. Nothing moves, the old tab keeps the text, and the user is told.
+	// What the user types into the old tab after the follow began stops the follow. Nothing moves, the old tab keeps the text, and the user is told.
 	[TestMethod]
 	public void TextTypedIntoTheOldTabWhileTheNewOneIsOpen_StopsTheFollow_AndStaysInTheOldTab() => WpfTestHost.RunAsync(async () =>
 	{
@@ -296,7 +296,7 @@ public class ReloadTests
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
 	});
 
-	// Review S-A: a write of the old path that lands while the new tab is open is caught by the last look, and the follow is undone.
+	// A write of the old path that lands while the new tab is open is caught by the last look, and the follow is undone.
 	[TestMethod]
 	public void AWriteOfTheOldPathWhileTheNewTabIsOpen_UndoesTheFollow_AndKeepsTheTabTheBookmarksAndTheStore() => WpfTestHost.RunAsync(async () =>
 	{
@@ -332,7 +332,7 @@ public class ReloadTests
 		Assert.AreEqual(0, messages.Questions.Count, "A write that won is not an error.");
 	});
 
-	// Review S-A: every writer of the file of an open document waits for a follow that is running (the gate reports a writer that finds it taken, which the test counts).
+	// Every writer of the file of an open document waits for a follow that is running (the gate reports a writer that finds it taken, which the test counts).
 	[TestMethod]
 	public void EveryWriterThatStartsDuringTheFollow_WaitsForIt() => WpfTestHost.RunAsync(async () =>
 	{
@@ -421,7 +421,7 @@ public class ReloadTests
 		return (table, text, path, Path.Combine(studio.ScriptFolder, "Moved.txt"));
 	}
 
-	// Review S-4: every group shows again the tab that it showed, not only the group that had the focus.
+	// Every group shows again the tab that it showed, not only the group that had the focus.
 	[TestMethod]
 	public void EveryGroupShowsTheFollowedTabThatItShowed_AndTheActiveGroupKeepsTheFocus() => WpfTestHost.RunAsync(async () =>
 	{
@@ -464,7 +464,7 @@ public class ReloadTests
 		Assert.AreSame(first, documents.Layout.ActiveTab, "The focus stays in the first group.");
 	});
 
-	// Owner decision, 2026-12-13: the three ways in which a new tab can be shown before the step (a click on its header, an open of the new path from the explorer or the quick open, and the close
+	// The three ways in which a new tab can be shown before the step (a click on its header, an open of the new path from the explorer or the quick open, and the close
 	// of the old tab, after which the group falls back to the twin), with text typed into it. A tab whose document the user edited is never closed, and nothing typed is lost.
 	[TestMethod]
 	public void ANewTabThatIsShownByItsHeader_AndTypedInto_KeepsTheText_WhenTheFollowFinishes() => WpfTestHost.RunAsync(async () =>
@@ -585,12 +585,12 @@ public class ReloadTests
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 		Assert.IsTrue(documents.IsModified(movedUri));
 
-		// Review 5 S-4: the stored bookmarks of the old document are under its own path again.
+		// The stored bookmarks of the old document are under its own path again.
 		Assert.IsTrue(bookmarks.TryLoad(tab.DocumentUri, out IReadOnlyList<int> lines));
 		CollectionAssert.AreEqual(new[] { 1 }, lines.ToArray());
 	});
 
-	// Review S-2: a new file that is gone again when the step looks at it ends the follow quietly, and the next follow works.
+	// A new file that is gone again when the step looks at it ends the follow quietly, and the next follow works.
 	[TestMethod]
 	public void ANewFileThatVanishesDuringTheFollow_EndsItWithoutAnException_AndTheNextFollowWorks() => WpfTestHost.RunAsync(async () =>
 	{
@@ -631,7 +631,7 @@ public class ReloadTests
 				File.WriteAllText(Path.Combine(studio.ScriptFolder, "English.txt"), "[Strings]\r\nOne\r\nTwo\r\n");
 			});
 
-	// Review 5 S-1: a character that lands after the last hand-over, which nothing has published, is seen by the step (the seam sits between the last hand-over and the step, and its
+	// A character that lands after the last hand-over, which nothing has published, is seen by the step (the seam sits between the last hand-over and the step, and its
 	// continuation is synchronous, so the debounce cannot publish the character first).
 	[TestMethod]
 	public void ACharacterTypedAfterTheLastHandOver_StopsTheFollow_AndIsKept() => WpfTestHost.RunAsync(async () =>
@@ -665,7 +665,7 @@ public class ReloadTests
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
 	});
 
-	// Review 5 S-3: a follow that stops because a view could not hand its text over is told to the user, as the other stops of a tab that holds text are. Two views of one document: the text of
+	// A follow that stops because a view could not hand its text over is told to the user, as the other stops of a tab that holds text are. Two views of one document: the text of
 	// the first one overlaps what the second one published, so the first one holds its text back (a conflict of the views) and the hand-over of the document is blocked.
 	[TestMethod]
 	[DataRow(false)]
@@ -721,7 +721,7 @@ public class ReloadTests
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Any(static question => question.Message.Contains("BlockedMoved.txt", StringComparison.Ordinal)), "the message about the tabs");
 	});
 
-	// Review 5 S-5: a tab of the old document that opens while the new ones do (View Code on a designer) closes with the others when nothing is unsaved, and the document does not close under it.
+	// A tab of the old document that opens while the new ones do (View Code on a designer) closes with the others when nothing is unsaved, and the document does not close under it.
 	[TestMethod]
 	public void ATabOfTheOldDocumentThatOpensDuringTheFollow_ClosesWithTheOthers() => WpfTestHost.RunAsync(async () =>
 	{
@@ -780,7 +780,7 @@ public class ReloadTests
 		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
 	});
 
-	// Review 5 N-9: a preview tab that follows comes back as a regular tab.
+	// A preview tab that follows comes back as a regular tab.
 	[TestMethod]
 	public void APreviewTabThatFollows_ComesBackAsARegularTab() => WpfTestHost.RunAsync(async () =>
 	{
@@ -806,7 +806,7 @@ public class ReloadTests
 		Assert.IsNull(documents.Layout.FindTab(tab.DocumentUri));
 	});
 
-	// Review 6 M-1: only a save that the user makes writes a file that is gone; an automation save (a workspace edit of the shell) meets the conflict and leaves the deleted file deleted.
+	// Only a save that the user makes writes a file that is gone; an automation save (a workspace edit of the shell) meets the conflict and leaves the deleted file deleted.
 	[TestMethod]
 	public void AnAutomationSaveOfAFileThatWasDeleted_DoesNotWriteItAgain_ButASaveOfTheUserDoes() => WpfTestHost.RunAsync(async () =>
 	{
@@ -825,7 +825,7 @@ public class ReloadTests
 		Assert.AreEqual("typed deleted\r\n", File.ReadAllText(path));
 	});
 
-	// Review 6 S-3: a folder that is gone too (a removed drive) keeps the conflict, which offers Save As, and writes nothing.
+	// A folder that is gone too (a removed drive) keeps the conflict, which offers Save As, and writes nothing.
 	[TestMethod]
 	public void ASaveToAFolderThatIsGone_KeepsTheConflict() => WpfTestHost.RunAsync(async () =>
 	{
@@ -907,7 +907,7 @@ public class ReloadTests
 			=> TrySave(documentUri, []);
 	}
 
-	// Review 6 S-4: a bookmark that is toggled on the old tab while the follow runs is stored under the old path. A follow that would move the tab stops (the new tab did not read it), and a
+	// A bookmark that is toggled on the old tab while the follow runs is stored under the old path. A follow that would move the tab stops (the new tab did not read it), and a
 	// follow that stops with an edited new tab kept leaves the toggle in the store: the list from before the follow is not written over it.
 	[TestMethod]
 	[DataRow(false, false)]
@@ -988,7 +988,7 @@ public class ReloadTests
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tabs");
 	});
 
-	// Review S-2: a tab that the user closes while the new ones open is left out, and the others still follow.
+	// A tab that the user closes while the new ones open is left out, and the others still follow.
 	[TestMethod]
 	public void ATabClosedWhileTheNewOnesOpen_IsLeftOut_AndTheOthersStillFollow() => WpfTestHost.RunAsync(async () =>
 	{
@@ -1015,7 +1015,7 @@ public class ReloadTests
 		Assert.IsNull(documents.Layout.FindTab(text.DocumentUri), "The old path has no tab.");
 	});
 
-	// Review S3: the tab comes back where it stood, with the caret and the bookmarks it had.
+	// The tab comes back where it stood, with the caret and the bookmarks it had.
 	[TestMethod]
 	public void AFollowedTab_KeepsItsPlaceInTheStrip_ItsCaret_AndItsBookmarks() => WpfTestHost.RunAsync(async () =>
 	{
@@ -1044,7 +1044,7 @@ public class ReloadTests
 		CollectionAssert.AreEqual(new[] { 2 }, lines.ToArray(), "The bookmarks went with the file.");
 	});
 
-	// Review S4: a rename onto a file that is open (a program that saves through a temporary file) reloads that file, and no tab is added or lost.
+	// A rename onto a file that is open (a program that saves through a temporary file) reloads that file, and no tab is added or lost.
 	[TestMethod]
 	public void ARenameOntoAnOpenFile_ReloadsIt_AndLeavesOneTabForIt() => WpfTestHost.RunAsync(async () =>
 	{
@@ -1261,7 +1261,7 @@ public class ReloadTests
 
 		await WpfTestHost.WaitUntilAsync(() => listener.Paths.Any(path => path.EndsWith("FromAnotherProgram.txt", StringComparison.OrdinalIgnoreCase)), "the new file is reported");
 
-		Assert.IsFalse(listener.Paths.Any(static path => path.Contains(".tide", StringComparison.OrdinalIgnoreCase)), "The state folder is never reported (T46).");
+		Assert.IsFalse(listener.Paths.Any(static path => path.Contains(".tide", StringComparison.OrdinalIgnoreCase)), "The state folder is never reported.");
 	});
 
 	[TestMethod]

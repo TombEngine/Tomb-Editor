@@ -9,7 +9,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The reference group plumbing (plan T18, 2.6): the code group, creating and reusing the reference group, the memory of its side, and keeping
+/// The reference group plumbing: the code group, creating and reusing the reference group, the memory of its side, and keeping
 /// code tabs and reference tabs apart.
 /// </summary>
 [TestClass]

@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 
 /// <summary>
-/// Makes the string table editor of a language file (plan phase 6, string table editor): a second view of the document of the file, attached to the
+/// Makes the string table editor of a language file: a second view of the document of the file, attached to the
 /// coordinator that the text editors use.
 /// </summary>
 internal sealed class StringTableEditorFactory(IUiDispatcher dispatcher, ILocalizationService localization, EditorSettingsService editor, ProblemsService problems, ILogger<StringTableEditorFactory> logger) : IStudioEditorFactory

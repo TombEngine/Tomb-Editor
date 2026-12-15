@@ -6,7 +6,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Composition;
 
 /// <summary>
-/// The thread of the setting notifications (phase 5 review #7): a write that finishes on a pool thread still notifies on the UI thread, once at the source.
+/// The thread of the setting notifications: a write that finishes on a pool thread still notifies on the UI thread, once at the source.
 /// </summary>
 [TestClass]
 public class SettingsThreadTests

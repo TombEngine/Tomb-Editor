@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace TombIDE.ScriptingStudio.Shortcuts;
 
 /// <summary>
-/// The shortcut table of the host of the Scripting Studio (F47): a host that has keys of its own (the shell of TombIDE) gives the sources of its whole table, the keys of the Studio included,
+/// The shortcut table of the host of the Scripting Studio: a host that has keys of its own (the shell of TombIDE) gives the sources of its whole table, the keys of the Studio included,
 /// so the keyboard page of the Options window lists the same table as the host's Keyboard Shortcuts dialog.
 /// </summary>
 public interface IShortcutSourceProvider

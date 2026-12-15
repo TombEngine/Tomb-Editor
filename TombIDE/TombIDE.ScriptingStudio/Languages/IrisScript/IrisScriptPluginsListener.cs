@@ -13,7 +13,7 @@ using TombLib.Scripting;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// Follows the plugins of a TRNG project when the shell reports that they changed (plan T27, phase 9): the plugin mnemonics of the Script Catalog, the highlighting of the open
+/// Follows the plugins of a TRNG project when the shell reports that they changed: the plugin mnemonics of the Script Catalog, the highlighting of the open
 /// scripts and the diagnostics of the compiler. It replaces <c>ScriptEditor_ReloadSyntaxHighlighting</c> of the old studio, which refreshed the plugin mnemonics and the
 /// highlighting.
 /// </summary>

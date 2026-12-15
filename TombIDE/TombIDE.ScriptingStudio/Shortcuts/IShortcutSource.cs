@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace TombIDE.ScriptingStudio.Shortcuts;
 
 /// <summary>
-/// One set of key bindings that the shortcut table edits (F47): its commands with where their keys work, their keys now and by default, and the check and the write of a change. The
+/// One set of key bindings that the shortcut table edits: its commands with where their keys work, their keys now and by default, and the check and the write of a change. The
 /// shell and the Scripting Studio each give one, over their own file; the command ids of two sources never meet.
 /// </summary>
 public interface IShortcutSource

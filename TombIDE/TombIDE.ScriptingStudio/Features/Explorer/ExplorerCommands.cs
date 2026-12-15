@@ -21,7 +21,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.Explorer;
 
 /// <summary>
-/// The commands of the File Explorer (plan T29): the buttons of its toolbar and the entries of its context menu, all in the catalog, so the palette lists them
+/// The commands of the File Explorer: the buttons of its toolbar and the entries of its context menu, all in the catalog, so the palette lists them
 /// and the keys can be rebound.
 /// </summary>
 /// <remarks>

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// Every read of the text of a document goes through the one flush of the session (review 6 S-5, review 7 S-4). A path that flushes the coordinator itself, takes an alias of it, or reads the
+/// Every read of the text of a document goes through the one flush of the session. A path that flushes the coordinator itself, takes an alias of it, or reads the
 /// text of the store on its own would skip what the session does for the editors, so a new one fails here until it is looked at and listed.
 /// </summary>
 [TestClass]
@@ -37,7 +37,7 @@ public sealed partial class FlushGuardTests
 	];
 
 	// The files outside the session that read the text of the store or apply an edit to it, each with the reason that it needs no flush. A new file here is a new reader: it goes through the
-	// flush of the session, or it is listed here with its reason and in the P5 row of the plan.
+	// flush of the session, or it is listed here with its reason.
 	private static readonly string[] s_storeReaders =
 	[
 		"AgentChangeReview.cs",       // the agent's review of its own edits, which the applier made

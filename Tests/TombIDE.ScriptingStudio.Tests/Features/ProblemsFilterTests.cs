@@ -20,7 +20,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The filters of the Problems list (plan T20, phase 7): the scope, the Errors / Warnings / Messages toggles with their counts, the source, the text, the grouping by
+/// The filters of the Problems list: the scope, the Errors / Warnings / Messages toggles with their counts, the source, the text, the grouping by
 /// file, the choices kept per project, and the counts of the status bar that open the list limited to a kind.
 /// </summary>
 [TestClass]
@@ -182,7 +182,7 @@ public class ProblemsFilterTests
 	[TestMethod]
 	public void ASourceFilterThatNoListHasAnyMore_FiltersNothing_InsteadOfHidingEveryProblem() => WpfTestHost.RunAsync(async () =>
 	{
-		// A saved filter of "NG_Scripter.NET" after the source became "IrisScript" (visual/iris review 2).
+		// A saved filter of "NG_Scripter.NET" after the source became "IrisScript".
 		await using StudioHarness studio = await StartAsync();
 
 		ProblemsViewModel viewModel = await FillAsync(studio);

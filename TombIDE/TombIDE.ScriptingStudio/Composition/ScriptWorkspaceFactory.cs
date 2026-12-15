@@ -6,7 +6,7 @@ using TombLib.Scripting.Resources;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// Builds the <see cref="ScriptWorkspace"/> of the opened project from what the host gives (plan 2.7, T25). With the profile catalog it is the
+/// Builds the <see cref="ScriptWorkspace"/> of the opened project from what the host gives. With the profile catalog it is the
 /// only code of the studio that names the engine of a project; the host's own adapter is the only code that reads the project model.
 /// </summary>
 /// <param name="catalog">The engine profile catalog.</param>

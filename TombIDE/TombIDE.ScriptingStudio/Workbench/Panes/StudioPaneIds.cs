@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombIDE.ScriptingStudio.Workbench.Panes;
 
 /// <summary>
-/// The ids of the docked panes of the studio (plan T15). An id is the <c>ContentId</c> that the dock saves with a layout, so it never
+/// The ids of the docked panes of the studio. An id is the <c>ContentId</c> that the dock saves with a layout, so it never
 /// changes once released.
 /// </summary>
 public static class StudioPaneIds

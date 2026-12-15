@@ -4,7 +4,7 @@ using System.Windows.Controls;
 namespace TombIDE.ScriptingStudio.Workbench.Panes;
 
 /// <summary>
-/// The empty-state view of a pane whose slice is not built yet (plan phase 5). The slices of phase 7 replace it with the real view.
+/// The empty-state view of a pane that has no content contributor of its own: the pane catalog falls back to it.
 /// </summary>
 internal sealed class PlaceholderPaneView : UserControl
 {

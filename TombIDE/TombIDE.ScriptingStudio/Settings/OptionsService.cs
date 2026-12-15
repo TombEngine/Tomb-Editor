@@ -26,7 +26,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// Builds and shows the Options window of the studio (plan phase 8): the generated pages of every declared setting, the pages of the color themes and the keyboard shortcuts,
+/// Builds and shows the Options window of the studio: the generated pages of every declared setting, the pages of the color themes and the keyboard shortcuts,
 /// the live previews, and the rules of the switches that depend on each other.
 /// </summary>
 internal sealed class OptionsService(
@@ -153,7 +153,7 @@ internal sealed class OptionsService(
 			_ => 50
 		};
 
-	// A language page is shown for a language that the workspace binds (a module registers its settings only then); the rules below are the ones of the temporary compiler switch.
+	// A language page is shown for a language that the workspace binds (a module registers its settings only then); the rules below are the ones of the compiler switch.
 	private OptionAvailability GetAvailability(SettingDescriptor descriptor, Func<SettingDescriptor, object?> read)
 	{
 		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNgCenter.Id, StringComparison.Ordinal))

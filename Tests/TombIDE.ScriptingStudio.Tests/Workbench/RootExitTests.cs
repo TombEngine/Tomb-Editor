@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The end of the root service provider of the application (phase 10 part B review 5): the exit of TombIDE disposes it asynchronously, so the services that hold something unwritten
+/// The end of the root service provider of the application: the exit of TombIDE disposes it asynchronously, so the services that hold something unwritten
 /// (the named layouts) flush it, and a provider that is disposed the other way works too.
 /// </summary>
 [TestClass]

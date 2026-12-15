@@ -6,11 +6,11 @@ namespace TombIDE.ScriptingStudio.Languages.Lua;
 
 /// <summary>
 /// Reports the open Lua documents of a binding to its language server provider, so the server knows the unsaved text: the diagnostics and the semantic tokens that a
-/// server publishes for a document exist only for the documents it was given, and the files on disk are not what the editor shows (S4 of round 6).
+/// server publishes for a document exist only for the documents it was given, and the files on disk are not what the editor shows.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The provider exists only after the feature set of the binding was created, which is when the first Lua document opens (plan T35), so the synchronizer is made then
+/// The provider exists only after the feature set of the binding was created, which is when the first Lua document opens, so the synchronizer is made then
 /// and not before: attaching it earlier would start the server for a project that has no Lua file open. When the feature set is disposed (the restart command) the
 /// synchronizer closes its documents on the provider that ends, and the new feature set gets the open documents again.
 /// </para>

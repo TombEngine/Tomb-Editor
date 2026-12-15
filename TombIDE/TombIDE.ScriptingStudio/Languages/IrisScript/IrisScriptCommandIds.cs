@@ -1,7 +1,7 @@
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// The ids of the commands of the IrisScript module (plan T4: <c>area.action</c>).
+/// The ids of the commands of the IrisScript module, in the form <c>area.action</c>.
 /// </summary>
 public static class IrisScriptCommandIds
 {

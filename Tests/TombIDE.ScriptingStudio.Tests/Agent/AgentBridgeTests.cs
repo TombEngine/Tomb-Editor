@@ -20,7 +20,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
 /// <summary>
-/// The agent bridge of the studio (plan T7, phase 9), with a stock MCP client over the pipe the way an agent connects through the relay: it is off until the user turns it on, an agent reaches
+/// The agent bridge of the studio, with a stock MCP client over the pipe the way an agent connects through the relay: it is off until the user turns it on, an agent reaches
 /// only the commands that the settings allow (a command that is not listed does not exist for it, and the commands that control the bridge can never be listed), the user is asked
 /// first, and a change that an agent proposes is reviewed and stays unsaved.
 /// </summary>

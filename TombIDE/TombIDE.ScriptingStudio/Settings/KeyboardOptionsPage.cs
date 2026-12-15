@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The page "Keyboard shortcuts" of the Options window (plan phase 8, F47): the shortcut table of every command with its keys, a box that records the keys that are pressed, assign, remove
+/// The page "Keyboard shortcuts" of the Options window: the shortcut table of every command with its keys, a box that records the keys that are pressed, assign, remove
 /// and reset for one command and for all, the notes about a command that already has the keys, and the preset with the keys of the classic TombIDE.
 /// </summary>
 internal sealed class KeyboardOptionsPage : IOptionsResettablePage

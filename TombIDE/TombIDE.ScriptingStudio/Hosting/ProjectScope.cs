@@ -10,7 +10,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// window of the dialogs.
 /// </summary>
 /// <remarks>
-/// The composition root creates one DI scope per opened project (plan 2.5, T40) and the host factory initializes this object first, so
+/// The composition root creates one DI scope per opened project and the host factory initializes this object first, so
 /// every scoped service can take the project source from the container. It is the only place that holds the source.
 /// </remarks>
 internal sealed class ProjectScope

@@ -25,7 +25,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// <remarks>
 /// <para>
 /// Everything here runs on the UI thread of the host. Nothing waits on a task: <see cref="RequestCloseAsync"/> and <see cref="StopAsync"/> are awaited by the host's async event
-/// handlers (plan T40).
+/// handlers.
 /// </para>
 /// <para>
 /// The studio runs from <see cref="Start"/> to <see cref="StopAsync"/> and is shown while it is mounted. Mounting is symmetric: <see cref="Unmount"/> releases what the mount made (the
@@ -39,7 +39,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	private readonly ProjectScope _projectScope;
 
 	/// <summary>
-	/// The longest that <see cref="StopAsync"/> waits for the startup steps after it told them to stop (phase 10 part A review, shutdown): a step that ignores its token, or a machine that
+	/// The longest that <see cref="StopAsync"/> waits for the startup steps after it told them to stop: a step that ignores its token, or a machine that
 	/// is starved, must not hold the close for ever.
 	/// </summary>
 	internal static readonly TimeSpan DefaultStartupStopLimit = TimeSpan.FromSeconds(10);

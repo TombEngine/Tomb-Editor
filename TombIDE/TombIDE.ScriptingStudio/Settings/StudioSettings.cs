@@ -6,11 +6,11 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The settings of the studio core (plan T43): the declarations, once, with the text the Options window shows.
+/// The settings of the studio core: the declarations, once, with the text the Options window shows.
 /// </summary>
 /// <remarks>
 /// Modules and languages declare their own settings and register them with the <see cref="ISettingsRegistry"/> while they are bound. The
-/// Options window of phase 8 is generated from the registry, so adding a setting here adds it to the window.
+/// Options window is generated from the registry, so adding a setting here adds it to the window.
 /// </remarks>
 public static class StudioSettings
 {
@@ -23,7 +23,7 @@ public static class StudioSettings
 	private static readonly string[] s_catalogOpenModes = [CatalogOnePreviewTab, CatalogOwnTabs];
 
 	/// <summary>
-	/// Saving files without being asked (plan T36). Off by default, as in the old studio, which only wrote backup sidecars. It never triggers build on save.
+	/// Saving files without being asked. Off by default, as in the old studio, which only wrote backup sidecars. It never triggers build on save.
 	/// </summary>
 	public static SettingDescriptor<bool> DocumentsAutoSave { get; } = new(
 		"documents.autoSave",
@@ -47,7 +47,7 @@ public static class StudioSettings
 		static value => s_catalogOpenModes.Contains(value, StringComparer.Ordinal) ? null : "The items of the Script Catalog open in one preview tab or in their own tabs.");
 
 	/// <summary>
-	/// Whether the toolbar row is shown under the menu (plan T8). On by default.
+	/// Whether the toolbar row is shown under the menu. On by default.
 	/// </summary>
 	public static SettingDescriptor<bool> WorkbenchToolbarVisible { get; } = new(
 		"workbench.toolbar.visible",

@@ -8,7 +8,7 @@ using TombLib.Scripting.Profiles;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Picks the format of a new file (plan T47a, owner decision 2026-11-22): a file that the engine profile gives to the IrisScript or the GameFlow
+/// Picks the format of a new file: a file that the engine profile gives to the IrisScript or the GameFlow
 /// language (TR4, TRNG, TR2, TR3) is Windows-1252, no byte-order mark, CRLF, because the compilers and the games read nothing else; any other file is
 /// UTF-8, no byte-order mark, CRLF.
 /// </summary>

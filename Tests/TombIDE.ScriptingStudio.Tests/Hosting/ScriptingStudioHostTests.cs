@@ -150,7 +150,7 @@ public class ScriptingStudioHostTests
 
 		Task<bool> close = host.RequestCloseAsync();
 
-		// The prompt is pending: the call returned a task instead of blocking the caller (no sync-over-async, T40).
+		// The prompt is pending: the call returned a task instead of blocking the caller (no sync-over-async).
 		Assert.IsFalse(close.IsCompleted);
 		Assert.AreEqual(1, participant.Asked);
 

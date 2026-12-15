@@ -5,7 +5,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Hosting;
 
 /// <summary>
-/// The empty workbench of the new studio, until the workbench view is built (plan phase 5, "Workbench view").
+/// The empty workbench that the studio shows while the project scope has no content.
 /// </summary>
 internal sealed class StudioPlaceholderView : UserControl
 {

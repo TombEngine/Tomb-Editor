@@ -26,14 +26,14 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.Explorer;
 
 /// <summary>
-/// The File Explorer of the script folder (plan T29, D4, phase 7): a tree of the files and folders that the language bindings of the engine own, with the
+/// The File Explorer of the script folder: a tree of the files and folders that the language bindings of the engine own, with the
 /// file operations of the toolbar, the context menu, the keys, drag and drop and the clipboard.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The tree is a <see cref="TreeListController{TItem, TKey}"/> over a <see cref="FileTreeSource"/> of the script folder. Show All Files off lists only the files
 /// that a binding of the workspace owns (and the folders that hold them); on, every file below the script root is listed, and the ones no binding owns are
-/// dimmed and open as plain text. The project state folder (<c>.tide</c>) is never listed in either mode, which is the one shared exclusion of T46. A
+/// dimmed and open as plain text. The project state folder (<c>.tide</c>) is never listed in either mode, which is the one shared exclusion. A
 /// folder that was read once follows the disk (the watcher). Opening a file (Enter, a double-click) goes through the document session.
 /// </para>
 /// <para>
@@ -451,7 +451,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		ScheduleSave();
 	}
 
-	// A file the engine needs says so in its tooltip (T33): renaming, moving or deleting it asks first.
+	// A file the engine needs says so in its tooltip: renaming, moving or deleting it asks first.
 	private TreeListItemDescriptor Describe(FileTreeItem item)
 	{
 		TreeListItemDescriptor descriptor = item.Describe();
@@ -478,7 +478,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	{
 		string relative = Path.GetRelativePath(RootPath, path);
 
-		// The state folder of the project is never listed, even when the script folder is the project folder (T46).
+		// The state folder of the project is never listed, even when the script folder is the project folder.
 		if (ProjectStateFolder.IsExcludedRelativePath(relative))
 			return FileTreeEntryVisibility.Hidden;
 

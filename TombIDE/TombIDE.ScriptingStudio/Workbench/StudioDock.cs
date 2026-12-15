@@ -29,12 +29,12 @@ namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
 /// The docking surface of the studio: the CodeKit AvalonDock presenter over the editor layout, in the Tomb Editor docking look
-/// (<see cref="DarkUIDockTheme"/>, plan T9), with its floating windows hooked once.
+/// (<see cref="DarkUIDockTheme"/>), with its floating windows hooked once.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Floating dock windows are top-level WPF windows outside the WinForms host. <see cref="WorkbenchKeyRouter.AttachFloatingWindows"/> is the
-/// one mechanism that gives them the key bindings and the modeless keyboard interop of the host (plan section 7); the presenter's
+/// one mechanism that gives them the key bindings and the modeless keyboard interop of the host; the presenter's
 /// <c>AttachWindow</c> hook stays unset, because the presenter calls it for restored windows too and a second wiring would attach each window
 /// twice. The ghost window cleanup and the return of the focus to the editor are library duties; <c>GetFocusTarget</c> names the text area.
 /// </para>

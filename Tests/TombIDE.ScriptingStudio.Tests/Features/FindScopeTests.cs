@@ -18,7 +18,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The scopes of the find widget that reach past one document (owner feedback 3): the block of the language around the caret, the steps that go on to the next and the previous
+/// The scopes of the find widget that reach past one document: the block of the language around the caret, the steps that go on to the next and the previous
 /// document with a match, Find All into the pane, Replace All over several documents, and what the widget keeps for the user.
 /// </summary>
 [TestClass]

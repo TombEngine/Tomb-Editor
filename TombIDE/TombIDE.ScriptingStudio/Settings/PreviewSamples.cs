@@ -7,7 +7,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The short scripts that the previews of the Options window show, one for each language (plan phase 8): they hold a comment, a header, a name, a number and a string, so a
+/// The short scripts that the previews of the Options window show, one for each language: they hold a comment, a header, a name, a number and a string, so a
 /// color theme and the settings of the editor show on every kind of token.
 /// </summary>
 internal static class PreviewSamples
@@ -24,7 +24,7 @@ internal static class PreviewSamples
 		{
 			// The script of the preview of the WinForms studio (ClassicScriptSettingsControl): the spacing is bare, so every Reindent option has something to change. The Name line is
 			// added: a comment and the gap before it are never reformatted, so the reduction of spaces needs spaces inside the code.
-			// The Snow line is a command that TRNG added (F100): in a TRNG project the sample shows the color of the new commands next to Name and Layer1 of the classic script.
+			// The Snow line is a command that TRNG added: in a TRNG project the sample shows the color of the new commands next to Name and Layer1 of the classic script.
 			"irisscript" => "[Level]\r\nName=The  Temple  of  Karnak\r\nRain=ENABLED,12   ; Has error\r\nSnow=SNOW_ALL_OUTSIDE\r\nLayer1=128,128,>\r\n\t\t128,-8\r\nMirror=69,$2137\r\n[Level]",
 			"gameflow" => "; The first level\r\nTITLE:\r\n  FILE: DATA\\TITLE\r\n  LEVEL: Caves, DATA\\CAVES, 2\r\n  LOAD_PIC: \"PIX\\CAVES.BMP\"\r\n",
 			"lua" => "-- The first level\r\nlocal function OnStart()\r\n\tlocal health = 1000\r\n\tTEN.Util.PrintLog(\"Welcome, Lara\", TEN.Util.LogLevel.INFO)\r\nend\r\n\r\nLevelFuncs.OnStart = OnStart\r\n",

@@ -7,7 +7,7 @@ using TombLib.Scripting.IrisScript.Building;
 namespace TombIDE.ScriptingStudio.Tests.Building;
 
 /// <summary>
-/// A stock TRNG project analyzes with no warning at all (owner feedback F17): the preset has no Objects.h in its Engine folder, because NG Center kept its own beside the
+/// A stock TRNG project analyzes with no warning at all: the preset has no Objects.h in its Engine folder, because NG Center kept its own beside the
 /// compiler, so the studio names the stock file as the default header of the compiler; nothing is written into the project, and a header of the project wins.
 /// </summary>
 [TestClass]

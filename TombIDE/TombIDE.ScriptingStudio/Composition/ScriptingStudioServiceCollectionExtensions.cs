@@ -13,7 +13,7 @@ public static class ScriptingStudioServiceCollectionExtensions
 {
 	/// <summary>
 	/// Registers the new studio: the UI dispatcher and, per slice, one <c>AddStudio...()</c> call. Scoped services live as long as one
-	/// opened project (the host factory creates the scope, plan 2.5 and T40).
+	/// opened project (the host factory creates the scope).
 	/// </summary>
 	/// <param name="services">The service collection.</param>
 	/// <param name="uiDispatcher">
@@ -28,7 +28,7 @@ public static class ScriptingStudioServiceCollectionExtensions
 	/// </para>
 	/// <para>
 	/// A slice is one extension method that registers what the slice owns and nothing of another slice, so a test can compose a single slice.
-	/// A later phase adds its slice here with one more line. The dispatcher is registered with <c>TryAdd</c>, so a host or the workbench that
+	/// A new slice is added here with one more line. The dispatcher is registered with <c>TryAdd</c>, so a host or the workbench that
 	/// registers its own first wins.
 	/// </para>
 	/// </remarks>

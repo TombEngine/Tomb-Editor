@@ -16,12 +16,12 @@ using TombIDE.ScriptingStudio.State;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Keeps the unsaved text of the open documents as drafts, so a crash loses at most the typing of the last quiet period, and puts them back when the project opens again (plan T36).
+/// Keeps the unsaved text of the open documents as drafts, so a crash loses at most the typing of the last quiet period, and puts them back when the project opens again.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Restore is silent, as in VS Code's hot exit: each draft is applied to its document, which opens in a tab dirty with the draft text, with no
-/// prompt and no message in the status bar (owner, 2026-11-22). A draft whose file changed on disk since it was typed still opens dirty, and the
+/// prompt and no message in the status bar. A draft whose file changed on disk since it was typed still opens dirty, and the
 /// external-change prompt of <see cref="DocumentReloadService"/> decides what wins; a draft that equals the file on disk is stale and goes; a draft that cannot be restored (the file is
 /// gone, outside the project) is left on disk and logged, never deleted.
 /// </para>

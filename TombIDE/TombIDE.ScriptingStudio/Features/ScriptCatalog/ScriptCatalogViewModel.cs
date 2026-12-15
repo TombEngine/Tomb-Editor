@@ -119,7 +119,7 @@ internal sealed record CatalogMatchLink(CatalogCategory Category, int Count)
 }
 
 /// <summary>
-/// The view model of the Script Catalog pane (plan T18): the categories of every catalog source of the engine profile, the selected category and row, the search over
+/// The view model of the Script Catalog pane: the categories of every catalog source of the engine profile, the selected category and row, the search over
 /// every value, the current column that Ctrl+C copies, and the copy and open requests.
 /// </summary>
 /// <remarks>

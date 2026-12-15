@@ -15,7 +15,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Building;
 
 /// <summary>
-/// Builds when a file is saved (plan T13, D8, T36): after an explicit save by the user of a script, include or language file, without stealing the focus.
+/// Builds when a file is saved: after an explicit save by the user of a script, include or language file, without stealing the focus.
 /// </summary>
 /// <remarks>
 /// <para>

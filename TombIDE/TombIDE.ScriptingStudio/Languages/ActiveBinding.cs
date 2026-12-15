@@ -9,7 +9,7 @@ namespace TombIDE.ScriptingStudio.Languages;
 
 /// <summary>
 /// One language binding of the project that the studio activated: the binding of the engine profile, the language and the module that serve it, its typed
-/// options, and the feature set that it owns (plan T35).
+/// options, and the feature set that it owns.
 /// </summary>
 /// <remarks>
 /// <para>

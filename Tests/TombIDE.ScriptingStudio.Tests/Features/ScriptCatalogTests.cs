@@ -7,7 +7,7 @@ using TombLib.Scripting.Catalogs;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The Script Catalog core (plan T18, phase 7, pulled forward by T45): the categories of the engine profile, the search over every column, and the grid
+/// The Script Catalog core: the categories of the engine profile, the search over every column, and the grid
 /// columns.
 /// </summary>
 [TestClass]

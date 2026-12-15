@@ -5,7 +5,7 @@ using System;
 namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
-/// Applies the text of a filter box once the user stopped typing, as VS Code does (phase 10 part A review 10): a filter over thousands of rows takes 0.4 to 0.5 s, so filtering on every
+/// Applies the text of a filter box once the user stopped typing, as VS Code does: a filter over thousands of rows takes 0.4 to 0.5 s, so filtering on every
 /// key stalls the window once for each key. Clearing the box applies at once and drops what was waiting, because showing every row again is what the user asked for.
 /// </summary>
 internal sealed class DebouncedFilter

@@ -6,7 +6,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The Classic layout is the arrangement of the WinForms studio (owner feedback F10): the bottom dock spans the full width of the window, under the left dock, the
+/// The Classic layout is the arrangement of the WinForms studio: the bottom dock spans the full width of the window, under the left dock, the
 /// documents and the right dock.
 /// </summary>
 [TestClass]

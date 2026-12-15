@@ -9,7 +9,7 @@ using TombLib.Scripting.Profiles;
 namespace TombIDE.ScriptingStudio.Tests.Composition;
 
 /// <summary>
-/// The engine profile catalog (plan T17, T34): the project-level override of the bindings in <c>.tide\settings.json</c> (T46), and a test-only profile
+/// The engine profile catalog: the project-level override of the bindings in <c>.tide\settings.json</c>, and a test-only profile
 /// that never ships.
 /// </summary>
 [TestClass]

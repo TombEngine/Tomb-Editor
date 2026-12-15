@@ -11,7 +11,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The line endings of a document as the user sets them from the status bar (owner feedback 2): every line ending of the text becomes one style, in one undo step, and the
+/// The line endings of a document as the user sets them from the status bar: every line ending of the text becomes one style, in one undo step, and the
 /// document records the style, so the file is written with it.
 /// </summary>
 /// <remarks>

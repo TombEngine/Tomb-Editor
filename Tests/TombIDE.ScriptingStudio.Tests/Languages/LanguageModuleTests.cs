@@ -17,7 +17,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The language modules and their activation (plan 2.5, T17, T35, T37): which bindings the studio serves, which binding owns a file, what a module is
+/// The language modules and their activation: which bindings the studio serves, which binding owns a file, what a module is
 /// told, and the language a tab opens with.
 /// </summary>
 [TestClass]
@@ -70,7 +70,7 @@ public class LanguageModuleTests
 	[TestMethod]
 	public async Task AFile_BelongsToTheFirstMatchingBindingInProfileOrder()
 	{
-		// Both bindings match every .txt file; the profile order decides (T37), and the exclude of the first one hands a file to the second.
+		// Both bindings match every .txt file; the profile order decides, and the exclude of the first one hands a file to the second.
 		ScriptEngineProfile profile = TestProfiles.IrisScriptAndLua with
 		{
 			Languages =

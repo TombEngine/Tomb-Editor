@@ -10,7 +10,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Workbench.Panes;
 
 /// <summary>
-/// The docked panes of the studio (plan T15): their ids, titles and where the dock first puts them, and the empty-state view each one shows
+/// The docked panes of the studio: their ids, titles and where the dock first puts them, and the empty-state view each one shows
 /// until the slice that owns it supplies the real content.
 /// </summary>
 /// <remarks>

@@ -6,7 +6,7 @@ namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
 /// The rule of the studio that runs before its key bindings see a key: a control that uses Ctrl+PageUp and Ctrl+PageDown itself keeps them, and everywhere else they switch the tab
-/// (parity recheck P27, review M1).
+///.
 /// </summary>
 /// <remarks>
 /// A control claims the two keys with <see cref="SetKeepsPageKeys"/> on itself or on a parent, which its children inherit; the Script Catalog does, because the category box cycles

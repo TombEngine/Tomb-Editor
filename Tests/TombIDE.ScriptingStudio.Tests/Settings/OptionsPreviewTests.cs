@@ -24,7 +24,7 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Settings;
 
 /// <summary>
-/// The previews of the Options window (F91, F92) and the marker of a changed setting (F94): a preview shows the text and how it looks, never the map around it; it follows every
+/// The previews of the Options window and the marker of a changed setting: a preview shows the text and how it looks, never the map around it; it follows every
 /// setting the window holds before Apply, a script shows reindented with the options of the window, Cancel gives the applied state back, and nothing reaches an open editor
 /// until Apply.
 /// </summary>
@@ -85,7 +85,7 @@ public class OptionsPreviewTests
 
 		var settings = studio.Services.GetRequiredService<ISettings>();
 
-		// The minimap and the scroll map are on, as the owner has them.
+		// The minimap and the scroll map are on.
 		Assert.IsTrue(settings.Get(EditorSettings.Minimap));
 		Assert.IsTrue(settings.Get(EditorSettings.OverviewRuler));
 

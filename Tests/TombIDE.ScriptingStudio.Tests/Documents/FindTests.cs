@@ -20,7 +20,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The find and replace bar of the editor (plan phase 7, search in the file): its texts come from the string table, its keys (Ctrl+F, Ctrl+H, F3, Shift+F3) are
+/// The find and replace bar of the editor: its texts come from the string table, its keys (Ctrl+F, Ctrl+H, F3, Shift+F3) are
 /// commands of the catalog that the user can rebind, and F3 steps through the matches.
 /// </summary>
 [TestClass]

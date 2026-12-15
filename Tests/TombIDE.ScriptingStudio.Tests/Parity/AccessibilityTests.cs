@@ -25,7 +25,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// The keyboard and screen reader pass of phase 10: every button that shows only an icon has a name, the Problems filters have names, and the commands that show a pane
+/// The keyboard and screen reader access of the studio: every button that shows only an icon has a name, the Problems filters have names, and the commands that show a pane
 /// move the focus into it, so every pane is reachable by keyboard alone.
 /// </summary>
 [TestClass]

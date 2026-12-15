@@ -17,7 +17,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// try a failed save again, and whether to apply an edit that its source wants confirmed.
 /// </summary>
 /// <remarks>
-/// Every question is awaited, so none needs a nested message pump (plan T40). A question that is cancelled or closed answers the safe way:
+/// Every question is awaited, so none needs a nested message pump. A question that is cancelled or closed answers the safe way:
 /// the unsaved text is kept.
 /// </remarks>
 internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalizationService localization)
@@ -173,7 +173,7 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 
 	/// <summary>
 	/// Tells the user that a text holds a character that its file cannot store, and asks whether to keep the text by saving the file as UTF-8 with a
-	/// byte-order mark (owner decision, 2026-11-22). A file that the game reads (Windows-1252) names the game requirement.
+	/// byte-order mark. A file that the game reads (Windows-1252) names the game requirement.
 	/// </summary>
 	/// <param name="title">The name of the document.</param>
 	/// <param name="character">The character and where it stands.</param>
@@ -241,7 +241,7 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 		=> messages.ShowErrorAsync(localization.Format("~TombIDE.Documents.RenameNotFollowedPrompt", oldName, newName), localization["~TombIDE.Documents.RenameNotFollowedCaption"]);
 
 	/// <summary>
-	/// Asks whether to restore the unsaved files of a session of the old studio that did not close properly (the question of WinForms, parity inventory 12).
+	/// Asks whether to restore the unsaved files of a session of the old studio that did not close properly (the question of WinForms).
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the question.</param>
 	/// <returns><see langword="true"/> to restore the files; <see langword="false"/> to drop the backups (No, and the answer of a closed question).</returns>

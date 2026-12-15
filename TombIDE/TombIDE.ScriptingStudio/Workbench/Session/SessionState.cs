@@ -5,7 +5,7 @@ using TombIDE.ScriptingStudio.Documents;
 namespace TombIDE.ScriptingStudio.Workbench.Session;
 
 /// <summary>
-/// The open tabs of a project as the studio remembers them, in <c>.tide\state\tabs.json</c> (plan T6, T46).
+/// The open tabs of a project as the studio remembers them, in <c>.tide\state\tabs.json</c>.
 /// </summary>
 /// <param name="Version">The version of the form; a file of another version is read as no state, and the next save replaces it.</param>
 /// <param name="Tabs">The tabs in layout order, each file once.</param>

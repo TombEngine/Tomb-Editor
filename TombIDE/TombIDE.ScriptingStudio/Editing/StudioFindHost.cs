@@ -9,7 +9,7 @@ namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
 /// What the find widget of one editor asks of the studio: the block around the caret from the language of the document, and the scopes that reach past the document
-/// (plan owner feedback 3).
+///.
 /// </summary>
 /// <param name="view">The editor whose widget this host serves.</param>
 /// <param name="scopes">The service that answers for the open documents and the project.</param>

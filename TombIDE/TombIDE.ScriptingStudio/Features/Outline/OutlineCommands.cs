@@ -10,7 +10,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Features.Outline;
 
 /// <summary>
-/// The commands of the Outline (plan T21): expand all and collapse all, the buttons of its toolbar and entries of the palette.
+/// The commands of the Outline: expand all and collapse all, the buttons of its toolbar and entries of the palette.
 /// </summary>
 internal sealed class OutlineCommands(CommandHost host, OutlineViewModel outline) : IStudioStartupStep, IDisposable
 {

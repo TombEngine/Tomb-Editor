@@ -14,9 +14,8 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
-/// The level requests of the shell on every engine, with the files they change closed, open without unsaved text, and open with unsaved text of the user (plan phase 9, parity
-/// inventory 10, the finishing rules of the silent actions): a file that was not open is saved and closed, a file that was open and clean is saved, a file with unsaved text of
-/// the user keeps the change unsaved, the active tab stays active, every save is an automation save (it never builds on save, T36), the sidebar is told once, and one undo
+/// The level requests of the shell on every engine, with the files they change closed, open without unsaved text, and open with unsaved text of the user: a file that was not open is saved and closed, a file that was open and clean is saved, a file with unsaved text of
+/// the user keeps the change unsaved, the active tab stays active, every save is an automation save (it never builds on save), the sidebar is told once, and one undo
 /// step takes the whole request back.
 /// </summary>
 [TestClass]
@@ -238,8 +237,8 @@ public class FinishingRulesTests
 	[TestMethod]
 	public void AClosedWindows1252File_KeepsItsEncoding_WhenARequestChangesIt() => WpfTestHost.RunAsync(async () =>
 	{
-		// T47a: the language file of a game is Windows-1252; a silent edit must not turn the accent of the author into UTF-8 or add a byte order mark.
-		byte[] language = Encoding.GetEncoding(1252).GetBytes("[Strings]\r\nCafé\r\nEMPTY STRING SLOT 5\r\n");
+		// The language file of a game is Windows-1252; a silent edit must not turn the accent of the author into UTF-8 or add a byte order mark.
+		byte[] language = Encoding.GetEncoding(1252).GetBytes("[Strings]\r\nCaf\u00e9\r\nEMPTY STRING SLOT 5\r\n");
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: studio =>
 		{
@@ -251,14 +250,14 @@ public class FinishingRulesTests
 
 		_ = await documents.Closer.CloseAllAsync();
 
-		await studio.Services.GetRequiredService<ScriptRequestRouter>().RegisterLevelAsync(new LevelRegistration("Café Noir", "cafe", 12, Horizon: false));
+		await studio.Services.GetRequiredService<ScriptRequestRouter>().RegisterLevelAsync(new LevelRegistration("Caf\u00e9 Noir", "cafe", 12, Horizon: false));
 
 		byte[] after = File.ReadAllBytes(Path.Combine(studio.ScriptFolder, "English.txt"));
 		string text = Encoding.GetEncoding(1252).GetString(after);
 
 		Assert.IsFalse(after.AsSpan().StartsWith(Encoding.UTF8.GetPreamble()), "No byte order mark.");
-		StringAssert.Contains(text, "Café\r\n", "The accent that was there is still the single byte of the game.");
-		StringAssert.Contains(text, "Café Noir", "The accent of the new string is the single byte of the game.");
+		StringAssert.Contains(text, "Caf\u00e9\r\n", "The accent that was there is still the single byte of the game.");
+		StringAssert.Contains(text, "Caf\u00e9 Noir", "The accent of the new string is the single byte of the game.");
 		CollectionAssert.DoesNotContain(after, (byte)0xC3, "No UTF-8 lead byte.");
 	});
 }

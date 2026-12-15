@@ -15,7 +15,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The encoding item of the status bar (plan T47a, T10): the encoding of the file of the active tab ("Windows-1252", "UTF-8 with BOM"), which opens a
+/// The encoding item of the status bar: the encoding of the file of the active tab ("Windows-1252", "UTF-8 with BOM"), which opens a
 /// menu with "Reopen with Encoding" and "Save with Encoding".
 /// </summary>
 /// <remarks>

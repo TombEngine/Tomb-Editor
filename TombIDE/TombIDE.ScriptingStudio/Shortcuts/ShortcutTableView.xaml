@@ -14,7 +14,7 @@
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-		<!--  The rows in groups by category (F1): the order of the groups and of the rows is the order of the model.  -->
+		<!--  The rows in groups by category: the order of the groups and of the rows is the order of the model.  -->
 		<CollectionViewSource x:Key="GroupedRows" Source="{Binding Rows}">
 			<CollectionViewSource.GroupDescriptions>
 				<PropertyGroupDescription PropertyName="Category" />
@@ -23,7 +23,7 @@
 	</UserControl.Resources>
 
 	<DockPanel>
-		<!--  The Options window says why the keys have no project scope (F53, decision 89); the dialog of the Help menu has no scope to explain and no note.  -->
+		<!--  The Options window says why the keys have no project scope; the dialog of the Help menu has no scope to explain and no note.  -->
 		<TextBlock
 			Margin="0,0,0,6"
 			DockPanel.Dock="Top"
@@ -139,7 +139,7 @@
 			SelectionMode="Single"
 			VirtualizingPanel.IsVirtualizingWhenGrouping="True"
 			VirtualizingPanel.ScrollUnit="Pixel">
-			<!--  A band of the header color opens each group; the rows of a group keep the stripes of the grid (F1, decision 43).  -->
+			<!--  A band of the header color opens each group; the rows of a group keep the stripes of the grid.  -->
 			<DataGrid.GroupStyle>
 				<GroupStyle>
 					<GroupStyle.HeaderTemplate>

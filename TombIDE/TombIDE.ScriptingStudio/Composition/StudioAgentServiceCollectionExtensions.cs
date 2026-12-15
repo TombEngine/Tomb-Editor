@@ -8,7 +8,7 @@ using TombLib.Workbench.DependencyInjection;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The agent bridge slice of the composition root (plan T7, phase 9): the bridge host of the application, and per project the commands that an agent can reach and the controller that
+/// The agent bridge slice of the composition root: the bridge host of the application, and per project the commands that an agent can reach and the controller that
 /// runs the bridge as the settings say.
 /// </summary>
 public static class StudioAgentServiceCollectionExtensions

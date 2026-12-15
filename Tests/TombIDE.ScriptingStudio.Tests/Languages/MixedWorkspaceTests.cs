@@ -21,7 +21,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The mixed-workspace suite (plan phase 6): a project whose profile binds two languages, IrisScript and Lua, the way the upcoming engine will. Both kinds of file open
+/// The mixed-workspace suite: a project whose profile binds two languages, IrisScript and Lua, the way the upcoming engine will. Both kinds of file open
 /// with their own features, the Lua server starts with the first Lua document, the builders run in the order of the profile and by their triggers, one request edits both
 /// languages as one undo step, both settings pages exist and the catalogs of the profile are in the Script Catalog. No test reads a single kind of workspace.
 /// </summary>

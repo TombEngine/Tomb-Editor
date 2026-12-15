@@ -16,7 +16,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// What the language modules, the builders and the automations see of the documents (plan T35): the current text of any file, open or closed, and
+/// What the language modules, the builders and the automations see of the documents: the current text of any file, open or closed, and
 /// the unsaved text of the open ones.
 /// </summary>
 /// <remarks>

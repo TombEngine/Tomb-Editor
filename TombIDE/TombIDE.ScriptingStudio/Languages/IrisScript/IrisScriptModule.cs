@@ -16,7 +16,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// The studio's module for IrisScript (plan 2.5, T13, T17, T47e): TR4 and TRNG project scripts, and any other engine that binds the language.
+/// The studio's module for IrisScript: TR4 and TRNG project scripts, and any other engine that binds the language.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -48,7 +48,7 @@ internal sealed class IrisScriptModule(IrisScriptLabels labels, IUiDispatcher di
 			_ = registrations.Add(context.Settings.Register(IrisScriptSettings.All));
 			_ = registrations.Add(context.Editors.Register(ActivatorUtilities.CreateInstance<StringTableEditorFactory>(services)));
 
-			// The context menu of the text editor (parity inventory 1c): after cut, copy, paste, the comments and the bookmark, the two commands of the language.
+			// The context menu of the text editor: after cut, copy, paste, the comments and the bookmark, the two commands of the language.
 			_ = registrations.Add(context.EditorMenus.Add(IrisScriptIds.Language, [IrisScriptCommandIds.TypeFirstAvailableId, IrisScriptCommandIds.NewInclude]));
 			_ = registrations.Add(context.Commands.Register("studio.irisScript", ActivatorUtilities.CreateInstance<IrisScriptCommands>(services).Create()));
 			_ = registrations.Add(new SectionSeparators(services.GetRequiredService<DocumentSession>(), services.GetRequiredService<ISettings>(), loggers.CreateLogger<SectionSeparators>()));
@@ -64,7 +64,7 @@ internal sealed class IrisScriptModule(IrisScriptLabels labels, IUiDispatcher di
 		return DisposableList.Create(registrations =>
 		{
 			// The semantic tokens of the language service tell a command of the classic script from one that TRNG added, so they need the text of every
-			// open document of the binding: the editor does not report it by itself, and without it the two kinds of command look alike (F100).
+			// open document of the binding: the editor does not report it by itself, and without it the two kinds of command look alike.
 			if (features.DocumentSynchronization is { } target)
 			{
 				var bindings = services.GetRequiredService<LanguageBindingRegistry>();

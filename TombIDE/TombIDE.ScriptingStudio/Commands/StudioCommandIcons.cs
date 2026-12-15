@@ -12,7 +12,7 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// <para>
 /// An icon is the id of a vector icon of <c>TombLib.Icons</c> (<c>Category/Name</c>). One verb has one icon in every family of commands (Copy of the Edit menu and Copy of the explorer,
 /// Close of the File menu and Close of a tab, Rename, Delete, Undo, Redo, Open Containing Folder), and a test lists every group of ids that mean the same thing. A command in a menu that
-/// has no row here is in <see cref="Bare"/>, with the reason in <c>CONTEXT-MENU-ICONS.md</c>: Visual Studio Code leaves most commands of its menus bare too, and a picture that no
+/// has no row here is in <see cref="Bare"/>, with the reason beside it: Visual Studio Code leaves most commands of its menus bare too, and a picture that no
 /// one can tell from the next (the line commands, the go to commands) is worse than none.
 /// </para>
 /// </remarks>

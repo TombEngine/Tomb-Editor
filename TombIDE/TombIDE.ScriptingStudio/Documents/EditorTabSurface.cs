@@ -6,7 +6,7 @@ using TombLib.Theming.Wpf;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Gives the selected document tab the surface of the editor that it shows (the owner's choice D of the visual pass): the library maps no <c>tab.*</c> key of a theme, so the studio
+/// Gives the selected document tab the surface of the editor that it shows: the library maps no <c>tab.*</c> key of a theme, so the studio
 /// writes the two selected colors of the tab from the background and the text of the editor colors that the theme carries.
 /// </summary>
 internal sealed class EditorTabSurface : IThemeContributor

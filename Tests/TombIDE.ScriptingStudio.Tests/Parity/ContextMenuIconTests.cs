@@ -17,7 +17,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// The icons of the menus (owner feedback F99): every command of a menu, a context menu or a toolbar shows the icon of the one table (<see cref="StudioCommandIcons"/>), or is bare on purpose,
+/// The icons of the menus: every command of a menu, a context menu or a toolbar shows the icon of the one table (<see cref="StudioCommandIcons"/>), or is bare on purpose,
 /// so no context menu is missing the icons that the same commands have in the menu bar, and one verb has one picture whichever menu it is in.
 /// </summary>
 [TestClass]

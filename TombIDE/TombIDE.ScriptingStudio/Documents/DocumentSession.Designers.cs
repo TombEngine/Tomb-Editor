@@ -251,7 +251,7 @@ internal sealed partial class DocumentSession
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			// A file that cannot be read has no designer for now; the menus ask again on the next change of state.
+			// A file that cannot be read has no designer; the menus ask again on the next change of state.
 			_logger.LogDebug(exception, "The file {Path} could not be read to find its designer.", fullPath);
 
 			return null;

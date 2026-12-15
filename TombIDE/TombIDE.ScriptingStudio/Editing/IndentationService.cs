@@ -12,7 +12,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The indentation of a document as the user sets it (owner feedback 2): every editor of one document shows one indentation, so a choice made in one tab (the status
+/// The indentation of a document as the user sets it: every editor of one document shows one indentation, so a choice made in one tab (the status
 /// bar item, a command) reaches the other editors of the file, and an editor that opens beside another one takes what the first one shows.
 /// </summary>
 /// <remarks>

@@ -18,7 +18,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// What keeps a preview tab (owner feedback N9, N10): a double click on its header and the first edit of its text, as in VS Code, and the Keep Open entry of the tab menu, which a kept tab
+/// What keeps a preview tab: a double click on its header and the first edit of its text, as in VS Code, and the Keep Open entry of the tab menu, which a kept tab
 /// does not show at all.
 /// </summary>
 [TestClass]

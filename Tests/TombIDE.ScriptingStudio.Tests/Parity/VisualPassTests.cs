@@ -13,7 +13,7 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// The visual pass of phase 10 on the whole studio, on the four palettes and at 100, 150 and 200 percent: the pieces that the pass found wrong are pinned here, the renders are
+/// The visual checks of the whole studio, on the four palettes and at 100, 150 and 200 percent: the pieces that the pass found wrong are pinned here, the renders are
 /// written to <see cref="ThemeTestKit.RenderFolder"/> for a person to look at.
 /// </summary>
 [TestClass]
@@ -86,7 +86,7 @@ public class VisualPassTests
 
 						measured.Add($"{palette} {scale * 100:0}% '{selected.Model.Title}' {first} against '{other.Model.Title}' {second}: {ratio:0.00}:1");
 
-						// The Dark palette, which the owner reads well, has 1.2:1 between the two: the report asks for 1.15:1 at least, to tell the tabs apart.
+						// The Dark palette has 1.2:1 between the two: the report asks for 1.15:1 at least, to tell the tabs apart.
 						ContrastReport.Record("VisualPass", $"selected tab '{selected.Model.Title}' against '{other.Model.Title}'", $"{palette} {scale * 100:0}%", $"{first} against {second}", ratio, 1.15);
 					}
 				}

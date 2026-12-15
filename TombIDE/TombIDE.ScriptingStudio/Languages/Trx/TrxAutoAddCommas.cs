@@ -11,7 +11,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Languages.Trx;
 
 /// <summary>
-/// Gives the TRX editors the comma closers while the setting is on (plan phase 6, TRX <c>AutoAddCommas</c>): the pairs <c>{}</c> and <c>[]</c> of the language
+/// Gives the TRX editors the comma closers while the <c>AutoAddCommas</c> setting is on: the pairs <c>{}</c> and <c>[]</c> of the language
 /// configuration become <c>},</c> and <c>],</c>.
 /// </summary>
 /// <remarks>

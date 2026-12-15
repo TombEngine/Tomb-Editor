@@ -15,7 +15,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The icons of the menu of a dock panel (owner feedback F99): the presenter puts an icon before each item of the menu that AvalonDock shows for a panel, the DarkUI menu item
+/// The icons of the menu of a dock panel: the presenter puts an icon before each item of the menu that AvalonDock shows for a panel, the DarkUI menu item
 /// draws it, and the icons follow a switch of the palette.
 /// </summary>
 [TestClass]

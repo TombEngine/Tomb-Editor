@@ -18,7 +18,7 @@ using TombLib.WPF;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The search box of the Outline and of the File Explorer is the one filter box of the tree (F62): the tree draws none, Control+F goes to the search box, and a filter that the
+/// The search box of the Outline and of the File Explorer is the one filter box of the tree: the tree draws none, Control+F goes to the search box, and a filter that the
 /// tree clears on its own (Escape in the list) clears the box too.
 /// </summary>
 [TestClass]

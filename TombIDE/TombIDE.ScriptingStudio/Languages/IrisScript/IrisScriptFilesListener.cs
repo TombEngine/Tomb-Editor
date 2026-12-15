@@ -7,7 +7,7 @@ using TombLib.Scripting.IrisScript.Building;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// Tells the IrisScript bindings that files of the script folder changed on disk (plan phase 5, Documents reload, T47f).
+/// Tells the IrisScript bindings that files of the script folder changed on disk.
 /// </summary>
 /// <remarks>
 /// <para>

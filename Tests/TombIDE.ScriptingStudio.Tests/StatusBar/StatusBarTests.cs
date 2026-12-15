@@ -23,7 +23,7 @@ using WpfStatusBar = System.Windows.Controls.Primitives.StatusBar;
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
 
 /// <summary>
-/// The status bar in three zones (plan phase 5, T10): the registration API, the segments that follow the editor, and the argument hint box.
+/// The status bar in three zones: the registration API, the segments that follow the editor, and the argument hint box.
 /// </summary>
 [TestClass]
 public class StatusBarTests
@@ -418,7 +418,7 @@ public class StatusBarTests
 	[TestMethod]
 	public void TheStudioBar_IsTheFooterOfTheEditor_OnEveryTheme_AndTheHintReadsOnIt() => WpfTestHost.RunAsync(async () =>
 	{
-		// The bar takes the background and the text color of the editor (decision 95); the hint is worked out against that bar, so a theme change moves bar and hint together.
+		// The bar takes the background and the text color of the editor; the hint is worked out against that bar, so a theme change moves bar and hint together.
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var themes = studio.Services.GetRequiredService<AppThemeService>();

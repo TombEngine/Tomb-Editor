@@ -3,7 +3,7 @@ using TombIDE.ScriptingStudio.Documents;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The bounded retry of the store operations that a file operation can hold up (plan phase 10; phase 9 review findings 6 and 7): a busy store is asked again after a wait, a conflict at once, the
+/// The bounded retry of the store operations that a file operation can hold up: a busy store is asked again after a wait, a conflict at once, the
 /// series gives up after the last try and says so, and the precondition is checked before every try, so a file that another process wrote is never taken for ours.
 /// </summary>
 [TestClass]

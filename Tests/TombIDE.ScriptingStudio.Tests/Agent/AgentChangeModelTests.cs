@@ -5,7 +5,7 @@ using TombIDE.ScriptingStudio.Agent;
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
 /// <summary>
-/// The hunks of a change that an agent proposes (plan phase 10; phase 9 review findings 1 and 2): every change is a hunk with all its lines, adding at the start or the end of a document
+/// The hunks of a change that an agent proposes: every change is a hunk with all its lines, adding at the start or the end of a document
 /// works, and the accepted hunks give exactly the text that the user chose.
 /// </summary>
 [TestClass]
@@ -112,7 +112,7 @@ public class AgentChangeModelTests
 
 		Assert.AreEqual("A<U+E0041><U+E0042>B", change.Hunks[0].Lines.Single(static line => line.Kind == AgentHunkLineKind.Added).Text);
 		Assert.AreEqual("Name file", AgentText.OneLine("Name\U000E0041\U000E0042 file"));
-		Assert.AreEqual("a<U+3164>b<U+D800>c", AgentText.Visible("aㅤb\uD800c"), "A filler that renders blank and a lone surrogate are shown as codes.");
+		Assert.AreEqual("a<U+3164>b<U+D800>c", AgentText.Visible("a\u3164b\uD800c"), "A filler that renders blank and a lone surrogate are shown as codes.");
 		Assert.AreEqual("\U0001F600 ok", AgentText.Visible("\U0001F600 ok"), "An ordinary character beyond the first plane is shown as it is.");
 		Assert.AreEqual("Tab\there", AgentText.Visible("Tab\there"));
 	}

@@ -39,7 +39,7 @@ internal sealed record OutputLine(
 }
 
 /// <summary>
-/// The output of the project (plan phase 7, Output): the lines that the builders write, as a model the Compiler Output pane shows.
+/// The output of the project: the lines that the builders write, as a model the Compiler Output pane shows.
 /// </summary>
 /// <remarks>
 /// <para>

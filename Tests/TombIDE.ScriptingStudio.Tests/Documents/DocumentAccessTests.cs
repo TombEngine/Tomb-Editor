@@ -7,7 +7,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// What the language features read of the documents (phase 6 review #9, #13): the text of one open file, looked up directly and read on the UI thread.
+/// What the language features read of the documents: the text of one open file, looked up directly and read on the UI thread.
 /// </summary>
 [TestClass]
 public class DocumentAccessTests

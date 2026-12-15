@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages.Lua;
 
 /// <summary>
-/// The commands of the Lua module (plan phase 6): restart the language server.
+/// The commands of the Lua module: restart the language server.
 /// </summary>
 /// <remarks>
 /// <para>

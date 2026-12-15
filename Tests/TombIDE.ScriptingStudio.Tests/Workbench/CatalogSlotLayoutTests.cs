@@ -6,7 +6,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The Script Catalog in a layout for a language that has none (owner feedback F5 and its review): a shown Outline stays where it is, only the catalog goes, no pane is left
+/// The Script Catalog in a layout for a language that has none: a shown Outline stays where it is, only the catalog goes, no pane is left
 /// empty, an Outline that is not shown takes the slot, and a layout that is saved from such a dock has the catalog in its place again.
 /// </summary>
 [TestClass]
