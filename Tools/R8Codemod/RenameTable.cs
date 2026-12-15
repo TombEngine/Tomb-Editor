@@ -96,7 +96,7 @@ internal sealed class RenameTable
             return Decision.Refuse($"a {entry.Kind} resource of the compatibility table, not a brush or colour");
 
         if (legacy.ContainsKey(target))
-            return Decision.Refuse($"reads the legacy token {target}, which the hosts do not adopt: migrate it by hand (R8 plan, overlay pairs and twin keys)");
+            return Decision.Refuse($"reads the legacy token {target}, which the hosts do not adopt: migrate it by hand (overlay pairs and twin keys)");
 
         if (!tokens.TryGetValue(target, out var targetValues))
             return Decision.Refuse($"its target {target} is not a token");

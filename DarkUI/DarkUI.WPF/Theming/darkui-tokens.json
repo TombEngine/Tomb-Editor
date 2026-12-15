@@ -1566,7 +1566,7 @@
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
-      "notes": "Classic buttons draw no hover (ClassicRoomEdit/Button.xaml, ToggleButton.xaml), hence transparent there."
+      "notes": "Hover fill of buttons and toggle buttons. Classic draws a light veil over the gray face."
     },
     {
       "name": "Color_Button_Overlay_Pressed",
@@ -1952,7 +1952,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
       ],
-      "notes": "Highlighted top-level item. Pressed (open) uses Color_Overlay_Pressed alone (stacking ends, listed in the inventory)."
+      "notes": "Highlighted top-level item. Pressed (open) uses Color_Overlay_Pressed alone; the hover layer does not stack under it."
     },
     {
       "name": "Color_Menu_Text_Highlight",
@@ -2087,7 +2087,7 @@
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
-      "notes": "Sidebar tab hover, opaque Color_Background_Alternative. A TabItem changes only its text on hover and takes no layer from this token."
+      "notes": "Hover fill of sidebar tabs and of an unselected TabItem (not the selected tab, which opens into the page). Opaque Color_Background_Alternative."
     },
     {
       "name": "Color_Toolbar_Overlay_Hover",
