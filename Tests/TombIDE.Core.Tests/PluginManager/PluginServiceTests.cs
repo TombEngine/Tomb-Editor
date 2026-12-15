@@ -830,7 +830,7 @@ public class PluginServiceTests
 		Assert.AreEqual("plugins.parc", layout.LegacyArchiveName);
 		Assert.AreEqual(".md", layout.MarkdownDescriptionExtension);
 		Assert.AreEqual(".txt", layout.TextDescriptionExtension);
-		Assert.AreEqual(1, layout.DownloadSources.Count, "Today the engine has its one place of plugins.");
+		Assert.AreEqual(1, layout.DownloadSources.Count, "The engine has one place to download plugins.");
 		Assert.IsTrue(layout.DownloadSources.All(static source => source.Label.Length > 0 && source.Address.StartsWith("https://", StringComparison.Ordinal)));
 	}
 

@@ -52,7 +52,7 @@ public sealed class StartPageHostViewModel : ObservableObject
 	/// <summary>Gets the start page: the open and recent projects.</summary>
 	public StartPageViewModel Home { get; }
 
-	/// <summary>Gets the page that the host shows (a view model that the data templates map to its view).</summary>
+	/// <summary>Gets the page that the host shows (a view model that the data templates map to its view), or <see langword="null"/> before a page is shown.</summary>
 	public object? Current
 	{
 		get => _current;

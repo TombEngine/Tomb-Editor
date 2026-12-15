@@ -8,7 +8,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 public class StudioArchitectureTests
 {
 	// Files of the studio that may read the project model: the host folder only. The contract carries an engine id and a script profile id, so the
-	// workspace factory and the profile catalog no longer name the engine of a project (TRVersion), and the adapters over a project model (IGameProject, ProjectSession) are on the host
+	// workspace factory and the profile catalog take those ids and not the engine of a project (TRVersion). The adapters over a project model (ProjectSession) are on the host
 	// side of the hosting contract: no file of the studio reads them.
 	private static readonly string[] s_adapterPaths =
 	[
