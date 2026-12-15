@@ -109,7 +109,8 @@ mention the fallback when it materially limits repository context.
 
 ### Feature Slices and Namespaces
 
-- In an application project (`TombEditor`, `WadTool`, `TombIDE.ScriptingStudio`),
+- In an application project (`TombEditor`, `WadTool`, `SoundTool`,
+    `TombIDE.ScriptingStudio`),
     `Features/<Feature>/` is one user-facing feature: a window, a dock panel, a
     tool pane, or a bar. It holds that feature's views, view models, commands, and
     feature-private services. Put a new feature directly under `Features/`. Do not
@@ -118,11 +119,10 @@ mention the fallback when it materially limits repository context.
     (`EditorDialogs` in `TombEditor` and the static `WadToolDialogs` in
     `WadTool.Features.Dialogs`). The slices that already sit in the
     `Features/Dialogs` and `Features/DockableViews` folders of `TombEditor` and
-    `WadTool` stay there until a dedicated change moves them. `SoundTool` is
-    small and keeps its `Views/` and `ViewModels/` folders; do not add a
-    `Features/` folder there.
-- A large slice gets sub-folders named by sub-feature (for example `NodeEditor/`
-    or `LevelScript/`), never by layer (`UI/`, `ViewModel/`, `Preview/`). Older
+    `WadTool`, and the `Views/` and `ViewModels/` folders of `SoundTool`, stay
+    there until a dedicated change moves them.
+- A large slice gets sub-folders named by sub-feature (for example a `NodeEditor/`
+    or a `LevelScript/` sub-folder), never by layer (`UI/`, `ViewModel/`, `Preview/`). Older
     slices that still use layer or kind folders are not a model for new code.
 - Code that the editor core, `Commands/`, `Controls/`, or more than one slice
     uses is not a feature. Put it in a top-level domain folder of the project.
@@ -178,8 +178,9 @@ mention the fallback when it materially limits repository context.
     `CommandCatalog.txt` with `TE_UPDATE_GOLDENS=1`.
 - `host-allowlists.json` and `spacing-ratchet.json` are kept by hand. A move
     renames the keys of the moved files and keeps their counts; the diff of
-    those files shows only renamed keys. `SPACING_RATCHET_UPDATE=reset` on an
-    otherwise unchanged tree writes the same result. `SPACING_RATCHET_UPDATE=1`
+    those files shows only renamed keys. `SPACING_RATCHET_UPDATE=reset` rewrites
+    every count from the tree, so review its diff for changes outside the moved
+    files. `SPACING_RATCHET_UPDATE=1`
     is only for lowering counts after a margin conversion: it never adds a file,
     so it cannot handle a move.
 - Build the tools that the solution does not cover: `Tools/ViewRender`,
@@ -398,9 +399,11 @@ private string GetDisplayName(Item item)
     tests, and `Tools/` (including `Tools/ViewRender`, which the solution does not
     build). A type whose only callers are tests is dead: delete it with its tests
     in one commit. Data files that users load, such as sound and engine catalogs,
-    are not dead because no C# reads them by name. Keep a picture file only when a
-    project `Resource` item, a `.resx` file reference, a pack URI, or a
-    `TombLib.Icons` id (`Category/Name`) in code or XAML uses it. The icon PNGs
+    are not dead because no C# reads them by name. Keep a picture file when a
+    project item uses it (`Resource`, `EmbeddedResource`, `Content`, `None`
+    copied to the output, or `ApplicationIcon`, wildcards included), or when a
+    `.resx` file reference, a pack URI, a runtime path, or a `TombLib.Icons` id
+    (`Category/Name`) in code or XAML uses it. The icon PNGs
     of `TombLib.Icons` are generated from its SVGs and are never deleted on
     their own. `Export-LegacyIcons.ps1` reads a pinned commit and is not edited
     to follow renames in the working tree.
