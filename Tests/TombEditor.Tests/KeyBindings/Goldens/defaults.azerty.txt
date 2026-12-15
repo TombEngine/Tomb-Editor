@@ -1,5 +1,5 @@
 # The key bindings that the editor declares for the Azerty keyboard layout: command | scope | default chords. Written by the key contributor; the
-# chords equal the default hotkeys of the old table of the layout (default.azerty.expected.txt); every command is Global (H.26), the text rule is the gate's.
+# Every command is Global; the text rule belongs to the gate.
 AddBoxVolume | Global | Alt+V
 AddBoxVolumeInSelectedArea | Global | V
 AddCamera | Global | Alt+C

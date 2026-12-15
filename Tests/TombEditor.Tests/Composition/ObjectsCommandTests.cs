@@ -15,7 +15,7 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Objects command group (lane W5c): the claim, the table of the cores, the addressing by (room, index, fingerprint) and its refusal of a stale address, the effect and the undo of each core, the
+/// The Objects command group: the claim, the table of the cores, the addressing by (room, index, fingerprint) and its refusal of a stale address, the effect and the undo of each core, the
 /// refusals and bad arguments of each core, and the strict-dialog check that no core shows anything.
 /// </summary>
 [TestClass]
@@ -84,7 +84,7 @@ public class ObjectsCommandTests
                 Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
                 Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, id + ": a legacy id stays Interactive.");
                 Assert.AreEqual(CommandHandler.GetCommand(id).FriendlyName, descriptor.Title, id);
-                Assert.IsNull(descriptor.GetUnavailableReason(), id + ": no availability on the descriptor (H.39).");
+                Assert.IsNull(descriptor.GetUnavailableReason(), id + ": no availability on the descriptor.");
                 CollectionAssert.DoesNotContain(declaredByLegacy, id);
             }
 
@@ -202,7 +202,7 @@ public class ObjectsCommandTests
     [TestMethod]
     public void EachCoreIsOneUndoStep_AndTheUndoAndTheRedoRestoreTheLevel()
     {
-        // The parity with the legacy commands is carried by the D4 goldens, which the host driver runs for each claimed id; this test is about the undo of the cores.
+        // The parity with the legacy commands is carried by the characterization goldens, which the host driver runs for each claimed id; this test is about the undo of the cores.
         foreach ((string name, Func<ObjectsRig, (string Id, string? Arguments)> build) in UndoCases())
         {
             WithRig(rig =>

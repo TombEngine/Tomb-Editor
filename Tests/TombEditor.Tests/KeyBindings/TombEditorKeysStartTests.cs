@@ -56,7 +56,7 @@ public class TombEditorKeysStartTests
                 UiPump.WaitUntil(() => messages.Invocations.Any(static call => call.Method.Name == nameof(IMessageService.ShowError)), "the failure to reach the user");
                 UiPump.Flush();
 
-                Assert.IsFalse(e.Handled, "The key of Switch2DMode ran its command and goes on to the control, as it did with the old filter.");
+                Assert.IsFalse(e.Handled, "The key of Switch2DMode ran its command and goes on to the control, as it did with the legacy filter.");
                 messages.Verify(static service => service.ShowError(It.IsAny<string>(), "Tomb Editor"), Times.Once());
             }
             finally
@@ -144,7 +144,7 @@ public class TombEditorKeysStartTests
     [TestMethod]
     public void AFileThatGivesCtrlZToUndoAndToRedoIsShownAsRefused_AndTheDefaultKeysWork()
     {
-        // The file parses, and the key service refuses it: one key on two commands. The shortcuts must still start, with the defaults and the reason (DECISIONS H.30).
+        // The file parses, and the key service refuses it: one key on two commands. The shortcuts must still start, with the defaults and the reason.
         StaUiThread.Run(() =>
         {
             Editor? previous = Editor.Instance;

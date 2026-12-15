@@ -652,8 +652,8 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        // Fill every free slot. Before decision H.45 SplitRoom failed with an exception when it assigned the slot of the split room, after it changed the room, and the undo instance rolled that back;
-        // now the command refuses first, with the toast of the command that adds a room, so there is nothing to roll back.
+        // Fill every free slot. SplitRoom used to fail with an exception when it assigned the slot of the split room, after it changed the room, and the undo instance rolled that back;
+        // the command now refuses first, with the toast of the command that adds a room, so there is nothing to roll back.
         for (int slot = 4; slot < scenario.Level.Rooms.Length; slot++)
             scenario.Level.Rooms[slot] = new Room(scenario.Level, 3, 3, Vector3.Zero, $"Filler {slot}");
 

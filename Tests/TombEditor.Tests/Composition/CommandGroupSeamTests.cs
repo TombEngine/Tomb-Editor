@@ -54,7 +54,7 @@ public class CommandGroupSeamTests
                 Assert.AreEqual(expected.Category, actual.Category, id);
                 Assert.AreEqual(CommandKind.Interactive, actual.Kind, id + ": a legacy id stays Interactive.");
                 Assert.AreEqual(expected.IsCheckable, actual.IsCheckable, id);
-                Assert.IsNull(actual.GetUnavailableReason(), id + ": the old rules gate the surfaces only (H.39).");
+                Assert.IsNull(actual.GetUnavailableReason(), id + ": the legacy availability rules gate the surfaces only.");
                 Assert.IsTrue(actual.IsSupported(), id);
             }
         });
@@ -273,7 +273,7 @@ public class CommandGroupSeamTests
         Assert.IsTrue(document.RootElement.TryGetProperty("Commands", out JsonElement commands), "The file has the block of the command texts.");
 
         foreach (string group in new[] { "Geometry", "Sectors", "Rooms", "Objects" })
-            Assert.IsTrue(commands.TryGetProperty(group, out JsonElement block) && block.ValueKind == JsonValueKind.Object, "The block of the group " + group + " is in the file, so each lane edits its own block.");
+            Assert.IsTrue(commands.TryGetProperty(group, out JsonElement block) && block.ValueKind == JsonValueKind.Object, "The block of the group " + group + " is in the file, so each group has its own block.");
     }
 
     [TestMethod]
@@ -386,7 +386,7 @@ public class CommandGroupSeamTests
         }
     }
 
-    /// <summary>A group of the test that claims by type and by name: the View commands except one, and two commands of the type Windows. No lane claims these types or these ids.</summary>
+    /// <summary>A group of the test that claims by type and by name: the View commands except one, and two commands of the type Windows. No other group claims these types or these ids.</summary>
     public sealed class AcrossTypesGroup(EditorAccessor editor, LegacyCommandStates states)
         : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.View).Including("ShowStatistics", "ShowPalette").Excluding("DrawPortals"), editor, states, null, null)
     {

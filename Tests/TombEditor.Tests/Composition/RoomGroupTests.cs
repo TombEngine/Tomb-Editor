@@ -153,7 +153,7 @@ public class RoomGroupTests
                 Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, command.Name);
                 Assert.AreEqual(command.FriendlyName, descriptor.Title, command.Name);
                 Assert.AreEqual(command.Type.ToString(), descriptor.Category, command.Name);
-                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the old rules gate the surfaces only (H.39).");
+                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the legacy availability rules gate the surfaces only.");
                 Assert.IsTrue(descriptor.IsSupported(), command.Name);
             }
 

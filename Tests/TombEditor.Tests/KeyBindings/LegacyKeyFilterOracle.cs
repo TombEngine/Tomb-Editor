@@ -6,7 +6,7 @@ using TombLib.WPF.Input;
 namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
-/// The decisions of the old key filter of the main window (<c>HandleHotkey</c> in <c>MainWindow.Hotkeys.cs</c>, removed when the router takes the keys), copied statement by statement over
+/// The decisions of the legacy key filter of the main window (<c>HandleHotkey</c>), copied statement by statement over
 /// plain inputs, so the gate of the router is tested against what the filter did and not against a second reading of it.
 /// </summary>
 /// <remarks>
@@ -15,7 +15,7 @@ namespace TombEditor.Tests.KeyBindings;
 /// </remarks>
 internal static class LegacyKeyFilterOracle
 {
-    /// <summary>What the old filter did with a key.</summary>
+    /// <summary>What the legacy filter did with a key.</summary>
     /// <param name="Swallowed"><see langword="true"/> when the filter returned <see langword="true"/>, so the key went no further.</param>
     /// <param name="RanHotkeys"><see langword="true"/> when the filter called <c>CommandHandler.ExecuteHotkey</c>.</param>
     /// <param name="LeftPreview"><see langword="true"/> when the filter ended the camera preview.</param>

@@ -12,9 +12,7 @@ namespace TombEditor.Tests.Characterization;
 /// </summary>
 /// <remarks>
 /// <para>KNOWN GAPS: none. Every golden says that the undo restores the fixture and the redo restores the level after the command. A golden whose verdict is "no" or
-/// whose undo depth is 0 freezes a gap of the editor; when a gap is closed, its golden is regenerated on purpose. Closed so far: LockRoom, ToggleOpacity and
-/// SetStaticMeshesColorToRoomLight (E1); DeleteRooms.room, SplitRoom, MirrorRoomsX and SplitSectorObjectOnSelection (E3); Delete, Delete.trigger, DuplicateRoom,
-/// ClearAllTexturesInLevel, AddPortal, NewRoomUp and GenerateObjectNames (E6); the delete of a portal, which had no undo, and the delete of a portal with an object (E8).</para>
+/// whose undo depth is 0 freezes a gap of the editor; when a gap is closed, its golden is regenerated on purpose.</para>
 /// </remarks>
 [TestClass]
 [DoNotParallelize]

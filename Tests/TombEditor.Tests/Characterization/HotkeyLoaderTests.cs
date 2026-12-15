@@ -132,7 +132,7 @@ public class HotkeyLoaderTests
     public void TwoKeysWithoutTheSpaceOfTheSeparatorAreNotOneKey()
     {
         // The list is split at a comma and a space (the comma key has a text of its own), so "F9,F10" is one text. The old reader parsed it as the flags of F9 (0x78) and F10 (0x79)
-        // or'ed together, which is F10 (0x78 | 0x79 = 0x79), so a user who wrote it without the space had F10. It is no key now; this is the only change that is a loss (decision H.18).
+        // or'ed together, which is F10 (0x78 | 0x79 = 0x79), so a user who wrote it without the space had F10. It is no key now; this is the only change that is a loss.
         Configuration configuration = Load("""<HotkeySet CommandName="Undo" Hotkeys="F9,F10" />""");
 
         Assert.AreEqual(0, configuration.UI_Hotkeys["Undo"].Count);

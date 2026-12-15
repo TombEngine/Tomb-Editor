@@ -11,7 +11,7 @@ using TombLib.WPF.Features.ColorPicker;
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The color picker dialog (R9 slice X3, T6): its size, and what it hosts. The dialog is a <c>DialogView</c> of width 390 that the window of the dialog service sizes
+/// The color picker dialog: its size, and what it hosts. The dialog is a <c>DialogView</c> of width 390 that the window of the dialog service sizes
 /// to its content, so the golden is the height that the view takes in a window of that width.
 /// </summary>
 /// <remarks>
@@ -152,7 +152,7 @@ public class ColorPickerWindowTests
     [TestMethod]
     public void SixHexDigitsWithoutAHash_AreTakenByTheHexFieldOfThePicker()
     {
-        // P5 of the R8 plan. ArgbColor.TryParse alone wants the # (it is not changed upstream); the hex field of the picker adds it to what a user types or pastes.
+        // ArgbColor.TryParse alone wants the # (it is not changed upstream); the hex field of the picker adds it to what a user types or pastes.
         StaUiThread.Run(() =>
         {
             var viewModel = CreateViewModel();

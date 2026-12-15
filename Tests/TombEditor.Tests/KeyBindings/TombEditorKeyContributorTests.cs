@@ -63,7 +63,7 @@ public partial class TombEditorKeyContributorTests
         WorkbenchKeyBinding[] declared = [.. new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows)];
 
         Assert.AreEqual(CommandHandler.Commands.Count(), declared.Length);
-        Assert.IsTrue(declared.All(static binding => binding.Scope == KeyScope.Global), "H.26: no command is Editor scope, a key in a text box is the gate's business.");
+        Assert.IsTrue(declared.All(static binding => binding.Scope == KeyScope.Global), "No command is Editor scope, a key in a text box is the gate's business.");
     }
 
     [DataTestMethod]
@@ -136,7 +136,7 @@ public partial class TombEditorKeyContributorTests
         var text = new StringBuilder();
 
         text.Append("# The key bindings that the editor declares for the ").Append(layout).Append(" keyboard layout: command | scope | default chords. Written by the key contributor; the\n");
-        text.Append("# chords equal the default hotkeys of the old table of the layout (default.").Append(layout.ToString().ToLowerInvariant()).Append(".expected.txt); every command is Global (H.26), the text rule is the gate's.\n");
+        text.Append("# Every command is Global; the text rule belongs to the gate.\n");
 
         foreach (WorkbenchKeyBinding binding in new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows).OrderBy(static binding => binding.CommandId, StringComparer.Ordinal))
             text.Append(binding.CommandId).Append(" | ").Append(binding.Scope).Append(" | ").Append(binding.DefaultBindings.Count == 0 ? "-" : string.Join(", ", binding.DefaultBindings)).Append('\n');

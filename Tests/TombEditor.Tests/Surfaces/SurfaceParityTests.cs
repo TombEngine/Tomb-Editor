@@ -150,7 +150,7 @@ public class SurfaceParityTests
                 compared += CompareMenu(rig, name, mismatches);
             }
 
-            Assert.IsTrue(rig.Menu.Count >= 150, $"The window has {rig.Menu.Count} menu items that run a command; the walk is meant for the 150 of the survey.");
+            Assert.IsTrue(rig.Menu.Count >= 150, $"The window has {rig.Menu.Count} menu items that run a command; the walk is meant for 150 or more.");
             Assert.IsTrue(compared > 0);
             Assert.AreEqual(0, mismatches.Count, $"{mismatches.Count} differences from the old menu in {s_steps.Length} steps ({rig.Menu.Count} items):\n" + string.Join("\n", mismatches.Take(60)));
         });
@@ -293,7 +293,7 @@ public class SurfaceParityTests
 
             // The command is asked for the state that the item would show once its menu opens (WPF asks the command of an item again only while its menu is open), and the item itself is asked
             // for what it shows now: it follows the rule of the menu, so it is right while the menu is closed. It follows the rule of the table only, which equals what the command
-            // says as long as no legacy command declares an availability of its own (H.42); a command that does will need the item to follow its command too.
+            // says as long as no legacy command declares an availability of its own; a command that does will need the item to follow its command too.
             Check(mismatches, step, "menu", item, "enabled", old.IsEnabled, real.Command.CanExecute(null));
             Check(mismatches, step, "menu", item, "item enabled", old.IsEnabled, real.IsEnabled);
             Check(mismatches, step, "menu", item, "visibility", old.Visibility, real.Visibility);

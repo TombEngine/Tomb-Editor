@@ -275,7 +275,7 @@ public partial class HotkeyXmlMigrationTests
     [DataRow("RWin")]
     public void TheWindowsKeysAreDroppedWithAWarning(string key)
     {
-        // The old filter could run them, but the key bindings have no key for them (the Windows key is a modifier there).
+        // The legacy filter could run them, but the key bindings have no key for them (the Windows key is a modifier there).
         HotkeyMigrationResult result = Convert($"""<HotkeySet CommandName="AddItem" Hotkeys="{key}, F9" />""");
 
         AssertChords(result, "AddItem", Chord(KeyCode.F9));

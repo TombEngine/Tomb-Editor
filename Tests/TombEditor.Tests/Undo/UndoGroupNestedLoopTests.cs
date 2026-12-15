@@ -5,12 +5,12 @@ using TestSupport;
 namespace TombEditor.Tests.Undo;
 
 /// <summary>
-/// The spike of the undo bridge (survey section E.4, point 3): does the ambient group of the Toolkit reach a push that a legacy command makes from the nested message loop of a dialog?
+/// Whether the ambient group of the Toolkit reaches a push that a legacy command makes from the nested message loop of a dialog?
 /// The tests record what the group does, so the choice of the bridge (it collects the pushes of the thread itself) rests on a measurement and not on the remark of the documentation.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
-public class UndoGroupSpikeTests
+public class UndoGroupNestedLoopTests
 {
     public TestContext? TestContext { get; set; }
 
@@ -20,7 +20,7 @@ public class UndoGroupSpikeTests
         StaUiThread.Run(() =>
         {
             var tracker = new UndoTracker();
-            var history = tracker.CreateHistory("spike");
+            var history = tracker.CreateHistory("group");
             var dispatcher = Dispatcher.CurrentDispatcher;
             using var gate = new ManualResetEventSlim();
 

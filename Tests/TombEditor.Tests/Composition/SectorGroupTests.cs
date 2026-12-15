@@ -101,7 +101,7 @@ public class SectorGroupTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            // Other lanes register groups of their own; this lane checks its two.
+            // Other groups are registered too; this test checks the two of the Geometry and Sectors commands.
             var groups = rig.Services.GetServices<ICommandGroup>().Where(static group => group is GeometryCommandContributor or SectorsCommandContributor).ToArray();
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
             CommandObj[] expected = [.. CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors)];
@@ -117,7 +117,7 @@ public class SectorGroupTests
                 Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, command.Name);
                 Assert.AreEqual(command.FriendlyName, descriptor.Title, command.Name);
                 Assert.AreEqual(command.Type.ToString(), descriptor.Category, command.Name);
-                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the old rules gate the surfaces only (H.39).");
+                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the legacy availability rules gate the surfaces only.");
                 Assert.IsTrue(descriptor.IsSupported(), command.Name);
             }
         });
