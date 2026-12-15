@@ -1,10 +1,10 @@
 using System.Text.RegularExpressions;
 
-namespace R8Codemod;
+namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The keys of the overlay pair: the opaque pair and the hover, press and checked opacities. The plan migrates them by hand (slices I2 and I7), and
-/// <c>HostOverlayPairTests</c> counts them with this same definition.
+/// The keys of the overlay pair: the opaque pair and the hover, press and checked opacities. <c>HostOverlayPairTests</c> counts the reads of these
+/// keys in the hosts with this definition.
 /// </summary>
 internal static partial class OverlayPairKeys
 {

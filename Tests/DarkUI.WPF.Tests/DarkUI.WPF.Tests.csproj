@@ -22,11 +22,6 @@
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
   </ItemGroup>
 
-  <!-- The DarkUI codemod (Tools/R8Codemod) is tested here, in the Codemod folder, with the guards that it has to agree with. -->
-  <ItemGroup>
-    <ProjectReference Include="..\..\Tools\R8Codemod\R8Codemod.csproj" />
-  </ItemGroup>
-
   <!-- The contrast report: one helper for every test project that measures a contrast. -->
   <ItemGroup>
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
