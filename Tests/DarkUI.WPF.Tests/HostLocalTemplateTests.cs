@@ -3,9 +3,9 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// A host does not carry its own <c>ControlTemplate</c> for a control that DarkUI.WPF themes (R8 plan, section 2.2): the copy drifts from the theme.
-/// The templates that exist today are in <c>Goldens/host-allowlists.json</c> with the reason and the slice that removes them; an entry goes in the
-/// commit of that slice, and the count of an entry must match, so a new template or a stale entry fails.
+/// A host does not carry its own <c>ControlTemplate</c> for a control that DarkUI.WPF themes: the copy drifts from the theme.
+/// The templates that exist are in <c>Goldens/host-allowlists.json</c> with the reason; an entry goes in the
+/// commit that removes its template, and the count of an entry must match, so a new template or a stale entry fails.
 /// </summary>
 [TestClass]
 public class HostLocalTemplateTests

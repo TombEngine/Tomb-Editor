@@ -7,20 +7,20 @@
     script draws it twice on this machine: once with the DarkUI.WPF of a baseline commit (built in a temporary git worktree) and once with
     the DarkUI.WPF of this working tree. The gallery code is the same on both sides: Tools/DarkUiAbRender links it from
     Tests/DarkUI.WPF.Tests/Infrastructure, and this script copies those two folders from this tree into the baseline worktree before it
-    builds there. The two PNG files must be byte-identical. A difference means that the change moved a pixel of Dark, which the plan forbids
-    outside phases 3c and 3d (section 1).
+    builds there. The two PNG files must be byte-identical. A difference means that the change moved a pixel of Dark, which is only allowed
+    when the look of Dark is changed on purpose.
 
     Nothing is pushed, stashed or checked out in this tree: the worktree is detached and removed at the end.
 
 .PARAMETER Baseline
     The commit to compare with: a hash, a branch or a ref such as origin/master. Use HEAD to compare this working tree with its last commit,
-    and the phase 0 commit to compare with the start of the refactor.
+    and the commit that holds the look to keep to compare with that.
 
 .PARAMETER Configuration
     Debug or Release.
 
 .PARAMETER Themes
-    The themes to draw, comma separated. The plan's rule is about Dark, which is the default.
+    The themes to draw, comma separated. Dark is the theme that must not change, and it is the default.
 
 .PARAMETER Keep
     Keeps the baseline worktree and the images instead of removing the worktree.

@@ -6,7 +6,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The minimum contrast of the title bar foreground (round 5, F78) is measured as the foreground is drawn over each surface that it sits on: the bar, and the bar under the fill of a hovered
+/// The minimum contrast of the title bar foreground is measured as the foreground is drawn over each surface that it sits on: the bar, and the bar under the fill of a hovered
 /// or pressed button. A translucent foreground is a different color over each of them.
 /// </summary>
 [TestClass]

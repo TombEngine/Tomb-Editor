@@ -5,8 +5,8 @@ namespace DarkUI.WPF.Tests;
 /// <summary>
 /// The overlay pair of the old palettes (<c>Brush_HoverHighlight</c>, <c>Brush_PressHighlight</c>, <c>Brush_CheckedHighlight</c>,
 /// <c>Color_HoveredHighlight</c>, <c>Color_PressedHighlight</c>, <c>Opacity_*Highlight</c>) and the opaque <c>Legacy_Overlay_*</c> tokens have no
-/// reader in DarkUI.WPF since R3d; the hosts read them until their lane moves them to the overlay tokens, and the ceiling of each project says how
-/// many are left (R8 plan, section 2.2; the target is 0 after slices I2 and I7).
+/// reader in DarkUI.WPF; the hosts read them until they move to the overlay tokens, and the ceiling of each project says how
+/// many are left. The target is 0.
 /// </summary>
 [TestClass]
 public class HostOverlayPairTests

@@ -6,7 +6,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The spacing ratchet (R11): siblings are spaced by a spaced panel (<c>SpacedStackPanel.Spacing</c>, <c>SpacedGrid.RowSpacing</c> and <c>ColumnSpacing</c>), not by one-sided
+/// The spacing ratchet: siblings are spaced by a spaced panel (<c>SpacedStackPanel.Spacing</c>, <c>SpacedGrid.RowSpacing</c> and <c>ColumnSpacing</c>), not by one-sided
 /// margins on the children. <c>Goldens/spacing-ratchet.json</c> holds, for each XAML file, how many one-sided sibling margins it still has (the heuristic is in
 /// <see cref="SpacingScan"/>). A count that goes up fails, a file that is not in the baseline has none, and a count that goes down passes and says how to lower the baseline.
 /// </summary>
@@ -14,9 +14,9 @@ namespace DarkUI.WPF.Tests;
 /// <para>
 /// <c>SPACING_RATCHET_UPDATE=1</c> lowers the baseline to what the tree has, for the margins and for the exemptions (it never raises a count and never adds a file).
 /// <c>SPACING_RATCHET_UPDATE=exempt</c> does the same and also lets a file trade findings for exemptions: its exemptions may rise only by as much as its findings fall
-/// (see <see cref="MayTradeExemptions"/>), so a lane can mark a real inset without touching any other file. <c>SPACING_RATCHET_UPDATE=reset</c> writes the
+/// (see <see cref="MayTradeExemptions"/>), so a change can mark a real inset without touching any other file. <c>SPACING_RATCHET_UPDATE=reset</c> writes the
 /// counts of the tree as they are, for the first baseline and for a reviewed exception. Every run writes <c>artifacts/spacing-ratchet.txt</c>: the findings of every file with their
-/// lines, which is what a lane works from.
+/// lines, which is what a migration works from.
 /// </para>
 /// </remarks>
 [TestClass]

@@ -8,7 +8,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The theme resolver (rework step R4, review 1 S2 and S3) gives every token a color: a sparse theme resolves in VS Code's key space without the
+/// The theme resolver gives every token a color: a sparse theme resolves in VS Code's key space without the
 /// base theme, an override of a mapped token reaches the keys that depend on it, a DarkUI-only override reaches the rules that read it, and
 /// surfaces are composed while the other kinds keep their alpha.
 /// </summary>
@@ -46,7 +46,7 @@ public class ThemeResolverTests
         var gray = Color.FromRgb(0x98, 0x98, 0x98);
         var white = Color.FromRgb(0xFF, 0xFF, 0xFF);
 
-        // Review 3, S1: Color_Control_Background and Color_ComboBox_Background used to share dropdown.background, so the later token won for both.
+        // Color_Control_Background and Color_ComboBox_Background used to share dropdown.background, so the later token won for both.
         var combo = ThemeResolver.Resolve("Combo", VsCodeThemeKind.Dark, s_noColors, new Dictionary<string, Color> { ["Color_ComboBox_Background"] = red });
 
         Assert.AreEqual(red, combo.Colors["Color_ComboBox_Background"]);

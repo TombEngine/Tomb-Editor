@@ -8,7 +8,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// A disabled list, tree or grid shows no alternating stripes (round 3, F39), and a disabled grid row dims its content like a list row.
+/// A disabled list, tree or grid shows no alternating stripes, and a disabled grid row dims its content like a list row.
 /// </summary>
 [TestClass]
 public class DisabledListStripeTests

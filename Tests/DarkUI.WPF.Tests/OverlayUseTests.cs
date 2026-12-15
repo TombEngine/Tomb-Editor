@@ -6,9 +6,9 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The hover and press brushes of the palettes are overlays (plan, section 2.2 and 3.1): <c>Brush_HoverHighlight</c> is plain white on
+/// The hover and press brushes of the palettes are overlays: <c>Brush_HoverHighlight</c> is plain white on
 /// Dark and <c>Brush_PressHighlight</c> is plain black, meant to be painted at the <c>Opacity_*</c> of the state over a control. Used as
-/// a background without that opacity they paint a solid block, which is the white hover and the black press of findings D1 and D4. The
+/// a background without that opacity they paint a solid block, which is a white hover and a black press. The
 /// scan fails on every such use, except the allow-list.
 /// </summary>
 [TestClass]
@@ -16,8 +16,8 @@ public class OverlayUseTests
 {
     private static readonly string[] s_overlayKeys = ["Brush_HoverHighlight", "Brush_PressHighlight", "Color_HoveredHighlight", "Color_PressedHighlight"];
 
-    // The keys of the overlay and opacity pairs that the DarkUI.WPF templates read before the state layers (phase R3d). The aliases of the
-    // palettes keep them for the consumers outside DarkUI.WPF, which move in a later phase.
+    // The keys of the overlay and opacity pairs that the DarkUI.WPF templates read before the state layers. The aliases of the
+    // palettes keep them for the consumers outside DarkUI.WPF.
     private static readonly string[] s_retiredKeys =
     [
         "Brush_HoverHighlight", "Brush_PressHighlight", "Brush_CheckedHighlight", "Color_HoveredHighlight", "Color_PressedHighlight",
@@ -45,8 +45,8 @@ public class OverlayUseTests
     private static readonly Regex s_cSharpReference = new(@"""(?<key>" + string.Join('|', s_overlayKeys) + @")""", RegexOptions.Compiled);
 
     /// <summary>
-    /// The uses of an overlay brush without the opacity of an overlay: <c>path|key|property</c> with the number of places. The list is empty
-    /// since phase 1: the white hover sites use the overlay tokens (<c>Brush_Overlay_Hover</c>, <c>Brush_List_Overlay_Hover</c>) and the Command Center box paints its press as an overlay.
+    /// The uses of an overlay brush without the opacity of an overlay: <c>path|key|property</c> with the number of places. The list is empty:
+    /// the white hover sites use the overlay tokens (<c>Brush_Overlay_Hover</c>, <c>Brush_List_Overlay_Hover</c>) and the Command Center box paints its press as an overlay.
     /// An entry may only be added with a cause that names what fixes it.
     /// </summary>
     private static readonly Dictionary<string, (int Count, string Cause)> AllowedMisuse = new(StringComparer.Ordinal);

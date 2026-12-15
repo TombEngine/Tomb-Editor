@@ -9,7 +9,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="EmptyState"/>, <c>MutedText</c> and <c>CaptionText</c> (R8 plan, C4): the message, the icon, the action under the message, the alignment, and the
+/// <see cref="EmptyState"/>, <c>MutedText</c> and <c>CaptionText</c>: the message, the icon, the action under the message, the alignment, and the
 /// muted text color on every theme.
 /// </summary>
 [TestClass]

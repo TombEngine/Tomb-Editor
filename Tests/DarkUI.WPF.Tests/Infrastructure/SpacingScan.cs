@@ -19,8 +19,8 @@ internal sealed record SpacingFinding(int Line, string Element, string Parent, s
 
 /// <summary>
 /// Finds the one-sided sibling margins of a XAML file, the old way of spacing siblings that the spaced panels replace (<c>SpacedStackPanel.Spacing</c>,
-/// <c>SpacedGrid.RowSpacing</c> and <c>ColumnSpacing</c>). It is the heuristic of <see cref="SpacingRatchetTests"/>, and the parity lanes use the report of the ratchet to
-/// see what is left.
+/// <c>SpacedGrid.RowSpacing</c> and <c>ColumnSpacing</c>). It is the heuristic of <see cref="SpacingRatchetTests"/>, and the report of the ratchet shows
+/// what is left.
 /// </summary>
 /// <remarks>
 /// <para>

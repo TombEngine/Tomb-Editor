@@ -6,7 +6,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The theme identity API of the consumer migration (R8 plan, C10): <see cref="ThemeDefinition.IsDark"/> answers from the kind, and
+/// The theme identity API of the consumer migration: <see cref="ThemeDefinition.IsDark"/> answers from the kind, and
 /// <see cref="ThemeManager.Reapply"/> applies the active theme again without dropping a user theme.
 /// </summary>
 [TestClass]

@@ -7,7 +7,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The built-in theme list (R9, slice A3): the five theme files are embedded, listed with stable ids, and applied by id-bearing records instead of
+/// The built-in theme list: the five theme files are embedded, listed with stable ids, and applied by id-bearing records instead of
 /// the <see cref="Theme"/> enum.
 /// </summary>
 [TestClass]

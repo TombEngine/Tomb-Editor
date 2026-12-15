@@ -5,7 +5,7 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// The host scans must see what they guard: a scan that finds nothing passes every ceiling. These tests pin that each scan finds a known form, that
-/// every host XAML file parses, and that the files of the hosts fall into the projects of the R8 plan.
+/// every host XAML file parses, and that the files of the hosts fall into the host projects.
 /// </summary>
 [TestClass]
 public class HostScanTests
@@ -14,8 +14,8 @@ public class HostScanTests
     public void EveryHostXamlFile_IsWellFormed()
         => CollectionAssert.AreEqual(Array.Empty<string>(), HostScans.UnparsableXaml().ToArray());
 
-    // The scans run on a fixture and not on the repository: the app lanes bring every count of the repository to 0, and a test that needs a
-    // form to exist there would fail in the slice that removes the last one. The fixture holds each form once, so each count is exact.
+    // The scans run on a fixture and not on the repository: every count of the repository goes to 0 as the apps migrate, and a test that needs a
+    // form to exist there would fail with the change that removes the last one. The fixture holds each form once, so each count is exact.
     [TestMethod]
     public void EachScan_CountsEachKnownFormOnce()
     {

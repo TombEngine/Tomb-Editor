@@ -12,7 +12,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The caption buttons of <c>CustomWindowStyle</c> (round 5, F77): Minimize, Maximize and Close are one button with one template, so that the
+/// The caption buttons of <c>CustomWindowStyle</c>: Minimize, Maximize and Close are one button with one template, so that the
 /// bevel and the border of a theme (Classic has them) are the same on all three. Close differs only by its red hover and press. The restore
 /// glyph draws the visible edges of the window behind and no fill, so that it looks right on any face.
 /// </summary>

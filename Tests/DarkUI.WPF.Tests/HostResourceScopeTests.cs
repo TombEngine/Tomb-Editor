@@ -7,7 +7,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// Host XAML reads <c>{StaticResource Metric_*}</c>, which throws at load where <c>{x:Static Defaults.X}</c> did not (R8 plan, section 2.2). The metrics
+/// Host XAML reads <c>{StaticResource Metric_*}</c>, which throws at load where <c>{x:Static Defaults.X}</c> did not. The metrics
 /// must be in scope of an application that has the templates, and of the design-time dictionaries of the two hosts that the XAML designer loads.
 /// </summary>
 [TestClass]

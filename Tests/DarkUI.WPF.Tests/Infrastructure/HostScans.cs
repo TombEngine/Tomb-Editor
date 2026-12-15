@@ -10,7 +10,7 @@ using R8Codemod;
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The scans of the host guard tests (R8 plan, section 2.2): each finds one old form in the XAML and C# of the hosts and returns the counts by project
+/// The scans of the host guard tests: each finds one old form in the XAML and C# of the hosts and returns the counts by project
 /// and file, which <see cref="HostRatchets"/> compares with its ceilings.
 /// </summary>
 internal static partial class HostScans

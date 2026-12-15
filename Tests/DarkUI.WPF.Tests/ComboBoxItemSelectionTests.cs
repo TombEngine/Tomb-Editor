@@ -7,7 +7,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The selected item of an open combo box (F104): its text takes the selection text color, which each theme pairs with the selection fill, so it reads on every theme.
+/// The selected item of an open combo box: its text takes the selection text color, which each theme pairs with the selection fill, so it reads on every theme.
 /// Classic fills a selection with black, which left black text on black.
 /// </summary>
 [TestClass]

@@ -12,7 +12,7 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <c>Status.Severity</c> and the <c>Brush_Status_*</c> brushes (R8 plan, C1): each template that reads the property draws the face and the frame of
+/// <c>Status.Severity</c> and the <c>Brush_Status_*</c> brushes: each template that reads the property draws the face and the frame of
 /// the severity, the frame wins over the keyboard focus, a selected row keeps its selection color, and a failed validation reports an error.
 /// </summary>
 [TestClass]

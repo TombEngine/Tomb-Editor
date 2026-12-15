@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace DarkUI.WPF.Tests.Infrastructure;
 
-/// <summary>What a control shows inside: the content variants of the size matrix (plan, section 3.3).</summary>
+/// <summary>What a control shows inside: the content variants of the size matrix.</summary>
 internal enum ContentKind
 {
     /// <summary>Nothing.</summary>

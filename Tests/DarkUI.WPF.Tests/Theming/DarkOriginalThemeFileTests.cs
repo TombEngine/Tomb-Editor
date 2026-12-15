@@ -6,9 +6,9 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// <c>darkui-dark-original-color-theme.json</c> is the Dark theme as it was before the R7 refinement, kept as a bundled theme file (it is not a
+/// <c>darkui-dark-original-color-theme.json</c> is the Dark theme as it was before the refinement of its border and hover tokens, kept as a bundled theme file (it is not a
 /// member of the <see cref="Theme"/> enum). It resolves completely, without an issue, to the pre-refinement Dark token values. The built-in
-/// Dark is the refined A theme: it differs from the original in exactly the border and hover overlay tokens listed here.
+/// Dark is the refined theme: it differs from the original in exactly the border and hover overlay tokens listed here.
 /// </summary>
 [TestClass]
 public class DarkOriginalThemeFileTests

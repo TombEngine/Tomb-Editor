@@ -9,7 +9,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The VS Code exporter (rework step R4, "one theme for the chrome and the code editors") writes the built-in Dark theme as a VS Code color
+/// The VS Code exporter (one theme for the chrome and the code editors) writes the built-in Dark theme as a VS Code color
 /// theme. The round trip reads the file back with the resolver: with the <c>darkui</c> object it must give the built-in values exactly, and
 /// that object holds only what the VS Code keys cannot carry, so an edit of <c>colors</c> takes effect. The result is also committed as
 /// <c>darkui-dark-color-theme.json</c> for VS Code.
@@ -51,7 +51,7 @@ public class VsCodeThemeWriterTests
     [DataRow(Theme.WinRoomEdit)]
     public void EveryBuiltInExport_ResolvesToExactlyTheBuiltInValues_WithTheDarkUiSection(Theme theme)
     {
-        // Light and Black are sourced from their theme files (R7), so their exports are not committed: the file in Themes is the source.
+        // Light and Black are sourced from their theme files, so their exports are not committed: the file in Themes is the source.
         // The exporter still round-trips them, with and without the code colors of the script theme. Classic (WinRoomEdit) has no file at all.
         var builtIn = ThemeDefinition.FromBuiltIn(theme);
 

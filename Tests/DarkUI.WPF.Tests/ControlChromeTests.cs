@@ -9,7 +9,7 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// <see cref="ControlChrome"/> measures and renders exactly like <see cref="Border"/> when it has no bevel, and draws the same pixels as the
-/// two stacked borders of the old Classic button template when it has one (modernization plan, section 3.2).
+/// two stacked borders of the Classic button template when it has one.
 /// </summary>
 [TestClass]
 public class ControlChromeTests

@@ -11,7 +11,7 @@ using Path = System.Windows.Shapes.Path;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The expander of the DarkUI tree view (owner item O25): the one chevron of the section headers, pointing right while the node is closed and turned down while it is open. The tree is
+/// The expander of the DarkUI tree view: the one chevron of the section headers, pointing right while the node is closed and turned down while it is open. The tree is
 /// drawn in Dark and Light to the temp folder for a person to look at.
 /// </summary>
 [TestClass]

@@ -8,8 +8,8 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill and the outline of the DataGridRow template (rework plan, "R6 template pattern"): the hover fill is the list overlay, it is
-/// suppressed on a selected row (review 1, S7), and the outline follows the outline tokens.
+/// The state fill and the outline of the DataGridRow template: the hover fill is the list overlay, it is
+/// suppressed on a selected row, and the outline follows the outline tokens.
 /// </summary>
 [TestClass]
 public class DataGridRowStateTests

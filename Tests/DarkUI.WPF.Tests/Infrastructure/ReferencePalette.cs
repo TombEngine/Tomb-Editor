@@ -6,7 +6,7 @@ namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
 /// The palette of a theme as the palette XAML files define it, read without <see cref="ThemeManager"/>. It is the parity reference of the
-/// code-built dictionary (rework step R3c) and is deleted with the palette files after R3d.
+/// code-built dictionary: test reference data that is not merged at run time.
 /// </summary>
 internal static class ReferencePalette
 {

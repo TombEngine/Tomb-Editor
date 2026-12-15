@@ -4,7 +4,7 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// DarkUI's own templates read the component tokens of their family (review 3, M2), so a VS Code theme that sets <c>input.border</c>,
+/// DarkUI's own templates read the component tokens of their family, so a VS Code theme that sets <c>input.border</c>,
 /// <c>statusBar.background</c> or <c>tab.activeForeground</c> changes what the control draws. Two scans guard it: every token that a VS Code key
 /// maps to has a reader inside DarkUI.WPF, except a short and justified list; and the old alias keys are read no more often than the ceiling,
 /// which can only go down.
@@ -26,7 +26,7 @@ public class TokenReaderTests
     {
         ["Color_Accent"] = "No DarkUI template draws an accent stroke yet; the hosts read it (active editor tab bar, badges).",
         ["Color_Text_Highlight"] = "Matched text: read by the hosts only; DarkUI has no template that draws it.",
-        ["Color_ProgressBar_Fill"] = "Blue on Light and Black, while the ProgressBar draws its percent text in Color_Text over the fill (3B3B3B on 005FB8 on Light): waits for a text on fill token (R7)."
+        ["Color_ProgressBar_Fill"] = "Blue on Light and Black, while the ProgressBar draws its percent text in Color_Text over the fill (3B3B3B on 005FB8 on Light): waits for a text on fill token."
     };
 
     [TestMethod]

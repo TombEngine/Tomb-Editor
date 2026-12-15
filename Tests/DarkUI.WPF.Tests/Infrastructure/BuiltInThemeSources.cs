@@ -8,7 +8,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The built-in themes whose values come from a VS Code color theme file (rework step R7): Light and Black. Their values in
+/// The built-in themes whose values come from a VS Code color theme file: Light and Black. Their values in
 /// <c>darkui-tokens.json</c> are the resolved colors of the files in <c>Themes</c>, and this class resolves them and rewrites those values.
 /// Dark and Classic are not sourced from a file; their values are edited in the token table itself.
 /// </summary>

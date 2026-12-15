@@ -9,7 +9,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The section family (R8 plan, C6): <c>SectionGroupBoxFlat</c>, <see cref="SectionHeader"/> and <c>GroupHeaderToggle</c>. The band is the header color with a hairline under it, the
+/// The section family: <c>SectionGroupBoxFlat</c>, <see cref="SectionHeader"/> and <c>GroupHeaderToggle</c>. The band is the header color with a hairline under it, the
 /// section takes the checked overlay while it is active, and the group header is a row of the list family with a chevron that turns.
 /// </summary>
 [TestClass]

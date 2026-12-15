@@ -7,9 +7,9 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill and the outline of the ListBoxItem template (rework plan, "R6 template pattern"): the hover fill is new, and it is
-/// suppressed on a selected item (review 1, S7); the outline is transparent until a theme defines the outline tokens, and the keyboard
-/// focused item takes the list focus outline (review 2, S2).
+/// The state fill and the outline of the ListBoxItem template: the hover fill is new, and it is
+/// suppressed on a selected item; the outline is transparent until a theme defines the outline tokens, and the keyboard
+/// focused item takes the list focus outline.
 /// </summary>
 [TestClass]
 public class ListBoxItemStateTests

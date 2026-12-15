@@ -7,8 +7,8 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill and the outline of the tab item templates (rework plan, "R6 template pattern"): the hover fill is the tab family overlay, it is
-/// suppressed on the selected tab (review 1, S7), and the outline follows the outline tokens.
+/// The state fill and the outline of the tab item templates: the hover fill is the tab family overlay, it is
+/// suppressed on the selected tab, and the outline follows the outline tokens.
 /// </summary>
 [TestClass]
 public class TabItemStateTests

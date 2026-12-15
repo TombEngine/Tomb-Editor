@@ -6,7 +6,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The source files of the built-in Light and Black themes in <c>Themes</c> (rework step R7) resolve completely and without an issue, every
+/// The source files of the built-in Light and Black themes in <c>Themes</c> resolve completely and without an issue, every
 /// token from the theme keys, their <c>darkui</c> overrides or a rule, never from the base theme.
 /// </summary>
 [TestClass]

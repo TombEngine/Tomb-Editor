@@ -5,7 +5,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The <c>consumers</c> column of <c>darkui-tokens.json</c> lists the files that read each token (rework plan, review 3, M3), and the tables of
+/// The <c>consumers</c> column of <c>darkui-tokens.json</c> lists the files that read each token, and the tables of
 /// <c>DARKUI-WPF-TOKEN-TABLE.md</c> are written from the file. Both are generated from the sources by <see cref="TokenConsumers"/> and
 /// <see cref="TokenTableDocument"/>: set <c>DARKUI_REGENERATE=1</c> and run this class after a file starts or stops reading a token, or after a token
 /// changes, then commit the two files.

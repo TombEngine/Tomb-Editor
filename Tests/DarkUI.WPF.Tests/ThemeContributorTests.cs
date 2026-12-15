@@ -8,7 +8,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The contributor slot of <see cref="ThemeManager"/> (R9, slice A2): one function that every apply path calls after the palette is built and before
+/// The contributor slot of <see cref="ThemeManager"/>: one function that every apply path calls after the palette is built and before
 /// it is swapped in, so a key that it adds is part of the single replace of the theme.
 /// </summary>
 [TestClass]

@@ -7,7 +7,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill of the outline, link and flat icon buttons and the focus highlight of the section group box (rework plan, review 3, M3): each is
+/// The state fill of the outline, link and flat icon buttons and the focus highlight of the section group box: each is
 /// one <see cref="ControlChrome"/> whose fill is empty at rest and takes the family overlay token in a state.
 /// </summary>
 [TestClass]

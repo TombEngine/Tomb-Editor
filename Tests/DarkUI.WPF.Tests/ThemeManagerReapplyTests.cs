@@ -7,8 +7,8 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="ThemeManager.Reapply"/> decides from the current definition (<see cref="ThemeDefinition.IsBuiltIn"/>), not from the overload that ran last
-/// (review 4 nit, R9 slice A1). The brightness option of Dark is gone (F43): no member of DarkUI.WPF names it any more.
+/// <see cref="ThemeManager.Reapply"/> decides from the current definition (<see cref="ThemeDefinition.IsBuiltIn"/>), not from the overload that ran last.
+/// The brightness option of Dark is gone: no member of DarkUI.WPF names it any more.
 /// </summary>
 [TestClass]
 public class ThemeManagerReapplyTests

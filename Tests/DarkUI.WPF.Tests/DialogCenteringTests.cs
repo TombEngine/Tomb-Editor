@@ -9,7 +9,7 @@ using TestSupport;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// A dialog with the DarkUI window style opens centered over its owner (round 6, F102): the center of its frame is the center of the frame of its owner, once the dialog has its final
+/// A dialog with the DarkUI window style opens centered over its owner: the center of its frame is the center of the frame of its owner, once the dialog has its final
 /// size. The window system centers a window with the size it has before the template adds its frame and before the content is laid out, it does not center on an owner that is a native
 /// window (the WinForms form that hosts TombIDE), and a maximized owner reports the rectangle that it restores to, so the style centers the dialog again when the layout is done.
 /// </summary>
@@ -136,7 +136,7 @@ public class DialogCenteringTests
     [TestMethod]
     public void AGrowthAfterTheFirstIdle_IsNotCenteredAgain()
     {
-        // By design (round 6 decision 172): a dialog does not jump after the user has seen it. The style pins the window to its content once, so a later growth of the view does not resize
+        // By design: a dialog does not jump after the user has seen it. The style pins the window to its content once, so a later growth of the view does not resize
         // the window; the size that a view or the user gives it later is the case, and the window grows from its corner.
         DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
         {

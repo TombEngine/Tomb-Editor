@@ -7,8 +7,8 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill and the outline of the TreeViewItem template (rework plan, "R6 template pattern"): the hover is read from the row itself, because the
-/// hover of the item is also true over its child rows; it is suppressed on a selected row (review 1, S7); the outline follows the outline tokens.
+/// The state fill and the outline of the TreeViewItem template: the hover is read from the row itself, because the
+/// hover of the item is also true over its child rows; it is suppressed on a selected row; the outline follows the outline tokens.
 /// </summary>
 [TestClass]
 public class TreeViewItemStateTests

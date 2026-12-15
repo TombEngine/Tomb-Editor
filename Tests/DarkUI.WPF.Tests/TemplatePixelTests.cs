@@ -4,10 +4,9 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The pixels of every primitive in every state it draws, on every theme (plan, section 3.3), compared with a committed image at
-/// tolerance 0. The content is text-free, so the images do not depend on the font rasterization of the machine. Dark must not change at
-/// all during the refactor; the other three themes are regenerated only in the steps that the plan lists (3a for Classic, 3b for all
-/// three).
+/// The pixels of every primitive in every state it draws, on every theme, compared with a committed image at
+/// tolerance 0. The content is text-free, so the images do not depend on the font rasterization of the machine. Dark must not change
+/// unless its look is changed on purpose, and the other themes are regenerated only for a change of their look.
 /// </summary>
 [TestClass]
 public class TemplatePixelTests
@@ -78,9 +77,9 @@ public class TemplatePixelTests
     }
 
     [TestMethod]
-    public void TheSheet_HoldsTheCellsThatThePlanListsForTheGolden()
+    public void TheSheet_HoldsTheExpectedCellCounts()
     {
-        // Section 4, phase 0 result, names these counts. A primitive or a state that is added or dropped changes them, and the plan text with them.
+        // A primitive or a state that is added or dropped changes these counts.
         Primitive[] drawn = [.. PixelSheet.Drawn];
 
         Assert.AreEqual(72, drawn.Length, "primitives drawn");

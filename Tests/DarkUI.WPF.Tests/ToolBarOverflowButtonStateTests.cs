@@ -8,7 +8,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill of the tool bar overflow buttons (rework plan, "R6 template pattern"): a hovered or checked button takes the semantic hover overlay
+/// The state fill of the tool bar overflow buttons: a hovered or checked button takes the semantic hover overlay
 /// (the tool bar family has no overlay of its own for it), and only the glyphs dim when the button is disabled.
 /// </summary>
 [TestClass]

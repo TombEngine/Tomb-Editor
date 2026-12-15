@@ -8,9 +8,9 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The code-built theme dictionary (rework step R3c) holds every key of the committed palette snapshot with the value that the palette
-/// XAML gives it, on Classic. Light and Black are sourced from the theme files in <c>Themes</c> since R7, and Dark is sourced from the token
-/// table since the refined A adoption (R7), so their palette XAML no longer matches by design: the built dictionary of Light and Black is
+/// The code-built theme dictionary holds every key of the committed palette snapshot with the value that the palette
+/// XAML gives it, on Classic. Light and Black are sourced from the theme files in <c>Themes</c>, and Dark is sourced from the token
+/// table, so their palette XAML no longer matches by design: the built dictionary of Light and Black is
 /// compared with the resolved theme files instead.
 /// </summary>
 [TestClass]
@@ -18,8 +18,8 @@ public class ThemeDictionaryParityTests
 {
     private const string GoldenFile = "palette-values.json";
 
-    // Only Classic still has a palette XAML that is the reference: Light and Black are sourced from the theme files since R7, and Dark is
-    // sourced from the token table since the refined A adoption (its border and hover tokens no longer match DarkColors.xaml).
+    // Only Classic still has a palette XAML that is the reference: Light and Black are sourced from the theme files, and Dark is
+    // sourced from the token table (its border and hover tokens no longer match DarkColors.xaml).
     private static readonly Theme[] s_xamlThemes = [Theme.WinRoomEdit];
 
     [TestMethod]

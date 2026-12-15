@@ -6,7 +6,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="DialogFooter"/> (R8 plan, C7): the buttons sit at the right, 8 px apart and at least 75 px wide, the leading content at the left, the footer has no background and a margin above
+/// <see cref="DialogFooter"/>: the buttons sit at the right, 8 px apart and at least 75 px wide, the leading content at the left, the footer has no background and a margin above
 /// it, and the dialog keeps <c>IsDefault</c>, <c>IsCancel</c> and the tab order of its buttons.
 /// </summary>
 [TestClass]
