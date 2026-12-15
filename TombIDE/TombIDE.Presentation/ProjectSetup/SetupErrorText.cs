@@ -37,6 +37,7 @@ public sealed class SetupErrorText
 			ProjectSetupProblem.FolderNotEmpty => _text.Format("TombIDE.Shell.Setup.FolderNotEmpty", detail),
 			ProjectSetupProblem.FoldersOverlap => _text["TombIDE.Shell.Setup.Error.FoldersOverlap"],
 			ProjectSetupProblem.ArchiveMissing => _text.Format("TombIDE.Shell.Setup.Error.ArchiveMissing", Path.GetFileName(detail)),
+			ProjectSetupProblem.AssetsMissing => _text.Format("TombIDE.Shell.Setup.Error.AssetsMissing", detail),
 			ProjectSetupProblem.OriginalAudioIncomplete => _text.Format("TombIDE.Shell.Setup.Error.AudioIncomplete", Path.GetFileName(detail)),
 			ProjectSetupProblem.MusicPackInvalid => _text.Format("TombIDE.Shell.Setup.Error.MusicInvalid", Path.GetFileName(detail)),
 			ProjectSetupProblem.PackageIncomplete => _text.Format("TombIDE.Shell.Setup.Error.PackageIncomplete", detail),

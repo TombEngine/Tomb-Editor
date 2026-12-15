@@ -1720,6 +1720,7 @@
 				"ReservedName": "The name of the project cannot be Engine: that is the name of the folder inside a project.",
 				"FoldersOverlap": "The script, levels and plugins folders must be three different folders, and none of them the project folder.",
 				"ArchiveMissing": "The file {0} that the install needs is not there. Install TombIDE again.",
+				"AssetsMissing": "The installation of TombIDE is incomplete: the folder {0} is not there. Install TombIDE again.",
 				"AudioIncomplete": "The audio folder has no {0}.",
 				"MusicInvalid": "The music pack {0} is not a zip file.",
 				"PackageIncomplete": "The engine package is incomplete: {0} is missing.",

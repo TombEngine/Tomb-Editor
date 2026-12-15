@@ -558,6 +558,24 @@ public class ProjectCreationTests
 	}
 
 	[TestMethod]
+	public async Task AMissingAssetsFolderIsReportedByNameBeforeAnythingIsWritten()
+	{
+		// An installation that lacks the Assets folder is incomplete: a new Tomb Engine project starts with a copy of it. The folder is named, and the other engines do not need it.
+		NewProjectRequest request = await RequestAsync(EngineIds.Ten);
+
+		Directory.Delete(_installation.Resources.AssetsDirectory, recursive: true);
+
+		ProjectSetupException exception = await ExpectProblemAsync(_creator.CreateAsync(request), ProjectSetupProblem.AssetsMissing);
+
+		Assert.AreEqual(_installation.Resources.AssetsDirectory, exception.Detail);
+		Assert.IsFalse(Directory.Exists(request.ProjectFolder));
+
+		NewProjectRequest classic = await RequestAsync(EngineIds.Trle);
+
+		_ = await _creator.CreateAsync(classic);
+	}
+
+	[TestMethod]
 	public async Task APackageThatChangesAfterItWasOfferedIsRefusedByItsHash()
 	{
 		// A source with a hash (the index of the bundled folder) refuses a file that no longer matches it.

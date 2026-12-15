@@ -85,6 +85,9 @@
     </None>
   </ItemGroup>
 
+  <!-- The Assets folder of the editor (the wad and texture that a new Tomb Engine project starts with) is copied beside TombIDE.exe, where IdeResources looks for it. -->
+  <Import Project="..\..\TombEditor\EditorAssets.targets" />
+
   <Import Project="LuaLanguageServer.targets" />
 
 </Project>

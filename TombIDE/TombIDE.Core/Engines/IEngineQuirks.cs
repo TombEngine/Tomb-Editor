@@ -13,6 +13,14 @@ namespace TombIDE.Core.Engines;
 public interface IEngineQuirks
 {
 	/// <summary>
+	/// Finds out whether the <c>Assets</c> folder of the IDE, which a new project of the engine starts with, is missing.
+	/// </summary>
+	/// <param name="resources">The files of the IDE.</param>
+	/// <returns>The folder that is not there, or <see langword="null"/> when the engine needs no assets or they are there.</returns>
+	string? FindMissingAssets(IdeResources resources)
+		=> null;
+
+	/// <summary>
 	/// Finishes the files of a new project after the archives are extracted and before the project file is written.
 	/// </summary>
 	/// <param name="context">The new project.</param>

@@ -127,6 +127,13 @@ public sealed class ProjectCreator : IProjectCreator
 		if (layers.FirstOrDefault(static layer => !File.Exists(layer)) is { } missingLayer)
 			throw new ProjectSetupException(ProjectSetupProblem.ArchiveMissing, missingLayer, "The archive " + Path.GetFileName(missingLayer) + " of the install is not there.");
 
+		if (_quirks.For(engine).FindMissingAssets(_resources) is { } missingAssets)
+		{
+			s_logger.Error("The installation of TombIDE is incomplete: the folder {0} is not there, so a project of {1} cannot be created.", missingAssets, engine.DisplayName);
+
+			throw new ProjectSetupException(ProjectSetupProblem.AssetsMissing, missingAssets, "The folder " + missingAssets + " that the install needs is not there.");
+		}
+
 		CheckOptionalInput(engine, request);
 
 		return new Plan(request with { Name = name }, engine, root, levels, script, defaultScript is null ? null : Path.Combine(root, defaultScript), plugins, defaultPlugins is null ? null : Path.Combine(root, defaultPlugins), layers);

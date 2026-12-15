@@ -53,16 +53,16 @@
     <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
-  <!-- The editor needs two things beside its executable that no reference brings: the native shader compiler of the platform (Libs\Native) and the assets. The build and the publish copy the same
-       two sets, the build into the output folder and the publish into the folder that was asked for, never a fixed one (the Velopack staging script, Installer\Velopack\Pack-Suite.ps1). -->
+  <!-- The editor needs the native shader compiler of the platform (Libs\Native) beside its executable, which no reference brings. The build copies it into the output folder and the publish into the folder that
+       was asked for, never a fixed one (the Velopack staging script, Installer\Velopack\Pack-Suite.ps1). The assets are copied the same way by EditorAssets.targets, which TombIDE imports too. -->
   <ItemGroup>
-    <_TombEditorSideFile Include="..\Libs\Native\$(NormalizedPlatform)\**\*" TargetFolder="" />
-    <_TombEditorSideFile Include="Resources\assets\**\*" TargetFolder="Assets\" />
+    <_TombEditorSideFile Include="..\Libs\Native\$(NormalizedPlatform)\**\*" />
   </ItemGroup>
   <Target Name="CopyTombEditorSideFiles" AfterTargets="Build">
-    <Copy SourceFiles="@(_TombEditorSideFile)" DestinationFiles="@(_TombEditorSideFile->'$(OutDir)%(TargetFolder)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_TombEditorSideFile)" DestinationFiles="@(_TombEditorSideFile->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="AfterPublishActions" AfterTargets="Publish">
-    <Copy SourceFiles="@(_TombEditorSideFile)" DestinationFiles="@(_TombEditorSideFile->'$(PublishDir)%(TargetFolder)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_TombEditorSideFile)" DestinationFiles="@(_TombEditorSideFile->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
+  <Import Project="EditorAssets.targets" />
 </Project>

@@ -19,6 +19,10 @@ internal sealed class TombEngineQuirks : IEngineQuirks
 	private const string ReplacementSoundFile = "999.wav";
 
 	/// <inheritdoc/>
+	public string? FindMissingAssets(IdeResources resources)
+		=> Directory.Exists(resources.AssetsDirectory) ? null : resources.AssetsDirectory;
+
+	/// <inheritdoc/>
 	public Task AfterInstallAsync(InstallContext context, CancellationToken cancellationToken = default)
 		=> Task.Run(() => AfterInstall(context, cancellationToken), cancellationToken);
 
