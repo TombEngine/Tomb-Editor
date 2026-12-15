@@ -52,8 +52,6 @@ internal sealed class FileTypesOptionsPage : IOptionsCustomPage
 	/// <inheritdoc/>
 	public FrameworkElement CreateContent(OptionsViewModel owner)
 	{
-		_ = owner;
-
 		// The model keys the localization it is given to its own texts, so it gets an instance of its own.
 		var model = new FileTypesViewModel(_fileTypes, new LocalizationService());
 

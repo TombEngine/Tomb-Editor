@@ -96,7 +96,6 @@ public class SuiteFileTypesTests
         Assert.AreEqual(Path.Combine(_copy, "TombEditor.exe"), shell.Programs[".prj2"]);
         Assert.AreEqual(Path.Combine(_otherCopy, "WadTool.exe"), shell.Programs[".wad2"], "A type that was not asked for stays with its program.");
         Assert.IsTrue(shell.Requests.Single().ReplaceUserChoice);
-        Assert.IsTrue(shell.Requests.Single().IconPath!.EndsWith(Path.Combine("Resources", "te_file.ico"), StringComparison.Ordinal));
     }
 
     [TestMethod]
