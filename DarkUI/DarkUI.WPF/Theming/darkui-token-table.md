@@ -1,9 +1,8 @@
-# DarkUI.WPF color token table (R3b)
+# DarkUI.WPF color token table
 
-Written 2026-12-05 by Opus for `DARKUI-WPF-REWORK-PLAN.md` step R3b, on `Nickelony/DarkUI-rework`. The
-machine-readable source is `DarkUI/DarkUI.WPF/Theming/darkui-tokens.json` (embedded in DarkUI.WPF since R3c).
+The machine-readable source is `DarkUI/DarkUI.WPF/Theming/darkui-tokens.json`, which is embedded in DarkUI.WPF.
 
-**The tables are generated** (2026-12-06, review 3, M3). Every block between `<!-- generated:name -->` and
+**The tables are generated.** Every block between `<!-- generated:name -->` and
 `<!-- /generated:name -->` is written by `TokenTableDocument` from the JSON; the prose around the blocks is by hand. The
 "Reader files" column is the number of files that read the token (its color or brush key, or an old alias key that points to
 it), found by scanning the sources of the product: it is the length of the token's `consumers` array, which the same scan
@@ -521,7 +520,7 @@ read a Legacy token, resolve a twin disagreement, or turn a color into a number.
 | `Color_HoveredHighlight` | `Legacy_Overlay_Hover_Opaque` | yes | opaque until the readers drop Opacity_HoveredHighlight |
 | `Color_PressedHighlight` | `Legacy_Overlay_Pressed_Opaque` | yes | opaque until the readers drop Opacity_PressedHighlight |
 | `Color_Selection_LostFocus` | `Color_Selection_Inactive` |  |  |
-| `Color_Tab_Unselected` | `Legacy_Color_Tab_Unselected` | yes | no token has Black, Black, White, Black; its only reader moves to Color_Dock_Tab_Background_Inactive |
+| `Color_Tab_Unselected` | `Legacy_Color_Tab_Unselected` | yes | no token has Black, Black, White, Black; the unselected dock tab reads Color_Dock_Tab_Background_Inactive instead |
 | `Color_Text_OnHighlight` | `Color_Selection_Text` |  |  |
 | `Color_WindowBorder` | `Color_Surface_Accent` |  |  |
 | `DropShadow_Opacity` | `Color_Shadow` | yes | number: alpha of the token / 255; no XAML reader left (Metric_DropShadow_Opacity) |

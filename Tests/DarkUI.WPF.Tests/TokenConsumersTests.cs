@@ -6,7 +6,7 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// The <c>consumers</c> column of <c>darkui-tokens.json</c> lists the files that read each token, and the tables of
-/// <c>DARKUI-WPF-TOKEN-TABLE.md</c> are written from the file. Both are generated from the sources by <see cref="TokenConsumers"/> and
+/// <c>darkui-token-table.md</c> beside it are written from the file. Both are generated from the sources by <see cref="TokenConsumers"/> and
 /// <see cref="TokenTableDocument"/>: set <c>DARKUI_REGENERATE=1</c> and run this class after a file starts or stops reading a token, or after a token
 /// changes, then commit the two files.
 /// </summary>
@@ -37,7 +37,7 @@ public class TokenConsumersTests
     [TestMethod]
     public void TheTokenTableDocument_HoldsTheTablesOfTheTokenFile()
     {
-        string path = Path.Combine(RepoPaths.Root, "DARKUI-WPF-TOKEN-TABLE.md");
+        string path = Path.Combine(RepoPaths.Root, "DarkUI", "DarkUI.WPF", "Theming", "darkui-token-table.md");
         string current = Normalize(File.ReadAllText(path));
         var blocks = TokenTableDocument.Build(File.ReadAllText(BuiltInThemeSources.TokensPath), TokenConsumers.Scan(BuiltInThemeSources.ReadSourceTable()));
         string expected = TokenTableDocument.Apply(current, blocks);

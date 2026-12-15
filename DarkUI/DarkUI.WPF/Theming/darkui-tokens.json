@@ -1,5 +1,5 @@
 {
-  "description": "DarkUI.WPF color tokens. Values are the resolved colors of each built-in theme; overlay alpha = round(opacity * 255), half away from zero.",
+  "description": "DarkUI.WPF color tokens. Values are the resolved colors of each built-in theme; overlay alpha = round(opacity * 255), half away from zero. The generated table of these tokens is darkui-token-table.md, beside this file.",
   "valueFormat": "#RRGGBB (opaque) or #AARRGGBB",
   "ruleGrammar": "VS Code color default grammar (vscode-color-defaults.md). @Color_X names a DarkUI token, @a.b a VS Code key. A rule is one string for every kind or an object per kind (dark, light, hcDark, hcLight).",
   "resolution": [
@@ -629,7 +629,7 @@
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE/Views/SidebarView.xaml"
       ],
-      "notes": "Accent stroke (active editor tab bar, badges). The built-in values are Color_Text_Info's."
+      "notes": "Accent stroke (active editor tab bar, badges). On Dark and Classic the built-in values are Color_Text_Info's; Light and Black differ."
     },
     {
       "name": "Color_Text",
@@ -2107,7 +2107,7 @@
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
-      "notes": "ButtonFlatIconOnly and ButtonFlatIconAndText hover: opaque Color_Background_High."
+      "notes": "ButtonFlatIconOnly and ButtonFlatIconAndText hover: opaque Color_Background_High on Dark and Classic, translucent on Light and Black."
     },
     {
       "name": "Color_Toolbar_Overlay_Pressed",
@@ -2128,7 +2128,7 @@
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
-      "notes": "Flat button and menu scroll button pressed: opaque Color_Background_Low."
+      "notes": "Flat button and menu scroll button pressed: opaque Color_Background_Low on Dark and Classic, translucent on Light and Black."
     },
     {
       "name": "Color_Toolbar_Border_Overlay_Hover",
@@ -2145,7 +2145,7 @@
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
-      "notes": "The state layer's border while a flat button is hovered (Color_Border). Sparse VS Code themes have no hover outline, so the rule makes it transparent."
+      "notes": "The state layer's border while a flat button is hovered (Color_Border on Dark and Classic, transparent on Light and Black). Sparse VS Code themes have no hover outline, so the rule makes it transparent."
     },
     {
       "name": "Color_ScrollBar_Track",
@@ -2652,7 +2652,7 @@
     "Color_Border_Low": "twin disagreement: Light #B2B2B2",
     "Color_HoveredHighlight": "opaque until the readers drop Opacity_HoveredHighlight",
     "Color_PressedHighlight": "opaque until the readers drop Opacity_PressedHighlight",
-    "Color_Tab_Unselected": "no token has Black, Black, White, Black; its only reader moves to Color_Dock_Tab_Background_Inactive",
+    "Color_Tab_Unselected": "no token has Black, Black, White, Black; the unselected dock tab reads Color_Dock_Tab_Background_Inactive instead",
     "DropShadow_Opacity": "number: alpha of the token / 255; no XAML reader left (Metric_DropShadow_Opacity)",
     "Opacity_CheckedHighlight": "number: alpha of the token / 255",
     "Opacity_HoveredHighlight": "number: alpha of the token / 255",

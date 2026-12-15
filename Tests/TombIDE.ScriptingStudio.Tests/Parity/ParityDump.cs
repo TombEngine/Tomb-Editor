@@ -49,12 +49,8 @@ public class ParityDump
 	[TestCategory("Parity")]
 	public void TheMenusToolbarsAndCommandsOfEveryEngine_AreWrittenToTextFiles()
 	{
-		if (OutputFolder is not { } outputFolder)
-		{
-			Assert.Inconclusive($"Set {FolderVariable} to the folder for the dump to write the menus, toolbars and commands.");
-
-			return;
-		}
+		string outputFolder = OutputFolder
+			?? throw new AssertInconclusiveException($"Set {FolderVariable} to the folder for the dump to write the menus, toolbars and commands.");
 
 		WriteDump(outputFolder);
 	}
