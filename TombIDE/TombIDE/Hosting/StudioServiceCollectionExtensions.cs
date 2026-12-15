@@ -12,6 +12,7 @@ using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Studio;
 using TombLib.Theming.Wpf;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.Hosting;
@@ -77,6 +78,8 @@ public static class StudioServiceCollectionExtensions
 			studio.AddSingleton<IShortcutSourceProvider>(_ => provider.GetRequiredService<ShellShortcutSources>());
 			// The page "Startup" of the Options window shows what the shell keeps about how the IDE starts.
 			studio.AddSingleton<IStartupPreferences>(_ => provider.GetRequiredService<StartupPreferences>());
+			// The page "File types" of the Options window shows which program opens the file types of the suite, and gives them to this copy.
+			studio.AddSingleton<IFileTypesService>(new SuiteFileTypesService());
 			_ = studio.AddStudioLogging();
 		}));
 

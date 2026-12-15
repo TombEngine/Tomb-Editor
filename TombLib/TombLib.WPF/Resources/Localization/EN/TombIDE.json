@@ -960,6 +960,7 @@
 			"IrisScript": "IrisScript",
 			"Documents": "Documents",
 			"Editor": "Editor",
+			"FileTypes": "File types",
 			"GameFlow": "GameFlow",
 			"Keyboard": "Keyboard shortcuts",
 			"Lua": "Lua",
@@ -967,6 +968,9 @@
 			"Theme": "Theme",
 			"TRX": "TRX",
 			"Workbench": "Window"
+		},
+		"FileTypes": {
+			"Keywords": "file types associations associate open with program default prj2 wad2 trproj use this copy"
 		},
 		"Startup": {
 			"Keywords": "start startup open last project remember reopen start page",

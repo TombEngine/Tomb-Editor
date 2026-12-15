@@ -21,6 +21,7 @@ using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Settings;
@@ -44,7 +45,8 @@ internal sealed class OptionsService(
 	ILogger<OptionsService> logger,
 	ILogger<ShortcutTableViewModel> keyboardLogger,
 	IShortcutSourceProvider? hostShortcuts = null,
-	IStartupPreferences? startup = null)
+	IStartupPreferences? startup = null,
+	IFileTypesService? fileTypes = null)
 {
 	private const string TrngProfile = "trng";
 
@@ -195,12 +197,19 @@ internal sealed class OptionsService(
 		return new SettingsPreview(previews, languages, owner, themes.CodeTheme);
 	}
 
-	// The page "Startup" is the shell's: a studio that stands alone has no shell, so it has no page.
+	// The pages "Startup" and "File types" are the shell's: a studio that stands alone has no shell, so it has neither.
 	private IOptionsCustomPage[] CreateCustomPages(ThemeOptionsPage themePage, IReadOnlyList<IShortcutSource> sources)
 	{
 		var keyboardPage = new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger);
+		List<IOptionsCustomPage> pages = [themePage, keyboardPage];
 
-		return startup is null ? [themePage, keyboardPage] : [themePage, new StartupOptionsPage(startup, localization), keyboardPage];
+		if (startup is not null)
+			pages.Add(new StartupOptionsPage(startup, localization));
+
+		if (fileTypes is not null)
+			pages.Add(new FileTypesOptionsPage(fileTypes, localization));
+
+		return [.. pages];
 	}
 
 	private OptionsLabels CreateLabels()
