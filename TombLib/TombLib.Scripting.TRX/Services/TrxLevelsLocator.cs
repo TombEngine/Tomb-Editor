@@ -21,7 +21,7 @@ internal sealed record TrxLevelElement(int Start, int End, int? CommaEnd);
 internal sealed record TrxLevelsInfo(int ArrayStart, int ArrayEnd, IReadOnlyList<TrxLevelElement> Elements, int? Engine);
 
 /// <summary>
-/// Finds the <c>levels</c> array of a TRX game flow file with the tolerant scanner (plan phase 6, TRX), never with a JSON parser, so a file with comments, single
+/// Finds the <c>levels</c> array of a TRX game flow file with the tolerant scanner, never with a JSON parser, so a file with comments, single
 /// quotes, bare keys or a trailing comma is read as it is written.
 /// </summary>
 /// <remarks>

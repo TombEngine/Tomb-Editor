@@ -44,7 +44,7 @@ internal readonly record struct TrxToken(TrxTokenKind Kind, int Start, int Lengt
 }
 
 /// <summary>
-/// A tolerant scanner of a JSON5 text (plan phase 6, TRX): it never fails, so a document that is being typed still has tokens, and it knows what the JSON5 files of
+/// A tolerant scanner of a JSON5 text: it never fails, so a document that is being typed still has tokens, and it knows what the JSON5 files of
 /// TRX use (comments, single quoted strings, bare keys, trailing commas).
 /// </summary>
 internal static class TrxTokenizer
