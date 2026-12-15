@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Text.RegularExpressions;
 using TombLib.LevelData;
 
@@ -269,8 +268,7 @@ public sealed class TRGFile
 
 		// Read the list from a file
 		string listName = line.Replace("#", "");
-		string executablePath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-		string filePath = Path.Combine(executablePath, "Catalogs\\Engines\\TRNG\\" + listName + ".txt");
+		string filePath = Path.Combine(DefaultPaths.EngineCatalogsDirectory, "TRNG", listName + ".txt");
 
 		if (!File.Exists(filePath))
 			return results; // File not found
