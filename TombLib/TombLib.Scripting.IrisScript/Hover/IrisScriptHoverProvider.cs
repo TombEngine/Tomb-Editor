@@ -1,7 +1,7 @@
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
-using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.IrisScript.Mnemonics;

@@ -3,7 +3,7 @@ using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Identifiers;
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.GameFlowScript.Types;
