@@ -36,7 +36,7 @@ internal static class SourceScanner
     private static readonly string[] s_excludedFolders =
     [
         "bin", "obj", ".git", ".vs", ".vscode", ".claude", "node_modules", "artifacts", "TestResults", "packages", "Tests",
-        "Build (x64)", "BuildRelease (x64)", "Build (x86)", "BuildRelease (x86)", "Modernization Archive", "Libs"
+        "Build (x64)", "BuildRelease (x64)", "Build (x86)", "BuildRelease (x86)", "Libs"
     ];
 
     private static readonly Lazy<IReadOnlyList<SourceFile>> s_files = new(ReadAll);

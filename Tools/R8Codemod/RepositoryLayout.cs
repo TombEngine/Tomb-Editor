@@ -1,7 +1,7 @@
 namespace R8Codemod;
 
 /// <summary>
-/// Where the files of the hosts are: the repository root, the folders that a scan skips and the projects by their short names of the R8 plan (section 2.1). It mirrors
+/// Where the files of the hosts are: the repository root, the folders that a scan skips and the projects by the short names that the guard tests use. It mirrors
 /// <c>SourceScanner</c> and <c>HostProjects</c> of DarkUI.WPF.Tests, and a test compares the codemod with the guards that use them.
 /// </summary>
 internal static class RepositoryLayout
@@ -19,7 +19,7 @@ internal static class RepositoryLayout
     private static readonly string[] s_excludedFolders =
     [
         "bin", "obj", ".git", ".vs", ".vscode", ".claude", "node_modules", "artifacts", "TestResults", "packages", "Tests",
-        "Build (x64)", "BuildRelease (x64)", "Build (x86)", "BuildRelease (x86)", "Modernization Archive", "Libs"
+        "Build (x64)", "BuildRelease (x64)", "Build (x86)", "BuildRelease (x86)", "Libs"
     ];
 
     // The longer folder of two that share a prefix comes first; every folder ends with a slash.

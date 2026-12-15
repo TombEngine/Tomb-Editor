@@ -73,7 +73,7 @@ public class SharedOutputPackageTests
 	private static IEnumerable<string> EnumerateSharedOutputAssets(string root)
 	{
 		// The test projects, the demos and the build tools write to their own output folders (Directory.Build.props).
-		string[] skipped = [".Tests", "Demo", "Example", "NgXmlBuilder", "LuaApiBuilder", "Modernization Archive", "Extraction", "Tools"];
+		string[] skipped = [".Tests", "Demo", "Example", "NgXmlBuilder", "LuaApiBuilder", "Tools"];
 
 		return Directory.EnumerateFiles(root, "project.assets.json", SearchOption.AllDirectories)
 			.Where(static file => file.EndsWith(Path.Combine("obj", "project.assets.json"), StringComparison.Ordinal))
