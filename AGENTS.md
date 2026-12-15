@@ -132,11 +132,10 @@ mention the fallback when it materially limits repository context.
     `Features` types: do not add references of that kind.
 - Libraries group by capability (`Hover/`, `Documents/`, `Navigation/`) or by
     reusable component, not by feature. A shared dialog is a slice under
-    `Dialogs/<Name>/` with its view, view model, service, and interface. Each
-    library has one control folder: put a shared control in the existing one
-    (`Controls/` in `TombLib.WPF`, `CustomControls/` in `DarkUI.WPF`) and do not
-    start a second one. The older `CustomControls/` folder of `TombLib.WPF` is not
-    added to. The `Features/` folders that already exist in `TombLib.WPF`,
+    `Dialogs/<Name>/` with its view, view model, service, and interface. Put a
+    shared control in the library's existing control folder (`Controls/` in
+    `TombLib.WPF`, `CustomControls/` in `DarkUI.WPF`) and do not start another
+    one. The older `CustomControls/` folder of `TombLib.WPF` is not added to. The `Features/` folders that already exist in `TombLib.WPF`,
     `TombLib.Scripting.Wpf`, and `TombLib.Scripting.IrisScript` stay until a
     dedicated change moves them; do not add new ones.
 - When the layering rules split a slice across projects on purpose, both halves
@@ -150,9 +149,10 @@ mention the fallback when it materially limits repository context.
     when they sit in a sub-folder (`TombEditor/Controls/Panel3D/MouseHandler`);
     `TombLib.Workbench.Wpf.Hosting` sets its root namespace to
     `TombLib.Workbench.Wpf`, so its folders have no `Hosting` segment and share
-    namespaces such as `TombLib.Workbench.Wpf.Surfaces` with that project; WadTool's animation editor namespace ends in
-    `AnimEditor`, because a namespace named `AnimationEditor` would shadow the
-    class `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
+    namespaces such as `TombLib.Workbench.Wpf.Surfaces` with that project.
+    WadTool's animation editor namespace ends in `AnimEditor`, because a
+    namespace named `AnimationEditor` would shadow the class
+    `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
     their namespace until they are moved deliberately.
 
 ### Moving Files and Types
@@ -167,8 +167,11 @@ mention the fallback when it materially limits repository context.
     `Tests/DarkUI.WPF.Tests/Goldens/host-allowlists.json`, and
     `Tests/DarkUI.WPF.Tests/Goldens/spacing-ratchet.json`; workflow
     `paths-ignore` entries, test skip lists, and `Tools/ViewRender` links.
-- Regenerate generated files with `DARKUI_REGENERATE=1` (see
-    `docs/darkui-wpf.md`) in the same commit; never edit them by hand.
+- Regenerate the generated files in the same commit and do not edit them by
+    hand: the DarkUI.WPF goldens and the token table with `DARKUI_REGENERATE=1`
+    (see `docs/darkui-wpf.md`), the characterization goldens such as
+    `CommandCatalog.txt` with `TE_UPDATE_GOLDENS=1`, and `spacing-ratchet.json`
+    with `SPACING_RATCHET_UPDATE=1`. `host-allowlists.json` is kept by hand.
 - Build the tools that the solution does not cover: `Tools/ViewRender`,
     `Tools/ViewRender/StudioViews`, `Tools/DarkUiAbRender`,
     `Tools/DependencyAudit`, and `TombLib/TombLib.Icons/Tools/IconPipeline`.
@@ -388,9 +391,8 @@ private string GetDisplayName(Item item)
     project `Resource` item, a `.resx` file reference, a pack URI, or a
     `TombLib.Icons` id (`Category/Name`) in code or XAML uses it. The icon PNGs
     of `TombLib.Icons` are generated from its SVGs and are never deleted on
-    their own.
-    `Export-LegacyIcons.ps1` reads a pinned commit and is not edited to follow
-    renames in the working tree.
+    their own. `Export-LegacyIcons.ps1` reads a pinned commit and is not edited
+    to follow renames in the working tree.
 - Names that are persisted by type name stay as they are. `ConfigurationBase`
     serializes with the runtime type, so the class names of configuration types
     are never renamed (moving one to another namespace is fine). Settings stores,
