@@ -52,6 +52,7 @@
     <Compile Include="..\..\Tests\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
     <Compile Include="..\..\Tests\TombIDE.Tests\Support\RepositoryResources.cs" Link="Support\RepositoryResources.cs" />
     <Compile Include="..\..\Tests\Shared\RepositoryLocator.cs" Link="Support\RepositoryLocator.cs" />
+    <!-- The Exclude swaps in Tools/ViewRender/FixtureWorkspace.cs for the one of the tests: it names the project folder by a number, so two renders of one build draw the same path. -->
     <Compile Include="..\..\Tests\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" Exclude="..\..\Tests\TombIDE.Fixtures\FixtureWorkspace.cs" />
   </ItemGroup>
 

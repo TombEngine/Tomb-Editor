@@ -1,6 +1,6 @@
 # TombLib.Scripting.Engines
 
-Purpose: the engine layer of the scripting libraries (`net8.0`, UI-free). It references the core and every language library, which no
+Purpose: the engine layer of the scripting libraries (UI-free). It references the core and every language library, which no
 language library may do, so it is the one place where an engine can combine languages (IrisScript and Lua, TRX and Lua, ...).
 
 - `Profiles/`: one JSON file per engine (`tr4`, `trng`, `tr2`, `tr3`, `trx`, `ten`), embedded in the assembly, the schema that documents

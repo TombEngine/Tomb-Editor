@@ -1,7 +1,7 @@
 # TombLib.Scripting.IrisScript
 
 Purpose: the IrisScript language library for the classic Tomb Raider script format (`script.txt` and `strings.txt` of TR4 and TRNG).
-It is UI-free (`net8.0`, no WPF, no AvalonEdit, no `TombLib` reference).
+It is UI-free (no WPF, no AvalonEdit, no `TombLib` reference).
 
 The feature set of `IrisScriptLanguage` offers:
 - completion - `IrisScriptCompletionProvider`

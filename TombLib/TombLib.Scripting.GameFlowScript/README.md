@@ -1,6 +1,6 @@
 # TombLib.Scripting.GameFlowScript
 
-Purpose: the GameFlow language library for the `Script.txt` of the TR2 and TR3 engines (`net8.0`, UI-free: no WPF, no WinForms, no `TombLib`
+Purpose: the GameFlow language library for the `Script.txt` of the TR2 and TR3 engines (UI-free: no WPF, no WinForms, no `TombLib`
 reference).
 
 `GameFlowLanguage` is the language; its feature set for a binding offers:

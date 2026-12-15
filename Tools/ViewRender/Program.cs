@@ -1,6 +1,6 @@
 using ViewRender;
 
-// ViewRender render --output <folder> [--themes Dark,Light] [--filter text,text] [--host Suite|Ide] [--states none|collapse|collapse-all] [--size 800x600]
+// ViewRender render --output <folder> [--themes Dark,Light] [--filter text,text] [--host Suite|Ide] [--states none|collapse|collapse-all|toggle] [--size 800x600]
 // ViewRender compare <baseline folder> <changed folder> [--diff <folder>] [--report <file>]
 // ViewRender list [--filter text]
 // See README.md. The commands that touch WPF run on an STA thread.

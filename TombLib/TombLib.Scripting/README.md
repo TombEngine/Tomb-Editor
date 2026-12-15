@@ -1,6 +1,6 @@
 # TombLib.Scripting
 
-Purpose: the core of the scripting libraries (`net8.0`, UI-free). It holds the contracts that the language libraries implement and that the
+Purpose: the core of the scripting libraries (UI-free). It holds the contracts that the language libraries implement and that the
 studio consumes, and no language or engine of its own.
 
 - `Languages/`: `IScriptLanguage`, `ILanguageFeatureSet` and the feature slots, `ScriptLanguageId`, the language assets and the options results.

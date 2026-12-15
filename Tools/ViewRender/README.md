@@ -6,7 +6,7 @@ a change that has to alter it (before, after, and the marks).
 
 ```powershell
 # Baseline commit against this tree: builds both, draws both, compares. Run it from any folder.
-./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline 21a83a49d
+./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline <baseline-commit>
 ./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline HEAD~1 -Themes Dark,Light -Filter TombIDE.Views,TombIDE.Controls -States collapse
 
 # Does the tool itself draw the same bytes twice? (it must)
@@ -86,10 +86,10 @@ flipped: a visible child collapsed, a collapsed child shown. The picture is name
 its position among the elements of that type in the view (`Button3`, `#searchPanel0`), the families of panels counting as one type. An unnamed panel is a target when something sets its
 `Visibility` (a binding, a setter, a trigger or a local value: a panel that collapses at run time), and its key is the key of the first element below it that has one (`PStackPanel(RadioButton0)`),
 so a panel that is moved or wrapped keeps its key. So a change that moves a child from
-a `StackPanel` to a `SpacedStackPanel`, or adds a panel around it, keeps the key, and the states of the two sides compare. This is the state set for a spacing lane: `collapse` below is numbered by
+a `StackPanel` to a `SpacedStackPanel`, or adds a panel around it, keeps the key, and the states of the two sides compare. This is the state set for a spacing change: `collapse` below is numbered by
 spaced panel, so it cannot compare a change that adds or removes spaced panels (every new panel is a picture of its own, and the numbers after it move). The panels that a content presenter instantiates
 from a data template (the rows of a list, the content of a content control) are reached; the panels that a control template made are not. Use it with a filter: it draws a picture for every
-child, which is a few hundred for the views of TombLib.WPF.
+child, which is many for a large view.
 
 Known limits. Only one child is flipped at a time, so a state that needs two changes at once is not drawn unless a scenario makes it (the wad tree, below). Children of one type that change
 places in the document swap their keys, and so their pictures; `compare` lists a pair of states of one view that match crosswise and does not count it.
@@ -116,13 +116,13 @@ For a change that moves the spacing of siblings from margins to spaced panels, w
 * The note of a picture says whether the product can collapse the element (`collapsible`) or never does (`never-collapsed`). A difference in the collapsed state of a `never-collapsed` element is
   the gap that the plain panel left for a child that is not there, which the spaced panels do not leave; only a difference of a `collapsible` element needs a look.
 
-A host with a theme draws thousands of pictures, so a run with several themes starts one process per theme (60 minutes each), and a call should name one group of views with `--filter`
+A host with a theme draws very many pictures, so a run with several themes starts one process per theme (60 minutes each), and a call should name one group of views with `--filter`
 (the manifest of a call replaces the one of the same host and theme, so give each group its own `--output`). `Compare-ViewRender.ps1` runs one such group, with `-Filter`.
 
 ## Coverage
 
-Drawn (Dark and Light, 0 failures): every concrete XAML view of TombEditor, WadTool, SoundTool, TombLib.WPF, TombLib.Workbench.Wpf, TombIDE and
-TombIDE.ScriptingStudio that has a constructor without parameters: 86 in the Suite host and 39 in the IDE host (50 with the studio scenes below). `ViewRender list` prints them with the ones below. Most
+Drawn (Dark and Light): every concrete XAML view of TombEditor, WadTool, SoundTool, TombLib.WPF, TombLib.Workbench.Wpf, TombIDE and
+TombIDE.ScriptingStudio that has a constructor without parameters. `ViewRender list` prints them with the ones below. Most
 dialogs of Tomb Editor have their view model, so they show data; the other IDE views and the Wad Tool dialogs are drawn without data (their view models need a running shell
 or a loaded wad).
 
@@ -135,13 +135,13 @@ The Material editor gets two textures with no file and a storage that has no sid
 
 Plus the studio scenes (`StudioViews/StudioScenes.cs`, started by `StudioHost.cs`): the Scripting Studio composed as `StudioHarness` of the studio tests composes it (a project on a scratch folder, the startup steps run, nothing shown), and from it the views that need a running studio, each in the states that show its parts: `FindInFilesView` and `FindInFilesView@open` (replace row, details row, a search that runs), `OutputView`, `ProblemsView`, `ReferencesView`, `ScriptCatalogView`, `StringTableEditorView` and `@extra-ng` (the section with the Add and Remove buttons), `ThemeOptionsView` and `AgentChangeReviewWindow` and `@no-description`. The scenes are a project of their own, `StudioViews`, whose assembly is named like the studio test assembly because the studio shows its internals to that name only; the tool names the scenes through public members.
 
-Plus nine shell scenarios (`ShellScenarios.cs`): the TombIDE shell over the fakes and the fixture project of the shell tests (`ShellParts` of `Tests/TombIDE.Core.Tests`,
+Plus the shell scenarios (`ShellScenarios.cs`): the TombIDE shell over the fakes and the fixture project of the shell tests (`ShellParts` of `Tests/TombIDE.Core.Tests`,
 linked into the tool), as `TombIDE.Views.ShellWindow@<scenario>`: `start-page`, `new-project`, and the pages `page-levels`, `page-levels-new`, `page-levels-publish`,
 `page-update-engine`, `page-script`, `page-plugins` and `page-game` of an open project, each with the title bar, the sidebar and the status bar. A window that is not shown has no
 visual tree, so the window is drawn as its title bar over its content (without the frame of the window style). The texts are the keys of the localizer of the shell tests.
 The shell shows the path of the fixture project, so the tool compiles its own `FixtureWorkspace.cs` (a folder named by a number, not a GUID) in place of the one of the tests: two
 renders of one build draw the same text. A picture that cannot be made repeatable is marked `volatile:` in its manifest note, and `compare` lists a difference there on its own line
-without counting it as different or as identical; there is none today.
+without counting it as different or as identical.
 
 Plus the data scenarios (`ShellDataScenarios.cs`), the shell with the data that the scenarios above leave out, so that the templates of the lists and the pages are drawn with items: `page-levels-selected`, `-resources`, `-built`, `-building` (a build held open by the fake, with the strip, the bar and Cancel Build), `-problem` (a level whose folder is gone), `-filtered`, `-empty` and `-status` (every item of the status bar, and an engine with an update); `page-plugins-list`, `-selected`, `-installing` and `-empty` (a Tomb Raider Next Generation project with three plugins); `page-game-tall` (the Game page in a 3000 px window, so that all its sections are drawn); and `start-page-recents` (three recent projects). A view model member that has no public way in (the resource groups of a level) is set by reflection.
 
@@ -158,7 +158,7 @@ Not covered, with the reason (`ViewRender list` prints the same):
 | --- | --- |
 | `TombEditor.MainWindow`, `WadTool.MainWindow`, `SoundTool.MainWindow` | The windows of the applications need the editor, the tool or the view model of the application, which start renderers and files. |
 | `TombEditor.Features.Dialogs.WadPreview.WadPreviewWindow`, `TombEditor.Features.Dialogs.EventSetEditor.FunctionListWindow` | Need a rendering device or a list of functions and a point. |
-| `TombIDE.Views.ShellWindow` | Needs the shell view model of a running IDE (the shell scenarios below draw it). |
+| `TombIDE.Views.ShellWindow` | Needs the shell view model of a running IDE (the shell scenarios draw it). |
 | Scripting Studio: `ExplorerView`, `StatusBarView`, `CommandCenterBox`, `WorkbenchView`, `EditorViewSwitchHost` | Constructed with the view model, the studio services or the editor of a running studio, and no studio scene makes them yet (`StudioViews/StudioScenes.cs`). |
 | `ShellWindow@page-levels-import` | The Import Level page needs the file that is imported. |
 | Resource dictionaries (`ShellTemplates`, `ShellStyles`, the DarkUI styles) | Not views. The templates are drawn through the views that use them; a template that needs items is drawn when its view has a view model. |
@@ -174,9 +174,9 @@ fixture copies or reads from the repository (the launcher, the icons, the API de
 list `@fixture-sources` as failed and names the file. Everything else of the project is generated in the numbered folder under the temp folder; the numbers start at 1 for the first render to start and at 1001, 2001, ... for a render that starts while another holds the lower slot (a named mutex, `FixtureWorkspace.Slot`), so two renders at the same time do not share a folder and a render that runs alone draws the same path as always. A working tree with untracked files,
 artifacts and notes renders the same pictures as a clean worktree of the same commit.
 
-## Using it in a parity lane
+## Using it for a change
 
-1. `Compare-ViewRender.ps1 -Baseline <the commit you started from>` after each step. A change that is meant to leave the layout alone must report `0 different`.
+1. `Compare-ViewRender.ps1 -Baseline <the commit you started from>` while you work on it. A change that is meant to leave the layout alone must report `0 different`.
 2. A change that is meant to alter a view shows up as that view's `.cmp.png`: look at it, and say in the commit what moved and why.
-3. A state set when children can collapse (see "States" below): `-States toggle` when you move children between panels or add panels (the pictures are named by the child, so the states compare, and a panel that the product collapses is drawn collapsed, a part that it shows is drawn shown); `-States collapse-all` for a change that moves the spacing of siblings from margins to spaced panels, with a filter that names one group of views; `-States collapse` when you touch spacing in a panel that has children that can be collapsed and both sides have spaced panels there: against a baseline from before a conversion of margins to spaced panels the collapsed pictures exist only on the changed side. A collapsed child leaves no gap in a spaced panel, as its margin left none, but a panel whose first child can collapse no longer leads with the gap that the next child's margin made.
+3. A state set when children can collapse (see "States" above): `-States toggle` when you move children between panels or add panels (the pictures are named by the child, so the states compare, and a panel that the product collapses is drawn collapsed, a part that it shows is drawn shown); `-States collapse-all` for a change that moves the spacing of siblings from margins to spaced panels, with a filter that names one group of views; `-States collapse` when you touch spacing in a panel that has children that can be collapsed and both sides have spaced panels there: against a baseline from before a conversion of margins to spaced panels the collapsed pictures exist only on the changed side. A collapsed child leaves no gap in a spaced panel, as its margin left none, but a panel whose first child can collapse no longer leads with the gap that the next child's margin made.
 4. To give a view data, extend `ViewModels.TryResolve` (a type that the tool can make) in `ViewModels.cs`; to add a host-specific setup, `RenderHost.StartApplication`.

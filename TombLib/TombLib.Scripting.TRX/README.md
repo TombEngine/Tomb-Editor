@@ -1,7 +1,7 @@
 # TombLib.Scripting.TRX
 
 Purpose: the TRX language library for the JSON5 game flow files of the TR1X, TR2X and TR3X engines (`gameflow.json5` and its level files;
-`net8.0`, UI-free).
+UI-free).
 
 `TrxLanguage` is the language; its feature set for a binding is driven by the immutable GameFlow JSON schema and offers:
 - completion - `TRXGameFlowCompletionService`

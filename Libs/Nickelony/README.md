@@ -20,7 +20,7 @@ Run the refresh script with the version. If the packed files are not in `..\Lang
 checkout of this repository, also pass the folder that holds them. The script finds the main checkout from a worktree too.
 
 ```powershell
-./Libs/Update-NickelonyPackages.ps1 -Version 1.0.0-preview.84.0 -Source D:\Toolkit\artifacts\packages
+./Libs/Update-NickelonyPackages.ps1 -Version <version> -Source <toolkit-checkout>\artifacts\packages
 ```
 
 The script:

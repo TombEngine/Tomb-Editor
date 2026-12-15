@@ -1,9 +1,9 @@
 # TombLib.Scripting.Lua
 
-Purpose: the UI-free part of the Lua language support for Tomb Engine scripts (`net8.0`, no WPF, AvalonEdit or TombLib reference).
+Purpose: the UI-free part of the Lua language support for Tomb Engine scripts (no WPF, AvalonEdit or TombLib reference).
 
 Lua is driven by an external language server (`Nickelony.Lsp.Lua`) rather than local catalogs. This library holds what needs
-no editor: the line parser (`LuaLineParser`), the newline indentation policy, the outline provider
+no editor: the line parser (`LuaLineParser`), the outline provider
 (`LuaDocumentSymbolsProvider`) and the Tomb Engine document services (`TombEngineLevelScriptService`,
 `TombEngineLanguageScriptService`), which read a document snapshot and return the edit the host applies.
 

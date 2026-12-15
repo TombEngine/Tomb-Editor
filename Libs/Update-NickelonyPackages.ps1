@@ -22,10 +22,10 @@
     main checkout of the suite (..\LanguageServer\artifacts\packages), also when the script runs from a worktree.
 
 .EXAMPLE
-    ./Libs/Update-NickelonyPackages.ps1 -Version 1.0.0-preview.83.9
+    ./Libs/Update-NickelonyPackages.ps1 -Version <version>
 
 .EXAMPLE
-    ./Libs/Update-NickelonyPackages.ps1 -Version 1.0.0-preview.84.0 -Source D:\Toolkit\artifacts\packages
+    ./Libs/Update-NickelonyPackages.ps1 -Version <version> -Source <toolkit-checkout>\artifacts\packages
 #>
 [CmdletBinding()]
 param(
