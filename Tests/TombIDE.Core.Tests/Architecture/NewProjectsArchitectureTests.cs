@@ -97,9 +97,10 @@ public class NewProjectsArchitectureTests
 		CollectionAssert.AreEqual(new[] { NewProjects.Core }, NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Presentation)).ToArray(), "Presentation references Core only");
 
 		// The app is the one layer that has a UI: besides the layers below it, it references the UI libraries that the other applications of the repository share (the DarkUI
-		// theme, the icons, TombLib.WPF with the dialogs and the localization, TombLib.Updates with the updater of the suite), and the libraries of the host that are free of UI types.
+		// theme, the theme library, the icons, TombLib.WPF with the dialogs and the localization, TombLib.Updates with the updater of the suite), and the libraries of the host that are free of UI types
+		// (the scripting core for its integration types, the Workbench with its WPF library and the WPF hosting library).
 		string[] ideReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Ide))];
-		string[] allowed = [NewProjects.Core, NewProjects.Presentation, "DarkUI.WPF", "TombLib.Icons", "TombLib.WPF", "TombLib.Updates", "TombLib", "TombLib.Workbench", "TombLib.Workbench.Wpf", "TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
+		string[] allowed = [NewProjects.Core, NewProjects.Presentation, "DarkUI.WPF", "TombLib.Icons", "TombLib.Theming.Wpf", "TombLib.WPF", "TombLib.Updates", "TombLib", "TombLib.Scripting", "TombLib.Workbench", "TombLib.Workbench.Wpf", "TombLib.Workbench.Wpf.Hosting", "TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
 
 		CollectionAssert.IsSubsetOf(ideReferences, allowed, "The app references the layers below it, the shared WPF libraries and the Scripting Studio with its hosting contract only");
 		CollectionAssert.IsSubsetOf(new[] { NewProjects.Core, NewProjects.Presentation }, ideReferences, "The app builds on both layers");
