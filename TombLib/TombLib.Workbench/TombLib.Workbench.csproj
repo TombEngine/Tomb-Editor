@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Layer C core (plan sections 2.1 and 2.4, T38): the command model, key bindings, surfaces model, palette controller and agent
+  <!-- The workbench core: the command model, key bindings, surfaces model, palette controller and agent
        bridge over the neutral Toolkit packages. No WPF, no TombLib, no scripting reference. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

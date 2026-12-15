@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests of the Layer B editor host (TombLib.Scripting.Wpf). They need WPF and an STA thread with a dispatcher (WpfTest); the logic
+  <!-- Tests of the WPF editor host (TombLib.Scripting.Wpf). They need WPF and an STA thread with a dispatcher (WpfTest); the logic
        that needs neither is tested in TombLib.Scripting.Tests. The host never references a language, so the tests use a fake language
        and, where the shipped language configuration matters, the Lua project. -->
   <PropertyGroup>

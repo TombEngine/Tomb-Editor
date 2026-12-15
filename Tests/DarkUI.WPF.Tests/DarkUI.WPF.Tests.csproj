@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Guard tests of DarkUI.WPF (modernization plan, phase 0): primitive sizes, palette values, pixels, metrics, resource keys and animations.
+  <!-- Guard tests of DarkUI.WPF: primitive sizes, palette values, pixels, metrics, resource keys and animations.
        net10.0-windows with WPF: every test that touches a control runs on the STA thread of DarkUiTestHost. GPU-free: it draws with
        RenderTargetBitmap, which uses the software rasterizer, and it never shows a window. -->
   <PropertyGroup>
@@ -22,12 +22,12 @@
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
   </ItemGroup>
 
-  <!-- The R8 codemod (Tools/R8Codemod) is tested here, in the Codemod folder, with the guards that it has to agree with. -->
+  <!-- The DarkUI codemod (Tools/R8Codemod) is tested here, in the Codemod folder, with the guards that it has to agree with. -->
   <ItemGroup>
     <ProjectReference Include="..\..\Tools\R8Codemod\R8Codemod.csproj" />
   </ItemGroup>
 
-  <!-- The contrast report: one helper for every test project that measures a contrast (plan, section 3.6.5). -->
+  <!-- The contrast report: one helper for every test project that measures a contrast. -->
   <ItemGroup>
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
     <Compile Include="../Shared/WindowPlacementKit.cs" Link="Shared/WindowPlacementKit.cs" />

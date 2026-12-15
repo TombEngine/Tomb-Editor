@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Layer A core: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference (plan section 2.1). -->
+  <!-- The core of the scripting libraries: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <StrictLibrary>true</StrictLibrary>

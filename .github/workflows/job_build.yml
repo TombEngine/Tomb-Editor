@@ -103,7 +103,7 @@ jobs:
           --logger "trx;LogFileName=TombEditor.Tests.trx"
           --results-directory TestResults
 
-      # Architecture rules of the new TombIDE projects, the shared fixtures, and (from phase 1) the Core tests.
+      # Architecture rules of the TombIDE projects, the shared fixtures and the Core tests.
       - name: Test TombIDE Core
         run: >
           dotnet test "Tests/TombIDE.Core.Tests/TombIDE.Core.Tests.csproj"
@@ -111,7 +111,7 @@ jobs:
           --logger "trx;LogFileName=TombIDE.Core.Tests.trx"
           --results-directory TestResults
 
-      # The views of the new TombIDE load and render offscreen on an STA thread (no GPU, no window on the screen).
+      # The views of TombIDE load and render offscreen on an STA thread (no GPU, no window on the screen).
       - name: Test TombIDE
         run: >
           dotnet test "Tests/TombIDE.Tests/TombIDE.Tests.csproj"

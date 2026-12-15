@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Layer A language library: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference (plan section 2.1).
-       Explicit usings (repository standard; implicit usings are not used). -->
+  <!-- A language library: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference.
+       Explicit usings (implicit usings are not used). -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <StrictLibrary>true</StrictLibrary>
@@ -36,7 +36,7 @@
        checkout beside this repository with -p:UseLocalNGScripter=true, for a change in both repositories at once (Libs/NGScripter/README.md).
        Either way the same files reach the output: scripter_constants.txt of the core, and the language configuration (comments, brackets,
        auto-closing pairs) and the generic TextMate grammar of the language service (the exact color of a command or a mnemonic comes from
-       the semantic tokens on top, D2). They are the files of the language service, the source of truth of the IrisScript language (T48),
+       the semantic tokens on top). They are the files of the language service, the source of truth of the IrisScript language,
        copied to where IrisScriptLanguage.Assets names them and never duplicated here. -->
   <Choose>
     <When Condition="'$(UseLocalNGScripter)' == 'true'">

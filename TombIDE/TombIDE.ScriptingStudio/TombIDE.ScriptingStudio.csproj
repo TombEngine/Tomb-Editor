@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The Scripting Studio (plan section 2.5, T1): Layer D. WPF for the views and the host boundary (the mount into a container of the host window).
+  <!-- The Scripting Studio: WPF for the views and the host boundary (the mount into a container of the host window).
        Nullable is enabled here, so no file carries a #nullable directive. -->
   <PropertyGroup>
     <Product>TombIDE Scripting Studio</Product>

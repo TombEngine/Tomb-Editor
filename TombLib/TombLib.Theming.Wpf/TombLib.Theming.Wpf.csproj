@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- One theme catalog, one selection and one apply for every WPF app (R9 plan, section 2). It sits on DarkUI.WPF, reads Visual Studio Code
+  <!-- One theme catalog, one selection and one apply for every WPF app. It sits on DarkUI.WPF, reads Visual Studio Code
        theme files through the engine-neutral CodeKit.ColorThemes package and references no editor, no AvalonEdit and no scripting project
-       (a guard test keeps it that way), so WadTool and SoundTool can use it. The Themes folder is content: the bundled color themes with
-       their license files, copied to Resources\Themes. Explicit usings (repository standard). -->
+       (ThemingArchitectureTests keeps it that way), so WadTool and SoundTool can use it. The Themes folder is content: the bundled color themes with
+       their license files, copied to Resources\Themes. Explicit usings. -->
   <PropertyGroup>
     <UseWPF>true</UseWPF>
     <StrictLibrary>true</StrictLibrary>

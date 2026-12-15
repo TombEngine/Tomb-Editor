@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests of TombIDE.Core (rewrite plan, phase 1 onwards), the architecture rules of the new projects, and the shared fixtures. GPU-free, no UI, no
+  <!-- Tests of TombIDE.Core, the architecture rules of the TombIDE projects, and the shared fixtures. GPU-free, no UI, no
        message boxes. net10.0-windows like the projects it tests. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -16,7 +16,7 @@
     <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
     <!-- The architecture tests read source files as syntax (the SourceScanner of the studio architecture tests). -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
-    <!-- Validates the project files that Core writes against the JSON Schema that ships with it (plan step 1.4). -->
+    <!-- Validates the project files that Core writes against the JSON Schema that ships with it. -->
     <PackageReference Include="JsonSchema.Net" Version="7.3.4" />
   </ItemGroup>
 
@@ -28,12 +28,12 @@
     <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <!-- The syntax-aware source scanner of the studio architecture tests is linked, not copied; SourceScanner.NewTombIde.cs adds the rules of the new projects to it. -->
+  <!-- The syntax-aware source scanner of the studio architecture tests is linked, not copied; SourceScanner.NewTombIde.cs adds the rules of the TombIDE projects to it. -->
   <ItemGroup>
     <Compile Include="..\TombLib.Scripting.Tests\Architecture\SourceScanner.cs" Link="Architecture\Linked\SourceScanner.cs" />
   </ItemGroup>
 
-  <!-- The fixtures and their expected results are kept from the characterization tests of the removed WinForms TombIDE (plan step 0.3). -->
+  <!-- The fixtures and their expected results are kept from the characterization tests of the WinForms TombIDE that the WPF one replaced. -->
   <ItemGroup>
     <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
     <None Include="..\TombIDE.Fixtures\Expected\*.json" Link="Fixtures\Expected\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

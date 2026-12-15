@@ -18,10 +18,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
-    <!-- The batch build contract test feeds the real report writer of Tomb Editor to the parser of the IDE (plan step 3.5). -->
+    <!-- The batch build contract test feeds the real report writer of Tomb Editor to the parser of the IDE. -->
     <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
   </ItemGroup>
-
 
   <!-- The view tests give their own application the DarkUI.WPF templates, metrics and palette through one helper. -->
   <ItemGroup>
@@ -36,15 +35,12 @@
     <Compile Include="../Shared/Characterization/LevelTextDump.cs" Link="Shared/Characterization/LevelTextDump.cs" />
     <Compile Include="../Shared/Characterization/LineDiff.cs" Link="Shared/Characterization/LineDiff.cs" />
     <Compile Include="../Shared/ClassicFloorData.cs" Link="Shared/ClassicFloorData.cs" />
+    <Compile Include="../Shared/IsolatedSuiteUserData.cs" Link="Shared/IsolatedSuiteUserData.cs" />
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
   </ItemGroup>
 
 </Project>

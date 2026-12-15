@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Layer C WPF half (plan sections 2.1 and 2.4, T38): key dispatch, surface emitters, icon factory, the Nickelony-to-DarkUI theme
-       bridge and the later presenters. Builds on TombLib.Workbench; no scripting reference. -->
+  <!-- The editor-facing half of the WPF workbench: options, palette, surfaces, the Nickelony-to-DarkUI theme bridge and the Markdown
+       view. Only MarkdownView and the theme bridge need the CodeKit packages. It builds on TombLib.Workbench.Wpf.Hosting and
+       TombLib.Workbench; no scripting reference. -->
   <PropertyGroup>
     <UseWPF>true</UseWPF>
   </PropertyGroup>

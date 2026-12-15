@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The WPF app of the new TombIDE: views and the DI composition only (rewrite plan, section 2). It builds as TombIDE.exe, the TombIDE of the suite.
+  <!-- The WPF app of TombIDE: views and the DI composition only. It builds as TombIDE.exe, the TombIDE of the suite.
        The entry point is Program.cs (the WPF application is made by WPFInitializer, as in SoundTool), so there is no App.xaml. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -14,7 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
     <ProjectReference Include="..\TombIDE.Presentation\TombIDE.Presentation.csproj" />
-    <!-- The Scripting Studio and its hosting contract (plan step 8.1): the studio of each session is hosted in the Script mode. -->
+    <!-- The Scripting Studio and its hosting contract: the studio of each session is hosted in the Script mode. -->
     <ProjectReference Include="..\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
     <ProjectReference Include="..\TombIDE.ScriptingStudio.Hosting\TombIDE.ScriptingStudio.Hosting.csproj" />
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />

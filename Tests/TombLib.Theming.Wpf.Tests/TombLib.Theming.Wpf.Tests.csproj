@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests of TombLib.Theming.Wpf (R9 plan, section 8): the catalog and its file loader, the watcher, the selection and, later, the theme
+  <!-- Tests of TombLib.Theming.Wpf: the catalog and its file loader, the watcher, the selection, the theme
        service, the runtime switch and the dependency guard. WPF for the resources, WinForms for the ElementHost of the runtime switch test. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
