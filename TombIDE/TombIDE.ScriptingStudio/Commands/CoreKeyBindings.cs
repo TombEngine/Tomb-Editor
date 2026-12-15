@@ -18,8 +18,7 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// <para>
 /// The file commands are in the global tier and work from every pane. The editing keys are in the editor tier: they apply while an editor has the keyboard
 /// focus (the find bar counts as part of the editor), so a text box elsewhere keeps its own keys. Alt+F4 is left to Windows, and F2, Delete and the other
-/// keys that mean different things in different panes are left to the controls (the explorer builds its own with a
-/// focus-dispatched command).
+/// keys that mean different things in different panes are left to the controls (the explorer builds its own with a focus-dispatched command).
 /// </para>
 /// </remarks>
 internal sealed class CoreKeyBindings : IKeyBindingContributor

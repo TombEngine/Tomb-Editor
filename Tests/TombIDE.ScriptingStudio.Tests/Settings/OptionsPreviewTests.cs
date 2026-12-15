@@ -331,7 +331,7 @@ public class OptionsPreviewTests
 
 			var content = (FrameworkElement)window.Content;
 
-			_ = ThemeTestKit.Render(content, content.ActualWidth, content.ActualHeight, "r6d-after-theme", Theme.Dark);
+			_ = ThemeTestKit.Render(content, content.ActualWidth, content.ActualHeight, "options-preview-after-theme", Theme.Dark);
 
 			model.SelectedPage = model.Pages.Single(static page => page.Id == "IrisScript");
 			window.UpdateLayout();
@@ -342,7 +342,7 @@ public class OptionsPreviewTests
 			window.UpdateLayout();
 			WpfTestHost.Flush();
 
-			_ = ThemeTestKit.Render(content, content.ActualWidth, content.ActualHeight, "r6d-after-iris-reindent", Theme.Dark);
+			_ = ThemeTestKit.Render(content, content.ActualWidth, content.ActualHeight, "options-preview-after-iris-reindent", Theme.Dark);
 
 			StringAssert.Contains(IrisScriptPreview(model).Editor.Document.Text, "Rain = ENABLED , 12   ; Has error");
 		}

@@ -1009,7 +1009,7 @@ public class ScriptCatalogViewTests
 		Assert.AreEqual("Description", view.RowGrid.Columns[0].Header);
 		Assert.AreEqual("Variable", view.RowGrid.Columns[1].Header);
 
-		_ = ThemeTestKit.Render(view, 330.0, 640.0, "r6e-variable-placeholders-pane", DarkUI.WPF.Theme.Dark);
+		_ = ThemeTestKit.Render(view, 330.0, 640.0, "catalog-variable-placeholders-pane", DarkUI.WPF.Theme.Dark);
 
 		Detach(view);
 		window.Close();
@@ -1027,7 +1027,7 @@ public class ScriptCatalogViewTests
 		WpfTestHost.Flush();
 		studio.View.UpdateLayout();
 
-		_ = studio.Render("r6e-variable-placeholders-table", DarkUI.WPF.Theme.Dark);
+		_ = studio.Render("catalog-variable-placeholders-table", DarkUI.WPF.Theme.Dark);
 
 		table.Grid.SelectedItem = category.Rows[0];
 		table.OpenSelected();
@@ -1037,7 +1037,7 @@ public class ScriptCatalogViewTests
 
 		Assert.AreEqual("Text1", DocumentSession.GetTitle(ShownIn(ReferenceGroupOf(references))), "The title of the definition is the text.");
 
-		_ = studio.Render("r6e-variable-placeholders-definition", DarkUI.WPF.Theme.Dark);
+		_ = studio.Render("catalog-variable-placeholders-definition", DarkUI.WPF.Theme.Dark);
 	});
 
 	[TestMethod]
@@ -1076,7 +1076,7 @@ public class ScriptCatalogViewTests
 				Assert.IsTrue(group.Tabs.All(static tab => !tab.IsPreview));
 			}
 
-			Assert.IsTrue(studio.Render("r6e-open-mode-" + mode, DarkUI.WPF.Theme.Dark).PixelWidth > 0);
+			Assert.IsTrue(studio.Render("catalog-open-mode-" + mode, DarkUI.WPF.Theme.Dark).PixelWidth > 0);
 		}
 	});
 
