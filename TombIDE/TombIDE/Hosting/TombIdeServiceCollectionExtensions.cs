@@ -147,7 +147,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<ILauncherRenamer, LauncherRenamer>();
 		services.AddSingleton<ISplashSettingsStore, SplashSettingsStore>();
 
-		// The packages that an engine update uses: the ones that ship with the IDE and the ones that the user installed from files (the remote source joins when it is built).
+		// The packages that an engine update uses: the ones that ship with the IDE and the ones that the user installed from files; an update does not use the remote source.
 		services.AddSingleton(provider => new UpdatePackageSource(new BundledPackageSource(provider.GetRequiredService<IEngineCatalog>(), resources.PresetsDirectory), provider.GetRequiredService<InstalledPackageSource>()));
 
 		return services;

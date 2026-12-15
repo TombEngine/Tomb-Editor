@@ -180,8 +180,8 @@ public class InfoBarTests
 			InfoBar one = Create("One line.");
 			InfoBar three = Create(string.Join(" ", Enumerable.Repeat("A text that takes more than one line of the notice when it is narrow.", 6)));
 
-			_ = WpfTestHost.Render(one, 900, 80, "infobar-centre-one");
-			_ = WpfTestHost.Render(three, 700, 160, "infobar-centre-three");
+			_ = WpfTestHost.Render(one, 900, 80, "infobar-center-one");
+			_ = WpfTestHost.Render(three, 700, 160, "infobar-center-three");
 
 			var oneMessage = Part<TextBlock>(one, "MessageText");
 			var threeMessage = Part<TextBlock>(three, "MessageText");
@@ -201,7 +201,7 @@ public class InfoBarTests
 		{
 			InfoBar bar = Create(string.Join(" ", Enumerable.Repeat("A text that takes several lines of the notice when it is narrow.", 4)));
 
-			_ = WpfTestHost.Render(bar, 360, 240, "infobar-centre-stacked");
+			_ = WpfTestHost.Render(bar, 360, 240, "infobar-center-stacked");
 
 			var message = Part<TextBlock>(bar, "MessageText");
 			var action = (Button)bar.Actions!;
@@ -221,7 +221,7 @@ public class InfoBarTests
 
 			((Button)bar.Actions!).Height = 60;
 
-			_ = WpfTestHost.Render(bar, 900, 120, "infobar-centre-tall-action");
+			_ = WpfTestHost.Render(bar, 900, 120, "infobar-center-tall-action");
 
 			var message = Part<TextBlock>(bar, "MessageText");
 			Rect action = BoundsOf((Button)bar.Actions!, bar);
