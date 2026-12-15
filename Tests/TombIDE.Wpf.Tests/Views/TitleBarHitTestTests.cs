@@ -117,7 +117,7 @@ public class TitleBarHitTestTests
 		});
 	}
 
-	private static Window Show(ShellParts parts, out TitleBarView view)
+	internal static Window Show(ShellParts parts, out TitleBarView view)
 	{
 		view = new TitleBarView { DataContext = parts.TitleBar };
 
@@ -154,7 +154,7 @@ public class TitleBarHitTestTests
 		WpfTestHost.Flush();
 	}
 
-	private static FrameworkElement Find(DependencyObject root, string automationId)
+	internal static FrameworkElement Find(DependencyObject root, string automationId)
 		=> FindAll(root).FirstOrDefault(element => AutomationProperties.GetAutomationId(element) == automationId) ?? throw new AssertFailedException("The " + automationId + " control.");
 
 	private static IEnumerable<FrameworkElement> FindAll(DependencyObject root)

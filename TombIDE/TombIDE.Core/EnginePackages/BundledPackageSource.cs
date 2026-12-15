@@ -1,3 +1,4 @@
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,6 +16,8 @@ namespace TombIDE.Core.EnginePackages;
 /// </summary>
 public sealed class BundledPackageSource : IEnginePackageSource
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	private readonly IEngineCatalog _catalog;
 	private readonly string _directory;
 
@@ -50,6 +53,8 @@ public sealed class BundledPackageSource : IEnginePackageSource
 
 			if (File.Exists(path))
 				packages.Add(await ReadAsync(engine, path, cancellationToken).ConfigureAwait(false));
+			else if (engine.OfferedForNewProjects)
+				s_logger.Warn("The package of {0} that ships with the IDE is missing: {1}. New {0} projects can only be made from a package installed from a file.", engine.DisplayName, path);
 		}
 
 		return packages;

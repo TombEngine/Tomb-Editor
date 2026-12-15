@@ -48,6 +48,22 @@ public class EnginePackageTests
 	}
 
 	[TestMethod]
+	public async Task WithoutARemoteSource_AnEngineWhosePackageIsMissingIsNotAvailable_NotOffline()
+	{
+		string presets = Path.Combine(Root, "Presets");
+
+		_ = Zips.Write(Path.Combine(presets, "TEN.zip"), "x", "Engine/");
+
+		var catalog = new EnginePackageCatalog(s_catalog, new BundledPackageSource(s_catalog, presets), new InstalledPackageSource(s_catalog, Path.Combine(Root, "Installed")), new DeferredRemotePackageSource());
+		EngineOffers offers = await catalog.GetOffersAsync();
+
+		Assert.IsTrue(offers.IsRemoteReachable, "There is no remote source to be offline from, so the page shows no Retry.");
+		Assert.AreEqual(EngineAvailability.Bundled, offers.Offers.Single(static offer => offer.Engine.Id == EngineIds.Ten).Availability);
+		Assert.IsTrue(offers.Offers.Where(static offer => offer.Engine.Id != EngineIds.Ten).All(static offer => offer.Availability == EngineAvailability.NotAvailable),
+			string.Join(", ", offers.Offers.Select(static offer => offer.Engine.Id + "=" + offer.Availability)));
+	}
+
+	[TestMethod]
 	public async Task TheBundledSourceOffersAPackageForEveryEngineOfTheShippedPresetsFolder()
 	{
 		// The file names in the catalog are the ones of the folder that ships with the IDE.

@@ -30,8 +30,9 @@ namespace TombIDE.Presentation.ProjectSetup;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Next stays disabled until the name, the location and the engine are valid; the problem of each shows inline under its field. The remote package source is not built yet (plan section 3.1), so the
-/// engines that ship with the IDE and those that the user installed are offered, and an engine that has no package here shows "Unavailable offline" with Retry asking the source again.
+/// Next stays disabled until the name, the location and the engine are valid; the problem of each shows inline under its field. The remote package source is not built yet, so the
+/// engines that ship with the IDE and those that the user installed are offered, and an engine that has no package here shows "Not available". Once a remote source exists, an engine that
+/// only it has shows "Unavailable offline" while it cannot be reached, with Retry asking it again.
 /// </para>
 /// <para>
 /// While the project is created the whole sheet is disabled, Back is disabled and only Cancel is live (design M02); a canceled or failed creation leaves the sheet as it was.

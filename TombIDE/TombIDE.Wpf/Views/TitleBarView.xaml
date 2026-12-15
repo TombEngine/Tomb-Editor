@@ -443,10 +443,14 @@
 			</Border>
 		</Grid>
 
-		<!--  The project actions and the Help button, with room under them for the caption buttons of the window.  -->
+		<!--
+			The project actions and the Help button, with room under them for the caption buttons of the window. The column is as wide as the logo column (the shared size keeps the command
+			center in the middle), so the buttons are aligned to its right edge: Help stays beside the caption buttons when the logo button is the wider of the two.
+		-->
 		<!-- spacing-ok: the room that the caption buttons take at the right edge -->
 		<spaced:SpacedStackPanel
 			Grid.Column="2"
+			HorizontalAlignment="Right"
 			VerticalAlignment="Center"
 			Orientation="Horizontal"
 			Spacing="{StaticResource Metric_SmallThicknessWidth}">
