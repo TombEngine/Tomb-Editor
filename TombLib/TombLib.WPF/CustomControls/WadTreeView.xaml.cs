@@ -31,9 +31,8 @@ public sealed partial class WadTreeNode : ObservableObject
 /// <summary>
 /// WPF rewrite of the shared <c>WadTreeView</c>: shows a wad's moveables / statics / sprite
 /// sequences in a multi-select tree, plus game version and metadata editors, with an inline
-/// search row replacing the legacy PopUpSearch pop-up. The public API (Wad, SelectedWadObjectIds,
-/// Select, UpdateContent, events) mirrors the legacy control; multi-selection is managed in
-/// code-behind because the native WPF TreeView is single-select.
+/// search row. The public API is Wad, SelectedWadObjectIds, Select, UpdateContent and the events;
+/// multi-selection is managed in code-behind because the native WPF TreeView is single-select.
 /// </summary>
 public partial class WadTreeView : UserControl
 {
@@ -292,8 +291,7 @@ public partial class WadTreeView : UserControl
 
         if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
         {
-            // Like the legacy control (its ExpandOnDoubleClick flag is never read): double click toggles
-            // expansion and notifies the consumer. Handling the event here keeps the native
+            // Double click toggles expansion and notifies the consumer. Handling the event here keeps the native
             // TreeViewItem from toggling a second time.
             SetSelection(new[] { node }, node);
             if (node.Children.Count > 0)
@@ -434,7 +432,7 @@ public partial class WadTreeView : UserControl
     }
 
     /// <summary>
-    /// Mirrors the legacy search pop-up: exact substring matches win, otherwise nodes within a small edit
+    /// Exact substring matches win, otherwise nodes within a small edit
     /// distance match; the search wraps around once and returns -1 when nothing matches.
     /// </summary>
     private static int FindNextMatch(IReadOnlyList<WadTreeNode> nodes, string query, int currentIndex)
@@ -484,7 +482,7 @@ public partial class WadTreeView : UserControl
 
     private void searchPanel_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // The legacy pop-up closed as soon as it was deactivated.
+        // The search row closes as soon as it loses the keyboard focus.
         if (e.NewFocus is DependencyObject target && (target == butSearch || searchPanel.IsAncestorOf(target)))
             return;
 

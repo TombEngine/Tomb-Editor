@@ -55,7 +55,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
     {
         private const int MaxLegacyFrames = 16;
 
-        // " (with " — also used as the marker for stripping a previously appended effect postfix.
+        // " (with " - also used as the marker for stripping a previously appended effect postfix.
         private string AnimNameCombineString => _localizationService["EffectNamePrefix"];
 
         public IReadOnlyList<ProceduralPreset> ProceduralPresets { get; }

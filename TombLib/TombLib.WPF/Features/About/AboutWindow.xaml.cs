@@ -1,6 +1,8 @@
 #nullable enable
 
+using NLog;
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
@@ -13,6 +15,8 @@ namespace TombLib.WPF.Features.About;
 /// <summary>Shows application version information, credits, and header artwork.</summary>
 public partial class AboutWindow : Window
 {
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
     public AboutWindow(ImageSource aboutScreen)
     {
         InitializeComponent();
@@ -37,9 +41,9 @@ public partial class AboutWindow : Window
         {
             Process.Start(new ProcessStartInfo("http://www." + url + "/") { UseShellExecute = true });
         }
-        catch
+        catch (Win32Exception exception)
         {
-            // ignored
+            s_logger.Warn(exception, "The link '{0}' could not be opened.", url);
         }
     }
 }

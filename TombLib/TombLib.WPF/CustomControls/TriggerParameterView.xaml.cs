@@ -128,7 +128,7 @@ public partial class TriggerParameterView : UserControl
 	{
 		if (_suppressEvents || numericPart.Visibility != Visibility.Visible)
 			return;
-		// Mirror legacy behavior: clamp via signed↔unsigned roundtrip.
+		// Clamp via signed <-> unsigned roundtrip.
 		var value = (int)numericPart.Value;
 		Parameter = new TriggerParameterUshort(BitConverter.ToUInt16(BitConverter.GetBytes(value), 0));
 	}
@@ -198,8 +198,7 @@ public partial class TriggerParameterView : UserControl
 
 						if (ParameterRange.Kind is NgParameterKind.PluginEnumeration)
 						{
-							// Same heuristic as the legacy control: skip sorting when the
-							// plugin labels look like an ordered numeric sequence.
+							// Skip sorting when the plugin labels look like an ordered numeric sequence.
 							bool allInSampleEndWithDigit = cachedNames.SampleSatisfies(32, name => !string.IsNullOrEmpty(name) && char.IsDigit(name[^1]));
 							shouldSort = !allInSampleEndWithDigit;
 						}
@@ -219,7 +218,7 @@ public partial class TriggerParameterView : UserControl
 						Parameter = listOfThings.First();
 						return; // Re-enters via OnParameterChanged.
 					}
-					// Empty list → leave combo blank.
+					// Empty list -> leave combo blank.
 				}
 				comboPart.Visibility = Visibility.Visible;
 				numericPart.Visibility = Visibility.Collapsed;

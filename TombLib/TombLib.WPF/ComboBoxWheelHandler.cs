@@ -19,7 +19,7 @@ public static class ComboBoxWheelHandler
 
     public static void SetIsEnabled(DependencyObject element, bool value) => element.SetValue(IsEnabledProperty, value);
 
-    /// <summary>Does nothing: the DarkUI styles of the combo boxes switch the wheel behavior on. Kept so that existing callers compile; the next phase removes it.</summary>
+    /// <summary>Does nothing: the DarkUI styles of the combo boxes switch the wheel behavior on. Kept so that existing callers compile.</summary>
     public static void Install()
     {
     }
