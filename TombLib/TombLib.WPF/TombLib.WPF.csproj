@@ -41,6 +41,7 @@
     <ProjectReference Include="..\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
+    <ProjectReference Include="..\TombLib.Updates\TombLib.Updates.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.csproj" />
   </ItemGroup>
 
