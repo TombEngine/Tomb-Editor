@@ -7,7 +7,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// Works out the edits that change the name of a picture in a script (plan step 8.2b, decision Q4): a name that is there is replaced inside its quotes; a name that is not there is
+/// Works out the edits that change the name of a picture in a script: a name that is there is replaced inside its quotes; a name that is not there is
 /// added where the script keeps such names; a name is removed again to undo an addition. Everything else in the script, its comments and layout included, is left as it is. The editor
 /// works on text and has no file, so the Scripting Studio can apply the same edits to a document that is open and has changes that are not saved.
 /// </summary>

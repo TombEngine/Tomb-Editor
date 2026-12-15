@@ -13,7 +13,7 @@ namespace TombIDE.Core.Engines;
 
 /// <summary>
 /// The API stubs of the Tomb Engine: the <c>.API</c> folder and the <c>.luarc.json</c> in the script folder of a project, which the Lua language server reads for the completion of
-/// the engine API. This is one of the quirks of the engine that no data record can describe (plan section 2), so it lives with the catalog.
+/// the engine API. This is one of the quirks of the engine that no data record can describe, so it lives with the catalog.
 /// </summary>
 public static class TenApiStubs
 {

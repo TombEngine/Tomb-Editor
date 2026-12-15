@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// How the file of a picture of the game is found (plan step 8.2a). The locators are data of the engine; <c>TombIDE.Core.Game.ImageSlotStore</c> resolves one in a project.
+/// How the file of a picture of the game is found. The locators are data of the engine; <c>TombIDE.Core.Game.ImageSlotStore</c> resolves one in a project.
 /// </summary>
 public abstract record ImageLocator;
 

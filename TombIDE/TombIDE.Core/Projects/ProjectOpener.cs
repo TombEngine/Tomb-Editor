@@ -7,7 +7,7 @@ using TombIDE.Core.Projects.Persistence;
 namespace TombIDE.Core.Projects;
 
 /// <summary>
-/// Opens a project (plan step 3.3): reads the project file, migrates the XML format, and tells what is wrong with the project. A project whose file or folder is gone is not an
+/// Opens a project: reads the project file, migrates the XML format, and tells what is wrong with the project. A project whose file or folder is gone is not an
 /// exception: the result says where the nearest folder is that still exists, so that the user can browse to the new place (<see cref="ProjectRelocation"/>).
 /// </summary>
 public sealed class ProjectOpener : IProjectOpener

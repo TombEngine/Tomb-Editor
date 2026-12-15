@@ -13,7 +13,7 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Core.LevelManager;
 
 /// <summary>
-/// The scan of the levels folder when a project is opened (plan step 3.3, [SHELL-STARTUP-LOAD]). Every folder in the levels folder that the project does not list yet and that has
+/// The scan of the levels folder when a project is opened. Every folder in the levels folder that the project does not list yet and that has
 /// a <c>.prj2</c> file of a level (not a backup of the level editor) becomes a level of the project, and the game settings of its files are set to those of the project. Folders
 /// that have only backups are skipped. A <c>.prj2</c> file that lies directly in the levels folder is not a level; the scan reports it, so that the user can be warned.
 /// </summary>

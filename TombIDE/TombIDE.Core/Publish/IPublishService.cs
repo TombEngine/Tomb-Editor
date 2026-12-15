@@ -6,7 +6,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Publish;
 
 /// <summary>
-/// Makes the release archive of a project (plan step 3.8): the files of the engine that the engine record says are shipped, the launcher, and a README. The per-project state folder of
+/// Makes the release archive of a project: the files of the engine that the engine record says are shipped, the launcher, and a README. The per-project state folder of
 /// the Scripting Studio (<c>.tide</c>) never ships.
 /// </summary>
 public interface IPublishService

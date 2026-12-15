@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TombIDE.Core.Hosting;
 
 /// <summary>
-/// Holds the command lines that later starts of the IDE hand over until the shell can act on them (plan step 4.1, single instance): the hand-over is acknowledged as soon as the
+/// Holds the command lines that later starts of the IDE hand over until the shell can act on them (single instance): the hand-over is acknowledged as soon as the
 /// owner received it, so a command that arrives while the window starts waits here, and is delivered in order when the window is on screen.
 /// </summary>
 /// <remarks>

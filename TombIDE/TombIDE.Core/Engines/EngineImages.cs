@@ -4,7 +4,7 @@ using System.Linq;
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// The pictures of the game that the Game page lets the user change for an engine (plan step 8.2a). The launcher icon and the splash screen are not slots: every project with a launcher
+/// The pictures of the game that the Game page lets the user change for an engine. The launcher icon and the splash screen are not slots: every project with a launcher
 /// has them, and the page follows the layout of the project folder for them.
 /// </summary>
 public sealed record EngineImages

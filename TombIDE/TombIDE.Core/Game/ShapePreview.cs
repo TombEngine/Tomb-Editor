@@ -62,7 +62,7 @@ public sealed record ShapePicture(string Name, ImageSize Size, ScreenShape RankS
 public sealed record ShapePreviewResult(ShapePicture Picture, ShapeLayout Layout);
 
 /// <summary>
-/// The geometry of the screen shape preview (plan step 8.2b, rules U16 to U18 of the Game page design): which picture a game uses on a screen of a shape, and how it draws it. The rules
+/// The geometry of the screen shape preview: which picture a game uses on a screen of a shape, and how it draws it. The rules
 /// are a few lines of arithmetic, written from what the engines document; no engine code is used.
 /// </summary>
 public static class ShapePreview

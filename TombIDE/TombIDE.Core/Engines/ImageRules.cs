@@ -30,7 +30,7 @@ public enum ImageConversion
 
 /// <summary>
 /// What a game accepts for a picture: the file types, the sizes, the transparency. A picture that the game reads as it is is copied; any other picture that the page can read is
-/// converted without asking (plan step 8.2a, rule U05).
+/// converted without asking.
 /// </summary>
 public sealed record ImageRules
 {

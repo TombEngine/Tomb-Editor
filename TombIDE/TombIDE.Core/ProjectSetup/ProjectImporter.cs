@@ -13,7 +13,7 @@ using TombIDE.Core.Projects.Persistence;
 namespace TombIDE.Core.ProjectSetup;
 
 /// <summary>
-/// Imports a project (plan step 3.2b): the detection says what the folder is, the user checks the engine, the name and the folders, and the import backs up the levels when asked,
+/// Imports a project: the detection says what the folder is, the user checks the engine, the name and the folders, and the import backs up the levels when asked,
 /// changes the game settings of their <c>.prj2</c> files to those of the project and writes the project file.
 /// </summary>
 public sealed class ProjectImporter : IProjectImporter

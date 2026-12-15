@@ -28,7 +28,7 @@ public sealed record ImageCheckContext(ScreenShape? VersionShape = null, string?
 public sealed record ImageOutput(string Extension, byte[] Bytes, bool IsCopy);
 
 /// <summary>
-/// A picture that the user chose for a slot, checked before anything is written (plan step 8.2b, rules U05). A picture that has no problem is written as it is (or converted to the type
+/// A picture that the user chose for a slot, checked before anything is written. A picture that has no problem is written as it is (or converted to the type
 /// that the game reads); a picture that has problems waits, "not used yet", with the fixes that are offered. The user's file is never changed: a fix makes a new candidate, and what
 /// is written is rendered from it.
 /// </summary>

@@ -18,7 +18,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.EngineUpdate;
 
 /// <summary>
-/// Updates the engine of a project (plan step 3.6). What is replaced, from which version on, and which archives of the IDE go with it is data of the engine (<see cref="UpdateRules"/>); the steps
+/// Updates the engine of a project. What is replaced, from which version on, and which archives of the IDE go with it is data of the engine (<see cref="UpdateRules"/>); the steps
 /// that are code belong to its quirks (<see cref="IEngineQuirks.AfterUpdateAsync"/>, which regenerates the API stubs of the Tomb Engine). Nothing here knows which engine it is.
 /// </summary>
 public sealed class EngineUpdateService : IEngineUpdateService

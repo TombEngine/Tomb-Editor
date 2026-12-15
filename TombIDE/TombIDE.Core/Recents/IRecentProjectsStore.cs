@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace TombIDE.Core.Recents;
 
 /// <summary>
-/// The list of projects that the IDE knows (<c>TombIDEProjects.xml</c>, [START-PERSISTENCE]): the entries of the start page, in the order of the list.
+/// The list of projects that the IDE knows (<c>TombIDEProjects.xml</c>): the entries of the start page, in the order of the list.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,7 +41,7 @@ public interface IRecentProjectsStore
 	Task<RecentAddResult> AddAsync(string projectFile, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Notes that a project was opened: the project is added when it is not on the list ([START-CLI]: "the project is refreshed in the recent-projects list"), its entry is repaired
+	/// Notes that a project was opened: the project is added when it is not on the list, its entry is repaired
 	/// when the list has another file for the same folder (the file was renamed or migrated), and the time of the opening is kept.
 	/// </summary>
 	/// <param name="projectFile">The path of the project file that was opened.</param>

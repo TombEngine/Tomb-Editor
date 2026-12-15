@@ -13,7 +13,7 @@ public enum GameLaunchStatus
 	/// <summary>The project has neither a launcher nor an engine executable.</summary>
 	NoLauncher,
 
-	/// <summary>The engine reads a compiled script and there is none yet: the user compiles the first script before the game can start ([SHELL-HOTKEYS]).</summary>
+	/// <summary>The engine reads a compiled script and there is none yet: the user compiles the first script before the game can start.</summary>
 	NeedsCompiledScript,
 
 	/// <summary>A program of the project is running already; a second one is not started.</summary>
@@ -36,7 +36,7 @@ public sealed record GameLaunchDecision(
 	IReadOnlyList<string> RunningPrograms);
 
 /// <summary>
-/// Whether the splash screen of the launcher of a project can be previewed now (plan step 8.2c).
+/// Whether the splash screen of the launcher of a project can be previewed now.
 /// </summary>
 public enum SplashPreviewStatus
 {

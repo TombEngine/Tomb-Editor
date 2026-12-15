@@ -10,9 +10,9 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Core.LevelManager;
 
 /// <summary>
-/// Renames a level (plan step 3.4b): its name in the project and in its level file, and its folder when the user wants it and the level is inside the levels folder. The scripts are
+/// Renames a level: its name in the project and in its level file, and its folder when the user wants it and the level is inside the levels folder. The scripts are
 /// not touched: when the user asked for the entries to be renamed, the result says so and carries the old and the new name for the Scripting Studio, which renames them. The
-/// <c>.prj2</c> files and the compiled level keep their names (open question 4 of the plan).
+/// <c>.prj2</c> files and the compiled level keep their names.
 /// </summary>
 public sealed class LevelRenamer : ILevelRenamer
 {

@@ -8,7 +8,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Launching;
 
 /// <summary>
-/// The launch gate and the start of the game ([SHELL-HOTKEYS]). The engine says what it needs (the compiled script that must exist, the argument for debug mode) as data of its
+/// The launch gate and the start of the game. The engine says what it needs (the compiled script that must exist, the argument for debug mode) as data of its
 /// <see cref="Engines.EngineFeatures"/>, so nothing here asks which engine it is.
 /// </summary>
 public sealed class GameLauncher : IGameLauncher

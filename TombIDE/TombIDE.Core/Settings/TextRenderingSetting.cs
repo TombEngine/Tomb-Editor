@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace TombIDE.Core.Settings;
 
 /// <summary>
-/// The choice "Text rendering" of the Classic theme, kept in <see cref="IdeSettings.TextRendering"/> by name. It is the one store of the choice (decision 171). The type knows only the name, because Core has
+/// The choice "Text rendering" of the Classic theme, kept in <see cref="IdeSettings.TextRendering"/> by name. It is the one store of the choice. The type knows only the name, because Core has
 /// no UI types; the shell turns the name into its choice.
 /// </summary>
 /// <remarks>

@@ -7,7 +7,7 @@ namespace TombIDE.Core.Game;
 
 /// <summary>
 /// The window accent of the splash screen. The XML file names the values as the launcher spells them (<c>DISABLED</c>, <c>ENABLE_ACRYLICBLURBEHIND</c>); the page offers <see cref="None"/> and
-/// <see cref="AcrylicBlur"/>, the two that the launcher was built and tested with (decision Q10), and keeps any other value that a file has.
+/// <see cref="AcrylicBlur"/>, the two that the launcher was built and tested with, and keeps any other value that a file has.
 /// </summary>
 public enum SplashAccent
 {
@@ -124,7 +124,7 @@ public sealed record SplashBar(SplashGradientFlow Flow, SplashColor StartColor, 
 }
 
 /// <summary>
-/// The settings of the splash screen of the launcher, <c>splash.xml</c> in the engine folder (plan step 8.2c): the accent of the window, the two bars, the color of the text and how long
+/// The settings of the splash screen of the launcher, <c>splash.xml</c> in the engine folder: the accent of the window, the two bars, the color of the text and how long
 /// the splash is shown. The element names and the spellings of the values are the ones of the launcher and the old page.
 /// </summary>
 /// <param name="WindowAccent">The accent of the window.</param>

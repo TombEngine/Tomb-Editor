@@ -11,7 +11,7 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Core.LevelManager;
 
 /// <summary>
-/// Changes the list of levels of a project (plan step 3.4b): the order, the removal of a level, and the <c>.prj2</c> file that a level opens. Every change is written to the
+/// Changes the list of levels of a project: the order, the removal of a level, and the <c>.prj2</c> file that a level opens. Every change is written to the
 /// project file at once and gives the new <see cref="Project"/>.
 /// </summary>
 public sealed class LevelListService : ILevelList

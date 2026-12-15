@@ -10,7 +10,7 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Core.Projects;
 
 /// <summary>
-/// Changes the script, levels or plugins folder of a project (plan step 3.3, [SHELL-PATH-REBIND]). Nothing needs a restart: a change is planned first (what is wrong, and which
+/// Changes the script, levels or plugins folder of a project. Nothing needs a restart: a change is planned first (what is wrong, and which
 /// levels leave the list), the user confirms it once, and applying it writes the project file and gives the new <see cref="Project"/>, which the session binds its watchers and
 /// panels to.
 /// </summary>

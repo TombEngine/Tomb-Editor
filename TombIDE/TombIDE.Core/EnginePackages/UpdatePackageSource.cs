@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 namespace TombIDE.Core.EnginePackages;
 
 /// <summary>
-/// The packages that an engine update can use (plan step 6.6): the packages on this computer, the bundled ones and the ones that the user installed from files. For each engine the installed
-/// package wins when its version is not older than the bundled one (the same rule as the new project page, <see cref="EnginePackageCatalog"/>); the remote source, which is not built yet, joins
+/// The packages that an engine update can use: the packages on this computer, the bundled ones and the ones that the user installed from files. For each engine the installed
+/// package wins when its version is not older than the bundled one (the same rule as the new project page, <see cref="EnginePackageCatalog"/>); the remote source, which has no implementation yet, joins
 /// here when it is.
 /// </summary>
 public sealed class UpdatePackageSource : IEnginePackageSource

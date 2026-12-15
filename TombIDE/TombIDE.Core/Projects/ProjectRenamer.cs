@@ -9,7 +9,7 @@ using TombIDE.Core.Projects.Persistence;
 namespace TombIDE.Core.Projects;
 
 /// <summary>
-/// Renames a project (plan step 3.3). The name is kept as the user typed it. The project file is named after the sanitized name and is renamed with it (the legacy IDE kept the
+/// Renames a project. The name is kept as the user typed it. The project file is named after the sanitized name and is renamed with it (the legacy IDE kept the
 /// name of the engine executable), and the project folder is renamed too when the user wants it, after the sanitized name.
 /// </summary>
 public sealed class ProjectRenamer : IProjectRenamer

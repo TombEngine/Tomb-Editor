@@ -5,7 +5,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// The picture of the splash screen of the launcher, <c>splash.bmp</c> in the engine folder (plan step 8.2c, rules U04 and U05). Every project with a launcher has the slot; the slot is the
+/// The picture of the splash screen of the launcher, <c>splash.bmp</c> in the engine folder. Every project with a launcher has the slot; the slot is the
 /// same kind of thing as the pictures of the engines, so the same services read it, check a picture for it, write it and remove it (<see cref="IImageSlotStore"/>), and the page
 /// previews it with the bars of <c>splash.xml</c> around it.
 /// </summary>

@@ -18,7 +18,7 @@ using TombIDE.Core.Projects.Persistence;
 namespace TombIDE.Core.ProjectSetup;
 
 /// <summary>
-/// Creates a new project (plan step 3.2a). The engine is installed the way its <see cref="InstallLayout"/> says (the package, the layers, the optional FLEP component, the
+/// Creates a new project. The engine is installed the way its <see cref="InstallLayout"/> says (the package, the layers, the optional FLEP component, the
 /// music and the original audio), the steps that are code belong to the quirks of the engine (<see cref="IEngineQuirks"/>), and nothing here knows which engine it is.
 /// </summary>
 public sealed class ProjectCreator : IProjectCreator
