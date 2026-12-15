@@ -24,7 +24,7 @@ packages/
 
 build_output.txt
 
-/TombIDE/TombIDE.Wpf/TIDE/LuaLS/
+/TombIDE/TombIDE/TIDE/LuaLS/
 
 # Test run output
 **/TestResults/

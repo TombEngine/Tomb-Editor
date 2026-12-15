@@ -25,7 +25,7 @@ public class AgentRelayStartupTests
 	{
 		string? exe = FindExecutable();
 
-		Assert.IsNotNull(exe, "TombIDE.Wpf.exe was not built.");
+		Assert.IsNotNull(exe, "TombIDE.exe was not built.");
 
 		var startInfo = new ProcessStartInfo(exe, "--mcp-relay")
 		{
@@ -80,8 +80,8 @@ public class AgentRelayStartupTests
 
 		bool release = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
 		string configuration = release ? "Release" : "Debug";
-		string shared = Path.Combine(directory.FullName, (release ? "BuildRelease" : "Build") + " (x64)", "net10.0-windows", "TombIDE.Wpf.exe");
-		string own = Path.Combine(directory.FullName, "TombIDE", "TombIDE.Wpf", "bin", "x64", configuration, "net10.0-windows", "TombIDE.Wpf.exe");
+		string shared = Path.Combine(directory.FullName, (release ? "BuildRelease" : "Build") + " (x64)", "net10.0-windows", "TombIDE.exe");
+		string own = Path.Combine(directory.FullName, "TombIDE", "TombIDE", "bin", "x64", configuration, "net10.0-windows", "TombIDE.exe");
 
 		return new[] { shared, own }.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
 	}

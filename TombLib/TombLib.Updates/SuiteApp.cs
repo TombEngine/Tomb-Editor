@@ -28,7 +28,7 @@ public sealed record SuiteApp(string ExecutableName, string DisplayName, string 
     public static SuiteApp SoundTool { get; } = new("SoundTool.exe", "SoundTool", "suite-soundtool", "TombEngine.TombEditor.SoundTool");
 
     /// <summary>Gets TombIDE, the WPF one that the suite ships.</summary>
-    public static SuiteApp TombIDE { get; } = new("TombIDE.Wpf.exe", "TombIDE", "suite-tombide", "TombEngine.TombEditor.TombIDE");
+    public static SuiteApp TombIDE { get; } = new("TombIDE.exe", "TombIDE", "suite-tombide", "TombEngine.TombEditor.TombIDE");
 
     /// <summary>Gets every shipped executable that runs a window.</summary>
     public static IReadOnlyList<SuiteApp> All { get; } = [TombEditor, WadTool, SoundTool, TombIDE];

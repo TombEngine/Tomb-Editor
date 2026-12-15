@@ -6,7 +6,7 @@ namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
 /// The hotkey map of the shell (plan step 4.6, [SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]): the defaults are consistent, every primary action has a key or a place in the Command Center, and the
-/// shortcuts command opens the one shortcut table (F47), whose rules TombIDE.Wpf.Tests checks.
+/// shortcuts command opens the one shortcut table (F47), whose rules TombIDE.Tests checks.
 /// </summary>
 [TestClass]
 public class ShortcutTests

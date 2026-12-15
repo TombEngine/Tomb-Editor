@@ -92,7 +92,7 @@ $projects = @(
     'TombEditor\TombEditor.csproj',
     'WadTool\WadTool.csproj',
     'SoundTool\SoundTool.csproj',
-    'TombIDE\TombIDE.Wpf\TombIDE.Wpf.csproj',
+    'TombIDE\TombIDE\TombIDE.csproj',
     'TombIDE\TombIDE.REGSVR\TombIDE.REGSVR.csproj'
 )
 
@@ -101,7 +101,7 @@ $executables = @(
     'TombEditor.exe',
     'WadTool.exe',
     'SoundTool.exe',
-    'TombIDE.Wpf.exe',
+    'TombIDE.exe',
     'TombIDE Library Registration.exe',
     'd3dcompiler_43.dll'
 )
@@ -132,7 +132,7 @@ $required = [ordered]@{
     'TombEditor.exe'                 = 'the main executable of the package ($mainExe)'
     'WadTool.exe'                    = 'started by Tomb Editor and TombIDE (SuiteApp)'
     'SoundTool.exe'                  = 'started by Tomb Editor and TombIDE (SuiteApp)'
-    'TombIDE.Wpf.exe'                = 'the WPF TombIDE (SuiteApp.TombIDE)'
+    'TombIDE.exe'                    = 'the WPF TombIDE (SuiteApp.TombIDE)'
     'd3dcompiler_43.dll'             = 'the shader compiler that TombLib.Rendering loads'
     'TombLib.Updates.dll'            = 'the update check and the install hooks of every tool (SuiteStartup)'
     'Velopack.dll'                   = 'VelopackApp.Run, called in the Main of every executable'
@@ -162,7 +162,7 @@ $required = [ordered]@{
     'Resources\GameFlow\GameFlowDefinitions.json'              = 'GameFlowDefinitionCatalog.cs, through GameFlowResourcePaths'
     'Resources\TRX\gameflow.schema.json'                       = 'TrxResourcePaths.GetGameFlowSchemaPath'
     'scripter_constants.txt'         = 'NgScripterOptionsBuilder.ConstantsFileName, read from the program folder by the IrisScript language service'
-    # The TIDE folder (it ships from TombIDE.Wpf, TombIDE.Wpf.csproj).
+    # The TIDE folder (it ships from TombIDE, TombIDE.csproj).
     'TIDE\LuaLS\bin\lua-language-server.exe' = 'LuaServerSetup.GetExecutablePath: ScriptResourceLocator (ScriptResourceArea.Tide) + LuaLS\bin\lua-language-server.exe; without it a Lua project has no IntelliSense'
     'TIDE\LuaLS\main.lua'           = 'the entry script of the Lua language server, which lua-language-server.exe loads'
     'TIDE\Templates\Shared\PLAY.exe'  = 'IdeResources.LauncherFile: the launcher that every new project gets'
@@ -183,8 +183,8 @@ $required = [ordered]@{
     'TIDE\GF3\TRGameflow.exe'       = 'GameFlowScript ScriptCompiler: the TR3 compiler (GameFlowCompilerPaths.GameFlow3Directory)'
 }
 
-# Files that must never be in the package: the File Association tool, and the TombIDE.exe of the removed WinForms TombIDE, which an older build output may still hold.
-$forbidden = @('TombIDE.exe', 'File Association.exe')
+# Files that must never be in the package: the File Association tool.
+$forbidden = @('File Association.exe')
 
 function Reset-Folder([string]$path)
 {

@@ -63,8 +63,8 @@ public static class SuiteUserData
         => Path.Combine(Root, tool);
 
     /// <summary>
-    /// Gets the folder name of the tool that runs in this process, from the name of its entry assembly: <c>TombIDE.Wpf</c> and <c>TombIDE</c> are
-    /// <see cref="TombIDE"/>, and any other assembly keeps its name.
+    /// Gets the folder name of the tool that runs in this process, from the name of its entry assembly: <c>TombIDE</c> (in any
+    /// letter case) is <see cref="TombIDE"/>, and any other assembly keeps its name.
     /// </summary>
     /// <returns>The folder name.</returns>
     public static string GetToolOfEntryAssembly()
@@ -94,7 +94,7 @@ public static class SuiteUserData
         if (string.IsNullOrEmpty(assemblyName))
             return "TombLib";
 
-        if (assemblyName.Equals("TombIDE.Wpf", StringComparison.OrdinalIgnoreCase) || assemblyName.Equals("TombIDE", StringComparison.OrdinalIgnoreCase))
+        if (assemblyName.Equals("TombIDE", StringComparison.OrdinalIgnoreCase))
             return TombIDE;
 
         return assemblyName;

@@ -6,7 +6,7 @@ using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor;
-using TombIDE.Wpf.Hosting;
+using TombIDE.Hosting;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Services.Abstract;
@@ -194,7 +194,7 @@ internal static class RenderHost
             ShellLocalization.Install(ShellLocalization.Create());
 
             Application.Current.Resources.MergedDictionaries.Add(
-                new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE.Wpf;component/Views/ShellTemplates.xaml") });
+                new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE;component/Views/ShellTemplates.xaml") });
         }
 
         Application.Current.DispatcherUnhandledException += (_, e) =>

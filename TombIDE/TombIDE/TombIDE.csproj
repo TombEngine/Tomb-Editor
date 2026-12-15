@@ -1,0 +1,181 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The WPF app of the new TombIDE: views and the DI composition only (rewrite plan, section 2). It builds as TombIDE.exe, the TombIDE of the suite.
+       The entry point is Program.cs (the WPF application is made by WPFInitializer, as in SoundTool), so there is no App.xaml. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <Product>TombIDE (WPF)</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>TombIDE</RootNamespace>
+    <AssemblyName>TombIDE</AssemblyName>
+    <ApplicationIcon>TIDE.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
+    <ProjectReference Include="..\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <!-- The Scripting Studio and its hosting contract (plan step 8.1): the studio of each session is hosted in the Script mode. -->
+    <ProjectReference Include="..\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
+    <ProjectReference Include="..\TombIDE.ScriptingStudio.Hosting\TombIDE.ScriptingStudio.Hosting.csproj" />
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <!-- The Command Center shows the quick pick with the popup and the theme that the Scripting Studio uses (NickelonyThemeBridge, the key router of the shortcuts). -->
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Localization.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.NativeIcons" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Windowing.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombIDE.Tests" />
+  </ItemGroup>
+
+  <!-- The icon of the window. -->
+  <ItemGroup>
+    <Resource Include="TIDE.ico" />
+  </ItemGroup>
+
+  <!-- The level badges of the engines, shown after the name of a project. -->
+  <ItemGroup>
+    <Resource Include="Resources\Badges\TEN_LVL.png" />
+    <Resource Include="Resources\Badges\TRNG_LVL.png" />
+    <Resource Include="Resources\Badges\TR1_LVL.png" />
+    <Resource Include="Resources\Badges\TR2_LVL.png" />
+    <Resource Include="Resources\Badges\TR3_LVL.png" />
+    <Resource Include="Resources\Badges\TR4_LVL.png" />
+  </ItemGroup>
+
+  <!-- The TIDE folder (Templates, TEN, NGC, GFL, GF3, LuaLS) ships from this project: it is copied beside the executable, and published with it. -->
+  <PropertyGroup>
+    <LuaLanguageServerArchivePath>$(MSBuildProjectDirectory)\TIDE\LuaLS.zip</LuaLanguageServerArchivePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <LuaLanguageServerRepresentativeOutput Include="bin\lua-language-server.exe" />
+    <LuaLanguageServerRepresentativeOutput Include="main.lua" />
+    <LuaLanguageServerRepresentativeOutput Include="script\cli\check_worker.lua" />
+    <LuaLanguageServerRepresentativeOutput Include="locale\en-us\script.lua" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copy the entire TIDE directory. -->
+    <None Update="TIDE\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- LuaLS is materialized from the archive by the build target below. -->
+    <None Update="TIDE\LuaLS.zip">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+
+    <None Update="TIDE\LuaLS\**\*">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- Extract the vendored LuaLS archive after build.
+       The Outputs list uses a few representative files plus a stamp file so MSBuild
+       can skip this target when the archive has not changed. -->
+  <Target Name="ExtractLuaLanguageServer"
+          AfterTargets="Build"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          Inputs="$(LuaLanguageServerArchivePath)"
+          Outputs="@(LuaLanguageServerRepresentativeOutput -> '$(TargetDir)TIDE\LuaLS\%(Identity)');$(TargetDir)TIDE\LuaLS\.extracted">
+    <!-- Keep the staging and final output paths separate so we can validate the
+         extracted archive and remove files that no longer exist upstream. -->
+    <PropertyGroup>
+      <LuaLanguageServerOutputDirectory>$(TargetDir)TIDE\LuaLS</LuaLanguageServerOutputDirectory>
+      <LuaLanguageServerStagingDirectory>$(IntermediateOutputPath)LuaLS</LuaLanguageServerStagingDirectory>
+      <LuaLanguageServerExtractionStampFile>$(LuaLanguageServerOutputDirectory)\.extracted</LuaLanguageServerExtractionStampFile>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(LuaLanguageServerArchivePath)')"
+           Text="LuaLS archive not found at '$(LuaLanguageServerArchivePath)'." />
+
+    <!-- Extract into staging first so removed upstream files do not linger in the output copy. -->
+    <RemoveDir Directories="$(LuaLanguageServerStagingDirectory)"
+               Condition="Exists('$(LuaLanguageServerStagingDirectory)')" />
+    <MakeDir Directories="$(LuaLanguageServerStagingDirectory)" />
+
+    <ItemGroup>
+      <_LuaLanguageServerArchive Include="$(LuaLanguageServerArchivePath)" />
+    </ItemGroup>
+
+    <Unzip SourceFiles="@(_LuaLanguageServerArchive)"
+           DestinationFolder="$(LuaLanguageServerStagingDirectory)" />
+
+    <!-- Build the lists used by the sync step:
+      - representative staged/output files prove the archive layout is correct
+      - staging files are every file extracted from the archive
+      - expected output files are where those staged files should end up
+      - obsolete output files are current output files no longer present in the archive -->
+    <ItemGroup>
+      <_LuaLanguageServerRepresentativeStagingOutputPath Include="@(LuaLanguageServerRepresentativeOutput -> '$(LuaLanguageServerStagingDirectory)\%(Identity)')" />
+      <_LuaLanguageServerRepresentativeOutputPath Include="@(LuaLanguageServerRepresentativeOutput -> '$(LuaLanguageServerOutputDirectory)\%(Identity)')" />
+      <_LuaLanguageServerStagingFile Include="$(LuaLanguageServerStagingDirectory)\**\*" />
+      <_LuaLanguageServerExpectedOutputFile Include="@(_LuaLanguageServerStagingFile -> '$(LuaLanguageServerOutputDirectory)\%(RecursiveDir)%(Filename)%(Extension)')" />
+      <_LuaLanguageServerExistingOutputFile Include="$(LuaLanguageServerOutputDirectory)\**\*" />
+      <_LuaLanguageServerObsoleteOutputFile Include="@(_LuaLanguageServerExistingOutputFile)" />
+      <_LuaLanguageServerObsoleteOutputFile Remove="@(_LuaLanguageServerExpectedOutputFile)" />
+    </ItemGroup>
+
+    <!-- Fail fast if the archive does not contain the files the runtime expects. -->
+    <Error Condition="!Exists('%(_LuaLanguageServerRepresentativeStagingOutputPath.Identity)')"
+           Text="LuaLS archive '$(LuaLanguageServerArchivePath)' did not produce required file '%(_LuaLanguageServerRepresentativeStagingOutputPath.Identity)'." />
+
+    <!-- Remove files that disappeared from the archive, then copy the staged tree into the real build output. -->
+    <Delete Files="@(_LuaLanguageServerObsoleteOutputFile)" />
+    <MakeDir Directories="$(LuaLanguageServerOutputDirectory)" />
+    <Copy SourceFiles="@(_LuaLanguageServerStagingFile)"
+          DestinationFiles="@(_LuaLanguageServerStagingFile -> '$(LuaLanguageServerOutputDirectory)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+
+    <!-- Validate the final output again so copy failures surface during build. -->
+    <Error Condition="!Exists('%(_LuaLanguageServerRepresentativeOutputPath.Identity)')"
+           Text="LuaLS output file '%(_LuaLanguageServerRepresentativeOutputPath.Identity)' could not be created from '$(LuaLanguageServerArchivePath)'." />
+
+    <!-- Touch representative files because Unzip preserves archive timestamps.
+         Without this, MSBuild would keep rerunning the target because the archive
+         looks newer than the extracted files. -->
+    <Touch Files="@(_LuaLanguageServerRepresentativeOutputPath)" />
+    <Touch Files="$(LuaLanguageServerExtractionStampFile)"
+           AlwaysCreate="true" />
+
+    <!-- Register extracted files so Clean removes them from the shared output. -->
+    <ItemGroup>
+      <_LuaLanguageServerOutputFiles Include="$(LuaLanguageServerOutputDirectory)\**\*" />
+      <FileWrites Include="@(_LuaLanguageServerOutputFiles)" />
+      <FileWrites Include="$(LuaLanguageServerExtractionStampFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The extraction above writes the Lua language server into the build output after Build, where a publish (dotnet publish -o, which Pack-Suite.ps1 stages the Velopack package from) never
+       looks: the files are not items, and TIDE\LuaLS is set to Never above. So they are added to the files to publish here, at the path that the studio resolves the server at
+       (LuaServerSetup.GetExecutablePath: <program folder>\TIDE\LuaLS\bin\lua-language-server.exe), and Pack-Suite.ps1 requires that file. -->
+  <Target Name="PublishLuaLanguageServer" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ExtractLuaLanguageServer">
+    <ItemGroup>
+      <_LuaLanguageServerPublishFile Include="$(TargetDir)TIDE\LuaLS\**\*" Exclude="$(TargetDir)TIDE\LuaLS\.extracted" />
+      <ResolvedFileToPublish Include="@(_LuaLanguageServerPublishFile)"
+                             RelativePath="TIDE\LuaLS\%(RecursiveDir)%(Filename)%(Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

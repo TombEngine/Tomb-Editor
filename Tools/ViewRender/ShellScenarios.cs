@@ -7,7 +7,7 @@ using TombIDE.Presentation.Game;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
-using TombIDE.Wpf.Views;
+using TombIDE.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace ViewRender;
@@ -19,7 +19,7 @@ namespace ViewRender;
 /// </summary>
 internal static class ShellScenarios
 {
-    internal const string WindowName = "TombIDE.Wpf.Views.ShellWindow";
+    internal const string WindowName = "TombIDE.Views.ShellWindow";
 
     // The scenarios whose picture changes from run to run for a reason that cannot be removed; none today (the fixture folder has a fixed name, see FixtureWorkspace.cs).
     private static readonly HashSet<string> s_volatile = [];

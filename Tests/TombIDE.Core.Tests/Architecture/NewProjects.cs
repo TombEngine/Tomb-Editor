@@ -10,7 +10,7 @@ internal static class NewProjects
 {
 	public const string Core = "TombIDE.Core";
 	public const string Presentation = "TombIDE.Presentation";
-	public const string Wpf = "TombIDE.Wpf";
+	public const string Wpf = "TombIDE";
 
 	/// <summary>The projects of the UI-free layers.</summary>
 	public static readonly string[] UiFree = [Core, Presentation];

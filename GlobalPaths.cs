@@ -29,7 +29,7 @@ internal static class DefaultPaths
     public static string TombEditorExecutable => Path.Combine(ProgramDirectory, "TombEditor.exe");
     public static string WadToolExecutable => Path.Combine(ProgramDirectory, "WadTool.exe");
     public static string SoundToolExecutable => Path.Combine(ProgramDirectory, "SoundTool.exe");
-    public static string TombIDEExecutable => Path.Combine(ProgramDirectory, "TombIDE.Wpf.exe");
+    public static string TombIDEExecutable => Path.Combine(ProgramDirectory, "TombIDE.exe");
 
     #endregion .EXEs
 

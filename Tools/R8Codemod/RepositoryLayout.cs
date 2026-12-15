@@ -23,7 +23,7 @@ internal static class RepositoryLayout
     private static readonly (string Name, string Folder)[] s_projects =
     [
         ("TE", "TombEditor/"),
-        ("TIW", "TombIDE/TombIDE.Wpf/"),
+        ("TIW", "TombIDE/TombIDE/"),
         ("SS", "TombIDE/TombIDE.ScriptingStudio/"),
         ("WB", "TombLib/TombLib.Workbench.Wpf/"),
         ("TLW", "TombLib/TombLib.WPF/"),

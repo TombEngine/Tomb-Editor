@@ -13,19 +13,19 @@
       "reason": "The asset tile of the content browser is a picture card, not a list row; it stays local on the tile tokens (slice E7)."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
+      "file": "TombIDE/TombIDE/Views/GamePageView.xaml",
       "target": "Button",
       "count": 1,
       "reason": "The jump bar item of the Game page: a text and a problem count over a 2 px accent underline, which no DarkUI button has. It is drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+      "file": "TombIDE/TombIDE/Views/ShellStyles.xaml",
       "target": "Button",
       "count": 3,
       "reason": "The command center, tile and row close buttons of the shell have layouts that no DarkUI button has. They are drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+      "file": "TombIDE/TombIDE/Views/ShellStyles.xaml",
       "target": "ListBoxItem",
       "count": 1,
       "reason": "The menu list item of the shell paints the selection without the outline of the DarkUI list row. It is drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
@@ -46,45 +46,45 @@
       "reason": "The initials on an asset tile sit on the type colors of AssetItemViewModel, which no theme chooses (slice E7)."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+      "file": "TombIDE/TombIDE/Views/GameIconSectionView.xaml",
       "value": "#1F1F1F",
       "count": 1,
       "reason": "The icon preview surfaces: the picture that is previewed decides the surface, not the theme."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+      "file": "TombIDE/TombIDE/Views/GameIconSectionView.xaml",
       "value": "#F0F0F0",
       "count": 1,
       "reason": "The text on the dark icon preview surface: the picture that is previewed decides the surface, not the theme."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+      "file": "TombIDE/TombIDE/Views/GameIconSectionView.xaml",
       "value": "#F3F3F3",
       "count": 1,
       "reason": "The light icon preview surface: the picture that is previewed decides the surface, not the theme."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+      "file": "TombIDE/TombIDE/Views/GameIconSectionView.xaml",
       "value": "#202020",
       "count": 1,
       "reason": "The text on the light icon preview surface: the picture that is previewed decides the surface, not the theme."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+      "file": "TombIDE/TombIDE/Views/GameSlotView.xaml",
       "value": "#CC000000",
       "element": "Border",
       "count": 2,
       "reason": "The scrim under the caption and under the shape chip: the comment of the view gives the reason; the background is a picture, not a theme surface."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+      "file": "TombIDE/TombIDE/Views/GameSlotView.xaml",
       "value": "#E0E0E0",
       "element": "TextBlock",
       "count": 1,
       "reason": "The caption over the scrim: the comment of the view gives the reason; the background is a picture, not a theme surface."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+      "file": "TombIDE/TombIDE/Views/GameSlotView.xaml",
       "value": "#E0E0E0",
       "element": "DropDownButton",
       "count": 1,
@@ -175,19 +175,19 @@
       "reason": "White or black picked by contrast ratio against the computed background of the hint, and a brush that only measures text; neither is a theme color."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml.cs",
+      "file": "TombIDE/TombIDE/Controls/ColorField.xaml.cs",
       "reason": "The color field: the default value and the quick swatches are colors that the user picks from, data and not chrome."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Controls/PicturePreview.cs",
+      "file": "TombIDE/TombIDE/Controls/PicturePreview.cs",
       "reason": "Picture preview: the checker squares, the frame edge and the black letterbox are the neutral backdrop of a picture, which does not follow the theme."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Controls/SplashPreview.cs",
+      "file": "TombIDE/TombIDE/Controls/SplashPreview.cs",
       "reason": "Splash preview: the frame and the fallback gradient show how the splash picture looks, a picture backdrop and not chrome."
     },
     {
-      "file": "TombIDE/TombIDE.Wpf/Converters/SplashColorConverter.cs",
+      "file": "TombIDE/TombIDE/Converters/SplashColorConverter.cs",
       "reason": "Converts the color of a splash setting (a data value) to a WPF color; the white is the fallback of that data."
     },
     {

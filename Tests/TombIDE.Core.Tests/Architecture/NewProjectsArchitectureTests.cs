@@ -201,7 +201,7 @@ public class NewProjectsArchitectureTests
 	[DataRow("TombIDE.Core", @"Projects\Project.cs", false)]
 	[DataRow("TombIDE.Presentation", @"Engines\Quirk.cs", false)]
 	[DataRow("TombIDE.Presentation", @"StartPage\Engines\Quirk.cs", false)]
-	[DataRow("TombIDE.Wpf", @"Engines\Quirk.cs", false)]
+	[DataRow("TombIDE", @"Engines\Quirk.cs", false)]
 	public void OnlyTheEnginesFolderOfCoreIsExemptFromTheEngineRules(string project, string relativePath, bool expected)
 	{
 		Assert.AreEqual(expected, NewProjects.IsEngineCatalogFile(project, relativePath), project + " " + relativePath);

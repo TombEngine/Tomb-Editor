@@ -1,0 +1,179 @@
+<UserControl
+	x:Class="TombIDE.Views.PluginDetailsView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:converters="clr-namespace:TombIDE.Converters"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:plugins="clr-namespace:TombIDE.Presentation.PluginManager;assembly=TombIDE.Presentation"
+	xmlns:workbench="clr-namespace:TombLib.Workbench.Wpf.Controls;assembly=TombLib.Workbench.Wpf"
+	d:DataContext="{d:DesignInstance Type=plugins:PluginDetailsViewModel}"
+	MinWidth="320"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+			<converters:FileImageConverter x:Key="FileImage" />
+			<converters:BoolToDoubleConverter
+				x:Key="BannerRowMaxHeight"
+				FalseValue="0"
+				TrueValue="Infinity" />
+			<converters:FractionConverter
+				x:Key="BannerMaxHeight"
+				Fraction="0.6" />
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The details pane (design V17, R3, R4, R6, R10): the Low tone with the Border_Low edge, like the list. Its title is a header band at the top with the name of the selected plugin, the same band as the
+		list's toolbar, so that both panes start and divide on one line. Under it the banner alone (the image that the plugin ships, at the width of the pane), the horizontal splitter that gives the banner and the
+		details more room, then a compact header (the name in semibold, the library in muted text) and the description: Markdown rendered for a .md file, plain text for a .txt file, selectable either way,
+		on the surface of the pane (no box, no label). A plugin without a banner has no banner row and no splitter.
+	-->
+	<Border
+		Background="{DynamicResource Brush_Surface_Sunken}"
+		BorderBrush="{DynamicResource Brush_Border_Subtle}"
+		BorderThickness="{StaticResource Metric_BorderThickness}">
+		<Grid RowDefinitions="Auto,*">
+			<Border Style="{StaticResource ShellHeaderBand}">
+				<TextBlock
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="PluginDetailsHeader"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding HeaderText}"
+					TextTrimming="CharacterEllipsis" />
+			</Border>
+
+			<!--  With no plugin selected the pane says what it will show.  -->
+			<spaced:SpacedStackPanel
+				Grid.Row="1"
+				MaxWidth="360"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center"
+				Spacing="{StaticResource Metric_MediumThicknessWidth}">
+				<spaced:SpacedStackPanel.Style>
+					<Style TargetType="{x:Type spaced:SpacedStackPanel}">
+						<Setter Property="Visibility" Value="Visible" />
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding HasSelection}" Value="True">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</spaced:SpacedStackPanel.Style>
+				<TextBlock
+					HorizontalAlignment="Center"
+					AutomationProperties.AutomationId="PluginDetailsEmptyTitle"
+					FontSize="{StaticResource Metric_LargeFontSize}"
+					FontWeight="SemiBold"
+					Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.EmptyTitle}" />
+				<TextBlock
+					HorizontalAlignment="Center"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.EmptyText}"
+					TextAlignment="Center"
+					TextWrapping="Wrap" />
+			</spaced:SpacedStackPanel>
+
+			<Grid
+				x:Name="Pane"
+				Grid.Row="1"
+				Margin="{StaticResource Metric_LargeThickness}"
+				Visibility="{Binding HasSelection, Converter={StaticResource VisibleIfTrue}}">
+				<Grid.RowDefinitions>
+					<RowDefinition
+						Height="Auto"
+						MaxHeight="{Binding HasLogo, Converter={StaticResource BannerRowMaxHeight}}" />
+					<RowDefinition Height="Auto" />
+					<RowDefinition
+						Height="*"
+						MinHeight="140" />
+				</Grid.RowDefinitions>
+
+				<!--
+					The banner: the image of the plugin, centered horizontally in the pane. An image wider than the pane (inside the 16 px inset) is scaled down to fit it in its own aspect ratio; a smaller one is
+					never scaled up (that blurs it). The row is as tall as the image, so there is no padding above it; it has its own edge, so it has no Border here (design G13). A tall image is held to 60 %
+					of the pane, and the splitter under it changes the height.
+				-->
+				<Image
+					HorizontalAlignment="Center"
+					VerticalAlignment="Top"
+					AutomationProperties.AutomationId="PluginBanner"
+					MaxHeight="{Binding ActualHeight, ElementName=Pane, Converter={StaticResource BannerMaxHeight}}"
+					RenderOptions.BitmapScalingMode="HighQuality"
+					Source="{Binding LogoPath, Converter={StaticResource FileImage}}"
+					Stretch="Uniform"
+					StretchDirection="DownOnly"
+					Visibility="{Binding HasLogo, Converter={StaticResource VisibleIfTrue}}" />
+
+				<GridSplitter
+					Grid.Row="1"
+					Height="16"
+					HorizontalAlignment="Stretch"
+					AutomationProperties.AutomationId="PluginBannerSplitter"
+					ResizeBehavior="PreviousAndNext"
+					ResizeDirection="Rows"
+					Style="{StaticResource GripGridSplitterStyle}"
+					ToolTip="{loc:Localize ~TombIDE.Shell.PluginManager.Details.SplitterTooltip}"
+					Visibility="{Binding HasLogo, Converter={StaticResource VisibleIfTrue}}" />
+
+				<spaced:SpacedGrid
+					Grid.Row="2"
+					RowDefinitions="Auto,*"
+					RowSpacing="12">
+					<!--  The compact header: the name in semibold, the library in muted text. Plain read-only text.  -->
+					<spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+						<TextBlock
+							AutomationProperties.AutomationId="PluginTitle"
+							FontSize="{StaticResource Metric_LargeFontSize}"
+							FontWeight="SemiBold"
+							Text="{Binding Title}"
+							TextTrimming="CharacterEllipsis" />
+						<TextBlock
+							AutomationProperties.AutomationId="PluginDllName"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding DllName}"
+							TextTrimming="CharacterEllipsis"
+							Visibility="{Binding HasDllName, Converter={StaticResource VisibleIfTrue}}" />
+					</spaced:SpacedStackPanel>
+
+					<!--
+						The description sits on the surface of the pane, with no box and no label: Markdown is rendered (a .md file), plain text is shown as it is (a .txt file), both at 14 px like the
+						preview of the Markdown of a code editor, in the font of the interface, and both selectable.
+					-->
+					<Grid Grid.Row="1">
+						<workbench:MarkdownView
+							AutomationProperties.AutomationId="PluginDescription"
+							BodyFontSize="14"
+							IsPlainText="{Binding IsPlainText}"
+							Markdown="{Binding Description}"
+							Visibility="{Binding HasDescription, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							AutomationProperties.AutomationId="PluginNoDescription"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.NoDescription}">
+							<TextBlock.Style>
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+									<Setter Property="Visibility" Value="Collapsed" />
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding HasDescription}" Value="False">
+											<Setter Property="Visibility" Value="Visible" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+					</Grid>
+				</spaced:SpacedGrid>
+			</Grid>
+		</Grid>
+	</Border>
+</UserControl>

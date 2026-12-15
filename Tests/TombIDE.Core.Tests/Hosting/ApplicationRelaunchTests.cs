@@ -10,7 +10,7 @@ namespace TombIDE.Core.Tests.Hosting;
 [TestClass]
 public class ApplicationRelaunchTests
 {
-	private const string Executable = @"C:\Program Files\TombIDE\TombIDE.Wpf.exe";
+	private const string Executable = @"C:\Program Files\TombIDE\TombIDE.exe";
 
 	[TestMethod]
 	public void TheStartInfoHasTheArgumentsAsAListSoPathsNeedNoQuoting()

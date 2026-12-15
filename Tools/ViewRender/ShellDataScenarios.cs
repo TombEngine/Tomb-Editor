@@ -12,7 +12,7 @@ using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
-using TombIDE.Wpf.Views;
+using TombIDE.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace ViewRender;

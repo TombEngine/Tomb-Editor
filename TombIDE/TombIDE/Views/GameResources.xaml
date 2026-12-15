@@ -1,0 +1,85 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:converters="clr-namespace:TombIDE.Converters"
+	xmlns:imaging="clr-namespace:TombIDE.Imaging">
+
+	<!--
+		What the sections of the Game page share (design U01, U20): the converters of the pictures and colors, the settings row of the setup pages (272 px of text, 24 px, the controls), and the toolbar
+		button that fills a column and ends a long label with an ellipsis, as the slot actions do (a label never wraps; its tooltip has it whole).
+	-->
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="ShellStyles.xaml" />
+		<ResourceDictionary Source="SetupPageResources.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
+	<imaging:RasterImageConverter x:Key="RasterImage" />
+	<converters:SplashColorConverter x:Key="SplashColor" />
+	<converters:InverseVisibilityConverter x:Key="InverseVisibility" />
+
+	<!--  An action of a list under the text of a slot, or a button of a row: icon and label on one line, a long label trimmed.  -->
+	<Style
+		x:Key="GameActionButton"
+		BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+		TargetType="{x:Type Button}">
+		<Setter Property="HorizontalAlignment" Value="Left" />
+		<Setter Property="HorizontalContentAlignment" Value="Left" />
+		<Setter Property="MaxWidth" Value="284" />
+		<Setter Property="Padding" Value="6,0" />
+	</Style>
+
+	<!--  The label of an action: the icon, and the text with an ellipsis.  -->
+	<DataTemplate x:Key="GameActionContent">
+		<StackPanel Orientation="Horizontal">
+			<Image
+				Width="16"
+				Height="16"
+				Margin="0,0,6,0"
+				RenderOptions.BitmapScalingMode="HighQuality"
+				Source="{Binding IconKey, Converter={StaticResource IconImage}}" />
+			<TextBlock
+				VerticalAlignment="Center"
+				Text="{Binding Label}"
+				TextTrimming="CharacterEllipsis" />
+		</StackPanel>
+	</DataTemplate>
+
+	<!--  The title of a section: 16 px, semibold.  -->
+	<Style
+		x:Key="GameSectionTitle"
+		BasedOn="{StaticResource {x:Type TextBlock}}"
+		TargetType="{x:Type TextBlock}">
+		<Setter Property="FontSize" Value="{StaticResource Metric_H2FontSize}" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+		<Setter Property="Focusable" Value="True" />
+		<Setter Property="FocusVisualStyle" Value="{x:Null}" />
+	</Style>
+
+	<!--  The line under a picture or a setting: a 14 px icon and the text, which can wrap.  -->
+	<DataTemplate x:Key="GameStatusLine">
+		<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+			<Image
+				Width="14"
+				Height="14"
+				VerticalAlignment="Center"
+				RenderOptions.BitmapScalingMode="HighQuality"
+				Source="{Binding StatusIconKey, Converter={StaticResource IconImage}}">
+				<Image.Style>
+					<Style TargetType="{x:Type Image}">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding StatusIconKey}" Value="">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Image.Style>
+			</Image>
+			<TextBlock
+				VerticalAlignment="Center"
+				Foreground="{DynamicResource Brush_Text_Muted}"
+				Text="{Binding StatusText}"
+				TextWrapping="Wrap" />
+		</spaced:SpacedStackPanel>
+	</DataTemplate>
+</ResourceDictionary>

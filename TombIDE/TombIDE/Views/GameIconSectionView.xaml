@@ -1,0 +1,267 @@
+<UserControl
+	x:Class="TombIDE.Views.GameIconSectionView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:TombIDE.Controls"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:views="clr-namespace:TombIDE.Views"
+	d:DataContext="{d:DesignInstance Type=game:LauncherIconSectionViewModel}"
+	AllowDrop="True"
+	DragOver="OnDragOver"
+	Drop="OnDrop"
+	Focusable="False"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="GameResources.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<!--  A slot of the mosaic: the image that fills it, centered at the size it is drawn at, or a dashed frame when the icon lacks the size (Windows draws a fallback there, or nothing when the icon has no image), with its size under it.  -->
+			<DataTemplate DataType="{x:Type game:IconSlotViewModel}">
+				<spaced:SpacedStackPanel
+					Margin="0,0,6,6"
+					Spacing="{StaticResource Metric_SmallThicknessWidth}"
+					AutomationProperties.AutomationId="{Binding Size, StringFormat=IconImage.{0}}"
+					AutomationProperties.Name="{Binding AutomationName}"
+					ToolTip="{Binding Tooltip}">
+					<Grid
+						Width="{Binding Size}"
+						Height="{Binding Size}"
+						HorizontalAlignment="Left">
+						<controls:ScaledImage
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							DrawnSize="{Binding DrawnSize}"
+							Pixels="{Binding Pixels}" />
+						<Rectangle
+							Opacity="0.6"
+							Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+							StrokeDashArray="3 3"
+							StrokeThickness="1"
+							Visibility="{Binding IsFallback, Converter={StaticResource VisibleIfTrue}}" />
+					</Grid>
+					<TextBlock
+						FontSize="{StaticResource Metric_SmallFontSize}"
+						Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+						Opacity="0.8"
+						Text="{Binding Label}" />
+				</spaced:SpacedStackPanel>
+			</DataTemplate>
+
+			<!--  The tile that imitates the Large icons view of Explorer: the 256 px image scaled down, labeled as scaled so that it does not read as a real image of the icon. It sits at the top of the right column.  -->
+			<DataTemplate DataType="{x:Type game:IconTileViewModel}">
+				<spaced:SpacedStackPanel
+					Margin="0,0,0,6"
+					Spacing="{StaticResource Metric_SmallThicknessWidth}"
+					AutomationProperties.AutomationId="IconTile"
+					AutomationProperties.Name="{Binding Label}"
+					ToolTip="{Binding Tooltip}">
+					<Grid
+						Width="{Binding Size}"
+						Height="{Binding Size}"
+						HorizontalAlignment="Left">
+						<controls:ScaledImage
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							DrawnSize="{Binding DrawnSize}"
+							Pixels="{Binding Pixels}" />
+						<Rectangle
+							Opacity="0.6"
+							Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+							StrokeDashArray="3 3"
+							StrokeThickness="1"
+							Visibility="{Binding IsFallback, Converter={StaticResource VisibleIfTrue}}" />
+					</Grid>
+					<TextBlock
+						FontSize="{StaticResource Metric_SmallFontSize}"
+						FontStyle="Italic"
+						MaxWidth="{Binding Size}"
+						TextTrimming="CharacterEllipsis"
+						TextWrapping="NoWrap"
+						Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+						Opacity="0.8"
+						Text="{Binding Label}" />
+				</spaced:SpacedStackPanel>
+			</DataTemplate>
+
+			<!--  A half of the Dark | Light pair: a toggle button of DarkUI that is a radio button, the chosen half on top so that its border is whole.  -->
+			<Style
+				x:Key="SurfaceSegment"
+				BasedOn="{StaticResource ToggleButtonWithIconAndText}"
+				TargetType="{x:Type RadioButton}">
+				<Style.Triggers>
+					<Trigger Property="IsChecked" Value="True">
+						<Setter Property="Panel.ZIndex" Value="1" />
+					</Trigger>
+				</Style.Triggers>
+			</Style>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The Launcher icon section (design U01, U05b, owner decision 2026-11-29): the images inside the icon at real size and the tile of Explorer's Large icons view (the 256 px image scaled down) on one
+		Windows dark or light surface, chosen with the Dark | Light pair (it starts on the theme of the application and is not saved), the line of the source of the icon, and Change Icon... and Reset to Default. An .ico dropped on the section is the same as Change Icon..., with the same checks. The notice under it says what the icon lacks.
+	-->
+	<StackPanel>
+		<views:GameSectionHeader />
+
+		<TextBlock
+			AutomationProperties.AutomationId="GameIconNoLauncher"
+			Foreground="{DynamicResource Brush_Text_Muted}"
+			Text="{Binding NoLauncherText}"
+			TextWrapping="Wrap">
+			<TextBlock.Margin>
+				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
+			</TextBlock.Margin>
+		</TextBlock>
+
+		<StackPanel Visibility="{Binding HasLauncher, Converter={StaticResource VisibleIfTrue}}">
+			<!--  Dark | Light: the surface that the icon is shown on. It starts on the theme of the application and is not saved.  -->
+			<StackPanel
+				Margin="0,0,0,8"
+				HorizontalAlignment="Left"
+				AutomationProperties.AutomationId="IconSurfaceToggle"
+				AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.Icon.Surface}"
+				Orientation="Horizontal">
+				<RadioButton
+					MinWidth="64"
+					AutomationProperties.AutomationId="IconSurfaceDark"
+					Content="{loc:Localize ~TombIDE.Shell.Game.Icon.Dark}"
+					IsChecked="{Binding IsDarkSurface}"
+					Style="{StaticResource SurfaceSegment}"
+					ToolTip="{loc:Localize ~TombIDE.Shell.Game.Icon.DarkTooltip}" />
+				<RadioButton
+					MinWidth="64"
+					Margin="-1,0,0,0"
+					AutomationProperties.AutomationId="IconSurfaceLight"
+					Content="{loc:Localize ~TombIDE.Shell.Game.Icon.Light}"
+					IsChecked="{Binding IsLightSurface}"
+					Style="{StaticResource SurfaceSegment}"
+					ToolTip="{loc:Localize ~TombIDE.Shell.Game.Icon.LightTooltip}" />
+			</StackPanel>
+
+			<!--  One surface, a Windows dark or light one: the images at real size, then the tile that Explorer's Large icons view shows (the 256 px image scaled down). They wrap when the column is narrow.  -->
+			<Border
+				Margin="0,0,0,16"
+				Padding="12"
+				HorizontalAlignment="Left"
+				AutomationProperties.AutomationId="IconSurface"
+				BorderBrush="{DynamicResource Brush_Border}"
+				BorderThickness="1">
+				<Border.Style>
+					<Style TargetType="{x:Type Border}">
+						<Setter Property="Background" Value="#1F1F1F" />
+						<Setter Property="TextElement.Foreground" Value="#F0F0F0" />
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding IsLightSurface}" Value="True">
+								<Setter Property="Background" Value="#F3F3F3" />
+								<Setter Property="TextElement.Foreground" Value="#202020" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Border.Style>
+				<spaced:SpacedStackPanel Spacing="6">
+					<!--  The mosaic of the old WinForms page: 256 on the left sets the height; on its right the scaled tile, and under it the sizes that the icon holds, wrapped (48 and 32, then 24 and 16).  -->
+					<spaced:SpacedGrid ColumnDefinitions="Auto,Auto" ColumnSpacing="9">
+						<ContentControl
+							VerticalAlignment="Top"
+							Content="{Binding Largest}"
+							Focusable="False"
+							IsTabStop="False" />
+						<StackPanel
+							Grid.Column="1"
+							VerticalAlignment="Top">
+							<ContentControl
+								Content="{Binding Tile}"
+								Focusable="False"
+								IsTabStop="False" />
+							<ItemsControl
+								Width="{Binding TileSize}"
+								Focusable="False"
+								IsTabStop="False"
+								ItemsSource="{Binding SmallImages}">
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate>
+										<WrapPanel />
+									</ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+								<!--  The images of a row stand on one line: they share their bottom edge, so that the sizes under them are on one baseline whatever the size of the image above.  -->
+								<ItemsControl.ItemContainerStyle>
+									<Style TargetType="{x:Type ContentPresenter}">
+										<Setter Property="VerticalAlignment" Value="Bottom" />
+									</Style>
+								</ItemsControl.ItemContainerStyle>
+							</ItemsControl>
+						</StackPanel>
+					</spaced:SpacedGrid>
+					<TextBlock
+						MaxWidth="400"
+						AutomationProperties.AutomationId="IconNoIcon"
+						FontSize="{StaticResource Metric_SmallFontSize}"
+						Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+						Text="{Binding NoIconText}"
+						TextWrapping="Wrap"
+						Visibility="{Binding HasNoIcon, Converter={StaticResource VisibleIfTrue}}" />
+				</spaced:SpacedStackPanel>
+			</Border>
+
+			<ContentControl
+				Content="{Binding Notice}"
+				Focusable="False"
+				IsTabStop="False" />
+
+			<DockPanel>
+				<spaced:SpacedStackPanel
+					DockPanel.Dock="Right"
+					Orientation="Horizontal"
+					Spacing="{StaticResource Metric_SmallThicknessWidth}">
+					<Button
+						AutomationProperties.AutomationId="ChangeIcon"
+						Command="{Binding ChangeCommand}"
+						Style="{StaticResource GameActionButton}">
+						<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+							<Image
+								Width="16"
+								Height="16"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{loc:Localize ~TombIDE.Shell.Game.View.Icon.Change}" />
+						</spaced:SpacedStackPanel>
+					</Button>
+					<Button
+						AutomationProperties.AutomationId="ResetIcon"
+						Command="{Binding ResetCommand}"
+						Style="{StaticResource GameActionButton}"
+						ToolTip="{loc:Localize ~TombIDE.Shell.Game.View.Icon.ResetTooltip}">
+						<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+							<Image
+								Width="16"
+								Height="16"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding Source=General/undo, Converter={StaticResource IconImage}}" />
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{loc:Localize ~TombIDE.Shell.Game.View.Icon.Reset}" />
+						</spaced:SpacedStackPanel>
+					</Button>
+				</spaced:SpacedStackPanel>
+				<TextBlock
+					Margin="0,0,16,0"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="IconSource"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding SourceText}"
+					TextTrimming="CharacterEllipsis" />
+			</DockPanel>
+		</StackPanel>
+	</StackPanel>
+</UserControl>

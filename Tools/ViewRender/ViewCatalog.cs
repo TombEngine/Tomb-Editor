@@ -40,7 +40,7 @@ internal static class ViewCatalog
         ("SoundTool", HostKind.Suite),
         ("TombLib.WPF", HostKind.Suite),
         ("TombLib.Workbench.Wpf", HostKind.Ide),
-        ("TombIDE.Wpf", HostKind.Ide),
+        ("TombIDE", HostKind.Ide),
         ("TombIDE.ScriptingStudio", HostKind.Ide)
     ];
 

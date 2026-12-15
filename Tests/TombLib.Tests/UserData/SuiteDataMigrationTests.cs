@@ -32,10 +32,10 @@ public class SuiteDataMigrationTests
     }
 
     [TestMethod]
-    public void TheToolOfAnEntryAssembly_JoinsBothTombIdeShells()
+    public void TheToolOfAnEntryAssembly_IsItsFolderName()
     {
-        Assert.AreEqual(SuiteUserData.TombIDE, SuiteUserData.GetToolOfAssembly("TombIDE.Wpf"));
         Assert.AreEqual(SuiteUserData.TombIDE, SuiteUserData.GetToolOfAssembly("TombIDE"));
+        Assert.AreEqual(SuiteUserData.TombIDE, SuiteUserData.GetToolOfAssembly("tombide"));
         Assert.AreEqual("WadTool", SuiteUserData.GetToolOfAssembly("WadTool"));
         Assert.AreEqual("TombLib", SuiteUserData.GetToolOfAssembly(null));
     }

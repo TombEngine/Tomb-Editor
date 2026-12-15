@@ -16,7 +16,7 @@ using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Pages;
-using TombIDE.Wpf.Views;
+using TombIDE.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace ViewRender;
@@ -87,8 +87,8 @@ internal static class IdeScenes
         return
         [
             .. scenes
-                .Where(scene => filters.Count == 0 || filters.Any(filter => ("TombIDE.Wpf.Views." + scene.Name).Contains(filter, StringComparison.OrdinalIgnoreCase)))
-                .Select(scene => new ViewEntry("TombIDE.Wpf.Views." + scene.Name, HostKind.Ide, scene.View, Factory: scene.Make))
+                .Where(scene => filters.Count == 0 || filters.Any(filter => ("TombIDE.Views." + scene.Name).Contains(filter, StringComparison.OrdinalIgnoreCase)))
+                .Select(scene => new ViewEntry("TombIDE.Views." + scene.Name, HostKind.Ide, scene.View, Factory: scene.Make))
         ];
     }
 

@@ -2,8 +2,8 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
-using TombIDE.Wpf.Controls;
-using TombIDE.Wpf.Imaging;
+using TombIDE.Controls;
+using TombIDE.Imaging;
 
 namespace ViewRender;
 

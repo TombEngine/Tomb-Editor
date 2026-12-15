@@ -17,7 +17,7 @@ namespace TombIDE.Core.Tests.Shell;
 [TestClass]
 public partial class LocalizationKeyTests
 {
-	private static readonly string[] s_sourceFolders = ["TombIDE.Presentation", "TombIDE.Wpf"];
+	private static readonly string[] s_sourceFolders = ["TombIDE.Presentation", "TombIDE"];
 
 	[TestMethod]
 	public void EveryKeyThatTheCodeOfTheShellAsksFor_IsInTheLanguageFile()

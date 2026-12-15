@@ -105,11 +105,11 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombIDE.Core", "TombIDE\Tom
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombIDE.Presentation", "TombIDE\TombIDE.Presentation\TombIDE.Presentation.csproj", "{D136231D-2559-4165-82B9-D7EF13A5614D}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombIDE.Wpf", "TombIDE\TombIDE.Wpf\TombIDE.Wpf.csproj", "{FABCA9E1-C975-4D6C-813C-ECE16BE95E34}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombIDE", "TombIDE\TombIDE\TombIDE.csproj", "{FABCA9E1-C975-4D6C-813C-ECE16BE95E34}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombIDE.Core.Tests", "Tests\TombIDE.Core.Tests\TombIDE.Core.Tests.csproj", "{280BA421-526B-42DD-9C10-8CDC589E3757}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombIDE.Wpf.Tests", "Tests\TombIDE.Wpf.Tests\TombIDE.Wpf.Tests.csproj", "{D2A5DFFE-771B-40D2-B71B-00F2785949C0}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombIDE.Tests", "Tests\TombIDE.Tests\TombIDE.Tests.csproj", "{D2A5DFFE-771B-40D2-B71B-00F2785949C0}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

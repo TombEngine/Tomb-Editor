@@ -170,7 +170,7 @@ internal static class RenderRun
     }
 
     private static bool WindowFilterMatches(string filter)
-        => "TombIDE.Wpf.Views.ShellWindow".Contains(filter, StringComparison.OrdinalIgnoreCase);
+        => "TombIDE.Views.ShellWindow".Contains(filter, StringComparison.OrdinalIgnoreCase);
 
     // Draws a fresh copy of a view; with a collapse target, the child of a spaced panel is collapsed before the picture.
     private static ManifestRow RenderOne(RenderOptions options, ViewEntry entry, string folder, string pictureName, (int Panel, int Child)? collapse, string? toggle = null)

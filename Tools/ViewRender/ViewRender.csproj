@@ -18,7 +18,7 @@
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
-    <ProjectReference Include="..\..\TombIDE\TombIDE.Wpf\TombIDE.Wpf.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" />
     <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
     <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
     <ProjectReference Include="..\..\WadTool\WadTool.csproj" />
@@ -35,7 +35,7 @@
     <None Remove="StudioViews\**" />
   </ItemGroup>
 
-  <!-- The shell scenarios (ShellScenarios.cs) draw the TombIDE shell over the fakes and the fixtures of the shell tests of Core, linked as TombIDE.Wpf.Tests links them. The files
+  <!-- The shell scenarios (ShellScenarios.cs) draw the TombIDE shell over the fakes and the fixtures of the shell tests of Core, linked as TombIDE.Tests links them. The files
        use Assert and AssertFailedException of the test framework, so the tool takes that package; it runs no test. -->
   <ItemGroup>
     <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
@@ -51,7 +51,7 @@
     <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\Documents.cs" Link="Support\Documents.cs" />
     <Compile Include="..\..\Tests\TombIDE.Core.Tests\Game\GameWorkspace.cs" Link="Game\GameWorkspace.cs" />
     <Compile Include="..\..\Tests\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
-    <Compile Include="..\..\Tests\TombIDE.Wpf.Tests\Support\RepositoryResources.cs" Link="Support\RepositoryResources.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Tests\Support\RepositoryResources.cs" Link="Support\RepositoryResources.cs" />
     <Compile Include="..\..\Tests\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" Exclude="..\..\Tests\TombIDE.Fixtures\FixtureWorkspace.cs" />
   </ItemGroup>
 
