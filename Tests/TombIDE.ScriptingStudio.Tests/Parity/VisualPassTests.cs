@@ -13,7 +13,7 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
 /// <summary>
-/// The visual checks of the whole studio, on the four palettes and at 100, 150 and 200 percent: the pieces that the pass found wrong are pinned here, the renders are
+/// The visual checks of the whole studio, on the four palettes and at 100, 150 and 200 percent: the pieces that a visual review found wrong are pinned here, the renders are
 /// written to <see cref="ThemeTestKit.RenderFolder"/> for a person to look at.
 /// </summary>
 [TestClass]

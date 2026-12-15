@@ -185,8 +185,9 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	public string EmptyText => _localization["~TombIDE.FindInFiles.Empty"];
 
 	/// <summary>
-	/// Gets or sets how long a search that runs waits before it shows the files found so far for the first time; each later show waits twice as long as the one before (the tests shorten it). A show appends the rows of the files that arrived since the last one to the list and leaves the rows in view alone, so it costs what
-	/// the new files cost; the wait still bounds how much layout work the UI thread takes while the search runs.
+	/// Gets or sets how long a search that runs waits before it shows the files found so far for the first time; each later show waits twice as long as the one before
+	/// (the tests shorten it). A show appends the rows of the files that arrived since the last one to the list and leaves the rows in view alone, so it costs what the new
+	/// files cost; the wait still bounds how much layout work the UI thread takes while the search runs.
 	/// </summary>
 	internal TimeSpan ProgressInterval { get; set; } = TimeSpan.FromMilliseconds(300);
 
@@ -252,7 +253,8 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 				// The list grows as files arrive. Each show makes the nodes of the files that arrived since the last one and appends their rows (the first show replaces the list of the
 				// search before), so it costs what the new files cost and the rows in view stay put. It is still limited: the list is shown at most every 300 ms and each wait is twice
-				// the one before, so the layout of the new rows does not hold the UI thread while a search of thousands of files runs (a stall over 100 ms when every show reset every row). The end of the search sorts the files by path, which resets the rows once, and only when the order of arrival was not it.
+				// the one before, so the layout of the new rows does not hold the UI thread while a search of thousands of files runs (a stall over 100 ms when every show
+				// reset every row). The end of the search sorts the files by path, which resets the rows once, and only when the order of arrival was not it.
 				if (found.Count % 25 == 0 && sinceShown.Elapsed >= interval)
 				{
 					Show(found, nodes, ref shown);

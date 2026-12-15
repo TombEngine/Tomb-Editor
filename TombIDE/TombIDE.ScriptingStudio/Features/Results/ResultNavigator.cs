@@ -10,7 +10,8 @@ namespace TombIDE.ScriptingStudio.Features.Results;
 /// latest search or reference search. When that list is cleared, the keys go to the list filled before it, if that one has results.
 /// </summary>
 /// <remarks>
-/// <see cref="TakesTheResultKeys"/> is the one place that decides whether F4 walks results or is left to the host (it launches the game there). F4 walks the results while any exist, as in Visual Studio Code, and otherwise launches the game.
+/// <see cref="TakesTheResultKeys"/> is the one place that decides whether F4 walks results or is left to the host (it launches the game there). F4 walks the results while
+/// any exist, as in Visual Studio Code, and otherwise launches the game.
 /// </remarks>
 internal sealed class ResultNavigator : IDisposable
 {

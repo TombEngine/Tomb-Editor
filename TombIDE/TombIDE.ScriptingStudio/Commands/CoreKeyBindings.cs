@@ -53,7 +53,8 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditFindPrevious, KeyScope.Editor, new KeyStroke(KeyCode.F3, KeyModifiers.Shift));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditFindAll, KeyScope.Editor, new KeyStroke(KeyCode.Enter, KeyModifiers.Alt));
 
-		// Shift+Alt+R reveals the project folder, as in VS Code. The studio binds it itself, as a global key, so it works while the focus is anywhere in the studio; the shell binds the same chord for its other pages.
+		// Shift+Alt+R reveals the project folder, as in VS Code. The studio binds it itself, as a global key, so it works while the focus is anywhere in the studio;
+		// the shell binds the same chord for its other pages.
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ExplorerOpenProjectFolder, KeyScope.Global, new KeyStroke(KeyCode.R, KeyModifiers.Shift | KeyModifiers.Alt));
 
 		// The language commands: the keys of Visual Studio Code, which the sample uses too.

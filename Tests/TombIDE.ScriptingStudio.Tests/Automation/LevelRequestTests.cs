@@ -10,7 +10,8 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
-/// A level request of the shell reaches the IrisScript integration of the profile, over the open and the closed files of the project: the open script is edited in its tab, the closed language file is written, and the request is one undo step.
+/// A level request of the shell reaches the IrisScript integration of the profile, over the open and the closed files of the project: the open script is edited in its tab,
+/// the closed language file is written, and the request is one undo step.
 /// </summary>
 [TestClass]
 public class LevelRequestTests

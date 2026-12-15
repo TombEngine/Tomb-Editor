@@ -14,9 +14,9 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
-/// The level requests of the shell on every engine, with the files they change closed, open without unsaved text, and open with unsaved text of the user: a file that was not open is saved and closed, a file that was open and clean is saved, a file with unsaved text of
-/// the user keeps the change unsaved, the active tab stays active, every save is an automation save (it never builds on save), the sidebar is told once, and one undo
-/// step takes the whole request back.
+/// The level requests of the shell on every engine, with the files they change closed, open without unsaved text, and open with unsaved text of the user: a file that was
+/// not open is saved and closed, a file that was open and clean is saved, a file with unsaved text of the user keeps the change unsaved, the active tab stays active,
+/// every save is an automation save (it never builds on save), the sidebar is told once, and one undo step takes the whole request back.
 /// </summary>
 [TestClass]
 public class FinishingRulesTests
