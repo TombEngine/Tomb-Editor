@@ -23,8 +23,7 @@ public class KeyExistenceTests
     ];
 
     // The palette files define keys and read them for the dock map. They are what the themes are made of, so the scan reads what the themes
-    // define at run time instead (PaletteSnapshot), and leaves these files out of both sides of the comparison. Phase 2b replaces them by
-    // generated files: list those here then.
+    // define at run time instead (PaletteSnapshot), and leaves these files out of both sides of the comparison.
     private static readonly string[] s_paletteFiles =
     [
         "DarkUI/DarkUI.WPF/Dictionaries/DarkColors.xaml",
