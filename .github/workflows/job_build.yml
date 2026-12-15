@@ -80,11 +80,11 @@ jobs:
           "built=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC" >> $env:GITHUB_OUTPUT
 
       - name: Restore
-        run: dotnet restore "Tomb Editor.sln" -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }}
+        run: dotnet restore "Tomb Editor.slnx" -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }}
 
       - name: Build
         run: >
-          dotnet build "Tomb Editor.sln" -c Release -p:Platform=x64 --no-restore
+          dotnet build "Tomb Editor.slnx" -c Release -p:Platform=x64 --no-restore
           -p:Version=${{ steps.version.outputs.version }}
           -p:SourceRevisionId=${{ steps.version.outputs.sha }}
 
