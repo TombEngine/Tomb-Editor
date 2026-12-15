@@ -32,7 +32,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
     /// <summary>
     /// One editable argument inside a node. Reads/writes the boxed Lua-syntax string on the underlying
-    /// <see cref="TriggerNodeArgument"/>, porting the box/unbox logic of the previous <c>ArgumentEditor</c>.
+    /// <see cref="TriggerNodeArgument"/>.
     /// </summary>
     public partial class ArgumentViewModel : ObservableObject
     {
@@ -192,7 +192,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         public IReadOnlyList<ArgumentListItem> Items { get; }
 
-        /// <summary>The search lens is only shown for lists longer than ten entries (SearchThreshold of the legacy combo).</summary>
+        /// <summary>The search lens is only shown for lists longer than ten entries.</summary>
         public bool ShowSearch => Items.Count > 10;
         public ArgumentListAction ListAction { get; }
         public bool HasAction => ListAction != ArgumentListAction.None;
@@ -216,7 +216,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        // Drag-drop from the editor (ports the previous ArgumentEditor drop handlers).
+        // Drag-drop from the editor.
 
         public bool AcceptsDrop => _layout.Type is ArgumentType.Vector3 or ArgumentType.Color or ArgumentType.WadSlots || IsLuaNameDrop;
 

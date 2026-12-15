@@ -58,7 +58,7 @@ public partial class OperationDialogWindow : DialogView
 
             vm.PropertyChanged += OnVmPropertyChanged;
 
-            // Match the legacy ctor: put an (empty) progress bar on the taskbar right away.
+            // Put an (empty) progress bar on the taskbar right away.
             if (vm.IsProgressVisible)
                 SetTaskbarState(TaskbarItemProgressState.Normal);
 
@@ -84,7 +84,7 @@ public partial class OperationDialogWindow : DialogView
                 break;
 
             // Error bar on failure, cleared otherwise; flash the taskbar button so a completed
-            // build/load is noticed while the app is in the background (legacy behavior).
+            // build/load is noticed while the app is in the background.
             case nameof(OperationDialogWindowViewModel.State) when vm.State != OperationState.Running:
                 SetTaskbarState(vm.State == OperationState.Failed
                     ? TaskbarItemProgressState.Error
@@ -92,7 +92,7 @@ public partial class OperationDialogWindow : DialogView
                 TaskbarProgress.FlashWindow(_taskbarHwnd);
                 break;
 
-            // Match the legacy butOk.Focus(): focus OK as soon as the operation reports success.
+            // Focus OK as soon as the operation reports success.
             case nameof(OperationDialogWindowViewModel.IsOkEnabled) when vm.IsOkEnabled:
                 okButton.Focus();
                 break;

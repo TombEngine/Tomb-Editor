@@ -104,8 +104,8 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     }
 
     /// <summary>
-    /// Tells whether a text input keeps a key. The test is kept exactly as it behaves today, so that no key changes its behavior:
-    /// <c>HasFlag(Keys.Control | Keys.A)</c> tests that all the bits of Control and of A are set, so it holds for every Ctrl chord whose key code holds the bits
+    /// Tells whether a text input keeps a key. The bit test is deliberately broader than Ctrl+A, X, C and V, and is kept unchanged so that key behavior in text inputs does not change
+    /// (do not simplify it to a plain test of those four chords): <c>HasFlag(Keys.Control | Keys.A)</c> tests that all the bits of Control and of A are set, so it holds for every Ctrl chord whose key code holds the bits
     /// of A (0x41), X (0x58), C (0x43) or V (0x56), for instance Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y, and not for Ctrl+N or Ctrl+F.
     /// </summary>
     /// <param name="keyData">The key with its modifiers.</param>

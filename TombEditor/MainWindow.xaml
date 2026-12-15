@@ -310,7 +310,7 @@
             </avalonDock:DockingManager.Theme>
 
             <avalonDock:LayoutRoot>
-                <!--  Mirrors the legacy previous default (Configuration.Window_LayoutDefault):  -->
+                <!--  The default layout (Configuration.Window_LayoutDefault):  -->
                 <!--  Left column: Sector options / Room options / Items+Imported geometry / Triggers+Objects.  -->
                 <!--  Heights are proportions of the content each panel needs (Sector options 281, Room options 258, Items 255, Triggers 186),  -->
                 <!--  so no panel of the left column is clipped in a maximized window.  -->

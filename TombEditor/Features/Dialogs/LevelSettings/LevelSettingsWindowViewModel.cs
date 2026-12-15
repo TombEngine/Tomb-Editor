@@ -107,7 +107,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         /// <summary>Stops listening to editor events once the dialog is closed.</summary>
         public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
 
-        // Reloading a resource from a row raises these events; the matching rows are refreshed like the previous grids did.
+        // Reloading a resource from a row raises these events; the matching rows are refreshed.
         private void OnEditorEvent(IEditorEvent editorEvent)
         {
             switch (editorEvent)

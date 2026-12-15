@@ -35,7 +35,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var configuration = Editor.Instance.Configuration;
             WindowConfiguration.ConfigureWindow(this, configuration, "FormEventSetEditor");
 
-            // Same list width as the previous splitter distance (restored after the window size).
+            // The list width is restored from the saved splitter distance, after the window size.
             listColumn.Width = new GridLength(Math.Max(configuration.Window_FormEventSetEditor_SplitterDistance, listColumn.MinWidth));
 
             if (Vm is { } vm)

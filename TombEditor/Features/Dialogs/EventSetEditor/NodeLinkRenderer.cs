@@ -8,7 +8,7 @@ using TombLib;
 
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
-    /// <summary>Builds the geometry and colors of node links (ribbons or ropes), like the previous node editor drew them.</summary>
+    /// <summary>Builds the geometry and colors of node links (ribbons or ropes).</summary>
     public static class NodeLinkRenderer
     {
         public const double ConnectedOpacity = 0.8;

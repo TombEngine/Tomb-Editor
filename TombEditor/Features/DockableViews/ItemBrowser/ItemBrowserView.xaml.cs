@@ -59,7 +59,7 @@ public partial class ItemBrowserView : UserControl
             return;
 
         // For WadMoveable we delegate to WadObjectRenderHelper so Lara skin/joints are stitched
-        // together correctly (replicates FindLaraSkin in the previous panel).
+        // together correctly.
         if (wadObject is WadMoveable moveable && Editor.Instance.Level?.Settings is { } settings)
             _panelItem.CurrentObject = WadObjectRenderHelper.GetRenderObject(moveable, settings);
         else

@@ -16,7 +16,7 @@ public partial class SoundSourceWindow : DialogView
         Closed += OnClosed;
     }
 
-    // Match legacy OnShown lstSounds.EnsureVisible(): scroll the current selection
+    // Scroll the current selection
     // into view on first show, plus on each subsequent selection change.
     private void OnLoaded(object sender, RoutedEventArgs e)
     {

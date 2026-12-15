@@ -277,7 +277,7 @@ public partial class MainWindow : Window
             UpdateWindowTitle();
         }
 
-        // Floating info/warning/error popup over the 3D viewport, mirroring MainView. Unless forced,
+        // Floating info/warning/error popup over the 3D viewport. Unless forced,
         // the toast is suppressed while another window is active; messages are dismissed when the level changes.
         if (obj is Editor.MessageEvent message)
         {

@@ -22,7 +22,7 @@ public partial class StatisticsBarViewModel : ObservableObject
 
     public ObservableCollection<StatRun> Runs { get; } = new();
 
-    /// <summary>Mirrors the previous <c>comboStepHeight</c> items (indices map to 32/64/128/256).</summary>
+    /// <summary>The step height choices (indices map to 32/64/128/256).</summary>
     public IReadOnlyList<string> StepHeightOptions { get; } = new[] { "32 (Eighth)", "64 (Quarter)", "128 (Half)", "256 (Full)" };
 
     [ObservableProperty] private string? _limitWarning;
@@ -100,8 +100,7 @@ public partial class StatisticsBarViewModel : ObservableObject
 
     partial void OnStepHeightIndexChanged(int value)
     {
-        // Mirrors comboStepHeight_SelectedIndexChanged: the 3D panel reads IncrementReference
-        // live from the configuration, so writing the value is enough (no event needed).
+        // The 3D panel reads IncrementReference live from the configuration, so writing the value is enough (no event needed).
         // A non-standard configured step height maps to -1 and must not overwrite the configuration.
         if (value < 0)
             return;

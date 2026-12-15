@@ -1,4 +1,4 @@
-# The key bindings that the editor declares for the Qwertz keyboard layout: command | scope | default chords. Written by the key contributor; the
+# The key bindings that the editor declares for the Qwertz keyboard layout: command | scope | default chords. Written by the key contributor.
 # Every command is Global; the text rule belongs to the gate.
 AddBoxVolume | Global | Alt+V
 AddBoxVolumeInSelectedArea | Global | V

@@ -135,7 +135,7 @@ public partial class TombEditorKeyContributorTests
     {
         var text = new StringBuilder();
 
-        text.Append("# The key bindings that the editor declares for the ").Append(layout).Append(" keyboard layout: command | scope | default chords. Written by the key contributor; the\n");
+        text.Append("# The key bindings that the editor declares for the ").Append(layout).Append(" keyboard layout: command | scope | default chords. Written by the key contributor.\n");
         text.Append("# Every command is Global; the text rule belongs to the gate.\n");
 
         foreach (WorkbenchKeyBinding binding in new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows).OrderBy(static binding => binding.CommandId, StringComparer.Ordinal))

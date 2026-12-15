@@ -49,7 +49,7 @@ public partial class EditorToolbarView : UserControl
         ToolBarTray.ToolBars.Clear();
         DrawObjectsMenu = null;
 
-        // A single tool bar with real separators, like the legacy tool strip (one tool bar per group would give every group its own gripper).
+        // A single tool bar with real separators (one tool bar per group would give every group its own gripper).
         var toolBar = new ToolBar();
         ToolBarTray.ToolBars.Add(toolBar);
 
@@ -78,7 +78,7 @@ public partial class EditorToolbarView : UserControl
         // (white popup, immune to the DarkUI theme). Use a regular toolbar Button that opens a
         // ContextMenu instead - ContextMenus pick up the DarkUI implicit style everywhere.
         // Icon + small down-arrow (same glyph the DarkUI ComboBox uses), so the button reads as
-        // a dropdown like the legacy ToolStripDropDownButton did.
+        // a dropdown.
         var arrow = new System.Windows.Shapes.Path
         {
             Width = 7,

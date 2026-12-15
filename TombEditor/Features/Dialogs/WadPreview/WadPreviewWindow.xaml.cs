@@ -39,7 +39,7 @@ public partial class WadPreviewWindow : Window
         DataContextChanged += OnDataContextChanged;
 
         // Close when focus leaves the window AND the cursor is outside its bounds -
-        // preserves the "hover preview" feel of the previous version.
+        // keeps the "hover preview" feel.
         Deactivated += OnDeactivated;
         Closed += (_, _) => _panelItem.Dispose();
     }
@@ -72,7 +72,7 @@ public partial class WadPreviewWindow : Window
             Close();
     }
 
-    /// <summary>Convenience helper for previous callers - sets the WPF owner from an HWND.</summary>
+    /// <summary>Convenience helper that sets the WPF owner from an HWND.</summary>
     public void SetOwnerFromHwnd(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero)

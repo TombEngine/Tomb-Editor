@@ -29,8 +29,9 @@ namespace TombEditor.Commands;
 /// <para>
 /// <b>Three points of key handling.</b> A command runs on every repeat of a held key (holding a key raises the floor continuously), AltGr counts as
 /// Ctrl+Alt (AltGr+E runs a command on a German or a Polish keyboard), and the virtual key of every press is read, so a key that is pressed while an accent is pending (an F-key, Delete, Escape, a letter)
-/// still runs its command. <see cref="CreateKeyDownOptions"/> turns the first two off. The third has no option: the Toolkit reads the key that an accent processed, and host
-/// code that checks the key of an event itself uses <c>KeyEventArgsExtensions.GetPressedKey</c>, as the gate does.
+/// still runs its command. <see cref="CreateKeyDownOptions"/> keeps the first two by turning off the router's IgnoreAutoRepeat and IgnoreAltGr filters. The third has no option: the Toolkit reads the key
+/// that an accent processed, and host code that checks the key of an event itself uses <c>KeyEventArgsExtensions.GetPressedKey</c>, as the gate does.
+/// </para>
 /// </remarks>
 public static class TombEditorKeys
 {

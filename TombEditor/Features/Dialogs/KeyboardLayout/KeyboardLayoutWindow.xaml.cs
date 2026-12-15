@@ -15,7 +15,6 @@ public partial class KeyboardLayoutWindow : DialogView
 
     private KeyboardLayoutWindowViewModel? Vm => DataContext as KeyboardLayoutWindowViewModel;
 
-    // A found or newly selected row is scrolled into view, like the previous grid did.
     /// <summary>Double-click on a data row (not on headers, scroll bars or buttons) starts listening for a replacing hotkey.</summary>
     private void HotkeysGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -31,6 +30,7 @@ public partial class KeyboardLayoutWindow : DialogView
         }
     }
 
+    // A found or newly selected row is scrolled into view.
     private void HotkeysGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (sender is System.Windows.Controls.DataGrid { SelectedItem: { } selected } grid)

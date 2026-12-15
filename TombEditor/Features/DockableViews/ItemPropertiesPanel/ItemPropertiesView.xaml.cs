@@ -12,9 +12,8 @@ using TombLib.WPF.ViewModels;
 namespace TombEditor.Features.DockableViews.ItemPropertiesPanel;
 
 /// <summary>
-/// WPF counterpart of the previous <c>ToolWindows.ItemProperties</c> tool window.
-/// Both shells share <c>LuaPropertyGridControl</c>/<c>LuaPropertyGridViewModel</c>;
-/// this view only adds the editor-selection tracking around them.
+/// Item properties panel. It hosts <c>LuaPropertyGridControl</c> with its <c>LuaPropertyGridViewModel</c>
+/// and only adds the editor-selection tracking around them.
 /// </summary>
 public partial class ItemPropertiesView : UserControl
 {

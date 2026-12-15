@@ -9,8 +9,8 @@ using TombLib.WPF.Controls;
 namespace TombEditor.Controls;
 
 /// <summary>
-/// WPF texture-map view backed by the global editor's configuration. Mirrors the previous
-/// <c>PanelTextureMap</c> contract so per-dialog subclasses only override behavioral hooks.
+/// WPF texture-map view backed by the global editor's configuration. Per-dialog subclasses
+/// override only the behavioral hooks.
 /// </summary>
 public class WpfTextureMapView : TextureMapBase
 {
@@ -48,9 +48,8 @@ public class WpfTextureMapView : TextureMapBase
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
-        // Mirror the previous PanelTextureMap "click to load" behavior: when there is no
-        // valid texture, a left-click triggers the same load/reload dialog the toolbar uses
-        // instead of falling through to selection input.
+        // When there is no valid texture, a left-click opens the same load or reload dialog
+        // the toolbar uses instead of falling through to selection input.
         if (!(base.VisibleTexture is { IsAvailable: true }))
         {
             var owner = WPFUtils.GetWindowOwner();

@@ -285,7 +285,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             (float)Math.Clamp(canvasX / _options.GridStep, 0.0, _options.GridSize),
             (float)Math.Clamp(_options.GridSize - canvasY / _options.GridStep, 0.0, _options.GridSize));
 
-        /// <summary>Picks a non-overlapping position below the selected node (mirrors NodeEditor.GetBestPosition).</summary>
+        /// <summary>Picks a non-overlapping position below the selected node (below the node, stepping down until no node overlaps).</summary>
         private void PlaceNode(TriggerNode node)
         {
             // The real control height is not known here; typical heights of a fresh condition and action node (96 DPI) stand in for it.
@@ -301,7 +301,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
             else
             {
-                // View coordinates are mixed with pixels here on purpose, so a new node lands near the view's top-left corner.
+                // View coordinates are mixed with pixels here, which places a new node near the view's top-left corner; that placement is kept so new nodes appear where users expect them.
                 var viewport = ViewportProvider?.Invoke() ?? new Rect(0.0, 0.0, 0.0, 0.0);
                 double viewX = (viewport.Left + viewport.Width / 2.0) / step;
                 double viewY = _options.GridSize - (viewport.Top + viewport.Height / 2.0) / step;

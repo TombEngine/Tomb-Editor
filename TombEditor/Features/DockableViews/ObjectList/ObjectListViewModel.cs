@@ -50,8 +50,8 @@ public partial class ObjectListViewModel : ObservableObject
             if (_suppressEditorSync)
                 return;
 
-            // Don't push back to Editor when a group is selected (the previous panel did the
-            // same - group selection in the viewport must not collapse to a single instance).
+            // Don't push back to Editor when a group is selected (group selection in the
+            // viewport must not collapse to a single instance).
             if (_editor.SelectedObject is ObjectGroup)
                 return;
 

@@ -46,7 +46,7 @@ public partial class TexturePreviewWindow : Window
             MapView.VisibleTexture = vm.VisibleTexture;
     }
 
-    /// <summary>Convenience helper for previous callers - sets the WPF owner from an HWND.</summary>
+    /// <summary>Convenience helper that sets the WPF owner from an HWND.</summary>
     public void SetOwnerFromHwnd(System.IntPtr hwnd)
     {
         if (hwnd == System.IntPtr.Zero)

@@ -263,7 +263,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             }
         }
 
-        /// <summary>The sample folder exists (like the red rows of the previous grid).</summary>
+        /// <summary>The sample folder exists (invalid rows are shown in red).</summary>
         public bool IsValid => !System.IO.Path.IsPathRooted(_settings.ParseVariables(SoundPath.Path)) || System.IO.Directory.Exists(_settings.MakeAbsolute(SoundPath.Path));
 
         [RelayCommand]

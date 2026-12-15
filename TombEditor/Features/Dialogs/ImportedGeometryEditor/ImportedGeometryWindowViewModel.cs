@@ -66,7 +66,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
 
         /// <summary>
         /// Raised when the user requests the material editor for the assigned model.
-        /// The view handles this by showing the previous material editor.
+        /// The view handles this by showing the material editor.
         /// </summary>
         public event EventHandler<ImportedGeometry>? EditMaterialsRequested;
 
@@ -114,7 +114,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         /// <summary>Stops listening to editor events once the dialog is closed.</summary>
         public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
 
-        // Reloading a geometry from its row raises this event; the rows are refreshed like the previous grid did.
+        // Reloading a geometry from its row raises this event; the rows are refreshed.
         private void OnEditorEvent(IEditorEvent editorEvent)
         {
             if (editorEvent is not Editor.LoadedImportedGeometriesChangedEvent)

@@ -15,8 +15,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 {
     /// <summary>
     /// View-model for a single node on the WPF node canvas, wrapping a <see cref="TriggerNode"/>.
-    /// Position is stored on the model as a 0-256 grid coordinate where Y grows upwards (as in the previous
-    /// node editor, and as the script export orders orphaned chains by it); the canvas maps it to pixels via
+    /// Position is stored on the model as a 0-256 grid coordinate where Y grows upwards (the script export orders orphaned chains by it); the canvas maps it to pixels via
     /// <see cref="_gridStep"/> and flips Y.
     /// </summary>
     public partial class NodeViewModel : ObservableObject
