@@ -407,17 +407,19 @@
             <Setter.Value>
                 <ControlTemplate>
                     <Border
+                        MinHeight="{StaticResource Metric_Dock_Caption_MinHeight}"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}">
-                        <Grid Margin="2,2,6,1">
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        UseLayoutRounding="True">
+                        <Grid Margin="2,0,3,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Rectangle x:Name="PART_HeaderLight" Grid.ColumnSpan="4" Height="1" Margin="-2,-2,-6,0" VerticalAlignment="Top" Fill="{DynamicResource Brush_Border}" />
+                            <Rectangle x:Name="PART_HeaderLight" Grid.ColumnSpan="4" Height="1" Margin="-2,0,-3,0" VerticalAlignment="Top" Fill="{DynamicResource Brush_Border}" />
                             <Rectangle
                                 x:Name="DragHandleGeometryPlaceholder"
                                 Fill="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveGrip}}"
@@ -473,9 +475,9 @@
                             <avalonDockControls:DropDownButton
                                 x:Name="MenuDropDownButton"
                                 Grid.Column="1"
-                                Width="16"
-                                Height="16"
-                                Margin="1,0,1,0"
+                                Width="{StaticResource Metric_Dock_CaptionButton_Size}"
+                                Height="{StaticResource Metric_Dock_CaptionButton_Size}"
+                                Padding="0"
                                 VerticalAlignment="Center"
                                 DropDownContextMenu="{Binding Model.Root.Manager.AnchorableContextMenu, RelativeSource={RelativeSource TemplatedParent}}"
                                 DropDownContextMenuDataContext="{Binding Path=LayoutItem, RelativeSource={RelativeSource TemplatedParent}}"
@@ -486,19 +488,19 @@
                                     x:Name="PART_ImgMenuPin"
                                     Width="8"
                                     Height="8"
-                                    Margin="0,0,0,1"
                                     Data="{DynamicResource PinMenu}"
                                     Fill="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveGlyph}}"
+                                    Opacity="{StaticResource Metric_Dock_CaptionGlyph_IdleOpacity}"
                                     Stretch="Uniform" />
                             </avalonDockControls:DropDownButton>
 
                             <Button
                                 x:Name="PART_AutoHidePin"
                                 Grid.Column="2"
-                                Width="15"
-                                Height="16"
-                                Margin="1,0,1,0"
-                                HorizontalAlignment="Center"
+                                Width="{StaticResource Metric_Dock_CaptionButton_Size}"
+                                Height="{StaticResource Metric_Dock_CaptionButton_Size}"
+                                Margin="1,0,0,0"
+                                Padding="0"
                                 VerticalAlignment="Center"
                                 Command="{Binding Path=LayoutItem.AutoHideCommand, RelativeSource={RelativeSource TemplatedParent}}"
                                 Focusable="False"
@@ -507,21 +509,20 @@
                                 Visibility="{Binding Path=IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay, Converter={avalonDockConverters:BoolToVisibilityConverter}}">
                                 <Path
                                     x:Name="PART_ImgAutoHidePin"
-                                    Width="11"
-                                    Height="11"
+                                    Width="10"
+                                    Height="10"
                                     Data="{DynamicResource PinAutoHide}"
                                     Fill="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveGlyph}}"
-                                    RenderOptions.BitmapScalingMode="NearestNeighbor"
-                                    Stretch="Uniform"
-                                    UseLayoutRounding="True" />
+                                    Opacity="{StaticResource Metric_Dock_CaptionGlyph_IdleOpacity}"
+                                    Stretch="Uniform" />
                             </Button>
                             <Button
                                 x:Name="PART_HidePin"
                                 Grid.Column="3"
-                                Width="16"
-                                Height="16"
-                                Margin="0,0,1,0"
-                                HorizontalAlignment="Center"
+                                Width="{StaticResource Metric_Dock_CaptionButton_Size}"
+                                Height="{StaticResource Metric_Dock_CaptionButton_Size}"
+                                Margin="1,0,0,0"
+                                Padding="0"
                                 VerticalAlignment="Center"
                                 Command="{Binding Path=LayoutItem.HideCommand, RelativeSource={RelativeSource TemplatedParent}}"
                                 Focusable="False"
@@ -530,13 +531,12 @@
                                 Visibility="{Binding Path=IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay, Converter={avalonDockConverters:BoolToVisibilityConverter}}">
                                 <Path
                                     x:Name="PART_ImgHidePin"
-                                    Width="10"
-                                    Height="10"
-                                    Margin="1,0,0,1"
-                                    VerticalAlignment="Center"
+                                    Width="8"
+                                    Height="8"
                                     Data="{DynamicResource PinClose}"
                                     Fill="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveGlyph}}"
-                                    Stretch="Uniform" />
+                                    Opacity="{StaticResource Metric_Dock_CaptionGlyph_IdleOpacity}"
+                                    Stretch="Fill" />
                             </Button>
                         </Grid>
                     </Border>
@@ -567,6 +567,20 @@
                             <Setter TargetName="PART_ImgAutoHidePin" Property="Fill" Value="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveGlyph}}" />
                             <Setter TargetName="PART_ImgHidePin" Property="Fill" Value="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveGlyph}}" />
                         </DataTrigger>
+
+                        <!--  Tool Window : Caption : Button glyphs are dimmed until the button is hovered or its menu is open  -->
+                        <Trigger SourceName="MenuDropDownButton" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="PART_ImgMenuPin" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger SourceName="MenuDropDownButton" Property="IsChecked" Value="True">
+                            <Setter TargetName="PART_ImgMenuPin" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger SourceName="PART_AutoHidePin" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="PART_ImgAutoHidePin" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger SourceName="PART_HidePin" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="PART_ImgHidePin" Property="Opacity" Value="1" />
+                        </Trigger>
 
                         <!--  Tool Window : Caption : Button / Active, hovered  -->
                         <MultiDataTrigger>

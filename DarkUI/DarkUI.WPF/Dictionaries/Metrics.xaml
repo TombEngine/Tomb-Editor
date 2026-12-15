@@ -136,6 +136,10 @@
 	<sys:Double x:Key="Metric_TitleBar_IconWidth">18</sys:Double>
 	<sys:Double x:Key="Metric_TitleBar_IconVerticalOffset">-12</sys:Double>
 
+	<sys:Double x:Key="Metric_Dock_Caption_MinHeight">23</sys:Double>
+	<sys:Double x:Key="Metric_Dock_CaptionButton_Size">18</sys:Double>
+	<sys:Double x:Key="Metric_Dock_CaptionGlyph_IdleOpacity">0.5</sys:Double>
+
 	<sys:Double x:Key="Metric_TabControl_SelectedTabMarginOffset">-2</sys:Double>
 
 	<sys:Double x:Key="Metric_ToolBar_GripperSize">6</sys:Double>
