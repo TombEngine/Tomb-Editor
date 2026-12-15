@@ -186,9 +186,12 @@ public class SingleInstanceTests
 				received.AddRange(arguments);
 		});
 
-		InstanceStart[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Task.Run(() => IdeInstance.Start(name, [@"C:\Work\file" + index + ".trproj"], new StartupCommandGate(), out _))));
+		// Each later start blocks while it hands over, as a real second process does. Dedicated threads keep the eight of them off the thread pool, which the owner needs to
+		// answer them; on a runner with two cores, pool threads that all block starve the owner until the hand-overs time out.
+		InstanceStart[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Task.Factory.StartNew(() => IdeInstance.Start(name, [@"C:\Work\file" + index + ".trproj"], new StartupCommandGate(), out _),
+			CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)));
 
-		Assert.IsTrue(results.All(static result => result == InstanceStart.HandedOver));
+		Assert.IsTrue(results.All(static result => result == InstanceStart.HandedOver), "Outcomes: " + string.Join(", ", results));
 
 		// The owner acknowledges a hand-over when it has queued it, so the files arrive a moment later.
 		await WaitUntilAsync(() => received.Count == 8, received);
