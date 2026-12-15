@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Theming;
 
 namespace WadTool.Features.Dialogs.Options
@@ -20,7 +21,10 @@ namespace WadTool.Features.Dialogs.Options
         Color,
 
         /// <summary>The shared color theme picker; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
-        ThemePicker
+        ThemePicker,
+
+        /// <summary>The page of the file types of the suite; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
+        FileTypes
     }
 
     /// <summary>
@@ -36,6 +40,9 @@ namespace WadTool.Features.Dialogs.Options
 
         /// <summary>The picker that a <see cref="OptionKind.ThemePicker"/> row shows.</summary>
         public ThemePickerViewModel? Picker { get; init; }
+
+        /// <summary>The page that a <see cref="OptionKind.FileTypes"/> row shows.</summary>
+        public FileTypesViewModel? FileTypes { get; init; }
 
         // Numeric metadata.
         public double Minimum { get; init; }

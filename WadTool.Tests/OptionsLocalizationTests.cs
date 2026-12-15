@@ -27,7 +27,7 @@ public class OptionsLocalizationTests
             Assert.AreEqual("Options", localization["Title"]);
             Assert.AreEqual("Search:", localization["Search"]);
             Assert.AreEqual("Set page to default", localization["ResetPageToDefaults"]);
-            string[] expectedTabs = ["General", "Gizmo"];
+            string[] expectedTabs = ["General", "Gizmo", "File types"];
             string[] actualTabs = [.. viewModel.Tabs.Select(tab => tab.Header)];
             CollectionAssert.AreEqual(expectedTabs, actualTabs);
 

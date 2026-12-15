@@ -25,7 +25,10 @@ namespace TombEditor.Features.Dialogs.Options
         BoolRow,
 
         /// <summary>The theme picker of the application; it has no configuration property, the picker stores its own choice.</summary>
-        ThemePicker
+        ThemePicker,
+
+        /// <summary>The page of the file types of the suite; it has no configuration property, its model keeps its own state.</summary>
+        FileTypes
     }
 
     /// <summary>

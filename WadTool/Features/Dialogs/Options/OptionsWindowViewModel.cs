@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.Theming.Wpf;
 using TombLib.WPF;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -44,6 +45,9 @@ namespace WadTool.Features.Dialogs.Options
         /// <summary>The theme picker that the General tab shows; Apply and OK store its selection, and closing the dialog shows the stored theme again.</summary>
         public ThemePickerViewModel ThemePicker { get; }
 
+        /// <summary>The page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
+        public FileTypesViewModel FileTypes { get; }
+
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
@@ -53,7 +57,8 @@ namespace WadTool.Features.Dialogs.Options
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
             AgentBridgeUserRequest? agentRequest = null,
-            IMessageService? messages = null)
+            IMessageService? messages = null,
+            IFileTypesService? fileTypes = null)
         {
             _messages = messages;
             _config = tool.Configuration;
@@ -65,6 +70,7 @@ namespace WadTool.Features.Dialogs.Options
 
             // WithKeysFor scopes the service it is called on, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
 
             BuildSchema();
             ReadConfigIntoItems(_config);
@@ -137,9 +143,13 @@ namespace WadTool.Features.Dialogs.Options
         private void SetOption(string name, object? value)
             => _config.GetType().GetProperty(name)?.SetValue(_config, value);
 
-        // The picker keeps its own state and stores through the theme service, so the reflection pass leaves its row alone.
+        // The picker keeps its own state and stores through the theme service, and the page of the file types acts on the registry of the user when its button is pressed, so the
+        // reflection pass leaves their rows alone.
+        private static bool IsConfigless(OptionItem item)
+            => item.Kind is OptionKind.ThemePicker or OptionKind.FileTypes;
+
         private IEnumerable<OptionItem> ConfigItems(OptionTab? onlyTab = null)
-            => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => item.Kind != OptionKind.ThemePicker);
+            => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => !IsConfigless(item));
 
         private void ReadConfigIntoItems(object config, OptionTab? onlyTab = null)
         {
@@ -349,11 +359,16 @@ namespace WadTool.Features.Dialogs.Options
                     Num(_localizationService["Opt_Gizmo_ScaleCubeSize"], "GizmoStatic_ScaleCubeSize", 0, 1000),
                     Num(_localizationService["Opt_Gizmo_LineThickness"], "GizmoStatic_LineThickness", 0, 1000))));
 
+            // File types: the program that opens each file type of the suite. The action of the page registers this copy at once, so no configuration property backs it.
+            Tabs.Add(Tab(_localizationService["Tab_FileTypes"],
+                Group(_localizationService["Group_FileTypes"],
+                    FileTypesRow(_localizationService["Opt_FileTypes"], FileTypes))));
+
             // Only keep options that actually exist on the configuration so reflection
             // read / write stays correct.
             foreach (var tab in Tabs)
                 foreach (var group in tab.Groups)
-                    group.Items.RemoveAll(o => o.Kind != OptionKind.ThemePicker && GetOption(_config, o.ConfigName) is null);
+                    group.Items.RemoveAll(o => !IsConfigless(o) && GetOption(_config, o.ConfigName) is null);
         }
 
         // Schema helpers.
@@ -380,6 +395,9 @@ namespace WadTool.Features.Dialogs.Options
 
         private static OptionItem ThemePickerRow(string label, ThemePickerViewModel picker)
             => new() { Kind = OptionKind.ThemePicker, Label = label, ConfigName = nameof(Configuration.UI_ColorTheme), Picker = picker };
+
+        private static OptionItem FileTypesRow(string label, FileTypesViewModel fileTypes)
+            => new() { Kind = OptionKind.FileTypes, Label = label, FileTypes = fileTypes };
 
         private static OptionItem Color(string label, string cfg)
             => new() { Kind = OptionKind.Color, Label = label, ConfigName = cfg };
