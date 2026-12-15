@@ -10,7 +10,7 @@ public enum KeyGateDecision
 
     /// <summary>
     /// Hand the key to the key bindings and never consume it because a command ran: the control that has the focus sees the key as well (a host whose hotkeys have always run beside the
-    /// handlers of its controls, such as Escape that also clears a selection of a grid). A key that belongs to a chord is still consumed: the stroke that starts or continues one, the stroke that breaks one, and the stroke that completes one, so the last stroke of a chord never also acts in the control (DECISIONS H.31).
+    /// handlers of its controls, such as Escape that also clears a selection of a grid). A key that belongs to a chord is still consumed: the stroke that starts or continues one, the stroke that breaks one, and the stroke that completes one, so the last stroke of a chord never also acts in the control.
     /// </summary>
     DispatchAndPassOn,
 

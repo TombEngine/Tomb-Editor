@@ -33,7 +33,7 @@ namespace TombLib.Workbench.Wpf.Dialogs;
 /// <see cref="Labels"/>, which the studio assigns again after a language switch.
 /// </para>
 /// <para>
-/// The name carries the prefix because <c>TombLib.WPF.Services.MessageBoxService</c> (the <c>IMessageService</c> of the old studio) is
+/// The name carries the prefix because <c>TombLib.WPF.Services.MessageBoxService</c> (the <c>IMessageService</c> of TombLib.WPF) is
 /// another type, and a composition root that imports both namespaces needs no alias.
 /// </para>
 /// </remarks>

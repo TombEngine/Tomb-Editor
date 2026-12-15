@@ -5,7 +5,7 @@ using TombLib.Workbench.AgentBridge;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// The texts of the approval question, which the studio replaces from its own string table (T3).
+/// The texts of the approval question, which the studio replaces from its own string table.
 /// </summary>
 public sealed record AgentApprovalTexts
 {
