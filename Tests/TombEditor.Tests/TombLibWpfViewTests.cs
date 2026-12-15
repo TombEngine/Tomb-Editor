@@ -556,17 +556,18 @@ public class TombLibWpfViewTests
                 view.UpdateLayout();
 
                 string[] extensions = [.. Descendants<CheckBox>(view).Select(box => (string)box.Content)];
+                string[] expected = [.. SuiteShellIntegration.FileTypes.Select(type => type.Extension)];
                 Button use = Descendants<Button>(view).Single(button => Equals(button.Content, "Use this copy"));
 
                 Assert.AreEqual(1, service.Reads);
-                CollectionAssert.AreEqual(new[] { ".prj2", ".wad2", ".trproj" }, extensions);
+                CollectionAssert.AreEqual(expected, extensions);
                 Assert.IsTrue(use.IsEnabled, "A type that another program opens is ticked, so the action is offered.");
                 Assert.AreEqual(Visibility.Collapsed, Descendants<InfoBar>(view).Single().Visibility);
 
                 use.Command.Execute(use.CommandParameter);
                 view.UpdateLayout();
 
-                CollectionAssert.AreEquivalent(new[] { ".prj2", ".wad2", ".trproj" }, service.Registered.ToArray());
+                CollectionAssert.AreEquivalent(expected, service.Registered.ToArray());
                 Assert.AreEqual(Visibility.Visible, Descendants<InfoBar>(view).Single().Visibility, "The page says what became of the types.");
                 Assert.IsFalse(use.IsEnabled, "Nothing is ticked once this copy opens every type.");
             }

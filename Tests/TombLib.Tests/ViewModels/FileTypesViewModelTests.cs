@@ -52,6 +52,21 @@ public class FileTypesViewModelTests
     }
 
     [TestMethod]
+    public void ATypeWhoseProgramIsMissing_IsDisabledAndTheTooltipSaysWhy()
+    {
+        _service.Statuses[".trproj"] = (ThisCopy: false, Available: false);
+
+        _model.Refresh();
+
+        var missing = _model.Items.Single(item => item.Extension == ".trproj");
+        var present = _model.Items.Single(item => item.Extension == ".wad2");
+
+        Assert.IsFalse(missing.IsAvailable);
+        StringAssert.StartsWith(missing.ToolTipText, "NotInThisCopy");
+        Assert.AreEqual(present.TypeName, present.ToolTipText);
+    }
+
+    [TestMethod]
     public void UsingThisCopy_RegistersTheTickedTypesAndShowsTheNewState()
     {
         _model.Refresh();

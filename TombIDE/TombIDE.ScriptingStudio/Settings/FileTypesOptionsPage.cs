@@ -31,13 +31,8 @@ internal sealed class FileTypesOptionsPage : IOptionsCustomPage
 		_localization = localization;
 	}
 
-	/// <summary>
-	/// Gets the id of the page.
-	/// </summary>
-	public const string PageId = "FileTypes";
-
 	/// <inheritdoc/>
-	public string Id => PageId;
+	public string Id => "FileTypes";
 
 	/// <inheritdoc/>
 	public string Title => _localization["~TombIDE.Settings.Page.FileTypes"];

@@ -56,7 +56,8 @@ public sealed partial class FileTypeItemViewModel : ObservableObject
     public bool IsAvailable => _status.IsAvailable;
 
     /// <summary>
-    /// Gets the text that says why the row cannot be ticked, or an empty text.
+    /// Gets the tooltip of the row: the name of the type, or the reason why the row cannot be ticked.
     /// </summary>
-    public string UnavailableHint => _status.IsAvailable ? string.Empty : _localization.Format("NotInThisCopy", _status.App.ExecutableName);
+    public string ToolTipText
+        => _status.IsAvailable ? _status.Description : _localization.Format("NotInThisCopy", _status.App.ExecutableName);
 }

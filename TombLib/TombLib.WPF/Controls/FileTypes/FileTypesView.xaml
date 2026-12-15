@@ -65,7 +65,8 @@
                                 Content="{Binding Extension}"
                                 IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                 IsEnabled="{Binding IsAvailable}"
-                                ToolTip="{Binding TypeName}" />
+                                ToolTip="{Binding ToolTipText}"
+                                ToolTipService.ShowOnDisabled="True" />
                             <TextBlock
                                 Grid.Column="1"
                                 Margin="12,0,0,0"
