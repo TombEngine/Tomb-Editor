@@ -285,7 +285,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             (float)Math.Clamp(canvasX / _options.GridStep, 0.0, _options.GridSize),
             (float)Math.Clamp(_options.GridSize - canvasY / _options.GridStep, 0.0, _options.GridSize));
 
-        /// <summary>Picks a non-overlapping position below the selected node (below the node, stepping down until no node overlaps).</summary>
+        /// <summary>Picks a position for a new node below the selected node, or from the view when none is selected, stepping down until no node overlaps.</summary>
         private void PlaceNode(TriggerNode node)
         {
             // The real control height is not known here; typical heights of a fresh condition and action node (96 DPI) stand in for it.

@@ -18,7 +18,7 @@ namespace TombEditor.Commands;
 /// (<see cref="CommandHost.RaiseCommandStateChanged"/>); a surface reads the rule again then. A notice always names a command: nothing here asks every command to refresh.
 /// </para>
 /// <para>
-/// It replaces <c>MainMenuStateUpdater</c> and <c>ToolbarEnableRules</c>, which set the state of each item from the event handlers.
+/// The surfaces read their state from the rules through the host; no event handler sets the state of an item.
 /// </para>
 /// </remarks>
 public sealed class CommandStateRelay : IDisposable

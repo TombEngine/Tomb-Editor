@@ -39,7 +39,7 @@ namespace TombEditor.Tests.Surfaces;
 [DoNotParallelize]
 public class SurfaceParityTests
 {
-    // Differences from the old rules that were decided, as "step | surface | item | property": the reason is in the decision log of the surfaces step.
+    // Differences from the old rules that were accepted on purpose, as "step | surface | item | property"; each entry carries its reason in a comment beside it.
     private static readonly HashSet<string> s_acceptedDifferences = [];
 
     private static readonly (string Name, Action<SurfaceRig> Apply)[] s_steps =

@@ -11,8 +11,8 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// The key is the virtual key code of the key message and the modifiers come from the keyboard state, so a modifier key alone has the
-/// generic code of the key (<see cref="Keys.ControlKey"/>, <see cref="Keys.ShiftKey"/>, <see cref="Keys.Menu"/>), not the code of its side. The gate of the key router needs the same value,
-/// because its rules are written over it (the text rule is a bit test on it).
+/// generic code of the key (<see cref="Keys.ControlKey"/>, <see cref="Keys.ShiftKey"/>, <see cref="Keys.Menu"/>), not the code of its side. The gate of the key router needs this value,
+/// because its rules are written over the legacy key data (the text rule is a bit test on it).
 /// </remarks>
 internal static class EditorKeyData
 {

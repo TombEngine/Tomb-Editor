@@ -9,6 +9,7 @@ namespace TombEditor.Features.StatusBar;
 /// <summary>
 /// The status bar shown at the very bottom of the window. It has four fields: the selected room
 /// summary, the world-space selection area, the local selection size and the autosave status.
+/// The texts and their formatting are fixed; users and documentation rely on them.
 /// </summary>
 public partial class StatusBarViewModel : ObservableObject
 {

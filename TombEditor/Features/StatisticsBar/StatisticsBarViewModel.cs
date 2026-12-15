@@ -52,7 +52,7 @@ public partial class StatisticsBarViewModel : ObservableObject
     private void OnEditorEventRaised(IEditorEvent obj)
     {
         // IsPreciseGeometryAllowed depends on the game version and a config flag, so visibility
-        // must follow level/version changes too (mirrors MainView.UpdateBottomPanelVisibility).
+        // must follow level and version changes too.
         if (obj is Editor.ConfigurationChangedEvent
             or Editor.InitEvent
             or Editor.LevelChangedEvent
