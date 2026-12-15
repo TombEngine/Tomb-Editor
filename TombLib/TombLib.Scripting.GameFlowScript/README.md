@@ -11,7 +11,7 @@ reference).
 - folding - `GameFlowFoldingRangeProvider`
 - document symbols - `GameFlowDocumentSymbolProvider` (the blocks that feed the breadcrumbs and the Outline)
 
-The library also holds the immutable `GameFlowDefinitionCatalog`, the document and line services, the content nodes, the
+The library also holds the immutable `GameFlowDefinitionCatalog`, the document and line services, the
 `GameFlowScriptWriter` that the engine integrations use to register levels, and the builders: `GameFlowBuilder` runs the compiler of the
 engine (`Compilers/ScriptCompiler`, `GameFlowCompilerPaths`). GameFlow has no options and knows no engine; whether a TR3 engine needs the
 version 2 compiler is a builder concern.
