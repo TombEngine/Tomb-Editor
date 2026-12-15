@@ -122,8 +122,8 @@ mention the fallback when it materially limits repository context.
     `WadTool`, and the `Views/` and `ViewModels/` folders of `SoundTool`, stay
     there until a dedicated change moves them.
 - A large slice gets sub-folders named by sub-feature (for example a `NodeEditor/`
-    or a `LevelScript/` sub-folder), never by layer (`UI/`, `ViewModel/`, `Preview/`). Older
-    slices that still use layer or kind folders are not a model for new code.
+    or a `LevelScript/` sub-folder), never by layer (`UI/`, `ViewModel/`,
+    `Preview/`). Older slices that still use layer or kind folders are not a model for new code.
 - Code that the editor core, `Commands/`, `Controls/`, or more than one slice
     uses is not a feature. Put it in a top-level domain folder of the project.
     Features depend on the core; the core does not depend on `Features`. Only the
