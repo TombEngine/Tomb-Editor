@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- The SharpDX assemblies of this folder (SharpDX 2.x, the Toolkit and its compiler), referenced by file. A project lists the ones it uses as SharpDXAssembly items and imports
+       this file after them, for example: <SharpDXAssembly Include="SharpDX;SharpDX.Direct3D11" />. The version of an assembly is whatever the file in this folder carries. -->
+  <ItemGroup>
+    <Reference Include="@(SharpDXAssembly)" HintPath="$(MSBuildThisFileDirectory)%(Identity).dll" />
+  </ItemGroup>
+
+</Project>
