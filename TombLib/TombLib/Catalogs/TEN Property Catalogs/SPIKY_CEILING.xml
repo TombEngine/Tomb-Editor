@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<propertyCatalog>
+	<moveable id="SPIKY_CEILING">
+		<property
+			internalName="VerticalVelocity"
+			displayName="Vertical velocity"
+			type="Int"
+			defaultValue="5"
+			category="Trap parameters"
+			description="Vertical speed in world units per frame. Positive values move down, negative values move up."
+		/>
+		<property
+          internalName="Damage"
+          displayName="Harm damage"
+          type="Int"
+          defaultValue="15"
+          category="Trap parameters"
+          description="Damage caused by the object"
+        />
+		<property
+			internalName="ShatterStatics"
+			displayName="Shatter statics"
+			type="Bool"
+			defaultValue="true"
+			category="Trap parameters"
+			description="Whether the ceiling shatters shatterable statics on collision instead of stopping."
+		/>
+		<property
+			internalName="KillEnemies"
+			displayName="Kill enemies"
+			type="Bool"
+			defaultValue="true"
+			category="Trap parameters"
+			description="Whether the ceiling kills enemies on collision."
+		/>
+	</moveable>
+</propertyCatalog>

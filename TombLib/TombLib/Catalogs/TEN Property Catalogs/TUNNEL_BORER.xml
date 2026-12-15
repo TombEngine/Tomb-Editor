@@ -16,5 +16,21 @@
           category="Trap parameters"
           description="Damage caused by the object"
         />
+		<property
+          internalName="ShatterStatics"
+          displayName="Shatter statics"
+          type="Bool"
+          defaultValue="true"
+          category="Trap parameters"
+          description="Whether the borer shatters shatterable statics on collision instead of stopping"
+        />
+		<property
+          internalName="KillEnemies"
+          displayName="Kill enemies"
+          type="Bool"
+          defaultValue="true"
+          category="Trap parameters"
+          description="Whether the borer kills enemies on collision"
+        />
     </moveable>
 </propertyCatalog>
