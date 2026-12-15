@@ -96,7 +96,7 @@ $projects = @(
     'TombIDE\TombIDE.REGSVR\TombIDE.REGSVR.csproj'
 )
 
-# The executables that ship, by name. The File Association tool is not among them.
+# The executables that ship, by name.
 $executables = @(
     'TombEditor.exe',
     'WadTool.exe',
@@ -183,7 +183,7 @@ $required = [ordered]@{
     'TIDE\GF3\TRGameflow.exe'       = 'GameFlowScript ScriptCompiler: the TR3 compiler (GameFlowCompilerPaths.GameFlow3Directory)'
 }
 
-# Files that must never be in the package: the File Association tool.
+# Files that must never be in the package: the File Association tool of older builds, which a build folder that was used before may still hold.
 $forbidden = @('File Association.exe')
 
 function Reset-Folder([string]$path)

@@ -19,9 +19,10 @@
     <InternalsVisibleTo Include="TombLib.Tests" />
   </ItemGroup>
 
-  <!-- The icons of the file types that the install hook registers (SuiteShellIntegration.FileTypes), beside every tool that references the library. -->
+  <!-- The icons of the file types that the install hook and the File types page register (SuiteShellIntegration.FileTypes), beside every tool that references the library. The names are the
+       lower-case ones that SuiteShellIntegration and Installer/Velopack/Pack-Suite.ps1 use. -->
   <ItemGroup>
-    <Content Include="..\..\FileAssociation\Resources\*.ico" Link="Resources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Resources\*.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
