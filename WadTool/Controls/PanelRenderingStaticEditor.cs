@@ -32,7 +32,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
     /// <summary>
     /// Raised when the static position may have changed through the 3D view (gizmo drag), so the
-    /// host can refresh its position fields. Replaces the old hard cast to the previous editor form.
+    /// host can refresh its position fields.
     /// </summary>
     public event Action PositionChanged;
 

@@ -141,7 +141,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
     private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        // Only the Del key deletes through this path and saves here; the delete button does not save.
+        // Only a Del-key deletion saves here; deletions made with the delete button (_isDeletingFromButton) are skipped and do not save.
         // Multi-row deletion is coalesced into a single save.
         if (e.Action != NotifyCollectionChangedAction.Remove || _initializing || _isDeletingFromButton || _isDeleteSavePending)
             return;
@@ -285,7 +285,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
             .ToList();
     }
 
-    /// <summary>Mirrors <c>DarkDataGridViewControls.butUp_Click</c>.</summary>
+    /// <summary>Moves the selected rows up one place; a block already at the top stays put.</summary>
     [RelayCommand]
     private void MoveRowsUp(IList? selectedItems)
     {
@@ -303,7 +303,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         }
     }
 
-    /// <summary>Mirrors <c>DarkDataGridViewControls.butDown_Click</c>.</summary>
+    /// <summary>Moves the selected rows down one place; a block already at the bottom stays put.</summary>
     [RelayCommand]
     private void MoveRowsDown(IList? selectedItems)
     {
