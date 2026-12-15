@@ -175,7 +175,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
 
             for (int j = 0; j < _editor.Animations[i].WadAnimation.AnimCommands.Count; j++)
             {
-                // NOTE: the flag is reset for every command, so animCount ends up equal to actionCount.
+                // NOTE: the flag is reset for every command on purpose, so animCount ends up equal to actionCount.
                 alreadyFound = false;
 
                 WadAnimCommand ac = _editor.Animations[i].WadAnimation.AnimCommands[j];

@@ -21,9 +21,8 @@ using TombLib.WPF.Services.Abstract;
 namespace WadTool.Features.Dialogs.StateChangesEditor;
 
 /// <summary>
-/// Edits the state changes /
-/// anim dispatches of one animation as a flat row list (one row per dispatch), saves every
-/// committed cell edit straight back to the animation (with an undo entry, raising
+/// Edits the state changes / anim dispatches of one animation as a flat row list (one row per dispatch),
+/// saves every committed cell edit straight back to the animation (with an undo entry, raising
 /// <c>AnimationEditorAnimationChanged</c>), and restores the backed-up state changes on Cancel.
 /// </summary>
 public partial class StateChangesEditorWindowViewModel : DialogViewModel
@@ -142,8 +141,8 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
     private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        // Only the Del key deletes through this path and saves here;
-        // the delete button does not save. Multi-row deletion is coalesced into a single save.
+        // Only the Del key deletes through this path and saves here; the delete button does not save.
+        // Multi-row deletion is coalesced into a single save.
         if (e.Action != NotifyCollectionChangedAction.Remove || _initializing || _isDeletingFromButton || _isDeleteSavePending)
             return;
 
@@ -353,9 +352,8 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     internal void NotifyRowEdited() => SaveChanges();
 
     /// <summary>
-    /// Clamps a proposed cell value to
-    /// [0, short.MaxValue], optionally narrowed per column when
-    /// <c>AnimationEditor_ClampStateChangeValues</c> is enabled.
+    /// Clamps a proposed cell value to [0, short.MaxValue], optionally narrowed per column
+    /// when <c>AnimationEditor_ClampStateChangeValues</c> is enabled.
     /// </summary>
     internal int ClampRowValue(StateChangeRow row, StateChangeRowField field, int proposedValue)
     {

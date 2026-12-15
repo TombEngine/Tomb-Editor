@@ -94,7 +94,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
         Tool_EditorEventRaised(new InitEvent());
 
-        // The Window_FormMain_* config slots keep the placement that existing user configs hold.
+        // The key FormMain is kept so the window placement stored in existing user configs still applies.
         WindowConfiguration.ConfigureWindow(this, _tool.Configuration, key: "FormMain");
 
         // Try to load reference project on start-up, if specified in config

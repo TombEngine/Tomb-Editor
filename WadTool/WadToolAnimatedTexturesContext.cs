@@ -23,8 +23,8 @@ public class WadToolAnimatedTexturesContext : TombLib.WPF.Features.AnimatedTextu
 
     private void EditorEventRaised(IEditorEvent obj)
     {
-        // Only the change of the destination wad invalidates the context. The other texture events are not handled here: handling them caused
-        // serious problems in the texture grid when a level was reloaded or textures were unloaded.
+        // Only the change of the destination wad invalidates the context; the other events do not, because invalidating on them
+        // caused serious problems in the WinForms texture grid when a level was reloaded or textures were unloaded.
         if (obj is WadToolClass.DestinationWadChangedEvent)
             OnContextInvalidated?.Invoke();
 

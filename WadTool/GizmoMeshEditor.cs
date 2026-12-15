@@ -28,7 +28,7 @@ namespace WadTool
 
         protected override void GizmoScaleX(float newScale)
         {
-            // Set some limits to scale
+            // The floor only stops the scale from collapsing; a very small object can still be too small to pick.
             if (newScale < 0.1f)
                 newScale = 0.1f;
 

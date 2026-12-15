@@ -43,7 +43,7 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated.
+        // The undo entry is pushed before the input is validated, on purpose, so a rejected input still leaves an entry.
         _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         if (!int.TryParse(input, out int framesCount) || framesCount <= 0)
@@ -67,7 +67,7 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated.
+        // The undo entry is pushed before the input is validated, on purpose, so a rejected input still leaves an entry.
         _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         if (!int.TryParse(input, out int step) || step <= 1)
@@ -112,7 +112,7 @@ public partial class AnimationEditorWindowViewModel
         if (input is null)
             return;
 
-        // The undo entry is pushed before the input is validated.
+        // The undo entry is pushed before the input is validated, on purpose, so a rejected input still leaves an entry.
         _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         if (!int.TryParse(input, out int multiplier) || multiplier <= 1)

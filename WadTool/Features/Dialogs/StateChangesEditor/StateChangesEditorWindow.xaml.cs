@@ -90,7 +90,7 @@ public partial class StateChangesEditorWindow : DialogView
         if (_vm is null)
             return;
 
-        // Persisted placement slot of the window.
+        // The key FormStateChangesEditor is kept so the window placement stored in existing user configs still applies.
         WindowConfiguration.ConfigureWindow(this, _vm.Tool.Configuration, key: "FormStateChangesEditor");
 
         // Select and reveal the state change appended by the ctor.

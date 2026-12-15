@@ -23,8 +23,8 @@ public partial class ReplaceAnimCommandsWindow : DialogView
 
         DataContextChanged += (_, _) => AttachViewModel();
 
-        // The Window_FormReplaceAnimCommands_* config slots keep the placement that existing user
-        // configs keep applying.
+        // The key FormReplaceAnimCommands (the Window_FormReplaceAnimCommands_* slots) is kept so the placement
+        // stored in existing user configs still applies.
         Loaded += (_, _) =>
         {
             if (DataContext is ReplaceAnimCommandsWindowViewModel vm)
