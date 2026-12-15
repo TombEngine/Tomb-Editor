@@ -10,11 +10,11 @@ using TombLib.Scripting.TRX;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The converted TombIDE themes against the old color scheme files: every category of every language has the color (and the bold and
-/// italic) that the old scheme gave it, read through the real grammar of the language and the token resolution of the host.
+/// The converted TombIDE themes against the legacy color scheme files: every category of every language has the color (and the bold and
+/// italic) that the legacy scheme gave it, read through the real grammar of the language and the token resolution of the host.
 /// </summary>
 /// <remarks>
-/// The golden values are in <c>OldSchemeGoldens.json</c>, extracted from the old scheme files of the legacy editors (IrisScript,
+/// The golden values are in <c>LegacySchemeGoldens.json</c>, extracted from the scheme files of the legacy editors (IrisScript,
 /// GameFlowScript and TRX <c>ColorSchemes/*.json</c>, Lua <c>Themes/*.json</c>) with the HTML color names resolved, so the test outlives
 /// the legacy project. Three of the seven converted themes (SharpLua Classic, Tomorrow, Tomorrow Night) had only a Lua scheme.
 /// </remarks>
@@ -61,7 +61,7 @@ public class ScriptThemeGoldenTests
 		::done::
 		""";
 
-	// The color that the NG Center theme gives the commands that TRNG added: blue on the black text of its old scheme.
+	// The color that the NG Center theme gives the commands that TRNG added: blue on the black text of its legacy scheme.
 	private const string NgCenterNewCommandColor = "#0000CD";
 
 	public static IEnumerable<object[]> FamilySchemes =>
@@ -85,7 +85,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void IrisScript_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
+	public void IrisScript_EveryCategoryKeepsTheColorsOfTheLegacyScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "irisscript");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -93,7 +93,7 @@ public class ScriptThemeGoldenTests
 		var lines = GrammarTokens.Tokenize(GrammarTokens.Read(language), IrisScriptSample);
 		List<string> failures = [];
 
-		// The old NG Center scheme colored the new commands black, as it did the old ones; the theme tells them apart now (F100), the one deliberate difference.
+		// The legacy NG Center scheme colored the new commands black, as it did the classic ones; the theme tells them apart now, the one deliberate difference.
 		string? newCommandColor = id == "ng-center" ? NgCenterNewCommandColor : null;
 
 		void Check(string category, string how, ThemeProbe.Look actual)
@@ -134,7 +134,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void GameFlow_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
+	public void GameFlow_EveryCategoryKeepsTheColorsOfTheLegacyScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "gameflow");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -162,7 +162,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void Trx_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
+	public void Trx_EveryCategoryKeepsTheColorsOfTheLegacyScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "trx");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -189,7 +189,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_EveryRuleOfTheOldThemeKeepsItsColor(string id)
+	public void Lua_EveryRuleOfTheLegacyThemeKeepsItsColor(string id)
 	{
 		JsonElement golden = Golden.Get(id, "lua");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -218,12 +218,12 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_EveryTokenOfTheRealGrammarGetsWhatTheOldThemeGaveIt(string id)
+	public void Lua_EveryTokenOfTheRealGrammarGetsWhatTheLegacyThemeGaveIt(string id)
 	{
 		JsonElement golden = Golden.Get(id, "lua");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
 
-		// The old theme, through the same resolution of scopes; text that no rule styles has the old default color.
+		// The legacy theme, through the same resolution of scopes; text that no rule styles has the legacy default color.
 		TextMateTokenTheme oldTheme = new() { Rules = [.. ReadOldRules(golden)] };
 		TextMateScopeResolver oldResolver = new(oldTheme);
 		string oldForeground = Golden.Foreground(golden);
@@ -247,7 +247,7 @@ public class ScriptThemeGoldenTests
 				checkedTokens++;
 
 				if ((actual.Color ?? ThemeProbe.GetForeground(theme)) != expectedColor || actual.IsBold != old.IsBold || actual.IsItalic != old.IsItalic)
-					failures.Add($"'{text}' ({string.Join(' ', token.Scopes)}): the old theme gave {expectedColor}{(old.IsBold ? " bold" : string.Empty)}{(old.IsItalic ? " italic" : string.Empty)}, now {actual}");
+					failures.Add($"'{text}' ({string.Join(' ', token.Scopes)}): the legacy theme gave {expectedColor}{(old.IsBold ? " bold" : string.Empty)}{(old.IsItalic ? " italic" : string.Empty)}, now {actual}");
 			}
 		}
 
@@ -257,7 +257,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_EverySemanticCategoryKeepsTheColorOfTheOldTheme(string id)
+	public void Lua_EverySemanticCategoryKeepsTheColorOfTheLegacyTheme(string id)
 	{
 		JsonElement semantic = Golden.Get(id, "lua").GetProperty("semantic");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -273,7 +273,7 @@ public class ScriptThemeGoldenTests
 				failures.Add($"{type} {string.Join('.', modifiers)} ({category}): expected {expected}{(bold ? " bold" : string.Empty)}, got {actual}");
 		}
 
-		// The mapping of token types to categories is the one of the old resolver of the Lua editor, modifiers included.
+		// The mapping of token types to categories is the one of the legacy resolver of the Lua editor, modifiers included.
 		foreach (string type in new[] { "namespace", "type", "class", "enum", "interface", "struct", "typeParameter" })
 			Check("Type", type, bold: false);
 
@@ -300,7 +300,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_TheEditorColorsAreTheOnesOfTheOldTheme(string id)
+	public void Lua_TheEditorColorsAreTheOnesOfTheLegacyTheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "lua");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -353,12 +353,12 @@ public class ScriptThemeGoldenTests
 			bool italic = expected.GetProperty("italic").GetBoolean();
 
 			if (actual.Color != color || actual.IsBold != bold || actual.IsItalic != italic)
-				failures.Add($"{category} ({how}): the old scheme has {color}{(bold ? " bold" : string.Empty)}{(italic ? " italic" : string.Empty)}, now {actual}");
+				failures.Add($"{category} ({how}): the legacy scheme has {color}{(bold ? " bold" : string.Empty)}{(italic ? " italic" : string.Empty)}, now {actual}");
 		}
 
 		private static JsonElement Read()
 		{
-			string path = Path.Combine(AppContext.BaseDirectory, "Theming", "OldSchemeGoldens.json");
+			string path = Path.Combine(AppContext.BaseDirectory, "Theming", "LegacySchemeGoldens.json");
 
 			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
 

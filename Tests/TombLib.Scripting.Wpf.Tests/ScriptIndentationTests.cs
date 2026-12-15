@@ -5,7 +5,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The indentation of an editor (owner feedback 2, Q2): the seed from the <c>.editorconfig</c>, the text and the settings, the choice of the user, the conversions that
+/// The indentation of an editor : the seed from the <c>.editorconfig</c>, the text and the settings, the choice of the user, the conversions that
 /// spare the lines of a string, and the way a new default reaches a document.
 /// </summary>
 [TestClass]
@@ -15,7 +15,7 @@ public class ScriptIndentationTests
 		=> fixture.CreateView(new TombLib.Scripting.Languages.LanguageFeatures(), text, settings: settings);
 
 	[TestMethod]
-	public void AnEditorWithNoSeed_IndentsWithTabsOfFourColumns_AsTheOldEditorsDid() => WpfTest.Run(() =>
+	public void AnEditorWithNoSeed_IndentsWithTabsOfFourColumns() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateView(fixture, "text");

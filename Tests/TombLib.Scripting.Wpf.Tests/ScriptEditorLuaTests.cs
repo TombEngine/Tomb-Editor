@@ -41,13 +41,13 @@ public class ScriptEditorLuaTests
 
 		harness.View.Theme = ThemeProbe.GetTheme("tombide.vs15");
 
-		// The converted theme carries the rules of the old Lua resolver: functions and methods, parameters, the standard library as a type.
+		// The converted theme carries the rules of the Lua editor: functions and methods, parameters, the standard library as a type.
 		await WpfTest.WaitUntilAsync(() => harness.ColorAt("greet") == "#DCDCAA", s_slow, "the function to be painted");
 
 		Assert.AreEqual("#9CDCFE", harness.ColorAt("name"), "a parameter is a Variable");
 		Assert.AreEqual("#4EC9B0", harness.ColorAt("print"), "a variable of the default library is a Type");
 		Assert.AreEqual("#9CDCFE", harness.ColorAt("count"), "a local variable");
-		Assert.IsTrue(harness.IsBoldAt("greet"), "the declaration of a function is bold, as in the old editor");
+		Assert.IsTrue(harness.IsBoldAt("greet"), "the declaration of a function is bold");
 		Assert.IsFalse(harness.IsBoldAt("print"));
 
 		harness.View.Theme = ThemeProbe.GetTheme("tombide.monokai");

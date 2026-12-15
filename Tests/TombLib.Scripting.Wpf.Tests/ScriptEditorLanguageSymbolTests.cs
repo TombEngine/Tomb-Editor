@@ -8,7 +8,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The sticky scroll over the real document symbol providers of TRX and GameFlow (plan phase 6): a long file pins the header of the block that holds the first
+/// The sticky scroll over the real document symbol providers of TRX and GameFlow: a long file pins the header of the block that holds the first
 /// visible line.
 /// </summary>
 [TestClass]

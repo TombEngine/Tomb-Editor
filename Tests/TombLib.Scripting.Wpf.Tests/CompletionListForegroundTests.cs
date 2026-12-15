@@ -15,7 +15,7 @@ using TombLib.Scripting.Wpf.Features;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The text of a completion row draws with the foreground of its list item, also for the rows that scroll into view after the first ones (F106).
+/// The text of a completion row draws with the foreground of its list item, also for the rows that scroll into view after the first ones.
 /// </summary>
 [TestClass]
 public class CompletionListForegroundTests
@@ -140,7 +140,7 @@ public class CompletionListForegroundTests
 		Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures.Take(5)));
 	}));
 
-	// The library rows ignore the implicit text block style of the host (F106), so the host sets the list font in ConfigurePopup. DarkUI gave its text blocks 11,
+	// The library rows ignore the implicit text block style of the host, so the host sets the list font in ConfigurePopup. DarkUI gave its text blocks 11,
 	// and the rows must not grow to the message font size (12) of the system.
 	[TestMethod]
 	public void TheRowsOfTheList_DrawWithTheTextSizeOfTheHostTheme() => WpfTest.Run(() => AssertRowFontSizeAsync(11.0));

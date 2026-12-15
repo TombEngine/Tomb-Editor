@@ -21,8 +21,8 @@ public class ScriptTokenResolutionTests
 {
 	private const string Sample = "[Level]\nName= Caves ; note\nCustomize= CUST_KEEP_LARA_HP";
 
-	// The one bundled theme whose old scheme gave every category but the comments the same color (black, told apart by bold and italic); the new commands of
-	// TRNG are blue in it since F100, so its commands differ (ScriptCommandKindColorTests).
+	// The one bundled theme whose legacy scheme gave every category but the comments the same color (black, told apart by bold and italic); the new commands of
+	// TRNG are blue in it, so its commands differ (ScriptCommandKindColorTests).
 	private const string MonochromeThemeId = "tombide.ng-center";
 
 	public static IEnumerable<object[]> BundledThemes
@@ -46,7 +46,7 @@ public class ScriptTokenResolutionTests
 		IScriptLanguage language = new IrisScriptLanguage();
 		var lines = GrammarTokens.Tokenize(GrammarTokens.Read(language), Sample);
 
-		// The categories that the old schemes colored differently, the way the editor reaches them: the grammar for sections, values,
+		// The categories that the legacy schemes colored differently, the way the editor reaches them: the grammar for sections, values,
 		// comments and the commands it tags, and the semantic tokens of the language service for what only it knows.
 		Dictionary<string, ThemeProbe.Look> categories = new()
 		{
@@ -311,7 +311,7 @@ public class ScriptTokenResolutionTests
 		Nickelony.CodeKit.Editor.Wpf.Rendering.TextRunStyle style = resolver.Resolve(Token("function", "deprecated"));
 
 		Assert.AreEqual("#DCDCAA", Hex(style));
-		Assert.IsTrue(style.TextDecorations is { Count: > 0 } decorations && decorations.Any(static decoration => decoration.Location == TextDecorationLocation.Strikethrough), "the old Lua editor struck deprecated tokens through");
+		Assert.IsTrue(style.TextDecorations is { Count: > 0 } decorations && decorations.Any(static decoration => decoration.Location == TextDecorationLocation.Strikethrough), "the Lua editor strikes deprecated tokens through");
 	}
 
 	[TestMethod]

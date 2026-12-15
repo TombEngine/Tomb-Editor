@@ -17,8 +17,8 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The values of an IrisScript argument open when a comma and a space are typed before it (F105), as in the legacy editor: the language
-/// lists the space as a completion character and answers it, as the WinForms editor did, only after an operator such as the comma.
+/// The values of an IrisScript argument open when a comma and a space are typed before it: the language
+/// lists the space as a completion character and answers it only after an operator such as the comma.
 /// </summary>
 [TestClass]
 public class IrisScriptArgumentCompletionTests
@@ -34,7 +34,7 @@ public class IrisScriptArgumentCompletionTests
 		{
 			await WpfTest.WaitUntilAsync(() => ReadOpenList().Count > 1, because: "the flags of the argument to be listed");
 
-			// The legacy order: the lower-cased ordinal one, in which '_' comes before the letters.
+			// The order is the lower-cased ordinal one, in which '_' comes before the letters.
 			string[] labels = [.. ReadOpenList()];
 
 			CollectionAssert.AreEqual(labels.OrderBy(static label => label.ToLowerInvariant(), StringComparer.Ordinal).ToArray(), labels, string.Join(" ", labels));

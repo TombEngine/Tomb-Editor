@@ -7,7 +7,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The block around the caret that the find widget of the editor can be limited to (owner feedback 3): the innermost multi-line symbol of a language that
+/// The block around the caret that the find widget of the editor can be limited to: the innermost multi-line symbol of a language that
 /// reports functions (Lua), the section of a script that runs to the next one (ClassicScript), and the fold where the language has no symbols.
 /// </summary>
 [TestClass]

@@ -11,8 +11,8 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The settings that the editor host owns (the editor settings of the old studio plus the switches of the features): the defaults
-/// are those of the old editors, and every setting takes effect at once, without a new attach.
+/// The settings that the editor host owns (the editor settings of earlier TombIDE releases plus the switches of the features): the defaults
+/// match those releases, and every setting takes effect at once, without a new attach.
 /// </summary>
 [TestClass]
 public class ScriptEditorSettingsTests
@@ -30,7 +30,7 @@ public class ScriptEditorSettingsTests
 		""";
 
 	[TestMethod]
-	public void TheDefaults_AreThoseOfTheOldEditors()
+	public void TheDefaults_MatchTheEditorsOfEarlierReleases()
 	{
 		ScriptEditorSettings settings = ScriptEditorSettings.Default;
 
@@ -77,7 +77,7 @@ public class ScriptEditorSettingsTests
 	});
 
 	[TestMethod]
-	public void ADefaultView_ShowsLineNumbersAndHighlightsTheCurrentLineAsTheOldEditorsDid() => WpfTest.Run(() =>
+	public void ADefaultView_ShowsLineNumbersAndHighlightsTheCurrentLine() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateDetachedView(settings: ScriptEditorSettings.Default);

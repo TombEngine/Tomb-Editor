@@ -366,7 +366,7 @@ public class ScriptHighlightingTests
 
 	private static readonly Nickelony.Toolkit.LocalPaths.DocumentUri ScriptEditorFixtureUri = Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(@"C:\Scripts\script.txt");
 
-	// Sections, commands with mnemonics, values, hex numbers and comments, like the benchmark script of spike D2.
+	// Sections, commands with mnemonics, values, hex numbers and comments, as in a real script.
 	private static string BuildScript(int lineCount)
 	{
 		StringBuilder text = new();

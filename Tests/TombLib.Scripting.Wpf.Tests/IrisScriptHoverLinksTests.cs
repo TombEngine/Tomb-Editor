@@ -15,7 +15,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The hover card of an IrisScript item (F108): it no longer tells to press F12 (which acts on the caret), and offers "Go to Definition" and "Find References" links that act on the item
+/// The hover card of an IrisScript item: it does not tell to press F12 (which acts on the caret), and offers "Go to Definition" and "Find References" links that act on the item
 /// under the pointer, with the keys of the commands as secondary text.
 /// </summary>
 [TestClass]

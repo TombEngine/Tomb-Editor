@@ -16,7 +16,7 @@ using TombLib.Scripting.Wpf.Features;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// What the editor draws over the text for the reader of code (owner feedback 2, Q5): the indentation guides, the bracket colors and the pair at the caret, the boxes of the
+/// What the editor draws over the text for the reader of code: the indentation guides, the bracket colors and the pair at the caret, the boxes of the
 /// invisible characters, and the marks of the word at the caret where the language has no provider of its own. Each one follows its setting at once.
 /// </summary>
 [TestClass]
