@@ -15,9 +15,9 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The documentation text that a popup shows (the hover, and the Markdown of a completion tooltip) is measured against 4.5:1 on its own surface (the report, decision O3), for every theme of the
+/// The documentation text that a popup shows (the hover, and the Markdown of a completion tooltip) is measured against 4.5:1 on its own surface, for every theme of the
 /// catalog, as the studio applies them. The completion tooltip draws Markdown whose text key belongs to the hover, so a theme that colors one surface and not
-/// the other would leave dark text on a dark tooltip (finding M1 of preview.69, fixed by the library in preview.70, which aliases the Markdown keys of the completion tooltip to its own).
+/// the other would leave dark text on a dark tooltip (the library aliases the Markdown keys of the completion tooltip to its own).
 /// </summary>
 [TestClass]
 public class TextContrastTests

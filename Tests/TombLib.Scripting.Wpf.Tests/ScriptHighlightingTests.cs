@@ -35,8 +35,8 @@ public class ScriptHighlightingTests
 	public void Load_RightAfterTheViewWasCreated_ColorsTheFirstLine() => WpfTest.Run(async () =>
 	{
 		// A session that started on the empty document and saw its text replaced at once kept the first line as it was tokenized empty
-		// (CodeKit preview.58). The host starts the session as soon as it has the grammar, on the empty document, as the library now
-		// allows (preview.61), so this test keeps the fix honest.
+		// (a fixed defect of the library). The host starts the session as soon as it has the grammar, on the empty document, as the library now
+		// allows, so this test keeps the fix honest.
 		List<string> failures = [];
 
 		for (int i = 0; i < 40; i++)

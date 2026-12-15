@@ -24,7 +24,7 @@ namespace TombLib.Workbench.Wpf.Input;
 /// <see cref="AttachFloatingWindows"/> is the one mechanism for the floating windows, and it owns the host duties: the key routing
 /// and, through its callback, the modeless keyboard interop of a WinForms host. It sees the windows that a restored layout brings
 /// back as well as the ones the user drags out. The <c>AttachWindow</c> hook of the CodeKit AvalonDock presenter reaches the same
-/// windows (since preview.62 also the restored ones) but is left unset for these duties, so a window is attached once and enables the
+/// windows (also the restored ones) but is left unset for these duties, so a window is attached once and enables the
 /// interop once. Attaching the same scope twice is harmless anyway: it returns the first attachment.
 /// </para>
 /// <para>

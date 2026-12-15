@@ -80,7 +80,7 @@ public class ThemeBridgeCoverageTests
         "TreeListRowElementBorderBrush"
     ];
 
-    // The keys that Toolkit 1.0 added (BREAKS-10.9, "New theme keys") and that apply to WPF, with the palette token or metric of DarkUI that each one follows. The Avalonia-only style
+    // The newer theme keys of the Toolkit that apply to WPF, with the palette token or metric of DarkUI that each one follows. The Avalonia-only style
     // classes (ChangeReviewPanelButtonStyleClass, ChangeReviewPanelListRowStyleClass) have no WPF key.
     private static readonly (object Key, string Name, string Token)[] s_newBrushKeys =
     [

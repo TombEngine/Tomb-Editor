@@ -341,7 +341,7 @@ public class TombEditorKeyRouterTests
         }));
     }
 
-    // While an accent is pending WPF reports Key.DeadCharProcessed for every key. The old filter read the virtual key and ran these; the Toolkit reads the key behind the mark since 83.10
+    // While an accent is pending WPF reports Key.DeadCharProcessed for every key. The old filter read the virtual key and ran these; the Toolkit reads the key behind the mark
     // (KeyEventArgsExtensions.GetPressedKey, and the key press of the dispatcher), so each of these dispatches.
     [DataTestMethod]
     [DataRow(French, KeyboardLayout.Azerty, Key.F1, ModifierKeys.None, "Switch2DMode", DisplayName = "an F-key under a pending French accent")]

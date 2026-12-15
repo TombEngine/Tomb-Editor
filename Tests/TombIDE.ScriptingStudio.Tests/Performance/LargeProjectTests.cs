@@ -244,7 +244,7 @@ public class LargeProjectTests
 		double expandStall = probe.MaxMilliseconds;
 
 		// The filter, typed into the box of the pane key by key as a user does (the handlers of the box, the pause of the debounce and then the filter of the tree): a word that few files
-		// have, and then none, and the clearing of the box. The stall was 662 to 774 ms with preview.75 and is the longest stall of any of these steps.
+		// have, and then none, and the clearing of the box. This is the longest stall of any of these steps (662 to 774 ms when measured).
 		TextBox filterBox = FindFilterBox(studio.View);
 
 		probe.Reset();

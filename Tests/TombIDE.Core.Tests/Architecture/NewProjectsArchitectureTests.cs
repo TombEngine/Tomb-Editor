@@ -4,11 +4,11 @@ using TombLib.Scripting.Tests.Architecture;
 namespace TombIDE.Core.Tests.Architecture;
 
 /// <summary>
-/// The architecture of the new TombIDE projects (rewrite plan, step 0.6 and section 2). The rules read the project files, the sources (as syntax, through the
-/// <c>SourceScanner</c> of the studio architecture tests) and the compiled assemblies, so they hold from the first line of code in the new projects.
+/// The architecture of the TombIDE projects. The rules read the project files, the sources (as syntax, through the
+/// <c>SourceScanner</c> of the studio architecture tests) and the compiled assemblies, so they hold from the first line of code in a project.
 /// <para>
-/// UI-free is not a property of the target framework: Core and Presentation are net10.0-windows like TombLib. When TombLib is referenced (phase 1), WPF and
-/// WinForms types become reachable through it, and the source scan below is the guard; the project file and assembly rules look at the own references of
+/// UI-free is not a property of the target framework: Core and Presentation are net10.0-windows like TombLib. TombLib is referenced, so WPF and
+/// WinForms types are reachable through it, and the source scan below is the guard; the project file and assembly rules look at the own references of
 /// each project, not at the ones that TombLib brings along.
 /// </para>
 /// </summary>

@@ -378,7 +378,7 @@ public class OptionsTests
 	[DataRow(DarkTheme)]
 	public void ALightOrADarkTheme_ColorsThePopupsAndTheMarkdownReadably(string id) => WpfTestHost.RunAsync(async () =>
 	{
-		// A theme that names the popup keys colors the popups itself (preview.70 writes the surface and the text of a popup, the completion tooltip included, from the same theme).
+		// A theme that names the popup keys colors the popups itself (the library writes the surface and the text of a popup, the completion tooltip included, from the same theme).
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var themes = studio.Services.GetRequiredService<AppThemeService>();
@@ -398,7 +398,7 @@ public class OptionsTests
 	[TestMethod]
 	public void TheThemes_SwitchInBothDirections_AndThePopupsKeepTheirColors() => WpfTestHost.RunAsync(async () =>
 	{
-		// Disposing the previous color handle before the next apply must not hide a swap: the popups and the Markdown stay readable after each theme change (L1 of preview.68 and preview.69).
+		// Disposing the previous color handle before the next apply must not hide a swap: the popups and the Markdown stay readable after each theme change.
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var themes = studio.Services.GetRequiredService<AppThemeService>();
