@@ -1,7 +1,7 @@
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// The page that every session has before the modes of the sidebar exist: an empty page with the name of the project.
+/// The page of a session in a shell that registers no mode page: an empty page with the name of the project. The application registers its mode pages and does not use it.
 /// </summary>
 public sealed class EmptySessionPageViewModel : ShellPageViewModel
 {

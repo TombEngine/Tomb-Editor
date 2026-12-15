@@ -4,8 +4,7 @@ using Nickelony.Toolkit.Localization;
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// The factory of a mode page: one class and one registration for each mode of the sidebar, in the order that the sidebar shows them. The first registered one makes the page that a new
-/// session starts on.
+/// The base of a factory whose mode of the sidebar shows the placeholder page of <see cref="ModePageViewModel"/> when it has nothing else to show.
 /// </summary>
 public abstract class ModePageFactoryBase : ISessionPageFactory
 {

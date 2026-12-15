@@ -1,7 +1,7 @@
 namespace TombIDE.Fixtures;
 
 /// <summary>
-/// What a project reads as: the same shape for the legacy classes and for the current ones, so that one JSON file is the expected result of both.
+/// What a project reads as, in the shape of the expected-results JSON files, which were first written from the legacy classes.
 /// Every path is relative to the project folder.
 /// </summary>
 public sealed record ProjectSummary(

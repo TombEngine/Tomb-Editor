@@ -17,7 +17,7 @@ public class EngineCatalogTests
 		=> EngineIds.All.Select(static id => new object[] { id });
 
 	[TestMethod]
-	public void TheCatalogHasTheEightEnginesOfThePhaseZeroFixtures()
+	public void TheCatalogHasTheEightEnginesOfTheSharedFixtures()
 	{
 		CollectionAssert.AreEqual(EngineIds.All.ToList(), s_catalog.Engines.Select(static engine => engine.Id).ToList());
 		CollectionAssert.AreEqual(EngineIds.All.ToList(), Core.Engines.EngineIds.All.ToList());
@@ -32,7 +32,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Item1_TheNewProjectListPutsTrleLastAndLeavesOutTheEnginesThatAreNoLongerOffered()
+	public void TheNewProjectListPutsTrleLastAndLeavesOutTheEnginesThatAreNoLongerOffered()
 	{
 		// Tomb Engine first and TRLE last: TRLE is offered for its history, and a place near the top would read as a recommendation. TR2Main and tomb3 stay in the catalog for
 		// existing projects, beside the engines of their game.
@@ -44,20 +44,20 @@ public class EngineCatalogTests
 
 	[TestMethod]
 	[DynamicData(nameof(EngineIdRows))]
-	public void Item3_TheDataFileExtensionAndTheScriptOptionsMatchTheLayoutFixtures(string id)
+	public void TheDataFileExtensionAndTheScriptOptionsMatchTheLayoutFixtures(string id)
 	{
 		var layouts = ExpectedResults.Load<Dictionary<string, ProjectLayout>>("project-layout.json");
 		ProjectLayout expected = layouts[id];
 		EngineDefinition engine = s_catalog.Get(id);
 
 		Assert.AreEqual(expected.DataFileExtension, engine.DataFileExtension);
-		Assert.AreEqual(expected.SupportsCustomScriptPaths, engine.Script.AllowsCustomFolder, "Custom script paths.");
-		Assert.AreEqual(expected.SupportsPlugins, engine.Features.SupportsPlugins, "Plugin support.");
-		Assert.AreEqual(expected.EngineExecutableFileName, engine.Executables.Names[0], "The first name is the current one");
+		Assert.AreEqual(expected.SupportsCustomScriptPaths, engine.Script.AllowsCustomFolder, "The custom script folder setting matches the fixture.");
+		Assert.AreEqual(expected.SupportsPlugins, engine.Features.SupportsPlugins, "The plugin support matches the fixture.");
+		Assert.AreEqual(expected.EngineExecutableFileName, engine.Executables.Names[0], "The first executable name is the current one.");
 	}
 
 	[TestMethod]
-	public void Item4_TheExecutableNamesAreInPriorityOrderWithTheNamesOfOlderReleasesLast()
+	public void TheExecutableNamesAreInPriorityOrderWithTheNamesOfOlderReleasesLast()
 	{
 		CollectionAssert.AreEqual(new[] { "TRX.exe", "TR1X.exe", "Tomb1Main.exe" }, s_catalog.Get(EngineIds.Tr1x).Executables.Names.ToArray());
 		CollectionAssert.AreEqual(new[] { "TRX.exe", "TR2X.exe" }, s_catalog.Get(EngineIds.Tr2x).Executables.Names.ToArray());
@@ -70,7 +70,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Item4_TheOldSingleGameNamesAreExtraNamesOfTheTr1xRecordAndNothingElse()
+	public void TheOldSingleGameNamesAreExtraNamesOfTheTr1xRecordAndNothingElse()
 	{
 		// Tomb1Main is not an engine: its names are names of tr1x.
 		CollectionAssert.AreEqual(new[] { EngineIds.Tr1x }, s_catalog.WithExecutable("Tomb1Main.exe").Select(static engine => engine.Id).ToArray());
@@ -83,7 +83,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Item5_OnlyTheTombEngineHasPlatformFoldersForItsExecutable()
+	public void OnlyTheTombEngineHasPlatformFoldersForItsExecutable()
 	{
 		PlatformFolders? platform = s_catalog.Get(EngineIds.Ten).Executables.Platform;
 
@@ -92,7 +92,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Items6To9_TheScriptLayoutOfEachFamily()
+	public void TheScriptLayoutOfEachFamily()
 	{
 		ScriptLayout ten = s_catalog.Get(EngineIds.Ten).Script;
 
@@ -121,14 +121,14 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Item12_OnlyTrngHasPlugins()
+	public void OnlyTrngHasPlugins()
 	{
 		Assert.AreEqual("Plugins", s_catalog.Get(EngineIds.Trng).Features.PluginsFolder);
 		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Features.SupportsPlugins));
 	}
 
 	[TestMethod]
-	public void Item13_EachEngineReadsItsVersionFromItsOwnSource()
+	public void EachEngineReadsItsVersionFromItsOwnSource()
 	{
 		Assert.AreEqual(new VersionSource { Field = VersionField.FileVersion }, s_catalog.Get(EngineIds.Ten).InstalledVersion);
 		Assert.AreEqual(new VersionSource { Format = VersionFormat.Trx, LegacyPrefix = "TR1X " }, s_catalog.Get(EngineIds.Tr1x).InstalledVersion);
@@ -138,33 +138,33 @@ public class EngineCatalogTests
 		Assert.AreEqual(new VersionSource { FileName = "Tomb_NextGeneration.dll", Format = VersionFormat.SeparatorsNormalized }, s_catalog.Get(EngineIds.Trng).InstalledVersion);
 		Assert.AreEqual(new VersionSource(), s_catalog.Get(EngineIds.Tomb3).InstalledVersion);
 		Assert.AreEqual(new Version(1, 0), s_catalog.Get(EngineIds.Trle).InstalledVersion.Constant);
-		Assert.IsFalse(s_catalog.Get(EngineIds.Trle).Features.ShowsVersionNumber, "The TRLE shows its name, not a version");
+		Assert.IsFalse(s_catalog.Get(EngineIds.Trle).Features.ShowsVersionNumber, "TRLE shows its name, not a version.");
 		Assert.AreEqual(7, s_catalog.Engines.Count(static engine => engine.Features.ShowsVersionNumber));
 	}
 
 	[TestMethod]
-	public void Item22_OnlyTrngHasACompanionFileThatTellsItFromTrle()
+	public void OnlyTrngHasACompanionFileThatTellsItFromTrle()
 	{
 		Assert.AreEqual("Tomb_NextGeneration.dll", s_catalog.Get(EngineIds.Trng).Executables.CompanionFile);
 		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Executables.CompanionFile is not null));
 	}
 
 	[TestMethod]
-	public void Items27To41_TheFeaturesOfEachEngine()
+	public void TheFeaturesOfEachEngine()
 	{
 		EngineFeatures ten = s_catalog.Get(EngineIds.Ten).Features;
 
-		Assert.AreEqual("-debug", ten.DebugLaunchArgument, "The debug launch argument.");
-		Assert.IsTrue(ten.OpensScriptFolderInCodeEditor, "The script folder opens in the code editor.");
-		Assert.IsTrue(ten.HorizonSetting, "The horizon setting.");
+		Assert.AreEqual("-debug", ten.DebugLaunchArgument, "The Tomb Engine launches with -debug.");
+		Assert.IsTrue(ten.OpensScriptFolderInCodeEditor, "The Tomb Engine opens its script folder in the code editor.");
+		Assert.IsTrue(ten.HorizonSetting, "The Tomb Engine has the horizon setting.");
 		Assert.IsNull(ten.CompiledScriptFile);
 
-		Assert.IsTrue(s_catalog.Get(EngineIds.Trng).Features.Flep, "FLEP.");
+		Assert.IsTrue(s_catalog.Get(EngineIds.Trng).Features.Flep, "TRNG has FLEP.");
 		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Features.Flep));
 
 		CollectionAssert.AreEqual(new[] { EngineIds.Ten }, s_catalog.Engines.Where(static engine => engine.Features.DebugLaunchArgument is not null).Select(static engine => engine.Id).ToArray());
-		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Images.Find("loading-screen")?.Locator is FixedFileLocator { Path: "load.bmp" }).Select(static engine => engine.Id).ToArray(), "Item 41");
-		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Images.Find("title-logo")?.Locator is PakImageLocator).Select(static engine => engine.Id).ToArray(), "Item 41");
+		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Images.Find("loading-screen")?.Locator is FixedFileLocator { Path: "load.bmp" }).Select(static engine => engine.Id).ToArray(), "The loading screen is load.bmp for TRLE and TRNG.");
+		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Images.Find("title-logo")?.Locator is PakImageLocator).Select(static engine => engine.Id).ToArray(), "The title logo is the uklogo.pak of TRLE and TRNG.");
 
 		// The launch gate.
 		Assert.AreEqual("script.dat", s_catalog.Get(EngineIds.Trle).Features.CompiledScriptFile);
@@ -180,7 +180,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Items28And29_TheMusicPacksAndTheOriginalAudioFiles()
+	public void TheMusicPacksAndTheOriginalAudioFiles()
 	{
 		Assert.AreEqual("https://lostartefacts.dev/aux/tr1x/music.zip", s_catalog.Get(EngineIds.Tr1x).MusicPackUrl);
 		Assert.AreEqual("https://lostartefacts.dev/aux/tr2x/music.zip", s_catalog.Get(EngineIds.Tr2x).MusicPackUrl);
@@ -194,7 +194,7 @@ public class EngineCatalogTests
 
 	[TestMethod]
 	[DynamicData(nameof(EngineIdRows))]
-	public void Items43To45_TheLevelDefaultsMatchTheFeatureFixtures(string id)
+	public void TheLevelDefaultsMatchTheFeatureFixtures(string id)
 	{
 		EngineFeatureExpectation expected = ExpectedResults.Load<Dictionary<string, EngineFeatureExpectation>>("engine-features.json")[id];
 		EngineDefinition engine = s_catalog.Get(id);
@@ -206,7 +206,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Items46And47_TheScriptTargetAndTheAudioFolder()
+	public void TheScriptTargetAndTheAudioFolder()
 	{
 		Assert.AreEqual(LevelScriptTarget.LuaFile, s_catalog.Get(EngineIds.Ten).Levels.ScriptTarget);
 
@@ -227,27 +227,27 @@ public class EngineCatalogTests
 
 	[TestMethod]
 	[DynamicData(nameof(EngineIdRows))]
-	public void Items48To51_TheLevelProjectSettingsMatchTheLevelSetupFixtures(string id)
+	public void TheLevelProjectSettingsMatchTheLevelSetupFixtures(string id)
 	{
 		LevelSetupExpectation expected = ExpectedResults.Load<Dictionary<string, LevelSetupExpectation>>("level-setup.json")[id];
 		EngineDefinition engine = s_catalog.Get(id);
 
-		Assert.AreEqual(expected.LevelFormat, engine.LevelFormat, "TR1X, never TR1");
-		Assert.AreEqual(expected.AggressiveTexturePacking, engine.Levels.TexturePacking?.Aggressive ?? false, "The texture packing.");
+		Assert.AreEqual(expected.LevelFormat, engine.LevelFormat, "The level format is TR1X, never TR1.");
+		Assert.AreEqual(expected.AggressiveTexturePacking, engine.Levels.TexturePacking?.Aggressive ?? false, "The texture packing matches the fixture.");
 
 		if (engine.Levels.TexturePacking is { } packing)
-			Assert.AreEqual(expected.TexturePadding, packing.Padding, "The texture padding.");
+			Assert.AreEqual(expected.TexturePadding, packing.Padding, "The texture padding matches the fixture.");
 
 		// Only the Tomb Engine changes the Lua script setting of the level editor. The others have the level editor's default.
 		string expectedLua = engine.Levels.LuaScriptFile ?? "$(ScriptDirectory)\\$(LevelName).lua";
 
 		Assert.AreEqual(expected.TenLuaScriptFile, expectedLua);
-		Assert.AreEqual(id == EngineIds.Ten ? "Assets/Wads/TombEngine.wad2" : null, engine.Levels.DefaultWad, "The default wad.");
+		Assert.AreEqual(id == EngineIds.Ten ? "Assets/Wads/TombEngine.wad2" : null, engine.Levels.DefaultWad, "Only the Tomb Engine has a default wad.");
 	}
 
 	[TestMethod]
 	[DynamicData(nameof(EngineIdRows))]
-	public void Item52_TheRenameEntriesMatchWhatTheRenameFixturesAllow(string id)
+	public void TheRenameEntriesMatchWhatTheRenameFixturesAllow(string id)
 	{
 		LevelRenameRule rule = ExpectedResults.Load<Dictionary<string, LevelRenameRule>>("level-rename.json")[id];
 		LevelRenameEntries entries = s_catalog.Get(id).Levels.RenameEntries;
@@ -265,7 +265,7 @@ public class EngineCatalogTests
 
 	[TestMethod]
 	[DynamicData(nameof(EngineIdRows))]
-	public void Items53To55_TheReleaseRulesShipWhatTheReleaseFixturesExpect(string id)
+	public void TheReleaseRulesShipWhatTheReleaseFixturesExpect(string id)
 	{
 		List<string> expected = ExpectedResults.Load<Dictionary<string, List<string>>>("release-archive.json")[id];
 		EngineDefinition engine = s_catalog.Get(id);
@@ -297,7 +297,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Items56To60_TheUpdateRulesMatchTheGateFixtures()
+	public void TheUpdateRulesMatchTheGateFixtures()
 	{
 		var gates = ExpectedResults.Load<Dictionary<string, UpdateGate?>>("engine-update-gates.json");
 
@@ -325,7 +325,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Items58To60_TheUpdateOfTheTombEngineListsWhatItReplacesAndAddsSettingsWhenCrossingVersion16()
+	public void TheUpdateOfTheTombEngineListsWhatItReplacesAndAddsSettingsWhenCrossingVersion16()
 	{
 		UpdateRules rules = s_catalog.Get(EngineIds.Ten).Update!;
 		string[] always = ["Engine/Bin/", "Engine/Shaders/", "Engine/Scripts/Engine/", "Engine/Scripts/SystemStrings.lua"];
@@ -343,7 +343,7 @@ public class EngineCatalogTests
 	[DataRow(EngineIds.Tr1x)]
 	[DataRow(EngineIds.Tr2x)]
 	[DataRow(EngineIds.Tr3x)]
-	public void Items58To60_TheUpdateOfATrxEngineReplacesTheShadersAndTheExecutables(string id)
+	public void TheUpdateOfATrxEngineReplacesTheShadersAndTheExecutables(string id)
 	{
 		UpdateRules rules = s_catalog.Get(id).Update!;
 
@@ -353,7 +353,7 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void Item65_TheScriptProfileIdOfEachEngine()
+	public void TheScriptProfileIdOfEachEngine()
 	{
 		string[] expected = ["ten", "tr4", "trng", "trx", "trx", "trx", "tr2", "tr3"];
 
