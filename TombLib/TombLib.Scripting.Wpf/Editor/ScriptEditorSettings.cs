@@ -12,15 +12,15 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// <para>
 /// A feature the language does not answer stays off whatever the setting says (the breadcrumbs and the sticky scroll need the
 /// document symbols of the language), and an auto-closing switch only narrows the pairs of the language configuration: a language
-/// that has no pair for a bracket never gets one from a setting. The labels that the inlay hints and the code lenses draw are off by
-/// default (phase 8 of the redesign plan adds their settings page); so are the features that no current language answers (inline
-/// completions, linked editing, inline values).
+/// that has no pair for a bracket never gets one from a setting. The inlay hints are off by
+/// default and the code lenses are on, and both have a setting in the studio; the features that no current language answers (inline
+/// completions, linked editing, inline values) are off.
 /// </para>
 /// <para>
-/// The defaults are those of the editors of the old studio. Not in this record, because the studio owns them (phase 8): the color
-/// theme (a <see cref="ScriptEditorView.Theme"/> assignment) and the IrisScript formatting options of the old <c>Tidy_*</c>
-/// settings (options of the language). The IrisScript section separators and the Tomb1Main <c>AutoAddCommas</c> are behaviors of
-/// one language and belong to its module (phase 6).
+/// The defaults match the editors of earlier TombIDE releases. Not in this record, because the studio owns them: the color
+/// theme (a <see cref="ScriptEditorView.Theme"/> assignment) and the IrisScript formatting options
+/// (options of the language). The IrisScript section separators and the Tomb1Main <c>AutoAddCommas</c> are behaviors of
+/// one language and belong to its module.
 /// </para>
 /// </remarks>
 public sealed record ScriptEditorSettings
@@ -42,7 +42,7 @@ public sealed record ScriptEditorSettings
 	public double FontSize { get; init; } = 16.0;
 
 	/// <summary>
-	/// Gets how many steps the undo history of the editor keeps (the old editors allowed 16 to 1,024).
+	/// Gets how many steps the undo history of the editor keeps.
 	/// </summary>
 	public int UndoStackSize { get; init; } = 256;
 
@@ -162,7 +162,7 @@ public sealed record ScriptEditorSettings
 
 	/// <summary>
 	/// Gets a value indicating whether the Tab key inserts spaces by default; a document whose <c>.editorconfig</c> or text shows another
-	/// style takes that one (see <see cref="DetectIndentation"/>). The old editors inserted a tab character.
+	/// style takes that one (see <see cref="DetectIndentation"/>). The default keeps the tab character that earlier TombIDE releases inserted.
 	/// </summary>
 	public bool InsertSpaces { get; init; }
 

@@ -21,7 +21,7 @@ namespace TombLib.Scripting.Wpf.Highlighting;
 /// <remarks>
 /// <para>
 /// The tokenizer works in the background, so a document that was just loaded would show for a few frames as plain text (about 20 ms
-/// for a 5k-line script, 50 ms when the caret is restored deep in the file, measured in spike D2). The feature hides the editor
+/// for a 5k-line script, 50 ms when the caret is restored deep in the file, as measured on the real editor host). The feature hides the editor
 /// (opacity zero: layout, focus and input stay) when a large text arrives, and shows it when the tokenizer has reached every line
 /// that is on show; a timer shows it after <see cref="RevealTimeout"/> whatever happens, so a grammar that never finishes cannot
 /// leave the editor blank. Typing and small edits never hide anything: the colors of the typed letters come with the first frame.

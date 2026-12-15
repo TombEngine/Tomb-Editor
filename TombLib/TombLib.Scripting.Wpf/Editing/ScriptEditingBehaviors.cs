@@ -195,7 +195,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	/// <summary>
 	/// Puts a line comment at the indentation of each selected line (the caret line when nothing is selected). A line that is
 	/// commented already is commented again, a line of whitespace only is left alone, and the lines keep their own indentation, as the
-	/// "Comment out" command of the old studio did.
+	/// "Comment out" command of earlier TombIDE releases did.
 	/// </summary>
 	public void CommentLines()
 	{
@@ -208,7 +208,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 
 	/// <summary>
 	/// Removes one line comment from each selected line that starts with it, after its indentation; any other line is left alone, as
-	/// the "Uncomment" command of the old studio did.
+	/// the "Uncomment" command of earlier TombIDE releases did.
 	/// </summary>
 	public void UncommentLines()
 	{
