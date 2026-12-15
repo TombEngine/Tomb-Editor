@@ -4,17 +4,42 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
         xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+        xmlns:fileTypes="clr-namespace:TombLib.WPF.Controls.FileTypes;assembly=TombLib.WPF"
         xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
         xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF" Background="{DynamicResource Brush_Surface}"
         WindowWidth="524">
     <spaced:SpacedGrid Margin="8" ColumnSpacing="8" RowSpacing="8" RowDefinitions="*,Auto" ColumnDefinitions="192,*">
         <!--  Pages  -->
-        <ListBox Grid.Row="0" Grid.Column="0" SelectedIndex="0">
+        <ListBox x:Name="Pages" Grid.Row="0" Grid.Column="0" SelectedIndex="0">
             <ListBoxItem Content="{tomb:Localize General}" />
+            <ListBoxItem Content="{tomb:Localize FileTypes}" />
         </ListBox>
+
+        <!--  File types page: the program that opens each file type of the suite. Its action acts at once, so Apply, Cancel and the reset of the page do not touch it.  -->
+        <fileTypes:FileTypesView Grid.Row="0" Grid.Column="1" DataContext="{Binding FileTypes}">
+            <fileTypes:FileTypesView.Style>
+                <Style TargetType="fileTypes:FileTypesView">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedIndex, ElementName=Pages}" Value="1">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </fileTypes:FileTypesView.Style>
+        </fileTypes:FileTypesView>
 
         <!--  General page  -->
         <spaced:SpacedStackPanel Grid.Row="0" Grid.Column="1" Spacing="12">
+            <spaced:SpacedStackPanel.Style>
+                <Style TargetType="spaced:SpacedStackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedIndex, ElementName=Pages}" Value="1">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </spaced:SpacedStackPanel.Style>
             <!--  The theme: choosing one previews it, Apply and OK store it, Cancel shows the stored one again.  -->
             <spaced:SpacedStackPanel Spacing="4">
                 <TextBlock Text="{tomb:Localize ColorTheme}" />
@@ -33,7 +58,18 @@
 
         <!--  Buttons  -->
         <DockPanel Grid.Row="1" Grid.ColumnSpan="2">
-            <Button DockPanel.Dock="Left" Content="{tomb:Localize SetPageToDefault}" Command="{Binding ResetPageCommand}" Width="200" />
+            <!--  The page of the file types has nothing to reset.  -->
+            <Button DockPanel.Dock="Left" Content="{tomb:Localize SetPageToDefault}" Command="{Binding ResetPageCommand}" Width="200">
+                <Button.Style>
+                    <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedIndex, ElementName=Pages}" Value="1">
+                                <Setter Property="IsEnabled" Value="False" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
             <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                 <Button Content="{tomb:Localize ~Common.Apply}" Command="{Binding ApplyCommand}" Width="80" />
                 <Button Content="{tomb:Localize ~Common.OK}" Command="{Binding AcceptCommand}" IsDefault="True" Width="80" />
