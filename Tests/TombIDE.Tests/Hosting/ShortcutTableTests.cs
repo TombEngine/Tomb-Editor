@@ -20,7 +20,7 @@ using TombLib.WPF.Services;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// The one shortcut table over the shell and the Scripting Studio (F47): a key conflicts with a command of the same file, a key of the other file is no conflict where the two places do not meet,
+/// The one shortcut table over the shell and the Scripting Studio: a key conflicts with a command of the same file, a key of the other file is no conflict where the two places do not meet,
 /// and where they meet in the Studio (a command that works everywhere) the key is shared by turns, with a note that says which command has it first.
 /// </summary>
 [TestClass]
@@ -433,7 +433,7 @@ public class ShortcutTableTests
 				Assert.AreEqual(FindAll<TextBlock>(button).Single().Text, name, "and it is the label of the button.");
 			}
 
-			// The Help dialog has no scope to explain, so the note of the Options page is not shown (F53).
+			// The Help dialog has no scope to explain, so the note of the Options page is not shown.
 			string note = new LocalizationService()["~TombIDE.Settings.Keys.PerUser"];
 
 			Assert.IsFalse(string.IsNullOrWhiteSpace(note));

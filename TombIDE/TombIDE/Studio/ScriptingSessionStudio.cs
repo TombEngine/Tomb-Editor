@@ -16,7 +16,7 @@ namespace TombIDE.Studio;
 
 /// <summary>
 /// The Scripting Studio of one session as the shell sees it (<see cref="ISessionStudio"/>): the studio host of the hosting contract, mounted into the container that the view of the Script mode
-/// offers, with the requests of the session mapped to the studio's own (plan step 8.1).
+/// offers, with the requests of the session mapped to the studio's own.
 /// </summary>
 /// <remarks>
 /// The studio stays alive while its view comes and goes. <see cref="Mount"/> puts it into the newest container (it moves from an older one), and <see cref="Unmount"/> takes it out of a container

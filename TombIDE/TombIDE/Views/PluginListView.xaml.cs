@@ -7,7 +7,7 @@ using TombLib.WPF;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The list pane of the Plugin Manager (plan step 7.1). The view model does the work; the code behind has only what the view itself must handle: the right button that selects the row under the
+/// The list pane of the Plugin Manager. The view model does the work; the code behind has only what the view itself must handle: the right button that selects the row under the
 /// pointer (the menu acts on the selected plugin), and the drop of a .zip archive or a folder on the pane, which installs it.
 /// </summary>
 public partial class PluginListView : UserControl

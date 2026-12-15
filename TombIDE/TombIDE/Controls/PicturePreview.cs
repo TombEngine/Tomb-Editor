@@ -8,7 +8,7 @@ using TombIDE.Imaging;
 namespace TombIDE.Controls;
 
 /// <summary>
-/// The preview of a picture of the game (design U02, U03, U16, U17). A full-screen picture is drawn as the game draws it on the screen shape of the preview: the frame has the shape of the
+/// The preview of a picture of the game. A full-screen picture is drawn as the game draws it on the screen shape of the preview: the frame has the shape of the
 /// screen and is black, and the picture is drawn into it by the layout of the engine (stretched, with bars at the sides, cropped at the sides or at the top and bottom). A logo has no layout:
 /// it is drawn at its real size on a checkerboard, so that its transparency shows.
 /// </summary>

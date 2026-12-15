@@ -18,7 +18,7 @@ namespace TombIDE.Views;
 /// </summary>
 public partial class TitleBarView : UserControl
 {
-	// The quick pick opens over the box (design R7): 600 px wide on the axis of the bar, and its input at the y of the box, 8 px from the top of the bar (the frame and the padding take 5).
+	// The quick pick opens over the box: 600 px wide on the axis of the bar, and its input at the y of the box, 8 px from the top of the bar (the frame and the padding take 5).
 	private const double CommandCenterWidth = 600;
 	private const double CommandCenterTopOffset = 3;
 

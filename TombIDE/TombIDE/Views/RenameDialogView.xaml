@@ -94,7 +94,7 @@
 				</StackPanel>
 			</DataTemplate>
 
-			<!--  A section (design V06, V15): a rule over it, the title at 13 px semibold, the lines and the options.  -->
+			<!--  A section: a rule over it, the title at 13 px semibold, the lines and the options.  -->
 			<DataTemplate DataType="{x:Type rename:RenameSectionViewModel}">
 				<Border
 					BorderBrush="{DynamicResource Brush_Border}"
@@ -125,7 +125,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The shared rename dialog (design R9, V06, V15): the content of a framed dialog, 520 px wide with 16 px padding. The name box has the only focus ring; the line under it is the muted help
+		The shared rename dialog: the content of a framed dialog, 520 px wide with 16 px padding. The name box has the only focus ring; the line under it is the muted help
 		and becomes the error (a 14 px error icon and the text in the error color) without changing the height of the dialog. The frame adds the title and the Cancel and OK buttons.
 	-->
 	<StackPanel Margin="{StaticResource Metric_LargeThickness}">

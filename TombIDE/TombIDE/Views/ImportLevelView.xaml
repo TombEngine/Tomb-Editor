@@ -22,9 +22,9 @@
 	</UserControl.Resources>
 
 	<!--
-		Import Level (design V14, R9): "Level Manager > Import Level", the same page frame as New Level. The file dialog came first, so the page starts with the picked file: the source row, the name
+		Import Level: "Level Manager > Import Level", the same page frame as New Level. The file dialog came first, so the page starts with the picked file: the source row, the name
 		rows, the three import modes (the list of files indents under the one that copies the selected files), then the shared Script section. The page scrolls when it is taller than the window.
-		While the files copy the form is disabled, Back is disabled and the footer is one progress bar with Cancel (M02, F11).
+		While the files copy the form is disabled, Back is disabled and the footer is one progress bar with Cancel.
 	-->
 	<controls:PageFrame
 		IsSummaryVisible="{Binding HasSummary}"

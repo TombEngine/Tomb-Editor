@@ -12,7 +12,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The Import Project page (plan step 5.3, design V05): the XAML loads with the DarkUI theme, the form has the 148 px label column, the conversion notice shows for a project file of TombIDE 1.x,
+/// The Import Project page: the XAML loads with the DarkUI theme, the form has the 148 px label column, the conversion notice shows for a project file of TombIDE 1.x,
 /// and the footer has Cancel and the primary button that names the engine. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]

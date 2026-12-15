@@ -17,7 +17,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Studio;
 
 /// <summary>
-/// The keys of the shell while the focus is in a Scripting Studio (plan step 8.1), routed through the real key bindings and the real router of the window: the studio has every key first, F4
+/// The keys of the shell while the focus is in a Scripting Studio, routed through the real key bindings and the real router of the window: the studio has every key first, F4
 /// launches the game when the studio lets it through (it walks the results of a search with it otherwise, as in the old IDE), and a key that the studio has for itself never reaches the shell.
 /// </summary>
 [TestClass]

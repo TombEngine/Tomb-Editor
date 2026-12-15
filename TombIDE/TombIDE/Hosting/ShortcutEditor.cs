@@ -13,7 +13,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// Opens the one shortcut table of TombIDE from Help > Keyboard Shortcuts and the Command Center (F47), over the same sources as the keyboard page of the Studio's Options window.
+/// Opens the one shortcut table of TombIDE from Help > Keyboard Shortcuts and the Command Center, over the same sources as the keyboard page of the Studio's Options window.
 /// </summary>
 public sealed class ShortcutEditor : IShortcutEditor
 {

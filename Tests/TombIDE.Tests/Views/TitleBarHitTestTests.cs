@@ -13,7 +13,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// F110: a disabled control of the title bar keeps its area client. A disabled element takes no input, so the hit test of the window chrome found the caption under it, and a fast second click on a
+/// A disabled control of the title bar keeps its area client. A disabled element takes no input, so the hit test of the window chrome found the caption under it, and a fast second click on a
 /// disabled Back or Forward button was a double-click on the caption, which maximizes or restores the window.
 /// </summary>
 [TestClass]

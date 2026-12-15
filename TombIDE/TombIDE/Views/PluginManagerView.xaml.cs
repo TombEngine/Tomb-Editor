@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The Plugin Manager (plan step 7.1): the heading, the list of plugins and the details of the selected one. The view models do the work; the view has no code of its own.
+/// The Plugin Manager: the heading, the list of plugins and the details of the selected one. The view models do the work; the view has no code of its own.
 /// </summary>
 public partial class PluginManagerView : UserControl
 {

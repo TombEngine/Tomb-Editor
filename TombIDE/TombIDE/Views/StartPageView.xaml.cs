@@ -12,8 +12,8 @@ using TombIDE.Presentation.StartPage;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The start page (plan step 5.1). The view model does the work; the code behind has only what the view itself must handle: a double click on a row, files dropped on the page, and the
-/// keyboard focus of the first-run page, where the first tile has it (design V02).
+/// The start page. The view model does the work; the code behind has only what the view itself must handle: a double click on a row, files dropped on the page, and the
+/// keyboard focus of the first-run page, where the first tile has it.
 /// </summary>
 public partial class StartPageView : UserControl
 {

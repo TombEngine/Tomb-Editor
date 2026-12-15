@@ -9,7 +9,7 @@ using TombIDE.Presentation.Shell.Sidebar;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The view of the sidebar. The only code of its own is the drag of a shortcut ([SHELL-SHORTCUTS]): the shortcut follows the pointer and the list is reordered as it moves over the others, in
+/// The view of the sidebar. The only code of its own is the drag of a shortcut: the shortcut follows the pointer and the list is reordered as it moves over the others, in
 /// real time; the view model keeps the order. While a shortcut is dragged the pointer is the vertical resize arrow, and the drag ends (and the pointer returns) when the button is released, when the
 /// pointer capture is lost and when Esc is pressed.
 /// </summary>

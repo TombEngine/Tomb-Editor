@@ -12,7 +12,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The New Level and Import Level pages and the Script section that they share (plan step 6.3, design V13, V14, R9): the XAML loads with the DarkUI theme on an STA thread, the form has the 148 px
+/// The New Level and Import Level pages and the Script section that they share: the XAML loads with the DarkUI theme on an STA thread, the form has the 148 px
 /// label column, the Script section shares its value column, the section follows the engine, and the footer has Cancel and the primary button. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]

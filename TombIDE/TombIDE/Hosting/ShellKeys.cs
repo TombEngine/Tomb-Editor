@@ -10,7 +10,7 @@ using TombLib.Workbench.Wpf.Input;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// Brings the keyboard shortcuts of the shell to life ([SHELL-HOTKEYS]): the key bindings of the workbench are loaded (with the overrides of the user), the registry of the shortcuts follows
+/// Brings the keyboard shortcuts of the shell to life: the key bindings of the workbench are loaded (with the overrides of the user), the registry of the shortcuts follows
 /// them, and the router sends the key presses of the window to them.
 /// </summary>
 public static class ShellKeys

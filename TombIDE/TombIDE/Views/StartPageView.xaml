@@ -57,7 +57,7 @@
 			</DataTemplate>
 
 			<!--
-				A project (design V01, V27): the icon of its launcher at 32 px, the name at 13 px semibold with the 24 by 18 badge of its engine and the chips, the folder (or state) under it in muted 11 px, and
+				A project: the icon of its launcher at 32 px, the name at 13 px semibold with the 24 by 18 badge of its engine and the chips, the folder (or state) under it in muted 11 px, and
 				at the end the state and the inline buttons. The buttons show on the selected row (Rename, Open Folder, Remove from List) and always on a missing project (Browse, Open Folder, Remove from List),
 				as translucent overlays, because they sit on the blue of the selection. A missing project fades only its identity.
 			-->
@@ -236,9 +236,9 @@
 	</UserControl.InputBindings>
 
 	<!--
-		The start page (design V01, V02, V27): the heading (the home glyph, "Start Page" at 20 px, the muted context), then the list at the left and the three tiles at the right (300 px, 16 px between,
+		The start page: the heading (the home glyph, "Start Page" at 20 px, the muted context), then the list at the left and the three tiles at the right (300 px, 16 px between,
 		the first tile level with the list: the search box is 24 px and 8 px, so the tiles start 32 px down). With no project at all the page is the first-run state: no list, no search box, the call to
-		action centered (design V02). The page margin is 16 px, as the panes of the Level Manager have it.
+		action centered. The page margin is 16 px, as the panes of the Level Manager have it.
 	-->
 	<Grid RowDefinitions="Auto,*">
 		<Grid.Margin>
@@ -318,7 +318,7 @@
 					</TextBlock>
 				</Grid>
 
-				<!--  The pane of the list (design R3, R6): the Low tone with the Border_Low edge, the rows without boxes, the action row at the foot with the primary action.  -->
+				<!--  The pane of the list: the Low tone with the Border_Low edge, the rows without boxes, the action row at the foot with the primary action.  -->
 				<Border
 					Grid.Row="1"
 					Background="{DynamicResource Brush_Surface_Sunken}"
@@ -451,7 +451,7 @@
 			</ItemsControl>
 		</Grid>
 
-		<!--  The first-run state (design V02): a 16 px semibold title, one muted line, then the three tiles in a row, the first with the keyboard focus.  -->
+		<!--  The first-run state: a 16 px semibold title, one muted line, then the three tiles in a row, the first with the keyboard focus.  -->
 		<spaced:SpacedStackPanel
 			Grid.Row="1"
 			HorizontalAlignment="Center"

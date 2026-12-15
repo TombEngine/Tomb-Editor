@@ -20,7 +20,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The Script section that the New Level and Import Level pages share (design V13, V14): a section title of 13 px under a rule, then the grid of the pages (the 148 px label column): the check box
+		The Script section that the New Level and Import Level pages share: a section title of 13 px under a rule, then the grid of the pages (the 148 px label column): the check box
 		that adds the level to the scripts, the ambient sound with the button that shows the audio folder, the horizon (an engine that has the option) and the muted line that says which files change.
 	-->
 	<Border

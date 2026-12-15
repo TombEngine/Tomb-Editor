@@ -11,7 +11,7 @@ namespace TombIDE.Tests.Studio;
 
 /// <summary>
 /// What Core produces (<see cref="ScriptRegistration"/>, <see cref="PluginScriptRequest"/>) reaches the studio of the session as the studio's own requests, and what the studio reports comes
-/// back as the Core type (plan step 8.1). Each session has a mapper over its own studio.
+/// back as the Core type. Each session has a mapper over its own studio.
 /// </summary>
 [TestClass]
 public class StudioRequestMapperTests
@@ -160,7 +160,7 @@ public class StudioRequestMapperTests
 	[TestMethod]
 	public async Task EveryRequest_ReachesTheStudioOnItsOwnThread_WhateverThreadAsks()
 	{
-		// The picture store of the Game page works on pool threads, and the studio reads the text of an open editor, which belongs to the thread of the studio (real exe, 8.2f).
+		// The picture store of the Game page works on pool threads, and the studio reads the text of an open editor, which belongs to the thread of the studio.
 		var studio = new RecordingStudioRequests { FileText = "{\n    \"main_menu_picture\": \"title.webp\",\n}" };
 		using var started = new ManualResetEventSlim();
 		Dispatcher? dispatcher = null;

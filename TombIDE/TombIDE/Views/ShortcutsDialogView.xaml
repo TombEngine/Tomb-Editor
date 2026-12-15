@@ -11,6 +11,6 @@
 	Height="560"
 	mc:Ignorable="d">
 
-	<!--  The content of Help > Keyboard Shortcuts: the one shortcut table of TombIDE (F47); the frame of the dialog service adds the title, OK and Cancel.  -->
+	<!--  The content of Help > Keyboard Shortcuts: the one shortcut table of TombIDE; the frame of the dialog service adds the title, OK and Cancel.  -->
 	<shortcuts:ShortcutTableView Margin="{StaticResource Metric_MediumThickness}" DataContext="{Binding Table}" />
 </UserControl>

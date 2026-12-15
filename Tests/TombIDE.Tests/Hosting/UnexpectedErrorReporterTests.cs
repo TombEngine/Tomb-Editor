@@ -7,7 +7,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// What the application does with an exception that nobody handled (plan step 8.2h, review S9, owner question Q5): one localized sentence that names the log, one box at a time, and an
+/// What the application does with an exception that nobody handled: one localized sentence that names the log, one box at a time, and an
 /// exception of a task that nobody awaited is only logged.
 /// </summary>
 [TestClass]

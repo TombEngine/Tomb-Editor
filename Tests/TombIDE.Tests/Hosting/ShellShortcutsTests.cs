@@ -11,7 +11,7 @@ using TombLib.WPF.Services;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// The shortcuts of the shell over the real key bindings of the workbench (plan step 4.6, F47): the declarations of the contributor are accepted without conflicts, the defaults resolve to the text
+/// The shortcuts of the shell over the real key bindings of the workbench: the declarations of the contributor are accepted without conflicts, the defaults resolve to the text
 /// that the design shows, and a rebind through the source of the shortcut table is kept in the file of the user and restored by a reset.
 /// </summary>
 [TestClass]

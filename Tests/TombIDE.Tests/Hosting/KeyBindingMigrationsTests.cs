@@ -23,7 +23,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// F1 left the Quick Pick (owner round 6, F101): it is "Type first available ID" of the script editor again. A shortcut file holds only the overrides of the user, so a command with no entry follows the
+/// F1 left the Quick Pick: it is "Type first available ID" of the script editor again. A shortcut file holds only the overrides of the user, so a command with no entry follows the
 /// new defaults, and an entry that kept the old default F1 of the Quick Pick loses that key once per file. A key that the user chooses afterwards stays.
 /// </summary>
 [TestClass]

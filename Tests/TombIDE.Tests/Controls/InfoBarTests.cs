@@ -12,12 +12,9 @@ using static TombIDE.Tests.Views.LevelViewTestSupport;
 namespace TombIDE.Tests.Controls;
 
 /// <summary>
-/// The InfoBar of DarkUI.WPF (plan step 8.2e, design U20): the frame, the glyph, the 24 px band that the glyph, the first line of the text and the actions share, the actions that move under
+/// The InfoBar of DarkUI.WPF: the frame, the glyph, the 24 px band that the glyph, the first line of the text and the actions share, the actions that move under
 /// the text when it would get too little room, the content, the footer and the close button. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
-/// <remarks>
-/// The DarkUI.WPF test project is on the branch of the DarkUI modernization and not on this one, so these tests are in the project of the views of the new TombIDE until that branch is merged.
-/// </remarks>
 [TestClass]
 public class InfoBarTests
 {
@@ -122,8 +119,8 @@ public class InfoBarTests
 				Assert.AreEqual(1, Canvas.GetTop(ring), severity + ": the ring starts on pixel 1.");
 				Assert.AreEqual(14, ring.Width, severity + ": the ring is 14 px wide.");
 				Assert.AreEqual(14, ring.Height, severity + ": the ring is 14 px high.");
-				Assert.AreEqual(8, mark.X + (mark.Width / 2), 0.001, severity + ": the mark is centred across.");
-				Assert.AreEqual(8, mark.Y + (mark.Height / 2), 0.001, severity + ": the mark is centred down.");
+				Assert.AreEqual(8, mark.X + (mark.Width / 2), 0.001, severity + ": the mark is centered across.");
+				Assert.AreEqual(8, mark.Y + (mark.Height / 2), 0.001, severity + ": the mark is centered down.");
 			}
 		});
 	}
@@ -145,7 +142,7 @@ public class InfoBarTests
 			Rect actionBounds = BoundsOf(action, bar);
 
 			Assert.AreEqual(16, glyphBounds.Width, 0.5);
-			Assert.AreEqual(Center(glyphBounds), Center(new Rect(messageBounds.X, messageBounds.Y, 1, 16)) + 0, 1.0, "The glyph is centred on the first line.");
+			Assert.AreEqual(Center(glyphBounds), Center(new Rect(messageBounds.X, messageBounds.Y, 1, 16)) + 0, 1.0, "The glyph is centered on the first line.");
 			Assert.AreEqual(Center(glyphBounds), Center(actionBounds), 1.0, "So is the action.");
 			Assert.AreEqual(8, messageBounds.Left - glyphBounds.Right, 1.0, "The text is 8 px from the glyph.");
 			Assert.IsTrue(actionBounds.Left - messageBounds.Left > 0 && actionBounds.Right <= bar.ActualWidth - 8, "The action is at the right edge of the band.");
@@ -169,7 +166,7 @@ public class InfoBarTests
 
 			Assert.AreEqual(Visibility.Visible, title.Visibility);
 			Assert.IsTrue(message.ActualHeight > 32, "The message wraps.");
-			Assert.AreEqual(Center(block), Center(BoundsOf(glyph, bar)), 1.0, "The glyph is centred on the block of the text, not on its first line.");
+			Assert.AreEqual(Center(block), Center(BoundsOf(glyph, bar)), 1.0, "The glyph is centered on the block of the text, not on its first line.");
 			Assert.AreEqual(Center(block), Center(BoundsOf(action, bar)), 1.0, "So is the action.");
 			Assert.IsTrue(BoundsOf(action, bar).Bottom < BoundsOf(message, bar).Bottom, "It does not go under the text.");
 		});
@@ -210,7 +207,7 @@ public class InfoBarTests
 			var action = (Button)bar.Actions!;
 
 			Assert.IsTrue(BoundsOf(action, bar).Top >= BoundsOf(message, bar).Bottom - 1, "The actions are under the text.");
-			Assert.AreEqual(Center(BoundsOf(message, bar)), Center(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "The glyph is centred on the text, not on the text and the actions.");
+			Assert.AreEqual(Center(BoundsOf(message, bar)), Center(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "The glyph is centered on the text, not on the text and the actions.");
 			Assert.AreEqual(bar.ActualWidth - 8 - 1, BoundsOf(action, bar).Right, 1.0, "They are right-aligned.");
 		});
 	}
@@ -229,7 +226,7 @@ public class InfoBarTests
 			var message = Part<TextBlock>(bar, "MessageText");
 			Rect action = BoundsOf((Button)bar.Actions!, bar);
 
-			Assert.AreEqual(Center(action), Center(BoundsOf(message, bar)), 1.0, "The text is centred on the tall action.");
+			Assert.AreEqual(Center(action), Center(BoundsOf(message, bar)), 1.0, "The text is centered on the tall action.");
 			Assert.AreEqual(Center(action), Center(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "So is the glyph.");
 		});
 	}
@@ -426,7 +423,7 @@ public class InfoBarTests
 		WpfTestHost.Run(() =>
 		{
 			// The application gives a notice its own object as content (the rows of its problems), and the name of a content control is the text of its content by default: a screen reader
-			// read the name of the type (real exe, 8.2f).
+			// read the name of the type.
 			InfoBar bar = Create("The engine is out of date.", "Update available", withAction: false);
 
 			bar.Content = new object();

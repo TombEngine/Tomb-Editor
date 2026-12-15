@@ -7,7 +7,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The application that hosts the shell (<see cref="IApplicationHost"/>, plan step 4.8): it closes the main window, which the close gate answers, and it remembers the new process
+/// The application that hosts the shell (<see cref="IApplicationHost"/>): it closes the main window, which the close gate answers, and it remembers the new process
 /// that <c>Main</c> starts once everything of this process is released (the windows, the studios, the locks and the log).
 /// </summary>
 public sealed class WpfApplicationHost : IApplicationHost

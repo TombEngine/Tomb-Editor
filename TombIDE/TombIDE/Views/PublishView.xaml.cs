@@ -13,7 +13,7 @@ using TombIDE.Studio;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The Publish page (plan step 6.7, design V18). The view model does the work; the view only puts the README editor in its place: the text editor that the Scripting Studio of the project makes (its
+/// The Publish page. The view model does the work; the view only puts the README editor in its place: the text editor that the Scripting Studio of the project makes (its
 /// font, its size and its colors are the studio's), or, for a project without a studio, a plain text box. The text goes to and from <see cref="PublishPageViewModel.ReadmeText"/>.
 /// </summary>
 public partial class PublishView : UserControl

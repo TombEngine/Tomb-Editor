@@ -19,7 +19,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Studio;
 
 /// <summary>
-/// The Script mode in the window (plan step 8.1): the view offers its surface and its window to the session each time it is loaded and takes the studio out of the surface when it is unloaded, so the
+/// The Script mode in the window: the view offers its surface and its window to the session each time it is loaded and takes the studio out of the surface when it is unloaded, so the
 /// studio of the session survives the view that is built again; and while the focus is in the studio, the keys that it binds for itself are not the shell's.
 /// </summary>
 [TestClass]

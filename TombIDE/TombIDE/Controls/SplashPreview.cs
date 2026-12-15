@@ -7,12 +7,12 @@ using TombIDE.Core.Game;
 namespace TombIDE.Controls;
 
 /// <summary>
-/// The preview of the splash screen (design U04): the picture of the splash screen at 512 px, with the two bars of <c>splash.xml</c> drawn above and below it as gradients between their two
+/// The preview of the splash screen: the picture of the splash screen at 512 px, with the two bars of <c>splash.xml</c> drawn above and below it as gradients between their two
 /// colors, each at its own opacity, and the message in the color of the text. It redraws on every change of a setting, so the user sees what the launcher will draw; Live Preview runs the real
 /// launcher.
 /// </summary>
 /// <remarks>
-/// The geometry is the launcher's, measured with a PrintWindow of <c>PLAY.exe -p</c> at 100 % display scaling (2026-11-29, 8.2g): the picture is drawn at its own size, and the bars are outside
+/// The geometry is the launcher's, measured with a PrintWindow of <c>PLAY.exe -p</c> at 100 % display scaling: the picture is drawn at its own size, and the bars are outside
 /// it, a bar of 26 px above and a bar of 75 px below whatever the size of the picture, so the window is 101 px higher than the picture (a 1024 x 512 picture gives a window of 1024 x 613, a
 /// 512 x 256 picture one of 512 x 357). The preview shows the picture at 512 px of width, so everything is scaled by 512 over the width of the picture.
 /// </remarks>

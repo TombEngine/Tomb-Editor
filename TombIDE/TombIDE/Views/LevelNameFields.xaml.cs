@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The name rows that the New Level and Import Level pages share: the level name, the check box of the custom data file name, and the name of the data file (plan step 6.3).
+/// The name rows that the New Level and Import Level pages share: the level name, the check box of the custom data file name, and the name of the data file.
 /// </summary>
 public partial class LevelNameFields : UserControl
 {

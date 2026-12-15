@@ -19,7 +19,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The Plugin Manager and its two panes (plan step 7.1, design V17, V17b): the XAML loads with the DarkUI theme on an STA thread, shows what its view models give it, and renders offscreen (the
+/// The Plugin Manager and its two panes: the XAML loads with the DarkUI theme on an STA thread, shows what its view models give it, and renders offscreen (the
 /// pictures land in <see cref="WpfTestHost.RenderFolder"/>); the checks are the sizes and the states that the design fixes. The panes share the look of the Level Manager: the Low surface with its
 /// edge, the 33 px header band, the 16 px margin.
 /// </summary>
@@ -301,7 +301,7 @@ public class PluginManagerViewTests
 
 				Assert.AreEqual(64, image.ActualWidth, 0.5, "A small banner keeps its natural size.");
 				Assert.AreEqual(24, image.ActualHeight, 0.5);
-				Assert.AreEqual((details.ActualWidth - image.ActualWidth) / 2, origin.X, 0.5, "The banner is centred in the pane.");
+				Assert.AreEqual((details.ActualWidth - image.ActualWidth) / 2, origin.X, 0.5, "The banner is centered in the pane.");
 				Assert.AreEqual(33 + 1 + 16, origin.Y, 0.5, "The banner starts 16 px under the title band: no extra padding above.");
 				Assert.AreEqual(image.ActualHeight, ((Grid)image.Parent).RowDefinitions[0].ActualHeight, 0.5, "The row of the banner is as tall as the banner.");
 				Assert.IsTrue(splitter.Style == view.FindResource("GripGridSplitterStyle"), "The splitter has the grip of the design.");
@@ -343,7 +343,7 @@ public class PluginManagerViewTests
 
 				Assert.AreEqual(details.ActualWidth - 2 * (16 + 1), image.ActualWidth, 0.5, "It fills the pane inside the 16 px inset (the pane edge is 1 px).");
 				Assert.AreEqual(image.ActualWidth / 5.0, image.ActualHeight, 0.5, "The aspect ratio is kept.");
-				Assert.AreEqual(16 + 1, origin.X, 0.5, "With the width of the pane, the centred banner has the inset at both sides.");
+				Assert.AreEqual(16 + 1, origin.X, 0.5, "With the width of the pane, the centered banner has the inset at both sides.");
 			}
 			finally
 			{
@@ -525,7 +525,7 @@ public class PluginManagerViewTests
 			Assert.AreEqual(Visibility.Collapsed, ById<TextBlock>(wide, "PluginInstallArchiveShortLabel").Visibility, "The list of a wide window has room for the full labels.");
 			Assert.IsFalse(ToolTipService.GetIsEnabled(ById<Button>(wide, "PluginInstallArchive")), "A full label needs no tooltip.");
 
-			// The list at its narrower widths: the two full labels need about 430 px (design R10).
+			// The list at its narrower widths: the two full labels need about 430 px.
 			var narrow = new PluginManagerView { DataContext = page };
 
 			_ = WpfTestHost.Render(narrow, 960, 720, "plugin-manager-toolbar-narrow");

@@ -16,7 +16,7 @@ using static TombIDE.Tests.Views.LevelViewTestSupport;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The Update Engine page, the notice of the Level Manager and the engine item of the status bar (plan step 6.6, design V09, V19): the XAML loads with the DarkUI theme on an STA thread, the page
+/// The Update Engine page, the notice of the Level Manager and the engine item of the status bar: the XAML loads with the DarkUI theme on an STA thread, the page
 /// shows the headline, the sections and the checks, the footer changes with the state, and the notice and the item show the state of the engine. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]

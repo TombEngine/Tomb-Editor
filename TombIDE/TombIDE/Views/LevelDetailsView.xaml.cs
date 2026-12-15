@@ -7,7 +7,7 @@ using TombLib.WPF;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The details pane of the Level Manager (plan step 6.2). The view model does the work; the code behind has only what the view itself must handle: a double click on a resource opens it, and the
+/// The details pane of the Level Manager. The view model does the work; the code behind has only what the view itself must handle: a double click on a resource opens it, and the
 /// right button selects the resource under the pointer before its menu opens.
 /// </summary>
 public partial class LevelDetailsView : UserControl

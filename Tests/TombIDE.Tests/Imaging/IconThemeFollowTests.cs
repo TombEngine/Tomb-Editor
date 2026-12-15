@@ -10,7 +10,7 @@ using TombLib.Icons;
 namespace TombIDE.Tests.Imaging;
 
 /// <summary>
-/// An icon follows the theme without a view that loads it again (round 3, F44): a binding that evaluates once, the <c>{tomb:Icon}</c> markup extension (also as the value of a setter of a style) and a
+/// An icon follows the theme without a view that loads it again: a binding that evaluates once, the <c>{tomb:Icon}</c> markup extension (also as the value of a setter of a style) and a
 /// static field show the glyph of the theme that is applied after a switch, and the pictures of the sidebar are icons of the library.
 /// </summary>
 [TestClass]

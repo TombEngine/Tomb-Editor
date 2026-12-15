@@ -21,7 +21,7 @@
 	darkUI:WindowOptions.TitleBarHeight="40"
 	mc:Ignorable="d">
 
-	<!-- The title bar is 40 px tall (design R1) and holds the content of the shell (TitleBarView, set in the code behind). The caption area of the chrome is 5 px shorter than the bar, as the DarkUI window style has it. -->
+	<!-- The title bar is 40 px tall and holds the content of the shell (TitleBarView, set in the code behind). The caption area of the chrome is 5 px shorter than the bar, as the DarkUI window style has it. -->
 	<WindowChrome.WindowChrome>
 		<WindowChrome
 			CaptionHeight="35"

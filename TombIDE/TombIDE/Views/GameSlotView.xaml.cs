@@ -7,7 +7,7 @@ namespace TombIDE.Views;
 
 /// <summary>
 /// One picture of the Game page. A picture dropped on its preview is used as if it was chosen with Change Picture..., with the same checks; while a file is dragged over the preview that would take
-/// it, the preview has the highlight edge (design U11).
+/// it, the preview has the highlight edge.
 /// </summary>
 public partial class GameSlotView : UserControl
 {

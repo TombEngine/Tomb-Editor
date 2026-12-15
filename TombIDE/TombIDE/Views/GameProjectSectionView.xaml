@@ -106,7 +106,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The Project section (design U01, U06, U08): the name with Rename Project..., the launcher with Rename Launcher..., and the locations as read-only rows. The rows are the settings sheet of the
+		The Project section: the name with Rename Project..., the launcher with Rename Launcher..., and the locations as read-only rows. The rows are the settings sheet of the
 		setup pages: what and why on the left (272 px), the controls on the right, a hairline between. A long name wraps in its row. A project of the legacy structure has no launcher and says so.
 	-->
 	<StackPanel Grid.IsSharedSizeScope="True">

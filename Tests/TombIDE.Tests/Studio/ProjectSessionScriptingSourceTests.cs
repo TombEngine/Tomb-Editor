@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Studio;
 
 /// <summary>
-/// The hosting contract of the Scripting Studio over a session (plan step 8.1): the engine id and the script profile come from the engine data of the project, the folders are the ones that the
+/// The hosting contract of the Scripting Studio over a session: the engine id and the script profile come from the engine data of the project, the folders are the ones that the
 /// project resolves, and the levels follow the project file while the session lives.
 /// </summary>
 [TestClass]

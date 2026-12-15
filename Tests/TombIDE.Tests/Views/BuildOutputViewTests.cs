@@ -10,8 +10,8 @@ using static TombIDE.Tests.Views.LevelViewTestSupport;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The Output pane of the build (plan step 6.5, design V16): it is hidden until the first build, is 206 px high under the list and the details until the user drags the splitter above it (owner
-/// decision, 2026-11-29), has the strip with the progress and Cancel Build while a build runs, the lines of what happened, and the Output and Problems tabs. The pictures land in
+/// The Output pane of the build: it is hidden until the first build, is 206 px high under the list and the details until the user drags the splitter above it,
+/// has the strip with the progress and Cancel Build while a build runs, the lines of what happened, and the Output and Problems tabs. The pictures land in
 /// <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]

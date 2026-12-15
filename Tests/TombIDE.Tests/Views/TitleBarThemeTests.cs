@@ -17,7 +17,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The title bar of the shell in a window of the DarkUI style (round 5, F78): the text of its buttons, the project switcher and the caption buttons are drawn in the foreground that goes
+/// The title bar of the shell in a window of the DarkUI style: the text of its buttons, the project switcher and the caption buttons are drawn in the foreground that goes
 /// with the title bar background, active and inactive, in every theme. High Contrast Light drew the bar in its contrast border color and the text in its own dark foreground.
 /// </summary>
 [TestClass]
@@ -78,7 +78,7 @@ public class TitleBarThemeTests
 		});
 	}
 
-	// Writes the title bar of the shell, active above inactive, in the themes of the F78 report to the folder of the variable DARKUI_RENDER_DIR. It does nothing without the variable.
+	// Writes the title bar of the shell, active above inactive, in the themes of the title bar tests to the folder of the variable DARKUI_RENDER_DIR. It does nothing without the variable.
 	[TestMethod]
 	public void TheTitleBarOfTheShell_RendersToTheFolderOfTheRenderVariable()
 	{

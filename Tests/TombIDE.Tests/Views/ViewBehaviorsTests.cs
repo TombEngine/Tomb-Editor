@@ -152,7 +152,7 @@ public class ViewBehaviorsTests
 				TextBox name = ById<TextBox>(view, "NewName");
 
 				Assert.AreSame(name, FocusManager.GetFocusedElement(window), "Only the Project name box has the focus.");
-				Assert.AreEqual(string.Empty, name.SelectedText, "Its text is not selected (design V03).");
+				Assert.AreEqual(string.Empty, name.SelectedText, "Its text is not selected.");
 			}
 			finally
 			{

@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The content of the dialog of Help > Keyboard Shortcuts: the shortcut table of the shell and the Scripting Studio (F47).
+/// The content of the dialog of Help > Keyboard Shortcuts: the shortcut table of the shell and the Scripting Studio.
 /// </summary>
 public partial class ShortcutsDialogView : UserControl
 {

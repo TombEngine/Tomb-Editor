@@ -106,7 +106,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The Launcher icon section (design U01, U05b, owner decision 2026-11-29): the images inside the icon at real size and the tile of Explorer's Large icons view (the 256 px image scaled down) on one
+		The Launcher icon section: the images inside the icon at real size and the tile of Explorer's Large icons view (the 256 px image scaled down) on one
 		Windows dark or light surface, chosen with the Dark | Light pair (it starts on the theme of the application and is not saved), the line of the source of the icon, and Change Icon... and Reset to Default. An .ico dropped on the section is the same as Change Icon..., with the same checks. The notice under it says what the icon lacks.
 	-->
 	<StackPanel>
@@ -168,7 +168,7 @@
 					</Style>
 				</Border.Style>
 				<spaced:SpacedStackPanel Spacing="6">
-					<!--  The mosaic of the old WinForms page: 256 on the left sets the height; on its right the scaled tile, and under it the sizes that the icon holds, wrapped (48 and 32, then 24 and 16).  -->
+					<!--  The mosaic: 256 on the left sets the height; on its right the scaled tile, and under it the sizes that the icon holds, wrapped (48 and 32, then 24 and 16).  -->
 					<spaced:SpacedGrid ColumnDefinitions="Auto,Auto" ColumnSpacing="9">
 						<ContentControl
 							VerticalAlignment="Top"

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombIDE.Controls;
 
 /// <summary>
-/// The rule of the scroll spy of the Game page (design U01): the jump bar underlines the section whose title is nearest the top of the viewport. A section is the current one from the moment
+/// The rule of the scroll spy of the Game page: the jump bar underlines the section whose title is nearest the top of the viewport. A section is the current one from the moment
 /// its title is within a small slack of the top; at the very bottom of the page the last section is the current one, so that a short last section can be reached.
 /// </summary>
 public static class ScrollSpy

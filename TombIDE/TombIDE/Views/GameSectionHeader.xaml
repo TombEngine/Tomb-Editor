@@ -21,7 +21,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The head of a section (design U01): the title at 16 px semibold, which takes the keyboard focus when the jump bar goes to the section so that a screen reader announces it; one or two sentences
+		The head of a section: the title at 16 px semibold, which takes the keyboard focus when the jump bar goes to the section so that a screen reader announces it; one or two sentences
 		at 11 px muted; and "Show the details" with the rules of the section, 12 px under it.
 	-->
 	<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">

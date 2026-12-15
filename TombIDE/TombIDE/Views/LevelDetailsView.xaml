@@ -128,7 +128,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The details pane (design V10, V11, R5, R10): the Low tone with the Border_Low edge, like the list. Its title is a header band at the top with the name of the selected level, the same band as the
+		The details pane: the Low tone with the Border_Low edge, like the list. Its title is a header band at the top with the name of the selected level, the same band as the
 		list's toolbar, so that both panes start and divide on one line. Two tabs in the embedded tab control: Settings (which .prj2 file the level opens and gets built) and Resources (the textures,
 		wads and imported geometry that file names). With no level selected the pane says what it will show.
 	-->
@@ -176,7 +176,7 @@
 							Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.UseSpecific}"
 							IsChecked="{Binding UseSpecificFile, Mode=TwoWay}" />
 
-						<!--  The grid is on the page tone inside the Low pane, with its own Border edge; its column header stays Low. It takes the height that is left, down to the bottom of the pane, as the WinForms list anchored to the bottom did; 132 is its least.  -->
+						<!--  The grid is on the page tone inside the Low pane, with its own Border edge; its column header stays Low. It takes the height that is left, down to the bottom of the pane; 132 is its least.  -->
 						<DataGrid
 							Grid.Row="3"
 							MinHeight="132"

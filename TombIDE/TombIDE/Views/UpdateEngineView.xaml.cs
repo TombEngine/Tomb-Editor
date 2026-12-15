@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The Update Engine page (plan step 6.6, design V19). The view model does the work; the view has no code of its own.
+/// The Update Engine page. The view model does the work; the view has no code of its own.
 /// </summary>
 public partial class UpdateEngineView : UserControl
 {

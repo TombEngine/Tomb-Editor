@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The loading surface of a project that is being opened (design V08).
+/// The loading surface of a project that is being opened.
 /// </summary>
 public partial class LoadingView : UserControl
 {
