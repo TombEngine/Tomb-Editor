@@ -9,13 +9,16 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
     <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands.Mcp" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands.Surface" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.MessageBox" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.OperationTracking" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />

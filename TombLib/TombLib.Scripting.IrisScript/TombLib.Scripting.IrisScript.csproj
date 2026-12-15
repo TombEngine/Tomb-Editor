@@ -8,11 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Text" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
   </ItemGroup>

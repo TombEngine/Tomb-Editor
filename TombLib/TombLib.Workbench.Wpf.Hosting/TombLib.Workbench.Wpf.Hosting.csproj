@@ -10,10 +10,19 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.KeyBindings.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.MessageBox" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.MessageBox.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Modal" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Windowing" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>

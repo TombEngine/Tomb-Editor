@@ -20,11 +20,19 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="$(XamlBehaviorsWpfVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorPicker" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.ColorPicker.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorSpaces" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Dialogs.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Localization" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Localization.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Modal" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Windowing" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Windowing.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
     <PackageReference Include="NLog.Extensions.Logging" Version="$(NLogVersion)" />
   </ItemGroup>
 

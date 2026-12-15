@@ -9,23 +9,59 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AvalonEdit" Version="$(AvalonEditVersion)" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
     <PackageReference Include="NLog.Extensions.Logging" Version="$(NLogVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.ColorThemes" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents.Views" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Editor.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Documents.Views.FileOperations" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Documents.Views.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Text" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorSpaces" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands.Mcp" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands.Surface" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Docking" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Docking.AvalonDock.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.DragAndDrop" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.EditorConfig" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.EditorGroups" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.FileEnumeration" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.FileOperations" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.FileSearch" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.FileWatching" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Localization" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.MessageBox" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.QuickPick" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick.Files" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.RecycleBin" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.TextDiff" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.TextFiles" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.TreeList" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.TreeList.Files" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.TreeList.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Windowing" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Windowing.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.WorkspaceState" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
@@ -38,6 +74,11 @@
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
     <ProjectReference Include="..\TombIDE.ScriptingStudio.Hosting\TombIDE.ScriptingStudio.Hosting.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
   </ItemGroup>
 
   <ItemGroup>

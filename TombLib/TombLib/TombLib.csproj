@@ -70,6 +70,7 @@
     <PackageDownload Include="NAudio.Flac.Unknown" Version="[$(NAudioFlacVersion)]" />
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
+    <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
     <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
     <PackageReference Include="Pfim" Version="$(PfimVersion)" />
     <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />

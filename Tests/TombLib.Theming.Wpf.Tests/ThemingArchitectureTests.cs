@@ -14,7 +14,7 @@ public class ThemingArchitectureTests
 {
     private static readonly string[] s_allowedProjects = ["DarkUI.WPF"];
 
-    private static readonly string[] s_allowedPackages = ["Microsoft.Extensions.Logging.Abstractions", "Nickelony.CodeKit.ColorThemes"];
+    private static readonly string[] s_allowedPackages = ["Microsoft.Extensions.Logging.Abstractions", "Nickelony.CodeKit.ColorThemes", "Nickelony.Toolkit.ColorSpaces"];
 
     // What a project of these roots must never reach, by name: the scripting projects, the editor packages of CodeKit and the AvalonEdit package.
     private static readonly string[] s_forbiddenPrefixes = ["TombLib.Scripting", "Nickelony.CodeKit.Editor"];
