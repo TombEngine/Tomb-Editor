@@ -48,7 +48,7 @@
     ./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline 21a83a49d
 
 .EXAMPLE
-    ./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline HEAD~1 -Themes Dark,Light -Filter TombIDE -States collapse
+    ./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline HEAD~1 -Themes Dark,Light -Filter TombIDE.Views,TombIDE.Controls -States collapse
 
 .EXAMPLE
     ./Tools/ViewRender/Compare-ViewRender.ps1 -Determinism

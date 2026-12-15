@@ -11,8 +11,8 @@ namespace TombIDE.Core.Hosting;
 /// <para>
 /// An install of an older release has the old IDE in the program folder, and that old IDE keeps <c>Configs/TombIDEProjects.xml</c> there. It drops the projects that it cannot
 /// read and writes the file again, so this IDE must never read or write it. The folder is therefore chosen in this order: the switch <c>--config-dir</c>, the environment variable
-/// <c>TOMBIDE_CONFIG_DIR</c> (or <c>TOMBIDE_WPF_CONFIG_DIR</c>, its name while the project was called TombIDE.Wpf), and the folder of TombIDE in the user data of the suite (<c>%AppData%\TombEditor\TombIDE</c>, <see cref="SuiteUserData"/>), never below the
-/// program folder, which an update replaces. A folder that is the <c>Configs</c> folder of the program is refused, whatever way it was named.
+/// <c>TOMBIDE_CONFIG_DIR</c> (or <c>TOMBIDE_WPF_CONFIG_DIR</c>, its name while the project was called TombIDE.Wpf), and the folder of TombIDE in the user data of the suite
+/// (<c>%AppData%\TombEditor\TombIDE</c>, <see cref="SuiteUserData"/>), never below the program folder, which an update replaces. A folder that is the <c>Configs</c> folder of the program is refused, whatever way it was named.
 /// </para>
 /// <para>
 /// The preview of this IDE kept its folder in <c>%AppData%\TombIDE\WpfPreview</c>; the first start copies it (<see cref="SuiteDataMigration"/>).

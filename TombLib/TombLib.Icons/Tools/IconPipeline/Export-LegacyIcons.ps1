@@ -27,8 +27,8 @@ else {
 
 $staging = Join-Path ([IO.Path]::GetTempPath()) ("TombLibLegacyExport-" + [Guid]::NewGuid().ToString('N'))
 $archive = "$staging.zip"
-# These are paths inside the pinned commit. The TombIDE/TombIDE and TombIDE/TombIDE.ProjectMaster folders (the WinForms TombIDE) no longer exist in the working tree, but the
-# commit still holds them, so the archive finds them there.
+# These are paths inside the pinned commit. The TombIDE/TombIDE.ProjectMaster folder and the WinForms TombIDE/TombIDE/Resources are gone from the working tree (TombIDE/TombIDE is
+# now the WPF app), but the commit still holds them, so the archive finds them there.
 $resourcePaths = @(
     'TombEditor/Resources/icons_actions',
     'TombEditor/Resources/icons_general',

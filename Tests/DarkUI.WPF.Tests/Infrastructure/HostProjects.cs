@@ -14,7 +14,7 @@ internal static class HostProjects
     private static readonly (string Name, string Folder)[] s_projects =
     [
         ("TE", "TombEditor/"),
-        ("TIW", "TombIDE/TombIDE/"),
+        ("TI", "TombIDE/TombIDE/"),
         ("SS", "TombIDE/TombIDE.ScriptingStudio/"),
         ("WB", "TombLib/TombLib.Workbench.Wpf/"),
         ("WB", "TombLib/TombLib.Workbench.Wpf.Hosting/"),
