@@ -113,7 +113,7 @@ public sealed class IrisScriptDescriptionCatalogService
 	private static bool IsSameName(string name, string keyword)
 		=> name.Equals(keyword, StringComparison.OrdinalIgnoreCase);
 
-	// A lookup also takes the key of the archive that the old help files were named after: leading underscores trimmed, spaces turned
+	// A lookup also takes the key of the archive that the classic help files are named after: leading underscores trimmed, spaces turned
 	// into underscores and slashes removed, so the OCB entry '_NEW Animating' is also found as 'NEW_Animating'.
 	private static string NormalizeKeyword(string keyword)
 		=> keyword.TrimStart('_').Replace(" ", "_").Replace("/", string.Empty);

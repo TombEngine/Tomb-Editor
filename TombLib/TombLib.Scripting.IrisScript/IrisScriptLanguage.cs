@@ -91,7 +91,7 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 	public string DisplayName => "IrisScript";
 
 	// The language configuration and the generic TextMate grammar are the files of IrisScript.LanguageService, which this project
-	// copies to these places at build time (the exact color of a command or a mnemonic comes from the semantic tokens on top, D2).
+	// copies to these places at build time (the exact color of a command or a mnemonic comes from the semantic tokens on top).
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/IrisScript/language-configuration.json"),

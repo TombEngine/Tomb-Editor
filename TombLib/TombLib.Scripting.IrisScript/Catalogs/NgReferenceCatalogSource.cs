@@ -24,7 +24,7 @@ namespace TombLib.Scripting.IrisScript.Catalogs;
 /// </para>
 /// <para>
 /// The command lists name a section in brackets and a command with its equals sign (<c>Legend=</c>), and a directive or a topic without
-/// one, as the Reference Browser of the previous studio wrote them; the language service writes them so.
+/// one, as earlier TombIDE releases wrote them in the Reference Browser; the language service writes them so.
 /// </para>
 /// </remarks>
 public sealed class NgReferenceCatalogSource : IScriptCatalogSource

@@ -3,7 +3,7 @@ using TombLib.Scripting.IrisScript.Resources;
 namespace TombLib.Scripting.IrisScript.Cleaning;
 
 /// <summary>
-/// The spacing that the IrisScript formatter gives a script (plan phase 8, the <c>Tidy_*</c> options of the old studio): around the equals sign and the commas, and whether
+/// The spacing that the IrisScript formatter gives a script: around the equals sign and the commas, and whether
 /// runs of spaces are collapsed.
 /// </summary>
 /// <param name="SpaceBeforeEquals">Whether a space goes before <c>=</c>.</param>

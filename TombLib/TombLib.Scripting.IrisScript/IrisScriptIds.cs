@@ -20,7 +20,7 @@ public static class IrisScriptIds
 	public static readonly ScriptBuilderId NgScripterBuilder = new("ngScripter");
 
 	/// <summary>
-	/// The old TRNG builder, which runs NG Center (<c>NGC.exe</c>) through its virtual game engine folder.
+	/// The NG Center builder for TRNG, which runs NG Center (<c>NGC.exe</c>) through its virtual game engine folder.
 	/// </summary>
 	public static readonly ScriptBuilderId NgCenterBuilder = new("ngCenter");
 

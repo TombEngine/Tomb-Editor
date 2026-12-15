@@ -14,7 +14,7 @@ The feature set of `IrisScriptLanguage` offers:
 
 It also provides the command and syntax catalogs, the index and reference services, the string-table model, parser and writer, the
 content nodes, and the builders: `NgScripterBuilder` compiles in process with the IrisScript compiler (the TR4 dialect through
-`Tr4ScriptBuilder`), and `NgCenterBuilder` is the temporary build-only NG Center option for TRNG. The reference data (commands,
+`Tr4ScriptBuilder`), and `NgCenterBuilder` is the opt-in build-only NG Center builder for TRNG. The reference data (commands,
 constants, plugin constants, slots, OCBs, descriptions) is not kept here: `IrisScriptReferenceSource` reads it from the environment of
 the compiler (`IrisScript.LanguageService`).
 

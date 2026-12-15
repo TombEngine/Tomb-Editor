@@ -9,7 +9,7 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// </summary>
 /// <remarks>
 /// A TRNG engine profile names the <c>ngScripter</c> builder and a TR4 profile the <c>tr4Script</c> builder; both compile in
-/// process with IrisScript. The build-only option of the first release can swap the TRNG builder for the old <c>ngCenter</c>
+/// process with IrisScript. The opt-in build option can swap the TRNG builder for the <c>ngCenter</c>
 /// builder, which cannot build on save. Diagnostics are not part of the choice: they come from IrisScript whichever compiler
 /// builds.
 /// </remarks>

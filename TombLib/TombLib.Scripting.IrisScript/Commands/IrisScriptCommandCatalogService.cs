@@ -8,7 +8,7 @@ namespace TombLib.Scripting.IrisScript.Commands;
 /// </summary>
 /// <remarks>
 /// A command is old when the reference lists it as a classic command and new otherwise, as a
-/// directive or an NG command; a command that the reference does not know counts as new, as it always did.
+/// directive or an NG command; a command that the reference does not know counts as new.
 /// </remarks>
 public sealed class IrisScriptCommandCatalogService
 {

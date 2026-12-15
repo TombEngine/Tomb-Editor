@@ -20,7 +20,7 @@ namespace TombLib.Scripting.IrisScript.ReferenceData;
 /// <see cref="Refresh"/> forces it.
 /// </para>
 /// <para>
-/// <see cref="Default"/> is the source that serves the callers that have no binding (the current WPF studio, the plugin deployment):
+/// <see cref="Default"/> is the source that serves the callers that have no binding (the studio, the plugin deployment):
 /// the constants file next to the application and the plugin scripts of the internal NG Center folder.
 /// </para>
 /// </remarks>

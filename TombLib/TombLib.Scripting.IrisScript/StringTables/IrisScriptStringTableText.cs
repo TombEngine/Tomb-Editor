@@ -6,7 +6,7 @@ using System.Globalization;
 namespace TombLib.Scripting.IrisScript.StringTables;
 
 /// <summary>
-/// A string table with the places of its rows in the source text, and the minimal text edits that change one row (plan phase 6, string table editor).
+/// A string table with the places of its rows in the source text, and the minimal text edits that change one row.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -234,7 +234,7 @@ public sealed class IrisScriptStringTableText
 	}
 
 	/// <summary>
-	/// Gets the hexadecimal text of an id, as the first column pair of the old editor showed it: <c>$</c> and 4 digits, 3 for an ExtraNG row.
+	/// Gets the hexadecimal text of an id, as the first column pair of the string table editor shows it: <c>$</c> and 4 digits, 3 for an ExtraNG row.
 	/// </summary>
 	/// <param name="id">The id.</param>
 	/// <param name="digits">How many digits at least.</param>

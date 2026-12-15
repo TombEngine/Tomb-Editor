@@ -7,7 +7,7 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The stock TRNG preset has no <c>Objects.h</c> in its <c>Engine</c> folder, because the WinForms TombIDE compiled with NG Center, whose own game folder
+/// The stock TRNG preset has no <c>Objects.h</c> in its <c>Engine</c> folder, because earlier TombIDE releases compiled with NG Center, whose own game folder
 /// (<c>TIDE\NGC\VGE</c>, the virtual game engine that TombIDE writes into <c>center_settings.bin</c>) holds the stock file. The compiler takes the path of a default header in its
 /// options (<c>DefaultObjectsHeaderPath</c>) and reads it when the engine folder has no file of its own; a file of the project always wins, as a plugin may extend it. The
 /// header is only named, never copied: nothing is written into a project to make it analyze.

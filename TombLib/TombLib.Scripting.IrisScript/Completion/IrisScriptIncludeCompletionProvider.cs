@@ -17,7 +17,7 @@ namespace TombLib.Scripting.IrisScript.Completion;
 /// <remarks>
 /// <para>
 /// The file names come from the path of the document, not from its text, which is why the generic provider offers nothing after
-/// <c>#INCLUDE </c> (the old studio did the same in its completion session). The list is the <c>.txt</c> files below the folder of the
+/// <c>#INCLUDE </c>. The list is the <c>.txt</c> files below the folder of the
 /// document, except the document itself and the project state folder, as paths relative to that folder written with backslashes (the form
 /// the "new file at caret" command writes too). Typing the opening quote triggers the list; the text that was typed after the quote is replaced.
 /// </para>

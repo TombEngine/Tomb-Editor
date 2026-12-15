@@ -301,7 +301,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 	// The problems are posted to the dispatcher with the results of the project source, and posted only for a run that no change superseded;
 	// a change reported after this check but before the project source drops the run is the one case left, and the newer run overwrites the
-	// problems in order (Phase 2 review #15).
+	// problems in order.
 	private void PublishProjectProblems(List<ScriptProblem> problems, int changes)
 	{
 		_dispatcher.Post(() =>
