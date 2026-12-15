@@ -1,3 +1,6 @@
+using Nickelony.Lsp.Lua;
+using Nickelony.Lsp.Provider;
+using Nickelony.Lsp.Provider.Abstractions;
 using System.IO;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Resources;

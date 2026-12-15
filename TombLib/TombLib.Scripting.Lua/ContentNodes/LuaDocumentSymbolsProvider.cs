@@ -1,4 +1,5 @@
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
