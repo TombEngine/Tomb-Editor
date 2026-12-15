@@ -118,7 +118,7 @@ the two comes last (`DeferredStudioMount`).
 - **Builds.** `BuildService` runs Tomb Editor in batch mode through a process runner and parses its standard output. Batch mode shows no window; it writes a tab-separated report
   (start, level, progress, info, warning, result, error, end) and exits with 0 success, 1 unexpected error, 2 invalid arguments, 3 at least one level not built, 4 canceled,
   5 startup failed (`BatchExitCodes`, compared with the editor's list by a test). The parser never throws on an unknown line. Cancel kills the process tree.
-- **Plugin Manager** (engines with plugins, today TRNG). `PluginService` installs from a zip or folder (staged in a temp folder first, so an unsafe entry or a cancel
+- **Plugin Manager** (engines with plugins, such as TRNG). `PluginService` installs from a zip or folder (staged in a temp folder first, so an unsafe entry or a cancel
   changes nothing), deploys libraries into the engine folder and script files into the plugin mnemonics folder, removes to the recycle bin, and migrates the old
   `plugins.parc`. A script request tells the studio to add the plugin entry and string. Everything that differs by engine is a file pattern in `PluginLayout`.
 - **Engine update.** `EngineUpdateService` reports a status (not supported, package unavailable, blocked by the version, available, up to date, newer than the

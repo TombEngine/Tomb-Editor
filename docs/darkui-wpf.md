@@ -67,7 +67,7 @@ template never needs an opaque token per background. The layer is empty at rest 
   `Border`;
 - the **state fill** (`OverlayBrush`), clipped to the rounded background;
 - the **outline** (`OutlineBrush`), drawn after the content so that content at the edge cannot hide it;
-- an optional **fade** between two state fills (`TransitionDuration`, 0 today, so every change is immediate).
+- an optional **fade** between two state fills (`TransitionDuration` is 0, so every change is immediate).
 
 Rules for a template built on it:
 
@@ -75,7 +75,7 @@ Rules for a template built on it:
 - Trigger priority, weakest first: disabled, variants (`IsDefault`, alternation), selection, hover (not while pressed, and not on a
   selected list row), press or check, outline.
 - The background, the fill, the outline and the focus visual of one family read the same radius token
-  (`Metric_CornerRadius_Control`, `_Input`, `_ListItem`, `_Popup`, `_Tab`, `_ScrollThumb`, `_Focus`). All of them are 0 today; the badge,
+  (`Metric_CornerRadius_Control`, `_Input`, `_ListItem`, `_Popup`, `_Tab`, `_ScrollThumb`, `_Focus`). All of them are 0; the badge,
   chip and tile radii are the only non-zero ones.
 - A control with a focus visual draws focus with that visual (`ControlFocusVisualStyle` for the button); a control without one
   uses the outline.
@@ -186,7 +186,7 @@ regenerates the file.
 key, hex and named color literals in host XAML, color constructors in host C#, `{x:Static Defaults.*}` uses, non-zero radii on a
 primitive, local templates for a control the library themes (each remaining one is in `Goldens/host-allowlists.json` with its
 reason), and the one-sided sibling margins that a spaced panel should replace (`Goldens/spacing-ratchet.json`). The host
-ceilings are 0 today, so any new use fails; the spacing ratchet still counts the one-sided margins that remain and never goes up.
+ceilings are 0, so any new use fails; the spacing ratchet still counts the one-sided margins that remain and never goes up.
 
 **Dark A/B render.** `Tests/DarkUI.WPF.Tests/Scripts/Compare-DarkRender.ps1 -Baseline <commit>` draws a gallery of every primitive
 and state, with text, from a baseline commit (a temporary worktree) and from this tree, and compares the two PNG files byte for
@@ -221,4 +221,4 @@ rows), `SectionHeader` and the section group box styles, `DialogFooter`, `Numeri
 floating-window helpers. One XAML namespace, `http://schemas.darkui.wpf/xaml` with the prefix `darkUI`, reaches the controls,
 attached properties, converters and extensions; the CLR namespace prefixes keep working.
 
-DarkUI ships no English text: watermarks, tool tips and messages come from the caller.
+DarkUI's controls take their text from the caller, except the built-in watermark and empty text of `SearchableComboBox`.

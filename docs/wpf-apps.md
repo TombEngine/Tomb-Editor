@@ -17,8 +17,8 @@ Every application starts the same way:
    container without creating services.
 3. The main window and the dialogs are views over view models.
 
-**Views.** A dialog is a folder `Features/Dialogs/<Name>/` holding `<Name>Window.xaml`, its code-behind and
-`<Name>WindowViewModel`. View models use CommunityToolkit.Mvvm and reach the world through service interfaces
+**Views.** In Tomb Editor and WadTool a dialog is a folder under `Features` holding `<Name>Window.xaml`, its code-behind and
+`<Name>WindowViewModel`; SoundTool keeps its windows in `Views` and view models in `ViewModels`. View models use CommunityToolkit.Mvvm and reach the world through service interfaces
 (`TombLib.WPF.Services.Abstract`, `TombEditor.Services`, `WadTool.Services`), not through window types, so they can be tested without a
 window. Dialogs open through the dialog service and a `DialogHost`; ownership, modality, Esc and Enter, initial focus and the
 remembered size and position are the host's job. The main windows keep some handlers in code-behind (WadTool's `MainWindow` is split
@@ -82,7 +82,7 @@ editor is not reproduced, the docked toolbox is the design; hiding and showing a
 
 ## Checking a window against the WinForms original
 
-The WPF windows replaced WinForms forms, and the rewrite promised that a user would not notice a major difference. The method used to
+The WPF windows replaced WinForms forms and must not differ noticeably from them. The method used to
 check it, and to extend it when a window changes:
 
 **Reference.** The WinForms build of the `develop` branch, built from its own worktree into its own output folder. Never edit it; both builds
@@ -105,7 +105,7 @@ order, persisted state, messages), map each to its WPF equivalent, then drive bo
 Apply, OK and Cancel semantics, values committed on lost focus or on every key, clamps, commands disabled without a selection, hint texts
 that change with state, multi-selection, and what the form wrote to the configuration.
 
-**Behavior test dimensions** for a row of the test plan, each recorded as pass, fixed, difference or not applicable:
+**Behavior test dimensions** for each window or dialog checked, each recorded as pass, fixed, difference or not applicable:
 
 | Dimension | Covers |
 | --- | --- |
