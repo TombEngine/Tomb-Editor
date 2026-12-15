@@ -39,7 +39,8 @@ internal static class ScriptingAssemblies
 	];
 
 	/// <summary>
-	/// Packages a Layer A project may list only to pin the version that the shared output folder holds (Directory.Build.props): they add no compiled reference, and <see cref="AllowedInLayerA"/> does not list them.
+	/// Packages a Layer A project may list only to pin the version that the shared output folder holds (Directory.Build.props): they add no compiled
+	/// reference, and <see cref="AllowedInLayerA"/> does not list them.
 	/// </summary>
 	public static readonly string[] SharedOutputPins = ["System.IO.Pipelines"];
 

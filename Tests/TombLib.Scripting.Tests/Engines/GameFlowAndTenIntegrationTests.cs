@@ -76,7 +76,7 @@ public class GameFlowAndTenIntegrationTests
 
 		WorkspaceEdit edit = await integration.RegisterLevelAsync(s_level, CancellationToken.None);
 
-		Assert.AreEqual(1, edit.DocumentEdits.Count, "Only the script is edited, as WinForms did.");
+		Assert.AreEqual(1, edit.DocumentEdits.Count, "Only the script is edited; the language file is not touched.");
 		Assert.IsFalse(edit.HasResourceOperations);
 		Assert.AreEqual(GameFlow + Environment.NewLine + Golden(golden) + Environment.NewLine, ApplyTo(GameFlow, edit, GameFlowPath));
 	}

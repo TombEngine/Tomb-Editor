@@ -5,7 +5,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The indentation of an editor : the seed from the <c>.editorconfig</c>, the text and the settings, the choice of the user, the conversions that
+/// The indentation of an editor: the seed from the <c>.editorconfig</c>, the text and the settings, the choice of the user, the conversions that
 /// spare the lines of a string, and the way a new default reaches a document.
 /// </summary>
 [TestClass]
