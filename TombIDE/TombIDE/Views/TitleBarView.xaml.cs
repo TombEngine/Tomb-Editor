@@ -5,9 +5,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Nickelony.Toolkit.QuickPick.Wpf;
+using TombIDE.Imaging;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Switcher;
-using TombIDE.Imaging;
 using TombLib.WPF;
 
 namespace TombIDE.Views;

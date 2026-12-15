@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
-using TombIDE.Presentation.Rename;
 using TombIDE.Hosting;
+using TombIDE.Presentation.Rename;
 using TombIDE.Tests.Infrastructure;
 using TombLib.WPF.Dialogs;
 

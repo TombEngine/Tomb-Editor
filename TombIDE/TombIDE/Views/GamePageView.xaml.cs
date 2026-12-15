@@ -6,8 +6,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
-using TombIDE.Presentation.Game;
 using TombIDE.Controls;
+using TombIDE.Presentation.Game;
 
 namespace TombIDE.Views;
 

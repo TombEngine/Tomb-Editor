@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using TombIDE.Hosting;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Studio;
-using TombIDE.Hosting;
 
 namespace TombIDE.Tests.Hosting;
 

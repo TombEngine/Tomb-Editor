@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using TombIDE.Core.Tests.Support;
 using TombIDE.Controls;
+using TombIDE.Core.Tests.Support;
 using TombIDE.Imaging;
 using TombIDE.Tests.Infrastructure;
 

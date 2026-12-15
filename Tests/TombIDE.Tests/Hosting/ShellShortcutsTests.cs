@@ -1,8 +1,8 @@
 using Nickelony.Toolkit.KeyBindings;
 using TombIDE.Core.Tests.Shell;
+using TombIDE.Hosting;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.ScriptingStudio.Shortcuts;
-using TombIDE.Hosting;
 using TombIDE.Tests.Infrastructure;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
