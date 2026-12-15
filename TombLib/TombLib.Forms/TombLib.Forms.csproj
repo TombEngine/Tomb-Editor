@@ -11,13 +11,13 @@
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
     <Nullable>disable</Nullable>
+    <LinkGlobalPaths>true</LinkGlobalPaths>
   </PropertyGroup>
   <ItemGroup>
     <SharpDXAssembly Include="SharpDX;SharpDX.Direct3D11;SharpDX.Direct3D11.Effects;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Graphics" />
   </ItemGroup>
   <Import Project="..\..\Libs\SharpDX.targets" />
   <ItemGroup>
-    <Compile Include="..\..\GlobalPaths.cs" Link="GlobalPaths.cs" />
     <Compile Update="Controls\DarkAutocompleteTextBox.cs" />
     <Compile Update="Controls\DarkDataGridViewControls.cs">
       <SubType>UserControl</SubType>

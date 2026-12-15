@@ -9,15 +9,13 @@
     <StartupObject>TombEditor.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Nullable>disable</Nullable>
+    <LinkGlobalPaths>true</LinkGlobalPaths>
   </PropertyGroup>
   <ItemGroup>
     <SharpDXAssembly Include="SharpDX;SharpDX.D3DCompiler;SharpDX.Direct3D11;SharpDX.Direct3D11.Effects;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Compiler;SharpDX.Toolkit.Graphics" />
   </ItemGroup>
   <Import Project="..\Libs\SharpDX.targets" />
   <ItemGroup>
-    <Compile Include="..\GlobalPaths.cs">
-      <Link>GlobalPaths.cs</Link>
-    </Compile>
     <Compile Update="Properties\Settings.Designer.cs">
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
       <AutoGen>True</AutoGen>

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <UseWPF>true</UseWPF>
+    <LinkGlobalPaths>true</LinkGlobalPaths>
   </PropertyGroup>
 
   <ItemGroup>
@@ -10,7 +11,6 @@
   <Import Project="..\..\Libs\SharpDX.targets" />
 
   <ItemGroup>
-    <Compile Include="..\..\GlobalPaths.cs" Link="GlobalPaths.cs" />
     <InternalsVisibleTo Include="TombLib.Tests" />
   </ItemGroup>
 

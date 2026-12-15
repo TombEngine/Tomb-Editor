@@ -1,5 +1,11 @@
 <Project>
 
+  <!-- DefaultPaths (SharedSources/GlobalPaths.cs) names the folders next to the running executable. It is one source file that each assembly compiles for itself, because its paths follow the
+       assembly that holds it. A project opts in with LinkGlobalPaths set to true, which compiles the file from this one place. -->
+  <ItemGroup Condition="'$(LinkGlobalPaths)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)SharedSources\GlobalPaths.cs" Link="GlobalPaths.cs" />
+  </ItemGroup>
+
   <!-- A package ships its native libraries for every platform it supports (SkiaSharp, Blake3, Assimp, DirectXTex and the others bring libraries of the Linux, macOS and Windows platforms, tens of MB
        that a build for one platform does not use). Only the libraries of the platform of the build are copied (runtimes\win-x64 for the x64 build, runtimes\win-x86 for the x86 one), with the managed Windows
        assemblies of runtimes\win. The runtime identifier of the build is not set, which would change the whole build; the unused copies are taken out of the files that are copied, so a build and a publish

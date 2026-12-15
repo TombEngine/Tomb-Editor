@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
     <Nullable>disable</Nullable>
+    <LinkGlobalPaths>true</LinkGlobalPaths>
     <ApplicationIcon>WT.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
@@ -12,7 +13,6 @@
   </ItemGroup>
   <Import Project="..\Libs\SharpDX.targets" />
   <ItemGroup>
-    <Compile Include="..\GlobalPaths.cs" Link="GlobalPaths.cs" />
     <Compile Update="Properties\Settings.Designer.cs">
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
       <AutoGen>True</AutoGen>
