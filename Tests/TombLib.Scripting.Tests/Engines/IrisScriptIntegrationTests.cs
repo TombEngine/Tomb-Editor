@@ -10,8 +10,8 @@ using TombLib.Scripting.Resources;
 namespace TombLib.Scripting.Tests.Engines;
 
 /// <summary>
-/// The IrisScript engine integrations (plan T33, T34): register, rename and check a level, and the TRNG plugin entry and NG string, over open and closed
-/// documents, with the text of a level block that the old script generator wrote.
+/// The IrisScript engine integrations: register, rename and check a level, and the TRNG plugin entry and NG string, over open and closed
+/// documents, with the text of a level block that earlier TombIDE releases wrote.
 /// </summary>
 [TestClass]
 public class IrisScriptIntegrationTests

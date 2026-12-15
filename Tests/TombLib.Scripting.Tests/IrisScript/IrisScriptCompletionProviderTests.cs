@@ -67,7 +67,7 @@ public class IrisScriptCompletionProviderTests
 		Assert.IsTrue(items.Any(item => item.Label == "DISABLED"));
 	}
 
-	// The generic editor host asks with an invoked request or a trigger character, never with the contexts of the legacy session coordinator.
+	// The generic editor host asks with an invoked request or a trigger character.
 
 	[TestMethod]
 	public void InvokedRequest_InTheArgumentsOfACommand_ResolvesTheContextualItemsFromTheCaret()
@@ -155,7 +155,7 @@ public class IrisScriptCompletionProviderTests
 		Assert.IsTrue(items.Any(item => item.Label == "#INCLUDE "));
 	}
 
-	// Parity recheck P10: the old editor offered the mnemonic constants for a word of any line, and a word after a directive is not a command.
+	// The mnemonic constants are offered for a word of any line, and a word after a directive is not a command.
 	[DataTestMethod]
 	[DataRow("#DEFINE VALUE ")]
 	[DataRow("#FIRST_ID ")]
@@ -171,7 +171,7 @@ public class IrisScriptCompletionProviderTests
 		Assert.IsFalse(items.Any(item => item.Kind == CompletionItemKind.Section || item.Kind == CompletionItemKind.Directive), "No section or directive is offered for a value.");
 	}
 
-	// Parity recheck P8 (decision D14): plain TR4 cannot compile the constants of NG, so its completion, like its catalog, offers none; TRNG still does.
+	// Plain TR4 cannot compile the constants of NG, so its completion, like its catalog, offers none; TRNG still does.
 	[DataTestMethod]
 	[DataRow("#DEFINE X ")]
 	[DataRow("#FIRST_ID ")]
@@ -205,7 +205,7 @@ public class IrisScriptCompletionProviderTests
 		Assert.ThrowsException<ArgumentNullException>(() => provider.GetCompletionItemsAsync(null!).GetAwaiter().GetResult());
 	}
 
-	// F105: a space typed after an operator opens the values of the argument that starts at the caret.
+	// A space typed after an operator opens the values of the argument that starts at the caret.
 
 	[TestMethod]
 	public void ATypedSpaceAfterTheEqualsSign_OpensTheValuesOfTheFirstArgument()
@@ -244,7 +244,7 @@ public class IrisScriptCompletionProviderTests
 		CollectionAssert.AreEquivalent(new[] { '"', ' ' }, provider.TriggerCharacters.ToArray());
 	}
 
-	// F107: the list is A-Z, as the WinForms editor showed it, and not in the order of the reference catalogs.
+	// The list is A-Z, and not in the order of the reference catalogs.
 
 	[DataTestMethod]
 	[DataRow("[Options]\r\n")]
@@ -297,7 +297,7 @@ public class IrisScriptCompletionProviderTests
 	}
 
 	[TestMethod]
-	public void TheEmptyLineList_KeepsTheGroupsOfTheLegacyEditor_CommandsThenSectionsThenDirectives()
+	public void TheEmptyLineList_KeepsTheGroups_CommandsThenSectionsThenDirectives()
 	{
 		IReadOnlyList<CompletionItem> items = CreateProvider().GetCompletionItemsAsync(
 			new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n", 11, IrisScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
@@ -309,7 +309,7 @@ public class IrisScriptCompletionProviderTests
 		Assert.IsTrue(items.Where(static item => GetGroupRank(item) == 2).Select(static item => item.SortText!).All(static text => text.StartsWith('2')));
 	}
 
-	// The order of the constants file of the legacy editor is the lower-cased ordinal one: '_' comes before the letters.
+	// The order of the constants is the lower-cased ordinal one: '_' comes before the letters.
 	[TestMethod]
 	public void TheConstants_FollowTheLowerCasedOrdinalOrder_SoAnUnderscoreComesBeforeALetter()
 	{
@@ -330,7 +330,7 @@ public class IrisScriptCompletionProviderTests
 	{
 		Assert.IsTrue(items.Count > 1);
 
-		// The key of the legacy order: the group, then the lower-cased label compared ordinally.
+		// The key of the order: the group, then the lower-cased label compared ordinally.
 		string[] labels = [.. items.Select(static item => item.Label)];
 		string[] expected = [.. items.OrderBy(static item => GetGroupRank(item)).ThenBy(static item => item.Label.ToLowerInvariant(), StringComparer.Ordinal).Select(static item => item.Label)];
 

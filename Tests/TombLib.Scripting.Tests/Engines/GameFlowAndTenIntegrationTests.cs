@@ -9,8 +9,8 @@ using TombLib.Scripting.Resources;
 namespace TombLib.Scripting.Tests.Engines;
 
 /// <summary>
-/// The GameFlow (TR2, TR3) and Tomb Engine integrations (plan T33, T34): register, rename and check a level, with the text and the files that the old script generator
-/// produced for the same inputs (golden files, taken from the generator of the develop branch).
+/// The GameFlow (TR2, TR3) and Tomb Engine integrations: register, rename and check a level, with the text and the files that earlier TombIDE releases
+/// produced for the same inputs (golden files, taken from the script generator of the develop branch).
 /// </summary>
 [TestClass]
 public class GameFlowAndTenIntegrationTests
@@ -69,7 +69,7 @@ public class GameFlowAndTenIntegrationTests
 	[TestMethod]
 	[DataRow("tr2", "tr2-level-block.txt")]
 	[DataRow("tr3", "tr3-level-block.txt")]
-	public async Task GameFlow_Register_AppendsTheBlockOfTheOldGenerator_ToTheScriptOnly(string id, string golden)
+	public async Task GameFlow_Register_AppendsTheBlockOfEarlierReleases_ToTheScriptOnly(string id, string golden)
 	{
 		var texts = new Dictionary<string, string> { [GameFlowPath] = GameFlow };
 		IEngineScriptIntegration integration = Create(new(id), Workspace(id, @"C:\Project\Script", GameFlowPath, @"C:\Project\Script\English.txt"), texts);
@@ -106,7 +106,7 @@ public class GameFlowAndTenIntegrationTests
 	}
 
 	[TestMethod]
-	public async Task Ten_Register_WritesTheThreeTextsAndTheFileOfTheOldGenerator_InOneEdit()
+	public async Task Ten_Register_WritesTheThreeTextsAndTheFileOfEarlierReleases_InOneEdit()
 	{
 		var texts = new Dictionary<string, string> { [TenScriptPath] = TenScript, [TenLanguagePath] = TenLanguage };
 		IEngineScriptIntegration integration = Create(new("ten"), Workspace("ten", @"C:\Project\Scripts", TenScriptPath, TenLanguagePath), texts);

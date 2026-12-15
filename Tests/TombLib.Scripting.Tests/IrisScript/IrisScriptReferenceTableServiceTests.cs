@@ -3,7 +3,7 @@ using TombLib.Scripting.IrisScript.ReferenceTables;
 
 namespace TombLib.Scripting.Tests;
 
-// The rows are the language service's Script Catalog; these tests hold what the Reference Browser of the current studio reads from
+// The rows are the language service's Script Catalog; these tests hold what the Reference Browser of the studio reads from
 // the tables: the table names, the column names and the text cells.
 [TestClass]
 public class IrisScriptReferenceTableServiceTests

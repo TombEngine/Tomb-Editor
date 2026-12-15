@@ -11,8 +11,7 @@ namespace TombLib.Scripting.Tests.TRX;
 
 /// <summary>
 /// The user types JSON5 that is incomplete most of the time. Every caret offset of a set of unfinished fragments must keep the live completion, hover
-/// and analysis services safe: no exception, no range outside the text, and the same answer when asked twice (phase 5 review finding 14: these
-/// tests guarded the live services before the old studio was deleted).
+/// and analysis services safe: no exception, no range outside the text, and the same answer when asked twice.
 /// </summary>
 [TestClass]
 public class TRXIncompleteJson5ResilienceTests

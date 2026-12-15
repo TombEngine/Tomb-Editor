@@ -4,7 +4,7 @@ using System.Xml.Linq;
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// Enforces the Layer B rules of the target layering (plan sections 2.1 and 2.3): <c>TombLib.Scripting.Wpf</c> is the one generic
+/// Enforces the Layer B rules of the target layering: <c>TombLib.Scripting.Wpf</c> is the one generic
 /// script editor host. It builds on the Layer A core and the CodeKit WPF packages, never on the studio, and it knows no language: a language reaches it only through the <c>IScriptLanguage</c>
 /// contract of the core. The rules read the project file, the restore result, the compiled references and the source, so a
 /// reference cannot slip in through any one of them.
@@ -45,7 +45,7 @@ public class EditorHostArchitectureTests
 		Assert.AreEqual(
 			0,
 			offending.Length,
-			"The editor host may reference the core and the theming project (the editor colours contributor, plan R9 decision D22) and no other scripting or studio project (not the studio, a language or the engines): " + Join(offending));
+			"The editor host may reference the core and the theming project (the editor colours contributor) and no other scripting or studio project (not the studio, a language or the engines): " + Join(offending));
 	}
 
 	[TestMethod]

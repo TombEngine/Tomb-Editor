@@ -10,8 +10,8 @@ namespace TombLib.Scripting.Tests.Languages;
 [TestClass]
 public class LanguageFeaturesTests
 {
-	// The 29 slots of the CodeKit language sample, workspace diagnostics, workspace symbols, document synchronization and
-	// the four further contracts that a language server provider implements next to its providers.
+	// The slots of the CodeKit language sample, workspace diagnostics, workspace symbols, document synchronization and
+	// the further contracts that a language server provider implements next to its providers.
 	private const int ExpectedSlotCount = 37;
 
 	[TestMethod]

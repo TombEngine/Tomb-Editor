@@ -104,7 +104,7 @@ public class IrisScriptDescriptionCatalogServiceTests
 	[TestMethod]
 	public void GetMnemonicConstantDescription_NonAsciiRemark_KeepsItsCharacters()
 	{
-		// The constants file is Windows-1252 text, which the language service decodes as such; the old Markdown copy showed U+FFFD.
+		// The constants file is Windows-1252 text, which the language service decodes as such, so no U+FFFD appears.
 		string description = _service.GetMnemonicConstantDescription("EDGX_RECORDING_DEMO");
 
 		Assert.IsFalse(string.IsNullOrEmpty(description));

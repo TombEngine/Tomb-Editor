@@ -7,7 +7,7 @@ using TombLib.Scripting.IrisScript.Compilers;
 namespace TombLib.Scripting.Tests;
 
 /// <summary>
-/// The set-up of NG Center before a build: the path of the virtual game engine is written into a scratch copy of <c>center_settings.bin</c> at the two offsets of the old TombIDE, the install
+/// The set-up of NG Center before a build: the path of the virtual game engine is written into a scratch copy of <c>center_settings.bin</c> at the two offsets that earlier TombIDE releases wrote, the install
 /// folders that NG Center cannot work in are refused, and a second run changes nothing.
 /// </summary>
 [TestClass]

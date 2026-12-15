@@ -50,7 +50,7 @@ public class IrisScriptDocumentFormatterTests
 		}
 	}
 
-	// F98: everything from the ; to the end of the line is a comment and stays as written; the rules apply to the code before it.
+	// Everything from the ; to the end of the line is a comment and stays as written; the rules apply to the code before it.
 	private static IrisScriptDocumentFormatter CreateRuleFormatter()
 		=> new() { SpaceBeforeEquals = true, SpaceAfterEquals = true, SpaceBeforeComma = true, SpaceAfterComma = true, CollapseMultipleSpaces = true };
 

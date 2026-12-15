@@ -73,7 +73,7 @@ public class BundledLanguageConfigurationTests
 	[DataRow("gameFlow", "//")]
 	[DataRow("trx", "//")]
 	[DataRow("lua", "--")]
-	public void LineCommentDelimiter_IsTheOneOfTheOldEditor(string id, string delimiter)
+	public void LineCommentDelimiter_IsTheOneOfTheLanguage(string id, string delimiter)
 	{
 		IScriptLanguage language = Languages.Select(static entry => (IScriptLanguage)entry[0]).Single(candidate => candidate.Id.Value == id);
 
@@ -114,7 +114,7 @@ public class BundledLanguageConfigurationTests
 		LanguageConfiguration configuration = Load(new LuaLanguage());
 		string[] opens = [.. configuration.AutoClosingPairs.Select(static pair => pair.Open)];
 
-		// The old Lua editor closed ( { [ and " and nothing else.
+		// Lua closes ( { [ and " and nothing else.
 		CollectionAssert.AreEquivalent(new[] { "(", "[", "{", "\"" }, opens);
 
 		foreach (AutoClosingPair quote in configuration.AutoClosingPairs.Where(static pair => pair.Open is "\""))
@@ -123,10 +123,10 @@ public class BundledLanguageConfigurationTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(Languages))]
-	public void EveryLanguage_ClosesOnlyThePairsOfTheOldEditors_NeverTheSingleQuote(IScriptLanguage language)
+	public void EveryLanguage_ClosesOnlyTheBracketsAndTheDoubleQuote_NeverTheSingleQuote(IScriptLanguage language)
 	{
-		// TextEditorBase.HandleAutoClosing of the old studio closed ( { [ and the double quote in every language, and never the single
-		// quote; each language keeps the subset its old editor had (the per-language tests).
+		// No language closes more than ( { [ and the double quote, and never the single quote; each language keeps its own subset
+		// (the per-language tests).
 		string[] opens = [.. Load(language).AutoClosingPairs.Select(static pair => pair.Open)];
 
 		CollectionAssert.IsSubsetOf(opens, new[] { "(", "[", "{", "\"" }, language.DisplayName);
@@ -169,18 +169,18 @@ public class BundledLanguageConfigurationTests
 	}
 
 	[TestMethod]
-	public void GameFlow_ClosesNothingAsTheOldEditorDoesAndTogglesSlashComments()
+	public void GameFlow_ClosesNothingAndTogglesSlashComments()
 	{
 		LanguageConfiguration configuration = Load(new GameFlowLanguage());
 
-		// The old GameFlow editor had every auto-closing option off by default (parity inventory, section 5).
+		// GameFlow has every auto-closing option off by default.
 		Assert.AreEqual(0, configuration.AutoClosingPairs.Count);
 		Assert.AreEqual("// \"Name\": 1", ToggleLineComment(configuration, "\"Name\": 1", new TextRange(0, 0)));
 		Assert.IsTrue(configuration.Comments.StringLiteralStyles.HasFlag(StringLiteralStyles.TripleDoubleQuoted));
 	}
 
 	[TestMethod]
-	public void Trx_ClosesBracesBracketsAndTheDoubleQuoteButNotParenthesesAsTheOldEditorDoes()
+	public void Trx_ClosesBracesBracketsAndTheDoubleQuoteButNotParentheses()
 	{
 		LanguageConfiguration configuration = Load(new TrxLanguage());
 		string[] opens = [.. configuration.AutoClosingPairs.Select(static pair => pair.Open)];
@@ -188,7 +188,7 @@ public class BundledLanguageConfigurationTests
 		CollectionAssert.AreEquivalent(new[] { "{", "[", "\"" }, opens);
 	}
 
-	// Parity recheck P4: Enter between { } or [ ] puts the closer on its own line with an indented line between, as the old editor did.
+	// Enter between { } or [ ] puts the closer on its own line with an indented line between.
 	[DataTestMethod]
 	[DataRow("\"levels\": {", "}", EnterActionKind.IndentOutdent)]
 	[DataRow("\"levels\": [", "]", EnterActionKind.IndentOutdent)]

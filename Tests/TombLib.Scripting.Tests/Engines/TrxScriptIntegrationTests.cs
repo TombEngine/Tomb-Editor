@@ -10,7 +10,7 @@ using TombLib.Scripting.Tests.Editing;
 namespace TombLib.Scripting.Tests.Engines;
 
 /// <summary>
-/// The TRX script integration (plan T33, T41): what a request does when the game flow file is missing or cannot take the entry (phase 6 review #3).
+/// The TRX script integration: what a request does when the game flow file is missing or cannot take the entry.
 /// </summary>
 [TestClass]
 public class TrxScriptIntegrationTests

@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// Enforces the Layer C rules (plan sections 2.1 and 2.4, T38): the shared workbench infrastructure has no scripting
+/// Enforces the Layer C rules: the shared workbench infrastructure has no scripting
 /// references; <c>TombLib.Workbench</c> is a <c>net10.0</c> library over the neutral Toolkit packages only, and
 /// <c>TombLib.Workbench.Wpf.Hosting</c> and <c>TombLib.Workbench.Wpf</c> add the WPF half (the editor-free hosting part and the part
 /// that faces the editor). The three projects are built before the tests and read as metadata (<see cref="OutputAssemblies"/>), like the
@@ -77,7 +77,7 @@ public class WorkbenchArchitectureTests
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench must stay UI-free: " + string.Join(", ", offending));
 	}
 
-	// The agent bridge speaks over a named pipe of the current user and opens no port (T7): the workbench must not reference an assembly
+	// The agent bridge speaks over a named pipe of the current user and opens no port: the workbench must not reference an assembly
 	// that listens on the network, so a web page or another machine cannot reach it. Only the direct references of each assembly are read.
 	// The MCP server of the toolkit is the one that a listener would appear in, so it is read too (its protocol package ModelContextProtocol.Core
 	// references System.Net.Http for its client transports, which is not a listener and is not read here).

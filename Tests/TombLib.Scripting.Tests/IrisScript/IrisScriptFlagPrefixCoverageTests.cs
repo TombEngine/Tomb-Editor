@@ -10,7 +10,7 @@ namespace TombLib.Scripting.Tests.IrisScript;
 
 /// <summary>
 /// Holds which prefixes the syntaxes of the commands name, as in <c>AnimSlotFlags (ASF_...)</c>, and which of them have mnemonic
-/// constants to offer: the list of values of an argument is empty where its prefix names none (F107 follow-up).
+/// constants to offer: the list of values of an argument is empty where its prefix names none.
 /// </summary>
 [TestClass]
 public class IrisScriptFlagPrefixCoverageTests

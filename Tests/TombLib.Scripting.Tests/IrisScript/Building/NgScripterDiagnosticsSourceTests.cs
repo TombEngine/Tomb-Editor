@@ -179,7 +179,7 @@ public class NgScripterDiagnosticsSourceTests
 		Assert.AreEqual(0, entry.Value.Single().Range.Start.Line);
 	}
 
-	// F112: the compiler reads a file of UTF-8 without a byte-order mark as Windows-1252, the editor decodes the UTF-8; the squiggle is drawn in the text of the editor.
+	// The compiler reads a file of UTF-8 without a byte-order mark as Windows-1252, the editor decodes the UTF-8; the squiggle is drawn in the text of the editor.
 	private static void WriteUtf8Script(NgProjectFixture project, string levelLines)
 		=> File.WriteAllBytes(project.ScriptPath, new UTF8Encoding(false).GetBytes(NgProjectFixture.ValidScript + "; arrow \u2192 and caf\u00e9\r\n" + levelLines));
 

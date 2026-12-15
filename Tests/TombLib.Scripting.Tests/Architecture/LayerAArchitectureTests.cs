@@ -3,7 +3,7 @@ using System.Reflection;
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// Enforces the Layer A rules of the target layering (plan section 2.1): <c>TombLib.Scripting</c>, the language
+/// Enforces the Layer A rules of the target layering: <c>TombLib.Scripting</c>, the language
 /// libraries and <c>TombLib.Scripting.Engines</c> are UI-free <c>net10.0</c> libraries that reference only the allowed
 /// packages, with the direction core, language, engines. The rules look at the compiled references and also at the
 /// project file and the restore result, because the compiled references list only what the code uses.
@@ -200,7 +200,7 @@ public class LayerAArchitectureTests
 	[TestMethod]
 	public void LayerAProjects_ResolveAndReferenceNoNLog()
 	{
-		// Logging goes through ILogger (T42); the application bridges it to NLog.
+		// Logging goes through ILogger; the application bridges it to NLog.
 		string[] projects = [ScriptingAssemblies.Core, ScriptingAssemblies.Engines, .. ScriptingAssemblies.Languages];
 
 		foreach (string project in projects)
@@ -270,7 +270,7 @@ public class LayerAArchitectureTests
 		string[] packages = [.. file.Packages.Where(package => !ScriptingAssemblies.IsAllowedInLayerA(project, package) && !ScriptingAssemblies.SharedOutputPins.Contains(package, StringComparer.Ordinal))];
 		string[] projects = [.. file.ProjectReferences.Where(reference => !ScriptingAssemblies.IsAllowedInLayerA(project, reference))];
 
-		Assert.AreEqual(0, packages.Length, $"{project} references packages outside the Layer A list of section 2.1: {string.Join(", ", packages)}");
+		Assert.AreEqual(0, packages.Length, $"{project} references packages outside the Layer A list: {string.Join(", ", packages)}");
 		Assert.AreEqual(0, projects.Length, $"{project} references projects outside its layer: {string.Join(", ", projects)}");
 	}
 
@@ -299,7 +299,7 @@ public class LayerAArchitectureTests
 		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(Assembly.Load(assemblyName))
 			.Where(name => !ScriptingAssemblies.IsAllowedInLayerA(assemblyName, name))];
 
-		Assert.AreEqual(0, offending.Length, $"{assemblyName} references assemblies outside the Layer A list of section 2.1: {Join(offending)}");
+		Assert.AreEqual(0, offending.Length, $"{assemblyName} references assemblies outside the Layer A list: {Join(offending)}");
 	}
 
 	private static string Join(string[] names)

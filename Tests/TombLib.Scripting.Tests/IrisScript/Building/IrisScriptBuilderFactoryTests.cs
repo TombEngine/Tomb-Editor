@@ -65,7 +65,7 @@ public class IrisScriptBuilderFactoryTests
 		Assert.IsInstanceOfType(factory.Create(IrisScriptIds.NgCenterBuilder, project.CreateWorkspace()), typeof(NgCenterBuilder));
 	}
 
-	// Parity recheck P7: "Use New #INCLUDE Method" is on unless the user turns it off, and only NG Center ever reads it.
+	// "Use New #INCLUDE Method" is on unless the user turns it off, and only NG Center ever reads it.
 	[TestMethod]
 	public void TheNewIncludeMethod_IsOnByDefault()
 	{

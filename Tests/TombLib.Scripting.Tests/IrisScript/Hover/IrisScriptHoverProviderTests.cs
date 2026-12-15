@@ -92,7 +92,7 @@ public class IrisScriptHoverProviderTests
 	[TestMethod]
 	public void GetHoverInfo_ConstantInAFlagArgument_NamesTheConstant()
 	{
-		// A constant of a flag argument resolves by its name, as the old lookup did; its value is no part of the question.
+		// A constant of a flag argument resolves by its name; its value is no part of the question.
 		const string text = "Customize= CUST_BAR, 5";
 		HoverInformation? hoverInfo = _hoverProvider.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), text, text.IndexOf("CUST_BAR", StringComparison.Ordinal) + 3));
 
