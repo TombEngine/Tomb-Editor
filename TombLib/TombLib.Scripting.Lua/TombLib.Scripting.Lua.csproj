@@ -8,14 +8,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
-    <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Text" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Lsp.Provider" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
+    <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
+    <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
   </ItemGroup>
 

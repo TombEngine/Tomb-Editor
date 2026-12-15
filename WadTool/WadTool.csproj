@@ -7,6 +7,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <!-- SharpDX.DXGI is needed to compile: the Format type of the Toolkit graphics API lives in it. -->
     <SharpDXAssembly Include="SharpDX;SharpDX.Direct3D11;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Graphics" />
   </ItemGroup>
   <Import Project="..\Libs\SharpDX.targets" />
@@ -28,16 +29,20 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Dialogs" Version="$(NickelonyVersion)" />
@@ -46,9 +51,6 @@
     <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
-    <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
     <PackageReference Include="NLog.Extensions.Logging" Version="$(NLogVersion)" />
     <PackageReference Include="Velopack" Version="$(VelopackVersion)" />

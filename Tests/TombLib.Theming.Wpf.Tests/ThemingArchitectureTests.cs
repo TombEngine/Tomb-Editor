@@ -6,8 +6,8 @@ using TombLib.WPF;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The dependency guard of the theme library (slice G3, R9 plan section 7): it sits on DarkUI.WPF and the engine-neutral color theme packages of CodeKit
-/// and nothing else, so WadTool and SoundTool, which reach it through TombLib.WPF, get no editor, no AvalonEdit and no scripting stack.
+/// The dependency guard of the theme library (slice G3, R9 plan section 7): it sits on DarkUI.WPF, the engine-neutral color theme packages of CodeKit,
+/// the Toolkit color-space package and the logging abstractions, and nothing else, so WadTool and SoundTool, which reach it through TombLib.WPF, get no editor, no AvalonEdit and no scripting stack.
 /// </summary>
 [TestClass]
 public class ThemingArchitectureTests
@@ -20,7 +20,7 @@ public class ThemingArchitectureTests
     private static readonly string[] s_forbiddenPrefixes = ["TombLib.Scripting", "Nickelony.CodeKit.Editor"];
 
     [TestMethod]
-    public void TheThemeLibrary_ReferencesOnlyDarkUiAndTheColorThemePackages()
+    public void TheThemeLibrary_ReferencesOnlyDarkUiAndTheColorPackages()
     {
         XDocument project = XDocument.Load(Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Theming.Wpf", "TombLib.Theming.Wpf.csproj"));
 

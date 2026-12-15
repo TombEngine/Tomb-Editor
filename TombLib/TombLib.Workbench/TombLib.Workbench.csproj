@@ -9,8 +9,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
-    <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
-    <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
@@ -24,6 +22,8 @@
     <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Settings.KeyBindings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Settings.QuickPick" Version="$(NickelonyVersion)" />
+    <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
+    <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
   </ItemGroup>
 
 </Project>
