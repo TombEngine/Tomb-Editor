@@ -1,7 +1,7 @@
 namespace TombIDE.Presentation.Shell.CommandCenter;
 
 /// <summary>
-/// The prefixes of the modes of the Command Center, which the user types first to pick a mode (design V23, V24). The shell owns <c>&gt;</c>, <c>project </c>, <c>page </c> and <c>file </c> and the
+/// The prefixes of the modes of the Command Center, which the user types first to pick a mode. The shell owns <c>&gt;</c>, <c>project </c>, <c>page </c> and <c>file </c> and the
 /// empty prefix; the Scripting Studio of the project in front adds its own (<c>@</c>, <c>@:</c>, <c>:</c>, <c>#</c>, <c>edt </c>, <c>%</c>, <c>tab </c>) as the same prefixes that VS Code uses. The quick pick
 /// library reserves <c>?</c> for the list of modes.
 /// </summary>

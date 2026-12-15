@@ -15,9 +15,9 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// The Script section that the New Level and Import Level pages share (plan step 6.3, design V13, V14; [FLOW-NEW-LEVEL], [FLOW-IMPORT-LEVEL]): whether the level is added to the scripts of the
+/// The Script section that the New Level and Import Level pages share: whether the level is added to the scripts of the
 /// engine, the ambient sound, and the horizon. What it offers comes from the engine data (<see cref="LevelScriptSection"/>): "Generate Lua script" for an engine that has a Lua file for each level,
-/// a new section of the main script for the classic engines, an entry of the gameflow file for the others; the horizon is offered only by an engine that has it (the reduced state of the design).
+/// a new section of the main script for the classic engines, an entry of the gameflow file for the others; the horizon is offered only by an engine that has it.
 /// The page asks for the request to the Scripting Studio with <see cref="CreateRegistration"/>; the studio writes the entries, this view model writes nothing.
 /// </summary>
 public sealed class ScriptSectionViewModel : ObservableObject

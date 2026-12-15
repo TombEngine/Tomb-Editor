@@ -25,7 +25,7 @@ public sealed class StartPageGroupHeading(string Title) : StartPageListItem
 }
 
 /// <summary>
-/// A project of the list (design V01, V27): its name with the badge of its engine, its folder (or its state), the chips, and the actions of the row. A project that is open is
+/// A project of the list: its name with the badge of its engine, its folder (or its state), the chips, and the actions of the row. A project that is open is
 /// marked; a project whose file is gone is marked as missing and offers Browse, Open Folder and Remove from List only.
 /// </summary>
 public sealed class StartPageProjectRow : StartPageListItem

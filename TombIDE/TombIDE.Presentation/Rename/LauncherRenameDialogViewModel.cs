@@ -6,7 +6,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Presentation.Rename;
 
 /// <summary>
-/// The Rename Launcher dialog (design U06): the shared rename dialog with <c>.exe</c> after the box, the help line that turns into the error line, and the change that the rename makes. OK is
+/// The Rename Launcher dialog: the shared rename dialog with <c>.exe</c> after the box, the help line that turns into the error line, and the change that the rename makes. OK is
 /// disabled while the name is empty, is the name that the launcher has, is taken by another file of the project folder, is the name of the engine's own program, or is not a name that Windows
 /// lets a file have. The characters that a file name cannot hold are left out.
 /// </summary>

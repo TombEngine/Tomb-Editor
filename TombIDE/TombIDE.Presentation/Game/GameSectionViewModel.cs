@@ -7,7 +7,7 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// A section of the Game page (design U01): a 16 px title, one or two sentences that say what it is for, and "Show the details" with the rules. It is also an item of the jump bar, which
+/// A section of the Game page: a 16 px title, one or two sentences that say what it is for, and "Show the details" with the rules. It is also an item of the jump bar, which
 /// marks the section in view and shows the number of its problems.
 /// </summary>
 public abstract class GameSectionViewModel : ObservableObject

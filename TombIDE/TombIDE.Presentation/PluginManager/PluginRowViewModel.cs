@@ -5,7 +5,7 @@ using TombIDE.Core.PluginManager;
 namespace TombIDE.Presentation.PluginManager;
 
 /// <summary>
-/// A plugin in the list (design V17, R10): the name that the plugin gives itself, with the file name of its library under it in muted text; at the end of the selected row the actions of the
+/// A plugin in the list: the name that the plugin gives itself, with the file name of its library under it in muted text; at the end of the selected row the actions of the
 /// plugin, and, for a plugin that is installed now, the slim progress bar of the install with its step and the cancel button. A plugin without a display name shows the file name of its library
 /// as its name, and no second line, which would say the same twice.
 /// </summary>

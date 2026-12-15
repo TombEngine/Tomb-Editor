@@ -41,7 +41,7 @@ public abstract class ModePageFactoryBase : ISessionPageFactory
 		};
 
 	/// <summary>
-	/// Gets a value indicating whether the page of the mode has the heading band. The Scripting Studio fills the area and has none (design V07), so its placeholder has none either.
+	/// Gets a value indicating whether the page of the mode has the heading band. The Scripting Studio fills the area and has none, so its placeholder has none either.
 	/// </summary>
 	protected virtual bool HasHeading => true;
 

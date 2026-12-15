@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 namespace TombIDE.Presentation.Shell.Studio;
 
 /// <summary>
-/// The part of the start of a session that waits for the files that the studio needs and then mounts it (plan step 4.8, from the <c>DeferredStudioMount</c> of the old IDE).
+/// The part of the start of a session that waits for the files that the studio needs and then mounts it (from the <c>DeferredStudioMount</c> of the old IDE).
 /// </summary>
 /// <remarks>
 /// The files are made on a pool thread behind the loading view, and the user can still close the window or the session meanwhile. A close that begins while the files are made

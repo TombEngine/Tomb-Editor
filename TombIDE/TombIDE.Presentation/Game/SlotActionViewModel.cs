@@ -3,7 +3,7 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// One action of a slot, a line of the toolbar list under the text of the slot (design U20): the primary action first (Change Picture...), then Use Blank, Reset to Default, the link to the
+/// One action of a slot, a line of the toolbar list under the text of the slot: the primary action first (Change Picture...), then Use Blank, Reset to Default, the link to the
 /// script and Show in Explorer. A label that is longer than the column ends with an ellipsis and has its tooltip; it never wraps.
 /// </summary>
 /// <param name="Label">The text of the action.</param>

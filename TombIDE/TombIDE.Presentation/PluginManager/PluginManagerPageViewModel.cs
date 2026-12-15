@@ -15,13 +15,13 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.PluginManager;
 
 /// <summary>
-/// The Plugin Manager (plan step 7, design V17): the heading with the Download More Plugins button on its right, the list of plugins on the left and the details of the selected plugin on the right. It is
+/// The Plugin Manager: the heading with the Download More Plugins button on its right, the list of plugins on the left and the details of the selected plugin on the right. It is
 /// the page that the Plugins mode of the sidebar shows, for the engines that have plugins. It reads the list when it is first made (the plugins folder is made, the plugins of an older install are
 /// taken, the plugins are deployed and the studio is told), and follows the project of the session while it is shown.
 /// </summary>
 /// <remarks>
 /// The page cannot be left while an operation runs (<see cref="CanLeave"/>): the install, the removal and the deployment write into the project and the engine folder, and the project stays open
-/// until they end, as it does for the pages of the Level Manager that work (phase 6 checkpoint).
+/// until they end, as it does for the pages of the Level Manager that work.
 /// </remarks>
 public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageCommandSource
 {

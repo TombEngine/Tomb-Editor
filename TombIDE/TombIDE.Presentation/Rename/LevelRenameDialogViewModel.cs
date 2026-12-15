@@ -10,7 +10,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Presentation.Rename;
 
 /// <summary>
-/// The Rename Level dialog (design R9, V15; plan step 6.4, [FLOW-RENAME-LEVEL]): the same dialog as Rename Project, with the sections of a level. "Files and folders" has the option to
+/// The Rename Level dialog: the same dialog as Rename Project, with the sections of a level. "Files and folders" has the option to
 /// rename the level folder as well (with the live path preview; an external level keeps its folder, and the dialog says why) and the <c>.prj2</c> and data file name, which a rename keeps.
 /// "Script" has the option to rename the entries that the engine keeps for the level in the scripts; what those entries are is data of the engine
 /// (<see cref="LevelDefaults.RenameEntries"/>), and an entry that the scripts lack disables the option with the reason under it.

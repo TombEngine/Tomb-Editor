@@ -25,7 +25,7 @@ public enum GameLocationKind
 }
 
 /// <summary>
-/// One folder of the project as the Project section shows it (design U01): a label, the path as a read-only line (a path inside the project reads "Project folder\Levels" with the prefix muted;
+/// One folder of the project as the Project section shows it: a label, the path as a read-only line (a path inside the project reads "Project folder\Levels" with the prefix muted;
 /// a path outside it is shown in full), Open, and Change... where the engine allows it or the word "Fixed" where it keeps the folder.
 /// </summary>
 public sealed class LocationRowViewModel : ObservableObject

@@ -26,14 +26,14 @@ using TombIDE.Presentation.Shell.Notices;
 namespace TombIDE.Presentation.ProjectSetup;
 
 /// <summary>
-/// The Import Project page (plan step 5.3, design V05; [FLOW-IMPORT-PROJECT]): a game folder that has no project file becomes a project. The user picked the game's executable before the page
+/// The Import Project page: a game folder that has no project file becomes a project. The user picked the game's executable before the page
 /// opened (the previous step is a file dialog, so the heading arrow is the only Back); the page shows what the detection found (the engine and its version, the launcher, the script folder),
 /// lets the user name the project and choose the levels folder (a suggestion when the folder has none), and offers a backup of the <c>.prj2</c> files, whose game setting the import changes.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A folder that has a project file of TombIDE 1.x shows the one-time conversion notice (the original is kept as <c>.trproj.v1.bak</c>): importing then opens that project, which converts it and
-/// shows the dismissible notice of the session (step 4.7). A folder that has a project file of this version is opened as it is.
+/// shows the dismissible notice of the session. A folder that has a project file of this version is opened as it is.
 /// </para>
 /// </remarks>
 public sealed class ImportProjectViewModel : SetupPageViewModelBase
@@ -269,7 +269,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 			? Text.Format(_backupLevels ? "TombIDE.Shell.ImportProject.Backup.NoteOn" : "TombIDE.Shell.ImportProject.Backup.NoteOff", _plan.Prj2FileCount, EngineName, folder)
 			: Text["TombIDE.Shell.ImportProject.Backup.None"];
 
-	/// <summary>Gets the notice of a project file of TombIDE 1.x that the import converts (design V05), or <see langword="null"/>.</summary>
+	/// <summary>Gets the notice of a project file of TombIDE 1.x that the import converts, or <see langword="null"/>.</summary>
 	public NoticeViewModel? Notice { get; private set; }
 
 	/// <summary>Gets a value indicating whether the folder has a project file already: the import opens it instead of making a new one, and the form is read only.</summary>

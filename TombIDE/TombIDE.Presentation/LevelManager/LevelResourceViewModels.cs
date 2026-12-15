@@ -19,7 +19,7 @@ public enum LevelResourceKind
 }
 
 /// <summary>
-/// A resource file of the selected level in the Resources tab (design V11): the file name, the folder it comes from, and "File not found" when it is gone.
+/// A resource file of the selected level in the Resources tab: the file name, the folder it comes from, and "File not found" when it is gone.
 /// </summary>
 public sealed class LevelResourceViewModel : ObservableObject
 {

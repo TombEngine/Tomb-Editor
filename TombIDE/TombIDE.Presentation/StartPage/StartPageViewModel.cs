@@ -20,17 +20,17 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.StartPage;
 
 /// <summary>
-/// The start page (plan step 5.1, design V01, V02, V27): the projects that are open and the recent projects in groups by the time of their last opening, a search box over their names
+/// The start page: the projects that are open and the recent projects in groups by the time of their last opening, a search box over their names
 /// and folders, the inline actions and the context menu of a row, missing projects that are marked and can be found again or removed, the three tiles (New, Open, Import) and, when no
 /// project was ever opened, the first-run empty state.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Covers [START-RECENTS], [START-ACTIONS], [START-PERSISTENCE] and [START-SESSION]. The list is one flat sequence of <see cref="StartPageListItem"/> rows (headings and projects) that is
+/// The list is one flat sequence of <see cref="StartPageListItem"/> rows (headings and projects) that is
 /// built again from the list of projects and the open sessions whenever one of them changes; the selected project stays selected across it.
 /// </para>
 /// <para>
-/// "Reopen the last session's projects at startup" is not part of this step: whether the shell restores the projects of the last run is open question 5 of the plan.
+/// The projects of the last run are not listed as a session here: the project that was in front opens at the start when the user asked for it (<see cref="LastProjectTracker"/>).
 /// </para>
 /// </remarks>
 public sealed class StartPageViewModel : ObservableObject
@@ -133,7 +133,7 @@ public sealed class StartPageViewModel : ObservableObject
 	/// <summary>Gets a value indicating whether the search box holds text.</summary>
 	public bool HasSearchText => _searchText.Length > 0;
 
-	/// <summary>Gets a value indicating whether the list is empty and nothing was ever opened: the page shows the first-run empty state, with no list and no search box (V02).</summary>
+	/// <summary>Gets a value indicating whether the list is empty and nothing was ever opened: the page shows the first-run empty state, with no list and no search box.</summary>
 	public bool IsFirstRun => !_hasProjects;
 
 	/// <summary>Gets a value indicating whether the page shows the list (some project is known).</summary>
@@ -172,7 +172,7 @@ public sealed class StartPageViewModel : ObservableObject
 	/// <summary>Empties the search box.</summary>
 	public ICommand ClearSearchCommand { get; }
 
-	/// <summary>Gets the three tiles: create a new project, open a project file, import a game folder (design R4). They are the call to action beside the list and, with no project, the first-run page.</summary>
+	/// <summary>Gets the three tiles: create a new project, open a project file, import a game folder. They are the call to action beside the list and, with no project, the first-run page.</summary>
 	public IReadOnlyList<ShellTileViewModel> Tiles => _tiles;
 
 	private ShellViewModel Shell => _shell ?? throw new InvalidOperationException("The start page is not attached to the shell.");
@@ -278,7 +278,7 @@ public sealed class StartPageViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Opens what was dropped on the page: a project file opens, a game executable starts an import ([START-ACTIONS]: dropping a <c>.trproj</c> file or a game <c>.exe</c> on the list).
+	/// Opens what was dropped on the page: a project file opens, a game executable starts an import (a <c>.trproj</c> file or a game <c>.exe</c> dropped on the list).
 	/// </summary>
 	/// <param name="files">The paths that were dropped.</param>
 	/// <returns>A task that ends when the dropped file was handled.</returns>
@@ -336,7 +336,7 @@ public sealed class StartPageViewModel : ObservableObject
 			items.AddRange(shownOpen);
 		}
 
-		// The list is ordered by the time of the last opening (design V01: "Move up / Move down ... are removed: the list is ordered by date now"); entries without a time keep the order of the list.
+		// The list is ordered by the time of the last opening (there is no Move up or Move down); entries without a time keep the order of the list.
 		foreach (IGrouping<StartPageGroup, StartPageProjectRow> group in shownRecent
 			.Select((row, index) => (row, index))
 			.OrderByDescending(static pair => pair.row.LastOpenedUtc ?? DateTime.MinValue)
@@ -469,7 +469,7 @@ public sealed class StartPageViewModel : ObservableObject
 			_ = await Shell.CloseSessionAsync(session);
 	}
 
-	// Remove from List asks nothing: the status bar offers Undo instead of an "Are you sure?" box (design V01, "Remove from list without a prompt").
+	// Remove from List asks nothing: the status bar offers Undo instead of an "Are you sure?" box.
 	private async Task RemoveFromRowAsync(string projectFile)
 	{
 		IReadOnlyList<RecentProject> before = await _recents.LoadAsync();

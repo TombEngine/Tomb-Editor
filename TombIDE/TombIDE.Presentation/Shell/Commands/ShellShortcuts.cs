@@ -6,7 +6,7 @@ using TombIDE.Presentation.Game;
 namespace TombIDE.Presentation.Shell.Commands;
 
 /// <summary>
-/// The default keyboard shortcuts of the shell ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]): one table, written as the text that the user reads (<c>Ctrl+Alt+P</c>). The WPF layer turns the table into the
+/// The default keyboard shortcuts of the shell: one table, written as the text that the user reads (<c>Ctrl+Alt+P</c>). The WPF layer turns the table into the
 /// key bindings of the central registry, so the defaults are data here that a test can check, and the user's own bindings are layered over them by that registry.
 /// </summary>
 public static class ShellShortcuts

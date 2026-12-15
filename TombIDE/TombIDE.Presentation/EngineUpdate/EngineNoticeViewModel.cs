@@ -4,8 +4,8 @@ using TombIDE.Presentation.Shell.Notices;
 namespace TombIDE.Presentation.EngineUpdate;
 
 /// <summary>
-/// A notice of the Level Manager about the engine of the project (design V09, [LEVEL-BANNER]): an outdated engine with the button that opens Update Engine, an engine that is newer than this
-/// TombIDE, or the note that the project has a legacy structure. It is a <see cref="NoticeViewModel"/>, so it shows in the notice that every page shares (design U20).
+/// A notice of the Level Manager about the engine of the project: an outdated engine with the button that opens Update Engine, an engine that is newer than this
+/// TombIDE, or the note that the project has a legacy structure. It is a <see cref="NoticeViewModel"/>, so it shows in the notice that every page shares.
 /// </summary>
 public sealed class EngineNoticeViewModel : NoticeViewModel
 {

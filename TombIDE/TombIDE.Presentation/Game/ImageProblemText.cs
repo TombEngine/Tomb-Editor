@@ -7,7 +7,7 @@ using TombIDE.Core.Game;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The words for what is wrong with a picture and for the fixes that are offered (design U05): the subject of a problem row ("Size"), the sentence, and the label of the button of a fix.
+/// The words for what is wrong with a picture and for the fixes that are offered: the subject of a problem row ("Size"), the sentence, and the label of the button of a fix.
 /// One place makes them for the slots of the page, so that the rows read the same wherever a picture is checked.
 /// </summary>
 /// <param name="text">The texts.</param>

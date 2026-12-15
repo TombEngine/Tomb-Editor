@@ -4,7 +4,7 @@ using TombIDE.Core.EnginePackages;
 namespace TombIDE.Presentation.ProjectSetup;
 
 /// <summary>
-/// A row of the engine list of New Project (design V03): the badge of the engine, its name and a muted tagline, and at the end the state of its package: Bundled, Installed, the size of the
+/// A row of the engine list of New Project: the badge of the engine, its name and a muted tagline, and at the end the state of its package: Bundled, Installed, the size of the
 /// download, or "Unavailable offline", which fades only the identity of the row.
 /// </summary>
 public sealed class EngineRowViewModel : ObservableObject

@@ -12,7 +12,7 @@ using TombIDE.Core.Settings;
 namespace TombIDE.Presentation.Shell.CodeEditors;
 
 /// <summary>
-/// Opens the script folder of a project in Visual Studio Code ([SHELL-VSCODE]): finds the program (the verified path that was saved, <c>code</c> on the path, the places of the installer),
+/// Opens the script folder of a project in Visual Studio Code: finds the program (the verified path that was saved, <c>code</c> on the path, the places of the installer),
 /// offers what to do when there is none (the download page, browsing for <c>Code.exe</c>, cancel), saves the verified path, and asks once whether to install the Lua extension, with a
 /// "Don't ask again" answer that is saved too.
 /// </summary>

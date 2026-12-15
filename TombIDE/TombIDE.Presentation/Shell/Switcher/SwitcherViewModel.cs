@@ -20,7 +20,7 @@ using TombIDE.Presentation.StartPage;
 namespace TombIDE.Presentation.Shell.Switcher;
 
 /// <summary>
-/// The logo button of the title bar and the list that it opens (design V23): which project is in front, the open projects with their state and a close button, the recent projects, and the
+/// The logo button of the title bar and the list that it opens: which project is in front, the open projects with their state and a close button, the recent projects, and the
 /// commands that were in the File menu (create, open, import, close the project, exit). One button names the project in words, and the same list opens from the mouse, the keyboard
 /// (Ctrl+Alt+P) and the Command Center.
 /// </summary>

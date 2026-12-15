@@ -3,7 +3,7 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.Shell.Notices;
 
 /// <summary>
-/// A button of a notice or of a problem row (design U20): its text, what it does, and whether it is the default one of the notice. A button whose command cannot run is disabled by the
+/// A button of a notice or of a problem row: its text, what it does, and whether it is the default one of the notice. A button whose command cannot run is disabled by the
 /// view, which is how an update that is blocked keeps its button.
 /// </summary>
 /// <param name="Label">The text of the button.</param>

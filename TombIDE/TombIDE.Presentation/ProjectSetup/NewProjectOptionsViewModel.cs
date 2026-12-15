@@ -14,7 +14,7 @@ using TombIDE.Core.ProjectSetup;
 namespace TombIDE.Presentation.ProjectSetup;
 
 /// <summary>
-/// The settings sheet of step 2 of New Project (design V04): one row for each thing that the engine lets the user decide, and only those. Every row is made from the data of the engine record:
+/// The settings sheet of step 2 of New Project: one row for each thing that the engine lets the user decide, and only those. Every row is made from the data of the engine record:
 /// the levels location for every engine; the script location where the engine lets the user choose the script folder (and, where it does not, the sentence that says where the scripts are);
 /// the plugins location and the FLEP component for an engine that has them; the music pack for an engine that downloads one; the original audio folder for an engine that copies files from it.
 /// </summary>

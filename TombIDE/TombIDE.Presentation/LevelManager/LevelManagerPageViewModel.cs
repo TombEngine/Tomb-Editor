@@ -12,12 +12,12 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// The Level Manager (plan step 6, design V09 to V12): the heading with the project-wide commands, the list of levels on the left and the details of the selected level on the right. The
+/// The Level Manager: the heading with the project-wide commands, the list of levels on the left and the details of the selected level on the right. The
 /// project starts on this page. It reads the list when it is first made (and scans the levels folder for levels that the project does not list, as the start of a project did), and follows the
 /// project of the session while it is shown.
 /// </summary>
 /// <remarks>
-/// Re-build All Levels and Publish belong to later steps (6.5 and 6.7): their buttons are in place, and <see cref="RebuildAllLevelsAsync"/> and <see cref="PublishAsync"/> are what those steps set.
+/// Re-build All Levels and Publish run what <see cref="RebuildAllLevelsAsync"/> and <see cref="PublishAsync"/> hold; the page sets both, and a button is disabled while its member is <see langword="null"/>.
 /// </remarks>
 public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommandSource
 {
@@ -84,7 +84,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 			PublishCommand.NotifyCanExecuteChanged();
 		};
 
-		// The state of the engine adds a notice under the heading when it needs the user (design V09).
+		// The state of the engine adds a notice under the heading when it needs the user.
 		_engine.PropertyChanged += (_, _) =>
 		{
 			OnPropertyChanged(nameof(EngineNotice));
@@ -149,7 +149,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	}
 
 	/// <summary>
-	/// Gets or sets what Re-build All Levels does (step 6.5). While it is <see langword="null"/> the button is disabled.
+	/// Gets or sets what Re-build All Levels does. While it is <see langword="null"/> the button is disabled.
 	/// </summary>
 	public Func<Task>? RebuildAllLevelsAsync
 	{
@@ -162,7 +162,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	}
 
 	/// <summary>
-	/// Gets or sets what Publish... does (step 6.7). While it is <see langword="null"/> the button is disabled.
+	/// Gets or sets what Publish... does. While it is <see langword="null"/> the button is disabled.
 	/// </summary>
 	public Func<Task>? PublishAsync
 	{
@@ -174,13 +174,13 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		}
 	}
 
-	/// <summary>Builds every level of the project; disabled with no levels (design V09).</summary>
+	/// <summary>Builds every level of the project; disabled with no levels.</summary>
 	public IAsyncRelayCommand RebuildAllLevelsCommand { get; }
 
-	/// <summary>Opens the Publish page; disabled with no levels (design V09) and while a build runs, whose files the archive would take half written.</summary>
+	/// <summary>Opens the Publish page; disabled with no levels and while a build runs, whose files the archive would take half written.</summary>
 	public IAsyncRelayCommand PublishCommand { get; }
 
-	/// <summary>Moves the logs and error dumps of the engine folder into the recycle bin, after a question (step 6.8).</summary>
+	/// <summary>Moves the logs and error dumps of the engine folder into the recycle bin, after a question.</summary>
 	public IAsyncRelayCommand DeleteLogsCommand { get; }
 
 	/// <inheritdoc/>

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombIDE.Presentation.Shell.Notices;
 
 /// <summary>
-/// One problem that a notice lists (design U20): a subject in semibold ("Size:"), the text, and the fixes, which are toolbar buttons directly under their own text so that they cannot be read
+/// One problem that a notice lists: a subject in semibold ("Size:"), the text, and the fixes, which are toolbar buttons directly under their own text so that they cannot be read
 /// as the buttons of the problem next to it. The Problems tab of the Level Manager has the same row.
 /// </summary>
 /// <param name="Subject">What the problem is about ("Size", "Transparency").</param>

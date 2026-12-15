@@ -16,7 +16,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// The Import Level page (plan step 6.3, design V14; [FLOW-IMPORT-LEVEL]): "Level Manager &gt; Import Level". The file dialog came first (<see cref="LevelListViewModel.ImportCommand"/>), so the page
+/// The Import Level page: "Level Manager &gt; Import Level". The file dialog came first (<see cref="LevelListViewModel.ImportCommand"/>), so the page
 /// starts with the <c>.prj2</c> file that the user picked. It has the name of the level and of its data file, the three modes (copy that file, copy the selected files of its folder, keep the folder
 /// where it is), the shared Script section, and the summary line. While the files copy the form is disabled, Back is disabled, and only Cancel is live; the footer is one progress bar.
 /// </summary>

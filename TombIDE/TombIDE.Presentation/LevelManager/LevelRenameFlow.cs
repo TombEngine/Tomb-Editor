@@ -13,7 +13,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// Renames a level through the Rename Level dialog (plan step 6.4, [FLOW-RENAME-LEVEL]): it asks the Scripting Studio of the session what the scripts hold about the level (so that the dialog
+/// Renames a level through the Rename Level dialog: it asks the Scripting Studio of the session what the scripts hold about the level (so that the dialog
 /// can offer the rename of the script entries), shows the dialog, renames the level through the project of the session, and asks the studio to rename the entries when the user chose it.
 /// </summary>
 public sealed class LevelRenameFlow

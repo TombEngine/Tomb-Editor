@@ -12,7 +12,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// What the New Level and Import Level pages have in common (plan step 6.3, design V13, V14; R9: sub-pages of the Level Manager): the heading "Level Manager &gt; New Level" with its Back, the
+/// What the New Level and Import Level pages have in common (sub-pages of the Level Manager): the heading "Level Manager &gt; New Level" with its Back, the
 /// level name and the name of its data file (derived from the name until the user asks for another), the shared Script section, the summary line over the footer, and the way back to the list
 /// with the new level selected.
 /// </summary>

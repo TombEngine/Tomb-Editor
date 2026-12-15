@@ -4,7 +4,7 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// A command of a section that the Command Center runs from anywhere (design U13): it brings the page and the section into view first, and only then does its work, so that the result is
+/// A command of a section that the Command Center runs from anywhere: it brings the page and the section into view first, and only then does its work, so that the result is
 /// visible. It can run when the command that it wraps can.
 /// </summary>
 internal sealed class RevealingCommand : ICommand

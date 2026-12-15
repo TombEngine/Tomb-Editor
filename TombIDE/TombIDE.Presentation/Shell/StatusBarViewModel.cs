@@ -15,9 +15,9 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
-/// The region of the status bar (step 4.3, design V07 and V09): the message of the last thing that the shell did at the left, and at the right the number of open projects (when there is more
+/// The region of the status bar: the message of the last thing that the shell did at the left, and at the right the number of open projects (when there is more
 /// than one) and the engine item of the project in front, a flat button that names the engine and its installed version, then the state of the version (latest, update available, outdated, newer
-/// than this TombIDE; <see cref="SessionEngineStatus"/>), and opens Update Engine (step 6.6) for an engine that has an update.
+/// than this TombIDE; <see cref="SessionEngineStatus"/>), and opens Update Engine for an engine that has an update.
 /// </summary>
 public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 {

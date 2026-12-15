@@ -23,7 +23,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// The list pane of the Level Manager (plan step 6.1, design V10, V12; [LEVEL-LIST], [LEVEL-MAIN-PRJ2]): the levels of the project in the order of the project file, the search that narrows
+/// The list pane of the Level Manager: the levels of the project in the order of the project file, the search that narrows
 /// them by name, the reorder (drag and drop, <c>Alt+Up</c> and <c>Alt+Down</c>, off while the search is active), the actions of the selected level, and the commands that change the list as
 /// a whole (Create, Import, Refresh).
 /// </summary>
@@ -34,7 +34,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// the selection, the keyboard focus and the build state of the level when the list changes under them.
 /// </para>
 /// <para>
-/// Rename Level is set by the page (step 6.4, <see cref="LevelRenameFlow"/>) and Re-build Level belongs to a later step (6.5); their buttons are in place and wait for <see cref="RenameLevelAsync"/> and <see cref="RebuildLevelAsync"/>.
+/// Rename Level and Re-build Level are set by the page (<see cref="LevelRenameFlow"/> and the build output): their buttons stay disabled until it sets <see cref="RenameLevelAsync"/> and <see cref="RebuildLevelAsync"/>.
 /// </para>
 /// </remarks>
 public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipient<SessionChangedMessage>
@@ -95,7 +95,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		];
 	}
 
-	/// <summary>Gets the two tiles of the empty list: Create a New Level and Import an Existing Level (design V12). They run the commands of the toolbar band.</summary>
+	/// <summary>Gets the two tiles of the empty list: Create a New Level and Import an Existing Level. They run the commands of the toolbar band.</summary>
 	public IReadOnlyList<ShellTileViewModel> Tiles { get; }
 
 	/// <summary>Gets the rows that the list shows, in order; the search narrows them.</summary>
@@ -108,7 +108,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	public event EventHandler? LevelsChanged;
 
 	/// <summary>
-	/// Gets or sets what Rename Level does with the selected level (step 6.4). While it is <see langword="null"/> the button and the menu item are disabled.
+	/// Gets or sets what Rename Level does with the selected level. While it is <see langword="null"/> the button and the menu item are disabled.
 	/// </summary>
 	public Func<LevelRowViewModel, Task>? RenameLevelAsync
 	{
@@ -121,7 +121,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	}
 
 	/// <summary>
-	/// Gets or sets what Re-build Level does with the selected level (step 6.5). While it is <see langword="null"/> the button and the menu item are disabled.
+	/// Gets or sets what Re-build Level does with the selected level. While it is <see langword="null"/> the button and the menu item are disabled.
 	/// </summary>
 	public Func<LevelRowViewModel, Task>? RebuildLevelAsync
 	{
@@ -137,7 +137,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	public IReadOnlyList<LevelRowViewModel> AllRows => _all;
 
 	/// <summary>
-	/// Gets or sets a value indicating whether a build runs. Create a New Level and Import an Existing Level are disabled while it does (design M02); the page sets it from the build output.
+	/// Gets or sets a value indicating whether a build runs. Create a New Level and Import an Existing Level are disabled while it does; the page sets it from the build output.
 	/// </summary>
 	public bool IsBuildRunning
 	{
@@ -201,7 +201,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	/// <summary>Gets a value indicating whether the search box holds text.</summary>
 	public bool HasSearchText => _searchText.Length > 0;
 
-	/// <summary>Gets a value indicating whether the search narrows the list: the order cannot be changed then (design V10).</summary>
+	/// <summary>Gets a value indicating whether the search narrows the list: the order cannot be changed then.</summary>
 	public bool IsFiltered => _searchText.Trim().Length > 0;
 
 	/// <summary>Gets a value indicating whether the order of the levels can be changed now: no search is active, and no change runs.</summary>

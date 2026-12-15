@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 namespace TombIDE.Presentation.Shell.Commands;
 
 /// <summary>
-/// Opens the one shortcut table of TombIDE (F47): the commands of the shell and of the Scripting Studio with their keys, with a project open or not. The WPF layer implements it, because the
+/// Opens the one shortcut table of TombIDE: the commands of the shell and of the Scripting Studio with their keys, with a project open or not. The WPF layer implements it, because the
 /// table and the key bindings of the Studio live there.
 /// </summary>
 public interface IShortcutEditor

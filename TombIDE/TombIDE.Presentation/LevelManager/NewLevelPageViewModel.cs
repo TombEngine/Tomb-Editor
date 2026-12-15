@@ -13,7 +13,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// The New Level page (plan step 6.3, design V13; [FLOW-NEW-LEVEL]): "Level Manager &gt; New Level", a sub-page of the Level Manager with the name of the level, the name of its data file, the
+/// The New Level page: "Level Manager &gt; New Level", a sub-page of the Level Manager with the name of the level, the name of its data file, the
 /// shared Script section, a line that says what Create will do, and Cancel and Create in the footer. After Create the page goes back to the list with the new level selected, and the status bar
 /// says that the level was created; Back and Cancel go back without a change.
 /// </summary>

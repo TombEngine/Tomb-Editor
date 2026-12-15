@@ -6,7 +6,7 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.Shell.Notices;
 
 /// <summary>
-/// The one notice of the application (design U20): a severity with its icon, an optional title, the message, buttons that sit beside the text (under it when they do not fit), the
+/// The one notice of the application: a severity with its icon, an optional title, the message, buttons that sit beside the text (under it when they do not fit), the
 /// problems that a picture or an icon has with a fix for each, and the buttons of the footer that commit or cancel. The view is one data template over the <c>InfoBar</c> of DarkUI. The
 /// notices of a project (that its file was converted, that its engine can be updated) derive from it, and a page that has a problem to tell makes one.
 /// </summary>

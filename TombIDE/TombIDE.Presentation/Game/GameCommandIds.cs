@@ -6,7 +6,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The ids of the commands of the Game page that the Command Center lists (design U13) and the user can bind a key to. A command runs from anywhere: it goes to the Game page, brings its
+/// The ids of the commands of the Game page that the Command Center lists and the user can bind a key to. A command runs from anywhere: it goes to the Game page, brings its
 /// section into view, and then does its work. An id never changes once it ships, because the file of the user's key bindings refers to it.
 /// </summary>
 public static class GameCommandIds

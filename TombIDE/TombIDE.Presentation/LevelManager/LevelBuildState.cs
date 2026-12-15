@@ -1,7 +1,7 @@
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// Where the last build of a level is, as the end of its row shows it (design V10): nothing yet, waiting in the queue, running with its percentage, done, or failed.
+/// Where the last build of a level is, as the end of its row shows it: nothing yet, waiting in the queue, running with its percentage, done, or failed.
 /// </summary>
 public enum LevelBuildState
 {

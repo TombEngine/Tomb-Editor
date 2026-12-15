@@ -22,7 +22,7 @@ using TombIDE.Presentation.Shell.Studio;
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
-/// One open project in the shell (plan step 4.4): the <see cref="ProjectSession"/> of Core with what the interface adds to it, which is the studio of the session, its
+/// One open project in the shell: the <see cref="ProjectSession"/> of Core with what the interface adds to it, which is the studio of the session, its
 /// navigation history and its pages. The shell holds the pointer to the session in front; a background session is one that is open and not in front.
 /// </summary>
 public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<StudioContentChangedMessage>
@@ -111,7 +111,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	/// <summary>Gets the mount point of the studio: the view of the session offers its container here (<see cref="AttachStudioContainer"/>), and the studio mounts when its files are ready.</summary>
 	public StudioMount StudioMount { get; }
 
-	/// <summary>Gets the steps that the project goes through before it can be used (design V08).</summary>
+	/// <summary>Gets the steps that the project goes through before it can be used.</summary>
 	public SessionStartup Startup { get; }
 
 	/// <summary>Gets the loading surface, which the content area shows while <see cref="IsStarting"/>.</summary>
@@ -182,7 +182,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	/// <summary>Gets the optional features of the engine of the project: what the sidebar offers for it.</summary>
 	public EngineFeatures Features => Session.Project.Engine.Features;
 
-	/// <summary>Gets a value indicating whether the session is still making what it needs to show its project: the loading view (step 4.7) is shown while this is <see langword="true"/>.</summary>
+	/// <summary>Gets a value indicating whether the session is still making what it needs to show its project: the loading view is shown while this is <see langword="true"/>.</summary>
 	public bool IsStarting
 	{
 		get => _isStarting;
@@ -300,7 +300,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	}
 
 	/// <summary>
-	/// Renames the project, and its folder when asked to (plan step 5.4). A rename of the folder moves every file that the studio has open, so the studio is asked about its unsaved
+	/// Renames the project, and its folder when asked to. A rename of the folder moves every file that the studio has open, so the studio is asked about its unsaved
 	/// documents first, stopped, and made again over the renamed project when the rename is done (also when it failed, so that the project is not left without its studio). A rename of
 	/// the name alone leaves every path that the studio holds as it is, so the studio keeps running.
 	/// </summary>
@@ -423,7 +423,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		=> _ = NavigateTo(ShellPageIds.Script);
 
 	/// <summary>
-	/// Goes back in the navigation history of the session ([SHELL-HOTKEYS] Alt+Left, the Back button of the title bar and of a sub-page): an entry that cannot be shown any more (a page that is gone, a
+	/// Goes back in the navigation history of the session (Alt+Left, the Back button of the title bar and of a sub-page): an entry that cannot be shown any more (a page that is gone, a
 	/// deleted file) is skipped and forgotten.
 	/// </summary>
 	/// <returns><see langword="true"/> when the session went back; <see langword="false"/> also while the page in front cannot be left.</returns>

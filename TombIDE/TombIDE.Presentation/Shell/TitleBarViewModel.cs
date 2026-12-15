@@ -17,8 +17,8 @@ using TombIDE.Presentation.Shell.Switcher;
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
-/// The region of the title bar (steps 4.2a and 4.2b): the logo button with the list of projects, Launch Game and Open Project Folder for the project in front, and the Help button.
-/// The Command Center and Back and Forward (step 4.2b) join them here.
+/// The region of the title bar: the logo button with the list of projects, Launch Game and Open Project Folder for the project in front, and the Help button.
+/// The Command Center and Back and Forward join them here.
 /// </summary>
 public sealed class TitleBarViewModel : ObservableObject
 {
@@ -84,7 +84,7 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// <summary>Gets the tooltip of Open Project Folder: "Open Project Folder: Verdant Temple (Shift+Alt+R)".</summary>
 	public string OpenProjectFolderTooltip => _text.Format("TombIDE.Shell.TitleBar.OpenFolderTooltip", ActiveSession?.Name ?? string.Empty, _shortcuts.Get(ShellCommandIds.OpenProjectFolder));
 
-	/// <summary>Goes back in the navigation history of the project in front (design V07b); it cannot run without history.</summary>
+	/// <summary>Goes back in the navigation history of the project in front; it cannot run without history.</summary>
 	public ICommand BackCommand => Shell.NavigateBackCommand;
 
 	/// <summary>Goes forward in the navigation history of the project in front.</summary>

@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace TombIDE.Presentation.Shell.Studio;
 
 /// <summary>
-/// The mount point of the studio of one session (plan steps 4.8 and 8.1): the studio starts once the files that it needs are ready, and it is shown whenever the view of the session offers
+/// The mount point of the studio of one session: the studio starts once the files that it needs are ready, and it is shown whenever the view of the session offers
 /// a container for it. A session that is closing starts and mounts nothing.
 /// </summary>
 /// <remarks>

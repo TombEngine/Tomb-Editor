@@ -6,7 +6,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// One shape in the menu of the screen shape chip (design U16): the shape, and what the game uses on a screen of it ("legal.webp, cropped at the sides").
+/// One shape in the menu of the screen shape chip: the shape, and what the game uses on a screen of it ("legal.webp, cropped at the sides").
 /// </summary>
 public sealed class ShapeMenuItemViewModel : ObservableObject
 {
@@ -47,7 +47,7 @@ public sealed class ShapeMenuItemViewModel : ObservableObject
 }
 
 /// <summary>
-/// The menu of the screen shape chip of a slot (design U16, U17): the shapes with what the game uses on each, a note about the rule, and, for the chosen shape of a game that has versions of
+/// The menu of the screen shape chip of a slot: the shapes with what the game uses on each, a note about the rule, and, for the chosen shape of a game that has versions of
 /// pictures, Add a Version, Replace the Version and Remove the Version.
 /// </summary>
 public sealed class ShapeMenuViewModel : ObservableObject

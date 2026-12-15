@@ -6,8 +6,7 @@ using TombIDE.Presentation.Shell.Headings;
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// What a page that runs an operation has in common, whether it sets a project up (New Project, Import Project) or works in the Level Manager (New Level, Import Level; design V03 to V05, V13,
-/// V14): the heading with its Back, the summary line above the footer, the busy state in which only Cancel is live (design M02) with its progress bar, and the Cancel that leaves the page when
+/// What a page that runs an operation has in common, whether it sets a project up (New Project, Import Project) or works in the Level Manager (New Level, Import Level): the heading with its Back, the summary line above the footer, the busy state in which only Cancel is live with its progress bar, and the Cancel that leaves the page when
 /// nothing runs.
 /// </summary>
 public abstract class OperationPageViewModelBase : ShellPageViewModel
@@ -38,7 +37,7 @@ public abstract class OperationPageViewModelBase : ShellPageViewModel
 	/// <summary>Gets the texts.</summary>
 	protected Localizer Text { get; }
 
-	/// <summary>Gets a value indicating whether an operation runs: the heading's Back and everything but Cancel are disabled (design M02).</summary>
+	/// <summary>Gets a value indicating whether an operation runs: the heading's Back and everything but Cancel are disabled.</summary>
 	public bool IsBusy
 	{
 		get => _isBusy;

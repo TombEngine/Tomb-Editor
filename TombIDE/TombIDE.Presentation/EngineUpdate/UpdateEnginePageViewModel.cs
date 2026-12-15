@@ -19,7 +19,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.EngineUpdate;
 
 /// <summary>
-/// The Update Engine page of the Level Manager (plan step 6.6, design V19; covers [ENGINE-UPDATES]): "Level Manager &gt; Update Engine", one calm column in four states. Available: the headline that
+/// The Update Engine page of the Level Manager: "Level Manager &gt; Update Engine", one calm column in four states. Available: the headline that
 /// says what is available, what is replaced, what is kept and the checks that must pass first (the game must not run, no engine file may be open), with Not Now and Update Engine. Working: one
 /// progress bar with the current step and Cancel, until the files start to be replaced. Done: what changed and where the backup is, with Show Backup in Explorer, Re-build All Levels and Done. Failed:
 /// what went wrong and that the previous files were put back, with Show Log, Close and Try Again. An engine that is up to date offers Reapply Engine Update on the same page.

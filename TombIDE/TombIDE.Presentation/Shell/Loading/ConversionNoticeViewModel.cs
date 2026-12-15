@@ -5,9 +5,9 @@ using TombIDE.Presentation.Shell.Notices;
 namespace TombIDE.Presentation.Shell.Loading;
 
 /// <summary>
-/// The notice that the project file was converted from the format of TombIDE 1.x, or that a backup was made (design V08, V09, Q11): what happened, and where the original is. It is shown at the top
+/// The notice that the project file was converted from the format of TombIDE 1.x, or that a backup was made: what happened, and where the original is. It is shown at the top
 /// of the first page of the session and stays there until the user dismisses it; nothing has to be confirmed before the project opens, because the original is kept. A dismissed notice does not
-/// come back, and the next opening finds a project file that is converted already. It is a <see cref="NoticeViewModel"/>, so it shows in the notice that every page shares (design U20).
+/// come back, and the next opening finds a project file that is converted already. It is a <see cref="NoticeViewModel"/>, so it shows in the notice that every page shares.
 /// </summary>
 public sealed class ConversionNoticeViewModel : NoticeViewModel
 {

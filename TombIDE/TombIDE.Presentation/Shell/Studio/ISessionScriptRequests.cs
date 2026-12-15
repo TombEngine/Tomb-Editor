@@ -7,7 +7,7 @@ using TombIDE.Core.PluginManager;
 namespace TombIDE.Presentation.Shell.Studio;
 
 /// <summary>
-/// What the pages of a session ask of the scripts of its project (plan step 8.1): whether a level has its script entry and its string, the registration of a new level, the rename of a
+/// What the pages of a session ask of the scripts of its project: whether a level has its script entry and its string, the registration of a new level, the rename of a
 /// level, the references of a new plugin, and the notice that the plugins changed. Each request goes to the Scripting Studio of the session that the pages belong to, and works whether
 /// the script files are open in it or not; a session without a studio changes nothing.
 /// </summary>
@@ -17,7 +17,7 @@ namespace TombIDE.Presentation.Shell.Studio;
 /// needs no reference to the studio, and the layer that hosts the studio maps them to the types of the studio's own requests, for one session.
 /// </para>
 /// <para>
-/// The name of a picture in a script (<see cref="IScriptReferenceChanger"/>, the Game page, plan step 8.2b) is changed by the studio in its document, so that an open game flow file or
+/// The name of a picture in a script (<see cref="IScriptReferenceChanger"/>, the Game page) is changed by the studio in its document, so that an open game flow file or
 /// <c>Gameflow.lua</c> stays in step with the change and the edit is one undo step there.
 /// </para>
 /// <para>

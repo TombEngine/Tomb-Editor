@@ -18,7 +18,7 @@ using TombIDE.Presentation.Shell.Notices;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The size of one image of the icon of the launcher as the page shows it (design U01): the image at real size, or the empty cell of a size that the icon lacks.
+/// The size of one image of the icon of the launcher as the page shows it: the image at real size, or the empty cell of a size that the icon lacks.
 /// </summary>
 /// <param name="Size">The edge of the image in pixels.</param>
 /// <param name="Pixels">The pixels, or <see langword="null"/> for a size that the icon lacks or an image that cannot be read.</param>
@@ -33,7 +33,7 @@ public sealed record IconImageViewModel(int Size, RasterImage? Pixels, bool IsOp
 }
 
 /// <summary>
-/// The tile that imitates the Large icons view of Explorer (owner decision 2026-11-29): the 256 px image scaled down to the size that Explorer draws, labeled as scaled so that it does not read as a
+/// The tile that imitates the Large icons view of Explorer: the 256 px image scaled down to the size that Explorer draws, labeled as scaled so that it does not read as a
 /// real image of the icon. It sits at the top of the right column of the mosaic, beside the 256 px image.
 /// </summary>
 /// <param name="Pixels">The 256 px image.</param>
@@ -57,7 +57,7 @@ public sealed record IconTileViewModel(RasterImage Pixels, int Size, int DrawnSi
 public sealed record IconSlotViewModel(int Size, RasterImage? Pixels, int DrawnSize, bool IsFallback, string Label, string Tooltip, string AutomationName);
 
 /// <summary>
-/// The Launcher icon section of the Game page (design U01, U05b): the images inside the icon of the launcher at real size, on a dark and a light surface, the check of the sizes that Windows
+/// The Launcher icon section of the Game page: the images inside the icon of the launcher at real size, on a dark and a light surface, the check of the sizes that Windows
 /// reads (256, 48, 32 and 16 px; 24 px is optional) with the fix that adds the small ones, Change Icon... and Reset to Default. The user's .ico file is checked before the launcher is
 /// touched, and never changed. A change is written at once and offers Undo in the status bar.
 /// </summary>

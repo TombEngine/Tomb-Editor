@@ -3,11 +3,11 @@ using System;
 namespace TombIDE.Presentation.StartPage;
 
 /// <summary>
-/// The groups that the recent projects of the start page are listed in (design V01: "grouped by last opened").
+/// The groups that the recent projects of the start page are listed in.
 /// </summary>
 public enum StartPageGroup
 {
-	/// <summary>The projects that are open now (V27); an open project is not listed a second time among the recent ones.</summary>
+	/// <summary>The projects that are open now; an open project is not listed a second time among the recent ones.</summary>
 	Open,
 
 	/// <summary>Opened on the day of today.</summary>

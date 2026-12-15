@@ -6,7 +6,7 @@ using TombIDE.Core.Settings;
 namespace TombIDE.Presentation.Shell.Sidebar;
 
 /// <summary>
-/// A program shortcut of the sidebar ([SHELL-SHORTCUTS]): the icon of the program in 28 px, and its name as the tooltip. Choosing it starts the program. A shortcut of the user can be removed
+/// A program shortcut of the sidebar: the icon of the program in 28 px, and its name as the tooltip. Choosing it starts the program. A shortcut of the user can be removed
 /// and dragged to another place; the FLEP shortcut of a project that has FLEP is fixed at the top.
 /// </summary>
 public sealed class SidebarShortcutViewModel

@@ -42,7 +42,7 @@ public sealed record NavigationLocation(string Document, int Line, object? Token
 public sealed record NavigationEntry(string PageId, string? Argument = null, NavigationLocation? Location = null);
 
 /// <summary>
-/// The history of one session (plan step 4.2b, global Back and Forward; design V07b): the places that the user was at, with the current one. Going somewhere new drops what lay forward; the
+/// The history of one session (global Back and Forward): the places that the user was at, with the current one. Going somewhere new drops what lay forward; the
 /// history keeps at most <see cref="Capacity"/> entries and forgets the oldest; a place in the same document within <see cref="MergeDistance"/> lines of the current one replaces it instead of
 /// adding an entry; and Back and Forward skip an entry that cannot be shown any more (a deleted file) and forget it.
 /// </summary>
@@ -51,7 +51,7 @@ public sealed class SessionNavigation
 	/// <summary>The most entries that the history keeps.</summary>
 	public const int Capacity = 50;
 
-	/// <summary>The number of lines within which two places in one document are one place (design V07b: "within 10 lines").</summary>
+	/// <summary>The number of lines within which two places in one document are one place.</summary>
 	public const int MergeDistance = 10;
 
 	private readonly List<NavigationEntry> _entries = [];

@@ -33,7 +33,7 @@ public enum LuaExtensionChoice
 }
 
 /// <summary>
-/// What the user answers when the project file of an open project was changed by something else ([SHELL-RELOAD]).
+/// What the user answers when the project file of an open project was changed by something else.
 /// </summary>
 public enum ProjectChangedChoice
 {
@@ -48,7 +48,7 @@ public enum ProjectChangedChoice
 }
 
 /// <summary>
-/// The questions with their own answers that the shell asks ([SHELL-VSCODE], [SHELL-RELOAD]): more than yes and no, so they are not <see cref="IShellPrompts"/>. The WPF layer shows them in the message box of the
+/// The questions with their own answers that the shell asks: more than yes and no, so they are not <see cref="IShellPrompts"/>. The WPF layer shows them in the message box of the
 /// Toolkit with the buttons of the answers; a test answers them without a window.
 /// </summary>
 public interface IShellQuestions

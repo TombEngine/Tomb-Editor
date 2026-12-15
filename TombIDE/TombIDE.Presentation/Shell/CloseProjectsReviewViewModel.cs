@@ -6,7 +6,7 @@ using System.Linq;
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
-/// The Close Projects review (plan step 4.4): the dialog that lists the open projects before the IDE exits with more than one of them open, or with unsaved work in one of them.
+/// The Close Projects review: the dialog that lists the open projects before the IDE exits with more than one of them open, or with unsaved work in one of them.
 /// Accepting it closes every project (each studio still asks about its unsaved documents, one project after the other); canceling it keeps everything open.
 /// </summary>
 public sealed class CloseProjectsReviewViewModel : DialogViewModelBase<bool>

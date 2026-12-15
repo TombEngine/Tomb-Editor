@@ -7,7 +7,7 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.ProjectSetup;
 
 /// <summary>
-/// A row of the settings sheet that chooses a folder: the one that the project makes by default, or a different folder that the user types or browses for (design V04: "Store newly created Levels
+/// A row of the settings sheet that chooses a folder: the one that the project makes by default, or a different folder that the user types or browses for ("Store newly created Levels
 /// inside the project folder (Default)" or "Use a different "Levels" location", with the path box and Browse, which are disabled while the default is chosen).
 /// </summary>
 public sealed class FolderChoiceViewModel : ObservableObject
