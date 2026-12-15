@@ -198,12 +198,12 @@
 								<VisualState x:Name="Determinate" />
 								<VisualState x:Name="Indeterminate">
 									<Storyboard RepeatBehavior="Forever">
-										<DoubleAnimationUsingKeyFrames Storyboard.TargetName="Animation" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)">
+										<DoubleAnimationUsingKeyFrames Storyboard.TargetName="animation" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)">
 											<EasingDoubleKeyFrame KeyTime="0" Value="0.25" />
 											<EasingDoubleKeyFrame KeyTime="0:0:1" Value="0.25" />
 											<EasingDoubleKeyFrame KeyTime="0:0:2" Value="0.25" />
 										</DoubleAnimationUsingKeyFrames>
-										<PointAnimationUsingKeyFrames Storyboard.TargetName="Animation" Storyboard.TargetProperty="(UIElement.RenderTransformOrigin)">
+										<PointAnimationUsingKeyFrames Storyboard.TargetName="animation" Storyboard.TargetProperty="(UIElement.RenderTransformOrigin)">
 											<EasingPointKeyFrame KeyTime="0" Value="-0.5,0.5" />
 											<EasingPointKeyFrame KeyTime="0:0:1" Value="0.5,0.5" />
 											<EasingPointKeyFrame KeyTime="0:0:2" Value="1.5,0.5" />
