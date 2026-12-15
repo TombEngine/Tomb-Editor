@@ -13,7 +13,7 @@ using TombLib.Scripting.GameFlowScript.Services;
 namespace TombLib.Scripting.GameFlowScript.Navigation;
 
 /// <summary>
-/// Lists the blocks of a GameFlow script (plan phase 6, document symbols): each block section from its header to its <c>END:</c>, a level named by its text.
+/// Lists the blocks of a GameFlow script: each block section from its header to its <c>END:</c>, a level named by its text.
 /// </summary>
 /// <remarks>
 /// A level is a <see cref="DocumentSymbolKind.Module"/> and any other block a <see cref="DocumentSymbolKind.Section"/>, so the editor pins the header of the

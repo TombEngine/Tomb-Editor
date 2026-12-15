@@ -88,7 +88,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 	/// <param name="productVersion">The product version string (<see cref="FileVersionInfo.ProductVersion"/>), or <see langword="null"/>.</param>
 	/// <returns>
 	/// The numeric parts when they are not all zero, so a format such as <c>2, 0, 0, 0</c> does not matter; <c>0.0</c> when the
-	/// executable has no product version at all, as in the old studio; otherwise the string, when it parses.
+	/// executable has no product version at all, as earlier TombIDE releases did; otherwise the string, when it parses.
 	/// </returns>
 	/// <exception cref="InvalidOperationException">The executable has a product version string that cannot be read.</exception>
 	internal static Version DecideProductVersion(int major, int minor, int build, int revision, string? productVersion)
