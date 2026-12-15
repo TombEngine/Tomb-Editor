@@ -1,4 +1,5 @@
 using System.Reflection;
+using TestSupport;
 
 namespace TombLib.Scripting.Tests.Architecture;
 
@@ -181,18 +182,11 @@ internal static class ScriptingAssemblies
 	}
 
 	/// <summary>
-	/// Finds the repository root, the folder that holds <c>Tomb Editor.sln</c>.
+	/// Finds the repository root, the folder that holds <c>Tomb Editor.slnx</c>.
 	/// </summary>
 	/// <returns>The full path of the repository root.</returns>
 	public static string FindRepositoryRoot()
-	{
-		DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-		while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-			directory = directory.Parent;
-
-		return directory?.FullName ?? throw new DirectoryNotFoundException("Tomb Editor.sln was not found above " + AppContext.BaseDirectory);
-	}
+		=> RepositoryLocator.FindRoot();
 
 	private static HashSet<string> LoadFrameworkAssemblies()
 	{

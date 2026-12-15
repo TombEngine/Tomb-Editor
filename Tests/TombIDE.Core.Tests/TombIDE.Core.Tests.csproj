@@ -44,4 +44,9 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <!-- The repository root is found by its solution file, in one place for every test project that reads the working tree. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+  </ItemGroup>
+
 </Project>

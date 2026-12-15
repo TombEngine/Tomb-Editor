@@ -263,7 +263,7 @@ public class WadToolShellStateTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            string folder = Path.Combine(XamlLocalizationKeys.FindRepositoryRoot(), "WadTool");
+            string folder = Path.Combine(RepositoryLocator.FindRoot(), "WadTool");
             string[] files = [.. Directory.EnumerateFiles(folder, "*.xaml", SearchOption.AllDirectories).Where(file => !file.Contains(@"\obj\") && !file.Contains(@"\bin\"))];
             string[] ids = [.. files.SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?:Commands|Shortcuts|Titles)\[([\w.]+)\]").Select(match => match.Groups[1].Value)).Distinct()];
 

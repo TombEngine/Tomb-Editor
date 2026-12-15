@@ -7,6 +7,7 @@ using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
+using TestSupport;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Languages;
@@ -204,7 +205,7 @@ internal static class ArchitectureSource
 
 	public static void Check()
 	{
-		string languages = Path.Combine(FindRepositoryRoot(), "TombIDE", "TombIDE.ScriptingStudio", "Languages");
+		string languages = Path.Combine(RepositoryLocator.FindRoot(), "TombIDE", "TombIDE.ScriptingStudio", "Languages");
 
 		Assert.IsTrue(Directory.Exists(languages), languages);
 
@@ -222,16 +223,5 @@ internal static class ArchitectureSource
 
 			Assert.IsFalse(text.Contains("TRVersion", StringComparison.Ordinal), $"{Path.GetFileName(file)} reads a game version: a module is not an engine.");
 		}
-	}
-
-	private static string FindRepositoryRoot()
-	{
-		for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-		{
-			if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-				return directory.FullName;
-		}
-
-		throw new InvalidOperationException("The repository root was not found.");
 	}
 }

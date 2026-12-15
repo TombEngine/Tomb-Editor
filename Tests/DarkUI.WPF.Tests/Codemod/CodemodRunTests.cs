@@ -17,7 +17,7 @@ public class CodemodRunTests
     {
         _root = Path.Combine(Path.GetTempPath(), "r8codemod-" + Guid.NewGuid().ToString("N"));
 
-        Write("Tomb Editor.sln", string.Empty);
+        Write(RepositoryLayout.SolutionFile, string.Empty);
         Write("DarkUI/DarkUI.WPF/Theming/darkui-tokens.json", CodemodFixtures.TokensJson);
         Write("DarkUI/DarkUI.WPF/Defaults.cs", CodemodFixtures.DefaultsSource);
         Write("DarkUI/DarkUI.WPF/Dictionaries/Metrics.xaml", CodemodFixtures.MetricsXaml);

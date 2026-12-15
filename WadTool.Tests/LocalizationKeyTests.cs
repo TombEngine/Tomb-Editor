@@ -18,7 +18,7 @@ public class LocalizationKeyTests
     [TestMethod]
     public void NoSectionNameEndsWithATrimmedSuffix()
     {
-        var root = XamlLocalizationKeys.FindRepositoryRoot();
+        var root = RepositoryLocator.FindRoot();
         var json = File.ReadAllText(Path.Combine(root, "TombLib", "TombLib.WPF", "Resources", "Localization", "EN", "WadTool.json"));
         using var document = JsonDocument.Parse(json);
 

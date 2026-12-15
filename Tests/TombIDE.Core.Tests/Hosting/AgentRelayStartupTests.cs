@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using TestSupport;
 
 namespace TombIDE.Core.Tests.Hosting;
 
@@ -70,18 +71,15 @@ public class AgentRelayStartupTests
 	// The executable is in the shared output folder after a build of the solution, and in the folder of its own project after a build of the project: the newer one counts.
 	private static string? FindExecutable()
 	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
+		string? root = RepositoryLocator.TryFindRoot();
 
-		while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-			directory = directory.Parent;
-
-		if (directory is null)
+		if (root is null)
 			return null;
 
 		bool release = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
 		string configuration = release ? "Release" : "Debug";
-		string shared = Path.Combine(directory.FullName, (release ? "BuildRelease" : "Build") + " (x64)", "net10.0-windows", "TombIDE.exe");
-		string own = Path.Combine(directory.FullName, "TombIDE", "TombIDE", "bin", "x64", configuration, "net10.0-windows", "TombIDE.exe");
+		string shared = Path.Combine(root, (release ? "BuildRelease" : "Build") + " (x64)", "net10.0-windows", "TombIDE.exe");
+		string own = Path.Combine(root, "TombIDE", "TombIDE", "bin", "x64", configuration, "net10.0-windows", "TombIDE.exe");
 
 		return new[] { shared, own }.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
 	}

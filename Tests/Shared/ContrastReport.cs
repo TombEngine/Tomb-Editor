@@ -57,7 +57,7 @@ internal static class ContrastReport
         if (entries.Length == 0)
             return;
 
-        string? root = FindRoot();
+        string? root = RepositoryLocator.TryFindRoot();
 
         if (root is null)
             return;
@@ -144,21 +144,6 @@ internal static class ContrastReport
         }
 
         text.AppendLine();
-    }
-
-    private static string? FindRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-                return directory.FullName;
-
-            directory = directory.Parent;
-        }
-
-        return null;
     }
 
     private static string Clean(string text)

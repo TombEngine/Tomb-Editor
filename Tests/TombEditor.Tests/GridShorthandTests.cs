@@ -22,7 +22,7 @@ public class GridShorthandTests
 
     private static readonly Regex s_literalLength = new(@"^(Auto|\*|\d+(\.\d+)?\*?)$", RegexOptions.Compiled);
 
-    private static readonly string s_root = XamlLocalizationKeys.FindRepositoryRoot();
+    private static readonly string s_root = RepositoryLocator.FindRoot();
 
     [TestMethod]
     [DataRow("Grid")]

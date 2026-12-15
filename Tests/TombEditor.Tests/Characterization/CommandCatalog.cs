@@ -24,7 +24,7 @@ public static class CommandCatalog
     /// <summary>Creates the text of the catalog.</summary>
     public static string Create()
     {
-        string repositoryRoot = FindRepositoryRoot();
+        string repositoryRoot = RepositoryLocator.FindRoot();
         var text = new StringBuilder();
         List<CommandObj> commands = CommandHandler.Commands.OrderBy(command => command.Name, StringComparer.Ordinal).ToList();
 
@@ -179,20 +179,5 @@ public static class CommandCatalog
         }
 
         return entries;
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        string? directory = AppContext.BaseDirectory;
-
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory, "Tomb Editor.sln")))
-                return directory;
-
-            directory = Path.GetDirectoryName(directory);
-        }
-
-        throw new InvalidOperationException("The repository root was not found above " + AppContext.BaseDirectory + ".");
     }
 }

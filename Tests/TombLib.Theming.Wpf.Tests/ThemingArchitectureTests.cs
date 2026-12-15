@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Xml.Linq;
+using TestSupport;
 using TombLib.WPF;
 
 namespace TombLib.Theming.Wpf.Tests;
@@ -22,7 +23,7 @@ public class ThemingArchitectureTests
     [TestMethod]
     public void TheThemeLibrary_ReferencesOnlyDarkUiAndTheColorPackages()
     {
-        XDocument project = XDocument.Load(Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Theming.Wpf", "TombLib.Theming.Wpf.csproj"));
+        XDocument project = XDocument.Load(Path.Combine(RepositoryLocator.FindRoot(), "TombLib", "TombLib.Theming.Wpf", "TombLib.Theming.Wpf.csproj"));
 
         string[] projects = [.. project.Descendants("ProjectReference").Select(static reference => ProjectName((string?)reference.Attribute("Include")))];
         string[] packages = [.. project.Descendants("PackageReference").Select(static reference => (string?)reference.Attribute("Include") ?? string.Empty)];
@@ -49,7 +50,7 @@ public class ThemingArchitectureTests
     [DataRow("TombEditor", "TombEditor.csproj")]
     public void TheProjectClosureOfAToolThatHasNoEditor_HasNoScriptingProjectNoEditorPackageAndNoAvalonEdit(string folder, string file)
     {
-        string root = FindRepositoryRoot();
+        string root = RepositoryLocator.FindRoot();
         string path = Path.Combine(root, folder, file);
         var closure = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -109,15 +110,4 @@ public class ThemingArchitectureTests
 
     private static string ProjectName(string? include)
         => Path.GetFileNameWithoutExtension((include ?? string.Empty).Replace('\\', Path.DirectorySeparatorChar));
-
-    private static string FindRepositoryRoot()
-    {
-        for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-                return directory.FullName;
-        }
-
-        throw new AssertFailedException("The folder of Tomb Editor.sln was not found above the test output.");
-    }
 }

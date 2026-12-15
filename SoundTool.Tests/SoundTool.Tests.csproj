@@ -15,6 +15,7 @@
   <!-- The view tests run on one UI thread that gives the application the DarkUI.WPF templates, metrics and palette (shared with the other test projects). -->
   <ItemGroup>
     <Compile Include="../Tests/Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
+    <Compile Include="../Tests/Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Tests/Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
     <Compile Include="../Tests/Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
   </ItemGroup>

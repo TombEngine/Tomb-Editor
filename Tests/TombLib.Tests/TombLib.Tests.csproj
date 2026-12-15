@@ -54,6 +54,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
+    <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\ClassicFloorData.cs" Link="Shared\ClassicFloorData.cs" />
     <Compile Include="..\Shared\NgCatalogLoader.cs" Link="Shared\NgCatalogLoader.cs" />
   </ItemGroup>

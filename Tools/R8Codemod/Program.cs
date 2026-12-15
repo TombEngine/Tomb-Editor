@@ -19,7 +19,7 @@ internal static class Program
           --defaults       only the Defaults rewrites
           --verbose        print every edit and every refusal
           --strict         exit with 1 when anything is refused
-          --root <folder>  the repository root (default: the folder with Tomb Editor.sln at or above the current folder)
+          --root <folder>  the repository root (default: the folder with Tomb Editor.slnx at or above the current folder)
           --help           this text
 
         A folder is searched like the guard tests do (no bin, obj, Tests or *.Tests folders). Exit codes: 0 done, 1 refusals with --strict, 2 error.
@@ -87,9 +87,9 @@ internal static class Program
 
         root = root is null ? RepositoryLayout.FindRoot(Directory.GetCurrentDirectory()) : Path.GetFullPath(root);
 
-        if (root is null || !File.Exists(Path.Combine(root, "Tomb Editor.sln")))
+        if (root is null || !File.Exists(Path.Combine(root, RepositoryLayout.SolutionFile)))
         {
-            Console.Error.WriteLine("The repository root (the folder with Tomb Editor.sln) was not found. Pass --root.");
+            Console.Error.WriteLine($"The repository root (the folder with {RepositoryLayout.SolutionFile}) was not found. Pass --root.");
             return 2;
         }
 

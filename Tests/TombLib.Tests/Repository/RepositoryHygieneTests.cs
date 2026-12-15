@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using TestSupport;
 
 namespace TombLib.Tests.Repository;
 
@@ -77,8 +78,6 @@ public class RepositoryHygieneTests
     private static readonly Regex s_xmlComment = Create(@"<!--.*?-->", RegexOptions.Singleline);
 
     private static readonly Regex s_hashComment = Create(@"^[ \t]*#.*$", RegexOptions.Multiline);
-
-    private static readonly Lazy<string> s_repositoryRoot = new(FindRepositoryRoot);
 
     private static readonly Lazy<IReadOnlyList<TrackedFile>> s_trackedFiles = new(ListTrackedFiles);
 
@@ -206,7 +205,7 @@ public class RepositoryHygieneTests
 
     private static bool HasLoneCarriageReturn(string relativePath)
     {
-        byte[] bytes = File.ReadAllBytes(Path.Combine(s_repositoryRoot.Value, relativePath));
+        byte[] bytes = File.ReadAllBytes(Path.Combine(RepositoryLocator.FindRoot(), relativePath));
 
         for (int i = 0; i < bytes.Length; i++)
         {
@@ -218,7 +217,7 @@ public class RepositoryHygieneTests
     }
 
     private static string ReadText(string relativePath)
-        => File.ReadAllText(Path.Combine(s_repositoryRoot.Value, relativePath), Encoding.UTF8);
+        => File.ReadAllText(Path.Combine(RepositoryLocator.FindRoot(), relativePath), Encoding.UTF8);
 
     private static string Describe(IEnumerable<string> lines)
     {
@@ -228,26 +227,11 @@ public class RepositoryHygieneTests
         return all.Length > 60 ? joined + Environment.NewLine + $"... and {all.Length - 60} more." : joined;
     }
 
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-                return directory.FullName;
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException("The repository root (the folder of Tomb Editor.sln) was not found above " + AppContext.BaseDirectory);
-    }
-
     private static IReadOnlyList<TrackedFile> ListTrackedFiles()
     {
         var startInfo = new ProcessStartInfo("git")
         {
-            WorkingDirectory = s_repositoryRoot.Value,
+            WorkingDirectory = RepositoryLocator.FindRoot(),
             RedirectStandardOutput = true,
             UseShellExecute = false,
             CreateNoWindow = true,

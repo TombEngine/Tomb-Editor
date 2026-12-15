@@ -450,7 +450,7 @@ public class NickelonyThemeBridgeTests
     [TestMethod]
     public void BridgeSource_FixesNoColor()
     {
-        string path = Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Workbench.Wpf", "Theming", "NickelonyThemeBridge.xaml");
+        string path = Path.Combine(RepositoryLocator.FindRoot(), "TombLib", "TombLib.Workbench.Wpf", "Theming", "NickelonyThemeBridge.xaml");
         string xaml = File.ReadAllText(path);
 
         // Transparent is the one literal a border may keep. A hex color, a named color or an opacity constant would not follow the palette. The two exceptions are the
@@ -476,15 +476,5 @@ public class NickelonyThemeBridgeTests
         var expected = (Color)Application.Current.FindResource(token);
 
         Assert.AreEqual(expected, brush.Color, $"{theme}: {key} should follow {token}.");
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-            directory = directory.Parent;
-
-        return directory?.FullName ?? throw new DirectoryNotFoundException("Tomb Editor.sln was not found above " + AppContext.BaseDirectory);
     }
 }

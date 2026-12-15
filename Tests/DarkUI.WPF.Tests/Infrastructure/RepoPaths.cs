@@ -1,4 +1,5 @@
 using System.IO;
+using TestSupport;
 
 namespace DarkUI.WPF.Tests.Infrastructure;
 
@@ -7,10 +8,8 @@ namespace DarkUI.WPF.Tests.Infrastructure;
 /// </summary>
 internal static class RepoPaths
 {
-    private static readonly Lazy<string> s_root = new(FindRoot);
-
-    /// <summary>The repository root, the folder that holds <c>Tomb Editor.sln</c>.</summary>
-    public static string Root => s_root.Value;
+    /// <summary>The repository root, the folder that holds <c>Tomb Editor.slnx</c>.</summary>
+    public static string Root => RepositoryLocator.FindRoot();
 
     /// <summary>The committed golden files of this project. They are read from the source tree, so a regenerated file is the one to commit.</summary>
     public static string Goldens => Path.Combine(Root, "Tests", "DarkUI.WPF.Tests", "Goldens");
@@ -26,19 +25,4 @@ internal static class RepoPaths
     /// <param name="path">The path of the file.</param>
     public static void CreateDirectoryFor(string path)
         => Directory.CreateDirectory(Path.GetDirectoryName(path) ?? throw new ArgumentException($"{path} has no folder.", nameof(path)));
-
-    private static string FindRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-                return directory.FullName;
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException("The repository root (the folder with Tomb Editor.sln) was not found above " + AppContext.BaseDirectory);
-    }
 }

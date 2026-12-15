@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
+using TestSupport;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Tests.Infrastructure;
@@ -154,7 +155,7 @@ public class WorkbenchWindowTests
         Assert.IsFalse(workbench.GetCustomAttributesData().Any(static data => data.AttributeType.Name == "TargetPlatformAttribute"), "net10.0, not net10.0-windows.");
 
         // The project file says the same: no windows suffix, no WPF.
-        string project = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Workbench", "TombLib.Workbench.csproj"));
+        string project = File.ReadAllText(Path.Combine(RepositoryLocator.FindRoot(), "TombLib", "TombLib.Workbench", "TombLib.Workbench.csproj"));
 
         StringAssert.Contains(project, "<TargetFramework>net10.0</TargetFramework>");
         Assert.IsFalse(project.Contains("UseWPF", StringComparison.Ordinal));
@@ -179,15 +180,5 @@ public class WorkbenchWindowTests
 
             WpfTestHost.WaitUntil(() => closed, "the window to be closed", timeoutMilliseconds: 600000);
         });
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-            directory = directory.Parent;
-
-        return directory?.FullName ?? throw new DirectoryNotFoundException("Tomb Editor.sln was not found above " + AppContext.BaseDirectory);
     }
 }

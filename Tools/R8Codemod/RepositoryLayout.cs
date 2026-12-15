@@ -9,6 +9,9 @@ internal static class RepositoryLayout
     /// <summary>The name of the files that belong to no project of the list.</summary>
     public const string Other = "Other";
 
+    /// <summary>The file that only the repository root holds.</summary>
+    public const string SolutionFile = "Tomb Editor.slnx";
+
     /// <summary>The folder of DarkUI.WPF, the library that defines the keys and is not a host.</summary>
     public const string LibraryFolder = "DarkUI/DarkUI.WPF";
 
@@ -35,14 +38,14 @@ internal static class RepositoryLayout
     /// <summary>The project names, with <see cref="Other"/> last.</summary>
     public static IReadOnlyList<string> ProjectNames { get; } = [.. s_projects.Select(static project => project.Name), Other];
 
-    /// <summary>Finds the repository root, the folder with <c>Tomb Editor.sln</c>, at or above a folder.</summary>
+    /// <summary>Finds the repository root, the folder with <c>Tomb Editor.slnx</c>, at or above a folder.</summary>
     public static string? FindRoot(string start)
     {
         var directory = new DirectoryInfo(Path.GetFullPath(start));
 
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
+            if (File.Exists(Path.Combine(directory.FullName, SolutionFile)))
                 return directory.FullName;
 
             directory = directory.Parent;

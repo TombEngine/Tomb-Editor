@@ -3,6 +3,7 @@ using DarkUI.WPF.Theming;
 using DarkUI.WPF.Theming.VsCode;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
+using TestSupport;
 
 namespace TombLib.Theming.Wpf.Tests;
 
@@ -332,13 +333,6 @@ public class ThemeLoadTests
 
     private static string FindProjectFolder()
     {
-        string? directory = AppContext.BaseDirectory;
-
-        while (directory is not null && !File.Exists(Path.Combine(directory, "Tomb Editor.sln")))
-            directory = Path.GetDirectoryName(directory);
-
-        Assert.IsNotNull(directory, "The repository root was not found above " + AppContext.BaseDirectory);
-
-        return Path.Combine(directory, "TombLib", "TombLib.Theming.Wpf");
+        return Path.Combine(RepositoryLocator.FindRoot(), "TombLib", "TombLib.Theming.Wpf");
     }
 }

@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using TestSupport;
 using TombLib.Scripting.Tests.Architecture;
 
 namespace TombIDE.Core.Tests.Architecture;
@@ -21,7 +22,7 @@ internal static class NewProjects
 	/// <summary>The Scripting Studio and its hosting contract, which the app hosts and reuses as it is.</summary>
 	public static readonly string[] Studio = ["TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
 
-	public static string RepositoryRoot { get; } = FindRepositoryRoot();
+	public static string RepositoryRoot { get; } = RepositoryLocator.FindRoot();
 
 	public static string FolderOf(string project)
 		=> Path.Combine(RepositoryRoot, "TombIDE", project);
@@ -76,14 +77,4 @@ internal static class NewProjects
 	/// </summary>
 	public static bool IsSet(string projectFile, string propertyName)
 		=> XDocument.Load(projectFile).Descendants(propertyName).Any(static property => string.Equals(property.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase));
-
-	private static string FindRepositoryRoot()
-	{
-		string? folder = AppContext.BaseDirectory;
-
-		while (folder is not null && !File.Exists(Path.Combine(folder, "Tomb Editor.sln")))
-			folder = Path.GetDirectoryName(folder);
-
-		return folder ?? throw new DirectoryNotFoundException("The repository root (the folder with Tomb Editor.sln) was not found above " + AppContext.BaseDirectory);
-	}
 }

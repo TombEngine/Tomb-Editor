@@ -1,3 +1,4 @@
+using TestSupport;
 using TombIDE.Core;
 
 namespace TombIDE.Core.Tests.Support;
@@ -8,7 +9,7 @@ namespace TombIDE.Core.Tests.Support;
 /// </summary>
 internal static class RepositoryResources
 {
-	private static readonly string s_root = FindRoot();
+	private static readonly string s_root = RepositoryLocator.FindRoot();
 
 	public static string TemplatesDirectory { get; } = Path.Combine(s_root, "TombIDE", "TombIDE", "TIDE", "Templates");
 
@@ -17,15 +18,4 @@ internal static class RepositoryResources
 	public static string AssetsDirectory { get; } = Path.Combine(s_root, "TombEditor", "Resources", "assets");
 
 	public static IdeResources Resources { get; } = new(TemplatesDirectory, AssetsDirectory, TenApiDirectory);
-
-	private static string FindRoot()
-	{
-		for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-		{
-			if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-				return directory.FullName;
-		}
-
-		throw new DirectoryNotFoundException("The repository root was not found above " + AppContext.BaseDirectory);
-	}
 }

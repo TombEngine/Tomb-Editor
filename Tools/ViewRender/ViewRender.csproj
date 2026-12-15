@@ -51,6 +51,7 @@
     <Compile Include="..\..\Tests\TombIDE.Core.Tests\Game\GameWorkspace.cs" Link="Game\GameWorkspace.cs" />
     <Compile Include="..\..\Tests\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
     <Compile Include="..\..\Tests\TombIDE.Tests\Support\RepositoryResources.cs" Link="Support\RepositoryResources.cs" />
+    <Compile Include="..\..\Tests\Shared\RepositoryLocator.cs" Link="Support\RepositoryLocator.cs" />
     <Compile Include="..\..\Tests\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" Exclude="..\..\Tests\TombIDE.Fixtures\FixtureWorkspace.cs" />
   </ItemGroup>
 

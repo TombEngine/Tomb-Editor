@@ -2,6 +2,7 @@ using Nickelony.Toolkit.Localization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using TestSupport;
 
 namespace TombIDE.Core.Tests.Shell;
 
@@ -36,18 +37,7 @@ internal static partial class EchoLocalizer
 
 	/// <summary>Gets the folder of the repository that holds one folder per language.</summary>
 	public static string LanguageFolder()
-		=> Path.Combine(FindRoot(), "TombLib", "TombLib.WPF", "Resources", "Localization");
-
-	private static string FindRoot()
-	{
-		for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-		{
-			if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-				return directory.FullName;
-		}
-
-		throw new DirectoryNotFoundException("The repository root was not found above " + AppContext.BaseDirectory);
-	}
+		=> Path.Combine(RepositoryLocator.FindRoot(), "TombLib", "TombLib.WPF", "Resources", "Localization");
 
 	private static string MakeEchoFile()
 	{
