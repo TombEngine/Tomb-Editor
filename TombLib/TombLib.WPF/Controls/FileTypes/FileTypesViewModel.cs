@@ -43,9 +43,6 @@ public sealed partial class FileTypesViewModel : ObservableObject
     /// </param>
     public FileTypesViewModel(IFileTypesService service, ILocalizationService localization)
     {
-        ArgumentNullException.ThrowIfNull(service);
-        ArgumentNullException.ThrowIfNull(localization);
-
         _service = service;
         _localization = localization.WithKeysFor(this);
     }

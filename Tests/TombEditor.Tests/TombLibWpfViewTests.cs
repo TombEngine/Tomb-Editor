@@ -16,7 +16,9 @@ using System.Windows.Threading;
 using TestSupport;
 using TombLib.LuaProperties;
 using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.WPF;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
@@ -537,6 +539,44 @@ public class TombLibWpfViewTests
         });
     }
 
+    [TestMethod]
+    public void TheFileTypesPageReadsTheProgramsWhenItIsShown_AndGivesTheTickedTypesToThisCopy()
+    {
+        StaUiThread.Run(() =>
+        {
+            var service = new FakeFileTypes();
+            var view = new FileTypesView { DataContext = new FileTypesViewModel(service, new LocalizationService()) };
+            var window = Host(view);
+
+            try
+            {
+                Assert.AreEqual(0, service.Reads, "A page that was not shown reads nothing.");
+
+                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                view.UpdateLayout();
+
+                string[] extensions = [.. Descendants<CheckBox>(view).Select(box => (string)box.Content)];
+                Button use = Descendants<Button>(view).Single(button => Equals(button.Content, "Use this copy"));
+
+                Assert.AreEqual(1, service.Reads);
+                CollectionAssert.AreEqual(new[] { ".prj2", ".wad2", ".trproj" }, extensions);
+                Assert.IsTrue(use.IsEnabled, "A type that another program opens is ticked, so the action is offered.");
+                Assert.AreEqual(Visibility.Collapsed, Descendants<InfoBar>(view).Single().Visibility);
+
+                use.Command.Execute(use.CommandParameter);
+                view.UpdateLayout();
+
+                CollectionAssert.AreEquivalent(new[] { ".prj2", ".wad2", ".trproj" }, service.Registered.ToArray());
+                Assert.AreEqual(Visibility.Visible, Descendants<InfoBar>(view).Single().Visibility, "The page says what became of the types.");
+                Assert.IsFalse(use.IsEnabled, "Nothing is ticked once this copy opens every type.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     // The view models of the shared dialogs resolve services in their constructors, which a unit test has not registered.
     private static T CreateUninitialized<T>()
         where T : class
@@ -545,6 +585,42 @@ public class TombLibWpfViewTests
     private sealed class MapsHost
     {
         public List<MaterialMapViewModel> Maps { get; init; } = [];
+    }
+
+    // Three file types that another program opens, until they are registered.
+    private sealed class FakeFileTypes : IFileTypesService
+    {
+        private readonly HashSet<string> _mine = [];
+
+        public int Reads { get; private set; }
+
+        public List<string> Registered { get; } = [];
+
+        public IReadOnlyList<SuiteFileTypeStatus> GetStatuses()
+        {
+            Reads++;
+
+            return
+            [
+                .. SuiteShellIntegration.FileTypes.Select(type => new SuiteFileTypeStatus(
+                    type.Extension,
+                    type.Description,
+                    type.App,
+                    @"C:\somewhere\" + type.App.ExecutableName,
+                    _mine.Contains(type.Extension),
+                    true))
+            ];
+        }
+
+        public IReadOnlyList<SuiteFileTypeOutcome> Register(IEnumerable<string> extensions)
+        {
+            string[] registered = [.. extensions];
+
+            Registered.AddRange(registered);
+            _mine.UnionWith(registered);
+
+            return [.. registered.Select(extension => new SuiteFileTypeOutcome(extension, SuiteFileTypeResult.Registered))];
+        }
     }
 
     private static Window Host(FrameworkElement content)
