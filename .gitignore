@@ -13,7 +13,6 @@ packages/
 
 # Editor and agent workspaces
 .idea/
-.vs/
 .vscode/
 .zed/
 .cursor/
