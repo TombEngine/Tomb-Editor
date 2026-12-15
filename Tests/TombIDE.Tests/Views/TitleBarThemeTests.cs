@@ -78,7 +78,7 @@ public class TitleBarThemeTests
 		});
 	}
 
-	// Writes the title bar of the shell, active above inactive, in the themes of the title bar tests to the folder of the variable DARKUI_RENDER_DIR. It does nothing without the variable.
+	// Writes the title bar of the shell, active above inactive, in the five themes of s_renderedThemes to the folder of the variable DARKUI_RENDER_DIR. It does nothing without the variable.
 	[TestMethod]
 	public void TheTitleBarOfTheShell_RendersToTheFolderOfTheRenderVariable()
 	{

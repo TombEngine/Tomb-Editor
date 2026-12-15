@@ -22,7 +22,7 @@
 	<!--
 		The page of a mode: the mode heading (the 20 px picture of the mode, the 20 px semibold title, the muted context on the same line, all on one
 		center line, 52 px tall and 4 px to the content), over the empty state (13 px semibold title, one muted line). The page margin is 16 px, as the panes of the Level Manager have it.
-		The Scripting Studio fills the area and has no heading: its placeholder hides the band and keeps the empty state, so that the page looks the same before and after the studio is mounted.
+		The Scripting Studio fills the area and has no heading, so its placeholder (the page of a project that has no studio) hides the band too and keeps only the empty state, with the shape of the studio page.
 	-->
 	<Grid RowDefinitions="Auto,*">
 		<Grid.Margin>
