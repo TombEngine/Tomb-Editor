@@ -10,6 +10,14 @@
 			description="Vertical speed in world units per frame. Positive values move down, negative values move up."
 		/>
 		<property
+          internalName="Damage"
+          displayName="Harm damage"
+          type="Int"
+          defaultValue="15"
+          category="Trap parameters"
+          description="Damage caused by the object"
+        />
+		<property
 			internalName="ShatterStatics"
 			displayName="Shatter statics"
 			type="Bool"
