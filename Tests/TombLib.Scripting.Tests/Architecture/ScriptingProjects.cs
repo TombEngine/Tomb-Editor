@@ -44,25 +44,32 @@ internal static class ScriptingProjects
 	}
 
 	/// <summary>
-	/// Reads the restore result of a scripting project (<c>obj/project.assets.json</c>), which lists every resolved package,
-	/// the transitive ones included.
-	/// </summary>
-	/// <param name="project">The project name.</param>
-	/// <returns>The resolved package ids and the framework references of the project.</returns>
-	/// <summary>
-	/// Reads the value of a property that a scripting project sets in its project file.
+	/// Reads the value of a property that a scripting project has, from its project file or else from the defaults of
+	/// <c>Directory.Build.props</c> at the root of the repository.
 	/// </summary>
 	/// <param name="project">The project name.</param>
 	/// <param name="property">The property name, for example <c>Nullable</c>.</param>
-	/// <returns>The trimmed value, or <see langword="null"/> when the project file does not set the property.</returns>
+	/// <returns>The trimmed value, or <see langword="null"/> when neither file sets the property.</returns>
 	public static string? ReadProperty(string project, string property)
 	{
-		return XDocument.Load(GetProjectPath(project))
+		return ReadPropertyOf(GetProjectPath(project), property)
+			?? ReadPropertyOf(Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "Directory.Build.props"), property);
+	}
+
+	private static string? ReadPropertyOf(string file, string property)
+	{
+		return XDocument.Load(file)
 			.Descendants()
 			.FirstOrDefault(element => element.Name.LocalName == property)
 			?.Value.Trim();
 	}
 
+	/// <summary>
+	/// Reads the restore result of a scripting project (<c>obj/project.assets.json</c>), which lists every resolved package,
+	/// the transitive ones included.
+	/// </summary>
+	/// <param name="project">The project name.</param>
+	/// <returns>The resolved package ids and the framework references of the project.</returns>
 	public static ProjectAssets ReadAssets(string project)
 	{
 		string path = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombLib", project, "obj", "project.assets.json");

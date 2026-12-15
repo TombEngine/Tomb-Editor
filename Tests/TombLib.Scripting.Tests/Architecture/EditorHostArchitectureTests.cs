@@ -30,7 +30,7 @@ public class EditorHostArchitectureTests
 		Assert.IsTrue(
 			file.TargetFrameworks.Length == 0 || file.TargetFrameworks.All(static framework => framework == "net10.0-windows"),
 			"The editor host targets net10.0-windows (the repository default).");
-		Assert.AreEqual("enable", ScriptingProjects.ReadProperty(ScriptingAssemblies.EditorHost, "Nullable"), "New projects set <Nullable>enable</Nullable> in the project file (plan section 0).");
+		Assert.AreEqual("enable", ScriptingProjects.ReadProperty(ScriptingAssemblies.EditorHost, "Nullable"), "Nullable reference types are enabled for the editor host (the default of Directory.Build.props, unless the project file says otherwise).");
 	}
 
 	[TestMethod]
