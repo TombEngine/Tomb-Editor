@@ -11,7 +11,7 @@ using WadTool.Tests.Characterization;
 namespace WadTool.Tests;
 
 /// <summary>
-/// The static editor works on a copy of the static (DECISIONS-SUITE G.25): Cancel leaves the lights of the object as they were, and Save puts the edited ones in. The tests drive the real
+/// The static editor works on a copy of the static: Cancel leaves the lights of the object as they were, and Save puts the edited ones in. The tests drive the real
 /// view model without its viewport (the graphics device is not needed to build it); Save is tested through the part of it that needs no viewport.
 /// </summary>
 [TestClass]

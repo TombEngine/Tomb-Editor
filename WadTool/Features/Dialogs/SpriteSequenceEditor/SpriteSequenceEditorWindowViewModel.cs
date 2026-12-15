@@ -24,10 +24,10 @@ using TombLib.WPF.Services.Abstract;
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
 /// <summary>
-/// WPF port of <c>FormSpriteSequenceEditor</c>: edits the sprites of a <see cref="WadSpriteSequence"/>
+/// Edits the sprites of a <see cref="WadSpriteSequence"/>
 /// (add/remove/reorder/replace/export, alignment fields). All edits happen on a working copy;
 /// on OK they are written back to <see cref="SpriteSequence"/> and unsaved changes are flagged
-/// on the tool, mirroring the dialog. The caller raises <c>WadChanged</c> afterwards.
+/// on the tool. The caller raises <c>WadChanged</c> afterwards.
 /// </summary>
 public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 {
@@ -37,7 +37,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
     private readonly ILocalizationService _localization;
     private string _currentPath;
 
-    // Texture-keyed like the legacy _imageCache: each sprite texture is converted to a WPF bitmap only once.
+    // Texture-keyed: each sprite texture is converted to a WPF bitmap only once.
     private readonly Cache<WadTexture, ImageSource> _imageCache = new(1024, texture => CreateImage(texture.Image));
 
     public WadSpriteSequence SpriteSequence { get; }
@@ -60,7 +60,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
     [NotifyCanExecuteChangedFor(nameof(RecalculateAlignmentCommand))]
     private SpriteRowViewModel? _selectedSprite;
 
-    // Legacy defaults: cmbHorAdj.SelectedIndex = 1 (Center), cmbVerAdj.SelectedIndex = 2 (Bottom), nudScale = 1.
+    // Defaults: horizontal alignment Center, vertical alignment Bottom, scale 1.
     [ObservableProperty] private WadSprite.HorizontalAlignment _selectedHorizontalAlignment = WadSprite.HorizontalAlignment.Center;
     [ObservableProperty] private WadSprite.VerticalAlignment _selectedVerticalAlignment = WadSprite.VerticalAlignment.Bottom;
     [ObservableProperty] private double _scale = 1.0;
@@ -83,7 +83,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
         foreach (WadSprite sprite in spriteSequence.Sprites)
             Sprites.Add(new SpriteRowViewModel(sprite, Sprites.Count, GetImage));
 
-        // Refresh initially: like the legacy form, preselect the first sprite.
+        // Refresh initially: preselect the first sprite.
         if (Sprites.Count > 0)
             SelectedSprite = Sprites[0];
     }
@@ -98,7 +98,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
         foreach (WadSprite sprite in newSprites)
             Sprites.Add(new SpriteRowViewModel(sprite, Sprites.Count, GetImage));
 
-        // Legacy DarkDataGridViewControls ends up with the last added row selected and visible.
+        // The last added row ends up selected and visible.
         SelectedSprite = Sprites[^1];
     }
 
@@ -114,7 +114,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void MoveUp(IList? selectedItems)
     {
-        // Same multi-selection algorithm as the legacy DarkDataGridViewControls up button.
+        // Multi-selection move up.
         List<int> indices = RowsFrom(selectedItems).Select(row => Sprites.IndexOf(row)).ToList();
 
         int lastItemIndex = 0;
@@ -132,7 +132,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void MoveDown(IList? selectedItems)
     {
-        // Same multi-selection algorithm as the legacy DarkDataGridViewControls down button.
+        // Multi-selection move down.
         List<int> indices = RowsFrom(selectedItems).Select(row => Sprites.IndexOf(row)).ToList();
         indices.Reverse();
 
@@ -172,7 +172,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
             sprite.Texture.Image.SetColorDataForTransparentPixels(new ColorC(0, 0, 0));
             SelectedSprite.Replace(sprite);
 
-            // Legacy resets the adjustment controls after a replace.
+            // The adjustment controls are reset after a replace.
             Scale = 1.0;
             SelectedHorizontalAlignment = WadSprite.HorizontalAlignment.Center;
             SelectedVerticalAlignment = WadSprite.VerticalAlignment.Bottom;
@@ -251,7 +251,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void Cancel() => RequestClose(false);
 
-    /// <summary>Ports the legacy <c>newObject()</c> callback, including the retry/ignore/abort loop.</summary>
+    /// <summary>Asks for the sprite files to add, including the retry/ignore/abort loop for files that cannot be loaded.</summary>
     private List<WadSprite>? AskForSpriteFiles()
     {
         var fileDialog = new OpenFileDialog();
@@ -294,7 +294,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
                     if (result == DialogChoice.Retry)
                         continue;
 
-                    return null; // Cancel/Abort: like the legacy form, nothing is added at all.
+                    return null; // Cancel/Abort: nothing is added at all.
                 }
             }
         }

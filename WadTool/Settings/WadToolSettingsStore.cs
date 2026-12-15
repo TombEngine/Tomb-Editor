@@ -199,7 +199,7 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
                 return PersistedSwitch.Unreadable;
         }
 
-        // Fresh from the disk, with none of the unwritten changes of this window (DECISIONS-SUITE G.32). Anything that is not a clear answer (missing, locked, damaged, a newer version) is
+        // Fresh from the disk, with none of the unwritten changes of this window. Anything that is not a clear answer (missing, locked, damaged, a newer version) is
         // not "on".
         if (ReadFile(out JsonObject? root) is not FileState.Read || root is null)
             return PersistedSwitch.Unreadable;

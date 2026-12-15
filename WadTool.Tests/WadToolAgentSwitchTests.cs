@@ -35,7 +35,7 @@ namespace WadTool.Tests;
 
 /// <summary>
 /// The switch of the agent bridge when several windows share one settings file (the file is the truth), the questions that the user answers outside a command run, the retry of a window that
-/// should serve, and the scope of the Options window (DECISIONS-SUITE G.26 and G.27).
+/// should serve, and the scope of the Options window.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -99,7 +99,7 @@ public class WadToolAgentSwitchTests
 
             Assert.IsTrue(
                 log.Any(line => line.StartsWith("Error: The approval callback", StringComparison.Ordinal) && line.Contains("Agent access is off or the settings cannot be read", StringComparison.Ordinal)),
-                "The library logs the refusal at Error level, with the plain text (G.34): " + string.Join(" || ", log));
+                "The library logs the refusal at Error level, with the plain text: " + string.Join(" || ", log));
             Assert.IsFalse(again.Contains("Agent access is off", StringComparison.Ordinal), again);
             Assert.IsFalse(again.StartsWith("Refused", StringComparison.Ordinal) || again.StartsWith("CoolingDown", StringComparison.Ordinal), "A refusal without a cooldown: " + again);
             Assert.AreEqual(1, host.Prompt.Requests.Count, "The user was asked once, at the call that went through.");

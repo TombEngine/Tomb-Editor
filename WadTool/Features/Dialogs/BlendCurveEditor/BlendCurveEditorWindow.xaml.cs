@@ -10,8 +10,7 @@ using WadTool.Controls;
 namespace WadTool.Features.Dialogs.BlendCurveEditor;
 
 /// <summary>
-/// WPF shell replacing the previous <c>FormBlendCurveEditor</c>; the curve canvas is the WPF
-/// <see cref="BezierCurveEditor"/> control.
+/// Window that edits a blend curve; the curve canvas is the <see cref="BezierCurveEditor"/> control.
 /// </summary>
 public partial class BlendCurveEditorWindow : DialogView
 {
@@ -47,13 +46,12 @@ public partial class BlendCurveEditorWindow : DialogView
         if (_viewModel is null)
             return;
 
-        // The hosted editor works directly on the view model's curve clone, exactly like the
-        // legacy form worked on its ResultCurve.
+        // The hosted editor works directly on the view model's curve clone.
         _curveEditor.Value = _viewModel.ResultCurve;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
     }
 
-    // Mirrors the legacy cbBlendPreset_SelectedIndexChanged handler.
+    // Applies the chosen blend preset to the curve.
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_viewModel is null || e.PropertyName != nameof(BlendCurveEditorWindowViewModel.SelectedPresetIndex))
@@ -81,7 +79,7 @@ public partial class BlendCurveEditorWindow : DialogView
         _curveEditor.UpdateUI();
     }
 
-    // Manually editing the curve deselects the preset, like in the legacy form.
+    // Manually editing the curve deselects the preset.
     private void CurveEditor_ValueChanged(object? sender, EventArgs e)
     {
         if (_viewModel is not null)

@@ -162,7 +162,7 @@ public partial class AnimationEditorWindowViewModel
 
     /// <summary>
     /// Advances playback by whole 30 ms steps of the wall clock. Ticks delayed by camera dragging or heavy rendering are made up
-    /// for, so the playback speed does not depend on how busy the dispatcher is (the legacy timer was served ahead of painting).
+    /// for, so the playback speed does not depend on how busy the dispatcher is.
     /// </summary>
     private void OnPlayTimerTick()
     {
@@ -486,7 +486,7 @@ public partial class AnimationEditorWindowViewModel
 
     [RelayCommand]
     private void GotoStart() { if (_timeline is not null) _timeline.Value = _timeline.Minimum; }
-    /// <summary>Steps one frame and wraps around at the ends (keyboard navigation of the previous form).</summary>
+    /// <summary>Steps one frame and wraps around at the ends (keyboard navigation).</summary>
     public void StepFrameLooping(bool forward)
     {
         if (_timeline is null)

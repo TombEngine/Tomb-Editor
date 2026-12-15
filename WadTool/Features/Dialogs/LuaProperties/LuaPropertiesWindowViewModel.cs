@@ -138,7 +138,7 @@ public partial class LuaPropertiesWindowViewModel : DialogViewModel
 
     /// <summary>
     /// Treats the close box of the window as a cancel: the grid writes every value into the objects as it is edited, so a window that closes without the answer of a button
-    /// would keep those values with no unsaved mark and no end of the undo history (DECISIONS-SUITE G.24).
+    /// would keep those values with no unsaved mark and no end of the undo history.
     /// </summary>
     public override bool CanClose()
     {

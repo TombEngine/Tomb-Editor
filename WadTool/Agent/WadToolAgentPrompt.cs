@@ -12,8 +12,8 @@ namespace WadTool.Agent;
 /// </summary>
 /// <remarks>
 /// The box is not shown when the settings file does not say on: the prompt throws, which the library logs and answers with its own wording ("could not ask for approval ... a later call asks
-/// again") and no cooldown; the plain text reaches only the log (DECISIONS-SUITE G.33, G.34). The box is not shown while the user runs a command or answers a question: it waits until they are done, so an
-/// agent that retries never puts a box over a dialog of the user (DECISIONS-SUITE G.27). The wait ends with the time limit of the approval, which counts as a refusal.
+/// again") and no cooldown; the plain text reaches only the log. The box is not shown while the user runs a command or answers a question: it waits until they are done, so an
+/// agent that retries never puts a box over a dialog of the user. The wait ends with the time limit of the approval, which counts as a refusal.
 /// </remarks>
 public sealed class WadToolAgentPrompt : IAgentApprovalPrompt
 {
@@ -55,7 +55,7 @@ public sealed class WadToolAgentPrompt : IAgentApprovalPrompt
     }
 
     // The refusal is an exception, not a Deny: the library records a cooldown of 30 seconds for a Deny and tells the agent that the user refused, while a callback that throws ends the call without
-    // a cooldown and the next call asks again (DECISIONS-SUITE G.33). A file that another window is saving at this moment then costs one refused call.
+    // a cooldown and the next call asks again. A file that another window is saving at this moment then costs one refused call.
     private void RequireAllowed()
     {
         if (!_switch.IsAllowed())

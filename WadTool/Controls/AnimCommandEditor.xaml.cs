@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using NLog;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -12,12 +13,13 @@ using TombLib.Wad;
 namespace WadTool
 {
     /// <summary>
-    /// WPF rewrite of the previous <c>AnimCommandEditor</c> user control: edits a single
-    /// <see cref="WadAnimCommand"/> in place (type combo + per-type parameter panel) and raises
-    /// <see cref="AnimCommandChanged"/> on every user edit, exactly like the legacy control.
+    /// Edits a single <see cref="WadAnimCommand"/> in place (type combo + per-type parameter panel)
+    /// and raises <see cref="AnimCommandChanged"/> on every user edit.
     /// </summary>
     public partial class AnimCommandEditor : UserControl
     {
+        private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
         private bool _currentlyDoingCommandSelection = false;
         private AnimationEditor _editor;
         private List<string> _soundItems = new();
@@ -300,9 +302,17 @@ namespace WadTool
                 return;
 
             var soundInfo = _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.FirstOrDefault(soundInfo_ => soundInfo_.Id == (int)nudSoundId.Value);
-            if (soundInfo is not null)
-                try { WadSoundPlayer.PlaySoundInfo(_editor.Tool.ReferenceLevel, soundInfo); }
-                catch (Exception) { } // FIXME: do something!
+            if (soundInfo is null)
+                return;
+
+            try
+            {
+                WadSoundPlayer.PlaySoundInfo(_editor.Tool.ReferenceLevel, soundInfo);
+            }
+            catch (Exception exception)
+            {
+                s_logger.Warn(exception, "The sound {SoundId} could not be played.", soundInfo.Id);
+            }
         }
 
         private void nudSoundId_ValueChanged(object sender, EventArgs e)

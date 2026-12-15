@@ -68,7 +68,7 @@ public partial class MainWindow : Window, IWadToolWindow
         _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
 
-        // Only show debug menu when a debugger is attached (mirrors FormMain).
+        // Only show debug menu when a debugger is attached.
         debugMenu.Visibility = Debugger.IsAttached ? Visibility.Visible : Visibility.Collapsed;
 
         _panel3D = previewFactory.Create(tool.Configuration);
@@ -94,7 +94,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
         Tool_EditorEventRaised(new InitEvent());
 
-        // Reuses the legacy Window_FormMain_* config slots so existing user configs keep applying.
+        // The Window_FormMain_* config slots keep the placement that existing user configs hold.
         WindowConfiguration.ConfigureWindow(this, _tool.Configuration, key: "FormMain");
 
         // Try to load reference project on start-up, if specified in config

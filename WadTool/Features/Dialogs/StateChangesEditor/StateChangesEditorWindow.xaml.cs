@@ -44,14 +44,14 @@ public partial class StateChangesEditorWindow : DialogView
         _vm.BlendCurveEditRequested += OnBlendCurveEditRequested;
         _vm.RowAdded += OnRowAdded;
 
-        // TEN-only columns, like the legacy form.
+        // TEN-only columns.
         var tenColumnVisibility = _vm.IsTombEngine ? Visibility.Visible : Visibility.Collapsed;
         columnNextHighFrame.Visibility = tenColumnVisibility;
         columnBlendFrames.Visibility = tenColumnVisibility;
         columnBlendCurve.Visibility = tenColumnVisibility;
     }
 
-    // Legacy cell parsing: only a valid number can be typed, and a value outside the Int16 range is replaced by the
+    // Cell parsing: only a valid number can be typed, and a value outside the Int16 range is replaced by the
     // previous value of the cell when the edit ends.
     private void OnGridPreviewTextInput(object sender, TextCompositionEventArgs e)
     {
@@ -71,7 +71,7 @@ public partial class StateChangesEditorWindow : DialogView
         var property = path is null ? null : e.Row.Item?.GetType().GetProperty(path);
         textBox.Text = Convert.ToString(property?.GetValue(e.Row.Item), CultureInfo.CurrentCulture) ?? string.Empty;
     }
-    // Legacy CellMouseDoubleClick: play the state change on a cell double click, except in the blend curve column.
+    // Play the state change on a cell double click, except in the blend curve column.
     private void OnGridMouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (_vm is null)
@@ -90,10 +90,10 @@ public partial class StateChangesEditorWindow : DialogView
         if (_vm is null)
             return;
 
-        // Same persisted placement slots as the legacy form.
+        // Persisted placement slot of the window.
         WindowConfiguration.ConfigureWindow(this, _vm.Tool.Configuration, key: "FormStateChangesEditor");
 
-        // Legacy OnShown: select and reveal the state change appended by the ctor.
+        // Select and reveal the state change appended by the ctor.
         if (_vm.CreatedNew && dataGrid.Items.Count > 0)
         {
             object lastRow = dataGrid.Items[dataGrid.Items.Count - 1];
@@ -107,7 +107,7 @@ public partial class StateChangesEditorWindow : DialogView
 
     private void OnBlendCurveEditRequested(StateChangeRow row)
     {
-        // Legacy ShowBlendCurveEditor, now via the already-migrated WPF BlendCurveEditor dialog.
+        // Edit the curve in the BlendCurveEditor dialog.
         var viewModel = new BlendCurveEditorWindowViewModel(row.BlendCurve);
         if (DialogHost.Show(viewModel, HostWindow))
             _vm?.ApplyBlendCurve(row, viewModel.ResultCurve);

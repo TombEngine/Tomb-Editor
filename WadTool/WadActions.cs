@@ -618,7 +618,7 @@ namespace WadTool
             IWadToolDialogs dialogs,
             Action beforeChange)
         {
-            // The record of the step starts at the first change of the wad, and every question of the copy is asked before it (DECISIONS-SUITE G.24): a replaced slot is only noted
+            // The record of the step starts at the first change of the wad, and every question of the copy is asked before it: a replaced slot is only noted
             // here, and the wad loses it when the last answer is in.
             bool started = false;
 

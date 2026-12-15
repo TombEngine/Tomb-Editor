@@ -9,8 +9,8 @@ namespace WadTool.Features.Dialogs.MeshEditor;
 
 /// <summary>
 /// One node of the mesh-list <see cref="System.Windows.Controls.TreeView"/> (multi-mesh mode).
-/// Group / object nodes carry no payload; leaf nodes carry the mesh reference (legacy
-/// <c>FormMeshEditor.MeshTreeNode</c> tag: object id + mesh index + the <see cref="WadMesh"/>).
+/// Group / object nodes carry no payload; leaf nodes carry the mesh reference (object id +
+/// mesh index + the <see cref="WadMesh"/>).
 /// </summary>
 public sealed partial class MeshEditorTreeNode : ObservableObject
 {

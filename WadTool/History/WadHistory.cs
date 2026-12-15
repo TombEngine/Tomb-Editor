@@ -167,7 +167,7 @@ public sealed class WadHistory : IDisposable
     public bool IsRecording => _recording > 0;
 
     // A second change that begins while one records would be compared against the whole wad and recorded twice, and one undo would run the two in the wrong order. It is a bug of the
-    // caller, so it fails at once and changes nothing (DECISIONS-SUITE G.24).
+    // caller, so it fails at once and changes nothing.
     internal void BeginRecording()
     {
         if (_recording > 0)

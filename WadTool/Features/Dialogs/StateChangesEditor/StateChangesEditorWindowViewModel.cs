@@ -21,7 +21,7 @@ using TombLib.WPF.Services.Abstract;
 namespace WadTool.Features.Dialogs.StateChangesEditor;
 
 /// <summary>
-/// WPF counterpart of the legacy <c>FormStateChangesEditor</c>. Edits the state changes /
+/// Edits the state changes /
 /// anim dispatches of one animation as a flat row list (one row per dispatch), saves every
 /// committed cell edit straight back to the animation (with an undo entry, raising
 /// <c>AnimationEditorAnimationChanged</c>), and restores the backed-up state changes on Cancel.
@@ -37,16 +37,16 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     /// <summary>TEN-only columns (next high frame, blend frames, blend curve) are shown only for TombEngine wads.</summary>
     public bool IsTombEngine { get; }
 
-    /// <summary>Set when the ctor received a fresh state change to append (legacy <c>_createdNew</c>); the window selects and reveals it on load.</summary>
+    /// <summary>Set when the ctor received a fresh state change to append; the window selects and reveals it on load.</summary>
     public bool CreatedNew { get; private set; }
 
-    /// <summary>State changes built by the last save, like the legacy form's public <c>StateChanges</c> property.</summary>
+    /// <summary>State changes built by the last save.</summary>
     public List<WadStateChange>? StateChanges { get; private set; }
 
-    /// <summary>Exposed so the window can persist its placement into the legacy config slots.</summary>
+    /// <summary>Exposed so the window can persist its placement into the configuration.</summary>
     public WadToolClass Tool => _editor.Tool;
 
-    /// <summary>Raised when a blend curve cell was clicked; the window opens the BlendCurveEditor dialog (legacy <c>ShowBlendCurveEditor</c>).</summary>
+    /// <summary>Raised when a blend curve cell was clicked; the window opens the BlendCurveEditor dialog.</summary>
     public event Action<StateChangeRow>? BlendCurveEditRequested;
 
     /// <summary>Raised when a row was added through the add button; the window scrolls it into view.</summary>
@@ -76,7 +76,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         _editor.Tool.EditorEventRaised += OnEditorEventRaised;
     }
 
-    /// <summary>Counterpart of the legacy <c>Dispose</c> event unhook; called by the window on <c>Closed</c>.</summary>
+    /// <summary>Unhooks the editor events; called by the window on <c>Closed</c>.</summary>
     public void Detach() => _editor.Tool.EditorEventRaised -= OnEditorEventRaised;
 
     private void Initialize(AnimationNode animation, WadStateChange? newStateChange)
@@ -142,7 +142,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
     private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        // Legacy dgvStateChanges_UserDeletedRow -> SaveChanges() covers Del-key row deletion only;
+        // Only the Del key deletes through this path and saves here;
         // the delete button does not save. Multi-row deletion is coalesced into a single save.
         if (e.Action != NotifyCollectionChangedAction.Remove || _initializing || _isDeletingFromButton || _isDeleteSavePending)
             return;
@@ -235,7 +235,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         Initialize(_animation, null);
     }
 
-    /// <summary>Legacy <c>ChangeState</c>: plays the selected state change in chain mode.</summary>
+    /// <summary>Plays the selected state change in chain mode.</summary>
     [RelayCommand]
     private void PlayStateChange()
     {
@@ -251,7 +251,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void AddRow()
     {
-        // Legacy dgvControls.CreateNewRow: zeroed row carrying the catalog name of state 0.
+        // Zeroed row carrying the catalog name of state 0.
         var row = new StateChangeRow(this, 0, 0, 0, 0, 0, 0, 0, BezierCurve2.Linear);
         Rows.Add(row);
         SelectedRow = row;
@@ -264,7 +264,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         if (selectedItems is null)
             return;
 
-        // Legacy delete button does not call SaveChanges; the rows are persisted by the next save or OK.
+        // The delete button does not call SaveChanges; the rows are persisted by the next save or OK.
         _isDeletingFromButton = true;
 
         foreach (var row in selectedItems.OfType<StateChangeRow>().ToList())
@@ -349,11 +349,11 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
             : TrCatalog.GetAnimationName(_editor.Tool.DestinationWad.GameVersion, _editor.Moveable.Id.TypeId, (uint)nextAnimation);
     }
 
-    /// <summary>Legacy <c>dgvStateChanges_CellEndEdit</c>: every committed cell edit is saved immediately.</summary>
+    /// <summary>Every committed cell edit is saved immediately.</summary>
     internal void NotifyRowEdited() => SaveChanges();
 
     /// <summary>
-    /// Mirrors the legacy <c>dgvStateChanges_CellValidating</c> rules: values are clamped to
+    /// Clamps a proposed cell value to
     /// [0, short.MaxValue], optionally narrowed per column when
     /// <c>AnimationEditor_ClampStateChangeValues</c> is enabled.
     /// </summary>
@@ -370,7 +370,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
                     break;
 
                 case StateChangeRowField.LowFrame:
-                    // Legacy quirk kept as-is: a zero high frame clamps against GetRealNumberOfFrames(0).
+                    // Kept as-is: a zero high frame clamps against GetRealNumberOfFrames(0).
                     limit = row.HighFrame == 0 ? _editor.GetRealNumberOfFrames(row.HighFrame) : row.HighFrame;
                     break;
 

@@ -69,7 +69,7 @@ public partial class SkeletonEditorWindow : DialogView
 
     private void OnPanelMouseUp(object? sender, PointerEventArgs e)
     {
-        // Mirror the legacy panelRendering_MouseUp: sync the tree to the picked bone and, on a
+        // Sync the tree to the picked bone and, on a
         // right-click that wasn't a drag, open the bone context menu.
         _vm?.SyncTreeSelectionFromPanel();
 

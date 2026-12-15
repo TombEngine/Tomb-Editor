@@ -6,8 +6,7 @@ using TombLib.Types;
 namespace WadTool.Features.Dialogs.StateChangesEditor;
 
 /// <summary>
-/// Field identifiers for the legacy clamping rules
-/// (<c>FormStateChangesEditor.dgvStateChanges_CellValidating</c>).
+/// Field identifiers for the clamping rules of the state changes editor.
 /// </summary>
 public enum StateChangeRowField
 {
@@ -21,10 +20,8 @@ public enum StateChangeRowField
 }
 
 /// <summary>
-/// WPF counterpart of the legacy <c>FormStateChangesEditor.WadStateChangeRow</c>:
-/// one grid row per anim dispatch. Values are clamped by the owning view model on
-/// assignment (legacy <c>CellValidating</c>) and every actual change is saved back
-/// to the animation immediately (legacy <c>CellEndEdit</c> → <c>SaveChanges</c>).
+/// One grid row per anim dispatch. Values are clamped by the owning view model on
+/// assignment and every actual change is saved back to the animation immediately.
 /// </summary>
 public sealed class StateChangeRow : ObservableObject
 {
@@ -51,7 +48,7 @@ public sealed class StateChangeRow : ObservableObject
         _nextLowFrame = nextLowFrame;
         _nextHighFrame = nextHighFrame;
         _blendFrames = blendFrames;
-        _blendCurve = blendCurve.Clone(); // The legacy row ctor cloned the incoming curve too
+        _blendCurve = blendCurve.Clone(); // The row owns a copy of the incoming curve
         _stateName = owner.GetStateName(stateId);
     }
 
@@ -69,7 +66,7 @@ public sealed class StateChangeRow : ObservableObject
         {
             bool changed = SetClamped(ref _stateId, value, StateChangeRowField.StateId, nameof(StateId));
 
-            // Legacy refreshed the state name cell on every State ID commit.
+            // The state name cell is refreshed on every State ID commit.
             StateName = _owner.GetStateName(_stateId);
 
             if (changed)
@@ -140,14 +137,14 @@ public sealed class StateChangeRow : ObservableObject
         }
     }
 
-    /// <summary>Saving after a curve edit is handled by the view model (legacy <c>ShowBlendCurveEditor</c>).</summary>
+    /// <summary>Saving after a curve edit is handled by the view model.</summary>
     public BezierCurve2 BlendCurve
     {
         get => _blendCurve;
         set => SetProperty(ref _blendCurve, value);
     }
 
-    /// <summary>Tooltip of the "Next anim" cells (legacy <c>CellFormattingSafe</c>).</summary>
+    /// <summary>Tooltip of the "Next anim" cells.</summary>
     public string NextAnimationToolTip => _owner.GetNextAnimationToolTip(_nextAnimation);
 
     /// <summary>

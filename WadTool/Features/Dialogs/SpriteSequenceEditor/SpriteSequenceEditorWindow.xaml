@@ -50,7 +50,7 @@
 			<!--  ========================  RIGHT: sprite list + alignment  ========================  -->
 			<DockPanel Grid.Column="1" LastChildFill="True">
 
-				<!--  Alignment (legacy darkGroupBox1)  -->
+				<!--  Alignment  -->
 				<GroupBox
 					DockPanel.Dock="Bottom"
 					Margin="0,8,0,0"
@@ -215,7 +215,7 @@
 						</DataGrid.Columns>
 					</DataGrid>
 
-					<!--  Legacy layout: add / delete / export / replace at the top, move up / down at the bottom  -->
+					<!--  Add / delete / export / replace at the top, move up / down at the bottom  -->
 					<Grid Grid.Column="1" Margin="4,0,0,0">
 					<spaced:SpacedStackPanel
 						VerticalAlignment="Top"

@@ -125,7 +125,7 @@ public sealed class WadToolAgentController : IDisposable
 
     /// <summary>
     /// Tells the controller that the main window was activated: a window that should serve and does not (the window that served has closed, and this one found the name in use at
-    /// startup) tries again, quietly. A failed retry is logged and shown to nobody (DECISIONS-SUITE G.26).
+    /// startup) tries again, quietly. A failed retry is logged and shown to nobody.
     /// </summary>
     public void NotifyActivated()
     {
@@ -310,7 +310,7 @@ public sealed class WadToolAgentController : IDisposable
             if (!_isStarted)
                 return;
 
-            // The pipe opens only when the file on the disk says on as well (DECISIONS-SUITE G.32): after a write that failed, or while the file is locked, nothing serves; the activation of the
+            // The pipe opens only when the file on the disk says on as well: after a write that failed, or while the file is locked, nothing serves; the activation of the
             // window tries again.
             if (!_switch.IsAllowed())
             {

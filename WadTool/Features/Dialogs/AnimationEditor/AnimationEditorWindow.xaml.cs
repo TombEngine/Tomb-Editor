@@ -67,7 +67,7 @@ public partial class AnimationEditorWindow : DialogView
     private void OnNameFocusRequested(object? sender, EventArgs e) => currentAnimationPanel.FocusName();
 
     /// <summary>
-    /// Keyboard shortcuts of the previous form, mapped to the existing commands. They are ignored while a text
+    /// Keyboard shortcuts of the window, mapped to the existing commands. They are ignored while a text
     /// input has focus.
     /// </summary>
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -81,7 +81,7 @@ public partial class AnimationEditorWindow : DialogView
         bool none = Keyboard.Modifiers == ModifierKeys.None;
         bool textInput = Keyboard.FocusedElement is TextBoxBase or ComboBox;
 
-        // Text inputs keep plain keys and Ctrl+A/X/C/V; the other Ctrl shortcuts stay global like in the previous form.
+        // Text inputs keep plain keys and Ctrl+A/X/C/V; the other Ctrl shortcuts stay global.
         if (textInput && !(control && e.Key is Key.S or Key.Z or Key.Y or Key.I))
             return;
 

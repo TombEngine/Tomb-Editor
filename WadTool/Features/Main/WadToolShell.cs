@@ -80,8 +80,8 @@ public sealed class WadToolShell : IDisposable
     // Interactive operations.
 
     /// <summary>Asks what to do with unsaved changes before the destination is replaced or the program closes.</summary>
-    /// <returns><see langword="false"/> when the user cancels; otherwise <see langword="true"/>, after a save if the user asked for one (its outcome does not block the follow-up, as in the original form).</returns>
-    /// <remarks>The questions, and the save that the user asks for, are the user's work: the agent bridge refuses the runs of an agent while they are open (DECISIONS-SUITE G.27).</remarks>
+    /// <returns><see langword="false"/> when the user cancels; otherwise <see langword="true"/>, after a save if the user asked for one (its outcome does not block the follow-up).</returns>
+    /// <remarks>The questions, and the save that the user asks for, are the user's work: the agent bridge refuses the runs of an agent while they are open.</remarks>
     public bool CanDiscardChanges()
     {
         using var userRun = _activity.BeginUserRun();
@@ -170,7 +170,7 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Opens the editor of the selected object: the animation, static or sprite sequence editor.</summary>
     /// <remarks>
-    /// The history ends when the editor reports a change (DECISIONS-SUITE G.21). The signal of each editor: the mesh editor tells the tool object only when it edited something (its own
+    /// The history ends when the editor reports a change. The signal of each editor: the mesh editor tells the tool object only when it edited something (its own
     /// flag of unsaved changes, which every edit sets, including the hidden state, generated vertex data and the replacement of a texture, or a replaced mesh), and the properties dialog only
     /// when a value changed. The animation, static, sprite sequence and skeleton editors write their data
     /// into the object whenever the user accepts the window and have no flag of an edit that is reliable enough to skip that write, so an accepted window without an edit ends the history
@@ -411,7 +411,7 @@ public sealed class WadToolShell : IDisposable
             UpdateSaveAsLatch();
     }
 
-    // Like the original form, Save As becomes available with the first change (or for a new and imported wad) and stays available while a destination exists.
+    // Save As becomes available with the first change (or for a new and imported wad) and stays available while a destination exists.
     private void UpdateSaveAsLatch()
     {
         if (_tool.DestinationWad is not { } wad)

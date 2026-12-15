@@ -15,18 +15,18 @@ using TombLib.WPF.Services.Abstract;
 namespace WadTool.Features.Dialogs.AnimationFixer;
 
 /// <summary>
-/// Mirrors the legacy <c>FormAnimationFixer</c>'s three-way <c>DialogResult</c>
-/// (OK / Ignore / Cancel), which a WPF <see cref="bool"/>? dialog result can't express.
+/// The three-way result of the animation fixer dialog (fixed / nothing fixed / cancelled),
+/// which a WPF <see cref="bool"/>? dialog result can't express.
 /// </summary>
 public enum AnimationFixerOutcome
 {
-    /// <summary>User cancelled the dialog or declined the legacy-engine warning (legacy <c>Cancel</c>).</summary>
+    /// <summary>User cancelled the dialog or declined the legacy-engine warning.</summary>
     Cancelled,
 
-    /// <summary>User confirmed, but no properties were selected or there was nothing to fix (legacy <c>Ignore</c>).</summary>
+    /// <summary>User confirmed, but no properties were selected or there was nothing to fix.</summary>
     NothingFixed,
 
-    /// <summary>At least one animation was fixed and an undo entry was pushed (legacy <c>OK</c>).</summary>
+    /// <summary>At least one animation was fixed and an undo entry was pushed.</summary>
     Fixed
 }
 
@@ -49,7 +49,7 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
 
     public AnimationFixerOutcome Outcome { get; private set; } = AnimationFixerOutcome.Cancelled;
 
-    /// <summary>Exposed so the window can persist its placement into the legacy config slots.</summary>
+    /// <summary>Exposed so the window can persist its placement into the configuration.</summary>
     public Configuration Configuration => _editor.Tool.Configuration;
 
     public AnimationFixerWindowViewModel(AnimationEditor editor, List<AnimationNode> animations,

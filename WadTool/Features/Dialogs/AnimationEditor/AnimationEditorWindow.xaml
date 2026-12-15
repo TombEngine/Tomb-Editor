@@ -38,7 +38,7 @@
 
     <DockPanel LastChildFill="True">
 
-        <!--  Menu bar (mirrors the legacy top menu)  -->
+        <!--  Menu bar  -->
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Edit}">
                 <MenuItem Command="{Binding UndoCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Undo}" InputGestureText="Ctrl+Z"><MenuItem.Icon><Image Source="{tomb:Icon General/undo}" /></MenuItem.Icon></MenuItem>

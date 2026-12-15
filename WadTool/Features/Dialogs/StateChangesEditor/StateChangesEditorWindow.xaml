@@ -60,7 +60,7 @@
 		<GroupBox Header="{tombLib:Localize GroupTitle}">
 			<DockPanel LastChildFill="True">
 
-				<!--  Side controls: counterpart of the legacy DarkDataGridViewControls + play button  -->
+				<!--  Side controls: add / delete / move up / move down + play button  -->
 				<DockPanel DockPanel.Dock="Right" LastChildFill="False">
 					<DockPanel.Margin>
 						<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
@@ -145,7 +145,7 @@
 							Header="{tombLib:Localize ColumnStateName}"
 							IsReadOnly="True">
 							<DataGridTextColumn.ElementStyle>
-								<!--  Legacy CellFormattingSafe: grayed-out read-only state name  -->
+								<!--  Grayed-out read-only state name  -->
 								<Style BasedOn="{StaticResource MutedText}" TargetType="TextBlock" />
 							</DataGridTextColumn.ElementStyle>
 						</DataGridTextColumn>
@@ -166,7 +166,7 @@
 							Binding="{Binding NextAnimation}"
 							Header="{tombLib:Localize ColumnNextAnimation}">
 							<DataGridTextColumn.CellStyle>
-								<!--  Legacy CellFormattingSafe: target animation name as tooltip  -->
+								<!--  Target animation name as tooltip  -->
 								<Style BasedOn="{StaticResource {x:Type DataGridCell}}" TargetType="DataGridCell">
 									<Setter Property="ToolTip" Value="{Binding NextAnimationToolTip}" />
 								</Style>

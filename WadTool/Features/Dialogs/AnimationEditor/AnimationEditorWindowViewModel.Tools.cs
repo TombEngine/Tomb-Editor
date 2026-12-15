@@ -15,7 +15,7 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 /// <summary>Interpolate, reverse, mirror, import and export tools.</summary>
 public partial class AnimationEditorWindowViewModel
 {
-    // ---- View / config toggles (slice 3e) ----
+    // ---- View / config toggles ----
 
     partial void OnScrollGridChanged(bool value) => _editor.Tool.Configuration.AnimationEditor_ScrollGrid = value;
     partial void OnRestoreGridHeightChanged(bool value) => _editor.Tool.Configuration.AnimationEditor_RecoverGridAfterPositionChange = value;
@@ -25,7 +25,7 @@ public partial class AnimationEditorWindowViewModel
     partial void OnShowCollisionBoxChanged(bool value) { _editor.Tool.Configuration.AnimationEditor_ShowCollisionBox = value; _panel?.Invalidate(); }
     partial void OnShowSkinChanged(bool value) { _editor.Tool.Configuration.AnimationEditor_ShowSkin = value; _panel?.Invalidate(); }
 
-    // ---- Interpolate / reverse / mirror (slice 3e) ----
+    // ---- Interpolate / reverse / mirror ----
 
     [RelayCommand]
     private void Interpolate()
@@ -164,7 +164,7 @@ public partial class AnimationEditorWindowViewModel
             }
         }
 
-        // HACK (legacy): bounce undo so bounding box and translation update correctly.
+        // HACK: bounce undo so bounding box and translation update correctly.
         _editor.Tool.UndoManager.Undo();
         _editor.Tool.UndoManager.Redo();
 
@@ -176,7 +176,7 @@ public partial class AnimationEditorWindowViewModel
         UpdateTransformUI();
     }
 
-    // ---- Import / export (slice 3e) ----
+    // ---- Import / export ----
 
     [RelayCommand]
     private void ImportAnimation()

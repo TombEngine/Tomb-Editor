@@ -26,8 +26,7 @@ public partial class ResultRow : ObservableObject
 }
 
 /// <summary>
-/// View model of the "Find &amp; replace anim commands" dialog
-/// (WPF port of the legacy <c>FormReplaceAnimCommands</c>).
+/// View model of the "Find &amp; replace anim commands" dialog.
 /// </summary>
 public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
 {
@@ -35,7 +34,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
     private readonly ILocalizationService _localizationService;
 
     // Snapshot of the search command taken when the search was run, so later edits in the
-    // "Search for" editor don't desync the results grid (mirrors the legacy _backupCommand).
+    // "Search for" editor don't desync the results grid.
     private WadAnimCommand? _backupCommand;
 
     [ObservableProperty] private string _statusText = string.Empty;
@@ -44,7 +43,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
     public AnimationEditor Editor => _editor;
 
     /// <summary>
-    /// Command edited by the hosted "Search for" <see cref="AnimCommandEditor"/>. The previous
+    /// Command edited by the hosted "Search for" <see cref="AnimCommandEditor"/>. The hosted
     /// control mutates this instance in place, so it is always current when searching.
     /// </summary>
     public WadAnimCommand FindAnimCommand { get; }
@@ -104,7 +103,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
             UpdateCommandStates();
     }
 
-    // Equivalent of the legacy UpdateUI(): button enabled state follows search results / checked rows.
+    // Button enabled state follows search results / checked rows.
     private void UpdateCommandStates()
     {
         SelectAllCommand.NotifyCanExecuteChanged();
@@ -176,8 +175,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
 
             for (int j = 0; j < _editor.Animations[i].WadAnimation.AnimCommands.Count; j++)
             {
-                // NOTE: resetting the flag per command mirrors the legacy form exactly
-                // (there animCount ends up equal to actionCount).
+                // NOTE: the flag is reset for every command, so animCount ends up equal to actionCount.
                 alreadyFound = false;
 
                 WadAnimCommand ac = _editor.Animations[i].WadAnimation.AnimCommands[j];
@@ -235,7 +233,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
 
     /// <summary>
     /// Picks the singular or plural form of a localized "{0} thing(s)" fragment.
-    /// <paramref name="pluralAboveOneOnly"/> mirrors the legacy search status, which used
+    /// <paramref name="pluralAboveOneOnly"/> is for the search status, which uses
     /// the singular form for both 0 and 1 animations.
     /// </summary>
     private string FormatCount(int count, string singularKey, string pluralKey, bool pluralAboveOneOnly = false)

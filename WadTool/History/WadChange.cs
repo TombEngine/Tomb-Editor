@@ -67,7 +67,7 @@ public sealed class WadChange : IDisposable
         }
         catch
         {
-            // The wad holds a change that no step holds: no undo may go back to a saved point over it (DECISIONS-SUITE G.24).
+            // The wad holds a change that no step holds: no undo may go back to a saved point over it.
             _history.MarkUnsaved();
 
             throw;

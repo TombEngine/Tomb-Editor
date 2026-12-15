@@ -16,8 +16,7 @@ public partial class SelectSlotWindow : DialogView
         Closed += OnClosed;
     }
 
-    // Match the legacy DarkListView.SelectItem() behavior, which also ensured visibility:
-    // scroll the current selection into view on first show and on each selection change
+    // Scroll the current selection into view on first show and on each selection change
     // (e.g. when the user types an ID into the numeric field).
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -48,7 +47,7 @@ public partial class SelectSlotWindow : DialogView
             slotsList.ScrollIntoView(slotsList.SelectedItem);
     }
 
-    // Like the legacy lstSlots_MouseDoubleClick: a double-click anywhere in the list confirms.
+    // A double-click anywhere in the list confirms.
     private void OnSlotsListMouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (DataContext is SelectSlotWindowViewModel vm)

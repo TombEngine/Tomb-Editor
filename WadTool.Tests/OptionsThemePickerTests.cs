@@ -19,7 +19,7 @@ using WadTool.Features.Dialogs.Options;
 namespace WadTool.Tests;
 
 /// <summary>
-/// The theme picker of the options window (slice W1, R9 plan sections 5 and 8.4; F43): the row sits in the General tab, selecting previews and stores
+/// The theme picker of the options window: the row sits in the General tab, selecting previews and stores
 /// nothing, Apply and OK store the id in the configuration, and Cancel and closing show the stored theme again. The brightness row is gone; a stored
 /// brightness of 75 percent or less on Dark becomes Black once.
 /// </summary>

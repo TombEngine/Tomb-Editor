@@ -7,8 +7,8 @@ namespace WadTool.Features.Dialogs.SkeletonEditor;
 
 /// <summary>
 /// One node of the skeleton <see cref="System.Windows.Controls.TreeView"/>, wrapping a
-/// <see cref="WadMeshBoneNode"/> (legacy <c>DarkTreeNode.Tag</c>). The hierarchy is rebuilt from the
-/// bone opcodes (push / pop / read) on every structural change, like the legacy <c>LoadSkeleton</c>.
+/// <see cref="WadMeshBoneNode"/>. The hierarchy is rebuilt from the
+/// bone opcodes (push / pop / read) on every structural change.
 /// </summary>
 public sealed partial class BoneTreeNode : ObservableObject
 {

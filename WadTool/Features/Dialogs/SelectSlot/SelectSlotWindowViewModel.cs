@@ -79,7 +79,7 @@ public partial class SelectSlotWindowViewModel : DialogViewModel
 
         ReloadSlots();
 
-        // Like the legacy form: preselect the first free slot, if any.
+        // Preselect the first free slot, if any.
         if (Slots.Count > 0)
             ChosenId = Slots[0].Id;
 

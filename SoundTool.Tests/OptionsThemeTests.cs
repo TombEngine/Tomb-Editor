@@ -25,7 +25,7 @@ using TombLib.WPF.Theming;
 namespace SoundTool.Tests;
 
 /// <summary>
-/// The theme of the Options window (R9 plan, slice S1 and section 8.4; F43): the setting in the configuration, the picker that previews, Apply and OK
+/// The theme of the Options window: the setting in the configuration, the picker that previews, Apply and OK
 /// that store the choice, and Cancel and closing that show the stored theme again. The brightness row is gone; a stored brightness of 75 percent or less on
 /// Dark becomes Black once.
 /// </summary>

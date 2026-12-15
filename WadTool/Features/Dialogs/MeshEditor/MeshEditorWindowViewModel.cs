@@ -63,7 +63,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [NotifyPropertyChangedFor(nameof(CancelVisible))]
     private bool _showEditingTools = true;
 
-    /// <summary>Realtime tree editing has nothing to cancel, so the previous form hid the Cancel button there.</summary>
+    /// <summary>Realtime tree editing has nothing to cancel, so the Cancel button is hidden there.</summary>
     public bool CancelVisible => !(TreeMode && ShowEditingTools);
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CancelVisible))]
@@ -125,7 +125,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     public ObservableCollection<Texture> Textures { get; } = new();
     public ObservableCollection<MeshEditorTreeNode> RootNodes { get; } = new();
 
-    /// <summary>Set on close (legacy public <c>SelectedMesh</c>) ? read by single-mesh callers.</summary>
+    /// <summary>Set on close; read by single-mesh callers.</summary>
     public WadMesh? SelectedMesh { get; set; }
 
     public PanelRenderingMesh? Panel => _panelMesh;
@@ -153,7 +153,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             BlendModes.Add(name);
     }
 
-    /// <summary>Called by the window once both viewports are ready; mirrors the legacy ctor + OnShown.</summary>
+    /// <summary>Called by the window once both viewports are ready.</summary>
     public void AttachPanels(PanelRenderingMesh panelMesh, PanelTextureMap panelTextureMap)
     {
         _panelMesh = panelMesh;
@@ -182,10 +182,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     public void Detach() => _tool.EditorEventRaised -= OnEditorEventRaised;
 
-    /// <summary>Called by the window when the texture map's selection changed (legacy SelectedTextureChanged).</summary>
+    /// <summary>Called by the window when the texture map's selection changed.</summary>
     public void NotifyTextureSelectionChanged() => UpdateStatusLabel();
 
-    /// <summary>Esc handling (legacy ProcessCmdKey): clear the picked element and texture selection.</summary>
+    /// <summary>Esc handling: clear the picked element and texture selection.</summary>
     public void ClearSelection()
     {
         if (_panelMesh is not null) _panelMesh.CurrentElement = -1;
@@ -380,7 +380,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             UndoEnabled = stackEvent.UndoPossible;
             RedoEnabled = stackEvent.RedoPossible;
 
-            // Only an undo that is possible means an edit: the legacy manager also raises the event when it forgets its stacks (ClearAll, at every change of the selected mesh).
+            // Only an undo that is possible means an edit: the undo manager also raises the event when it forgets its stacks (ClearAll, at every change of the selected mesh).
             if (stackEvent.UndoPossible || stackEvent.RedoPossible)
                 _unsavedChanges = true;
 
@@ -1339,7 +1339,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                         stat.Mesh.Polys[i] = newPoly;
                     }
 
-            // The replacement reaches every mesh that uses the texture and pushes no undo of the editor, so the editor's own flag is the only record of it (DECISIONS-SUITE G.21).
+            // The replacement reaches every mesh that uses the texture and pushes no undo of the editor, so the editor's own flag is the only record of it.
             if (used)
                 _unsavedChanges = true;
         }
@@ -1423,7 +1423,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         var textureMap = new WpfAnimatedTextureMapView(_tool);
         var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
 
-        // The mark is raised at once, whatever the outer editor does with its own window afterwards (DECISIONS-SUITE G.24).
+        // The mark is raised at once, whatever the outer editor does with its own window afterwards.
         AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, Owner, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures")));
     }
 
@@ -1471,7 +1471,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             RequestClose(DialogResult == true);
     }
 
-    /// <summary>Replicates the legacy OnClosing: asks about unsaved changes, and returns false to keep the window open.</summary>
+    /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
     public override bool CanClose()
     {
         bool ok = DialogResult == true;

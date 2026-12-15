@@ -38,7 +38,7 @@ public interface IWadToolSettingsStore
     /// <see cref="PersistedSwitch.On"/> or <see cref="PersistedSwitch.Off"/> when the file says so; the current setting for a store that has no file;
     /// <see cref="PersistedSwitch.Unreadable"/> when the file is missing, in use, damaged or of a newer version.
     /// </returns>
-    /// <remarks>The agent bridge decides on this before every approval and every run, and goes ahead only on <see cref="PersistedSwitch.On"/> (DECISIONS-SUITE G.32).</remarks>
+    /// <remarks>The agent bridge decides on this before every approval and every run, and goes ahead only on <see cref="PersistedSwitch.On"/>.</remarks>
     PersistedSwitch ReadAgentBridge();
 
     /// <summary>

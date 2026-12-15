@@ -22,7 +22,7 @@ using WadTool.Features.Dialogs.MeshEditor;
 namespace WadTool.Features.Dialogs.StaticEditor;
 
 /// <summary>
-/// WPF counterpart of the legacy <c>FormStaticEditor</c>. Edits a clone of a <see cref="WadStatic"/>
+/// Edits a clone of a <see cref="WadStatic"/>
 /// (visibility / collision boxes, transform, lights, shatter attributes) using the WPF
 /// <see cref="PanelRenderingStaticEditor"/> 3D view, committing back to the wad on OK.
 /// </summary>
@@ -92,7 +92,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _static = staticMesh.Clone();
 
         // Clone shares the list of the lights, and its lights, with the object of the wad. The editor changes them in place, so the working copy gets lights of its own: Cancel then leaves
-        // the object as it was, and Save puts the edited ones in (DECISIONS-SUITE G.25).
+        // the object as it was, and Save puts the edited ones in.
         _static.Lights = [.. staticMesh.Lights.Select(static light => new WadLight(light.Position, light.Radius, light.Intensity))];
 
         Title = "Static editor";
@@ -102,7 +102,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             SoundIds.Add(entry);
     }
 
-    /// <summary>Called by the window once the rendering panel is hosted; mirrors the legacy ctor body.</summary>
+    /// <summary>Called by the window once the rendering panel is hosted.</summary>
     public void AttachPanel(PanelRenderingStaticEditor panel)
     {
         _panel = panel;
@@ -468,7 +468,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        // Bake the gizmo transform into the mesh, like the legacy butSaveChanges_Click.
+        // Bake the gizmo transform into the mesh.
         var transform = _panel.GizmoTransform;
         if (transform != Matrix4x4.Identity)
         {

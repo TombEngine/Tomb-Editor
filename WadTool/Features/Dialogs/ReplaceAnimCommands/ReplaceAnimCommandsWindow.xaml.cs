@@ -7,8 +7,7 @@ using TombLib.WPF;
 namespace WadTool.Features.Dialogs.ReplaceAnimCommands;
 
 /// <summary>
-/// WPF port of the legacy <c>FormReplaceAnimCommands</c>, using two WPF
-/// <see cref="AnimCommandEditor"/> controls.
+/// Find &amp; replace window for anim commands, using two <see cref="AnimCommandEditor"/> controls.
 /// </summary>
 public partial class ReplaceAnimCommandsWindow : DialogView
 {
@@ -24,7 +23,7 @@ public partial class ReplaceAnimCommandsWindow : DialogView
 
         DataContextChanged += (_, _) => AttachViewModel();
 
-        // Reuses the legacy Window_FormReplaceAnimCommands_* config slots so existing user
+        // The Window_FormReplaceAnimCommands_* config slots keep the placement that existing user
         // configs keep applying.
         Loaded += (_, _) =>
         {
@@ -33,7 +32,7 @@ public partial class ReplaceAnimCommandsWindow : DialogView
         };
 
         // The hosted editors can preview sounds (PlaySound anim command); stop any sample
-        // still playing, like the legacy OnFormClosing did.
+        // still playing when the window closes.
         Closed += (_, _) => WadSoundPlayer.StopSample();
     }
 
@@ -46,8 +45,7 @@ public partial class ReplaceAnimCommandsWindow : DialogView
         _aceReplace.Initialize(vm.Editor, true);
 
         // The hosted editors mutate these command instances in place, so the view model always
-        // sees their current state without extra event wiring — the legacy form likewise read
-        // aceFind.Command / aceReplace.Command directly when searching.
+        // sees their current state without extra event wiring.
         _aceFind.Command = vm.FindAnimCommand;
         _aceReplace.Command = vm.ReplaceWithAnimCommand;
     }
