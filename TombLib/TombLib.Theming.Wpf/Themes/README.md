@@ -29,7 +29,7 @@ its own; the others keep the shared theme. The colors of the 3D and 2D views of 
 
 The box is checked by default. The first time each tool starts after the update, it checks the box only when its theme is the shared theme (or when it
 is the first tool to start, whose theme becomes the shared one), so an update changes no theme. The shared theme is kept in
-`Configs\SuiteTheme.json` beside the programs (the new TombIDE, `TombIDE.Wpf.exe`, uses the same file unless it is started with its own
+`Configs\SuiteTheme.json` beside the programs (the new TombIDE, `TombIDE.exe`, uses the same file unless it is started with its own
 configuration folder). A tool that does not have the shared theme (a theme file that only one tool has in its themes folder) shows the DarkUI theme
 that the theme is based on: its `darkui.base`, or Dark, Light or Black by its kind.
 
@@ -40,7 +40,7 @@ Drop files in the folder, not in its subfolders. The folder is created when a to
 | Tool | The folder |
 | --- | --- |
 | Tomb Editor, Wad Tool, Sound Tool | `Configs\Themes` beside the program, shared by all of them: drop a theme once and every tool lists it |
-| TombIDE (`TombIDE.Wpf.exe`) | `Themes` inside its configuration folder: `%APPDATA%\TombIDE\WpfPreview` unless you start it with `--config-dir <folder>` or set `TOMBIDE_WPF_CONFIG_DIR` |
+| TombIDE (`TombIDE.exe`) | `Themes` inside its configuration folder: `%APPDATA%\TombEditor\TombIDE` unless you start it with `--config-dir <folder>` or set `TOMBIDE_CONFIG_DIR` |
 
 Two kinds of file are read:
 

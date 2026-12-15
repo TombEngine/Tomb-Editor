@@ -26,7 +26,7 @@ internal static class WpfTestHost
 	private static AppThemeService? s_themes;
 
 	/// <summary>Gets the folder that the renders of a run are written to, for a person to look at.</summary>
-	public static string RenderFolder { get; } = Path.Combine(Path.GetTempPath(), "tombide-wpf-renders");
+	public static string RenderFolder { get; } = Path.Combine(Path.GetTempPath(), "tombide-renders");
 
 	/// <summary>Gets the number of times a theme was applied from the start of the host to the moment it is ready, which is the startup of the shell before its first window: one swap of the palette.</summary>
 	public static int StartupThemeApplies
@@ -208,7 +208,7 @@ internal static class WpfTestHost
 		})
 		{
 			IsBackground = true,
-			Name = "TombIDE WPF tests"
+			Name = "TombIDE tests"
 		};
 
 		thread.SetApartmentState(ApartmentState.STA);

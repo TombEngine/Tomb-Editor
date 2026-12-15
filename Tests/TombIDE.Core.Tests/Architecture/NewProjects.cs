@@ -10,13 +10,13 @@ internal static class NewProjects
 {
 	public const string Core = "TombIDE.Core";
 	public const string Presentation = "TombIDE.Presentation";
-	public const string Wpf = "TombIDE";
+	public const string Ide = "TombIDE";
 
 	/// <summary>The projects of the UI-free layers.</summary>
 	public static readonly string[] UiFree = [Core, Presentation];
 
 	/// <summary>The projects that the app is made of.</summary>
-	public static readonly string[] App = [Core, Presentation, Wpf];
+	public static readonly string[] App = [Core, Presentation, Ide];
 
 	/// <summary>The Scripting Studio and its hosting contract, which the app hosts (plan section 2: reused as is).</summary>
 	public static readonly string[] Studio = ["TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];

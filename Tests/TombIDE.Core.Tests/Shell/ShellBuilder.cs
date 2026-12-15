@@ -89,7 +89,7 @@ internal sealed class ShellParts : IDisposable
 		Publisher,
 		new LogCleaner(Recycler),
 		EngineStatus,
-		new ShellLogFile(Path.Combine(Workspace.Root, "TombIDE(WPF)Log.txt")),
+		new ShellLogFile(Path.Combine(Workspace.Root, "TombIDELog.txt")),
 		Starter,
 		new SuiteTools([Path.Combine(Workspace.Root, "ide", "TombEditor.exe"), Path.Combine(Workspace.Root, "ide", "WadTool.exe")]),
 		Dialogs,

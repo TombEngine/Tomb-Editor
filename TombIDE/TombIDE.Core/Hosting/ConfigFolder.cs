@@ -9,9 +9,9 @@ namespace TombIDE.Core.Hosting;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An install of an older release still has its TombIDE.exe in the program folder, and that old IDE keeps <c>Configs/TombIDEProjects.xml</c> there. It drops the projects that it cannot
+/// An install of an older release has the old IDE in the program folder, and that old IDE keeps <c>Configs/TombIDEProjects.xml</c> there. It drops the projects that it cannot
 /// read and writes the file again, so this IDE must never read or write it. The folder is therefore chosen in this order: the switch <c>--config-dir</c>, the environment variable
-/// <c>TOMBIDE_WPF_CONFIG_DIR</c>, and the folder of TombIDE in the user data of the suite (<c>%AppData%\TombEditor\TombIDE</c>, <see cref="SuiteUserData"/>), never below the
+/// <c>TOMBIDE_CONFIG_DIR</c> (or <c>TOMBIDE_WPF_CONFIG_DIR</c>, its name while the project was called TombIDE.Wpf), and the folder of TombIDE in the user data of the suite (<c>%AppData%\TombEditor\TombIDE</c>, <see cref="SuiteUserData"/>), never below the
 /// program folder, which an update replaces. A folder that is the <c>Configs</c> folder of the program is refused, whatever way it was named.
 /// </para>
 /// <para>
@@ -21,7 +21,10 @@ namespace TombIDE.Core.Hosting;
 public static class ConfigFolder
 {
 	/// <summary>The environment variable that names the configuration folder when the command line does not.</summary>
-	public const string EnvironmentVariable = "TOMBIDE_WPF_CONFIG_DIR";
+	public const string EnvironmentVariable = "TOMBIDE_CONFIG_DIR";
+
+	/// <summary>The former name of <see cref="EnvironmentVariable"/>, still read when the new name is not set, because developers may have it set.</summary>
+	public const string LegacyEnvironmentVariable = "TOMBIDE_WPF_CONFIG_DIR";
 
 	/// <summary>The name of the configuration folder of the old IDE, below its program folder.</summary>
 	public const string LegacyFolderName = "Configs";
@@ -44,9 +47,16 @@ public static class ConfigFolder
 	/// <exception cref="ConfigFolderException">The folder is the configuration folder of the old IDE.</exception>
 	public static string Resolve(string? fromCommandLine, string programDirectory, Func<string, string?>? getEnvironmentVariable = null, string? defaultFolder = null)
 	{
-		string? named = !string.IsNullOrWhiteSpace(fromCommandLine)
-			? fromCommandLine
-			: (getEnvironmentVariable ?? Environment.GetEnvironmentVariable)(EnvironmentVariable);
+		Func<string, string?> readEnvironmentVariable = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
+
+		string? named = fromCommandLine;
+
+		if (string.IsNullOrWhiteSpace(named))
+			named = readEnvironmentVariable(EnvironmentVariable);
+
+		// Developers may still have the former variable set, from when the project was called TombIDE.Wpf.
+		if (string.IsNullOrWhiteSpace(named))
+			named = readEnvironmentVariable(LegacyEnvironmentVariable);
 
 		string folder = Path.GetFullPath(string.IsNullOrWhiteSpace(named) ? defaultFolder ?? DefaultFolder() : named.Trim().Trim('"'));
 

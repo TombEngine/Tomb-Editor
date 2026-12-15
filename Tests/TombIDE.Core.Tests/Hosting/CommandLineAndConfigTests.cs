@@ -77,6 +77,8 @@ public class CommandLineAndConfigTests
 
 		Assert.AreEqual(fromSwitch, ConfigFolder.Resolve(fromSwitch, s_program, _ => fromEnvironment, fallback));
 		Assert.AreEqual(fromEnvironment, ConfigFolder.Resolve(null, s_program, name => name == ConfigFolder.EnvironmentVariable ? fromEnvironment : null, fallback));
+		Assert.AreEqual(fromEnvironment, ConfigFolder.Resolve(null, s_program, name => name == ConfigFolder.LegacyEnvironmentVariable ? fromEnvironment : null, fallback), "The former name still works.");
+		Assert.AreEqual(fromEnvironment, ConfigFolder.Resolve(null, s_program, name => name == ConfigFolder.EnvironmentVariable ? fromEnvironment : fromSwitch, fallback), "The new name outranks the former one.");
 		Assert.AreEqual(fallback, ConfigFolder.Resolve(null, s_program, _ => null, fallback));
 		Assert.AreEqual(fallback, ConfigFolder.Resolve("  ", s_program, _ => " ", fallback), "A blank value names nothing.");
 	}

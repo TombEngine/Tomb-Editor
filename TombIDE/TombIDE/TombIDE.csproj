@@ -4,7 +4,7 @@
        The entry point is Program.cs (the WPF application is made by WPFInitializer, as in SoundTool), so there is no App.xaml. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Product>TombIDE (WPF)</Product>
+    <Product>TombIDE</Product>
     <AssemblyTitle>$(Product)</AssemblyTitle>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>

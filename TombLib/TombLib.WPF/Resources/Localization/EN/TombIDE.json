@@ -1490,7 +1490,7 @@
 			"Shortcuts": "Keyboard Shortcuts..."
 		},
 		"ConfigFolder": {
-			"IsLegacy": "The folder {0} is the configuration folder of the old TombIDE, which writes its own files there. Choose another folder for --config-dir or TOMBIDE_WPF_CONFIG_DIR."
+			"IsLegacy": "The folder {0} is the configuration folder of the old TombIDE, which writes its own files there. Choose another folder for --config-dir or TOMBIDE_CONFIG_DIR."
 		},
 		"Startup": {
 			"SaveFailed": "The startup setting could not be saved: {0}"

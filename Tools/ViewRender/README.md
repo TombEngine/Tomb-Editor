@@ -7,7 +7,7 @@ a change that has to alter it (before, after, and the marks).
 ```powershell
 # Baseline commit against this tree: builds both, draws both, compares. Run it from any folder.
 ./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline 21a83a49d
-./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline HEAD~1 -Themes Dark,Light -Filter TombIDE.Wpf -States collapse
+./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline HEAD~1 -Themes Dark,Light -Filter TombIDE -States collapse
 
 # Does the tool itself draw the same bytes twice? (it must)
 ./Tools/ViewRender/Compare-ViewRender.ps1 -Determinism
@@ -121,7 +121,7 @@ A host with a theme draws thousands of pictures, so a run with several themes st
 
 ## Coverage
 
-Drawn (Dark and Light, 0 failures): every concrete XAML view of TombEditor, WadTool, SoundTool, TombLib.WPF, TombLib.Workbench.Wpf, TombIDE.Wpf and
+Drawn (Dark and Light, 0 failures): every concrete XAML view of TombEditor, WadTool, SoundTool, TombLib.WPF, TombLib.Workbench.Wpf, TombIDE and
 TombIDE.ScriptingStudio that has a constructor without parameters: 86 in the Suite host and 39 in the IDE host (50 with the studio scenes below). `ViewRender list` prints them with the ones below. Most
 dialogs of Tomb Editor have their view model, so they show data; the other IDE views and the Wad Tool dialogs are drawn without data (their view models need a running shell
 or a loaded wad).
@@ -136,7 +136,7 @@ The Material editor gets two textures with no file and a storage that has no sid
 Plus the studio scenes (`StudioViews/StudioScenes.cs`, started by `StudioHost.cs`): the Scripting Studio composed as `StudioHarness` of the studio tests composes it (a project on a scratch folder, the startup steps run, nothing shown), and from it the views that need a running studio, each in the states that show its parts: `FindInFilesView` and `FindInFilesView@open` (replace row, details row, a search that runs), `OutputView`, `ProblemsView`, `ReferencesView`, `ScriptCatalogView`, `StringTableEditorView` and `@extra-ng` (the section with the Add and Remove buttons), `ThemeOptionsView` and `AgentChangeReviewWindow` and `@no-description`. The scenes are a project of their own, `StudioViews`, whose assembly is named like the studio test assembly because the studio shows its internals to that name only; the tool names the scenes through public members.
 
 Plus nine shell scenarios (`ShellScenarios.cs`): the TombIDE shell over the fakes and the fixture project of the shell tests (`ShellParts` of `Tests/TombIDE.Core.Tests`,
-linked into the tool), as `TombIDE.Wpf.Views.ShellWindow@<scenario>`: `start-page`, `new-project`, and the pages `page-levels`, `page-levels-new`, `page-levels-publish`,
+linked into the tool), as `TombIDE.Views.ShellWindow@<scenario>`: `start-page`, `new-project`, and the pages `page-levels`, `page-levels-new`, `page-levels-publish`,
 `page-update-engine`, `page-script`, `page-plugins` and `page-game` of an open project, each with the title bar, the sidebar and the status bar. A window that is not shown has no
 visual tree, so the window is drawn as its title bar over its content (without the frame of the window style). The texts are the keys of the localizer of the shell tests.
 The shell shows the path of the fixture project, so the tool compiles its own `FixtureWorkspace.cs` (a folder named by a number, not a GUID) in place of the one of the tests: two
@@ -146,7 +146,7 @@ without counting it as different or as identical; there is none today.
 Plus the data scenarios (`ShellDataScenarios.cs`), the shell with the data that the scenarios above leave out, so that the templates of the lists and the pages are drawn with items: `page-levels-selected`, `-resources`, `-built`, `-building` (a build held open by the fake, with the strip, the bar and Cancel Build), `-problem` (a level whose folder is gone), `-filtered`, `-empty` and `-status` (every item of the status bar, and an engine with an update); `page-plugins-list`, `-selected`, `-installing` and `-empty` (a Tomb Raider Next Generation project with three plugins); `page-game-tall` (the Game page in a 3000 px window, so that all its sections are drawn); and `start-page-recents` (three recent projects). A view model member that has no public way in (the resource groups of a level) is set by reflection.
 
 Plus the IDE scenes (`IdeScenes.cs`): the views of the setup, wizard and single-task pages of TombIDE with the data of a project, one picture for each state a person reaches, named
-`TombIDE.Wpf.Views.<view>@<state>` (the loading surface with its steps, the rename dialogs with sections, suffix and error, New Project step 1, its errors and the settings of five engines,
+`TombIDE.Views.<view>@<state>` (the loading surface with its steps, the rename dialogs with sections, suffix and error, New Project step 1, its errors and the settings of five engines,
 Import Project with an issue, with errors, with an ambiguous engine and for a project file of TombIDE 1.x, New Level and Import Level, the Update Engine page as an offer, blocked, working, done and
 failed, the Publish page ready and done, and the footers of the pages while their operation runs). A scene is a view over a view model that the fakes of the shell tests make; it is a view for the
 renderer like any other, so `--states collapse-all` collapses each of its children too. The scenes share one shell and one fixture project with fixed folder names, so the paths that they show are the
@@ -158,7 +158,7 @@ Not covered, with the reason (`ViewRender list` prints the same):
 | --- | --- |
 | `TombEditor.MainWindow`, `WadTool.MainWindow`, `SoundTool.MainWindow` | The windows of the applications need the editor, the tool or the view model of the application, which start renderers and files. |
 | `TombEditor.Features.Dialogs.WadPreview.WadPreviewWindow`, `TombEditor.Features.Dialogs.EventSetEditor.FunctionListWindow` | Need a rendering device or a list of functions and a point. |
-| `TombIDE.Wpf.Views.ShellWindow` | Needs the shell view model of a running IDE (the shell scenarios below draw it). |
+| `TombIDE.Views.ShellWindow` | Needs the shell view model of a running IDE (the shell scenarios below draw it). |
 | Scripting Studio: `ExplorerView`, `StatusBarView`, `CommandCenterBox`, `WorkbenchView`, `EditorViewSwitchHost` | Constructed with the view model, the studio services or the editor of a running studio, and no studio scene makes them yet (`StudioViews/StudioScenes.cs`). |
 | `ShellWindow@page-levels-import` | The Import Level page needs the file that is imported. |
 | Resource dictionaries (`ShellTemplates`, `ShellStyles`, the DarkUI styles) | Not views. The templates are drawn through the views that use them; a template that needs items is drawn when its view has a view model. |
