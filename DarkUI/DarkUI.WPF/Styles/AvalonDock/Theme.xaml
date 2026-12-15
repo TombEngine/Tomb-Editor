@@ -31,7 +31,7 @@
     <!--
         The dock reads its ResourceKeys brushes (surfaces, document well tabs, floating windows, navigator, drag preview, tool window captions and tabs, docking
         guides) from the palette: ThemeDictionaryBuilder defines each key as an alias of a token, so a theme change swaps them with the rest of the palette and
-        this dictionary shadows none of them (review 3, S6). Only what no token carries stays here: the caption grips and the auto-hide tab brushes.
+        this dictionary shadows none of them. Only what no token carries stays here: the caption grips and the auto-hide tab brushes.
     -->
 
     <!--
@@ -1804,7 +1804,6 @@
                             <Setter TargetName="MaximizedAddBorder" Property="Height" Value="4" />
                         </Trigger>
                         <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsActive}" Value="True">
-                            <!--<Setter TargetName="Header" Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.DocumentWellTabSelectedActiveBackground}}" />-->
                             <Setter TargetName="Header" Property="TextElement.Foreground" Value="{DynamicResource {x:Static reskeys:ResourceKeys.DocumentWellTabSelectedActiveText}}" />
                         </DataTrigger>
 

@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace DarkUI.WPF.Dictionaries;
 
-// Parity reference only: ThemeManager no longer merges this dictionary. Delete it after R3d.
+// Test reference palette; not merged at run time.
 public partial class DarkColors : ResourceDictionary
 {
     public DarkColors()

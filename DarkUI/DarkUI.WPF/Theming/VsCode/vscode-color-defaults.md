@@ -1,6 +1,6 @@
 # VS Code color defaults - extraction notes
 
-Source: microsoft/vscode, main, commit 42fb26898829b207a2f2da1565350186873ed053 (resolved via the GitHub API on 2026-12-05), MIT license.
+Source: microsoft/vscode, main, commit 42fb26898829b207a2f2da1565350186873ed053 (resolved via the GitHub API), MIT license.
 Files: src/vs/platform/theme/common/colors/*.ts, src/vs/platform/theme/common/colorUtils.ts, src/vs/base/common/color.ts (Color semantics), src/vs/workbench/common/theme.ts.
 
 Extraction: every registerColor(id, defaults, ...) call was parsed with a small tokenizer/expression parser (not regex on values). Total 462 keys.
@@ -20,7 +20,7 @@ Extraction: every registerColor(id, defaults, ...) call was parsed with a small 
 - confettiColors.ts: 6
 - searchColors.ts: 3
 
-editorColors.ts, chartsColors.ts, minimapColors.ts, searchColors.ts and confettiColors.ts were included in full (extra to the brief) because they hold requested keys (editor.*, editorWidget.*, editorError/Warning/Info.*, widget.*) and are referenced by other defaults; filter on the `file` field to drop them.
+editorColors.ts, chartsColors.ts, minimapColors.ts, searchColors.ts and confettiColors.ts are included in full because they hold the keys that DarkUI reads (editor.*, editorWidget.*, editorError/Warning/Info.*, widget.*) and are referenced by other defaults; filter on the `file` field to drop them.
 53 keys have null in all four themes (no default; e.g. selection.background): treat as unset.
 
 ## Value grammar
@@ -53,7 +53,3 @@ Resolution happens against the active theme's final color for the referenced key
 - Constants resolved from local consts in editorColors.ts: merge.* keys (currentBaseColor etc. = transparent(#40C8AE|#40A6FF, 0.5) / transparent(#606060, 0.4); header/content/ruler transparencies 0.5, 0.4, 1).
 - theme.ts contains recent 'modern*' / 'surface.*' keys (modernTab.*, modernEditorTab.*, modernSideBar.*, modernActivityBar.*, modernUI.*). Some are deprecated aliases (modernActivityBar.active*/hover*, default null). Several defaults use opaque(x, @editor.background). theme.ts also has TypeScript functions (getModernSideBarBackground, getModernUIShellBackground, WORKBENCH_BACKGROUND) that compute colors imperatively outside registerColor; these are NOT represented in the JSON. WORKBENCH_BACKGROUND (not customizable): dark #252526, light #F3F3F3, hcDark #000000, hcLight #FFFFFF.
 - All-null keys and keys whose per-theme defaults differ in shape are kept as written; no value needed the 'raw' fallback other than the two checkbox keys.
-
-## Requested keys not found
-
-None. All requested keys were found: focusBorder, contrastBorder, contrastActiveBorder (baseColors.ts); foreground, disabledForeground, descriptionForeground, errorForeground, textLink.foreground (baseColors.ts); widget.border, widget.shadow, editor.*, editorWidget.*, editorError/Warning/Info.foreground (editorColors.ts); scrollbarSlider.* (miscColors.ts); inputValidation.* (9 keys, inputColors.ts); tab.* (29), panel.* (3), sideBar.* (4), sideBarSectionHeader.* (3), statusBar.* (8), titleBar.* (5), activityBar.* (8), editorGroup* (17 incl. editorGroupHeader.*) in theme.ts.

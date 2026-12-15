@@ -1,7 +1,7 @@
 {
  "source": {
   "repo": "microsoft/vscode",
-  "ref": "42fb26898829b207a2f2da1565350186873ed053 (main, fetched 2026-12-05)",
+  "ref": "42fb26898829b207a2f2da1565350186873ed053 (main)",
   "license": "MIT"
  },
  "colors": {

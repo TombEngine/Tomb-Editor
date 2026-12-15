@@ -364,7 +364,7 @@
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
 
-		<!--  Flat on every theme, Classic included, until the Classic tweak (plan R7) decides whether flat buttons gain the bevel  -->
+		<!--  Flat on every theme, Classic included: a flat button has no bevel  -->
 		<Setter Property="controls:ControlChrome.BevelStyle" Value="None" />
 
 		<Style.Resources>

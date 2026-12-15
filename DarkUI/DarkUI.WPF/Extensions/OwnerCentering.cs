@@ -7,7 +7,7 @@ using System.Windows.Threading;
 namespace DarkUI.WPF.Extensions;
 
 /// <summary>
-/// Centers a window that opens over its owner (<see cref="WindowStartupLocation.CenterOwner"/>) once the window has its final size and frame (round 6, F102).
+/// Centers a window that opens over its owner (<see cref="WindowStartupLocation.CenterOwner"/>) once the window has its final size and frame.
 /// </summary>
 /// <remarks>
 /// <para>
