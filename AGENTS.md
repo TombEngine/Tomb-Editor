@@ -100,9 +100,9 @@ mention the fallback when it materially limits repository context.
 
 - Follow the nearest `.editorconfig`. Non-scripting projects use four spaces;
     do not use tabs there.
-- The `TombLib/.editorconfig` override applies tabs to the `TombLib.Scripting*`
-    provider projects. The same rule applies to all `TombIDE*` projects. Do not
-    convert those files to spaces.
+- The root `.editorconfig` applies tabs to the `TombLib.Scripting*` provider
+    projects. The same rule applies to all `TombIDE*` projects and to the tests of
+    both. Do not convert those files to spaces.
 - Do not mix tabs and spaces for indentation. Use spaces for alignment only
     when the file's established format requires it.
 

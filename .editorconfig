@@ -1,34 +1,32 @@
+# Editor configuration for the whole repository.
+#
+# Formatting conventions mirror AGENTS.md: four-space indentation by default, tabs in the TombIDE* and
+# TombLib.Scripting* projects (and their tests), usings sorted as one alphabetical group, expanded block
+# braces on their own line. Analyzer and naming severities are "suggestion" so the rules show up in the
+# IDE and in projects that set EnforceCodeStyleInBuild without breaking the build.
+
 root = true
 
-# Shared code-style and analyzer settings for the TombLib library projects,
-# including the TombLib.Scripting* libraries (TombLib.Scripting, .IrisScript,
-# .GameFlowScript, .Lua, .TRX, .Engines and .Wpf; the projects the redesign plan adds later join this list).
-# Formatting conventions mirror AGENTS.md. Analyzer severities are set to
-# "suggestion" so rules run consistently in the IDE without breaking builds;
-# the scripting projects also set EnforceCodeStyleInBuild so the style
-# analyzers run in the normal build (Phase 7 of the remedy plan).
-
 [*]
-charset = utf-8
 end_of_line = crlf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+# The catalog files are curated by an external team and are never reformatted: no editor may rewrite their
+# line endings, final newline or trailing whitespace.
+[TombLib/TombLib/Catalogs/**]
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
+[NgXmlBuilder/NG/**]
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
 [*.cs]
 indent_style = space
 indent_size = 4
-tab_width = 4
-
-# The TombLib.Scripting* libraries (TombLib.Scripting, .IrisScript, .GameFlowScript,
-# .Lua, .TRX, .Engines and .Wpf, the Layer B editor host) are tab-indented (user rule 2026-08-08). The same rule covers every
-# TombIDE* project.
-# This overrides the 4-space default for those projects; do not convert their tabs to spaces.
-[TombLib.Scripting*/**/*.cs]
-indent_style = tab
-tab_width = 4
-
-[TombLib.Scripting*/*.cs]
-indent_style = tab
 tab_width = 4
 
 # ---------------------------------------------------------------------------
@@ -103,7 +101,7 @@ dotnet_style_readonly_field = true:suggestion
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
 
 # ---------------------------------------------------------------------------
-# Analyzer severities (consistency across all scripting projects).
+# Analyzer severities
 # Set to "suggestion" so they surface in the IDE without failing the build.
 # ---------------------------------------------------------------------------
 dotnet_analyzer_diagnostic.category-Documentation.severity = suggestion
@@ -125,15 +123,22 @@ dotnet_naming_symbols.interface_types.applicable_accessibilities = public, inter
 dotnet_naming_style.begins_with_i.required_prefix = I
 dotnet_naming_style.begins_with_i.capitalization = pascal_case
 
-# Public and internal members: PascalCase.
+# Public and internal types and members other than fields: PascalCase.
 dotnet_naming_rule.public_members_should_be_pascal_case.severity = suggestion
 dotnet_naming_rule.public_members_should_be_pascal_case.symbols = public_members
 dotnet_naming_rule.public_members_should_be_pascal_case.style = pascal_case_style
-dotnet_naming_symbols.public_members.applicable_kinds = property, method, field, event, delegate, class, struct, interface, enum, record, record_struct
+dotnet_naming_symbols.public_members.applicable_kinds = property, method, event, delegate, class, struct, interface, enum, record, record_struct
 dotnet_naming_symbols.public_members.applicable_accessibilities = public, internal
 dotnet_naming_style.pascal_case_style.capitalization = pascal_case
 
-# Private and internal fields: _camelCase (AGENTS.md underscore prefix).
+# Public and protected fields, static or not: PascalCase.
+dotnet_naming_rule.non_private_fields_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.non_private_fields_should_be_pascal_case.symbols = non_private_fields
+dotnet_naming_rule.non_private_fields_should_be_pascal_case.style = pascal_case_style
+dotnet_naming_symbols.non_private_fields.applicable_kinds = field
+dotnet_naming_symbols.non_private_fields.applicable_accessibilities = public, protected, protected_internal
+
+# Private and internal instance fields: _camelCase (AGENTS.md underscore prefix).
 dotnet_naming_rule.private_fields_should_be_camel_case.severity = suggestion
 dotnet_naming_rule.private_fields_should_be_camel_case.symbols = private_fields
 dotnet_naming_rule.private_fields_should_be_camel_case.style = underscore_camel_case_style
@@ -141,6 +146,17 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private, internal, private_protected
 dotnet_naming_style.underscore_camel_case_style.required_prefix = _
 dotnet_naming_style.underscore_camel_case_style.capitalization = camel_case
+
+# Private and internal static fields: s_camelCase (AGENTS.md). Thread-static fields use t_ instead, which a naming
+# rule cannot tell apart, so those are checked by review.
+dotnet_naming_rule.private_static_fields_should_be_s_camel_case.severity = suggestion
+dotnet_naming_rule.private_static_fields_should_be_s_camel_case.symbols = private_static_fields
+dotnet_naming_rule.private_static_fields_should_be_s_camel_case.style = s_underscore_camel_case_style
+dotnet_naming_symbols.private_static_fields.applicable_kinds = field
+dotnet_naming_symbols.private_static_fields.applicable_accessibilities = private, internal, private_protected
+dotnet_naming_symbols.private_static_fields.required_modifiers = static
+dotnet_naming_style.s_underscore_camel_case_style.required_prefix = s_
+dotnet_naming_style.s_underscore_camel_case_style.capitalization = camel_case
 
 # Local variables and parameters: camelCase.
 dotnet_naming_rule.local_variables_and_parameters_should_be_camel_case.severity = suggestion
@@ -150,20 +166,13 @@ dotnet_naming_symbols.local_and_parameters.applicable_kinds = parameter, local
 dotnet_naming_symbols.local_and_parameters.applicable_accessibilities = local, parameter
 dotnet_naming_style.camel_case_style.capitalization = camel_case
 
-# Constants and static readonly fields: PascalCase (AGENTS.md).
+# Constants: PascalCase (AGENTS.md), whatever the accessibility.
 dotnet_naming_rule.constants_should_be_pascal_case.severity = suggestion
 dotnet_naming_rule.constants_should_be_pascal_case.symbols = constants
 dotnet_naming_rule.constants_should_be_pascal_case.style = pascal_case_style
 dotnet_naming_symbols.constants.applicable_kinds = field
 dotnet_naming_symbols.constants.required_modifiers = const
 dotnet_naming_symbols.constants.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-
-dotnet_naming_rule.static_readonly_fields_should_be_pascal_case.severity = suggestion
-dotnet_naming_rule.static_readonly_fields_should_be_pascal_case.symbols = static_readonly_fields
-dotnet_naming_rule.static_readonly_fields_should_be_pascal_case.style = pascal_case_style
-dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
-dotnet_naming_symbols.static_readonly_fields.required_modifiers = static,readonly
-dotnet_naming_symbols.static_readonly_fields.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
 
 # Enum members: PascalCase.
 dotnet_naming_rule.enum_members_should_be_pascal_case.severity = suggestion
@@ -179,3 +188,33 @@ dotnet_naming_rule.type_parameters_should_start_with_t.style = starts_with_t_sty
 dotnet_naming_symbols.type_parameters.applicable_kinds = type_parameter
 dotnet_naming_style.starts_with_t_style.required_prefix = T
 dotnet_naming_style.starts_with_t_style.capitalization = pascal_case
+
+# ---------------------------------------------------------------------------
+# Tab-indented projects (AGENTS.md): every TombIDE* project, the TombLib.Scripting* libraries and the tests
+# of both. This overrides the four-space default above; do not convert their tabs to spaces.
+# ---------------------------------------------------------------------------
+[TombIDE/**.cs]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+[TombLib/TombLib.Scripting*/**.cs]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+[Tests/TombIDE.*/**.cs]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+[Tests/TombLib.Scripting*/**.cs]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# XAML of the TombIDE* projects is tab-indented as well (attributes on their own lines are one tab deeper than the element).
+[TombIDE/**.xaml]
+indent_style = tab
+indent_size = 4
+tab_width = 4
