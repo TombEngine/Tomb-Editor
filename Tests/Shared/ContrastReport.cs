@@ -108,7 +108,7 @@ internal static class ContrastReport
 
         text.AppendLine("# Contrast report");
         text.AppendLine();
-        text.AppendLine("Advisory only (decision O3): no test fails on a ratio. Targets are 4.5:1 for body text, 3:1 for muted text and indicators, and 7:1 for text on Black.");
+        text.AppendLine("Advisory only: no test fails on a ratio. Targets are 4.5:1 for body text, 3:1 for muted text and indicators, and 7:1 for text on Black.");
         text.AppendLine();
 
         int below = all.Count(static item => item.Entry.Ratio < item.Entry.Target);

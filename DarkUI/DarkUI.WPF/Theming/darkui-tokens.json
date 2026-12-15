@@ -2087,7 +2087,7 @@
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
-      "notes": "Hover fill of sidebar tabs and of an unselected TabItem (not the selected tab, which opens into the page). Opaque Color_Background_Alternative."
+      "notes": "Hover fill of sidebar tabs and of an unselected TabItem (not the selected tab, which opens into the page). Opaque Color_Background_Alternative on Dark, Light and Classic."
     },
     {
       "name": "Color_Toolbar_Overlay_Hover",

@@ -125,7 +125,7 @@ foreach ($file in Get-ChildItem $baselineImages -Filter '*.png') {
 
 if ($different.Count -gt 0) {
     $different | ForEach-Object { Write-Error $_ -ErrorAction Continue }
-    Write-Host 'The change moved pixels of the gallery. The Dark theme must not change a pixel: compare the two images.'
+    Write-Host 'The change moved pixels of the gallery: compare the two images. A difference is only allowed when the look of the theme was changed on purpose.'
     exit 1
 }
 
