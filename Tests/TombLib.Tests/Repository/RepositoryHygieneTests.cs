@@ -108,7 +108,7 @@ public class RepositoryHygieneTests
 
             for (int i = 0; i < text.Length; i++)
             {
-                if (text[i] > 127 && text[i] != '﻿')
+                if (text[i] > 127)
                 {
                     int line = text.Take(i).Count(character => character == '\n') + 1;
                     offending.Add($"{file.Path}:{line} (U+{(int)text[i]:X4})");
