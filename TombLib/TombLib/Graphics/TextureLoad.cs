@@ -35,7 +35,7 @@ namespace TombLib.Graphics
                     description.Usage = usage;
                     description.Width = image.Width;
 
-                    // The non-Toolkit Texture2D.New overload taking a DataBox cannot be used with the SharpDX.Toolkit types.
+                    // The Toolkit has no Texture2D.New overload that takes a description with initial data, so the description's fields are passed one by one.
                     result = Texture2D.New(graphicsDevice, description.Width, description.Height, description.MipLevels, description.Format,
                             new[] { new SharpDX.DataBox(data, image.Width * ImageC.PixelSize, 0) }, TextureFlags.ShaderResource, 1, description.Usage);
                 });

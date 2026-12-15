@@ -138,7 +138,7 @@ namespace TombLib.Rendering
         {
             const int MaxDirectImageArea = 256 * 256;
 
-            // Images up to MaxDirectImageArea (less-or-equal comparison) are allocated whole.
+            // Images no larger than MaxDirectImageArea that fit in the atlas are allocated whole.
             VectorInt2 imageSize = texture.Texture.Image.Size;
             if ((imageSize.X * imageSize.Y) <= MaxDirectImageArea &&
                 Size.X >= imageSize.X && Size.Y >= imageSize.Y)

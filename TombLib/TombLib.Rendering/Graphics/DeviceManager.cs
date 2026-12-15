@@ -8,7 +8,7 @@ namespace TombLib.Graphics
 {
     public class DeviceManager
     {
-        // Shared instance used by the legacy SharpDX.Toolkit rendering code.
+        // Process-wide device manager: owns the DirectX 11 rendering device and the legacy SharpDX.Toolkit device, effects and font.
         public static DeviceManager DefaultDeviceManager = new DeviceManager();
 
         public RenderingDevice Device;
