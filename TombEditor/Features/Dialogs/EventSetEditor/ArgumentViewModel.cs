@@ -13,6 +13,7 @@ using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -237,8 +238,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 case ArgumentType.Color:
                     if (data is IColorable colorable)
                     {
-                        var color = colorable.Color * 0.5f;
-                        ColorValue = MediaColor.FromRgb(ToByte(color.X), ToByte(color.Y), ToByte(color.Z));
+                        ColorValue = (colorable.Color * 0.5f).ToClampedWPFColor();
                     }
                     break;
 
@@ -260,8 +260,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (item != null)
                 SelectedItem = item;
         }
-
-        private static byte ToByte(float value) => (byte)Math.Clamp(value * 255.0f, 0, 255);
 
         // Boxing (view -> model Lua string).
 

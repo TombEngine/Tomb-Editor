@@ -19,8 +19,8 @@ public abstract class GranularTextureMapView : WpfTextureMapView
     private const double LabelTextSize = 0.4;
     private const double LabelProportion = 1.0 / 4.0;
 
-    private static readonly Brush CoverBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(128, 15, 15, 200));
-    private static readonly Pen TileBorderPen = BrushHelpers.CreateFrozenPen(Colors.White, 1.0);
+    private static readonly Brush s_coverBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(128, 15, 15, 200));
+    private static readonly Pen s_tileBorderPen = BrushHelpers.CreateFrozenPen(Colors.White, 1.0);
 
     /// <summary>Gets the width and height of a tile, in texels.</summary>
     protected abstract float Granularity { get; }
@@ -113,7 +113,7 @@ public abstract class GranularTextureMapView : WpfTextureMapView
                     Math.Abs(tileEnd.X - tileStart.X),
                     Math.Abs(tileEnd.Y - tileStart.Y));
 
-                drawingContext.DrawRectangle(null, TileBorderPen, tileArea);
+                drawingContext.DrawRectangle(null, s_tileBorderPen, tileArea);
             }
         }
     }
@@ -135,6 +135,6 @@ public abstract class GranularTextureMapView : WpfTextureMapView
             Math.Abs(selEnd.X - selStart.X),
             Math.Abs(selEnd.Y - selStart.Y));
 
-        drawingContext.DrawRectangle(CoverBrush, null, selArea);
+        drawingContext.DrawRectangle(s_coverBrush, null, selArea);
     }
 }
