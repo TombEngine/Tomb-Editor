@@ -106,6 +106,15 @@ mention the fallback when it materially limits repository context.
     `TombLib.WPF` service locator only at existing composition boundaries.
 - Organize new features as vertical slices when that keeps their models,
     services, views, and tests easy to locate without breaking dependency layers.
+- When the intent of a change shifts while it is being built, or an earlier
+    step rested on a misunderstanding, review the affected code as a whole
+    before finishing. It should read as if the final design had been the plan
+    from the start. Watch for shapes the earlier intent left behind: members,
+    options, commands, or indirection that only the abandoned design needed,
+    and new behavior fitted around a structure that was built for something
+    else. Reshape what no longer fits rather than adapting around it. This is
+    a review habit, not a reason to rewrite code that still fits the final
+    design.
 
 ### Feature Slices and Namespaces
 
