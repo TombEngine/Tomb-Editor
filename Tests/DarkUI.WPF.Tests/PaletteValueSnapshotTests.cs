@@ -6,16 +6,16 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// Pins every key and value of the four palettes (plan, section 3.1 and appendix B), including the color that each brush reads. The
-/// token layer of phase 2 may rename and regroup the palettes, but every old key must keep its value on every theme: this golden is
-/// the proof, and it must stay byte-identical until a phase that changes a palette on purpose regenerates it.
+/// Pins every key and value of the four palettes, including the color that each brush reads. The
+/// token layer may rename and regroup the palettes, but every old key must keep its value on every theme: this golden is
+/// the proof, and it must stay byte-identical until a change of a palette on purpose regenerates it.
 /// </summary>
 [TestClass]
 public class PaletteValueSnapshotTests
 {
     private const string GoldenFile = "palette-values.json";
 
-    // Black is sourced from its theme file since R7. Brush_CheckedHighlight read Color_Selection in the old Black palette, but its alias now reads
+    // Black is sourced from its theme file. Brush_CheckedHighlight read Color_Selection in the old Black palette, but its alias now reads
     // Color_Button_Border_Checked (VS Code's inputOption.activeBorder, #007ACC), which no old color key reproduces, so the snapshot label is stale.
     private static readonly HashSet<(Theme Theme, string Key)> s_staleLabels = [(Theme.Black, "Brush_CheckedHighlight")];
 

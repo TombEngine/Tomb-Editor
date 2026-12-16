@@ -5,9 +5,9 @@ namespace TombIDE.ScriptingStudio.Settings;
 /// </summary>
 /// <param name="UserSettingsFile">The full path of the user file; the host chooses it, usually in its configuration folder.</param>
 /// <param name="AccountSettingsFile">
-/// The full path of the file of the settings that belong to the Windows account and never to the installation (the agent bridge, phase 10). <see langword="null"/> means that the account
+/// The full path of the file of the settings that belong to the Windows account and never to the installation (the agent bridge). <see langword="null"/> means that the account
 /// has no such file: the settings stay off and cannot be turned on. It never falls back to the folder of the installation, which a portable or zipped TombIDE carries from one machine to
-/// another (phase 10 part A review 12).
+/// another.
 /// </param>
 public sealed record StudioSettingsOptions(string UserSettingsFile, string? AccountSettingsFile = null)
 {

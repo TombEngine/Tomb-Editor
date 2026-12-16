@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.TRX.Models;
@@ -31,7 +31,7 @@ public sealed class TRXGameFlowCompletionService : ICompletionProvider, IComplet
 	}
 
 	/// <inheritdoc/>
-	/// <remarks>The opening quote of a key opens the list, as it did in the old editor: the keys of a JSON5 file are mostly quoted.</remarks>
+	/// <remarks>The opening quote of a key opens the list: the keys of a JSON5 file are mostly quoted.</remarks>
 	public IReadOnlyList<char> TriggerCharacters { get; } = ['"'];
 
 	/// <inheritdoc/>
@@ -44,9 +44,7 @@ public sealed class TRXGameFlowCompletionService : ICompletionProvider, IComplet
 	/// <inheritdoc/>
 	public IReadOnlyList<CompletionItem> GetCompletionItems(CompletionRequest request)
 	{
-		ArgumentNullException.ThrowIfNull(request);
-
-		// A quote that was just typed opens the list when it opens a string (an odd number of quotes before the caret), and not when it closes one, as in the old editor.
+		// A quote that was just typed opens the list when it opens a string (an odd number of quotes before the caret), and not when it closes one.
 		if (request.Context.TriggerCharacter == '"' && !IsOpeningQuote(request))
 			return [];
 

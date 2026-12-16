@@ -17,7 +17,7 @@ public class NgScripterDiagnosticMapperTests
 	private const string Text = "[Level]\r\nName= Caves ; the first level\r\n  Fog= 1,2 \r\n; only a comment\r\n";
 
 	// The compiler reads every byte of a file without a byte-order mark as one Windows-1252 character, and counts the columns of its diagnostics in
-	// that text; the editor decodes the UTF-8, so the text of the file differs between them (a regression of F112: squiggles two characters too far right).
+	// that text; the editor decodes the UTF-8, so the text of the file differs between them (a regression test for squiggles two characters too far right).
 	private static readonly UTF8Encoding s_utf8 = new(false);
 
 	private static CompilerDiagnostic Create(int? line, int column = 0, int length = 0, NgSeverity severity = NgSeverity.Error)

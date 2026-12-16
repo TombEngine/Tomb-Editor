@@ -5,7 +5,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// The fixes of a picture (plan step 8.2b, rules U05): each makes a new picture and leaves the one it was given as it is. None of them makes a picture larger than it was, and none
+/// The fixes of a picture: each makes a new picture and leaves the one it was given as it is. None of them makes a picture larger than it was, and none
 /// crops unless it is the fix whose job is to crop.
 /// </summary>
 public static class ImageFixes

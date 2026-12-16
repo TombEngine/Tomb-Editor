@@ -8,7 +8,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Settings;
 
 /// <summary>
-/// The rules of the program shortcuts of the sidebar ([SHELL-SHORTCUTS]): the tools of the suite that a new user starts with, no duplicates, removal and order, how a program is named, and the
+/// The rules of the program shortcuts of the sidebar: the tools of the suite that a new user starts with, no duplicates, removal and order, how a program is named, and the
 /// FLEP shortcut of the engines that have FLEP. Each rule takes a list and gives a new one; the sidebar keeps the list in the settings.
 /// </summary>
 public static class SidebarShortcutRules

@@ -16,7 +16,7 @@ using TombIDE.Core.Settings;
 namespace TombIDE.Core.Recents;
 
 /// <summary>
-/// The list of projects in <c>TombIDEProjects.xml</c> (plan step 4.5; safe for two processes since the app-wide stores step: every change takes the turn on the file, reads the list as it
+/// The list of projects in <c>TombIDEProjects.xml</c> (safe for two processes: every change takes the turn on the file, reads the list as it
 /// is then, and applies the change to that, so the other process never loses an entry). The file is what the old IDE writes: a list of project file paths, in the XML of a serialized list of
 /// strings, so an old release can read what this one writes. The time of the last opening is not part of that format; it is kept beside the list, in a small JSON file.
 /// </summary>

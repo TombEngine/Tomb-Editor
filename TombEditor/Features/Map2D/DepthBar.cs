@@ -18,7 +18,7 @@ using TombLib.WPF;
 namespace TombEditor.Features.Map2D
 {
     /// <summary>
-    /// WPF port of the 2D map depth bar. Renders the vertical depth scale on the right edge of
+    /// The 2D map depth bar. Renders the vertical depth scale on the right edge of
     /// <see cref="Panel2DMap"/> and handles the slider/room-drag interaction on top of it.
     /// Drawing happens through a <see cref="DrawingContext"/> and input is fed from the hosting
     /// element's mouse handlers.

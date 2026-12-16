@@ -1,7 +1,7 @@
 namespace TombIDE.Presentation.Shell.Notices;
 
 /// <summary>
-/// How much a notice matters (design U20): the icon of the frame, and of a status line, follows it.
+/// How much a notice matters: the icon of the frame, and of a status line, follows it.
 /// </summary>
 public enum NoticeSeverity
 {
@@ -16,7 +16,7 @@ public enum NoticeSeverity
 }
 
 /// <summary>
-/// The one mapping from a severity to the key of its icon, which the notices, the problem rows and the status lines of the pages share (design U20).
+/// The one mapping from a severity to the key of its icon, which the notices, the problem rows and the status lines of the pages share.
 /// </summary>
 public static class NoticeSeverities
 {

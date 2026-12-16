@@ -1,12 +1,11 @@
 #nullable enable
 
+using DarkUI.WPF.Extensions;
 using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
 using TombLib.Workbench.Keys;
 using WadTool.Services;
 
@@ -49,30 +48,11 @@ public sealed class WadTreeFocus : IEditorFocusProbe
     {
         get
         {
+            // The focus of a text input that is part of a combo box is a text box, which the pattern refuses too.
             if (_getFocusedElement() is not DependencyObject focused || focused is TextBoxBase or PasswordBox or ComboBox)
                 return false;
 
-            return _getTree() is { } tree && IsInside(focused, tree);
+            return _getTree() is { } tree && focused.IsDescendantOf(tree);
         }
-    }
-
-    // The focus of a text input that is part of a combo box is a text box, which the pattern above already refuses.
-    private static bool IsInside(DependencyObject element, DependencyObject tree)
-    {
-        for (DependencyObject? current = element; current is not null; current = GetParent(current))
-        {
-            if (ReferenceEquals(current, tree))
-                return true;
-        }
-
-        return false;
-    }
-
-    private static DependencyObject? GetParent(DependencyObject element)
-    {
-        if (element is Visual or Visual3D)
-            return VisualTreeHelper.GetParent(element) ?? LogicalTreeHelper.GetParent(element);
-
-        return LogicalTreeHelper.GetParent(element);
     }
 }

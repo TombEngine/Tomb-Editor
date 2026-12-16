@@ -11,7 +11,7 @@ namespace TombIDE.Tests.Controls;
 
 /// <summary>
 /// The drop-down button of DarkUI.WPF takes its height from the control (24 px unless it says otherwise), so that the text of the screen shape chip of the Game page (20 px) is in the middle and
-/// not on the baseline (owner report 2026-11-29), and the link button that the status bar uses for Undo (owner decision 2026-11-29).
+/// not on the baseline, and the link button that the status bar uses for Undo.
 /// </summary>
 [TestClass]
 public class DropDownButtonTests
@@ -34,7 +34,7 @@ public class DropDownButtonTests
 
 			Assert.AreEqual(20, chip.ActualHeight, 0.5);
 			Assert.AreEqual(20, FindAll<ToggleButton>(chip).First().ActualHeight, 0.5, "The toggle button inside is as high as the chip, not 24 px (its text hung below the middle), and the chip has no vertical padding: 20 px less the frame and 3 px of padding on each side left 12 px for a 15 px line.");
-			Assert.AreEqual(10, CenterOfText(chip), 1.0, "The text is centred on the chip.");
+			Assert.AreEqual(10, CenterOfText(chip), 1.0, "The text is centered on the chip.");
 		});
 	}
 
@@ -123,7 +123,7 @@ public class DropDownButtonTests
 			var underline = (FrameworkElement)button.Template.FindName("underline", button);
 
 			Assert.AreEqual(22, button.ActualHeight, 0.5, "It is as high as the bar that holds it, so the hit target is the whole height.");
-			Assert.AreEqual(Application.Current.FindResource("Brush_Text_Link"), button.Foreground, "The accent colour.");
+			Assert.AreEqual(Application.Current.FindResource("Brush_Text_Link"), button.Foreground, "The accent color.");
 			Assert.AreEqual(Visibility.Hidden, underline.Visibility);
 
 			FieldInfo key = typeof(UIElement).GetField("IsMouseOverPropertyKey", BindingFlags.NonPublic | BindingFlags.Static)!;

@@ -1,7 +1,7 @@
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
-using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.IrisScript.Mnemonics;
@@ -137,7 +137,7 @@ public sealed class IrisScriptHoverProvider : IHoverProvider
 		return true;
 	}
 
-	// A constant is found by its name, as the lookup of WinForms did (a number is the question of a value, never of a name); the entry gives the name its own letter case.
+	// A constant is found by its name (a number is the question of a value, never of a name); the entry gives the name its own letter case.
 	private bool TryResolveConstantByName(string name, out string flagName)
 	{
 		if (_mnemonicCatalogService.TryGetEntry(name, out IrisScriptMnemonicEntry entry))

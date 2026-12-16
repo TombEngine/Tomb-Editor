@@ -13,7 +13,7 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Core.LevelManager;
 
 /// <summary>
-/// Imports a level that was made elsewhere (plan step 3.4a): its <c>.prj2</c> files are copied into a new folder of the levels folder, or its folder is listed in place as an
+/// Imports a level that was made elsewhere: its <c>.prj2</c> files are copied into a new folder of the levels folder, or its folder is listed in place as an
 /// external level. The copy reports its progress, can be canceled (the folder that it made is removed then), and sets the game settings of the files to those of the project.
 /// </summary>
 public sealed class LevelImporter : ILevelImporter

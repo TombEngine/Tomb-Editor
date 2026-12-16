@@ -139,7 +139,7 @@
 	</UserControl.Resources>
 
 	<!--
-		One picture of the game (design U02, U03, U16, U17), a row of the settings sheet: what and why on the left (the name, the file, and the actions as a vertical toolbar list that is 8 px under the
+		One picture of the game, a row of the settings sheet: what and why on the left (the name, the file, and the actions as a vertical toolbar list that is 8 px under the
 		text and lines its icons up with it), the picture on the right. A full-screen picture is shown on the screen shape of the page with the screen shape chip in the corner of the preview and the caption
 		strip at its bottom when the game does not simply fill the screen; a logo is shown at real size on a checkerboard. Under the preview the state of the picture, and the notice with its fixes.
 	-->

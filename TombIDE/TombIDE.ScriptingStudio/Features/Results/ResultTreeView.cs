@@ -1,10 +1,10 @@
 using DarkUI.WPF.CustomControls;
+using DarkUI.WPF.Extensions;
 using Nickelony.Toolkit.TreeList.Wpf;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Workbench.Wpf.Theming;
 
@@ -84,18 +84,7 @@ internal sealed class ResultTreeView : Grid
 		if (!ActivatesOnClick || e.ChangedButton != MouseButton.Left || Keyboard.Modifiers != ModifierKeys.None)
 			return;
 
-		if (e.OriginalSource is DependencyObject source && !IsInsideScrollBar(source))
+		if (e.OriginalSource is DependencyObject source && source.FindVisualAncestorOrSelf<ScrollBar>() is null)
 			_model.ActivateSelected();
-	}
-
-	private static bool IsInsideScrollBar(DependencyObject start)
-	{
-		for (DependencyObject? node = start; node is not null; node = node is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(node) : null)
-		{
-			if (node is ScrollBar)
-				return true;
-		}
-
-		return false;
 	}
 }

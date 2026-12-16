@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Engines;
 
 /// <summary>
-/// Reading the installed version of an engine (plan step 1.2): the TRX version mapping and the version sources. The cases are the phase 0 fixtures that the legacy
+/// Reading the installed version of an engine: the TRX version mapping and the version sources. The cases are the expected files of the shared fixtures that the legacy
 /// code produced (<c>trx-version-parsing.json</c> and the installed version of <c>project-layout.json</c>); the result through Core is the same.
 /// </summary>
 [TestClass]
@@ -114,7 +114,7 @@ public class TrxVersionTests
 	[TestMethod]
 	public void ReadingTheVersionOfAnEngineWithPlatformFoldersFollowsTheSameRuleAsTheExecutableSearch()
 	{
-		// Item 5: the executable of the Tomb Engine is in the platform folder of the operating system.
+		// The executable of the Tomb Engine is in the platform folder of the operating system.
 		using var workspace = new FixtureWorkspace();
 		FixtureProject fixture = workspace.CreateProject(EngineIds.Ten);
 		EngineDefinition engine = EngineCatalog.BuiltIn.Get(EngineIds.Ten);
@@ -134,7 +134,7 @@ public class TrxVersionTests
 	[TestMethod]
 	public void TheTenExecutableOfTheX86FolderIsUsedWhenThereIsNoX64Folder()
 	{
-		// Item 5: Bin/x64 on a 64-bit system when it exists, otherwise Bin/x86, and the engine folder itself when neither exists.
+		// Bin/x64 on a 64-bit system when it exists, otherwise Bin/x86, and the engine folder itself when neither exists.
 		using var workspace = new FixtureWorkspace();
 		FixtureProject fixture = workspace.CreateProject(EngineIds.Ten);
 		EngineDefinition engine = EngineCatalog.BuiltIn.Get(EngineIds.Ten);

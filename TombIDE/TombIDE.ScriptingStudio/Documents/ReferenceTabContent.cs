@@ -3,7 +3,7 @@ using System.Windows;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// What a reference tab carries as its <c>Tag</c> (plan T18): the description view and the title the tab shows. A reference tab has no entry in
+/// What a reference tab carries as its <c>Tag</c>: the description view and the title the tab shows. A reference tab has no entry in
 /// the document store, so closing it asks nothing.
 /// </summary>
 /// <param name="View">The view that shows the description.</param>

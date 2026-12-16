@@ -1,0 +1,21 @@
+name: Studio tests
+
+# Runs the TombIDE ScriptingStudio tests, which take too long and use too much
+# memory to run on every build of ci.yml: every test starts the studio
+# offscreen. It runs only when someone starts it from the Actions tab (Run
+# workflow, on any branch), so a failure mails nobody who did not ask for it.
+# It reuses job_build.yml so the setup stays the same as CI.
+on:
+  workflow_dispatch:
+
+# A newer run on the same branch makes an in-flight run obsolete.
+concurrency:
+  group: studio-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/job_build.yml
+    with:
+      retention_days: 1
+      studio_tests: true

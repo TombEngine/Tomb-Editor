@@ -94,8 +94,6 @@ internal sealed partial class ResultListModel : ObservableObject
 	/// <param name="roots">The files, each with its matches.</param>
 	public void SetRoots(IReadOnlyList<ResultNode> roots)
 	{
-		ArgumentNullException.ThrowIfNull(roots);
-
 		string? selected = SelectedRow?.Key;
 
 		_roots = roots;
@@ -120,8 +118,6 @@ internal sealed partial class ResultListModel : ObservableObject
 	/// </remarks>
 	public void AppendRoots(IReadOnlyList<ResultNode> added)
 	{
-		ArgumentNullException.ThrowIfNull(added);
-
 		if (added.Count == 0)
 			return;
 
@@ -160,8 +156,6 @@ internal sealed partial class ResultListModel : ObservableObject
 	/// <param name="expanded">Whether the group shows its matches.</param>
 	public void SetExpanded(ResultGroupRow group, bool expanded)
 	{
-		ArgumentNullException.ThrowIfNull(group);
-
 		if (group.IsExpanded == expanded)
 			return;
 

@@ -11,13 +11,12 @@ using Point = System.Windows.Point;
 namespace TombEditor.Features.ContextMenus;
 
 /// <summary>
-/// Shared helpers for the WPF replacements of the legacy DarkContextMenu
-/// classes under <c>TombEditor.Controls.ContextMenus</c>.
-/// Each WPF context menu builds its items in code (it captures the
-/// runtime target passed in at right-click time) and pops itself at the
-/// supplied physical screen point. The two functions here factor out
-/// the common item / open code so each menu file stays focused on its
-/// item list.
+/// Shared helpers for the WPF context menus of the editor.
+/// Each context menu builds its items in code (it captures the
+/// runtime target passed in at right-click time) and opens itself at the
+/// supplied physical screen point. The two helpers here build a menu
+/// item and open a menu at a point, so each menu file stays focused on
+/// its item list.
 /// </summary>
 internal static class WpfContextMenuHelper
 {

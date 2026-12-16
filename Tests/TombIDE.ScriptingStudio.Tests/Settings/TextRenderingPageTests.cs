@@ -19,7 +19,7 @@ using TombLib.Workbench.Wpf.Options;
 namespace TombIDE.ScriptingStudio.Tests.Settings;
 
 /// <summary>
-/// The choice "Text rendering" on the page "Theme" (owner round 6, F82), beside the theme: Aliased, Smooth, or Smooth in the script editor. It acts on the theme root (the window and
+/// The choice "Text rendering" on the page "Theme", beside the theme: Aliased, Smooth, or Smooth in the script editor. It acts on the theme root (the window and
 /// everything that inherits from it) and on the code editor, which has its own keys; it is enabled only while the Classic theme is on screen, shows at once, and is stored by Apply.
 /// </summary>
 [TestClass]

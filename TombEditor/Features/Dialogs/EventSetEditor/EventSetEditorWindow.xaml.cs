@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
+using DarkUI.WPF.Extensions;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -35,7 +35,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var configuration = Editor.Instance.Configuration;
             WindowConfiguration.ConfigureWindow(this, configuration, "FormEventSetEditor");
 
-            // Same list width as the previous splitter distance (restored after the window size).
+            // The list width is restored from the saved splitter distance, after the window size.
             listColumn.Width = new GridLength(Math.Max(configuration.Window_FormEventSetEditor_SplitterDistance, listColumn.MinWidth));
 
             if (Vm is { } vm)
@@ -94,7 +94,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 e.Handled = true;
         }
 
-        // WinForms puts the focus in the name box (text selected) right after a set is created.
+        // The focus goes to the name box (text selected) right after a set is created.
         private void NewSetButton_Click(object sender, RoutedEventArgs e)
             => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -136,7 +136,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private async void SetsTree_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            // Double-click renames folders (mirrors the previous editor). The expansion toggle
+            // Double-click renames folders. The expansion toggle
             // the double-click also caused is undone so the rename does not visually jump.
             if (NodeFromPoint(e.OriginalSource) is { IsFolder: true } node && Vm is { } vm)
             {
@@ -194,13 +194,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         private static SetTreeNode? NodeFromPoint(object originalSource)
-        {
-            for (var element = originalSource as DependencyObject; element is not null; element = VisualTreeHelper.GetParent(element))
-            {
-                if (element is TreeViewItem item)
-                    return item.DataContext as SetTreeNode;
-            }
-            return null;
-        }
+            => (originalSource as DependencyObject).FindVisualAncestorOrSelf<TreeViewItem>()?.DataContext as SetTreeNode;
     }
 }

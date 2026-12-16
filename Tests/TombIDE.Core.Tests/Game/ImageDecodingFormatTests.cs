@@ -4,7 +4,7 @@ using TombIDE.Core.Tests.Support;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The pictures that SkiaSharp does not read (plan step 8.2b): PCX with a decoder of our own, TGA with Pfim (the library of Tomb Editor), and what a damaged WEBP, JPEG or bitmap does.
+/// The pictures that SkiaSharp does not read: PCX with a decoder of our own, TGA with Pfim (the library of Tomb Editor), and what a damaged WEBP, JPEG or bitmap does.
 /// </summary>
 [TestClass]
 public class ImageDecodingFormatTests

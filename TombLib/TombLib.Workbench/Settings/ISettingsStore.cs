@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace TombLib.Workbench.Settings;
 
 /// <summary>
-/// One file of setting values: the user file or the project file (plan T43, T46).
+/// One file of setting values: the user file or the project file.
 /// </summary>
 /// <remarks>
 /// A store keeps the values as JSON, by flat id, and does not know the descriptors: a value of a module that is not loaded, or of a newer build,

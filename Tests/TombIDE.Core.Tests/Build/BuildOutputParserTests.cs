@@ -3,7 +3,7 @@ using TombIDE.Core.Build;
 namespace TombIDE.Core.Tests.Build;
 
 /// <summary>
-/// The reading of the report that Tomb Editor writes in batch mode (plan step 3.5). The lines are the ones that <c>BatchReport</c> writes; a test of the editor feeds the real writer to
+/// The reading of the report that Tomb Editor writes in batch mode. The lines are the ones that <c>BatchReport</c> writes; a test of the editor feeds the real writer to
 /// this parser, so that the two cannot drift apart.
 /// </summary>
 [TestClass]

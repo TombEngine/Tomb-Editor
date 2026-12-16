@@ -10,9 +10,9 @@ using TombIDE.Presentation.Shell.Commands;
 namespace TombIDE.Presentation.Shell.Headings;
 
 /// <summary>
-/// The heading of a sub-page of a mode (design R8, R9, R10: "Level Manager &gt; New Level", Publish, Update Engine): the Back button, the breadcrumb that ends in the title of the page, and the
+/// The heading of a sub-page of a mode ("Level Manager &gt; New Level", Publish, Update Engine): the Back button, the breadcrumb that ends in the title of the page, and the
 /// muted line under the title (the step, or what was detected). The Back button is the Back of the title bar and of the keyboard (Alt+Left), so it goes back in the history of the project; it is
-/// disabled while an operation of the page runs (only Cancel stays live, design M02).
+/// disabled while an operation of the page runs (only Cancel stays live).
 /// </summary>
 public sealed class SubPageHeadingViewModel : ObservableObject
 {

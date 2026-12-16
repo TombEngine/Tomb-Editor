@@ -19,7 +19,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Navigation;
 
 /// <summary>
-/// The navigation service of one project (plan 2.5): opens a target in a tab, puts the caret and selection there, and records the place the user
+/// The navigation service of one project: opens a target in a tab, puts the caret and selection there, and records the place the user
 /// leaves in the navigation history before the jump. It also answers the jumps that start in an editor (a definition in another file, a document
 /// link) for the editors of the <see cref="DocumentSession"/>.
 /// </summary>
@@ -60,8 +60,6 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 	/// <inheritdoc/>
 	public async Task<bool> GoToAsync(NavigationTarget target, NavigationOptions? options = null, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(target);
-
 		options ??= NavigationOptions.Default;
 
 		if (target.Document.LocalPath is not { } path || !File.Exists(path))
@@ -135,7 +133,7 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 	{
 		bool went = await GoToAsync(new NavigationTarget(target), cancellationToken: cancellationToken).ConfigureAwait(true);
 
-		// The user opened the link (F5 on an #INCLUDE, a click on it), and a missing file says so, as WinForms did (parity recheck P17). A jump that other parts of the studio make (the
+		// The user opened the link (F5 on an #INCLUDE, a click on it), and a missing file says so, as WinForms did. A jump that other parts of the studio make (the
 		// outline, the problems, the agent bridge) fails without a box: the tab of a deleted file stays open on purpose, and its entries must not nag.
 		if (!went && (target.LocalPath is not { } path || !File.Exists(path)))
 			_ = ShowMissingTargetAsync(target.LocalPath ?? target.ToString());

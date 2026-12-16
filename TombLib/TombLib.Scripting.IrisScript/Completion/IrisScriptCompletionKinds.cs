@@ -9,7 +9,7 @@ namespace TombLib.Scripting.IrisScript.Completion;
 public static class IrisScriptCompletionKinds
 {
 	/// <summary>
-	/// Identifies a legacy (TR4/TRNG) command completion item.
+	/// Identifies a classic (TR4/TRNG) command completion item.
 	/// </summary>
 	public static readonly CompletionItemKind OldCommand = CompletionItemKind.CreateCustom("OldCommand");
 

@@ -4,7 +4,7 @@ using System.Linq;
 namespace TombIDE.ScriptingStudio.Hosting;
 
 /// <summary>
-/// The stage of a startup or stop step (phase 5 review #6). The host runs the steps stage by stage; inside a stage they run in registration order.
+/// The stage of a startup or stop step. The host runs the steps stage by stage; inside a stage they run in registration order.
 /// </summary>
 /// <remarks>
 /// The order of the stages is the contract between the slices: the answer to "does this step need the window, the language modules or the restored

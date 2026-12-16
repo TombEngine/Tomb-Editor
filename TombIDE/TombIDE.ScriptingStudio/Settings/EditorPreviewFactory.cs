@@ -21,7 +21,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// Makes the live previews of the Options window with the real editor host (plan phase 8): a read-only <see cref="ScriptEditorView"/> for each language of the workspace, with a
+/// Makes the live previews of the Options window with the real editor host: a read-only <see cref="ScriptEditorView"/> for each language of the workspace, with a
 /// sample text, that takes the settings and the color theme that the window holds but has not applied.
 /// </summary>
 internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBindingRegistry bindings, DocumentSession documents)

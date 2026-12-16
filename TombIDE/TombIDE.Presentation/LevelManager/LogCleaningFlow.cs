@@ -9,7 +9,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// Delete Logs and Error Dumps (plan step 6.8; the old Utilities button "Delete all logs and error dumps from the engine folder"): it finds what the engine record names as logs and dumps, asks once
+/// Delete Logs and Error Dumps (the old Utilities button "Delete all logs and error dumps from the engine folder"): it finds what the engine record names as logs and dumps, asks once
 /// with two buttons (Cancel is the default) and moves the files into the recycle bin, then says in the status bar how many were moved. The legacy command deleted for good, without a question, and
 /// ignored every file that it could not delete.
 /// </summary>

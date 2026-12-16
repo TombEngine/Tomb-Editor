@@ -10,7 +10,7 @@ using TombIDE.Tests.Infrastructure;
 namespace TombIDE.Tests.Imaging;
 
 /// <summary>
-/// The scaling of the previews on the CPU (owner report 2026-11-29: the previews were pixelated): the pixel size of the destination and the key of the cache, no enlarging, the cache, and what the
+/// The scaling of the previews on the CPU: the pixel size of the destination and the key of the cache, no enlarging, the cache, and what the
 /// result looks like.
 /// </summary>
 [TestClass]

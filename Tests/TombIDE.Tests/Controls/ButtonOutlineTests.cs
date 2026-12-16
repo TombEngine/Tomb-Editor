@@ -13,7 +13,7 @@ using static TombIDE.Tests.Views.LevelViewTestSupport;
 namespace TombIDE.Tests.Controls;
 
 /// <summary>
-/// The outline button of DarkUI.WPF (<c>ButtonOutline</c>, owner decision 2026-11-29): a 1 px border in the control-border brush and no fill at rest, the fills of the normal button on hover
+/// The outline button of DarkUI.WPF (<c>ButtonOutline</c>): a 1 px border in the control-border brush and no fill at rest, the fills of the normal button on hover
 /// and press, the standard focus visual, a disabled state, an optional icon, and a width that fits the content. The notices use it for their actions and for the fixes of their problems.
 /// </summary>
 [TestClass]

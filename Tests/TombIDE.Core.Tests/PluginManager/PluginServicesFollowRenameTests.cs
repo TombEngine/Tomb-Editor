@@ -12,7 +12,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.PluginManager;
 
 /// <summary>
-/// The plugin services work on the project of the session as it is when the work starts (plan step 7.1, the rule of the phase 5 checkpoint): a service that is given a function for the project asks
+/// The plugin services work on the project of the session as it is when the work starts: a service that is given a function for the project asks
 /// it again when the files are about to be written, so a rename of the project that moved its folder meanwhile does not send the plugin into the old folder, and a plugin that the list read before
 /// the move is still found. The recycle bin is a recorder.
 /// </summary>

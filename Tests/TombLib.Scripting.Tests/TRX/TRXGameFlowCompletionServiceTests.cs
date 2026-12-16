@@ -18,7 +18,7 @@ public class TRXGameFlowCompletionServiceTests
 		public TRXSchemaKeywords Keywords => model?.Keywords ?? TRXSchemaKeywords.Empty;
 	}
 
-	// Parity recheck P3: the keys of a JSON5 file are mostly quoted, so the opening quote opens the list, as it did in the old editor.
+	// The keys of a JSON5 file are mostly quoted, so the opening quote opens the list.
 	[TestMethod]
 	public void TheOpeningQuote_IsATriggerCharacterOfTheProvider()
 	{
@@ -27,7 +27,7 @@ public class TRXGameFlowCompletionServiceTests
 		CollectionAssert.AreEqual(new[] { '"' }, ((ICompletionTriggerCharacters)service).TriggerCharacters.ToArray());
 	}
 
-	// Review S5: the quote that opens a string opens the list, and the quote that closes it does not (the old editor counted the quotes of the line).
+	// The quote that opens a string opens the list, and the quote that closes it does not (the provider counts the quotes of the line).
 	[DataTestMethod]
 	[DataRow("{ \"", true)]
 	[DataRow("{ \"title\"", false)]

@@ -158,8 +158,8 @@ public static class WadToolServiceCollectionExtensions
                     Instructions = WadToolAgentController.Instructions,
                     BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin,
 
-                    // A query opens no undo group, so the gate never sees it: the file is read at every call of it (DECISIONS-SUITE G.32). Interim, until the Toolkit has a per-call
-                    // refusal hook (G.33): the agent then sees NotFound, and the instructions say what that means.
+                    // A query opens no undo group, so the gate never sees it: the file is read at every call of it. The Toolkit has no per-call refusal hook, so a query that is
+                    // closed for the agent shows up as NotFound, and the instructions say what that means.
                     IsOpenFor = descriptor => descriptor.Kind is not CommandKind.Query || agentSwitch.IsAllowed()
                 },
                 provider.GetService<ILogger<AgentBridgeHost>>());

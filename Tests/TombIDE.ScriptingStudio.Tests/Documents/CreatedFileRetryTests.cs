@@ -9,7 +9,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The second try of a file that an edit created (plan phase 10; phase 9 review finding 6, phase 10 part A review 8): the file must still be the empty file that the edit made, checked in the
+/// The second try of a file that an edit created: the file must still be the empty file that the edit made, checked in the
 /// code of the session that passes the precondition and not only in the helper that loops. A file that another process wrote into while the store was held is never overwritten.
 /// </summary>
 [TestClass]

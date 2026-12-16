@@ -1,7 +1,6 @@
 using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.Toolkit.ColorSpaces;
-using System;
 using System.Collections.Generic;
 using TombLib.Theming.Wpf;
 
@@ -10,7 +9,7 @@ namespace TombLib.Scripting.Wpf.Theming;
 /// <summary>
 /// Gives the script editors their colors as part of the window theme: it writes the editor colors of the theme that is being applied into the dictionary that the
 /// theme service swaps in, so the editors recolor in the same swap as the window and nothing writes the application resources afterwards. One theme colors the
-/// window, the editors and the code (F43); there is no editor-only theme.
+/// window, the editors and the code; there is no editor-only theme.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,8 +40,6 @@ public sealed class EditorColorsContributor : IThemeContributor
 	/// <inheritdoc/>
 	public void Contribute(ThemeContribution contribution)
 	{
-		ArgumentNullException.ThrowIfNull(contribution);
-
 		IReadOnlyDictionary<string, ArgbColor>? colors = contribution.EditorColors;
 
 		CodeTheme = contribution.CodeTheme;

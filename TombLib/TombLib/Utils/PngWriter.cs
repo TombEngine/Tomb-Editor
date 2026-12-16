@@ -133,7 +133,7 @@ namespace TombLib.Utils
 						}
 					}
 
-					// Filter Sub (on rgba → row[1..])
+					// Filter Sub (on rgba -> row[1..])
 					for (int i = 0; i < stride; i++)
 					{
 						byte prev = (i >= 4) ? rgba[i - 4] : (byte)0;

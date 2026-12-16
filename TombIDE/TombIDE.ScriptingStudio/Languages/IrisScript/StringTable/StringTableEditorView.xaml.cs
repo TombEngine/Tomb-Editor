@@ -6,8 +6,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DarkUI.WPF.Extensions;
 using TombLib.Workbench.Wpf.Input;
-using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 

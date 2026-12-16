@@ -21,7 +21,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The file operations of the File Explorer (plan T29, T33, T46, phase 7): the recycle bin and the volume without one, the required files, the bookmarks of a
+/// The file operations of the File Explorer: the recycle bin and the volume without one, the required files, the bookmarks of a
 /// renamed file, the undo, the conflicts, the problem badges, the toolbar commands and the persisted choices.
 /// </summary>
 [TestClass]
@@ -241,7 +241,7 @@ public class ExplorerOperationsTests
 		Assert.AreEqual(0, left.Count);
 	});
 
-	// Parity recheck P11: a file made in the explorer starts with the header comment of a file made by File > New File, and its undo still removes it.
+	// A file made in the explorer starts with the header comment of a file made by File > New File, and its undo still removes it.
 	[TestMethod]
 	public void ANewFileOfTheExplorer_StartsWithTheHeaderComment_AndAFileOfNoLanguageStaysEmpty() => WpfTestHost.RunAsync(async () =>
 	{
@@ -256,7 +256,7 @@ public class ExplorerOperationsTests
 
 		string text = File.ReadAllText(made);
 
-		Assert.AreEqual("; FILE: \\WithHeader.txt\r\n", text, "The path below the script folder, as WinForms wrote it (review S7).");
+		Assert.AreEqual("; FILE: \\WithHeader.txt\r\n", text, "The path below the script folder, as WinForms wrote it.");
 		Assert.AreEqual(0, new FileInfo(picture).Length, "A file that no language owns has no comment style, so it stays empty.");
 
 		_ = await explorer.UndoAsync();

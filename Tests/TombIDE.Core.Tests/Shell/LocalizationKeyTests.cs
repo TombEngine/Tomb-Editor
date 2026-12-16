@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.Localization;
 using System.Text.RegularExpressions;
+using TestSupport;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Game;
 using TombIDE.Core.Launching;
@@ -11,7 +12,7 @@ using TombIDE.Presentation.StartPage;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The texts of the new TombIDE against the real <c>TombIDE.json</c> (rewrite plan, step 4.1): every key that a view model, a service of the app or a view asks for is in the file. A
+/// The texts of TombIDE against the real <c>TombIDE.json</c>: every key that a view model, a service of the app or a view asks for is in the file. A
 /// key that is missing shows on the screen as its last segment, and a view model double that echoes keys cannot tell.
 /// </summary>
 [TestClass]
@@ -108,19 +109,11 @@ public partial class LocalizationKeyTests
 
 	private static IEnumerable<string> SourceFiles(string pattern)
 	{
-		string root = Path.Combine(AppContext.BaseDirectory);
+		string root = RepositoryLocator.FindRoot();
 
-		for (DirectoryInfo? directory = new(root); directory is not null; directory = directory.Parent)
-		{
-			if (!File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-				continue;
-
-			return s_sourceFolders.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(directory.FullName, "TombIDE", folder), pattern, SearchOption.AllDirectories))
-				.Where(static file => !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
-					&& !file.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal));
-		}
-
-		throw new DirectoryNotFoundException("The repository root was not found above " + root);
+		return s_sourceFolders.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, "TombIDE", folder), pattern, SearchOption.AllDirectories))
+			.Where(static file => !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+				&& !file.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal));
 	}
 
 	// A string literal that starts with the root of the file of the texts, absolute (~) or not. A literal that ends with a dot is the start of a key that the code finishes; a file name is not a key.

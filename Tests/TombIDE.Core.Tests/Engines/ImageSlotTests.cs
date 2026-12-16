@@ -6,7 +6,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Engines;
 
 /// <summary>
-/// The image slots of the engines (plan step 8.2a, table U10 of the Game page design): what each engine offers, where the file is, what the game accepts and how it draws the picture.
+/// The image slots of the engines: what each engine offers, where the file is, what the game accepts and how it draws the picture.
 /// </summary>
 [TestClass]
 public class ImageSlotTests

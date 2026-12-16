@@ -4,7 +4,7 @@ using TombLib.Scripting.Editing;
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// The command interface of the editor is neutral (plan section 2.1): the studio's view models hold it, so none of its members may name a
+/// The command interface of the editor is neutral: the studio's view models hold it, so none of its members may name a
 /// WPF, AvalonEdit or WinForms type, or a second host could not implement it.
 /// </summary>
 [TestClass]

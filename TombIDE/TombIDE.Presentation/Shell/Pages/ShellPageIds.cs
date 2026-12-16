@@ -1,8 +1,7 @@
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// The ids of the mode pages of a session: what <see cref="Navigation.NavigationEntry.PageId"/> holds for a mode of the sidebar. A page of a later phase takes its own id from the slice
-/// that builds it.
+/// The ids of the mode pages of a session: what <see cref="Navigation.NavigationEntry.PageId"/> holds for a mode of the sidebar.
 /// </summary>
 public static class ShellPageIds
 {
@@ -18,15 +17,15 @@ public static class ShellPageIds
 	/// <summary>The Game page, which holds the project, the launcher icon, the splash screen and the in-game images (it replaces the Utilities of the old IDE).</summary>
 	public const string Game = "game";
 
-	/// <summary>The New Level page of the Level Manager (step 6.3).</summary>
+	/// <summary>The New Level page of the Level Manager.</summary>
 	public const string NewLevel = "levels.new";
 
-	/// <summary>The Import Level page of the Level Manager (step 6.3); its navigation entry carries the <c>.prj2</c> file that is imported.</summary>
+	/// <summary>The Import Level page of the Level Manager; its navigation entry carries the <c>.prj2</c> file that is imported.</summary>
 	public const string ImportLevel = "levels.import";
 
-	/// <summary>The Publish page of the Level Manager (step 6.7).</summary>
+	/// <summary>The Publish page of the Level Manager.</summary>
 	public const string Publish = "levels.publish";
 
-	/// <summary>The Update Engine page of the Level Manager (step 6.6), which the engine item of the status bar opens.</summary>
+	/// <summary>The Update Engine page of the Level Manager, which the engine item of the status bar opens.</summary>
 	public const string UpdateEngine = "update";
 }

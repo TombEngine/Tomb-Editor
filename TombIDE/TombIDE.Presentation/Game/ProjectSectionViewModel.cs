@@ -18,7 +18,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Project section of the Game page (design U01, U06, U08): the name of the project with Rename Project..., the launcher with Rename Launcher..., and the folders of the project as
+/// The Project section of the Game page: the name of the project with Rename Project..., the launcher with Rename Launcher..., and the folders of the project as
 /// read-only rows with Open and, where the engine allows it, Change.... A project of the legacy structure has no launcher, and the section says so in one line.
 /// </summary>
 public sealed class ProjectSectionViewModel : GameSectionViewModel

@@ -7,8 +7,8 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// Every member of <see cref="Defaults"/> has a <c>Metric_*</c> resource with the same value, and every <c>Metric_*</c> resource of
-/// <c>Dictionaries/Metrics.xaml</c> maps back to a member or to a listed literal of a style (plan, section 3.9). The corner radius tokens are new and are all zero until
-/// the templates use them.
+/// <c>Dictionaries/Metrics.xaml</c> maps back to a member or to a listed literal of a style. The corner radius tokens of the primitives are all zero;
+/// the templates read them.
 /// </summary>
 [TestClass]
 public class MetricParityTests

@@ -15,7 +15,7 @@ using TombLib.Workbench.Keys;
 namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
-/// The key bindings that the editor declares for its 340 commands: the defaults of each keyboard layout against the defaults of the old hotkeys, the scope of each command (all Global), and
+/// The key bindings that the editor declares for its commands: the defaults of each keyboard layout against the defaults of the old hotkeys, the scope of each command (all Global), and
 /// the declarations as the key bindings service takes them.
 /// </summary>
 [TestClass]
@@ -63,7 +63,7 @@ public partial class TombEditorKeyContributorTests
         WorkbenchKeyBinding[] declared = [.. new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows)];
 
         Assert.AreEqual(CommandHandler.Commands.Count(), declared.Length);
-        Assert.IsTrue(declared.All(static binding => binding.Scope == KeyScope.Global), "H.26: no command is Editor scope, a key in a text box is the gate's business.");
+        Assert.IsTrue(declared.All(static binding => binding.Scope == KeyScope.Global), "No command is Editor scope, a key in a text box is the gate's business.");
     }
 
     [DataTestMethod]
@@ -135,8 +135,8 @@ public partial class TombEditorKeyContributorTests
     {
         var text = new StringBuilder();
 
-        text.Append("# The key bindings that the editor declares for the ").Append(layout).Append(" keyboard layout: command | scope | default chords. Written by the key contributor; the\n");
-        text.Append("# chords equal the default hotkeys of the old table of the layout (default.").Append(layout.ToString().ToLowerInvariant()).Append(".expected.txt); every command is Global (H.26), the text rule is the gate's.\n");
+        text.Append("# The key bindings that the editor declares for the ").Append(layout).Append(" keyboard layout: command | scope | default chords. Written by the key contributor.\n");
+        text.Append("# Every command is Global; the text rule belongs to the gate.\n");
 
         foreach (WorkbenchKeyBinding binding in new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows).OrderBy(static binding => binding.CommandId, StringComparer.Ordinal))
             text.Append(binding.CommandId).Append(" | ").Append(binding.Scope).Append(" | ").Append(binding.DefaultBindings.Count == 0 ? "-" : string.Join(", ", binding.DefaultBindings)).Append('\n');

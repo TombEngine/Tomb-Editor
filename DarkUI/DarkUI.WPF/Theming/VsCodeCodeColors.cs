@@ -29,11 +29,7 @@ public sealed record VsCodeCodeColors(JsonArray? TokenColors, JsonObject? Semant
     /// <summary>Reads the code colors of a theme file and of the files it includes.</summary>
     /// <param name="path">The path of the theme file.</param>
     public static VsCodeCodeColors Read(string path)
-    {
-        ArgumentNullException.ThrowIfNull(path);
-
-        return Read(path, 0);
-    }
+        => Read(path, 0);
 
     private static VsCodeCodeColors Read(string path, int depth)
     {

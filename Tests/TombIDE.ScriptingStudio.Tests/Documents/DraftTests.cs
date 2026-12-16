@@ -12,7 +12,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The drafts and the autosave (plan T36, T46): unsaved text survives a crash and comes back silently as unsaved text; saving or dropping it removes
+/// The drafts and the autosave: unsaved text survives a crash and comes back silently as unsaved text; saving or dropping it removes
 /// the draft; the autosaver is off by default, saves as Autosave when on, and never writes over a file that changed.
 /// </summary>
 [TestClass]
@@ -99,7 +99,7 @@ public class DraftTests
 	[TestMethod]
 	public void ADraftRestoredIntoAnAsciiGameScript_IsSavedAsWindows1252_NotAsUtf8() => WpfTestHost.RunAsync(async () =>
 	{
-		// Review of phase 8, finding 14: the draft path takes the selector of the shared open options; without it the accent is written as the two bytes of UTF-8.
+		// The draft path takes the selector of the shared open options; without it the accent is written as the two bytes of UTF-8.
 		StudioHarness first = await StudioHarness.StartAsync(seed: static studio => File.WriteAllBytes(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n"u8.ToArray()));
 
 		string path = Path.Combine(first.ScriptFolder, "Script.txt");
@@ -109,7 +109,7 @@ public class DraftTests
 
 		var view = DocumentSession.GetView(opened)!;
 
-		view.Editor.Document.Insert(view.Editor.Document.TextLength, "é");
+		view.Editor.Document.Insert(view.Editor.Document.TextLength, "\u00e9");
 
 		await WpfTestHost.WaitUntilAsync(() => DraftFiles(first).Length == 1, "the draft is written");
 

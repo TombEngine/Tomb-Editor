@@ -10,13 +10,17 @@ using TombLib.Utils;
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// The quirks of the Tomb Engine: the fixups of a new project (research item 30) and the API stubs that the language server reads (item 64).
+/// The quirks of the Tomb Engine: the fixups of a new project and the API stubs that the language server reads.
 /// </summary>
 internal sealed class TombEngineQuirks : IEngineQuirks
 {
 	private const string AudioFolderName = "Audio";
 	private const string OriginalSoundFile = "005.wav";
 	private const string ReplacementSoundFile = "999.wav";
+
+	/// <inheritdoc/>
+	public string? FindMissingAssets(IdeResources resources)
+		=> Directory.Exists(resources.AssetsDirectory) ? null : resources.AssetsDirectory;
 
 	/// <inheritdoc/>
 	public Task AfterInstallAsync(InstallContext context, CancellationToken cancellationToken = default)

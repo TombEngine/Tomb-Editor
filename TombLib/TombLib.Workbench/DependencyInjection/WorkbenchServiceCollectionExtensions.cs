@@ -15,7 +15,7 @@ using TombLib.Workbench.Palette;
 namespace TombLib.Workbench.DependencyInjection;
 
 /// <summary>
-/// Registers the neutral workbench services (T2, T38). The Nickelony libraries ship no registration helpers, so these are ours.
+/// Registers the neutral workbench services. The Nickelony libraries ship no registration helpers, so these are ours.
 /// </summary>
 public static class WorkbenchServiceCollectionExtensions
 {
@@ -116,6 +116,27 @@ public static class WorkbenchServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers the <see cref="PaletteHost"/> alone, for an application that opens the palette with a command of its own and keys of its own, so it takes none of the commands and default keys of
+    /// <see cref="AddWorkbenchPalette"/> (whose chords, such as Ctrl+T, may belong to a command of the application).
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">
+    /// Creates the options of the palette, or <see langword="null"/> to take a registered <see cref="Surfaces.ICommandTextProvider"/>, if any.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>The palette is created on first use, on the UI thread. The host lists the commands of the <see cref="CommandHost"/>, so the application registers that first (<see cref="AddWorkbenchCommands"/>).</remarks>
+    public static IServiceCollection AddPaletteHost(this IServiceCollection services, Func<IServiceProvider, PaletteHostOptions>? configure = null)
+    {
+        services.TryAddSingleton(provider => new PaletteHost(
+            provider.GetRequiredService<CommandHost>(),
+            configure?.Invoke(provider) ?? new PaletteHostOptions { Text = provider.GetService<Surfaces.ICommandTextProvider>() },
+            provider.GetServices<IPaletteModeContributor>(),
+            provider.GetService<ILogger<PaletteHost>>()));
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers the <see cref="PaletteHost"/> with the commands and default keys that open each palette mode.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -129,11 +150,7 @@ public static class WorkbenchServiceCollectionExtensions
     /// </remarks>
     public static IServiceCollection AddWorkbenchPalette(this IServiceCollection services, Func<IServiceProvider, PaletteHostOptions>? configure = null)
     {
-        services.TryAddSingleton(provider => new PaletteHost(
-            provider.GetRequiredService<CommandHost>(),
-            configure?.Invoke(provider) ?? new PaletteHostOptions { Text = provider.GetService<Surfaces.ICommandTextProvider>() },
-            provider.GetServices<IPaletteModeContributor>(),
-            provider.GetService<ILogger<PaletteHost>>()));
+        services.AddPaletteHost(configure);
 
         // One instance contributes both the commands and the keys, so the three registrations are made together, once.
         if (!services.Any(static descriptor => descriptor.ServiceType == typeof(PaletteCommands)))
@@ -171,7 +188,7 @@ public static class WorkbenchServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// The host needs an <see cref="IAgentApprovalPrompt"/> to start (the WPF half registers one); without it <see cref="AgentBridgeHost.Start"/>
-    /// refuses. Registering the host starts nothing: the bridge is off by default (T7).
+    /// refuses. Registering the host starts nothing: the bridge is off by default.
     /// </remarks>
     public static IServiceCollection AddAgentBridge(
         this IServiceCollection services,

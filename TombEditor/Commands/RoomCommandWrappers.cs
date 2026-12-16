@@ -104,7 +104,7 @@ internal sealed class RoomCommandWrappers
         if (_editor.SelectedRoom is not { } room)
             return;
 
-        string? name = InputBox.Show(args.Window, "Edit room's name", "Insert the name of this room:", room.Name);
+        string? name = InputBox.Show(args.Window, "Edit room's name", "Insert the name of this room:", room.Name, allowEmpty: true);
 
         if (name is null)
             return;

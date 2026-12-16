@@ -10,7 +10,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
 /// <summary>
-/// The settings of the agent bridge belong to the Windows account (plan phase 10; phase 9 review finding 9): they are kept in the application data folder of the account, never in the
+/// The settings of the agent bridge belong to the Windows account: they are kept in the application data folder of the account, never in the
 /// configuration folder of the installation, so a portable or zipped TombIDE does not carry them in and another account does not share them.
 /// </summary>
 [TestClass]

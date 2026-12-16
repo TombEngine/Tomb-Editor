@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The Tab Size mode of the palette (owner feedback 2): the widths of an indentation level, 1 to 8, for the active editor, which Change Tab Size opens. The size that the editor
+/// The Tab Size mode of the palette: the widths of an indentation level, 1 to 8, for the active editor, which Change Tab Size opens. The size that the editor
 /// has is marked and starts active; accepting a size keeps the style (spaces or tabs) and sets the size as a choice of the user.
 /// </summary>
 /// <param name="documents">The documents whose active editor the size is for.</param>

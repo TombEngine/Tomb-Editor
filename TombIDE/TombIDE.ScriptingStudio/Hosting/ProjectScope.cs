@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows;
-using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
@@ -10,7 +9,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// window of the dialogs.
 /// </summary>
 /// <remarks>
-/// The composition root creates one DI scope per opened project (plan 2.5, T40) and the host factory initializes this object first, so
+/// The composition root creates one DI scope per opened project and the host factory initializes this object first, so
 /// every scoped service can take the project source from the container. It is the only place that holds the source.
 /// </remarks>
 internal sealed class ProjectScope
@@ -18,7 +17,6 @@ internal sealed class ProjectScope
 	private readonly StudioShellHosting _hosting;
 
 	private IScriptingStudioProjectSource? _source;
-	private IntPtr _registeredOwner;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ProjectScope"/> class.
@@ -64,7 +62,7 @@ internal sealed class ProjectScope
 	public UIElement? Content { get; private set; }
 
 	/// <summary>
-	/// Gets the handle of the hosting form, which owns every dialog of the studio, or <see cref="IntPtr.Zero"/> before the studio is mounted.
+	/// Gets the handle of the hosting window, which owns the windows that the studio opens itself, or <see cref="IntPtr.Zero"/> before the studio is mounted.
 	/// </summary>
 	public IntPtr OwnerHandle { get; private set; }
 
@@ -82,8 +80,6 @@ internal sealed class ProjectScope
 	/// <exception cref="InvalidOperationException">The scope was initialized before.</exception>
 	public void Initialize(IScriptingStudioProjectSource source)
 	{
-		ArgumentNullException.ThrowIfNull(source);
-
 		if (_source is not null)
 			throw new InvalidOperationException("The project scope was initialized before.");
 
@@ -123,34 +119,15 @@ internal sealed class ProjectScope
 	/// <summary>
 	/// Records the handle of the hosting window.
 	/// </summary>
-	/// <param name="ownerHandle">The handle of the hosting form or window.</param>
-	/// <param name="registerAsDialogOwner">
-	/// Whether the handle becomes the owner of every dialog that no WPF window owns (the message boxes, the input boxes and the Options window then stay above the window). The shell
-	/// registers its window itself, once, because several studios share it and the first to stop must not take it away from the others.
-	/// </param>
-	public void SetOwner(IntPtr ownerHandle, bool registerAsDialogOwner = true)
-	{
-		OwnerHandle = ownerHandle;
-
-		if (!registerAsDialogOwner)
-			return;
-
-		_registeredOwner = ownerHandle;
-
-		DialogOwner.Register(ownerHandle);
-	}
+	/// <param name="ownerHandle">The handle of the hosting window. The shell registers the same window as the owner of the dialogs of the process (<c>DialogOwner</c>) itself, once, because several studios share it.</param>
+	public void SetOwner(IntPtr ownerHandle)
+		=> OwnerHandle = ownerHandle;
 
 	/// <summary>
-	/// Forgets the owner: the handle that this scope recorded, and the dialog owner that it registered (never one that the host registered).
+	/// Forgets the handle of the hosting window that this scope recorded.
 	/// </summary>
 	public void ClearOwner()
-	{
-		if (_registeredOwner != IntPtr.Zero)
-			DialogOwner.Unregister(_registeredOwner);
-
-		_registeredOwner = IntPtr.Zero;
-		OwnerHandle = IntPtr.Zero;
-	}
+		=> OwnerHandle = IntPtr.Zero;
 
 	/// <summary>
 	/// Sets the content that the host shows. The host disposes it when it stops.
@@ -158,8 +135,6 @@ internal sealed class ProjectScope
 	/// <param name="content">The content.</param>
 	public void SetContent(UIElement content)
 	{
-		ArgumentNullException.ThrowIfNull(content);
-
 		Content = content;
 		ContentChanged?.Invoke(this, EventArgs.Empty);
 	}

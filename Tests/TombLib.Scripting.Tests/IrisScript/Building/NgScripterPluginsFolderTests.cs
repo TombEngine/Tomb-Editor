@@ -9,7 +9,7 @@ using TombLib.Scripting.Profiles;
 namespace TombLib.Scripting.Tests.IrisScript.Building;
 
 // The plugin scripts of a TombIDE project live in its plugins folder, not in the engine folder. A workspace that does not carry the folder
-// makes every plugin constant unknown, and the host that builds the workspace from its project (the studio's ScriptWorkspaceFactory, phase 5)
+// makes every plugin constant unknown, and the host that builds the workspace from its project (the studio's ScriptWorkspaceFactory)
 // must set ScriptWorkspace.PluginsFolder; these tests pin that the folder reaches the compiler through every consumer.
 [TestClass]
 public class NgScripterPluginsFolderTests

@@ -99,7 +99,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         IsListening = true;
     }
 
-    // Legacy double-click-on-row behavior: replace all hotkeys of the command with the new one.
+    // Double-click on a row: replace all hotkeys of the command with the new one.
     [RelayCommand]
     private void StartListeningReplace(HotkeyRow? row)
     {
@@ -187,7 +187,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         if (string.IsNullOrEmpty(SearchText))
             return;
 
-        // The search starts after the current row and restarts once after the first row (the first row itself is never a match), like the previous dialog.
+        // The search starts after the current row and restarts once after the first row (the first row itself is never a match).
         int currentRow = SelectedRow is null ? -1 : Rows.IndexOf(SelectedRow);
         if (currentRow == -1 || currentRow == Rows.Count - 1)
             currentRow = 0;

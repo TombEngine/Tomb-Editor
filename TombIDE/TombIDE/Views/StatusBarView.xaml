@@ -20,7 +20,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The status bar (design V07, V09): 22 px, the DarkUI status bar with its Border edge on top, 10 px padding, 14 px between the items. The message is at the left; at the right come the number of open
+		The status bar: 22 px, the DarkUI status bar with its Border edge on top, 10 px padding, 14 px between the items. The message is at the left; at the right come the number of open
 		projects and the engine item, a flat 22 px button whose text ends on the padding edge.
 	-->
 	<StatusBar
@@ -42,7 +42,7 @@
 				Command="{Binding EngineCommand}"
 				Style="{StaticResource StatusBarButton}"
 				ToolTip="{Binding EngineTooltip}">
-				<!--  The engine and its installed version, then the state: a tick and "Latest", or the warning icon and what needs the user (design V09).  -->
+				<!--  The engine and its installed version, then the state: a tick and "Latest", or the warning icon and what needs the user.  -->
 				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
 						VerticalAlignment="Center"
@@ -106,7 +106,7 @@
 					</Button>
 				</spaced:SpacedStackPanel>
 
-				<!--  The running build of the project in front (design V16): the mini progress bar, and the problem that it found.  -->
+				<!--  The running build of the project in front: the mini progress bar, and the problem that it found.  -->
 				<ProgressBar
 					Width="80"
 					Height="6"

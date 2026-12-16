@@ -3,7 +3,7 @@ using System;
 namespace TombLib.Workbench.Settings;
 
 /// <summary>
-/// The places where the value of a setting can be stored (plan T43).
+/// The places where the value of a setting can be stored.
 /// </summary>
 [Flags]
 public enum SettingScopes
@@ -19,7 +19,7 @@ public enum SettingScopes
     User = 1,
 
     /// <summary>
-    /// The file of the project, <c>.tide\settings.json</c> (plan T46): shareable and hand-edited. A project value wins over the user value.
+    /// The file of the project, <c>.tide\settings.json</c>: shareable and hand-edited. A project value wins over the user value.
     /// </summary>
     Project = 2,
 

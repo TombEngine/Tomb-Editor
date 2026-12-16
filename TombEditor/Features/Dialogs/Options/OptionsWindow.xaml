@@ -7,6 +7,7 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fileTypes="clr-namespace:TombLib.WPF.Controls.FileTypes;assembly=TombLib.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.Options"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
@@ -173,6 +174,11 @@
             <theming:ThemePickerView Margin="0,3" DataContext="{Binding DataContext.ThemePicker, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
         </DataTemplate>
 
+        <!--  The page of the file types needs the width of the tab; the tab names it, so it has no label of its own. Its model keeps its own state (the window view model holds it).  -->
+        <DataTemplate x:Key="FileTypesTemplate">
+            <fileTypes:FileTypesView Margin="0,3" DataContext="{Binding DataContext.FileTypes, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
+        </DataTemplate>
+
         <local:OptionTemplateSelector
             x:Key="OptionSelector"
             BoolRowTemplate="{StaticResource BoolRowTemplate}"
@@ -181,6 +187,7 @@
             ComboWithBoolTemplate="{StaticResource ComboWithBoolTemplate}"
             ColorTemplate="{StaticResource ColorTemplate}"
             ComboTemplate="{StaticResource ComboTemplate}"
+            FileTypesTemplate="{StaticResource FileTypesTemplate}"
             NumberTemplate="{StaticResource NumberTemplate}"
             PresetTemplate="{StaticResource PresetTemplate}"
             TextTemplate="{StaticResource TextTemplate}"

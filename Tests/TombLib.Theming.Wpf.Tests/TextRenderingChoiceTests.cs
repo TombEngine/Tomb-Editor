@@ -7,7 +7,7 @@ using TestSupport;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The choice "Text rendering" (owner round 6, F82): on a theme that draws aliased text (Classic) the theme service writes the text modes of the window and of the code editor
+/// The choice "Text rendering": on a theme that draws aliased text (Classic) the theme service writes the text modes of the window and of the code editor
 /// from the choice, in the same swap as the palette; a theme that draws smooth text ignores it. The choice is stored, read at startup, and previewed without a store.
 /// </summary>
 [TestClass]

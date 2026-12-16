@@ -12,7 +12,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.PluginManagerPages;
 
 /// <summary>
-/// The Plugin Manager (plan step 7.1, design V17, V17b): the list with the display names, the install from a zip file, a folder or a drop with its progress in the row, the removal through the
+/// The Plugin Manager: the list with the display names, the install from a zip file, a folder or a drop with its progress in the row, the removal through the
 /// recycle bin, the deployment, the search, and what the studio of the session is told. The real plugin service works on a TRNG project that was generated in a temporary folder; the recycle bin,
 /// the dialogs and the studio are fakes.
 /// </summary>
@@ -594,7 +594,7 @@ public class PluginManagerPageTests
 	[TestMethod]
 	public async Task DeleteRemovesTheSelectedPluginAsItDeletesTheSelectedLevelInTheLevelManager()
 	{
-		// The registry gives a chord to one command: Delete belongs to one command that the page in front answers with its own (design V17: "Del removes").
+		// The registry gives a chord to one command: Delete belongs to one command that the page in front answers with its own ("Del removes").
 		Assert.AreEqual("Delete", ShellShortcuts.GetDefaultText(ShellCommandIds.DeleteSelected));
 		Assert.AreEqual(string.Empty, ShellShortcuts.GetDefaultText(ShellCommandIds.LevelDelete));
 		Assert.AreEqual(string.Empty, ShellShortcuts.GetDefaultText(ShellCommandIds.PluginRemove));

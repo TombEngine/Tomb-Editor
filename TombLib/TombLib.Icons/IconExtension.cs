@@ -8,7 +8,7 @@ using System.Windows.Markup;
 namespace TombLib.Icons;
 
 /// <summary>
-/// Provides vector icons to XAML from relative paths such as Actions/Playback/Play.
+/// Provides vector icons to XAML from relative paths such as Actions/Transport/Start.
 /// </summary>
 public sealed class IconExtension : MarkupExtension
 {

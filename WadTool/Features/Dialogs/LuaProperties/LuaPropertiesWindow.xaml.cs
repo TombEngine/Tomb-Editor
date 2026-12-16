@@ -13,8 +13,7 @@ public partial class LuaPropertiesWindow : DialogView
         Loaded += OnLoaded;
     }
 
-    // Match the legacy DarkListView.SelectItem() + EnsureVisible():
-    // scroll the initially selected object into view on first show.
+    // Scroll the initially selected object into view on first show.
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (objectsList.SelectedItem is not null)

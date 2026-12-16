@@ -27,10 +27,8 @@ using WpfColor = System.Windows.Media.Color;
 namespace TombEditor.Features.Dialogs.LevelSettings
 {
     /// <summary>
-    /// WPF port of <c>FormLevelSettings</c> (phase 1: shell + Game + Paths tabs). Edits a clone of
-    /// the level's <see cref="LevelSettingsData"/> and applies it via <c>Editor.UpdateLevelSettings</c>
-    /// on Apply/OK, mirroring the previous form. The remaining tabs (Textures, Objects, sounds,
-    /// imported geometry, static meshes, sky/font, misc) are ported in later phases.
+    /// Edits a clone of the level's <see cref="LevelSettingsData"/> and applies it via
+    /// <c>Editor.UpdateLevelSettings</c> on Apply or OK.
     /// </summary>
     public partial class LevelSettingsWindowViewModel : DialogViewModel, IDisposable
     {
@@ -109,7 +107,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         /// <summary>Stops listening to editor events once the dialog is closed.</summary>
         public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
 
-        // Reloading a resource from a row raises these events; the matching rows are refreshed like the previous grids did.
+        // Reloading a resource from a row raises these events; the matching rows are refreshed.
         private void OnEditorEvent(IEditorEvent editorEvent)
         {
             switch (editorEvent)
@@ -155,7 +153,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public ObservableCollection<SoundCatalogRow> SoundCatalogs { get; } = new();
         public ObservableCollection<SampleRow> SampleRows { get; } = new();
 
-        // Every grid publishes all of its highlighted rows (see DataGridSelection), like the multi-row buttons of the previous dialog.
+        // Every grid publishes all of its highlighted rows (see DataGridSelection), for the multi-row buttons.
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DeleteTextureCommand))]
@@ -547,7 +545,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         private void BuildStaticMeshMerges()
         {
-            // Rows edited earlier in this session survive a rebuild (WinForms builds the list once).
+            // Rows edited earlier in this session survive a rebuild.
             var previousRows = StaticMeshMerges.ToDictionary(row => row.Entry.meshId);
 
             StaticMeshMerges.Clear();

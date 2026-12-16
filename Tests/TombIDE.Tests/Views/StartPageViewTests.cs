@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Extensions;
 using System.Collections.Specialized;
 using System.IO;
 using System.Text.Json;
@@ -15,14 +16,13 @@ using TombIDE.Imaging;
 using TombIDE.Presentation.StartPage;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
-using TombLib.WPF;
 using static TombIDE.Tests.Infrastructure.VisualTree;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The start page (plan step 5.1, design V01, V02, V27): the XAML loads with the DarkUI theme, the sizes that the design fixes hold (the 300 px column of tiles, tiles of 64 px with a 32 px picture,
+/// The start page: the XAML loads with the DarkUI theme, the sizes that the design fixes hold (the 300 px column of tiles, tiles of 64 px with a 32 px picture,
 /// rows of 52 px, the 24 by 18 badge), the buttons of the selected and of the missing row show, and the first-run page replaces the list. The pictures land in
 /// <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
@@ -427,7 +427,7 @@ public class StartPageViewTests
 		});
 	}
 
-	// The menu and the button of a row remove the same thing under one name, so they show one picture: the list-remove glyph for Remove from List and the X for Close Project (F99: the menu showed the X for both).
+	// The menu and the button of a row remove the same thing under one name, so they show one picture: the list-remove glyph for Remove from List and the X for Close Project (the menu showed the X for both).
 	[TestMethod]
 	public void TheRemoveItemOfTheRowMenu_ShowsThePictureOfTheRemoveButtonOfTheRow()
 	{

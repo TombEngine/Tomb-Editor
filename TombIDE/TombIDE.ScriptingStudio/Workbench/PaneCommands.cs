@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
-/// The View menu entries that show and hide the panes (plan T15; parity inventory 1a: Content Explorer, File Explorer, Reference Browser, Compiler Logs,
+/// The View menu entries that show and hide the panes (Content Explorer, File Explorer, Reference Browser, Compiler Logs,
 /// Search Results).
 /// </summary>
 /// <remarks>

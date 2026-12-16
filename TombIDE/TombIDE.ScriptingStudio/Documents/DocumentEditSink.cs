@@ -12,9 +12,8 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// </summary>
 /// <remarks>
 /// A request that cannot be applied fails with an <see cref="InvalidOperationException"/> that names the reason, so the shell sees the failure
-/// instead of a silent loss. Saving what the apply wrote is an automation save (it never triggers build on save). The finishing rules of the silent actions
-/// (parity inventory 10): a file that was not open is saved and closed, a file that was open and clean is saved, and a file with unsaved text of the user
-/// keeps the change unsaved.
+/// instead of a silent loss. Saving what the apply wrote is an automation save (it never triggers build on save). The finishing rules of the silent actions: a file that was not
+/// open is saved and closed, a file that was open and clean is saved, and a file with unsaved text of the user keeps the change unsaved.
 /// </remarks>
 internal sealed class DocumentEditSink(DocumentSession documents) : IWorkspaceEditSink
 {

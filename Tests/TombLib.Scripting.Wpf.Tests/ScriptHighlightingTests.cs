@@ -35,8 +35,8 @@ public class ScriptHighlightingTests
 	public void Load_RightAfterTheViewWasCreated_ColorsTheFirstLine() => WpfTest.Run(async () =>
 	{
 		// A session that started on the empty document and saw its text replaced at once kept the first line as it was tokenized empty
-		// (CodeKit preview.58). The host starts the session as soon as it has the grammar, on the empty document, as the library now
-		// allows (preview.61), so this test keeps the fix honest.
+		// (a fixed defect of the library). The host starts the session as soon as it has the grammar, on the empty document, as the library now
+		// allows, so this test keeps the fix honest.
 		List<string> failures = [];
 
 		for (int i = 0; i < 40; i++)
@@ -195,7 +195,9 @@ public class ScriptHighlightingTests
 		}
 	});
 
+	// It measures frames, which a shared CI runner cannot hold steady, so CI leaves the Performance category to a person.
 	[TestMethod]
+	[TestCategory("Performance")]
 	public void Typing_ColorsTheTypedLettersInTheFirstFrame() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new(BuildScript(5000));
@@ -366,7 +368,7 @@ public class ScriptHighlightingTests
 
 	private static readonly Nickelony.Toolkit.LocalPaths.DocumentUri ScriptEditorFixtureUri = Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(@"C:\Scripts\script.txt");
 
-	// Sections, commands with mnemonics, values, hex numbers and comments, like the benchmark script of spike D2.
+	// Sections, commands with mnemonics, values, hex numbers and comments, as in a real script.
 	private static string BuildScript(int lineCount)
 	{
 		StringBuilder text = new();

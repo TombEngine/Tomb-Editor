@@ -5,10 +5,10 @@ using System.IO;
 namespace TombLib.Scripting.IrisScript.Building;
 
 /// <summary>
-/// Puts the plugin scripts of one project where NG Center reads them (plan step 8.1). NG Center finds the <c>plugin_*.script</c> files next to itself, in the folder of the IDE that is
+/// Puts the plugin scripts of one project where NG Center reads them. NG Center finds the <c>plugin_*.script</c> files next to itself, in the folder of the IDE that is
 /// shared by every project (<c>TIDE\NGC</c>), so what a build sees there must be the plugins of the project that is built: the scripts of the plugins of another project, which an install
-/// or a deploy of that project left there, are removed first. The plugin manager still copies the scripts there when it deploys (the old IDE's "Refresh Plugin List"); a build never
-/// depends on it.
+/// or a deploy of that project left there, are removed first. The plugin manager still copies the scripts there when it deploys (as the "Refresh
+/// Plugin List" action of earlier TombIDE releases did); a build never depends on it.
 /// </summary>
 internal static class PluginScriptStaging
 {

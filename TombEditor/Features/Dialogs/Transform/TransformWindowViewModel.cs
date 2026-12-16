@@ -108,9 +108,9 @@ public partial class TransformWindowViewModel : DialogViewModel
         _loading = false;
     }
 
-    // The original FormTransform applied changes on each numeric Validated event
-    // so the user could see the live result before pressing OK. Mirror that here:
-    // every value change after construction commits to the instance (single undo entry).
+    // Changes apply on each numeric value change so the user sees the live result
+    // before pressing OK: every value change after construction commits to the instance
+    // (single undo entry).
 
     partial void OnTranslationXChanged(decimal value) => CommitIfReady();
     partial void OnTranslationYChanged(decimal value) => CommitIfReady();
@@ -201,7 +201,7 @@ public partial class TransformWindowViewModel : DialogViewModel
     {
         CommitIfReady();
 
-        // Like the previous dialog: nothing changed means no pending relight; otherwise relight once.
+        // Nothing changed means no pending relight; otherwise relight once.
         if (!HasTransformChangedFromBackup())
             _lightingUpdatePending = false;
         else if (_lightingUpdatePending)

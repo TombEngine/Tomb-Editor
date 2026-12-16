@@ -7,7 +7,7 @@ namespace TombLib.Scripting.IrisScript.Compilers;
 
 /// <summary>
 /// The set-up that NG Center needs before each build: its settings file, <c>TIDE\NGC\center_settings.bin</c>, holds the path of the virtual game engine (the folder it compiles in), and the
-/// file that ships holds the path of the machine it was made on. The path is written at the two places where NG Center reads it, as the old TombIDE did at every start. NG Center cannot
+/// file that ships holds the path of the machine it was made on. The path is written at the two places where NG Center reads it, as earlier TombIDE releases did at every start. NG Center cannot
 /// read a path with a character outside ASCII, and its settings hold at most 255 characters of it, so such an install is refused with a message instead.
 /// </summary>
 internal static class NgCenterSetup

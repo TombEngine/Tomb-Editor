@@ -31,10 +31,6 @@ public sealed class GameFlowScriptLineService : IGameFlowScriptLineService
 		=> CommentOperations.IsBlankOrStartsWithLineComment(lineText, s_commentSyntax);
 
 	/// <inheritdoc/>
-	public bool IsSectionHeaderLine(string lineText)
-		=> SectionHeaderRegex.IsMatch(lineText);
-
-	/// <inheritdoc/>
 	public string? GetSectionHeaderText(string lineText)
 	{
 		Match match = SectionHeaderRegex.Match(lineText);

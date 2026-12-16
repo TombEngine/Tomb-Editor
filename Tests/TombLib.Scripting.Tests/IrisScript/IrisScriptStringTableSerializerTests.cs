@@ -3,7 +3,6 @@ using TombLib.Scripting.IrisScript.StringTables;
 namespace TombLib.Scripting.Tests;
 
 [TestClass]
-[TestCategory("TextEditorBaseModernization")]
 public sealed class IrisScriptStringTableSerializerTests
 {
 	[TestMethod]

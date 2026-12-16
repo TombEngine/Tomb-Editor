@@ -1,7 +1,7 @@
 #nullable enable
 
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Features.AnimatedTextures;
+using TombLib.WPF.ViewModels;
 
 namespace TombLib.WPF;
 
@@ -12,9 +12,10 @@ namespace TombLib.WPF;
 public static class InputBox
 {
     /// <param name="owner">A WPF <see cref="Window"/>, a native <see cref="IWindowOwner"/>, or null.</param>
-    public static string? Show(object? owner, string title, string message, string startValue = "")
+    /// <param name="allowEmpty">Whether an empty answer can be confirmed. Otherwise the OK button waits for some text.</param>
+    public static string? Show(object? owner, string title, string message, string startValue = "", bool allowEmpty = false)
     {
-        var viewModel = new InputDialogViewModel(title, message, startValue);
+        var viewModel = new InputBoxWindowViewModel(title, message, startValue, allowEmpty: allowEmpty);
 
         DialogHost.Show(viewModel, owner);
 

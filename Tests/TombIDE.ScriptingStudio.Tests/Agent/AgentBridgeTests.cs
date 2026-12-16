@@ -11,6 +11,7 @@ using System.IO.Pipes;
 using System.Text.Json;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
@@ -20,7 +21,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
 /// <summary>
-/// The agent bridge of the studio (plan T7, phase 9), with a stock MCP client over the pipe the way an agent connects through the relay: it is off until the user turns it on, an agent reaches
+/// The agent bridge of the studio, with a stock MCP client over the pipe the way an agent connects through the relay: it is off until the user turns it on, an agent reaches
 /// only the commands that the settings allow (a command that is not listed does not exist for it, and the commands that control the bridge can never be listed), the user is asked
 /// first, and a change that an agent proposes is reviewed and stays unsaved.
 /// </summary>
@@ -742,7 +743,7 @@ public class AgentBridgeTests
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services =>
 		{
-			services.AddSingleton<TombIDE.ScriptingStudio.Features.ScriptCatalog.ITextClipboard>(clipboard);
+			services.AddSingleton<IStudioClipboard>(clipboard);
 			services.AddSingleton<IMessageBoxService>(new ScriptedMessageBox());
 			services.RemoveAll<AgentBridgeHost>();
 			services.AddSingleton(provider => new AgentBridgeHost(provider.GetRequiredService<CommandHost>(), AgentAllowRule.None, new Prompt(), new AgentBridgeOptions { Name = name }));
@@ -761,7 +762,7 @@ public class AgentBridgeTests
 		StringAssert.Contains(clipboard.Text, "--mcp-relay", "The entry names the relay argument of the executable.");
 	});
 
-	private sealed class RecordingClipboard : TombIDE.ScriptingStudio.Features.ScriptCatalog.ITextClipboard
+	private sealed class RecordingClipboard : IStudioClipboard
 	{
 		public string Text { get; private set; } = string.Empty;
 

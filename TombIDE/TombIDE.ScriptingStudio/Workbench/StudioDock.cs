@@ -29,12 +29,12 @@ namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
 /// The docking surface of the studio: the CodeKit AvalonDock presenter over the editor layout, in the Tomb Editor docking look
-/// (<see cref="DarkUIDockTheme"/>, plan T9), with its floating windows hooked once.
+/// (<see cref="DarkUIDockTheme"/>), with its floating windows hooked once.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Floating dock windows are top-level WPF windows outside the WinForms host. <see cref="WorkbenchKeyRouter.AttachFloatingWindows"/> is the
-/// one mechanism that gives them the key bindings and the modeless keyboard interop of the host (plan section 7); the presenter's
+/// Floating dock windows are top-level WPF windows outside the window of the shell. <see cref="WorkbenchKeyRouter.AttachFloatingWindows"/> is the
+/// one mechanism that gives them the key bindings; the presenter's
 /// <c>AttachWindow</c> hook stays unset, because the presenter calls it for restored windows too and a second wiring would attach each window
 /// twice. The ghost window cleanup and the return of the focus to the editor are library duties; <c>GetFocusTarget</c> names the text area.
 /// </para>
@@ -65,9 +65,6 @@ internal sealed class StudioDock : IDisposable
 	/// <param name="logger">The logger the presenter reports its faults to.</param>
 	/// <param name="localization">The localization of the texts that the presenter shows itself (the tooltip of the pin).</param>
 	/// <param name="tabMenu">Makes the context menu of a tab when its header is pressed, or <see langword="null"/> for none.</param>
-	/// <param name="enableKeyboardInterop">
-	/// Gives a floating window the keyboard of a host that needs a bridge for it (a window that is not a WPF window); <see langword="null"/> gives it nothing, as a WPF host window needs none.
-	/// </param>
 	public StudioDock(
 		DocumentSession documents,
 		StudioPaneCatalog panes,
@@ -75,8 +72,7 @@ internal sealed class StudioDock : IDisposable
 		IUiDispatcher dispatcher,
 		ILogger<StudioDock> logger,
 		ILocalizationService localization,
-		Func<EditorTab, ContextMenu?>? tabMenu = null,
-		Action<Window>? enableKeyboardInterop = null)
+		Func<EditorTab, ContextMenu?>? tabMenu = null)
 	{
 		Documents = documents;
 
@@ -116,7 +112,7 @@ internal sealed class StudioDock : IDisposable
 		// one of the implicit DarkUI TextBlock style, which a style value would otherwise put over the inherited one.
 		TextBlockForeground.SetInherit(Manager, true);
 
-		_floatingWindows = router.AttachFloatingWindows(Manager, enableKeyboardInterop ?? (static _ => { }));
+		_floatingWindows = router.AttachFloatingWindows(Manager);
 		IReadOnlyList<DockedPanel> panels = panes.CreatePanels();
 
 		foreach (DockedPanel panel in panels)

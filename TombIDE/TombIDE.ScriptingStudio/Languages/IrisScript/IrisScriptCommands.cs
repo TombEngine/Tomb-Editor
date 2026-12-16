@@ -20,7 +20,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// The commands of the IrisScript module (plan T47e; parity inventory 1b, 1c): type the first available ID, new file at the caret, and the manual.
+/// The commands of the IrisScript module: type the first available ID, new file at the caret, and the manual.
 /// </summary>
 /// <remarks>
 /// <para>

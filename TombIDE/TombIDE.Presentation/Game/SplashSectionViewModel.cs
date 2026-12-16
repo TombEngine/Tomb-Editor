@@ -16,7 +16,7 @@ using TombIDE.Presentation.Shell.Notices;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Splash screen section of the Game page (design U01, U04, U05, U07b): the picture of the splash screen with its checks, every setting of <c>splash.xml</c> next to the preview, and Live
+/// The Splash screen section of the Game page: the picture of the splash screen with its checks, every setting of <c>splash.xml</c> next to the preview, and Live
 /// Preview, which runs the real launcher on what is saved. The settings are saved as they change (debounced, atomically) with "Saved splash.xml" in the status bar, where the old window saved
 /// when it closed; Restore Defaults asks nothing and offers Undo.
 /// </summary>

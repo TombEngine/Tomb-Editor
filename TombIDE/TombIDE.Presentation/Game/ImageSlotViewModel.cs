@@ -20,7 +20,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// One picture of the game on the Game page (design U01 to U05, U09, U16, U17): a slot of the engine's data, or the splash picture. One class serves every slot: it knows the picture that the
+/// One picture of the game on the Game page: a slot of the engine's data, or the splash picture. One class serves every slot: it knows the picture that the
 /// project has, the versions of it for other screen shapes, what the game draws on the chosen screen shape (<see cref="ShapePreview"/>), and the actions of the slot. A chosen picture is
 /// checked before anything is written; a picture that has problems waits, "not used yet", with a fix for each; the user's file is never changed. Use Blank, Reset to Default, Remove and a new
 /// picture act at once and offer Undo in the status bar.

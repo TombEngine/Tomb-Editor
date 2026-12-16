@@ -12,14 +12,13 @@ using System.Threading.Tasks;
 namespace TombLib.Workbench.Settings;
 
 /// <summary>
-/// The <see cref="ISettingsStore"/> over a <see cref="JsonDocumentStore{T}"/>: a flat JSON object of setting ids and values, versioned for the new format
-/// (plan T43, T5).
+/// The <see cref="ISettingsStore"/> over a <see cref="JsonDocumentStore{T}"/>: a flat JSON object of setting ids and values, with a version number.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The file is atomic to write and is never overwritten while it is rejected, so a hand edit that broke it survives until the user fixes it
 /// (the library rule). Values of ids that nothing declares are kept as they are. The file carries <c>"version": 1</c> from its first write; a later
-/// change of the format adds an upgrade step, and nothing from an older program is imported (plan T30).
+/// change of the format adds an upgrade step, and nothing from an older program is imported.
 /// </para>
 /// <para>
 /// Comments and trailing commas are accepted when reading, because a project file is hand-edited; a write drops the comments, as the library says.
@@ -44,7 +43,7 @@ public class WorkbenchSettingsStore : ISettingsStore
     /// </summary>
     /// <param name="filePath">The full path of the JSON file; it need not exist.</param>
     /// <param name="prepareWrite">
-    /// Called before every write, or <see langword="null"/>; the project file uses it to let the state service create and mark the <c>.tide</c> folder first (plan T46).
+    /// Called before every write, or <see langword="null"/>; the project file uses it to let the state service create and mark the <c>.tide</c> folder first.
     /// </param>
     /// <param name="logger">The logger, or <see langword="null"/> for none.</param>
     public WorkbenchSettingsStore(string filePath, Func<CancellationToken, Task>? prepareWrite = null, ILogger? logger = null)

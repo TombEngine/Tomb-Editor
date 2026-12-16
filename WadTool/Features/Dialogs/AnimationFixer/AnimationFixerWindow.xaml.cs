@@ -11,7 +11,7 @@ public partial class AnimationFixerWindow : DialogView
     {
         InitializeComponent();
 
-        // Reuses the legacy Window_FormAnimationFixer_* config slots so existing user configs keep applying.
+        // The key FormAnimationFixer is kept so the window placement stored in existing user configs still applies.
         Loaded += (_, _) =>
         {
             if (DataContext is AnimationFixerWindowViewModel viewModel)

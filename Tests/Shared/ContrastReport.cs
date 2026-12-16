@@ -5,7 +5,7 @@ using System.Text;
 namespace TestSupport;
 
 /// <summary>
-/// The contrast report of the theme tests (plan, section 3.6.5, decision O3): contrast standards are a suggestion, never a blocker. Every
+/// The contrast report of the theme tests: contrast standards are a suggestion, never a blocker. Every
 /// measured pair is recorded with its ratio and its target, a pair below its target is logged as a warning, and nothing fails on a ratio. At the
 /// end of a test run each test assembly writes its pairs next to the others in <c>artifacts/contrast-report/</c>, and the merged table is
 /// <c>artifacts/contrast-report.md</c>.
@@ -57,7 +57,7 @@ internal static class ContrastReport
         if (entries.Length == 0)
             return;
 
-        string? root = FindRoot();
+        string? root = RepositoryLocator.TryFindRoot();
 
         if (root is null)
             return;
@@ -108,7 +108,7 @@ internal static class ContrastReport
 
         text.AppendLine("# Contrast report");
         text.AppendLine();
-        text.AppendLine("Advisory only (decision O3): no test fails on a ratio. Targets are 4.5:1 for body text, 3:1 for muted text and indicators, and 7:1 for text on Black.");
+        text.AppendLine("Advisory only: no test fails on a ratio. Targets are 4.5:1 for body text, 3:1 for muted text and indicators, and 7:1 for text on Black.");
         text.AppendLine();
 
         int below = all.Count(static item => item.Entry.Ratio < item.Entry.Target);
@@ -144,21 +144,6 @@ internal static class ContrastReport
         }
 
         text.AppendLine();
-    }
-
-    private static string? FindRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-                return directory.FullName;
-
-            directory = directory.Parent;
-        }
-
-        return null;
     }
 
     private static string Clean(string text)

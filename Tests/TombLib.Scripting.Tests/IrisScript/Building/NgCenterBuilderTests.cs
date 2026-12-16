@@ -282,7 +282,7 @@ public class NgCenterBuilderTests
 		Assert.IsFalse(runner.RunCalled);
 	}
 
-	// The folder of NG Center is shared by every project of the IDE (plan step 8.1): a build sees the plugin scripts of its own project, and builds take turns.
+	// The folder of NG Center is shared by every project of the IDE: a build sees the plugin scripts of its own project, and builds take turns.
 
 	[TestMethod]
 	public async Task NgCenter_SeesThePluginScriptsOfItsOwnProjectOnly_NotThoseThatAnotherProjectLeft()
@@ -413,9 +413,9 @@ public class NgCenterBuilderTests
 	[DataRow(@"C:\Program Files\TombIDE\TIDE\NGC")]
 	[DataRow(@"c:\program files\tombide\tide\ngc\")]
 	[DataRow(@"C:\Program Files\TombIDE\TIDE\..\TIDE\NGC")]
-	public void NgCenter_TheNameOfTheTurnIsTheOneThatTheOldIdeAndEarlierBuildsUse(string folder)
+	public void NgCenter_TheNameOfTheTurnIsTheOneThatEarlierTombIdeReleasesUse(string folder)
 	{
-		// The old IDE and every build of the new one meet on this name, so it must never change: "Local\TombIDE.NgCenter." and the SHA-256 of the full path of the folder,
+		// An earlier TombIDE release and every build of this one meet on this name, so it must never change: "Local\TombIDE.NgCenter." and the SHA-256 of the full path of the folder,
 		// without a trailing separator, in upper case.
 		string normalized = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)).ToUpperInvariant();
 		string expected = @"Local\TombIDE.NgCenter." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)));
@@ -431,7 +431,7 @@ public class NgCenterBuilderTests
 		using var holding = new ManualResetEventSlim();
 		using var release = new ManualResetEventSlim();
 
-		// The turn is a mutex of the Windows session: a thread that holds it by its name stands for the old TombIDE, or another instance of the new one, building in the same folder.
+		// The turn is a mutex of the Windows session: a thread that holds it by its name stands for an earlier TombIDE release, or another instance of this one, building in the same folder.
 		var other = new Thread(() =>
 		{
 			using var mutex = new Mutex(initiallyOwned: false, NgCenterGate.NameFor(directories.Paths.InternalNGCDirectory + Path.DirectorySeparatorChar));

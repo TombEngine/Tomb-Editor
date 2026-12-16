@@ -25,9 +25,6 @@ public static class DrawingColorExtensions
     public static Vector4 ToFloat4Color(this Color color)
         => IsDefaultGray(color) ? new Vector4(0.5f) : new Vector4(color.R, color.G, color.B, color.A) / 255.0f;
 
-    /// <summary>Checks whether all drawing color channels have equal intensity.</summary>
-    public static bool IsGrayscale(this Color color) => color.R == color.G && color.G == color.B;
-
     private static int ToChannel(float value) => Math.Clamp((int)Math.Round(value * 255.0f), 0, 255);
 
     private static bool IsDefaultGray(Color color) => color.R == 128 && color.G == 128 && color.B == 128;

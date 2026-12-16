@@ -35,7 +35,6 @@ internal sealed partial class DocumentSession
 	/// </remarks>
 	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, bool saveOpenCleanDocuments = false, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(edit);
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
 		// A file operation acts on the entry that it names, never on what a link leads to: an edit that deletes, renames or replaces a junction or a symbolic link is refused whole, before the
@@ -74,7 +73,7 @@ internal sealed partial class DocumentSession
 		// The apply joins the group of the caller, so a named step wraps the group of the applier.
 		using UndoGroup? group = description is null ? null : Undo.UndoTracker.BeginGroup(description);
 
-		// The applier opens the closed files with the shared options, whose encoding selector gives an ASCII game script Windows-1252 (T47a).
+		// The applier opens the closed files with the shared options, whose encoding selector gives an ASCII game script Windows-1252.
 		WorkspaceEditApplyResult applied = await _applier.ApplyAsync(edit, cancellationToken).ConfigureAwait(true);
 
 		// The views that show a changed document catch up on the dispatcher, and the one that holds the recording of a document puts its undo entry into the step then:
@@ -119,7 +118,7 @@ internal sealed partial class DocumentSession
 
 		// A file that this edit created and whose first save failed on a stamp that changed (a watcher or an indexer touched the empty file between its creation and the commit), or
 		// because a file operation held the document at that moment (the reload that the watcher starts for the file just written; seen in a full run of the suite as OperationInProgress),
-		// is saved again: the file is ours, and it is still empty, so no text of anybody is overwritten (visual/iris review 15). The reason of every failed save is logged.
+		// is saved again: the file is ours, and it is still empty, so no text of anybody is overwritten. The reason of every failed save is logged.
 		HashSet<DocumentUri> created = new(edit.Changes.OfType<CreateFile>().Select(static change => change.DocumentUri), IdentityPolicy.Comparer);
 		Dictionary<DocumentUri, DocumentSaveResult> failedSaves = new(applied.FailedSaves, IdentityPolicy.Comparer);
 
@@ -138,7 +137,7 @@ internal sealed partial class DocumentSession
 		}
 
 		// A closed file that the apply opened and could not write (a character that its encoding cannot store: Windows-1252 for an ASCII game script) must not stay behind as a
-		// tracked document with unsaved text and no tab: it is closed again, so the file and the store are as they were (review of phase 8, finding 13). A file that this edit
+		// tracked document with unsaved text and no tab: it is closed again, so the file and the store are as they were. A file that this edit
 		// created is deleted again when it is still empty, so the next attempt creates it with its content instead of finding an empty file and leaving it as it is.
 		foreach (DocumentUri failed in failedSaves.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
 		{
@@ -227,8 +226,6 @@ internal sealed partial class DocumentSession
 	/// <returns>A registration that removes the policy.</returns>
 	public IDisposable AddReadOnlyPolicy(Func<string, bool> isReadOnly)
 	{
-		ArgumentNullException.ThrowIfNull(isReadOnly);
-
 		_readOnlyPolicies.Add(isReadOnly);
 
 		return new ReadOnlyPolicyHandle(this, isReadOnly);
@@ -243,7 +240,7 @@ internal sealed partial class DocumentSession
 		=> _readOnlyPolicies.Any(policy => policy(path));
 
 	// Saves a file that the edit created once more, up to a second, while a stamp conflict or a file operation of the store stands in the way. The file must still be the empty file
-	// that this edit created before every try: a file that another process wrote into meanwhile is never taken for ours, whatever stamp the store observed (phase 9 review 6).
+	// that this edit created before every try: a file that another process wrote into meanwhile is never taken for ours, whatever stamp the store observed.
 	internal async Task<bool> SaveCreatedFileAgainAsync(DocumentUri uri, DocumentSaveResult first)
 	{
 		DocumentSaveResult last = first;

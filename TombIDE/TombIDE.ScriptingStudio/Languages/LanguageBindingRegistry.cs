@@ -11,7 +11,7 @@ using TombLib.Scripting.Profiles;
 namespace TombIDE.ScriptingStudio.Languages;
 
 /// <summary>
-/// The language bindings of the project that the studio serves, and the answer to which of them owns a file (plan T17, T37).
+/// The language bindings of the project that the studio serves, and the answer to which of them owns a file.
 /// </summary>
 /// <remarks>
 /// <para>

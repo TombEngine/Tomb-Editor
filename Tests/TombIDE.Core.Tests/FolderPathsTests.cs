@@ -1,7 +1,7 @@
 namespace TombIDE.Core.Tests;
 
 /// <summary>
-/// The rule of the IDE for telling paths apart (plan step 3.1, over <c>LocalPath</c> of the Toolkit): paths are full and without a trailing separator, and compared without regard to case.
+/// The rule of the IDE for telling paths apart (over <c>LocalPath</c> of the Toolkit): paths are full and without a trailing separator, and compared without regard to case.
 /// </summary>
 [TestClass]
 public class FolderPathsTests

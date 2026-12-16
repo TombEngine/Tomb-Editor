@@ -162,7 +162,7 @@ public partial class ContentBrowserViewModel : ObservableObject
         SelectedItemChanged?.Invoke(this, value);
     }
 
-    // Event raised when the selected item changes; used by previous host to update Editor state.
+    // Event raised when the selected item changes; the host uses it to update the editor state.
     public event EventHandler<AssetItemViewModel?>? SelectedItemChanged;
 
     // Event raised when the selected items change (multi-selection).

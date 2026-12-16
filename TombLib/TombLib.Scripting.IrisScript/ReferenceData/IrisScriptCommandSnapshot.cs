@@ -12,7 +12,7 @@ namespace TombLib.Scripting.IrisScript.ReferenceData;
 /// highlighting, and the syntax lines the signature help, the hover and the diagnostics parse.
 /// </summary>
 /// <remarks>
-/// The syntax text is written as the WinForms studio wrote it, <c>[Section] Command= arguments</c>, with <c>[Any]</c> for a directive
+/// The syntax text is written in the form <c>[Section] Command= arguments</c>, with <c>[Any]</c> for a directive
 /// that has no section, because the providers read the section and the arguments from that text.
 /// </remarks>
 internal sealed class IrisScriptCommandSnapshot
@@ -31,7 +31,7 @@ internal sealed class IrisScriptCommandSnapshot
 
 		// A classic command is an old command; a directive and an NG command are a new one, directives first. The topics of the classic help
 		// (Unknown, which describes commands of unclear use) are no command, so they are left out of both lists and stay in the Reference
-		// Browser (Phase 2 adapters review #12).
+		// Browser.
 		OldCommands = [.. reference.Commands.Where(command => command.Kind == ReferenceCommandKind.Classic).Select(command => command.Name)];
 
 		ReferenceCommand[] newCommands =

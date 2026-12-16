@@ -7,7 +7,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.PluginManager;
 
 /// <summary>
-/// The plugins of a project (plan step 3.7): the list with the display names, installing from a zip file or a folder, deploying to the engine and to the folder of the plugin mnemonics,
+/// The plugins of a project: the list with the display names, installing from a zip file or a folder, deploying to the engine and to the folder of the plugin mnemonics,
 /// removing, and taking the plugins of an older install. Only engines that have plugins (<see cref="Engines.EngineFeatures.Plugins"/>) can use it; every other call throws a
 /// <see cref="PluginException"/> with <see cref="PluginProblem.NotSupported"/>.
 /// </summary>

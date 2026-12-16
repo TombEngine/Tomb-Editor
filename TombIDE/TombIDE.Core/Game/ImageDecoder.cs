@@ -23,7 +23,7 @@ public interface IImageDecoder
 }
 
 /// <summary>
-/// Reads the picture types of the games (plan step 8.2b): PNG and PCX with the managed decoders of the Toolkit, BMP, JPEG and WEBP with SkiaSharp, and TGA with Pfim (the library that Tomb Editor reads
+/// Reads the picture types of the games: PNG and PCX with the managed decoders of the Toolkit, BMP, JPEG and WEBP with SkiaSharp, and TGA with Pfim (the library that Tomb Editor reads
 /// TGA with, so a file that loads there loads here). Nothing here encodes WEBP, JPEG, TGA or PCX.
 /// </summary>
 public sealed class ImageDecoder : IImageDecoder

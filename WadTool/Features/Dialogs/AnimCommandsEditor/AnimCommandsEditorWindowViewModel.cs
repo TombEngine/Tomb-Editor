@@ -13,9 +13,8 @@ using TombLib.WPF.Dialogs;
 namespace WadTool.Features.Dialogs.AnimCommandsEditor;
 
 /// <summary>
-/// WPF counterpart of the legacy <c>FormAnimCommandsEditor</c>. Edits the anim commands of one
-/// animation as a flat row list, mirroring the legacy "live preview" model: the animation's command
-/// list is kept in sync with the grid on every change (raising <c>AnimationEditorAnimcommandChanged</c>),
+/// Edits the anim commands of one animation as a flat row list with a live preview: the animation's
+/// command list is kept in sync with the grid on every change (raising <c>AnimationEditorAnimcommandChanged</c>),
 /// a backup is taken on open and restored on Cancel, and OK/Apply commit through the undo manager.
 /// </summary>
 public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
@@ -39,7 +38,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
     /// <summary>Exposed so the window can initialize the WPF <c>AnimCommandEditor</c>.</summary>
     public AnimationEditor Editor => _editor;
 
-    /// <summary>Exposed so the window can persist its placement into the legacy config slots.</summary>
+    /// <summary>Exposed so the window can persist its placement into the configuration.</summary>
     public WadToolClass Tool => _editor.Tool;
 
     /// <summary>Raised when the selected row changes; the window pushes the command into the hosted editor.</summary>
@@ -59,7 +58,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
             SelectedRow = Rows.FirstOrDefault();
     }
 
-    /// <summary>Counterpart of the legacy <c>Dispose</c> event unhook; called by the window on <c>Closed</c>.</summary>
+    /// <summary>Unhooks the editor events; called by the window on <c>Closed</c>.</summary>
     public void Detach()
     {
         _closed = true;
@@ -75,8 +74,8 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
 
         _animation = animation;
 
-        // Deep-copy the current commands as a restore point (legacy _backupCommands), then wrap the
-        // live command instances so edits and the 3D preview stay in sync (legacy referenced the same list).
+        // Deep-copy the current commands as a restore point, then wrap the
+        // live command instances so edits and the 3D preview stay in sync.
         _backupCommands = animation.WadAnimation.AnimCommands.Select(ac => ac.Clone()).ToList();
 
         Rows.Clear();
@@ -225,7 +224,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         SelectedRow = Rows.FirstOrDefault();
     }
 
-    /// <summary>Restores the backup if the window is closed without confirming (legacy DialogChoice.Cancel path).</summary>
+    /// <summary>Restores the backup if the window is closed without confirming.</summary>
     public void RevertIfNotConfirmed()
     {
         if (DialogResult != true)
@@ -234,7 +233,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
 
     private void ApplyChanges()
     {
-        // Bounce to old animcommands for undo (legacy ApplyChanges).
+        // Bounce to old animcommands for undo.
         var newCommands = Rows.Select(r => r.Command).ToList();
         ApplyAnimCommands(_backupCommands);
         _editor.Tool.UndoManager.PushAnimationChanged(_editor, _animation);
@@ -256,7 +255,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
     }
 
     /// <summary>
-    /// Mirrors the legacy live preview: pushes the current grid order into the animation and
+    /// Live preview: pushes the current grid order into the animation and
     /// notifies the editor so the 3D preview updates as commands are added/moved/edited.
     /// </summary>
     private void SyncToAnimation()
@@ -284,7 +283,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
             return;
         }
 
-        // Legacy SelectCommand appended the command when it wasn't found.
+        // Append the command when it wasn't found.
         var row = new AnimCommandRow(command);
         Rows.Add(row);
         SelectedRow = row;

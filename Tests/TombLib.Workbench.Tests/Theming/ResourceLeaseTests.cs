@@ -4,7 +4,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Workbench.Tests.Theming;
 
 /// <summary>
-/// The lease on a dictionary of resources (plan phase 10; phase 9 visual/iris review 9): what it wrote is put back, and only the keys of the dictionary itself count.
+/// The lease on a dictionary of resources: what it wrote is put back, and only the keys of the dictionary itself count.
 /// </summary>
 [TestClass]
 public class ResourceLeaseTests

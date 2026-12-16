@@ -56,7 +56,7 @@ internal static class Program
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
         var themeStore = ConfigurationThemeStore.Create(session);
 
-        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.WadTool) }, WadToolDialogs.Register);
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.WadTool) }, WadToolDialogCatalog.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
         services.AddWadTool(session, WadToolUserData.KeyBindingsFile);
@@ -111,7 +111,7 @@ internal static class Program
                 // The agent bridge starts when the user turned it on in Options, and the keys load without blocking the window; a failure of either is logged and the menus and buttons work.
                 _ = WadToolStartup.StartAsync(provider, mainWindow);
 
-                // The loads can show a box, and the agent bridge is open already: they are the user's work, so the runs of an agent wait (DECISIONS-SUITE G.27).
+                // The loads can show a box, and the agent bridge is open already: they are the user's work, so the runs of an agent wait.
                 using (provider.GetRequiredService<WadToolRunActivity>().BeginUserRun())
                 {
                     if (startup.ReferenceLevel is not null)

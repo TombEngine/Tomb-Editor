@@ -14,7 +14,7 @@ using TextEdit = Nickelony.CodeKit.LanguageFeatures.Editing.TextEdit;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The change that an agent proposes, as the user reviews it (plan T7, phase 10): for each document the hunks of a line diff, every changed line of each hunk, and a choice to apply
+/// The change that an agent proposes, as the user reviews it: for each document the hunks of a line diff, every changed line of each hunk, and a choice to apply
 /// or leave each hunk.
 /// </summary>
 /// <remarks>

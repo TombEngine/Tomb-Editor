@@ -18,7 +18,7 @@ using TombIDE.ScriptingStudio.Localization;
 namespace TombIDE.ScriptingStudio.Features.Explorer;
 
 /// <summary>
-/// The file operations of the File Explorer (plan T29, T33, T46, phase 7): create, rename, move, copy and delete of files and folders, undone through the
+/// The file operations of the File Explorer: create, rename, move, copy and delete of files and folders, undone through the
 /// history of the service, with the open documents following every step.
 /// </summary>
 /// <remarks>
@@ -30,7 +30,7 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 /// deleted file, and open a file the user just created. Everything the service reports comes back on a pool thread and is posted to the UI thread here.
 /// </para>
 /// <para>
-/// A language switch rebuilds the service and loses its undo history (the library takes its texts at construction); the studio ships English only today.
+/// A language switch rebuilds the service and loses its undo history (the library takes its texts at construction); the studio ships English only.
 /// </para>
 /// </remarks>
 internal sealed class ExplorerFileOperations

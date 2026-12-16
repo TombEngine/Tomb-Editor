@@ -19,7 +19,7 @@
     WindowHeight="740">
 
     <UserControl.Resources>
-        <!--  Section panel like the WinForms DarkSectionPanel: a header band over the content, no frame  -->
+        <!--  Section panel: a header band over the content, no frame  -->
         <Style BasedOn="{StaticResource SectionGroupBoxFlat}" TargetType="GroupBox" />
     </UserControl.Resources>
 

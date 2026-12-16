@@ -12,7 +12,7 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The column headers of the DarkUI data grid read on every palette (phase 10, visual pass; the Classic palette drew them at 2.7:1): the text of a header has at least the contrast of
+/// The column headers of the DarkUI data grid read on every palette (the Classic palette drew them at 2.7:1): the text of a header has at least the contrast of
 /// body text (4.5:1) against the color behind it, by the colors of its brushes and by the pixels that are drawn at 100, 150 and 200 percent. Every grid of TombIDE and Tomb Editor
 /// takes this one style.
 /// </summary>

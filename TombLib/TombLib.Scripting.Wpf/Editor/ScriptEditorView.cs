@@ -137,7 +137,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		// The editor, its text area and its text view take their colors from the keys of the theme.
 		EditorSurface.ApplyStyle(Editor);
 
-		// The code takes the rendering of the code editor: aliased with the window on Classic, or anti-aliased in the choice "Smooth in the script editor" (F82). Only the text editor takes it, so the
+		// The code takes the rendering of the code editor: aliased with the window on Classic, or anti-aliased in the choice "Smooth in the script editor". Only the text editor takes it, so the
 		// other parts of the view (the breadcrumbs, the find bar, the overview ruler) keep the rendering of the window. Where the theme service does not write the keys (a host without one) the
 		// editor keeps the rendering of the window too.
 		Editor.SetResourceReference(TextOptions.TextRenderingModeProperty, TextRenderingKeys.EditorRenderingMode);
@@ -401,7 +401,6 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		CancellationToken cancellationToken = default)
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
-		ArgumentNullException.ThrowIfNull(coordinator);
 
 		if (_coordinator is not null)
 			throw new InvalidOperationException("The view is open in a coordinator already.");
@@ -542,7 +541,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		=> _session?.SignatureHelp?.RequestAsync() ?? Task.FromResult(false);
 
 	/// <summary>
-	/// Asks the language for the signature at the caret without showing a popup, for a status bar that keeps the argument hint in view (plan T10).
+	/// Asks the language for the signature at the caret without showing a popup, for a status bar that keeps the argument hint in view.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
 	/// <returns>The signature and the parameter under the caret, or <see langword="null"/> when the language has no signature help or the caret is not in a call.</returns>

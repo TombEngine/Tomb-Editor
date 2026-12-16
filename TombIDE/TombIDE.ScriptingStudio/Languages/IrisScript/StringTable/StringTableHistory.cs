@@ -5,7 +5,7 @@ using System;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 
 /// <summary>
-/// Puts the changes of the string table in the undo history of its document (plan phase 6, string table editor).
+/// Puts the changes of the string table in the undo history of its document.
 /// </summary>
 /// <remarks>
 /// <para>

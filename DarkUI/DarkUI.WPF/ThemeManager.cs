@@ -67,8 +67,6 @@ public static class ThemeManager
     /// <param name="theme">The built-in theme.</param>
     public static void Apply(BuiltInTheme theme)
     {
-        ArgumentNullException.ThrowIfNull(theme);
-
         if (theme.Palette is { } palette)
             Apply(palette);
         else
@@ -83,8 +81,6 @@ public static class ThemeManager
     /// </summary>
     public static void Apply(ThemeDefinition definition)
     {
-        ArgumentNullException.ThrowIfNull(definition);
-
         if (definition.IsBuiltIn)
         {
             Apply(definition.BaseTheme);

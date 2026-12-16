@@ -21,7 +21,7 @@ using StudioProblemCounts = TombIDE.ScriptingStudio.StatusBar.ProblemCounts;
 namespace TombIDE.ScriptingStudio.Features.Problems;
 
 /// <summary>
-/// The problems of the project (plan T20, T47c): one <see cref="ProblemTracker"/> that every source of problems feeds, and the counts of the status bar.
+/// The problems of the project: one <see cref="ProblemTracker"/> that every source of problems feeds, and the counts of the status bar.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -96,8 +96,8 @@ internal sealed class ProblemsService : IDisposable
 	public ProblemTracker Tracker { get; }
 
 	/// <summary>
-	/// Gets how many times the feeds published (once for a burst of document events, phase 10 part A review 9), how many entries they handed to the tracker, and the time that took; the tests
-	/// and the performance pass read them.
+	/// Gets how many times the feeds published (once for a burst of document events), how many entries they handed to the tracker, and the time that took; the tests
+	/// and the performance tests read them.
 	/// </summary>
 	internal (int Publishes, long Entries, TimeSpan Time) PublishStatistics => (Volatile.Read(ref _publishes), Interlocked.Read(ref _publishedEntries), TimeSpan.FromTicks(Interlocked.Read(ref _publishTicks)));
 
@@ -234,8 +234,8 @@ internal sealed class ProblemsService : IDisposable
 	/// <remarks>
 	/// <para>
 	/// A document event stores the problems of that document and marks it changed; one publish for the burst runs at background priority and hands the tracker the changed documents only
-	/// (phase 10 part A review 9: a first analysis of a project of 26,000 lines reported its documents one event each, and every event rebuilt the whole list: 41 rebuilds of 4,000
-	/// problems, 122,000 entries, in the stall of the window).
+	/// (a first analysis of a project of 26,000 lines reported each document in an event of its own, and every event rebuilt the whole list: 41 rebuilds of 4,000 problems, 122,000 entries,
+	/// all while the window stalled).
 	/// </para>
 	/// </remarks>
 	private sealed class BindingFeed : IDisposable

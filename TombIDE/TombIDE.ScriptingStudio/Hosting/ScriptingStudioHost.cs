@@ -15,7 +15,6 @@ using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Settings;
 using TombLib.Workbench.Palette;
-using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
@@ -25,11 +24,11 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// <remarks>
 /// <para>
 /// Everything here runs on the UI thread of the host. Nothing waits on a task: <see cref="RequestCloseAsync"/> and <see cref="StopAsync"/> are awaited by the host's async event
-/// handlers (plan T40).
+/// handlers.
 /// </para>
 /// <para>
 /// The studio runs from <see cref="Start"/> to <see cref="StopAsync"/> and is shown while it is mounted. Mounting is symmetric: <see cref="Unmount"/> releases what the mount made (the
-/// child of the container, the owner of the dialogs that the mount registered) and keeps the content and the services, so the next <c>Mount</c>, into the same container or another one,
+/// child of the container and the handle of the owner window that the mount recorded) and keeps the content and the services, so the next <c>Mount</c>, into the same container or another one,
 /// shows the same documents.
 /// </para>
 /// </remarks>
@@ -39,7 +38,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	private readonly ProjectScope _projectScope;
 
 	/// <summary>
-	/// The longest that <see cref="StopAsync"/> waits for the startup steps after it told them to stop (phase 10 part A review, shutdown): a step that ignores its token, or a machine that
+	/// The longest that <see cref="StopAsync"/> waits for the startup steps after it told them to stop: a step that ignores its token, or a machine that
 	/// is starved, must not hold the close for ever.
 	/// </summary>
 	internal static readonly TimeSpan DefaultStartupStopLimit = TimeSpan.FromSeconds(10);
@@ -51,7 +50,6 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	private Decorator? _decorator;
 	private bool _isStarted;
 	private bool _stopped;
-	private FrameworkElement? _themedRoot;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptingStudioHost"/> class.
@@ -151,8 +149,6 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// <inheritdoc/>
 	public void Mount(Decorator hostContainer, Window ownerWindow)
 	{
-		ArgumentNullException.ThrowIfNull(hostContainer);
-		ArgumentNullException.ThrowIfNull(ownerWindow);
 		ObjectDisposedException.ThrowIf(_stopped, this);
 
 		if (ReferenceEquals(_decorator, hostContainer))
@@ -162,7 +158,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		ReleaseDecorator();
 
 		// The window is the host's to make the owner of the dialogs of the process (the studios of several projects share it), so only the handle is recorded here.
-		_projectScope.SetOwner(ownerWindow.EnsureNativeWindow().Handle, registerAsDialogOwner: false);
+		_projectScope.SetOwner(ownerWindow.EnsureNativeWindow().Handle);
 
 		_decorator = hostContainer;
 
@@ -236,17 +232,11 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		_projectScope.ExternalContentChanged -= OnExternalContentChanged;
 
-		// The dialogs that are shown from now on have no owner, as the form is going.
+		// The windows that the studio opens from now on have no owner of their own, as the window is going.
 		_projectScope.ClearOwner();
 
 		// The workbench window owns the docking and the key hooks, so it goes before the scope that holds its services.
 		(_projectScope.Content as IDisposable)?.Dispose();
-
-		if (_themedRoot is not null)
-		{
-			HostedThemeRoots.Unregister(_themedRoot);
-			_themedRoot = null;
-		}
 
 		ReleaseDecorator();
 
@@ -394,21 +384,6 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	private void OnContentChanged(object? sender, EventArgs e)
 	{
-		if (_projectScope.Content is not { } content)
-			return;
-
-		// The content follows the theme through the registration of its root (the palette and the colors of the editors), also when it is the child of a container of the host window.
-		if (content is FrameworkElement root)
-		{
-			// A new content replaces the old one, which no longer follows the theme (a registered root that is still alive would be refreshed for as long as it lives).
-			if (_themedRoot is not null && !ReferenceEquals(_themedRoot, root))
-				HostedThemeRoots.Unregister(_themedRoot);
-
-			HostedThemeRoots.Register(root);
-			HostedThemeRoots.Refresh(root);
-			_themedRoot = root;
-		}
-
 		if (IsMounted)
 			ShowContent();
 	}

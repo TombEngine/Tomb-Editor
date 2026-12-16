@@ -18,7 +18,7 @@ using TombIDE.Core.Projects.Persistence;
 namespace TombIDE.Core.ProjectSetup;
 
 /// <summary>
-/// Creates a new project (plan step 3.2a). The engine is installed the way its <see cref="InstallLayout"/> says (the package, the layers, the optional FLEP component, the
+/// Creates a new project. The engine is installed the way its <see cref="InstallLayout"/> says (the package, the layers, the optional FLEP component, the
 /// music and the original audio), the steps that are code belong to the quirks of the engine (<see cref="IEngineQuirks"/>), and nothing here knows which engine it is.
 /// </summary>
 public sealed class ProjectCreator : IProjectCreator
@@ -126,6 +126,13 @@ public sealed class ProjectCreator : IProjectCreator
 
 		if (layers.FirstOrDefault(static layer => !File.Exists(layer)) is { } missingLayer)
 			throw new ProjectSetupException(ProjectSetupProblem.ArchiveMissing, missingLayer, "The archive " + Path.GetFileName(missingLayer) + " of the install is not there.");
+
+		if (_quirks.For(engine).FindMissingAssets(_resources) is { } missingAssets)
+		{
+			s_logger.Error("The installation of TombIDE is incomplete: the folder {0} is not there, so a project of {1} cannot be created.", missingAssets, engine.DisplayName);
+
+			throw new ProjectSetupException(ProjectSetupProblem.AssetsMissing, missingAssets, "The folder " + missingAssets + " that the install needs is not there.");
+		}
 
 		CheckOptionalInput(engine, request);
 

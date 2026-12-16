@@ -7,12 +7,12 @@ namespace WadTool.Agent;
 
 /// <summary>
 /// The switch of the agent bridge. The settings file on the disk is the truth, and the check fails closed: an agent goes ahead only when the file clearly says on and this window's own setting
-/// is on (DECISIONS-SUITE G.32).
+/// is on.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each window keeps its own copy of the settings and learns of another window's write only when it writes itself, and a merge of the unwritten state of a window with the file failed open in
-/// every round of review. <see cref="IsAllowed"/> therefore reads the file fresh before the user is asked to approve a command and before every run of an agent, without any unwritten change of
+/// Each window keeps its own copy of the settings and learns of another window's write only when it writes itself, and a merge of the unwritten state of a window with the file can fail open.
+/// <see cref="IsAllowed"/> therefore reads the file fresh before the user is asked to approve a command and before every run of an agent, without any unwritten change of
 /// this window, and it changes no state. A file that is missing, locked, damaged or of a newer version, and a file that says off, all refuse.
 /// </para>
 /// <para>

@@ -9,7 +9,7 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The small library items of the R8 plan (C8): the data grid cell button, the selection of the sidebar tabs, the checkerboard and the marquee.
+/// The small library items: the data grid cell button, the selection of the sidebar tabs, the checkerboard and the marquee.
 /// </summary>
 [TestClass]
 public class SmallLibraryItemsTests

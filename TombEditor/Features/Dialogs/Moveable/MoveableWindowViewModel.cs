@@ -66,8 +66,8 @@ public partial class MoveableWindowViewModel : DialogViewModel
         _invisible = moveable.Invisible;
         _clearBody = moveable.ClearBody;
 
-        // Display swatch shows the color halved to match the historical FormMoveable behavior.
-        _displayColor = Vector3ToColor(moveable.Color * 0.5f);
+        // The display swatch shows the color halved, because the stored color ranges up to 2.
+        _displayColor = (moveable.Color * 0.5f).ToClampedWPFColor();
     }
 
     [RelayCommand]
@@ -112,15 +112,6 @@ public partial class MoveableWindowViewModel : DialogViewModel
     {
         _moveable.Color = _originalColor;
         RequestClose(false);
-    }
-
-    private static Color Vector3ToColor(Vector3 value)
-    {
-        byte r = (byte)System.Math.Clamp(value.X * 255.0f, 0, 255);
-        byte g = (byte)System.Math.Clamp(value.Y * 255.0f, 0, 255);
-        byte b = (byte)System.Math.Clamp(value.Z * 255.0f, 0, 255);
-
-        return Color.FromRgb(r, g, b);
     }
 
     private static Vector3 ColorToVector3(Color color)

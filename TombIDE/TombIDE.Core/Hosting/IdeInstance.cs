@@ -11,7 +11,7 @@ using System.Threading;
 namespace TombIDE.Core.Hosting;
 
 /// <summary>
-/// The single instance of the IDE on a configuration folder (plan step 4.1), over <see cref="SingleInstanceGate"/> of the Toolkit: the first start owns the name of the folder and a later
+/// The single instance of the IDE on a configuration folder, over <see cref="SingleInstanceGate"/> of the Toolkit: the first start owns the name of the folder and a later
 /// start hands the files of its command line over (as full paths, resolved in the folder of the later start) and ends without a window.
 /// </summary>
 /// <remarks>

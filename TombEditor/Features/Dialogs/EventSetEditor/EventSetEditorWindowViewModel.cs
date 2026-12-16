@@ -19,10 +19,8 @@ using TombLib.WPF.ViewModels;
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
     /// <summary>
-    /// WPF port of <c>FormEventSetEditor</c> (step 1: event-set management shell + level-script mode).
-    /// Edits the level's live global/volume <see cref="EventSet"/> list (Cancel restores a backup,
-    /// mirroring the previous form). The per-event node graph is, for now, edited by the hosted previous
-    /// <c>TriggerManager</c>; that area is replaced by a pure-WPF node editor in later steps.
+    /// Edits the level's live global and volume <see cref="EventSet"/> lists; Cancel restores a backup.
+    /// The node graph of each event is edited in <c>NodeEditorView</c>.
     /// </summary>
     public partial class EventSetEditorWindowViewModel : DialogViewModel
     {
@@ -106,7 +104,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _backupCollapsedFolders = new HashSet<string>(_collapsedFolders);
             BuildTree();
 
-            // Like the previous dialog, generic mode does not preselect a set.
+            // Generic mode does not preselect a set.
             if (!GenericMode)
                 SelectedSet = _instance!.EventSet;
 
@@ -163,7 +161,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 ? _localizationService[GlobalMode ? "TitleGlobal" : "TitleVolume"]
                 : _localizationService.Format("TitleVolumeSpecific", _instance!.ToShortString());
 
-        /// <summary>Follows the editor's 3D selection to another volume (mirrors FormEventSetEditor.ChangeVolume).</summary>
+        /// <summary>Follows the editor's 3D selection to another volume.</summary>
         private void FollowVolume(VolumeInstance? instance)
         {
             if (GlobalMode)
@@ -182,7 +180,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             SelectedSet = _instance?.EventSet ?? SelectedSet;
         }
 
-        /// <summary>Rebuilds the set list after an external change (mirrors FormEventSetEditor on EventSetsChangedEvent).</summary>
+        /// <summary>Rebuilds the set list after an external change (EventSetsChangedEvent).</summary>
         private void RepopulateSets()
         {
             if (_repopulating)
@@ -203,7 +201,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private bool _repopulating;
 
-        // Event-set folder tree (#1156 parity with the previous FormEventSetEditor).
+        // Event-set folder tree (#1156).
 
         /// <summary>Rebuilds the whole tree from <see cref="_usedList"/> + the sets' Folder paths.</summary>
         private void BuildTree()
@@ -554,7 +552,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             set => SwitchMode(value, EventSetMode.NodeEditor);
         }
 
-        /// <summary>The node editor is shown (disabled) even before a set is selected, like the previous form.</summary>
+        /// <summary>The node editor is shown (disabled) even before a set is selected.</summary>
         public bool IsNodeEditorShown => !IsLevelScriptMode;
 
         public bool IsLevelScriptMode
@@ -836,7 +834,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (_levelChanged)
                 return;
 
-            // Like the previous dialog, anything but OK (Cancel, the window X, Escape) restores the backup.
+            // Anything but OK (Cancel, the window X, Escape) restores the backup.
             if (DialogResult != true)
             {
                 Cancelled = true;

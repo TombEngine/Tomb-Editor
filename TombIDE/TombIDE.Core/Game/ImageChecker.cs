@@ -7,7 +7,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// The checks that decide whether a picture can be used for a slot as it is, and which fixes it is offered (plan step 8.2b, rules U05 of the Game page design).
+/// The checks that decide whether a picture can be used for a slot as it is, and which fixes it is offered.
 /// </summary>
 internal static class ImageChecker
 {

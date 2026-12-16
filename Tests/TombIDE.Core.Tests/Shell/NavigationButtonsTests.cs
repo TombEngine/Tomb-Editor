@@ -6,7 +6,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// Global Back and Forward (plan step 4.2b, design V07b): they work on the history of the project in front, are disabled without history, and their tooltips name the target.
+/// Global Back and Forward: they work on the history of the project in front, are disabled without history, and their tooltips name the target.
 /// </summary>
 [TestClass]
 public class NavigationButtonsTests

@@ -33,7 +33,7 @@ public sealed record LevelRenameChoices(
 	bool ShowLanguageError);
 
 /// <summary>
-/// The rules of the Rename Level page (research item 52): which options are possible for a level, and how they follow the name that the user types. The entries that a rename
+/// The rules of the Rename Level page: which options are possible for a level, and how they follow the name that the user types. The entries that a rename
 /// changes are a property of the engine (<see cref="LevelDefaults.RenameEntries"/>); what the scripts contain is what the studio reports.
 /// </summary>
 public static class LevelRenamePlanner

@@ -10,7 +10,7 @@ using TombIDE.Core.Projects.Persistence;
 namespace TombIDE.Core.Sessions;
 
 /// <summary>
-/// One open project (plan step 4.4): the project as the services see it, the lock that keeps other processes away from it, and the way to change its document without losing
+/// One open project: the project as the services see it, the lock that keeps other processes away from it, and the way to change its document without losing
 /// another operation's change. Everything that works on a project takes the session, or the <see cref="Project"/> that it holds, as input; nothing keeps a pointer to "the
 /// current project", and the shell is the only one that knows which session is in front.
 /// </summary>

@@ -48,7 +48,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private readonly PopUpInfo _popup = new();
 
-    // Chained playback / blend / sound state (slice 3b), mirroring the legacy fields.
+    // Chained playback / blend / sound state.
     private static readonly int _materialIndexSwitchInterval = 30 * 3;
     private static readonly int _gridRecoveryWaitInterval = 30 * 2;
     private static readonly float _gridRecoveryStep = 1 / (30 * 0.5f);
@@ -71,7 +71,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _isTombEngine;
     [ObservableProperty] private AnimListItem? _selectedAnim;
 
-    // Editable animation properties (slice 2).
+    // Editable animation properties.
     [ObservableProperty] private string _animName = string.Empty;
     [ObservableProperty] private double _frameRate;
     [ObservableProperty] private double _endFrame;
@@ -86,7 +86,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private string _stateIdToolTip = string.Empty;
     [ObservableProperty] private string? _selectedStateName;
 
-    // Per-bone transform + bounding box (slice 2).
+    // Per-bone transform + bounding box.
     [ObservableProperty] private string _transformHeader = "Transform";
     [ObservableProperty] private int _transformModeIndex;
     [ObservableProperty] private double _rotationX, _rotationY, _rotationZ;
@@ -94,7 +94,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private double _bBoxMinX, _bBoxMinY, _bBoxMinZ, _bBoxMaxX, _bBoxMaxY, _bBoxMaxZ;
     [ObservableProperty] private MeshBoneItem? _selectedBoneItem;
 
-    // Root motion (TEN), blend preset, transport toggles (slice 3a).
+    // Root motion (TEN), blend preset, transport toggles.
     [ObservableProperty] private bool _rootPosX, _rootPosY, _rootPosZ, _rootRotX, _rootRotY, _rootRotZ;
     [ObservableProperty] private int _blendPresetIndex = -1;
     [ObservableProperty] private bool _chainPlayback;
@@ -102,7 +102,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private string _soundConditionLabel = "Land";
     [ObservableProperty] private string _soundConditionToolTip = string.Empty;
 
-    // View / config toggles (slice 3e).
+    // View / config toggles.
     [ObservableProperty] private bool _scrollGrid;
     [ObservableProperty] private bool _restoreGridHeight;
     [ObservableProperty] private bool _smoothAnimation;
@@ -151,7 +151,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         }
     }
 
-    /// <summary>Called by the window once the hosted controls exist; mirrors the legacy ctor.</summary>
+    /// <summary>Called by the window once the hosted controls exist.</summary>
     public void AttachControls(PanelRenderingAnimationEditor panel, AnimationTrackBar timeline, BezierCurveEditor bezier)
     {
         _panel = panel;
@@ -274,7 +274,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             ShowPopup(message.Message, message.Type);
     }
 
-    /// <summary>Legacy <c>lstAnimations_Click</c>: a click on the list resets the chained playback start and the grid position.</summary>
+    /// <summary>A click on the animation list resets the chained playback start and the grid position.</summary>
     public void ResetChainedPlaybackStart()
     {
         if (_editor.CurrentAnim is null || SelectedAnim is null)
@@ -290,7 +290,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     partial void OnSelectedAnimChanged(AnimListItem? value)
     {
-        // Like the previous list, an empty selection keeps the current animation.
+        // An empty selection keeps the current animation.
         if (_rebuildingList || value is null)
             return;
 
@@ -404,7 +404,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         UpdateStatusLabel();
     }
 
-    /// <summary>Reads the current keyframe's per-bone rotation/translation + bounding box into the UI (legacy UpdateTransformUI).</summary>
+    /// <summary>Reads the current keyframe's per-bone rotation/translation + bounding box into the UI.</summary>
     private void UpdateTransformUI()
     {
         if (_panel is null || _editor.CurrentKeyFrame is null)
@@ -475,7 +475,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     }
 
     /// <summary>
-    /// Asks what to do with unsaved changes (like the previous form) and keeps the window open when the user chooses to continue editing.
+    /// Asks what to do with unsaved changes and keeps the window open when the user chooses to continue editing.
     /// </summary>
     public override bool CanClose()
     {

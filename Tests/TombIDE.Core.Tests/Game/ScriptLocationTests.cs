@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// Where the link of a slot to its script puts the caret (owner decision 2026-11-29): at the name of the picture when the script names it, otherwise where the name would be added.
+/// Where the link of a slot to its script puts the caret: at the name of the picture when the script names it, otherwise where the name would be added.
 /// </summary>
 [TestClass]
 public class ScriptLocationTests

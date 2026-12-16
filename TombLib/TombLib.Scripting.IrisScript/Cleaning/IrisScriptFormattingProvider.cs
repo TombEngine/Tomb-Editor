@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace TombLib.Scripting.IrisScript.Cleaning;
 
 /// <summary>
-/// Formats a whole IrisScript document: the "Reindent Code" command of the previous studio, as a formatting provider.
+/// Formats a whole IrisScript document: the "Reindent Code" command, as a formatting provider.
 /// </summary>
 /// <remarks>
 /// The spacing rules are those of the <see cref="IrisScriptDocumentFormatter"/> the provider was created with. Only lines

@@ -10,7 +10,7 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Presentation.Shell.Reload;
 
 /// <summary>
-/// Looks for projects that changed on the disk while TombIDE was in the background, when its window comes to the front (plan step 4.7, [SHELL-RELOAD]): the project file of each open project is
+/// Looks for projects that changed on the disk while TombIDE was in the background, when its window comes to the front: the project file of each open project is
 /// compared with the project that the session holds, and the user is asked once for each that was edited from outside. The studios are told too, so that their own review of changed documents
 /// (the Changed on Disk pane) can open. Projects in the background are reviewed like the one in front.
 /// </summary>

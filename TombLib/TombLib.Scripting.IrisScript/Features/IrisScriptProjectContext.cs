@@ -262,7 +262,7 @@ internal class IrisScriptProjectContext
 		return parsed;
 	}
 
-	// A file the project does not reach is a script, as the Content Explorer of the previous studio treated any open file, unless it
+	// A file the project does not reach is a script, unless it
 	// opens with a string section.
 	private IrisScriptDocumentKind GetKind(string path, string text)
 	{

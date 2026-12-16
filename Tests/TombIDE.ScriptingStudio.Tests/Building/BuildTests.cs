@@ -20,7 +20,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Building;
 
 /// <summary>
-/// The Build command, build on save and the problems and output they write (plan phase 6, T13, T24, T36, D8), on a TRNG project made from the
+/// The Build command, build on save and the problems and output they write, on a TRNG project made from the
 /// shipped preset and the real IrisScript compiler.
 /// </summary>
 [TestClass]
@@ -211,14 +211,14 @@ public class BuildTests
 		var onSave = studio.Services.GetRequiredService<BuildOnSaveService>();
 		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
 
-		// Off by default: the IrisScript parity is not signed off.
+		// Off by default.
 		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.User));
 
 		_ = await settings.SetAsync(IrisScriptSettings.BuildOnSave, true);
 		await WpfTestHost.WaitUntilAsync(() => onSave.BuildsOnSave(script, DocumentSaveOrigin.User), "the setting is on");
 
-		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.Autosave), "An autosave never builds (T36).");
-		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.Automation), "An automation save never builds (T36).");
+		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.Autosave), "An autosave never builds.");
+		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.Automation), "An automation save never builds.");
 		Assert.IsFalse(onSave.BuildsOnSave(Path.Combine(studio.Root, "Notes.md"), DocumentSaveOrigin.User), "A file no language owns triggers nothing.");
 
 		// A real user save builds, once.
@@ -241,7 +241,7 @@ public class BuildTests
 		// An autosave of the same document collects nothing, so no build follows (no waiting for a build that must not come).
 		view.Editor.Document.Insert(0, "; again\r\n");
 		// The editor of the document may still be publishing the user save when the typing starts again, and an autosave of text that an editor holds back answers "held back"
-		// (review of phase 8, finding 27; the failure showed under load only and was not reproduced with the reason in the message): settle the views, and ask once more as
+		// (the failure showed under load only): settle the views, and ask once more as
 		// ApplyEditAsync does, which is also what the autosave timer does on its next tick.
 		await documents.SettleViewsAsync();
 

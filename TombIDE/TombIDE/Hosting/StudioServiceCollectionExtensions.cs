@@ -12,12 +12,13 @@ using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Studio;
 using TombLib.Theming.Wpf;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The composition of the Scripting Studio inside the new TombIDE (plan step 8.1): the places where the studio keeps what it remembers, the containers that give every project a studio of its
+/// The composition of the Scripting Studio inside the new TombIDE: the places where the studio keeps what it remembers, the containers that give every project a studio of its
 /// own, and the factory that the shell asks for the studio of a session.
 /// </summary>
 public static class StudioServiceCollectionExtensions
@@ -49,7 +50,7 @@ public static class StudioServiceCollectionExtensions
 		var settings = new StudioSettingsOptions(
 			Path.Combine(configs, StudioSettingsOptions.UserFileName),
 			AccountSettingsFile: Path.Combine(configs, StudioSettingsOptions.AccountFileName));
-		// The studios of all projects and the shortcut table (F47) write the one file of the Studio's keys, as two TombIDE processes may: each takes the lock and merges.
+		// The studios of all projects and the shortcut table write the one file of the Studio's keys, as two TombIDE processes may: each takes the lock and merges.
 		var workbench = new StudioWorkbenchOptions(
 			Path.Combine(configs, StudioWorkbenchOptions.KeyBindingsFileName),
 			Path.Combine(configs, StudioWorkbenchOptions.LayoutsFileName))
@@ -58,25 +59,23 @@ public static class StudioServiceCollectionExtensions
 		};
 		var documents = new StudioDocumentOptions(Path.Combine(configs, "drafts"), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2.0), TimeSpan.FromMilliseconds(250));
 
-		// The window is a WPF window of the shell, so a floating pane gets its keyboard from it and no WinForms host has to be told about the pane.
-		var dock = new StudioDockOptions(static _ => { });
-
 		services.AddSingleton(provider => new StudioContainers(studio =>
 		{
 			studio.AddSingleton(settings);
 			studio.AddSingleton(workbench);
 			studio.AddSingleton(documents);
-			studio.AddSingleton(dock);
 			// The title bar of the shell has the one Quick Pick and the one Back and Forward, so a studio makes none of its own.
 			studio.AddSingleton(StudioShellHosting.Shell);
 			studio.AddSingleton(provider.GetRequiredService<ILocalizationService>());
 			// The studios of all projects share the one theme service of the application: the bridge of the Workbench registers itself with it.
 			studio.AddSingleton(provider.GetRequiredService<AppThemeService>());
 			studio.AddSingleton(provider.GetRequiredService<IUiDispatcher>());
-			// The keyboard page of the Options window lists the one shortcut table of TombIDE (F47); it is asked for when a studio opens its Options, after the shell exists.
+			// The keyboard page of the Options window lists the one shortcut table of TombIDE; it is asked for when a studio opens its Options, after the shell exists.
 			studio.AddSingleton<IShortcutSourceProvider>(_ => provider.GetRequiredService<ShellShortcutSources>());
 			// The page "Startup" of the Options window shows what the shell keeps about how the IDE starts.
 			studio.AddSingleton<IStartupPreferences>(_ => provider.GetRequiredService<StartupPreferences>());
+			// The page "File types" of the Options window shows which program opens the file types of the suite, and gives them to this copy.
+			studio.AddSingleton<IFileTypesService>(new SuiteFileTypesService());
 			_ = studio.AddStudioLogging();
 		}));
 

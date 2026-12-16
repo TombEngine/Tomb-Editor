@@ -15,7 +15,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The documents core (plan 2.5, T36, T40): the undo histories of the editors, the one workspace edit applier, the save origins, and the
+/// The documents core: the undo histories of the editors, the one workspace edit applier, the save origins, and the
 /// questions about unsaved text.
 /// </summary>
 [TestClass]
@@ -104,18 +104,18 @@ public class DocumentsCoreTests
 	[TestMethod]
 	public void AClosedAsciiGameScript_ThatGetsACharacterWindows1252CannotStore_IsLeftAsItWas_AndNotTrackedAsUnsaved() => WpfTestHost.RunAsync(async () =>
 	{
-		// Review of phase 8, finding 13: the document that the apply opened and could not save stayed tracked and dirty, with no tab.
+		// The document that the apply opened and could not save stayed tracked and dirty, with no tab.
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio => File.WriteAllBytes(Path.Combine(studio.ScriptFolder, "English.txt"), "[Strings]\r\nCafe\r\n"u8.ToArray()));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		string path = Path.Combine(studio.ScriptFolder, "English.txt");
 		byte[] before = File.ReadAllBytes(path);
-		var edit = new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(path), [new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 4)), "Cafł")])]);
+		var edit = new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(path), [new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 4)), "Caf\u0142")])]);
 
 		DocumentEditResult result = await documents.ApplyEditAsync(edit);
 
 		Assert.IsFalse(result.Succeeded, "A character that the file cannot store is a failed edit.");
-		StringAssert.Contains(result.Failure, "English.txt (", "The failure names the reason of the save, not only the file (visual/iris review 15): " + result.Failure);
+		StringAssert.Contains(result.Failure, "English.txt (", "The failure names the reason of the save, not only the file: " + result.Failure);
 		CollectionAssert.AreEqual(before, File.ReadAllBytes(path), "The file is never changed on the way.");
 		Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), "No invisible document with unsaved text is left behind.");
 	});

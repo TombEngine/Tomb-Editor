@@ -4,7 +4,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// What is wrong with a picture, or with the file of a slot (plan step 8.2b, rules U05).
+/// What is wrong with a picture, or with the file of a slot.
 /// </summary>
 public enum ImageProblemKind
 {

@@ -10,8 +10,8 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// Shift+Alt+R shows the project folder in the file explorer (owner rule of 2026-11-23, the key of VS Code), from the studio itself: in the real executable a key of the WPF window that carries Alt
-/// reaches the key router of the studio, and the form of the host never sees it before that (phase 8 review finding 9, phase 9 smoke), so the studio binds the chord too.
+/// Shift+Alt+R shows the project folder in the file explorer (the key of VS Code), from the studio itself: the studio binds the chord as a global key, beside the binding of the
+/// shell, so it works from every focus inside the studio.
 /// </summary>
 [TestClass]
 public class ProjectFolderKeyTests

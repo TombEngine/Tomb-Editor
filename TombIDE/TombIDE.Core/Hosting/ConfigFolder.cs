@@ -5,7 +5,7 @@ using TombLib.Utils;
 namespace TombIDE.Core.Hosting;
 
 /// <summary>
-/// The folder that holds the configuration of the IDE (plan section 4): the list of projects, and what the shell keeps between two runs.
+/// The folder that holds the configuration of the IDE: the list of projects, and what the shell keeps between two runs.
 /// </summary>
 /// <remarks>
 /// <para>

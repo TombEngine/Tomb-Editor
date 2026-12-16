@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Launching;
 
 /// <summary>
-/// The update of the launcher of a project when it opens ([START-LAUNCHER-UPDATE], plan step 4.7): only a launcher that TombIDE made, only when it is older than the bundled one, and a launcher that
+/// The update of the launcher of a project when it opens: only a launcher that TombIDE made, only when it is older than the bundled one, and a launcher that
 /// cannot be replaced is left as it is. The files are a fake that tells the facts and records the replacement; the Windows implementation is looked at in the real window.
 /// </summary>
 [TestClass]

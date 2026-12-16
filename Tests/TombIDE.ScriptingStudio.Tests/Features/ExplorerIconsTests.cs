@@ -1,3 +1,4 @@
+using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.TreeList;
 using System.IO;
@@ -9,12 +10,11 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Icons;
 using TombLib.LevelData;
-using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The icons of the File Explorer rows (plan D4): one icon for each kind of file, and the same image for the same kind, because the tree asks for every visible row each time it
+/// The icons of the File Explorer rows: one icon for each kind of file, and the same image for the same kind, because the tree asks for every visible row each time it
 /// draws.
 /// </summary>
 [TestClass]

@@ -9,7 +9,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The exit of TombIDE (plan T40): a document with unsaved text holds the close up until the user answered, and the question is awaited, never
+/// The exit of TombIDE: a document with unsaved text holds the close up until the user answered, and the question is awaited, never
 /// pumped.
 /// </summary>
 [TestClass]

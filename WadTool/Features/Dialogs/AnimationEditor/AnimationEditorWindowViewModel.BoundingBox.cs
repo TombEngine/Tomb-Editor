@@ -8,7 +8,7 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 /// <summary>Animation bounding box calculation.</summary>
 public partial class AnimationEditorWindowViewModel
 {
-    // ---- Bounding box (slice 3d) ----
+    // ---- Bounding box ----
 
     private System.Collections.Generic.List<int> GetSelectedMeshList()
         => Bones.Where(b => b.Checked).Select(b => b.Index).ToList();

@@ -3,10 +3,11 @@
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:converters="clr-namespace:TombIDE.Converters"
+	xmlns:darkui="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
 	xmlns:imaging="clr-namespace:TombIDE.Imaging">
 
 	<!--
-		What the sections of the Game page share (design U01, U20): the converters of the pictures and colors, the settings row of the setup pages (272 px of text, 24 px, the controls), and the toolbar
+		What the sections of the Game page share: the converters of the pictures and colors, the settings row of the setup pages (272 px of text, 24 px, the controls), and the toolbar
 		button that fills a column and ends a long label with an ellipsis, as the slot actions do (a label never wraps; its tooltip has it whole).
 	-->
 	<ResourceDictionary.MergedDictionaries>
@@ -16,7 +17,7 @@
 
 	<imaging:RasterImageConverter x:Key="RasterImage" />
 	<converters:SplashColorConverter x:Key="SplashColor" />
-	<converters:InverseVisibilityConverter x:Key="InverseVisibility" />
+	<darkui:InverseBoolToVisibilityConverter x:Key="InverseVisibility" />
 
 	<!--  An action of a list under the text of a slot, or a button of a row: icon and label on one line, a long label trimmed.  -->
 	<Style

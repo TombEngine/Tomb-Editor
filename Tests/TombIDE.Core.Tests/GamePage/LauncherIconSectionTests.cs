@@ -12,7 +12,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.GamePage;
 
 /// <summary>
-/// The Launcher icon section of the Game page (plan step 8.2d, design U01, U05b, U08): the images of the icon, the check of the sizes with the fix that adds the small ones, Change Icon...
+/// The Launcher icon section of the Game page: the images of the icon, the check of the sizes with the fix that adds the small ones, Change Icon...
 /// and Reset to Default, each with Undo.
 /// </summary>
 [TestClass]

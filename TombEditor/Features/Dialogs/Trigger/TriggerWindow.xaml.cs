@@ -37,7 +37,7 @@ public partial class TriggerWindow : DialogView
         WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormTrigger");
         Initialize(_vm.Trigger);
 
-        // The previous form locked the height; only the width can be changed.
+        // The height is locked; only the width can be changed.
         Dispatcher.BeginInvoke(new Action(() =>
         {
             if (HostWindow is { } host)
@@ -59,7 +59,7 @@ public partial class TriggerWindow : DialogView
 
         _level = _vm.Level;
 
-        // Without the NG plugin box the trigger type uses the full row, like the previous form.
+        // Without the NG plugin box the trigger type uses the full row.
         if (!_level.IsNG)
             Grid.SetColumnSpan(paramTriggerType, 7);
 
@@ -95,8 +95,8 @@ public partial class TriggerWindow : DialogView
         _vm?.AllocateNewScriptIds();
         UpdateDialog();
 
-        // Mirror the legacy FormTrigger ctor: the assignments below must NOT be suppressed —
-        // each one fires ParameterChanged → UpdateDialog, which re-derives the dependent
+        // The assignments below must NOT be suppressed:
+        // each one fires ParameterChanged -> UpdateDialog, which re-derives the dependent
         // parameter ranges from the progressively assigned values (the population order below
         // relies on that cascade). UpdateDialog guards itself against recursion.
         _vm?.LoadTrigger(trigger);

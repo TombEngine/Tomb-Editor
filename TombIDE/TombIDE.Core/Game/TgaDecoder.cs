@@ -6,7 +6,7 @@ using System.IO;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// Reads TGA files with Pfim, the library that Tomb Editor reads them with (plan step 8.2b), so a file that loads in the level editor loads here. A TGA file has no magic number at its
+/// Reads TGA files with Pfim, the library that Tomb Editor reads them with, so a file that loads in the level editor loads here. A TGA file has no magic number at its
 /// start, so it is told by its header, as the level editor does; a picture that Pfim cannot read, or a pixel format that is not one of the ones below, is refused like any other data that is not
 /// a picture.
 /// </summary>

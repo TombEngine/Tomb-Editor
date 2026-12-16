@@ -10,7 +10,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 
 /// <summary>
-/// Connects the find widget of every editor view to the studio (plan owner feedback 3): the host that answers for the blocks and for the scopes past the document, the texts and the
+/// Connects the find widget of every editor view to the studio: the host that answers for the blocks and for the scopes past the document, the texts and the
 /// width that the user keeps, and the seeding of the query from the word at the caret.
 /// </summary>
 internal sealed class FindWidgetHosting(DocumentSession documents, FindScopeService scopes, FindWidgetState state) : IStudioStartupStep, IDisposable

@@ -6,7 +6,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Commands;
 
 /// <summary>
-/// The default keys of the core commands (plan T47f; parity inventory 3a): the keys of the File menu, the Edit menu and the zoom, in the tier that suits each.
+/// The default keys of the core commands: the keys of the File menu, the Edit menu and the zoom, in the tier that suits each.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -18,8 +18,7 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// <para>
 /// The file commands are in the global tier and work from every pane. The editing keys are in the editor tier: they apply while an editor has the keyboard
 /// focus (the find bar counts as part of the editor), so a text box elsewhere keeps its own keys. Alt+F4 is left to Windows, and F2, Delete and the other
-/// keys that mean different things in different panes are left to the controls until their commands exist (the explorer of phase 7 builds its own with a
-/// focus-dispatched command).
+/// keys that mean different things in different panes are left to the controls (the explorer builds its own with a focus-dispatched command).
 /// </para>
 /// </remarks>
 internal sealed class CoreKeyBindings : IKeyBindingContributor
@@ -35,7 +34,7 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.FileSaveAll, KeyScope.Global, primary.Stroke(KeyCode.S, KeyModifiers.Shift));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.FileClose, KeyScope.Global, primary.Stroke(KeyCode.W));
 
-		// Close all editors is the chord of VS Code (Ctrl+K Ctrl+W); Ctrl+Shift+W of the classic TombIDE is "close window" in VS Code and Visual Studio (key audit, phase 8).
+		// Close all editors is the chord of VS Code (Ctrl+K Ctrl+W); Ctrl+Shift+W of the classic TombIDE is "close window" in VS Code and Visual Studio.
 		yield return Chord(StudioCommandIds.FileCloseAll, KeyScope.Global, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.W));
 
 		// Exit is Alt+F4, which Windows handles; it is declared without a key so the user can bind one.
@@ -53,11 +52,11 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditFindPrevious, KeyScope.Editor, new KeyStroke(KeyCode.F3, KeyModifiers.Shift));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditFindAll, KeyScope.Editor, new KeyStroke(KeyCode.Enter, KeyModifiers.Alt));
 
-		// Shift+Alt+R reveals the project folder, as in VS Code (owner rule of 2026-11-23: F3 is Find Next). The studio binds it itself: a key of the WPF window that carries Alt never reaches the
-		// form of the host (the real exe showed it), so the host key of FormMain serves the other tabs of TombIDE only.
+		// Shift+Alt+R reveals the project folder, as in VS Code. The studio binds it itself, as a global key, so it works while the focus is anywhere in the studio;
+		// the shell binds the same chord for its other pages.
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ExplorerOpenProjectFolder, KeyScope.Global, new KeyStroke(KeyCode.R, KeyModifiers.Shift | KeyModifiers.Alt));
 
-		// The language commands (T47b): the keys of Visual Studio Code, which the sample uses too.
+		// The language commands: the keys of Visual Studio Code, which the sample uses too.
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditExpandSelection, KeyScope.Editor, new KeyStroke(KeyCode.Right, KeyModifiers.Shift | KeyModifiers.Alt));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditShrinkSelection, KeyScope.Editor, new KeyStroke(KeyCode.Left, KeyModifiers.Shift | KeyModifiers.Alt));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditGoToDefinition, KeyScope.Editor, new KeyStroke(KeyCode.F12, KeyModifiers.None));
@@ -71,7 +70,7 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return Chord(StudioCommandIds.DocumentCommentLines, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.C));
 		yield return Chord(StudioCommandIds.DocumentUncommentLines, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.U));
 
-		// A bookmark is Ctrl+K Ctrl+K in Visual Studio; Ctrl+B of the classic TombIDE is "toggle the side bar" in VS Code (key audit, phase 8).
+		// A bookmark is Ctrl+K Ctrl+K in Visual Studio; Ctrl+B of the classic TombIDE is "toggle the side bar" in VS Code.
 		yield return Chord(StudioCommandIds.EditToggleBookmark, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.K));
 		yield return Chord(StudioCommandIds.EditNextBookmark, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.N));
 		yield return Chord(StudioCommandIds.EditPreviousBookmark, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.P));

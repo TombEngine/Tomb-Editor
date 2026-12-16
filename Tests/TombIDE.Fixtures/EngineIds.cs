@@ -1,8 +1,7 @@
 namespace TombIDE.Fixtures;
 
 /// <summary>
-/// The engine ids of the rewrite (plan section 2): TR1 and TR1X are one engine, <c>tr1x</c>. The legacy code knows them as <c>TRVersion.Game</c> values;
-/// the tests that run against the legacy code map those values to these strings in one place, so that the expected results are the same for both.
+/// The engine ids: TR1 and TR1X are one engine, <c>tr1x</c>. The legacy code knew them as <c>TRVersion.Game</c> values.
 /// </summary>
 public static class EngineIds
 {

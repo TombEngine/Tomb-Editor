@@ -8,7 +8,7 @@ using TombLib.Workbench.Wpf.Theming;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// The shell starts on one swap of the palette (R9 plan, finding 8): <c>ShellApplication.Initialize</c> registers the bridge of the Toolkit controls before the stored theme is applied, so the
+/// The shell starts on one swap of the palette: <c>ShellApplication.Initialize</c> registers the bridge of the Toolkit controls before the stored theme is applied, so the
 /// startup does not apply the theme a second time when the bridge is registered.
 /// </summary>
 [TestClass]

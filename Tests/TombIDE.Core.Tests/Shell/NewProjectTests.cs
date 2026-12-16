@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The New Project page (plan step 5.2; [FLOW-NEW-PROJECT]): the engine list with the packages that ship with the IDE, the offline state and Retry, Install from File, the About text, the
+/// The New Project page: the engine list with the packages that ship with the IDE, the offline state and Retry, Install from File, the About text, the
 /// validation of step 1 and of the settings sheet of step 2, and creating a project with progress, Cancel and the opening of the project in a session.
 /// </summary>
 [TestClass]
@@ -558,7 +558,7 @@ public class NewProjectTests
 
 		Assert.IsTrue(page.IsBusy);
 		Assert.IsFalse(page.IsIdle, "The sheet is disabled while the project is created.");
-		Assert.IsFalse(page.Heading.BackCommand.CanExecute(null), "Only Cancel is live (design M02).");
+		Assert.IsFalse(page.Heading.BackCommand.CanExecute(null), "Only Cancel is live.");
 		Assert.IsFalse(page.CanLeave);
 		Assert.IsFalse(_parts.Shell.NavigateBackCommand.CanExecute(null), "Alt+Left does not leave a page that works.");
 		Assert.IsFalse(page.CreateCommand.CanExecute(null));

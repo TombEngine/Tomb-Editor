@@ -21,7 +21,7 @@ using TombIDE.Presentation.Shell.Commands;
 namespace TombIDE.Presentation.PluginManager;
 
 /// <summary>
-/// The list pane of the Plugin Manager (plan step 7.1, design V17, V17b; [PLUGIN-MANAGER]): the plugins of the project in alphabetical order of their names, the search that narrows them, the
+/// The list pane of the Plugin Manager: the plugins of the project in alphabetical order of their names, the search that narrows them, the
 /// commands that work on the list as a whole (install from a zip file or a folder, refresh) and on the selected plugin (open its folder, remove it, deploy it), and the install that runs in
 /// the row of the plugin that is being installed.
 /// </summary>
@@ -91,7 +91,7 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 
 	}
 
-	/// <summary>Gets the two tiles of the empty list: Install Plugin from .zip Archive and Install Plugin from Folder (design R6).</summary>
+	/// <summary>Gets the two tiles of the empty list: Install Plugin from .zip Archive and Install Plugin from Folder.</summary>
 	public IReadOnlyList<ShellTileViewModel> Tiles { get; }
 
 	/// <summary>Gets the rows that the list shows, in order; the search narrows them, and the plugin that is installed has its row among them.</summary>

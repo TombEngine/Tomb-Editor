@@ -19,7 +19,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The file encodings (plan T47a): strict UTF-8 first and then Windows-1252, each file keeps its detected format when it is saved, a new
+/// The file encodings: strict UTF-8 first and then Windows-1252, each file keeps its detected format when it is saved, a new
 /// game script is Windows-1252, a character a file cannot store is asked about first, and the status bar item reopens and saves with an encoding.
 /// </summary>
 [TestClass]
@@ -177,7 +177,7 @@ public class EncodingTests
 		EditorTab script = await OpenAsync(studio, inScripts);
 		EditorTab other = await OpenAsync(studio, outside);
 
-		// Strict UTF-8 first would take an ASCII file for UTF-8: a script file of the game is Windows-1252 (T47a), a file outside the script folder is not.
+		// Strict UTF-8 first would take an ASCII file for UTF-8: a script file of the game is Windows-1252, a file outside the script folder is not.
 		Assert.IsTrue(encodings.TryGetFormat(script.DocumentUri, out TextFileFormat scriptFormat));
 		Assert.IsTrue(encodings.TryGetFormat(other.DocumentUri, out TextFileFormat otherFormat));
 		Assert.AreEqual(TextEncoding.Windows1252, scriptFormat.Encoding);

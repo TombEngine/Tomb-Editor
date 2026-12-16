@@ -16,7 +16,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The panes of the language modules (phase 5 review #8): a module adds a pane through its context, by side, and the pane has a command.
+/// The panes of the language modules: a module adds a pane through its context, by side, and the pane has a command.
 /// </summary>
 [TestClass]
 public class ModulePaneTests

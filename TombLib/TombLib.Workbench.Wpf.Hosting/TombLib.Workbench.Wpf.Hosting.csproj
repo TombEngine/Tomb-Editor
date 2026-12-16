@@ -5,18 +5,24 @@
        SoundTool, needs, so its closure holds no CodeKit editor, no AvalonEdit and no scripting project. TombLib.Workbench.Wpf builds on it and adds
        the editor-facing half (options, palette, surfaces, theme bridge). The types keep the namespaces of TombLib.Workbench.Wpf. -->
   <PropertyGroup>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <RootNamespace>TombLib.Workbench.Wpf</RootNamespace>
-    <AssemblyName>TombLib.Workbench.Wpf.Hosting</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.KeyBindings.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.MessageBox" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.MessageBox.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Modal" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Windowing" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>

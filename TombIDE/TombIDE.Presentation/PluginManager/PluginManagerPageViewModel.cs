@@ -10,18 +10,19 @@ using TombIDE.Core.Processes;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Loading;
+using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.PluginManager;
 
 /// <summary>
-/// The Plugin Manager (plan step 7, design V17): the heading with the Download More Plugins button on its right, the list of plugins on the left and the details of the selected plugin on the right. It is
+/// The Plugin Manager: the heading with the Download More Plugins button on its right, the list of plugins on the left and the details of the selected plugin on the right. It is
 /// the page that the Plugins mode of the sidebar shows, for the engines that have plugins. It reads the list when it is first made (the plugins folder is made, the plugins of an older install are
 /// taken, the plugins are deployed and the studio is told), and follows the project of the session while it is shown.
 /// </summary>
 /// <remarks>
 /// The page cannot be left while an operation runs (<see cref="CanLeave"/>): the install, the removal and the deployment write into the project and the engine folder, and the project stays open
-/// until they end, as it does for the pages of the Level Manager that work (phase 6 checkpoint).
+/// until they end, as it does for the pages of the Level Manager that work.
 /// </remarks>
 public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageCommandSource
 {
@@ -81,8 +82,8 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 	/// <summary>Gets the key of the picture of the mode.</summary>
 	public string IconKey => "Misc/ide-plugins";
 
-	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
-	public ConversionNoticeViewModel? Notice => Session.Notice;
+	/// <inheritdoc/>
+	public override IReadOnlyList<NoticeViewModel> Notices => Session.Notice is { } notice ? [notice] : [];
 
 	/// <summary>Gets the places where the engine has more plugins, in the order of the engine data.</summary>
 	public IReadOnlyList<PluginDownloadSourceViewModel> DownloadSources { get; }

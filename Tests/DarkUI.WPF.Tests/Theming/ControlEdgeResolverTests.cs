@@ -7,7 +7,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The edges of the controls that a theme leaves out or hides (owner item F79). One Dark Pro sets <c>dropdown.border</c> to the color of
+/// The edges of the controls that a theme leaves out or hides. One Dark Pro sets <c>dropdown.border</c> to the color of
 /// <c>dropdown.background</c>, which is the color of <c>sideBar.background</c> too, so its combo boxes had no edge and no fill to be seen by. A
 /// defaulted or derived border takes <c>input.border</c> or an edge derived from the surface; a border that the theme sets on purpose stays.
 /// </summary>

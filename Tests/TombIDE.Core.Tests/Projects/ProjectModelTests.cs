@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Projects;
 
 /// <summary>
-/// The project model (plan step 1.3): where a project's files are for each engine, its levels, and the stored paths. The expected results are the phase 0 fixtures
+/// The project model: where a project's files are for each engine, its levels, and the stored paths. The expected results are the expected files of the shared fixtures
 /// that the legacy project classes produced.
 /// </summary>
 [TestClass]
@@ -99,7 +99,7 @@ public class ProjectModelTests
 	[TestMethod]
 	public void TheProjectFileIsNamedAfterTheProjectAndNotAfterTheExecutable()
 	{
-		// Intended difference from the legacy item 16: the legacy file was "tomb4.trproj" whatever the project is called.
+		// Intended difference from the legacy code: the legacy file was "tomb4.trproj" whatever the project is called.
 		using var workspace = new FixtureWorkspace();
 		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
 

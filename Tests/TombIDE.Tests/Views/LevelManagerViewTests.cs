@@ -13,7 +13,7 @@ using static TombIDE.Tests.Views.LevelViewTestSupport;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The Level Manager and its list pane (plan step 6.1, design V09, V10, V12): the XAML loads with the DarkUI theme on an STA thread, shows what its view model gives it, and renders offscreen (the
+/// The Level Manager and its list pane: the XAML loads with the DarkUI theme on an STA thread, shows what its view model gives it, and renders offscreen (the
 /// pictures land in <see cref="WpfTestHost.RenderFolder"/>); the checks are the sizes and the states that the design fixes. The keys of the list work only while the focus is in the list.
 /// </summary>
 [TestClass]
@@ -73,7 +73,7 @@ public class LevelManagerViewTests
 
 			Assert.AreEqual(24, folder.ActualWidth, 0.5, "The inline buttons are 24 by 24.");
 			Assert.AreEqual(24, folder.ActualHeight, 0.5);
-			Assert.IsTrue(rename.IsEnabled, "Rename Level works (step 6.4).");
+			Assert.IsTrue(rename.IsEnabled, "Rename Level works.");
 			Assert.IsTrue(folder.IsEnabled);
 
 			// The action row: the hint, Re-build Level and Open in Tomb Editor, which is the default button.
@@ -91,7 +91,7 @@ public class LevelManagerViewTests
 			StringAssert.Contains(hint.Text, "Alt\u2060+\u2060Up", "The first combination has the joiners.");
 			StringAssert.Contains(hint.Text, "Alt\u2060+\u2060Down", "So has the second.");
 
-			// A long hint wraps to two lines inside the action row, which keeps its height (F56).
+			// A long hint wraps to two lines inside the action row, which keeps its height.
 			hint.SetCurrentValue(TextBlock.TextProperty, "Drag to reorder, or use Alt+\u2060Up and Alt+\u2060Down, or use the context menu of a level");
 			view.UpdateLayout();
 

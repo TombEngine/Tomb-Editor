@@ -20,7 +20,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The commands of the Edit, Selection and Go menus (plan T47f, T47b, T47e; parity inventory 1a and 1b): undo, redo, cut, copy, paste, select all, find, replace, expand and
+/// The commands of the Edit, Selection and Go menus: undo, redo, cut, copy, paste, select all, find, replace, expand and
 /// shrink selection, go to definition, type definition and implementation, format, comment and trim trailing whitespace. The menus are the rows of <see cref="StudioMenuTable"/>.
 /// </summary>
 /// <remarks>
@@ -32,7 +32,7 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// </para>
 /// <para>
 /// A command that needs a language feature is unavailable, with the reason, while the language of the active document has no provider for it (a plain text
-/// file has none; the language modules of phase 6 bring them); the menus hide it for such a document (<c>WithSupport</c>) and dim it only for what is wrong now. Every command acts on the active editor and says so when there is none.
+/// file has none; the language modules bring them); the menus hide it for such a document (<c>WithSupport</c>) and dim it only for what is wrong now. Every command acts on the active editor and says so when there is none.
 /// </para>
 /// <para>
 /// A project-scoped slice: a startup step that registers its commands and disposes the handle with the scope. The keys are declared up front by
@@ -185,14 +185,14 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.WithSupport(() => documents.Supports(static features => features.DocumentLinks is not null))
 			.WithAvailability(() => FeatureReason(static features => features.DocumentLinks is not null));
 
-		// Reindent is the formatting provider of the language, so a language that has none (plain text) has no such command (T47e). It changes the text, so a read-only editor and the
+		// Reindent is the formatting provider of the language, so a language that has none (plain text) has no such command. It changes the text, so a read-only editor and the
 		// find box refuse it (EditorAvailability).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentReindent, CommandKind.Action, (_, _) => RunAsync(static view => view.FormatDocumentAsync()))
 			.WithSupport(() => documents.Supports(static features => features.Formatting is not null))
 			.WithAvailability(() => availability.Edit() ?? FeatureReason(static features => features.Formatting is not null));
 
-		// The whitespace at the end of the lines goes in every language, as WinForms did (T47e); the editor makes it one undo step. A read-only editor keeps its text.
+		// The whitespace at the end of the lines goes in every language, as WinForms did; the editor makes it one undo step. A read-only editor keeps its text.
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentTrimTrailingWhitespace, CommandKind.Action, (_, _) => Run(static view => view.TrimTrailingWhitespace()))
 			.WithAvailability(availability.Edit);

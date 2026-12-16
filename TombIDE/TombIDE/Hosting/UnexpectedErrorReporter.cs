@@ -9,7 +9,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// What the application does with an exception that nobody handled (review S9): it is logged, and the user is told in one localized sentence that names the log, never in the text of the
+/// What the application does with an exception that nobody handled: it is logged, and the user is told in one localized sentence that names the log, never in the text of the
 /// exception. One box is open at a time: an error that repeats (a handler of an event that throws on every frame) would otherwise pile up a box for each time, and the user could not reach
 /// the first. An exception of a task that nobody awaited is logged and observed, so that it does not end the process.
 /// </summary>

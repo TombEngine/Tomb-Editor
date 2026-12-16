@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Projects;
 
 /// <summary>
-/// Changing the script, levels or plugins folder of a project in place (plan step 3.3, [SHELL-PATH-REBIND]): the change is planned and checked first, then applied. The checks
+/// Changing the script, levels or plugins folder of a project in place: the change is planned and checked first, then applied. The checks
 /// are those of the legacy <c>SetScriptRootDirectory</c>, taken from the rules of the engine.
 /// </summary>
 [TestClass]

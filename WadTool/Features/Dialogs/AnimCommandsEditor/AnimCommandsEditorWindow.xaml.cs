@@ -9,7 +9,7 @@ using TombLib.WPF;
 namespace WadTool.Features.Dialogs.AnimCommandsEditor;
 
 /// <summary>
-/// WPF port of the legacy <c>FormAnimCommandsEditor</c>. Selecting a row pushes its command into
+/// Window that edits the anim commands of one animation. Selecting a row pushes its command into
 /// the <see cref="AnimCommandEditor"/> control; edits made in the editor are pushed back into the
 /// view model.
 /// </summary>
@@ -64,7 +64,7 @@ public partial class AnimCommandsEditorWindow : DialogView
         }
 
         // The hosted editor can preview sounds (PlaySound anim command); stop any sample still
-        // playing, like the legacy OnFormClosing did.
+        // playing when the window closes.
         WadSoundPlayer.StopSample();
     }
 

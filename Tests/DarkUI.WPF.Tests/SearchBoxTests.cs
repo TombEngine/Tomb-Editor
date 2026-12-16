@@ -13,7 +13,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="SearchBox"/> (R8 plan, C3): the watermark, the clear button, the keys (Enter submits, Escape clears and otherwise lets a dialog cancel), the content at the
+/// <see cref="SearchBox"/>: the watermark, the clear button, the keys (Enter submits, Escape clears and otherwise lets a dialog cancel), the content at the
 /// right, the status text, the size of a text box, and the status severity of the input family.
 /// </summary>
 [TestClass]

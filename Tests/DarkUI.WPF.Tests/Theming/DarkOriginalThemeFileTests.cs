@@ -6,16 +6,16 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// <c>darkui-dark-original-color-theme.json</c> is the Dark theme as it was before the R7 refinement, kept as a bundled theme file (it is not a
+/// <c>darkui-dark-original-color-theme.json</c> is the Dark theme as it was before the refinement of its border and hover tokens, kept as a bundled theme file (it is not a
 /// member of the <see cref="Theme"/> enum). It resolves completely, without an issue, to the pre-refinement Dark token values. The built-in
-/// Dark is the refined A theme: it differs from the original in exactly the border and hover overlay tokens listed here.
+/// Dark is the refined theme: it differs from the original in exactly the border and hover overlay tokens listed here.
 /// </summary>
 [TestClass]
 public class DarkOriginalThemeFileTests
 {
     private const string FileName = "darkui-dark-original-color-theme.json";
 
-    // The tokens that the refined A Dark changed, with the pre-refinement value (the original file) and the refined value (the built-in Dark).
+    // The tokens that the refined Dark changed, with the pre-refinement value (the original file) and the refined value (the built-in Dark).
     private static readonly (string Token, string Original, string Refined)[] s_refined =
     [
         ("Color_Border", "#5C5C5C", "#4F5355"),

@@ -4,7 +4,7 @@ using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Markup;
 using System;
 using System.Linq;
-using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.TRX.Models;

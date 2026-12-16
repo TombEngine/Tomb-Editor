@@ -960,6 +960,7 @@
 			"IrisScript": "IrisScript",
 			"Documents": "Documents",
 			"Editor": "Editor",
+			"FileTypes": "File types",
 			"GameFlow": "GameFlow",
 			"Keyboard": "Keyboard shortcuts",
 			"Lua": "Lua",
@@ -968,10 +969,15 @@
 			"TRX": "TRX",
 			"Workbench": "Window"
 		},
+		"FileTypes": {
+			"Keywords": "file types associations associate open with program default prj2 wad2 trproj use this copy"
+		},
 		"Startup": {
-			"Keywords": "start startup open last project remember reopen start page",
+			"Keywords": "start startup open last project remember reopen start page update updates check automatically version new release",
 			"OpenLastProject": "Open the last project at startup",
-			"OpenLastProjectDescription": "Opens the project that was in front when TombIDE closed, instead of the start page. Going back to the start page forgets the project. A project file that you start TombIDE with is opened instead."
+			"OpenLastProjectDescription": "Opens the project that was in front when TombIDE closed, instead of the start page. Going back to the start page forgets the project. A project file that you start TombIDE with is opened instead.",
+			"CheckForUpdates": "Check for updates automatically",
+			"CheckForUpdatesDescription": "Looks for a newer version of the Tomb Editor suite a few seconds after TombIDE starts, and every 12 hours while it stays open. A newer version is shown in the title bar, and nothing is downloaded until you choose to update. Help > Check for TombIDE Updates works whichever this is."
 		},
 		"Theme": {
 			"Keywords": "colour color theme scheme syntax highlighting dark light window code text rendering aliased smooth anti-aliasing classic",
@@ -1477,9 +1483,15 @@
 			"CheckForUpdatesNoBrowser": "TombIDE could not open a web browser. The releases are at:\n{0}",
 			"UpdateUpToDate": "TombIDE {0} is the newest version ({1} channel).",
 			"UpdateCheckFailed": "The check for updates failed: {0}",
-			"UpdateAvailable": "Version {0} of Tomb Editor and TombIDE is available (this is {1}).\n\nDownload and install it now? Your projects close, then WadTool, SoundTool and Tomb Editor are asked to close, and TombIDE exits. Start it again once the update is installed.",
+			"UpdateAvailable": "Version {0} of the Tomb Editor suite is available (this is {1}).\n\nDownload and install it now? Your projects close, then WadTool, SoundTool and Tomb Editor are asked to close, and TombIDE exits. Start it again once the update is installed.",
 			"UpdateNow": "Update",
 			"UpdateLater": "Not Now",
+			"UpdateIndicator": "Update to {0}",
+			"UpdateIndicatorTooltip": "Version {0} of the Tomb Editor suite is available (this is {1}). Click to update.",
+			"UpdateNoticeTitle": "Tomb Editor suite {0} is available",
+			"UpdateNoticeMessage": "You have {1}. Updating closes your projects and the other tools of the suite.",
+			"UpdateNoticeNow": "Update Now",
+			"UpdateNoticeLater": "Later",
 			"UpdateDownloadFailed": "The update could not be installed: {0}",
 			"UpdateToolsStayOpen": "The update is downloaded, but these tools stay open:\n{0}\n\nClose them and check for updates again to install it.",
 			"About": "About TombIDE",
@@ -1720,6 +1732,7 @@
 				"ReservedName": "The name of the project cannot be Engine: that is the name of the folder inside a project.",
 				"FoldersOverlap": "The script, levels and plugins folders must be three different folders, and none of them the project folder.",
 				"ArchiveMissing": "The file {0} that the install needs is not there. Install TombIDE again.",
+				"AssetsMissing": "The installation of TombIDE is incomplete: the folder {0} is not there. Install TombIDE again.",
 				"AudioIncomplete": "The audio folder has no {0}.",
 				"MusicInvalid": "The music pack {0} is not a zip file.",
 				"PackageIncomplete": "The engine package is incomplete: {0} is missing.",

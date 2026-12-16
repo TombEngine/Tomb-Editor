@@ -8,7 +8,7 @@ using TombLib.Scripting.Profiles;
 namespace TombLib.Scripting.Engines.Profiles;
 
 /// <summary>
-/// The catalog sources by id (plan T18, T34): the ids a profile file may name, and the creation of the reader of a source.
+/// The catalog sources by id: the ids a profile file may name, and the creation of the reader of a source.
 /// </summary>
 public static class ScriptCatalogSourceRegistry
 {

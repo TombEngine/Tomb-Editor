@@ -19,7 +19,7 @@ public class DialogViewTests
     {
         var catalog = new DialogCatalog();
 
-        EditorDialogs.Register(catalog);
+        EditorDialogCatalog.Register(catalog);
 
         string[] unregistered =
         [

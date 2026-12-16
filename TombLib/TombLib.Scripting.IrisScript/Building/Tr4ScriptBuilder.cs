@@ -12,8 +12,8 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// </summary>
 /// <remarks>
 /// It is <see cref="NgScripterBuilder"/> with the TR4 dialect: the compiler publishes <c>Script.dat</c> and the <c>.dat</c> file
-/// of every language itself, replaces the outputs only when the build succeeds, and reports structured problems. The old DOS
-/// compiler of TR4 (<c>SCRIPT.EXE</c> in DOSBox) is gone.
+/// of every language itself, replaces the outputs only when the build succeeds, and reports structured problems. It does not run the DOS
+/// compiler of TR4 (<c>SCRIPT.EXE</c> in DOSBox).
 /// </remarks>
 public sealed class Tr4ScriptBuilder : IScriptBuilder
 {

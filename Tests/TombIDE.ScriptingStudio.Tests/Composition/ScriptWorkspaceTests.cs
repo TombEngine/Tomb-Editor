@@ -103,7 +103,7 @@ public class ScriptWorkspaceTests
 	[TestMethod]
 	public void EveryMemberOfTheContract_IsClassified()
 	{
-		// The contract table of plan 2.7 against what the factory fills: a member the factory reads is mapped to its workspace property; the others
+		// Every member of the project source contract against what the factory fills: a member the factory reads is mapped to its workspace property; the others
 		// are read by other consumers (state, window title, main script, strings, level requests). A new member fails here until it is classified.
 		var mapped = new Dictionary<string, string>
 		{

@@ -9,7 +9,7 @@ using TombIDE.ScriptingStudio.Hosting;
 namespace TombIDE.Studio;
 
 /// <summary>
-/// Gives the Scripting Studio the project of a session (plan step 8.1): the hosting contract over a <see cref="ProjectSession"/> and the engine data of its <see cref="Project"/>. It is
+/// Gives the Scripting Studio the project of a session: the hosting contract over a <see cref="ProjectSession"/> and the engine data of its <see cref="Project"/>. It is
 /// the new IDE's one place where the contract table of the studio meets the project model, and it names no engine: the profile of the script layout and the folders come from the data of the
 /// engine record.
 /// </summary>

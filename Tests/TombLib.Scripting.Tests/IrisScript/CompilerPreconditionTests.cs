@@ -3,7 +3,7 @@ using TombLib.Scripting.IrisScript.Compilers;
 
 namespace TombLib.Scripting.Tests;
 
-// Phase 1 compiler-precondition tests: prove the compiler guards throw specific exception types
+// Compiler-precondition tests: prove the compiler guards throw specific exception types
 // with useful messages without launching an external compiler.
 [TestClass]
 public class CompilerPreconditionTests

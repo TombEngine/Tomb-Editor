@@ -9,7 +9,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// Where the files of a slot are in a project, found as the game finds them (plan step 8.2b): the file of a fixed slot, the name that a script gives and the folders the game searches for
+/// Where the files of a slot are in a project, found as the game finds them: the file of a fixed slot, the name that a script gives and the folders the game searches for
 /// it, and the folder that the versions for other shapes of screen are in.
 /// </summary>
 internal sealed class ImageSlotFiles

@@ -1,10 +1,10 @@
+using DarkUI.WPF.Extensions;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Threading;
 using TombIDE.Controls;
 using TombIDE.Presentation.Game;
@@ -143,23 +143,7 @@ public partial class GamePageView : UserControl
 	{
 		FrameworkElement? section = GetSections().FirstOrDefault(entry => entry.Id == sectionId).Element;
 
-		return section is not null && FindHeader(section) is { } header && header.FocusTitle();
-	}
-
-	private static GameSectionHeader? FindHeader(DependencyObject root)
-	{
-		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-		{
-			DependencyObject child = VisualTreeHelper.GetChild(root, i);
-
-			if (child is GameSectionHeader header)
-				return header;
-
-			if (FindHeader(child) is { } found)
-				return found;
-		}
-
-		return null;
+		return section is not null && section.FindVisualDescendants<GameSectionHeader>().FirstOrDefault() is { } header && header.FocusTitle();
 	}
 
 	private void ScrollTo(double offset)

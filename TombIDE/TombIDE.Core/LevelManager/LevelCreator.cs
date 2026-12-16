@@ -10,7 +10,7 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Core.LevelManager;
 
 /// <summary>
-/// Creates a level (plan step 3.4a): its folder in the levels folder, a <c>.prj2</c> file made from the template of the engine, the level file, and an entry in the project. The
+/// Creates a level: its folder in the levels folder, a <c>.prj2</c> file made from the template of the engine, the level file, and an entry in the project. The
 /// scripts are not touched: when the user asks for it, the result has the request for the Scripting Studio to register the level (see <see cref="LevelScriptSection"/>).
 /// </summary>
 public sealed class LevelCreator : ILevelCreator

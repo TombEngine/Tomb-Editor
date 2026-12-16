@@ -26,7 +26,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// Find All References and Rename Symbol (phase 7, T47g): the grouped list of the references, the commands and their availability, and a rename that asks for the new
+/// Find All References and Rename Symbol: the grouped list of the references, the commands and their availability, and a rename that asks for the new
 /// name, asks again only when it reaches other files, and is one undo step.
 /// </summary>
 [TestClass]

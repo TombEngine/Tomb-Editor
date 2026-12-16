@@ -11,23 +11,29 @@ namespace DarkUI.WPF.Styles
 	{
 		private void CloseWindow_Event(object sender, RoutedEventArgs e)
 		{
-			if (e.Source != null)
-				try { CloseWindow(Window.GetWindow((FrameworkElement)e.Source)); }
-				catch { }
+			if (e.Source is not FrameworkElement element || Window.GetWindow(element) is not Window window)
+				return;
+
+			try
+			{
+				CloseWindow(window);
+			}
+			catch (InvalidOperationException)
+			{
+				// The window is already closing, for example when the button is clicked again while a Closing handler is running.
+			}
 		}
 
 		private void AutoMinimize_Event(object sender, RoutedEventArgs e)
 		{
-			if (e.Source != null)
-				try { MaximizeRestore(Window.GetWindow((FrameworkElement)e.Source)); }
-				catch { }
+			if (e.Source is FrameworkElement element && Window.GetWindow(element) is Window window)
+				MaximizeRestore(window);
 		}
 
 		private void Minimize_Event(object sender, RoutedEventArgs e)
 		{
-			if (e.Source != null)
-				try { MinimizeWindow(Window.GetWindow((FrameworkElement)e.Source)); }
-				catch { }
+			if (e.Source is FrameworkElement element && Window.GetWindow(element) is Window window)
+				MinimizeWindow(window);
 		}
 
 		public static void CloseWindow(Window window) => window.Close();

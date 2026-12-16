@@ -4,37 +4,37 @@
       "file": "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
       "target": "Thumb",
       "count": 1,
-      "reason": "The resize handle of a graph node draws a grip that no DarkUI primitive has; it stays local (R8 plan, section 2.1)."
+      "reason": "The resize handle of a graph node draws a grip that no DarkUI primitive has; it stays local."
     },
     {
       "file": "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
       "target": "ListBoxItem",
       "count": 1,
-      "reason": "The asset tile of the content browser is a picture card, not a list row; it stays local on the tile tokens (slice E7)."
+      "reason": "The asset tile of the content browser is a picture card, not a list row; it stays local on the tile tokens."
     },
     {
       "file": "TombIDE/TombIDE/Views/GamePageView.xaml",
       "target": "Button",
       "count": 1,
-      "reason": "The jump bar item of the Game page: a text and a problem count over a 2 px accent underline, which no DarkUI button has. It is drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
+      "reason": "The jump bar item of the Game page: a text and a problem count over a 2 px accent underline, which no DarkUI button has. It is drawn by a ControlChrome with the overlay tokens."
     },
     {
       "file": "TombIDE/TombIDE/Views/ShellStyles.xaml",
       "target": "Button",
       "count": 3,
-      "reason": "The command center, tile and row close buttons of the shell have layouts that no DarkUI button has. They are drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
+      "reason": "The command center, tile and row close buttons of the shell have layouts that no DarkUI button has. They are drawn by a ControlChrome with the overlay tokens."
     },
     {
       "file": "TombIDE/TombIDE/Views/ShellStyles.xaml",
       "target": "ListBoxItem",
       "count": 1,
-      "reason": "The menu list item of the shell paints the selection without the outline of the DarkUI list row. It is drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
+      "reason": "The menu list item of the shell paints the selection without the outline of the DarkUI list row. It is drawn by a ControlChrome with the overlay tokens."
     },
     {
       "file": "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
       "target": "ToggleButton",
       "count": 1,
-      "reason": "The timeline toggle belongs to the Animation Editor layout of the port (R8 plan, section 2.1); it stays local."
+      "reason": "The timeline toggle belongs to the Animation Editor layout of the port; it stays local."
     }
   ],
   "HostChromeLiteral": [
@@ -43,7 +43,7 @@
       "value": "White",
       "element": "TextBlock",
       "count": 1,
-      "reason": "The initials on an asset tile sit on the type colors of AssetItemViewModel, which no theme chooses (slice E7)."
+      "reason": "The initials on an asset tile sit on the type colors of AssetItemViewModel, which no theme chooses."
     },
     {
       "file": "TombIDE/TombIDE/Views/GameIconSectionView.xaml",
@@ -95,36 +95,28 @@
       "value": "#FFE5534B",
       "element": "SolidColorBrush",
       "count": 1,
-      "reason": "The error squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default (review 6, O4)."
+      "reason": "The error squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default."
     },
     {
       "file": "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
       "value": "#FFD9A441",
       "element": "SolidColorBrush",
       "count": 1,
-      "reason": "The warning squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default (review 6, O4)."
+      "reason": "The warning squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default."
     }
   ],
   "HostCSharpColor": [
     {
-      "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.Designer.cs",
-      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colors on purpose."
-    },
-    {
-      "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.cs",
-      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colors on purpose."
+      "file": "TombEditor/Controls/GranularTextureMapView.cs",
+      "reason": "Texture map: the tile cover and the tile border are drawn over texture pixels, so no theme decides them."
     },
     {
       "file": "TombEditor/Features/Dialogs/BumpMaps/BumpMapsTextureMapView.cs",
-      "reason": "Texture map: the tile cover, the tile border and the bump level colors are drawn over texture pixels, so no theme decides them."
+      "reason": "Texture map: the bump level colors are drawn over texture pixels, so no theme decides them."
     },
     {
       "file": "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorViewModel.cs",
       "reason": "Event node color: the gray is the starting color of the color picker for a node that has no color, a data value."
-    },
-    {
-      "file": "TombEditor/Features/Dialogs/FootStepSounds/FootStepSoundsTextureMapView.cs",
-      "reason": "Texture map: the tile cover and the tile border are drawn over texture pixels, so no theme decides them."
     },
     {
       "file": "TombEditor/Features/Dialogs/Moveable/MoveableWindowViewModel.cs",

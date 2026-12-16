@@ -16,12 +16,7 @@ public static class ThemeSelectionStore
     /// <param name="save">Writes the identity.</param>
     /// <returns>The store.</returns>
     public static IThemeSelectionStore FromDelegates(Func<string?> load, Func<string, CancellationToken, ValueTask> save)
-    {
-        ArgumentNullException.ThrowIfNull(load);
-        ArgumentNullException.ThrowIfNull(save);
-
-        return new DelegateStore(load, save);
-    }
+        => new DelegateStore(load, save);
 
     /// <summary>
     /// Makes a store that keeps the identity in memory, for tests and for hosts that persist nothing.

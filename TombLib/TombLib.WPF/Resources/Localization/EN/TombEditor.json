@@ -1231,6 +1231,8 @@
         "Tab_2DWindow": "2D window",
         "Tab_TextureMap": "Texture map",
         "Tab_NodeEditor": "Node editor",
+        "Tab_FileTypes": "File types",
+        "Opt_FileTypes": "File type associations (.prj2, .wad2, .trproj)",
         "Group_Misc": "Misc",
         "Group_Defaults": "Defaults",
         "Group_System": "System",
@@ -1436,6 +1438,15 @@
         "CounterFailed": "The step was removed from the undo history because it cannot be played back: {0}",
         "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
         "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
+    },
+    "CommandPalette": {
+        "Name": "Commands",
+        "Search": "Search commands",
+        "Placeholder": "Type the name of a command to run",
+        "Empty": "No matching commands",
+        "Recent": "recently used",
+        "Other": "other commands",
+        "Unavailable": "Not available right now."
     },
     "Commands": {
         "Geometry": {

@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 
 /// <summary>
-/// Applies the named layouts to the dock of one project: switch, reset, save under a name, delete (plan T15). The window attaches its dock
+/// Applies the named layouts to the dock of one project: switch, reset, save under a name, delete. The window attaches its dock
 /// once it is built; before that, nothing applies.
 /// </summary>
 /// <remarks>

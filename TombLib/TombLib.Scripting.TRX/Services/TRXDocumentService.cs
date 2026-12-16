@@ -21,17 +21,11 @@ public sealed class TRXDocumentService : ITRXDocumentService
 	/// Initializes a new instance of the <see cref="TRXDocumentService"/> class.
 	/// </summary>
 	public TRXDocumentService(ITRXLineService lineService)
-	{
-		ArgumentNullException.ThrowIfNull(lineService);
-		_lineService = lineService;
-	}
+		=> _lineService = lineService;
 
 	/// <inheritdoc/>
 	public bool IsLevelScriptDefined(ITextSnapshot source, string levelName)
 	{
-		ArgumentNullException.ThrowIfNull(source);
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		foreach (ITextLine line in source.Lines)
 		{
 			string lineText = source.GetText(line.Offset, line.Length);
@@ -51,9 +45,6 @@ public sealed class TRXDocumentService : ITRXDocumentService
 	/// <inheritdoc/>
 	public int? FindDocumentLineOfLevel(ITextSnapshot source, string levelName)
 	{
-		ArgumentNullException.ThrowIfNull(source);
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		foreach (ITextLine line in source.Lines)
 		{
 			string lineText = source.GetText(line.Offset, line.Length);

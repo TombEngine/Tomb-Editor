@@ -16,7 +16,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The GameFlow module (plan phase 6): the language of the TR2 and TR3 projects, its commands, its settings and the build.
+/// The GameFlow module: the language of the TR2 and TR3 projects, its commands, its settings and the build.
 /// </summary>
 [TestClass]
 public class GameFlowModuleTests

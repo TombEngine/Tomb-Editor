@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// The named colors that a settings file of the splash screen can hold (plan step 8.2c): the 140 HTML and CSS color names, which are the ones that the old page wrote and the launcher
+/// The named colors that a settings file of the splash screen can hold: the 140 HTML and CSS color names, which are the ones that the old page wrote and the launcher
 /// read through the color translator of System.Drawing (<c>White</c>, <c>Red</c>); Core does not use System.Drawing, so the table is its own. The lookup ignores case. The names of
 /// the colors of the system (<c>ControlText</c>) and <c>Transparent</c> are not colors of a splash screen and are not here.
 /// </summary>

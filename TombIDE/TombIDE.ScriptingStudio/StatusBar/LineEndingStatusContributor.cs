@@ -15,7 +15,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The line ending item of the status bar (owner feedback 2): "LF", "CRLF" or "Mixed" for the document of the active tab, which opens a menu that converts every line ending to
+/// The line ending item of the status bar: "LF", "CRLF" or "Mixed" for the document of the active tab, which opens a menu that converts every line ending to
 /// LF or to CRLF.
 /// </summary>
 /// <remarks>

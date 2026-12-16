@@ -10,7 +10,7 @@ using TombIDE.Core.Settings;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The screen shape that every full-screen preview of the Game page shows its picture on (design U16, U17): one choice for the page, 16:9 until the user chooses another, and remembered
+/// The screen shape that every full-screen preview of the Game page shows its picture on: one choice for the page, 16:9 until the user chooses another, and remembered
 /// per user. It replaces the 4:3 or 16:9 choice of the old Utilities page.
 /// </summary>
 public sealed class ScreenShapeSelection : ObservableObject

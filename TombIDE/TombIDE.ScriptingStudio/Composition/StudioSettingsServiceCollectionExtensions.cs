@@ -12,7 +12,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The settings slice of the composition root: the registry, the user and project files, and the typed access of the project scope (plan T43).
+/// The settings slice of the composition root: the registry, the user and project files, and the typed access of the project scope.
 /// </summary>
 public static class StudioSettingsServiceCollectionExtensions
 {
@@ -28,8 +28,6 @@ public static class StudioSettingsServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioSettings(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddSingleton<ISettingsRegistry>(static _ =>
 		{
 			var registry = new SettingsRegistry();
@@ -73,7 +71,7 @@ public static class StudioSettingsServiceCollectionExtensions
 		return services;
 	}
 
-	// A write or a reload can finish on a pool thread; the notifications reach every handler on the UI thread (phase 5 review #7), without a hop when they already are there.
+	// A write or a reload can finish on a pool thread; the notifications reach every handler on the UI thread, without a hop when they already are there.
 	private static Action<Action> CreatePost(IUiDispatcher dispatcher)
 		=> action =>
 		{

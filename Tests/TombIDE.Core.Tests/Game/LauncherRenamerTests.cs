@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// Renaming the launcher (plan step 8.2c, ported from the old Special Functions): illegal characters are left out, a name that is taken, unchanged or the engine's own is refused, and the
+/// Renaming the launcher (ported from the old Special Functions): illegal characters are left out, a name that is taken, unchanged or the engine's own is refused, and the
 /// launcher stays the launcher of the project under its new name.
 /// </summary>
 [TestClass]

@@ -1,8 +1,8 @@
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The projects that read DarkUI.WPF, by the short names of the R8 plan (section 2.1). A host guard test counts per project, so that each app
-/// lane lowers its own ceiling.
+/// The projects that read DarkUI.WPF, by short names. A host guard test counts per project, so that each app
+/// lowers its own ceiling.
 /// </summary>
 internal static class HostProjects
 {

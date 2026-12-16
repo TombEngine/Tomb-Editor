@@ -18,7 +18,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.EngineUpdate;
 
 /// <summary>
-/// The state of the engine of one open project (plan step 6.6, design V09): the engine item of the status bar (the engine and its installed version, then "Latest", "Update available", "Outdated" or
+/// The state of the engine of one open project: the engine item of the status bar (the engine and its installed version, then "Latest", "Update available", "Outdated" or
 /// "Newer than this TombIDE") and the notice of the Level Manager that a state which needs the user adds under the heading. The state is read from the update service against the packages that the
 /// IDE has (<see cref="RefreshAsync"/>), and again after an update, so that the item follows what is installed.
 /// </summary>

@@ -8,14 +8,12 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.WPF.Theming;
-using Winforms = System.Windows.Forms;
 
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// A theme switch through the service reaches everything that is alive (slice G1, R9 plan section 8.2, the remainder of R3a): the templates of a live window, an
-/// old alias key, a key that a contributor writes, a key of the dialogs bridge, and the content of an <c>ElementHost</c> in a WinForms form, which WPF does not
-/// tell about a change of the application resources. Every switch is exactly one replace of the palette.
+/// A theme switch through the service reaches everything that is alive: the templates of a live window, an
+/// old alias key, a key that a contributor writes and a key of the dialogs bridge. Every switch is exactly one replace of the palette.
 /// </summary>
 [TestClass]
 public class AppThemeRuntimeSwitchTests
@@ -32,7 +30,7 @@ public class AppThemeRuntimeSwitchTests
     private static readonly ComponentResourceKey s_probeKey = new(typeof(AppThemeRuntimeSwitchTests), "Probe");
 
     [TestMethod]
-    public void SwitchingDarkUserLightDark_RepaintsALiveWindowTheBridgesAndAnElementHostRoot_WithOneReplaceEach()
+    public void SwitchingDarkUserLightDark_RepaintsALiveWindowAndTheBridges_WithOneReplaceEach()
     {
         using var folder = new TempFolder();
 
@@ -68,25 +66,6 @@ public class AppThemeRuntimeSwitchTests
                 ShowActivated = false
             };
 
-            // The content of an ElementHost is no window: only HostedThemeRoots tells it about the switch.
-            var hostedProbe = new Border { Width = 40, Height = 20 };
-            var root = new Border { Child = hostedProbe };
-
-            root.SetResourceReference(Border.BackgroundProperty, "Brush_Surface");
-            hostedProbe.SetResourceReference(Border.BackgroundProperty, s_probeKey);
-            HostedThemeRoots.Register(root);
-
-            using var host = new Winforms.Integration.ElementHost { Dock = Winforms.DockStyle.Fill, Child = root };
-            using var form = new Winforms.Form
-            {
-                StartPosition = Winforms.FormStartPosition.Manual,
-                Location = new System.Drawing.Point(-10000, -10000),
-                ShowInTaskbar = false,
-                Size = new System.Drawing.Size(200, 100)
-            };
-
-            form.Controls.Add(host);
-
             var changes = new List<NotifyCollectionChangedAction>();
             int definitionChanges = 0;
             var notifier = (INotifyCollectionChanged)Application.Current.Resources.MergedDictionaries;
@@ -100,7 +79,6 @@ public class AppThemeRuntimeSwitchTests
             try
             {
                 window.Show();
-                form.Show();
 
                 notifier.CollectionChanged += OnCollectionChanged;
                 ThemeManager.ThemeDefinitionChanged += OnDefinitionChanged;
@@ -131,12 +109,8 @@ public class AppThemeRuntimeSwitchTests
                     Assert.AreEqual(surface, DrawnBackground(modal), $"{id}: a key of the dialogs bridge");
                     Assert.IsInstanceOfType(window.TryFindResource(ModalResourceKeys.ModalWindowStyle), typeof(Style), $"{id}: the window style of the dialogs bridge");
 
-                    Assert.AreEqual(surface, DrawnBackground(root), $"{id}: the surface of the root in the ElementHost");
-                    Assert.AreEqual(surface, DrawnBackground(hostedProbe), $"{id}: the key of the contributor, resolved from the root");
-
                     TextRenderingMode expectedRendering = id == "user.midnight" ? TextRenderingMode.Aliased : TextRenderingMode.Auto;
 
-                    Assert.AreEqual(expectedRendering, TextOptions.GetTextRenderingMode(root), $"{id}: the text rendering of the root");
                     Assert.AreEqual(expectedRendering, Application.Current.Resources["Text_RenderingMode"], $"{id}: the text rendering of the palette");
                 }
 
@@ -147,8 +121,6 @@ public class AppThemeRuntimeSwitchTests
                 notifier.CollectionChanged -= OnCollectionChanged;
                 ThemeManager.ThemeDefinitionChanged -= OnDefinitionChanged;
 
-                HostedThemeRoots.Unregister(root);
-                form.Close();
                 window.Close();
                 ThemeManager.SetContributor(null);
                 ThemeManager.Apply(Theme.Dark);
@@ -202,7 +174,7 @@ public class AppThemeRuntimeSwitchTests
         });
     }
 
-    // The runtime flush: what WPF queues at the Normal priority (the refresh of the hosted roots) and what a trigger settles at the idle priority.
+    // The runtime flush: what WPF queues at the Normal priority and what a trigger settles at the idle priority.
     private static void Settle()
     {
         var frame = new DispatcherFrame();

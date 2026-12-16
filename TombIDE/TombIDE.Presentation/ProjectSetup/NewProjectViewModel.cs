@@ -24,18 +24,18 @@ using TombIDE.Presentation.Shell.Commands;
 namespace TombIDE.Presentation.ProjectSetup;
 
 /// <summary>
-/// The New Project page (plan step 5.2, design V03 and V04; [FLOW-NEW-PROJECT]): two steps in the start host. Step 1 holds what every project needs, the name, the location and the engine,
+/// The New Project page: two steps in the start host. Step 1 holds what every project needs, the name, the location and the engine,
 /// chosen from a list of the engines with an "About this engine" panel (Markdown from the package manifest), "Install from File..." and, offline, one "Retry". Step 2 is the settings sheet of
 /// the engine (<see cref="NewProjectOptionsViewModel"/>). Create runs <see cref="IProjectCreator"/> with progress and Cancel, then opens the new project in a session.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Next stays disabled until the name, the location and the engine are valid; the problem of each shows inline under its field. The remote package source is not built yet, so the
-/// engines that ship with the IDE and those that the user installed are offered, and an engine that has no package here shows "Not available". Once a remote source exists, an engine that
-/// only it has shows "Unavailable offline" while it cannot be reached, with Retry asking it again.
+/// Next stays disabled until the name, the location and the engine are valid; the problem of each shows inline under its field. The remote package source lists nothing yet (<c>DeferredRemotePackageSource</c>), so the
+/// engines that ship with the IDE and those that the user installed are offered, and an engine that has no package here shows "Not available". An engine that only a working remote
+/// source has shows "Unavailable offline" while it cannot be reached, with Retry asking it again.
 /// </para>
 /// <para>
-/// While the project is created the whole sheet is disabled, Back is disabled and only Cancel is live (design M02); a canceled or failed creation leaves the sheet as it was.
+/// While the project is created the whole sheet is disabled, Back is disabled and only Cancel is live; a canceled or failed creation leaves the sheet as it was.
 /// </para>
 /// </remarks>
 public sealed class NewProjectViewModel : SetupPageViewModelBase
@@ -394,7 +394,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 		if (folder is null)
 			return;
 
-		// Browse adds the project name to the folder that was picked (design V03); the location follows the name from here on.
+		// Browse adds the project name to the folder that was picked; the location follows the name from here on.
 		_parentFolder = folder;
 		_locationFollowsName = true;
 

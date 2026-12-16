@@ -21,7 +21,7 @@
 	darkUI:WindowOptions.TitleBarHeight="40"
 	mc:Ignorable="d">
 
-	<!-- The title bar is 40 px tall (design R1) and holds the content of the shell (TitleBarView, set in the code behind). The caption area of the chrome is 5 px shorter than the bar, as the DarkUI window style has it. -->
+	<!-- The title bar is 40 px tall and holds the content of the shell (TitleBarView, set in the code behind). The caption area of the chrome is 5 px shorter than the bar, as the DarkUI window style has it. -->
 	<WindowChrome.WindowChrome>
 		<WindowChrome
 			CaptionHeight="35"
@@ -47,20 +47,26 @@
 
 		<Grid Grid.Column="1">
 			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
 				<RowDefinition Height="*" />
 				<RowDefinition Height="Auto" />
 			</Grid.RowDefinitions>
 
+			<!--  The notices: the update of the suite and the notices of the page in front, over the page, in one region that takes no room while it has none.  -->
+			<views:NoticeRegionView
+				Grid.Row="0"
+				DataContext="{Binding Notices}" />
+
 			<ContentControl
 				x:Name="MainRegion"
-				Grid.Row="0"
+				Grid.Row="1"
 				Content="{Binding MainContent}"
 				Focusable="False"
 				IsTabStop="False" />
 
 			<views:StatusBarView
 				x:Name="StatusBarRegion"
-				Grid.Row="1"
+				Grid.Row="2"
 				DataContext="{Binding StatusBar}" />
 		</Grid>
 	</Grid>

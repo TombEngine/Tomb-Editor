@@ -58,11 +58,4 @@ public class ThemeSelectionStoreTests
         Assert.AreEqual("darkui.dark", stored);
         Assert.AreEqual(source.Token, seen);
     }
-
-    [TestMethod]
-    public void FromDelegates_RejectsMissingDelegates()
-    {
-        Assert.ThrowsException<ArgumentNullException>(() => ThemeSelectionStore.FromDelegates(null!, (_, _) => ValueTask.CompletedTask));
-        Assert.ThrowsException<ArgumentNullException>(() => ThemeSelectionStore.FromDelegates(() => null, null!));
-    }
 }

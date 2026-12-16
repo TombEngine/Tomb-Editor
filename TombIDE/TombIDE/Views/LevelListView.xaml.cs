@@ -2,13 +2,13 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using DarkUI.WPF.Extensions;
 using TombIDE.Presentation.LevelManager;
-using TombLib.WPF;
 
 namespace TombIDE.Views;
 
 /// <summary>
-/// The list pane of the Level Manager (plan step 6.1). The view model does the work; the code behind has only what the view itself must handle: a double click on a row, the right button that
+/// The list pane of the Level Manager. The view model does the work; the code behind has only what the view itself must handle: a double click on a row, the right button that
 /// selects the row under the pointer (the menu and its keys act on the selected level), and the drag that reorders the rows with its insertion marker.
 /// </summary>
 public partial class LevelListView : UserControl

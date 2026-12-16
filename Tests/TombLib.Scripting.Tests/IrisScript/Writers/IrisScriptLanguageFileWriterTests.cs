@@ -59,7 +59,7 @@ public class IrisScriptLanguageFileWriterTests
 		Assert.IsNull(CreateWriter().AddNgString(s_uri, new StringTextSnapshot(text), "NewString"));
 	}
 
-	// Pins the kept quirk of the editor-driven writer (the scan stops one line short of the end); phase 6 fixes it with the integration.
+	// Pins a kept quirk of earlier TombIDE releases (the scan stops one line short of the end); a fix changes this test with it.
 	[TestMethod]
 	public void AddNgString_StringOnTheLastLine_IsAddedAgain()
 	{

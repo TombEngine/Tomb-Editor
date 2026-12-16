@@ -5,7 +5,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Commands;
 
 /// <summary>
-/// The titles of the commands and of the menus, from the string table of the studio (plan T3).
+/// The titles of the commands and of the menus, from the string table of the studio.
 /// </summary>
 /// <remarks>
 /// <para>

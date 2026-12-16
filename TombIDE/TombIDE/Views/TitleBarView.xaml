@@ -26,7 +26,7 @@
 
 			<!--
 				The switcher is at most 420 px wide, and at most half of the bar less the 66 px that Back and Forward hang to the left of the box and the half of its 120 px minimum: the two outer columns
-				share one width, so a wider switcher would take the room of the box and put Back and Forward over its name (F109).
+				share one width, so a wider switcher would take the room of the box and put Back and Forward over its name.
 			-->
 			<converters:FractionConverter
 				x:Key="SwitcherMaxWidth"
@@ -60,7 +60,7 @@
 				</Style.Triggers>
 			</Style>
 
-			<!--  The rows of the list of the logo button: one template for each kind of row (design V23).  -->
+			<!--  The rows of the list of the logo button: one template for each kind of row.  -->
 			<!--  A separator is the DarkUI menu separator: the width of the popup with the same small gap at both sides.  -->
 			<DataTemplate DataType="{x:Type switcher:SwitcherSeparatorEntry}">
 				<Separator Style="{StaticResource {x:Static MenuItem.SeparatorStyleKey}}" />
@@ -360,7 +360,7 @@
 
 		<!--
 			The middle of the bar: the Command Center box, centered on the axis of the bar (the two outer columns have one width). It takes the free width of the middle column, between 120 px and 600 px
-			(the width of the quick pick that opens over it, F90), with Back and Forward hanging at its left (design R7, V07b): two flat 28 px buttons, 2 px apart and 8 px from the box. Nothing is clipped,
+			(the width of the quick pick that opens over it), with Back and Forward hanging at its left: two flat 28 px buttons, 2 px apart and 8 px from the box. Nothing is clipped,
 			so they take clicks over the empty part of the left column.
 		-->
 		<Grid
@@ -368,7 +368,7 @@
 			MaxWidth="600"
 			MinWidth="120"
 			VerticalAlignment="Center">
-			<!--  The panel is enabled whatever its buttons are, and the chrome counts it as client: the area of a disabled Back or Forward is not the caption, so a double-click on it does not maximize the window (F110).  -->
+			<!--  The panel is enabled whatever its buttons are, and the chrome counts it as client: the area of a disabled Back or Forward is not the caption, so a double-click on it does not maximize the window.  -->
 			<spaced:SpacedStackPanel
 				HorizontalAlignment="Left"
 				VerticalAlignment="Center"
@@ -447,7 +447,7 @@
 			The project actions and the Help button, with room under them for the caption buttons of the window. The column is as wide as the logo column (the shared size keeps the command
 			center in the middle), so the buttons are aligned to its right edge: Help stays beside the caption buttons when the logo button is the wider of the two.
 		-->
-		<!-- spacing-ok: the room that the caption buttons take at the right edge -->
+		<!-- spacing-ok: the room that the caption buttons take at the right edge, and the gap to the Command Center box on the left (the update button would touch it) -->
 		<spaced:SpacedStackPanel
 			Grid.Column="2"
 			HorizontalAlignment="Right"
@@ -455,10 +455,39 @@
 			Orientation="Horizontal"
 			Spacing="{StaticResource Metric_SmallThicknessWidth}">
 			<spaced:SpacedStackPanel.Margin>
-				<Thickness Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
+				<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
 			</spaced:SpacedStackPanel.Margin>
 
-			<!--  Enabled whatever the buttons are, and client for the chrome: a disabled Launch Game or Open Folder does not hand its area to the caption (F110).  -->
+			<!--
+				The update button, shown while the check for updates knows of a newer version (its download glyph is a path stroked with the text color of the button, as a picture of the icon set is inverted by the light palettes and would not follow the blue face): the primary face of DarkUI (the face of a default button, a blue one in the light and black themes) in a frame of the accent color,
+				so that it stands out of the plain buttons in every theme. It runs Check for Updates, which checks again and asks once before it installs; the notice under the bar has the button that does not ask.
+			-->
+			<Border
+				Background="{DynamicResource Brush_Button_Default_Background}"
+				BorderBrush="{DynamicResource Brush_Accent}"
+				BorderThickness="{StaticResource Metric_BorderThickness}"
+				CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+				Visibility="{Binding IsUpdateAvailable, Converter={StaticResource VisibleIfTrue}}"
+				WindowChrome.IsHitTestVisibleInChrome="True">
+				<Button
+					Height="22"
+					AutomationProperties.AutomationId="UpdateAvailable"
+					Command="{Binding CheckForUpdatesCommand}"
+					Foreground="{DynamicResource Brush_Button_Default_Text}"
+					Style="{StaticResource TitleBarButton}"
+					ToolTip="{Binding UpdateTooltip}">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_InputControl_LargePaddingWidth}">
+						<Path
+							Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+							Style="{StaticResource ShellBarGlyph}" />
+						<TextBlock
+							VerticalAlignment="Center"
+							Text="{Binding UpdateText}" />
+					</spaced:SpacedStackPanel>
+				</Button>
+			</Border>
+
+			<!--  Enabled whatever the buttons are, and client for the chrome: a disabled Launch Game or Open Folder does not hand its area to the caption.  -->
 			<spaced:SpacedStackPanel
 				Background="Transparent"
 				Orientation="Horizontal"

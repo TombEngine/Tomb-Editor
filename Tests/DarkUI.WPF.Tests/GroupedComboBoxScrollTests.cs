@@ -6,7 +6,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// A grouped drop-down list scrolls by pixel, as the list box does, so that one wheel notch does not move a whole group (round 3, F42).
+/// A grouped drop-down list scrolls by pixel, as the list box does, so that one wheel notch does not move a whole group.
 /// </summary>
 [TestClass]
 public class GroupedComboBoxScrollTests

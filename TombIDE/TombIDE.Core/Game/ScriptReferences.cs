@@ -58,7 +58,7 @@ public sealed record ScriptLocation(string File, int Line, int Column)
 }
 
 /// <summary>
-/// Reads which picture a script names (plan step 8.2b): the name that a game flow file or a Lua script gives for a slot, with its place in the text.
+/// Reads which picture a script names: the name that a game flow file or a Lua script gives for a slot, with its place in the text.
 /// </summary>
 public static class ScriptReferenceReader
 {

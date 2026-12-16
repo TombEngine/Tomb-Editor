@@ -13,6 +13,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.DirectX11;
 using TombLib.Wad;
+using TombLib.WPF.Input;
 
 namespace TombLib.WPF.Controls.Rendering;
 
@@ -121,7 +122,7 @@ public abstract class PanelItemPreview : RenderingPanel
 
     private void OnAnimationTick(object? sender, EventArgs e)
     {
-        // Motion follows the wall clock, expressed in legacy 15 ms ticks, so a slow or irregular tick rate does not slow it down.
+        // Motion follows the wall clock, expressed in ticks of 15 ms, so a slow or irregular tick rate does not slow it down.
         var now = _tickClock.Elapsed;
         var elapsedSeconds = Math.Min((now - _lastTick).TotalSeconds, MaxTickSeconds);
         _lastTick = now;
@@ -187,7 +188,7 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
-        if (!Focused && IsOwnerActive)
+        if (!Focused && IsOwnerActive && HoverFocus.MayTake(this))
             Focus();
     }
 

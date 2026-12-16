@@ -18,7 +18,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Languages;
 
 /// <summary>
-/// Activates the language modules of the project (plan 2.5, T17): each module is registered once when the first binding of its language is active,
+/// Activates the language modules of the project: each module is registered once when the first binding of its language is active,
 /// and activated for every binding of its language.
 /// </summary>
 /// <remarks>

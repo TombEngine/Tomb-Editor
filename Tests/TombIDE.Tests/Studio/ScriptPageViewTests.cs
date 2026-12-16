@@ -19,7 +19,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Studio;
 
 /// <summary>
-/// The Script mode in the window (plan step 8.1): the view offers its surface and its window to the session each time it is loaded and takes the studio out of the surface when it is unloaded, so the
+/// The Script mode in the window: the view offers its surface and its window to the session each time it is loaded and takes the studio out of the surface when it is unloaded, so the
 /// studio of the session survives the view that is built again; and while the focus is in the studio, the keys that it binds for itself are not the shell's.
 /// </summary>
 [TestClass]
@@ -36,7 +36,7 @@ public class ScriptPageViewTests
 	}
 
 	[TestMethod]
-	public void TheConversionNoticeAboveTheStudioTakesOnlyItsOwnHeightAndCanBeDismissed() => WpfTestHost.Run(() =>
+	public void TheNoticeRegionAboveTheStudioHasItsGapUnderTheLastNoticeAndTheStudioFillsThePageWithoutOne() => WpfTestHost.Run(() =>
 	{
 		using var parts = new ShellParts([new ScriptPageFactory(EchoLocalizer.Create())]);
 
@@ -46,26 +46,34 @@ public class ScriptPageViewTests
 
 		try
 		{
-			var view = new ScriptPageView { DataContext = new ScriptPageViewModel(session, "Script") };
+			// The composition of the shell window: the notice region over the page.
+			var view = new ScriptPageView { DataContext = session.CurrentPage };
+			var host = new Grid { RowDefinitions = { new RowDefinition { Height = GridLength.Auto }, new RowDefinition() } };
+			var region = new NoticeRegionView { DataContext = parts.Shell.Notices };
 
-			window.Content = view;
+			Grid.SetRow(view, 1);
+			host.Children.Add(region);
+			host.Children.Add(view);
+
+			window.Content = host;
 			window.Show();
 			WpfTestHost.Flush();
 
-			InfoBar bar = FindAll<InfoBar>(view).Single(static candidate => AutomationProperties.GetAutomationId(candidate) == "ConversionNotice");
+			InfoBar bar = FindAll<InfoBar>(region).Single(static candidate => AutomationProperties.GetAutomationId(candidate) == "ConversionNotice");
 			StudioSurface surface = FindAll<StudioSurface>(view).Single();
+			Point barTopLeft = bar.TranslatePoint(new Point(0, 0), host);
 
-			Assert.AreEqual(0.0, bar.Margin.Bottom, "No space under the notice: the studio is directly under it.");
-			Assert.AreEqual(bar.TranslatePoint(new Point(0, bar.ActualHeight), view).Y, surface.TranslatePoint(new Point(0, 0), view).Y, 0.5, "The studio starts where the notice ends.");
-			Assert.AreEqual(16.0, ((Thickness)Application.Current.FindResource("ShellNoticeMargin")).Bottom, "The other pages keep their 16 px under the notice.");
+			Assert.AreEqual(16.0, barTopLeft.X, 0.5, "The notice is inset by 16 px.");
+			Assert.AreEqual(16.0, barTopLeft.Y, 0.5, "The notice is 16 px under the title bar.");
+			Assert.AreEqual(bar.TranslatePoint(new Point(0, bar.ActualHeight), host).Y + 16.0, surface.TranslatePoint(new Point(0, 0), host).Y, 0.5, "The studio starts 16 px under the notice.");
 
 			Button dismiss = FindAll<Button>(bar).Single(static button => AutomationProperties.GetAutomationId(button) == "DismissNotice");
 
 			dismiss.Command.Execute(null);
 			WpfTestHost.Flush();
-			view.UpdateLayout();
+			host.UpdateLayout();
 
-			Assert.AreEqual(0.0, surface.TranslatePoint(new Point(0, 0), view).Y, 0.5, "The notice is dismissed and the studio fills the page.");
+			Assert.AreEqual(0.0, surface.TranslatePoint(new Point(0, 0), host).Y, 0.5, "The notice is dismissed and the studio fills the page.");
 		}
 		finally
 		{

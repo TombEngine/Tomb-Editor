@@ -5,7 +5,7 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The embedded color token table (rework step R3b) reads into records, and its rules hold: four built-in values per token, an existing
+/// The embedded color token table reads into records, and its rules hold: four built-in values per token, an existing
 /// target for every alias, and no alpha in a surface.
 /// </summary>
 [TestClass]
@@ -72,7 +72,7 @@ public class TokenTableTests
     public void NoTwoTokens_ShareAPrimaryVsCodeKey()
     {
         // The resolver writes a darkui override into the primary key of its token (step a), so two tokens with the same primary key would
-        // read each other's override (review 3, S1).
+        // read each other's override.
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
 
         foreach (var token in TokenTable.Instance.Tokens.Where(static token => token.VsCodeKeys.Count > 0))

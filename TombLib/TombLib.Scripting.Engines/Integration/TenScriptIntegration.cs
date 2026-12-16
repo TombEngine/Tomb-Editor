@@ -17,15 +17,17 @@ namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
 /// The script integration of Tomb Engine, which scripts in Lua: it registers, renames and checks levels in <c>Gameflow.lua</c> and <c>Strings.lua</c>, and creates the
-/// Lua file of a new level (plan T33, T34).
+/// Lua file of a new level.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Registration is the text that the old script generator wrote: the level definition appended to <c>Gameflow.lua</c>, the language entry inserted into the strings
-/// table of <c>Strings.lua</c> (the table that <c>TEN.Flow.SetStrings</c> names), and <c>Levels\&lt;name&gt;.lua</c> with the level function stubs, created in the same edit
-/// when it does not exist and its name is a file name below the script folder (a data file name with a path in it creates no file: WinForms restricted generated files to the
-/// script root). The three changes are one <see cref="WorkspaceEdit"/>, so they are one undo step. Rename changes the quoted old name in <c>Strings.lua</c> only. The status
-/// asks the Lua library whether the level has its language entry and its <c>TEN.Flow.AddLevel</c> registration, and whether the name is a string of the strings file.
+/// Registration is the text in the format that earlier TombIDE releases wrote (existing scripts depend on it): the level definition appended to
+/// <c>Gameflow.lua</c>, the language entry inserted into the strings table of <c>Strings.lua</c> (the table that <c>TEN.Flow.SetStrings</c> names),
+/// and <c>Levels\&lt;name&gt;.lua</c> with the level function stubs, created in the same edit when it does not exist and its name is a file name
+/// below the script folder (a data file name with a path in it creates no file: generated files stay inside the script root). The three changes are
+/// one <see cref="WorkspaceEdit"/>, so they are one undo step. Rename changes the quoted old name in <c>Strings.lua</c> only. The status asks the Lua
+/// library whether the level has its language entry and its <c>TEN.Flow.AddLevel</c> registration, and whether the name is a string of the strings
+/// file.
 /// </para>
 /// </remarks>
 public sealed class TenScriptIntegration : IEngineScriptIntegration
@@ -56,8 +58,6 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
 		ITextSnapshot? language = await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false);
 
@@ -69,8 +69,6 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		var changes = new List<WorkspaceChange>();
 
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script)
@@ -96,9 +94,6 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(oldName);
-		ArgumentNullException.ThrowIfNull(newName);
-
 		if (await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is not { } language)
 			return new WorkspaceEdit([]);
 
@@ -115,14 +110,12 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	}
 
 	/// <summary>
-	/// Creates the level definition that is appended to <c>Gameflow.lua</c>, as the old script generator wrote it.
+	/// Creates the level definition that is appended to <c>Gameflow.lua</c>, in the format that earlier TombIDE releases wrote.
 	/// </summary>
 	/// <param name="level">The level.</param>
 	/// <returns>The text, without a line break at its end.</returns>
 	public static string CreateGameFlowScript(LevelRegistration level)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		string name = level.DataFileName;
 		string horizon = level.Horizon ? "true" : "false";
 
@@ -143,26 +136,20 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	}
 
 	/// <summary>
-	/// Creates the language entry that is inserted into <c>Strings.lua</c>, as the old script generator wrote it.
+	/// Creates the language entry that is inserted into <c>Strings.lua</c>, in the format that earlier TombIDE releases wrote.
 	/// </summary>
 	/// <param name="level">The level.</param>
 	/// <returns>The text.</returns>
 	public static string CreateLanguageScript(LevelRegistration level)
-	{
-		ArgumentNullException.ThrowIfNull(level);
-
-		return $"\t{level.DataFileName} = {{ {Quote(level.LevelName)} }}";
-	}
+		=> $"\t{level.DataFileName} = {{ {Quote(level.LevelName)} }}";
 
 	/// <summary>
-	/// Creates the text of the Lua file of a level, as the old script generator wrote it.
+	/// Creates the text of the Lua file of a level, in the format that earlier TombIDE releases wrote.
 	/// </summary>
 	/// <param name="level">The level.</param>
 	/// <returns>The text, which ends with one line break.</returns>
 	public static string CreateLevelFile(LevelRegistration level)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		return string.Join(
 			"\r\n",
 			$"-- FILE: Levels\\{level.DataFileName}.lua",

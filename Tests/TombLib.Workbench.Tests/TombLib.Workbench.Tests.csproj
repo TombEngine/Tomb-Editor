@@ -2,19 +2,10 @@
 
   <!-- Tests of TombLib.Workbench (neutral) and TombLib.Workbench.Wpf. net10.0-windows with WPF: the WPF half needs STA threads. -->
   <PropertyGroup>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="3.2.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.5.0" />
-    <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
-    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick.Files" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
@@ -24,16 +15,13 @@
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
   </ItemGroup>
 
-  <!-- The contrast report: one helper for every test project that measures a contrast (plan, section 3.6.5). -->
+  <!-- The contrast report: one helper for every test project that measures a contrast. -->
   <ItemGroup>
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
+    <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
     <Compile Include="../Shared/WindowPlacementKit.cs" Link="Shared/WindowPlacementKit.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
 </Project>

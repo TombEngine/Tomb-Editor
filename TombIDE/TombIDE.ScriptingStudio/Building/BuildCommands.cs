@@ -15,7 +15,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Building;
 
 /// <summary>
-/// The Build menu (plan T24): Build, and nothing else (no Build and Play).
+/// The Build menu: Build, and nothing else (no Build and Play).
 /// </summary>
 /// <remarks>
 /// <para>

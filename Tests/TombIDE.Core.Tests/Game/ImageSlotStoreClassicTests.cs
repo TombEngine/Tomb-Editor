@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The pictures of the classic engines (plan step 8.2b): the loading screen <c>load.bmp</c> and the logo <c>data/uklogo.pak</c>, as the old Utilities page handled them, with Undo in place of
+/// The pictures of the classic engines: the loading screen <c>load.bmp</c> and the logo <c>data/uklogo.pak</c>, as the old Utilities page handled them, with Undo in place of
 /// the questions.
 /// </summary>
 [TestClass]

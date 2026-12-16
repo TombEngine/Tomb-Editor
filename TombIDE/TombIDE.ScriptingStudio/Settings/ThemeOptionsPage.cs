@@ -13,7 +13,7 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The page "Theme" of the Options window (F43): one theme for the whole window, the editors and the code. The themes are a list (the shared theme picker in its list
+/// The page "Theme" of the Options window: one theme for the whole window, the editors and the code. The themes are a list (the shared theme picker in its list
 /// layout: live preview, stored on Apply, shown again on Cancel) with a preview of the code colors of the selected theme in a short script of each language of the workspace
 /// beside it.
 /// </summary>

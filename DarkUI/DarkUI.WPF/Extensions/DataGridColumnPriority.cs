@@ -29,9 +29,6 @@ public static class ColumnPriorityFitter
 	/// <returns>Whether each column is visible.</returns>
 	public static IReadOnlyList<bool> Fit(IReadOnlyList<int> priorities, IReadOnlyList<double> widths, double available, IReadOnlyList<bool>? previous = null, double hysteresis = 24.0)
 	{
-		ArgumentNullException.ThrowIfNull(priorities);
-		ArgumentNullException.ThrowIfNull(widths);
-
 		if (priorities.Count != widths.Count)
 			throw new ArgumentException("There must be a width for each priority.", nameof(widths));
 
@@ -244,8 +241,6 @@ public static class DataGridColumnPriority
 	/// <param name="grid">The grid.</param>
 	public static void Update(DataGrid grid)
 	{
-		ArgumentNullException.ThrowIfNull(grid);
-
 		DataGridColumn[] columns = [.. grid.Columns];
 
 		// A grid whose columns were all removed has nothing hidden and no details to show.

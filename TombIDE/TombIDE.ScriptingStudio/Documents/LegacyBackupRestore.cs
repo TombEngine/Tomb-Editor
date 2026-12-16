@@ -14,7 +14,7 @@ using TombLib.Scripting.State;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Offers the old restore prompt once for the <c>*.backup</c> files that the WinForms studio left behind (plan T47f, parity inventory 12).
+/// Offers the old restore prompt once for the <c>*.backup</c> files that the WinForms studio left behind.
 /// </summary>
 /// <remarks>
 /// <para>

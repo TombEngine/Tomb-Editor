@@ -2,7 +2,7 @@ using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.TRX.Resources;
@@ -25,9 +25,6 @@ public sealed class TrxDiagnosticsProvider : IDiagnosticsProvider
 	/// <param name="engineVersion">The engine version whose removed-keyword rules apply.</param>
 	public TrxDiagnosticsProvider(ITRXLineService lineService, Version engineVersion)
 	{
-		ArgumentNullException.ThrowIfNull(lineService);
-		ArgumentNullException.ThrowIfNull(engineVersion);
-
 		_lineService = lineService;
 		_engineVersion = engineVersion;
 	}
@@ -41,11 +38,7 @@ public sealed class TrxDiagnosticsProvider : IDiagnosticsProvider
 
 	/// <inheritdoc/>
 	public IReadOnlyList<Diagnostic> GetDiagnostics(DiagnosticsRequest request)
-	{
-		ArgumentNullException.ThrowIfNull(request);
-
-		return FindErrors(request.DocumentText);
-	}
+		=> FindErrors(request.DocumentText);
 
 	private IReadOnlyList<Diagnostic> FindErrors(string editorContent)
 	{

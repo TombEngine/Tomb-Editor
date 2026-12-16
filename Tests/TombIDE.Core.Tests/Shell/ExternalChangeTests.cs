@@ -4,7 +4,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The review of projects that changed on the disk when the window comes to the front (plan step 4.7, [SHELL-RELOAD]): a project file that something else edited is offered for Reload or Keep Mine,
+/// The review of projects that changed on the disk when the window comes to the front: a project file that something else edited is offered for Reload or Keep Mine,
 /// the studios are told, nothing is asked when nothing changed, and closing the question (Not Now) never writes the file.
 /// </summary>
 [TestClass]

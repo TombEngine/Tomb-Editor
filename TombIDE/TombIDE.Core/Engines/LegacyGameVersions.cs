@@ -9,7 +9,7 @@ namespace TombIDE.Core.Engines;
 /// </summary>
 public static class LegacyGameVersions
 {
-	// TombIDE only ever created projects of the TR1X engine for TR1 (plan section 2), so the V1 value TR1 is the tr1x engine, whatever executable the project has.
+	// TombIDE only ever created projects of the TR1X engine for TR1, so the V1 value TR1 is the tr1x engine, whatever executable the project has.
 	private static readonly Dictionary<string, string> s_engineIds = new(StringComparer.Ordinal)
 	{
 		["TombEngine"] = EngineIds.Ten,

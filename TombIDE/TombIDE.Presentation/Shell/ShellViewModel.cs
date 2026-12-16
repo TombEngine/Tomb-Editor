@@ -24,7 +24,7 @@ using TombIDE.Presentation.Shell.Reload;
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
-/// The shell of the new TombIDE (plan step 4.4): the open projects, the one in front, and what the window shows for them. It is the only place that knows which session is in
+/// The shell of TombIDE: the open projects, the one in front, and what the window shows for them. It is the only place that knows which session is in
 /// front; the services of Core and the slices below take the session or the project as input.
 /// </summary>
 /// <remarks>
@@ -110,6 +110,7 @@ public sealed class ShellViewModel : ObservableObject
 		Sessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_sessions);
 		BackgroundSessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_background);
 		TitleBar = titleBar;
+		Notices = new NoticeRegionViewModel(titleBar);
 		Sidebar = sidebar;
 		StatusBar = statusBar;
 
@@ -167,6 +168,9 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Gets the region of the title bar: the logo button with the list of projects, the Command Center, Back and Forward, and the project actions.</summary>
 	public TitleBarViewModel TitleBar { get; }
+
+	/// <summary>Gets the region of the notices: the update notice of the suite and the notices of the page in front, under the title bar.</summary>
+	public NoticeRegionViewModel Notices { get; }
 
 	/// <summary>Gets the region of the sidebar: the modes of the project in front, and the shortcuts.</summary>
 	public SidebarViewModel Sidebar { get; }
@@ -229,13 +233,13 @@ public sealed class ShellViewModel : ObservableObject
 	/// <summary>Closes the window, which asks the shell to close every project first and ends the application when they all close.</summary>
 	public ICommand ExitCommand { get; }
 
-	/// <summary>Launches the game of the project in front, as the launch gate allows ([SHELL-HOTKEYS]).</summary>
+	/// <summary>Launches the game of the project in front, as the launch gate allows.</summary>
 	public IAsyncRelayCommand LaunchGameCommand { get; }
 
 	/// <summary>Shows the folder of the project in front in the file explorer.</summary>
 	public IAsyncRelayCommand OpenProjectFolderCommand { get; }
 
-	/// <summary>Opens the Rename Project dialog for the project in front ([FLOW-RENAME-PROJECT]).</summary>
+	/// <summary>Opens the Rename Project dialog for the project in front.</summary>
 	public IAsyncRelayCommand RenameProjectCommand { get; }
 
 	/// <summary>Opens the Update Engine page of the project in front, for an engine that the IDE can update.</summary>
@@ -253,7 +257,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <summary>Shows the list of keyboard shortcuts, where the user changes them.</summary>
 	public IAsyncRelayCommand ShowShortcutsCommand { get; }
 
-	/// <summary>Goes back in the navigation history of the project in front (design V07b). It cannot run without a place to go back to.</summary>
+	/// <summary>Goes back in the navigation history of the project in front. It cannot run without a place to go back to.</summary>
 	public IRelayCommand NavigateBackCommand { get; }
 
 	/// <summary>Goes forward in the navigation history of the project in front.</summary>
@@ -263,7 +267,7 @@ public sealed class ShellViewModel : ObservableObject
 	public event EventHandler? NavigationChanged;
 
 	/// <summary>
-	/// Tells whether a path is a project file: the IDE opens <c>.trproj</c> files only ([START-CLI]).
+	/// Tells whether a path is a project file: the IDE opens <c>.trproj</c> files only.
 	/// </summary>
 	/// <param name="path">The path.</param>
 	/// <returns><see langword="true"/> for a path with the extension of a project file.</returns>
@@ -416,7 +420,7 @@ public sealed class ShellViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Asks the user for the program of a game ("Import Project Using a .exe File...", [FLOW-IMPORT-PROJECT]) and shows the Import Project page for its folder; the previous step is the file
+	/// Asks the user for the program of a game ("Import Project Using a .exe File...") and shows the Import Project page for its folder; the previous step is the file
 	/// dialog, so a canceled dialog leaves the page that was shown.
 	/// </summary>
 	/// <returns>A task that ends when the page is shown, or the dialog was canceled.</returns>
@@ -455,7 +459,7 @@ public sealed class ShellViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Renames a project through the Rename Project dialog: a project that is open and one that is only on the list of the start page ([FLOW-RENAME-PROJECT]). The list of projects follows
+	/// Renames a project through the Rename Project dialog: a project that is open and one that is only on the list of the start page. The list of projects follows
 	/// the new project file.
 	/// </summary>
 	/// <param name="projectFile">The project file of the project.</param>
@@ -769,6 +773,16 @@ public sealed class ShellViewModel : ObservableObject
 		SynchronizeBackground();
 	}
 
+	/// <inheritdoc/>
+	protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+	{
+		base.OnPropertyChanged(e);
+
+		// The page in front lends its notices to the region; the start pages and the loading surface have none.
+		if (e.PropertyName == nameof(MainContent))
+			Notices.ShowPage(MainContent as ShellPageViewModel);
+	}
+
 	private void OnActiveSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if (e.PropertyName == nameof(ProjectSessionViewModel.CurrentPage))
@@ -803,7 +817,7 @@ public sealed class ShellViewModel : ObservableObject
 	internal ICommand GetPageCommand(string commandId)
 		=> _pageCommands[commandId];
 
-	// The commands of a page that is in front are the page's own; the commands of the Game page run from anywhere (design U13), so they ask the Game page of the project in front, which the session keeps.
+	// The commands of a page that is in front are the page's own; the commands of the Game page run from anywhere, so they ask the Game page of the project in front, which the session keeps.
 	private ICommand? ResolvePageCommand(string commandId)
 	{
 		ShellPageViewModel? page = GameCommandIds.RunsFromAnyPage(commandId) ? _activeSession?.GetPage(ShellPageIds.Game) : _activeSession?.CurrentPage;

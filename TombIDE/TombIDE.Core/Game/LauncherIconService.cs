@@ -14,7 +14,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// An icon that the user chose for the launcher, checked before the launcher is touched (plan step 8.2c, rules U05): the images of the .ico file, and the sizes that Windows needs and that
+/// An icon that the user chose for the launcher, checked before the launcher is touched: the images of the .ico file, and the sizes that Windows needs and that
 /// the file lacks. The file of the user is only read; a fix makes the missing images in memory.
 /// </summary>
 public sealed class LauncherIconCandidate
@@ -119,7 +119,7 @@ public sealed class LauncherIconCandidate
 public sealed record LauncherIconChange(string LauncherFile, LauncherIconUndo Undo);
 
 /// <summary>
-/// Takes a change of the icon of a launcher back (decision Q3).
+/// Takes a change of the icon of a launcher back.
 /// </summary>
 /// <remarks>
 /// A launcher that had an icon gets its old images back, so that a launcher that was updated meanwhile keeps its new version. A launcher that had none has no images to put back, and what

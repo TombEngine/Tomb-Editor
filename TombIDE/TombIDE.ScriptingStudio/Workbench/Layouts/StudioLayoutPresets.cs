@@ -12,7 +12,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 
 /// <summary>
-/// The two built-in layouts of the studio (plan T15): "Default" and "Classic". Each one says where every pane stands, on an edge of the editor
+/// The two built-in layouts of the studio: "Default" and "Classic". Each one says where every pane stands, on an edge of the editor
 /// area or beside another pane (<see cref="DockedPanel.AnchorId"/> and <see cref="DockedPanel.Relation"/>); the text that is stored for it is
 /// what the CodeKit AvalonDock presenter writes for those placements, and the dock applies it with <c>RestorePanels</c>.
 /// </summary>

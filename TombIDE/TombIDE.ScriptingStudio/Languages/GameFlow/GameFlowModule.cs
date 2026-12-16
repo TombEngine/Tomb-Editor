@@ -6,7 +6,7 @@ using TombLib.Scripting.Languages;
 namespace TombIDE.ScriptingStudio.Languages.GameFlow;
 
 /// <summary>
-/// The studio's module for GameFlow (plan 2.5, T17, T33): the <c>Script.txt</c> of the TR2 and TR3 engines.
+/// The studio's module for GameFlow: the <c>Script.txt</c> of the TR2 and TR3 engines.
 /// </summary>
 /// <remarks>
 /// <para>

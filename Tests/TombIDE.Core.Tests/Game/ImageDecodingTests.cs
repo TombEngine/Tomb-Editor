@@ -6,7 +6,7 @@ using TombIDE.Core.Tests.Support;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// Reading and writing the picture files of the games (plan step 8.2b): PNG, bitmaps of several depths, JPEG, WEBP and PCX come in; a PNG or a 24-bit bitmap goes out, and nothing
+/// Reading and writing the picture files of the games: PNG, bitmaps of several depths, JPEG, WEBP and PCX come in; a PNG or a 24-bit bitmap goes out, and nothing
 /// writes a WEBP.
 /// </summary>
 [TestClass]

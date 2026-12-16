@@ -4,7 +4,7 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Automation;
 
 /// <summary>
-/// Creates the script integration of one engine for a workspace (plan T33, T34).
+/// Creates the script integration of one engine for a workspace.
 /// </summary>
 /// <remarks>
 /// A module registers one as a scoped service. The request router picks the factory whose <see cref="Id"/> is the

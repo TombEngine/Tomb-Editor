@@ -22,7 +22,7 @@ public interface IProjectLockService
 }
 
 /// <summary>
-/// Takes the lock of a project folder in <c>.tide/project.lock</c> (plan step 4.4): two processes cannot update one project at once, and the second one is told who has it.
+/// Takes the lock of a project folder in <c>.tide/project.lock</c>: two processes cannot update one project at once, and the second one is told who has it.
 /// </summary>
 /// <remarks>
 /// A project that is held by another process is refused, not opened read-only: a read-only session would need every service and the Scripting Studio to respect it, and the user

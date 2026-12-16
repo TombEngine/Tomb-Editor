@@ -21,7 +21,7 @@ using TombLib.Workbench.Palette;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The palette modes of the studio (plan T47d, phase 7): the files, the symbols, the line, the workspace symbols, the open editors and the Script Catalog, each under its
+/// The palette modes of the studio: the files, the symbols, the line, the workspace symbols, the open editors and the Script Catalog, each under its
 /// row of the table of prefixes.
 /// </summary>
 [TestClass]

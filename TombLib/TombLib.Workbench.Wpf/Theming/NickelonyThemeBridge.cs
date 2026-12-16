@@ -73,8 +73,6 @@ public sealed class NickelonyThemeBridge : IThemeContributor
     /// <param name="themes">The theme service of the application.</param>
     public static void EnsureRegistered(AppThemeService themes)
     {
-        ArgumentNullException.ThrowIfNull(themes);
-
         lock (s_registrationGate)
         {
             if (s_registered.TryGetValue(themes, out _))

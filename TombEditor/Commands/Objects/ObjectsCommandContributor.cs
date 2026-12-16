@@ -23,10 +23,10 @@ namespace TombEditor.Commands.Objects;
 /// <para>
 /// The legacy ids are Interactive wrappers over the current selection (<see cref="ObjectLegacyCommands"/>, or the static helpers of <see cref="EditorActions"/> that delegate to <see cref="IObjectServices"/>); they
 /// keep their menus, keys and toasts. The cores are Actions with explicit arguments, and one Query, <c>objects.list</c>. An object is addressed by <c>(room slot, index, fingerprint)</c> or by its script id or Lua
-/// name (decision H.42): the fingerprint of the object list of the room is computed on demand, and a command that takes a stale one refuses before it changes anything.
+/// name: the fingerprint of the object list of the room is computed on demand, and a command that takes a stale one refuses before it changes anything.
 /// </para>
 /// <para>
-/// <c>Delete</c> and <c>SelectAll</c> are typed Edit but belong with the objects (the survey of the commands puts them in the Objects group): <c>Delete</c> deletes the selected object and, in the 2D map, the selected rooms;
+/// <c>Delete</c> and <c>SelectAll</c> are typed Edit but belong with the objects (they are in the Objects group): <c>Delete</c> deletes the selected object and, in the 2D map, the selected rooms;
 /// <c>SelectAll</c> selects rooms or sectors. They are claimed with their bodies unchanged, so only the place that declares them moves; <c>objects.delete</c> is the core of the object branch of <c>Delete</c>.
 /// </para>
 /// <para>

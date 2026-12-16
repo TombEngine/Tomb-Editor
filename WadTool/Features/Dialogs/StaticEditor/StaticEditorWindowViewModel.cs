@@ -22,7 +22,7 @@ using WadTool.Features.Dialogs.MeshEditor;
 namespace WadTool.Features.Dialogs.StaticEditor;
 
 /// <summary>
-/// WPF counterpart of the legacy <c>FormStaticEditor</c>. Edits a clone of a <see cref="WadStatic"/>
+/// Edits a clone of a <see cref="WadStatic"/>
 /// (visibility / collision boxes, transform, lights, shatter attributes) using the WPF
 /// <see cref="PanelRenderingStaticEditor"/> 3D view, committing back to the wad on OK.
 /// </summary>
@@ -31,7 +31,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     private readonly WadToolClass _tool;
-    private readonly DeviceManager _deviceManager;
+    // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
+    private readonly Func<DeviceManager> _getDeviceManager;
     private readonly Wad2 _wad;
     private readonly WadStatic _static;
 
@@ -84,15 +85,15 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event Action<string, PopupType>? MessageRaised;
 
-    public StaticEditorWindowViewModel(WadToolClass tool, DeviceManager deviceManager, Wad2 wad, WadStatic staticMesh)
+    public StaticEditorWindowViewModel(WadToolClass tool, Func<DeviceManager> getDeviceManager, Wad2 wad, WadStatic staticMesh)
     {
         _tool = tool;
-        _deviceManager = deviceManager;
+        _getDeviceManager = getDeviceManager;
         _wad = wad;
         _static = staticMesh.Clone();
 
         // Clone shares the list of the lights, and its lights, with the object of the wad. The editor changes them in place, so the working copy gets lights of its own: Cancel then leaves
-        // the object as it was, and Save puts the edited ones in (DECISIONS-SUITE G.25).
+        // the object as it was, and Save puts the edited ones in.
         _static.Lights = [.. staticMesh.Lights.Select(static light => new WadLight(light.Position, light.Radius, light.Intensity))];
 
         Title = "Static editor";
@@ -102,12 +103,12 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             SoundIds.Add(entry);
     }
 
-    /// <summary>Called by the window once the rendering panel is hosted; mirrors the legacy ctor body.</summary>
+    /// <summary>Called by the window once the rendering panel is hosted.</summary>
     public void AttachPanel(PanelRenderingStaticEditor panel)
     {
         _panel = panel;
 
-        panel.InitializeRendering(_tool, _deviceManager);
+        panel.InitializeRendering(_tool, _getDeviceManager());
         panel.Configuration = _tool.Configuration;
         panel.Static = _static;
         panel.DrawGrid = true;
@@ -468,7 +469,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        // Bake the gizmo transform into the mesh, like the legacy butSaveChanges_Click.
+        // Bake the gizmo transform into the mesh.
         var transform = _panel.GizmoTransform;
         if (transform != Matrix4x4.Identity)
         {
@@ -614,7 +615,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel?.Static?.Mesh is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad, _static.Mesh.Clone());
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _getDeviceManager, _tool.DestinationWad, _static.Mesh.Clone());
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;

@@ -1,15 +1,15 @@
 using System;
 using System.Windows;
 using System.Windows.Input;
+using DarkUI.WPF.Extensions;
 using TombIDE.ScriptingStudio.Documents;
 using TombLib.Scripting.Wpf.Editor;
-using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// Why a command of the editor text cannot run now (owner feedback 2 review): no editor is active, the editor is read-only, or the keyboard focus is in a box of the editor
+/// Why a command of the editor text cannot run now: no editor is active, the editor is read-only, or the keyboard focus is in a box of the editor
 /// (the find bar, a rename box) whose own keys the stroke belongs to.
 /// </summary>
 /// <remarks>

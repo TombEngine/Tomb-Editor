@@ -13,7 +13,7 @@ namespace WadTool.Agent;
 /// <para>
 /// The list is small on purpose. Two queries read the open wads (<c>wad.info</c>, <c>objects.list</c>), and the actions that change objects take their ids as arguments (the
 /// conversions of the lighting and of the texture mapping, the consolidation of the textures, <c>object.remove</c> and <c>object.assignId</c>). Those commands never read what the
-/// user has selected: an action that the user starts from a menu is run with the selected objects as its argument, and a run without ids is invalid (DECISIONS-SUITE G.14).
+/// user has selected: an action that the user starts from a menu is run with the selected objects as its argument, and a run without ids is invalid.
 /// </para>
 /// <para>
 /// Left out, with the reason: every Interactive command (the library refuses them as well: they open dialogs, and the agent would wait for a person); opening and saving wads

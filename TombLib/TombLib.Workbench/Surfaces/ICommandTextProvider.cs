@@ -4,7 +4,7 @@ namespace TombLib.Workbench.Surfaces;
 
 /// <summary>
 /// Translates the text that a menu, a toolbar and a context menu show for a command, so the catalog stays in plain English and
-/// the studio localizes through its own string table (T3).
+/// the studio localizes through its own string table.
 /// </summary>
 /// <remarks>
 /// The surface calls the members once per entry on every refresh. A member returns <see langword="null"/> to show the

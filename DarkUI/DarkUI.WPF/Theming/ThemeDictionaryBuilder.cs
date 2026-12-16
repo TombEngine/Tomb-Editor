@@ -10,7 +10,7 @@ namespace DarkUI.WPF.Theming;
 /// <summary>
 /// Builds the palette of a theme as one detached <see cref="ResourceDictionary"/>: a <c>Color_*</c> color and a frozen <c>Brush_*</c> brush
 /// for every token, every old key as a second key on the same instance as its token, and the resources that no token reproduces. The
-/// dictionary is swapped in with one replace of a merged dictionary, so a brush never has to follow a color at run time (review 1, B1).
+/// dictionary is swapped in with one replace of a merged dictionary, so a brush never has to follow a color at run time.
 /// </summary>
 public static class ThemeDictionaryBuilder
 {
@@ -58,9 +58,6 @@ public static class ThemeDictionaryBuilder
     /// <param name="table">The tokens, aliases and compat entries.</param>
     public static ResourceDictionary Build(ThemeDefinition definition, TokenTable table)
     {
-        ArgumentNullException.ThrowIfNull(definition);
-        ArgumentNullException.ThrowIfNull(table);
-
         var values = new Dictionary<string, Color>(StringComparer.Ordinal);
 
         foreach (var token in table.Tokens)

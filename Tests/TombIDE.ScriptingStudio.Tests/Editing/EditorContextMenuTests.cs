@@ -12,7 +12,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Tests.Editing;
 
 /// <summary>
-/// The context menu of the text editor (plan T47e, parity inventory 1c): the entries of WinForms, as commands of the surface.
+/// The context menu of the text editor: the entries of WinForms, as commands of the surface.
 /// </summary>
 [TestClass]
 public class EditorContextMenuTests

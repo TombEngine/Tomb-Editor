@@ -96,7 +96,7 @@ $projects = @(
     'TombIDE\TombIDE.REGSVR\TombIDE.REGSVR.csproj'
 )
 
-# The executables that ship, by name. The File Association tool is not among them.
+# The executables that ship, by name.
 $executables = @(
     'TombEditor.exe',
     'WadTool.exe',
@@ -159,7 +159,7 @@ $required = [ordered]@{
     'Configs\Languages\Lua\language-configuration.json'        = 'LuaLanguage.cs: the language configuration of Lua'
     'Configs\Languages\TRX\trx.tmLanguage.json'                = 'TrxLanguage.cs: the TextMate grammar of the TRX game flow'
     'Configs\Languages\TRX\language-configuration.json'        = 'TrxLanguage.cs: the language configuration of the TRX game flow'
-    'Resources\GameFlow\GameFlowDefinitions.json'              = 'GameFlowDefinitionCatalog.cs, through GameFlowResourcePaths'
+    'Resources\GameFlow\GameFlowDefinitions.json'              = 'GameFlowDefinitionCatalog.cs: ScriptResourceLocator (ScriptResourceArea.Resources) + GameFlow\GameFlowDefinitions.json'
     'Resources\TRX\gameflow.schema.json'                       = 'TrxResourcePaths.GetGameFlowSchemaPath'
     'scripter_constants.txt'         = 'NgScripterOptionsBuilder.ConstantsFileName, read from the program folder by the IrisScript language service'
     # The TIDE folder (it ships from TombIDE, TombIDE.csproj).
@@ -183,7 +183,7 @@ $required = [ordered]@{
     'TIDE\GF3\TRGameflow.exe'       = 'GameFlowScript ScriptCompiler: the TR3 compiler (GameFlowCompilerPaths.GameFlow3Directory)'
 }
 
-# Files that must never be in the package: the File Association tool.
+# Files that must never be in the package: the File Association tool of older builds, which a build folder that was used before may still hold.
 $forbidden = @('File Association.exe')
 
 function Reset-Folder([string]$path)

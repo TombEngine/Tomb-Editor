@@ -112,7 +112,7 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
     [RelayCommand]
     private void Confirm()
     {
-        // A sound that is missing from the current sound map keeps its id unless another sound is picked, like the previous form.
+        // A sound that is missing from the current sound map keeps its id unless another sound is picked.
         _soundSource.SoundId = SelectedSound?.Info.Id ?? _originalSoundId;
         _soundSource.PlayMode = SelectedPlayMode.Mode;
         WadSoundPlayer.StopSample();

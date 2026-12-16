@@ -11,7 +11,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Saves the changed files without being asked, when the user turned that on (plan T36).
+/// Saves the changed files without being asked, when the user turned that on.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,7 +20,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// on or off takes effect at once.
 /// </para>
 /// <para>
-/// Every save of the autosaver is announced as <see cref="DocumentSaveOrigin.Autosave"/>, so build on save (phase 6) never runs after one. The
+/// Every save of the autosaver is announced as <see cref="DocumentSaveOrigin.Autosave"/>, so build on save never runs after one. The
 /// autosaver leaves a document whose file changed on disk alone (the external-change prompt decides), and a document that an editor holds text back from.
 /// </para>
 /// </remarks>

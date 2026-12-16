@@ -9,7 +9,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The VS Code exporter (rework step R4, "one theme for the chrome and the code editors") writes the built-in Dark theme as a VS Code color
+/// The VS Code exporter (one theme for the chrome and the code editors) writes the built-in Dark theme as a VS Code color
 /// theme. The round trip reads the file back with the resolver: with the <c>darkui</c> object it must give the built-in values exactly, and
 /// that object holds only what the VS Code keys cannot carry, so an edit of <c>colors</c> takes effect. The result is also committed as
 /// <c>darkui-dark-color-theme.json</c> for VS Code.
@@ -51,7 +51,7 @@ public class VsCodeThemeWriterTests
     [DataRow(Theme.WinRoomEdit)]
     public void EveryBuiltInExport_ResolvesToExactlyTheBuiltInValues_WithTheDarkUiSection(Theme theme)
     {
-        // Light and Black are sourced from their theme files (R7), so their exports are not committed: the file in Themes is the source.
+        // Light and Black are sourced from their theme files, so their exports are not committed: the file in Themes is the source.
         // The exporter still round-trips them, with and without the code colors of the script theme. Classic (WinRoomEdit) has no file at all.
         var builtIn = ThemeDefinition.FromBuiltIn(theme);
 
@@ -328,17 +328,17 @@ public class VsCodeThemeWriterTests
         Assert.AreEqual(code.SemanticHighlighting, root.GetProperty("semanticHighlighting").GetBoolean(), $"{name}: semanticHighlighting");
     }
 
-    // The theme that the script editors use for the Dark chrome: themes.json names it as the default dark theme.
+    // The theme that the script editors use for the Dark chrome.
     private static string DefaultDarkScriptThemePath()
         => DefaultScriptThemePath("dark");
 
-    // The default script theme of a kind ("dark" or "light"), as themes.json names it.
+    // The script theme of a kind ("dark" or "light") that the script editors start with, found in themes.json.
     private static string DefaultScriptThemePath(string kind)
     {
         string folder = Path.Combine(RepoPaths.Root, "TombLib", "TombLib.Theming.Wpf", "Themes");
 
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "themes.json")), s_options);
-        string id = catalog.RootElement.GetProperty("defaults").GetProperty(kind).GetString() ?? string.Empty;
+        string id = kind == "dark" ? "tombide.vs15" : "vscode.light-modern";
 
         string relative = catalog.RootElement.GetProperty("themes").EnumerateArray()
             .Single(theme => theme.GetProperty("id").GetString() == id)

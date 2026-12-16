@@ -12,7 +12,7 @@ namespace TombIDE.Tests.Views;
 
 /// <summary>
 /// The icons of the buttons at the top of the Level Manager (Re-build All Levels, Publish..., Delete Logs...) and of the notice above the list are there after the page loads in a window, and
-/// show the glyph of the theme after a switch (round 3, F44: the images follow the theme without a new view).
+/// show the glyph of the theme after a switch (the images follow the theme without a new view).
 /// </summary>
 [TestClass]
 public class LevelManagerIconsTests

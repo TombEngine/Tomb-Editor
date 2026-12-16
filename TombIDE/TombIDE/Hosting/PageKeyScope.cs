@@ -1,6 +1,6 @@
+using DarkUI.WPF.Extensions;
 using System;
 using System.Windows;
-using System.Windows.Media;
 using TombIDE.Presentation.Shell.Commands;
 
 namespace TombIDE.Hosting;
@@ -39,7 +39,7 @@ public static class PageKeyScope
 	/// <returns><see langword="true"/> when the element or an element above it carries the scope.</returns>
 	public static bool IsInScope(DependencyObject? element, string scope)
 	{
-		for (DependencyObject? current = element; current is not null; current = GetParent(current))
+		for (DependencyObject? current = element; current is not null; current = current.GetVisualOrLogicalParent())
 		{
 			if (string.Equals(GetScope(current), scope, StringComparison.Ordinal))
 				return true;
@@ -47,8 +47,4 @@ public static class PageKeyScope
 
 		return false;
 	}
-
-	// A content element (a run of text) has no visual parent, and a popup is in the logical tree of its owner only.
-	private static DependencyObject? GetParent(DependencyObject element)
-		=> element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) ?? LogicalTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
 }

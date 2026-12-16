@@ -27,19 +27,31 @@ public sealed class StartupPreferences(IIdeSettingsStore settings, IShellStatus 
 	/// </remarks>
 	public bool OpenLastProjectAtStartup
 	{
-		get => Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult().OpenLastProjectAtStartup;
-		set
-		{
-			try
-			{
-				_ = Task.Run(() => settings.UpdateAsync(current => current with { OpenLastProjectAtStartup = value })).GetAwaiter().GetResult();
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				s_logger.Warn(exception, "The startup setting could not be saved.");
+		get => Load().OpenLastProjectAtStartup;
+		set => Save(current => current with { OpenLastProjectAtStartup = value });
+	}
 
-				status.ReportFailure(text.Format("TombIDE.Shell.Startup.SaveFailed", exception.Message));
-			}
+	/// <inheritdoc/>
+	public bool CheckForUpdatesAutomatically
+	{
+		get => Load().CheckForUpdatesAutomatically;
+		set => Save(current => current with { CheckForUpdatesAutomatically = value });
+	}
+
+	private IdeSettings Load()
+		=> Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult();
+
+	private void Save(Func<IdeSettings, IdeSettings> change)
+	{
+		try
+		{
+			_ = Task.Run(() => settings.UpdateAsync(change)).GetAwaiter().GetResult();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The startup setting could not be saved.");
+
+			status.ReportFailure(text.Format("TombIDE.Shell.Startup.SaveFailed", exception.Message));
 		}
 	}
 }

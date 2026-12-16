@@ -6,7 +6,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// Gives the editors the settings of the text editor and keeps them current (plan phase 8): every view takes <see cref="Current"/> when it opens, and a change of a setting
+/// Gives the editors the settings of the text editor and keeps them current: every view takes <see cref="Current"/> when it opens, and a change of a setting
 /// (from the Options window, a hand edit of a JSON file, or a project file that arrived) reaches the open views at once.
 /// </summary>
 /// <remarks>

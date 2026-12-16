@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The pictures of the TRX games (plan step 8.2b, decisions Q3 and Q4): the game flow names them, a picture of another type is written next to the original and the name is changed, and
+/// The pictures of the TRX games: the game flow names them, a picture of another type is written next to the original and the name is changed, and
 /// the versions for other screen shapes keep the file name of the picture.
 /// </summary>
 [TestClass]

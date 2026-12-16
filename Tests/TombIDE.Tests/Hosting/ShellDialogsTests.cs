@@ -7,7 +7,7 @@ using TombLib.WPF.Dialogs;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// The dialogs of the new TombIDE (plan step 8.2f): every dialog view model of the presentation layer and of the WPF layer (the shortcut table, F47) has a view, so that a dialog that a page asks for opens. Rename Launcher had none, and the
+/// The dialogs of the new TombIDE: every dialog view model of the presentation layer and of the WPF layer (the shortcut table) has a view, so that a dialog that a page asks for opens. Rename Launcher had none, and the
 /// dialog service answered "DataTemplate.DataType cannot be type Object" in the real exe.
 /// </summary>
 [TestClass]

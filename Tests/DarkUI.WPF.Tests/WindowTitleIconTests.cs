@@ -7,7 +7,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The title bar icon of <c>CustomWindowStyle</c> (round 4, F52): it is drawn at full strength. The half opacity it had was the look of a disabled icon, on an icon that is not disabled.
+/// The title bar icon of <c>CustomWindowStyle</c>: it is drawn at full strength. The half opacity it had was the look of a disabled icon, on an icon that is not disabled.
 /// </summary>
 [TestClass]
 public class WindowTitleIconTests

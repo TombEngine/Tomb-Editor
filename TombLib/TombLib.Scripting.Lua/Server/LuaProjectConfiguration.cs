@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace TombLib.Scripting.Lua.Server;
 
 /// <summary>
-/// Reads the parts of the <c>.luarc.json</c> of a project that the studio itself needs (plan T32): the library folders, whose files are API stubs that the user reads
+/// Reads the parts of the <c>.luarc.json</c> of a project that the studio itself needs: the library folders, whose files are API stubs that the user reads
 /// and never edits. Everything else in the file is the language server's.
 /// </summary>
 /// <remarks>
@@ -76,9 +76,6 @@ public static class LuaProjectConfiguration
 	/// <returns><see langword="true"/> when the file is below a library folder.</returns>
 	public static bool IsInLibrary(string filePath, IReadOnlyList<string> libraryFolders)
 	{
-		ArgumentNullException.ThrowIfNull(filePath);
-		ArgumentNullException.ThrowIfNull(libraryFolders);
-
 		string full = Path.GetFullPath(filePath);
 
 		foreach (string folder in libraryFolders)

@@ -7,7 +7,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The placeholder of the search boxes (owner feedback F9, F13): one adorner per box, however often the box is loaded, loses the focus or is shown again, because a second
+/// The placeholder of the search boxes: one adorner per box, however often the box is loaded, loses the focus or is shown again, because a second
 /// copy draws the text over itself, bold and smeared.
 /// </summary>
 [TestClass]

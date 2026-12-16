@@ -4,7 +4,7 @@ using TombIDE.Core.Hosting;
 namespace TombIDE.Core.Tests.Hosting;
 
 /// <summary>
-/// The relaunch of the IDE (plan step 4.8, ported from the tests of the old IDE): the new process is told which process to wait for and which configuration to use, and it
+/// The relaunch of the IDE (ported from the tests of the old IDE): the new process is told which process to wait for and which configuration to use, and it
 /// waits only for the process that it was told to.
 /// </summary>
 [TestClass]

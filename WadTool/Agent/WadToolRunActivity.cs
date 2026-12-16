@@ -13,7 +13,7 @@ namespace WadTool.Agent;
 /// that such a run keeps open), and the questions that WadTool asks outside a run (the question about unsaved changes when the window closes, the load of the files at startup).
 /// </summary>
 /// <remarks>
-/// The agent bridge refuses the runs of an agent while the count is not zero (DECISIONS-SUITE G.24, G.27): a command that asks the user a question, or opens an editor, pumps messages
+/// The agent bridge refuses the runs of an agent while the count is not zero: a command that asks the user a question, or opens an editor, pumps messages
 /// while it waits, and a change that an agent made in the meantime would be overwritten by the answer or saved with the wad. The runs that an agent started are not counted
 /// (<see cref="WadToolRunOrigin"/>), so an agent never blocks itself. The class is a source of undo groups of the command host, which opens one for every run of an action or an
 /// interactive command, so the count follows the runs that can change the wad or open a window; a query reads only and is not counted. What is not a run of a command uses

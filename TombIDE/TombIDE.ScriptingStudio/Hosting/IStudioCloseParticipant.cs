@@ -8,7 +8,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// </summary>
 /// <remarks>
 /// Register it as a scoped service. The prompt is asynchronous: the host awaits it from an async event handler, so the prompt needs no
-/// nested message pump (plan T40).
+/// nested message pump.
 /// </remarks>
 public interface IStudioCloseParticipant
 {

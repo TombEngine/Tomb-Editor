@@ -6,7 +6,7 @@ using System.Linq;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// What one slot of the icon mosaic of the Game page shows (owner decision 2026-11-29, after the old WinForms page): the image that fills the slot, how large it is drawn, and whether it is the
+/// What one slot of the icon mosaic of the Game page shows (as the old WinForms page showed it): the image that fills the slot, how large it is drawn, and whether it is the
 /// fallback that Windows uses because the icon lacks the size of the slot.
 /// </summary>
 /// <param name="Size">The edge of the slot in pixels.</param>

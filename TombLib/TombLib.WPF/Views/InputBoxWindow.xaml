@@ -14,8 +14,7 @@
     d:DataContext="{d:DesignInstance Type=viewModels:InputBoxWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
-    WindowWidth="420"
-    WindowStartupLocation="CenterScreen">
+    WindowWidth="420">
 
     <spaced:SpacedStackPanel Margin="{StaticResource Metric_MediumThickness}" Spacing="{StaticResource Metric_MediumThicknessWidth}">
         <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">

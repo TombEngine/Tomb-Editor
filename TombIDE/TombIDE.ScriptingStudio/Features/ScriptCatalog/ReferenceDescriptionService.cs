@@ -22,7 +22,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
 /// <summary>
-/// Shows the description of a reference and the table of a category in the reference split (plan T18), beside the code: a description is the preview tab that every
+/// Shows the description of a reference and the table of a category in the reference split, beside the code: a description is the preview tab that every
 /// lookup reuses, and a table is a kept tab that a description never replaces (the preview model of VS Code). With the setting that gives each item a tab of its own
 /// (<see cref="StudioSettings.CatalogItemsOpenIn"/>), the description of an item that the user opens (a double click, Enter, the menu) is a kept tab too.
 /// </summary>
@@ -190,8 +190,6 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	/// <returns><see langword="true"/> when the lookup showed something; <see langword="false"/> when the language has nothing to say about the word.</returns>
 	public async Task<bool> LookupAsync(ScriptEditorView view)
 	{
-		ArgumentNullException.ThrowIfNull(view);
-
 		if (view.Features?.Hover is not { } hover || view.DocumentUri is not { } uri)
 			return false;
 

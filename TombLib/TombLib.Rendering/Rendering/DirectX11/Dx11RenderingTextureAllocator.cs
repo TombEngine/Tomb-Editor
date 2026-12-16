@@ -57,9 +57,7 @@ namespace TombLib.Rendering.DirectX11
                 region.Front = 0;
                 region.Back = 1;
 
-                // Security clamps
-                // TODO: it doesn't cover all cases and it hides a potential bug, but I can't still 
-                // understand how the renderer is working
+                // Clamp to the atlas bounds. Out-of-range regions should not occur; the clamp may hide an upstream bug.
                 region.Left = Math.Max(region.Left, 0);
                 region.Right = Math.Min(region.Right, Size.X);
                 region.Top = Math.Max(region.Top, 0);

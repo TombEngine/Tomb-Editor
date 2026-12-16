@@ -5,7 +5,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
 /// <summary>
-/// The final target of a path (plan phase 10; phase 9 review finding 8), decided by <c>LocalPath.IsFolderOrDescendantThroughLinks</c> of the library: a junction inside the script folder that leads out of it is outside, a path outside is outside, and a script
+/// The final target of a path, decided by <c>LocalPath.IsFolderOrDescendantThroughLinks</c> of the library: a junction inside the script folder that leads out of it is outside, a path outside is outside, and a script
 /// folder that is a link itself is fine.
 /// </summary>
 [TestClass]
@@ -94,7 +94,7 @@ public class ScriptFolderConfinementTests
 	[TestMethod]
 	public void AJunctionWhoseReparseDataCannotBeRead_IsOutside_NotTakenForAnOrdinaryFolder()
 	{
-		// Phase 10 review finding 1: with a deny entry on the junction, DirectoryInfo.LinkTarget is null although Windows still follows the link.
+		// With a deny entry on the junction, DirectoryInfo.LinkTarget is null although Windows still follows the link.
 		string folder = Path.Combine(_root, "Script");
 		string link = Path.Combine(folder, "Denied");
 

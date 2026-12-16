@@ -6,7 +6,7 @@ using TombLib.Utils;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// Where the new TombIDE reads the suite theme (owner decision 58): the file in the user data of the suite, which all the tools share, unless its configuration folder was named,
+/// Where the new TombIDE reads the suite theme: the file in the user data of the suite, which all the tools share, unless its configuration folder was named,
 /// which keeps a file of its own so a test or a second instance never changes the theme of the installed tools.
 /// </summary>
 [TestClass]

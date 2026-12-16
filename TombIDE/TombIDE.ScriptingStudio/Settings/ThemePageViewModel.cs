@@ -14,8 +14,8 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The model of the page "Theme" (F43): the shared theme picker, whose one theme colors the whole window, the editors and the code, and the code colors of the selected
-/// line, which the previews beside the list show before the theme is applied. Beside the picker sits the choice "Text rendering" of the Classic theme (F82): aliased, smooth, or
+/// The model of the page "Theme": the shared theme picker, whose one theme colors the whole window, the editors and the code, and the code colors of the selected
+/// line, which the previews beside the list show before the theme is applied. Beside the picker sits the choice "Text rendering" of the Classic theme: aliased, smooth, or
 /// smooth in the script editor only. It is enabled only while the theme on screen draws aliased text, shows at once like a theme does, and is stored with Apply.
 /// </summary>
 internal sealed partial class ThemePageViewModel : ObservableObject, IDisposable

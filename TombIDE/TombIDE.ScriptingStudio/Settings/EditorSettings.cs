@@ -8,7 +8,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The settings of the text editor (plan phase 8, parity inventory section 9; T47b and T47f): what <see cref="ScriptEditorSettings"/> already applies live to every
+/// The settings of the text editor: what <see cref="ScriptEditorSettings"/> already applies live to every
 /// view. One set serves every language of the workspace: the studio has no copy of the options for each language, as VS Code has none, and a user who wants another
 /// font for the project writes it to the project file of the settings.
 /// </summary>
@@ -202,8 +202,6 @@ public static class EditorSettings
 	/// <returns>The settings of an editor.</returns>
 	public static ScriptEditorSettings Create(Func<SettingDescriptor, object?> read)
 	{
-		ArgumentNullException.ThrowIfNull(read);
-
 		int hoverDelay = (int)(read(HoverDelay) ?? 0);
 
 		return ScriptEditorSettings.Default with

@@ -18,6 +18,7 @@ using TombIDE.Core.Settings;
 using TombIDE.Core.Settings.LegacyImport;
 using TombIDE.Hosting;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Updates;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Views;
 using TombLib.Theming.Wpf;
@@ -222,7 +223,7 @@ internal static class Program
 		}
 	}
 
-	// The suite theme (owner decision 58) is the file in the user data of the suite, which Tomb Editor, Wad Tool and Sound Tool read too. A configuration folder that was
+	// The suite theme is the file in the user data of the suite, which Tomb Editor, Wad Tool and Sound Tool read too. A configuration folder that was
 	// named (the switch or the environment variable: a test or a second instance) keeps its own file, so it never changes the theme of the installed tools.
 	internal static SuiteThemeOptions CreateSuiteTheme(AppEnvironment environment)
 	{
@@ -330,6 +331,9 @@ internal static class Program
 		// The folder of the user's themes is watched from now on (not while the window starts), so a theme file that is dropped there shows in the list.
 		provider.GetRequiredService<AppThemeService>().StartWatching();
 
+		// The automatic check for updates waits a few seconds more, so that it never competes with the start; the title bar shows an update that it finds.
+		provider.GetRequiredService<AppUpdateMonitor>().Start();
+
 		string[] files = [.. options.Files];
 
 		if (files.Length > 0)
@@ -345,7 +349,7 @@ internal static class Program
 	private static async Task<bool> OpenStartupFilesAsync(string[] files, ShellCommandHandler handler)
 		=> await handler.HandleAsync([Path.GetFullPath(files[0])]);
 
-	// A command that fails is logged and never ends the application; a start whose project file is not a project file ends it, as the old IDE did ([START-CLI]).
+	// A command that fails is logged and never ends the application; a start whose project file is not a project file ends it, as the old IDE did.
 	private static async Task RunCommandAsync(Application application, Task<bool> command, bool exitOnFalse)
 	{
 		try

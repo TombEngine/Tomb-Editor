@@ -1,6 +1,6 @@
 # TombLib.Scripting
 
-Purpose: the core of the scripting libraries (`net8.0`, UI-free). It holds the contracts that the language libraries implement and that the
+Purpose: the core of the scripting libraries (UI-free). It holds the contracts that the language libraries implement and that the
 studio consumes, and no language or engine of its own.
 
 - `Languages/`: `IScriptLanguage`, `ILanguageFeatureSet` and the feature slots, `ScriptLanguageId`, the language assets and the options results.
@@ -10,7 +10,7 @@ studio consumes, and no language or engine of its own.
 - `Catalogs/`: the Script Catalog sources and rows.
 - `Resources/`: the resource locator that finds the content folders (`Configs`, `Resources`) of the application.
 - `IO/`: reading and writing of text files with their encodings, and the directory copier.
-- `Editing/` and `Completion/`: the editor command contract and the helpers that the languages share.
+- `Editing/`: the editor command contract and the helpers that the languages share.
 - `State/`: the per-project state folder (`.tide`).
 
 Depends on the Nickelony CodeKit, `Lsp.Provider.Abstractions` and Toolkit packages. The language libraries (`TombLib.Scripting.IrisScript`,

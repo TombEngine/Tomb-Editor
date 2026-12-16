@@ -22,14 +22,14 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// The build output of the Level Manager (plan step 6.5, design V16): Re-build Level and Re-build All Levels start Tomb Editor in its batch mode without a window, and this view model turns
+/// The build output of the Level Manager: Re-build Level and Re-build All Levels start Tomb Editor in its batch mode without a window, and this view model turns
 /// what it reports into the Output pane (a line for each thing that happened, a strip with the progress and Cancel Build, a Problems list), the build state of the rows of the list, and the
 /// message, the mini progress bar and the failure count of the status bar.
 /// </summary>
 /// <remarks>
 /// <para>
 /// One build runs at a time for a project. A level that is re-built while another build runs waits in the queue (its row says "Queued") and starts when the build before it is done; Re-build
-/// All Levels, Create and Import are disabled while a build runs, and Re-build Level is disabled for a level that is building or queued (design M02). Cancel Build kills the Tomb Editor process
+/// All Levels, Create and Import are disabled while a build runs, and Re-build Level is disabled for a level that is building or queued. Cancel Build kills the Tomb Editor process
 /// that was started, empties the queue and leaves the levels that were not finished without a result. The request is made from the project of the session at the moment the user asks for the
 /// build; a build writes nothing to the project file.
 /// </para>

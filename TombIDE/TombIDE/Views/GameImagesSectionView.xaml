@@ -23,7 +23,7 @@
 		</ResourceDictionary>
 	</UserControl.Resources>
 
-	<!--  The In-game images section (design U01 to U03): the head, then one row for each slot of the engine, in the order of the engine data.  -->
+	<!--  The In-game images section: the head, then one row for each slot of the engine, in the order of the engine data.  -->
 	<StackPanel>
 		<views:GameSectionHeader />
 		<ItemsControl

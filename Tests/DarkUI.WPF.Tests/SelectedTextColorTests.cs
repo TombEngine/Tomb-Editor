@@ -9,7 +9,7 @@ using TestSupport;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The text of a selected row of the list families (review 3, S3, second half): <c>ListBoxItem</c>, <c>TreeViewItem</c> and <c>DataGridRow</c> draw it
+/// The text of a selected row of the list families: <c>ListBoxItem</c>, <c>TreeViewItem</c> and <c>DataGridRow</c> draw it
 /// with <c>Brush_Selection_Text</c> while the selection is active and with <c>Brush_Text</c> while it is not, on every built-in theme. Classic has a
 /// black selection and a black text color, so the row used to show black on black.
 /// </summary>

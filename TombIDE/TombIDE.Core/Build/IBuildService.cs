@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace TombIDE.Core.Build;
 
 /// <summary>
-/// Builds levels with the batch mode of Tomb Editor (plan step 3.5): the build output of the Level Manager, Re-build Level and Re-build All Levels.
+/// Builds levels with the batch mode of Tomb Editor: the build output of the Level Manager, Re-build Level and Re-build All Levels.
 /// </summary>
 public interface IBuildService
 {

@@ -16,8 +16,8 @@ using TombLib.Workbench.Wpf.Input;
 namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
-/// The key router of the editor over the key bindings of the editor: the options that keep the repeat and the AltGr of the old key filter, the rules of the gate as they reach a key press, and the keys
-/// that the old filter ran under an accent (DECISIONS H.21 and H.24).
+/// The key router of the editor over the key bindings of the editor: the options that keep the repeat and the AltGr, the rules of the gate as they reach a key press, and the keys
+/// that run under an accent.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -142,7 +142,7 @@ public class TombEditorKeyRouterTests
     [TestMethod]
     public void AGlobalCommandThatTheUserMovedToAPlainKeyStaysOutOfATextBox_AsTheOldPerKeyRuleWas()
     {
-        // H.22: AddCamera is a Global command (its default key is Alt+C). On a plain C the old filter left the key to a text box, and so does the gate.
+        // AddCamera is a Global command (its default key is Alt+C). On a plain C the key is left to a text box, as the legacy filter did.
         WithRouterOnUiThread(KeyboardLayout.Qwerty, (rig, window, source) =>
         {
             Assert.AreEqual(KeyBindingOutcome.Succeeded, rig.Keys.Service.ApplyAsync("AddCamera", [new KeyChord(new KeyStroke(KeyCode.C, KeyModifiers.None))], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
@@ -210,7 +210,7 @@ public class TombEditorKeyRouterTests
     [TestMethod]
     public void AKeyWithTheFocusInsideAFloatingToolboxReachesTheRouterOnlyThroughItsOwnScope()
     {
-        // The toolboxes are popups with no parent: a routed key event stops at the root of the popup, so the window never sees a key pressed in one (DECISIONS H.29).
+        // The toolboxes are popups with no parent: a routed key event stops at the root of the popup, so the window never sees a key pressed in one.
         StaUiThread.Run(() =>
         {
             using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
@@ -253,7 +253,7 @@ public class TombEditorKeyRouterTests
     [TestMethod]
     public void AnEditorDefaultCommandThatTheUserMovedToANonTextKeyRunsInATextBox_AsTheOldFilterRanIt()
     {
-        // H.26: Delete is bound to a plain key by default; on Alt+F9 the old filter ran it with a text box focused, because a key with Alt is no text key.
+        // Delete is bound to a plain key by default; on Alt+F9 the legacy filter ran it with a text box focused, because a key with Alt is no text key.
         WithRouterOnUiThread(KeyboardLayout.Qwerty, (rig, window, source) =>
         {
             Assert.AreEqual(KeyBindingOutcome.Succeeded, rig.Keys.Service.ApplyAsync("Delete", [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.Alt))], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
@@ -276,7 +276,7 @@ public class TombEditorKeyRouterTests
             window.RaiseEvent(ctrlDelete);
 
             Assert.AreEqual(2, rig.RunsOf("Delete"), "Delete runs on Ctrl+Delete in a text box.");
-            Assert.IsFalse(ctrlDelete.Handled, "The key goes on to the text box, as the old filter let it.");
+            Assert.IsFalse(ctrlDelete.Handled, "The key goes on to the text box, as the legacy filter let it.");
 
             // A command with no default key, moved to Alt+F11: no text key either.
             Assert.AreEqual(KeyBindingOutcome.Succeeded, rig.Keys.Service.ApplyAsync("AddItem", [new KeyChord(new KeyStroke(KeyCode.F11, KeyModifiers.Alt))], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
@@ -290,7 +290,7 @@ public class TombEditorKeyRouterTests
     [TestMethod]
     public void AKeyThatRanItsCommandReachesTheControlThatHandlesIt_AsItDidWithTheOldFilter()
     {
-        // H.28: Escape cancels the action and still reaches a control that handles Escape (the asset grid clears its selection, the 2D map ends a rubber band), and Delete runs the Delete
+        // Escape cancels the action and still reaches a control that handles Escape (the asset grid clears its selection, the 2D map ends a rubber band), and Delete runs the Delete
         // command and the delete of a list that handles Delete (the trigger list).
         StaUiThread.Run(() =>
         {
@@ -322,7 +322,7 @@ public class TombEditorKeyRouterTests
         });
     }
 
-    // The accent's own key carries its own key, so a binding on it dispatches (DECISIONS H.21, corrected). These are ordinary tests: they pass with the installed Toolkit.
+    // The accent's own key carries its own key, so a binding on it dispatches.
     [DataTestMethod]
     [DataRow(French, KeyboardLayout.Azerty, Key.Oem6, ModifierKeys.None, "IncreaseStepHeight", DisplayName = "French ^")]
     [DataRow(German, KeyboardLayout.Qwertz, Key.Oem5, ModifierKeys.None, "RotateTexture", DisplayName = "German ^")]
@@ -341,7 +341,7 @@ public class TombEditorKeyRouterTests
         }));
     }
 
-    // While an accent is pending WPF reports Key.DeadCharProcessed for every key. The old filter read the virtual key and ran these; the Toolkit reads the key behind the mark since 83.10
+    // While an accent is pending WPF reports Key.DeadCharProcessed for every key. The Toolkit reads the key behind the mark
     // (KeyEventArgsExtensions.GetPressedKey, and the key press of the dispatcher), so each of these dispatches.
     [DataTestMethod]
     [DataRow(French, KeyboardLayout.Azerty, Key.F1, ModifierKeys.None, "Switch2DMode", DisplayName = "an F-key under a pending French accent")]

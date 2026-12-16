@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The loading surface and the steps behind it (plan step 4.7, design V08, [SHELL-STARTUP-LOAD], [START-LAUNCHER-UPDATE]): the steps run in order and tick off, what they found goes to the status bar
+/// The loading surface and the steps behind it: the steps run in order and tick off, what they found goes to the status bar
 /// and never interrupts, the content area shows the surface while the project starts, and Cancel stops the start, closes the project and shows the start page.
 /// </summary>
 [TestClass]

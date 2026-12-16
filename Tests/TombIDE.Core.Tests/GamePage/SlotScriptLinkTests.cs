@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.GamePage;
 
 /// <summary>
-/// "Go to Gameflow.lua", "Go to Settings.lua" and the game flow link of a TRX game (owner decision 2026-11-29): the link opens the script in the Scripting Studio of the session with the caret at the
+/// "Go to Gameflow.lua", "Go to Settings.lua" and the game flow link of a TRX game: the link opens the script in the Scripting Studio of the session with the caret at the
 /// picture's name, or where the name would be added; a session without a studio disables it and says why.
 /// </summary>
 [TestClass]

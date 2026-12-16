@@ -21,7 +21,7 @@ public static class ProjectNotices
 }
 
 /// <summary>
-/// Remembers, for one project, the notices that the user asked not to see again (owner decision 2026-11-29): the name of the notice and the key that it was hidden for, which is the version
+/// Remembers, for one project, the notices that the user asked not to see again: the name of the notice and the key that it was hidden for, which is the version
 /// that the engine update notice offered. The notice shows again when it has another key, such as a newer version. The answer belongs to the project and to this machine, so it is kept in the
 /// state folder of the project, <c>.tide\state\notices.json</c>.
 /// </summary>

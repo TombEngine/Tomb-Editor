@@ -10,14 +10,14 @@ using TombLib.Theming.Wpf;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The editor colors as part of the window theme (R9 slice I3a): what the contributor writes and where, and that the code colors of the built-in themes are the ones that
-/// the editors had before the window theme carried them.
+/// The editor colors as part of the window theme: what the contributor writes and where, and that the code colors of the built-in themes are the ones of the code themes
+/// that the editors used before the window theme carried them.
 /// </summary>
 [TestClass]
 public class EditorColorsContributorTests
 {
 	// The editor keys that the DarkUI theme files define themselves: the chrome of the popups, the links, the breadcrumb, the scroll bar thumbs, the diagnostics and the current line.
-	// The old default (VS15 or Light Modern) described them differently, and the window theme is the better source for them, so they may differ; every other key may not.
+	// The reference theme (VS15 or Light Modern) described them differently, and the window theme is the better source for them, so they may differ; every other key may not.
 	private static readonly string[] s_chromeKeys =
 	[
 		"BreadcrumbBarBackground",
@@ -44,7 +44,7 @@ public class EditorColorsContributorTests
 		"MarkdownRendererMutedForeground"
 	];
 
-	// Black is a black window, so its editor is black too: the surface and the strips around it follow (the owner's design of the Black theme).
+	// Black is a black window, so its editor is black too: the surface and the strips around it follow (by design of the Black theme).
 	private static readonly string[] s_blackKeys = ["BreadcrumbBarBackground", "EditorSurfaceBackground", "StickyScrollStripBackground"];
 
 	private static readonly string[] s_scopes =
@@ -69,11 +69,11 @@ public class EditorColorsContributorTests
 		yield return [BuiltInThemes.Classic.Id, "vscode.light-modern"];
 	}
 
-	public static IEnumerable<object[]> BuiltInThemesAndTheirOldDefaults => BuiltInAndBefore();
+	public static IEnumerable<object[]> BuiltInThemesAndTheirReferenceThemes => BuiltInAndBefore();
 
 	[DataTestMethod]
-	[DynamicData(nameof(BuiltInThemesAndTheirOldDefaults))]
-	public void TheEditorColors_OfABuiltInTheme_EqualThoseOfTheOldDefault_ExceptTheKeysTheThemeFileDefines(string builtInId, string beforeId)
+	[DynamicData(nameof(BuiltInThemesAndTheirReferenceThemes))]
+	public void TheEditorColors_OfABuiltInTheme_EqualThoseOfTheReferenceTheme_ExceptTheKeysTheThemeFileDefines(string builtInId, string beforeId)
 	{
 		using AppThemeService themes = CreateThemes();
 
@@ -99,8 +99,8 @@ public class EditorColorsContributorTests
 	}
 
 	[DataTestMethod]
-	[DynamicData(nameof(BuiltInThemesAndTheirOldDefaults))]
-	public void TheTokenColors_OfABuiltInTheme_EqualThoseOfTheOldDefault(string builtInId, string beforeId)
+	[DynamicData(nameof(BuiltInThemesAndTheirReferenceThemes))]
+	public void TheTokenColors_OfABuiltInTheme_EqualThoseOfTheReferenceTheme(string builtInId, string beforeId)
 	{
 		using AppThemeService themes = CreateThemes();
 
@@ -145,7 +145,7 @@ public class EditorColorsContributorTests
 	[TestMethod]
 	public void ACodeTheme_WithADarkUiBase_GivesTheEditorsItsOwnCodeColors()
 	{
-		// One theme for everything (F43): Monokai brings its code colors and its editor background, and its window is Dark's.
+		// One theme for everything: Monokai brings its code colors and its editor background, and its window is Dark's.
 		using AppThemeService themes = CreateThemes();
 
 		ThemeCatalogEntry monokai = themes.Catalog.Find("tombide.monokai")!;

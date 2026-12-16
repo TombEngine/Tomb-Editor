@@ -13,7 +13,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The New Project page (plan step 5.2, design V03 and V04): the XAML loads with the DarkUI theme, the grid of the design holds (an engine list of 272 px beside the fields in a column of 872 px),
+/// The New Project page: the XAML loads with the DarkUI theme, the grid of the design holds (an engine list of 272 px beside the fields in a column of 872 px),
 /// the Markdown of the About panel is rendered, the offline state shows Retry, step 2 shows the rows of the engine, and the busy state shows the progress bar. The pictures land in
 /// <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
@@ -113,7 +113,7 @@ public class NewProjectViewTests
 			ListBox engines = FindAll<ListBox>(view).Single(static list => AutomationId(list) == "EngineList");
 			double left = engines.TranslatePoint(new Point(0, 0), view).X;
 
-			Assert.AreEqual((1500 - 872) / 2.0 + 16, left, 1.5, "The column is centred: " + left);
+			Assert.AreEqual((1500 - 872) / 2.0 + 16, left, 1.5, "The column is centered: " + left);
 		});
 	}
 

@@ -83,7 +83,7 @@ public static class FixtureProjects
 	}
 
 	/// <summary>
-	/// The <c>GameVersion</c> value that the V1 <c>.trproj</c> has for an engine. A TR1X project is stored as <c>TR1</c> (plan section 2).
+	/// The <c>GameVersion</c> value that the V1 <c>.trproj</c> has for an engine. A TR1X project is stored as <c>TR1</c>.
 	/// </summary>
 	public static string V1GameVersion(string engineId) => engineId switch
 	{

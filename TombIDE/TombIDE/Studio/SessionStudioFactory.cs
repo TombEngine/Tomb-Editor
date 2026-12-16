@@ -15,7 +15,7 @@ using TombIDE.ScriptingStudio.Hosting;
 namespace TombIDE.Studio;
 
 /// <summary>
-/// Makes the Scripting Studio of each session (plan step 8.1): a studio host of its own over the session's project, in a service container of its own, with its own documents, its own language
+/// Makes the Scripting Studio of each session: a studio host of its own over the session's project, in a service container of its own, with its own documents, its own language
 /// servers and its own requests. The studios of all open projects share the settings and the named layouts of the user and nothing else (<see cref="StudioContainers"/>).
 /// </summary>
 /// <param name="containers">Makes the container of the studio of a project.</param>

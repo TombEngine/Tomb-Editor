@@ -9,8 +9,8 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// Every member of <see cref="Defaults"/> and its value go to <c>metrics.json</c> (plan, phase 0). Phase 2c turns the members into
-/// <c>Metric_*</c> resources with the same values and checks them against this file, so no size moves while the storage changes.
+/// Every member of <see cref="Defaults"/> and its value go to <c>metrics.json</c>. The <c>Metric_*</c> resources have the same
+/// values and are checked against this file, so no size moves while the storage changes.
 /// </summary>
 [TestClass]
 public class DefaultsMetricsTests

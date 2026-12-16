@@ -40,7 +40,7 @@ public partial class TexturePanelViewModel : ObservableObject
             UpdateButtonStates();
             RequestResetVisibleTexture?.Invoke(this, value);
 
-            // Like the previous panel, every change of the visible level texture is announced to the editor,
+            // Every change of the visible level texture is announced to the editor,
             // including list rebuilds and selection changes coming from the editor itself.
             _editor.SelectedLevelTextureChanged(value);
         }
@@ -156,7 +156,7 @@ public partial class TexturePanelViewModel : ObservableObject
         _editor = editor;
         _editor.EditorEventRaised += OnEditorEventRaised;
 
-        // Like the legacy panel, start from the configured tile size instead of the field default.
+        // Start from the configured tile size instead of the field default.
         if (_tileSizes.Contains(_editor.Configuration.TextureMap_TileSelectionSize))
             _selectedTileSize = _editor.Configuration.TextureMap_TileSelectionSize;
 
@@ -275,7 +275,7 @@ public partial class TexturePanelViewModel : ObservableObject
             foreach (var tex in settings.Textures)
                 Textures.Add(tex);
 
-            // A texture that disappeared on a reload leaves nothing selected (WinForms); only a fresh list picks the first.
+            // A texture that disappeared on a reload leaves nothing selected; only a fresh list picks the first.
             SelectedTexture = previous is null
                 ? Textures.FirstOrDefault()
                 : (Textures.Contains(previous) ? previous : null);

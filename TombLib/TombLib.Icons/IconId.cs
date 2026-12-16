@@ -19,7 +19,7 @@ public readonly record struct IconId(string Category, string Name)
     public override string ToString() => Path;
 
     /// <summary>
-    /// Parses a relative icon path such as "Actions/Play" or "Actions/Playback/Play".
+    /// Parses a relative icon path such as "Actions/Split" or "Actions/Transport/Start".
     /// </summary>
     public static IconId Parse(string path)
     {

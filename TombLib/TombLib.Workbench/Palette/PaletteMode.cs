@@ -9,7 +9,7 @@ namespace TombLib.Workbench.Palette;
 /// <param name="Name">The English name of the mode, which the commands that open it show.</param>
 /// <param name="CommandId">The id of the command that opens the palette in this mode.</param>
 /// <remarks>
-/// Modes are not invented by a feature: the table in <see cref="PaletteModes"/> is the one place that names the prefixes (T47d),
+/// Modes are not invented by a feature: the table in <see cref="PaletteModes"/> is the one place that names the prefixes,
 /// so two features cannot both take the same prefix.
 /// </remarks>
 public sealed record PaletteMode(string Id, string Prefix, string Name, string CommandId)

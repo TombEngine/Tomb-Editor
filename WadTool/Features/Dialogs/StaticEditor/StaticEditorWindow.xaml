@@ -271,7 +271,7 @@
                 </GroupBox>
         </spaced:SpacedStackPanel>
 
-        <!--  The 3D view is the legacy previous PanelRenderingStaticEditor, hosted as-is.  -->
+        <!--  The 3D view is the PanelRenderingStaticEditor, hosted in renderingHost.  -->
         <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="1">
             <Border x:Name="renderingHost" />
         </Border>

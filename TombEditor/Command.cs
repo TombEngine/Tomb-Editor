@@ -2014,11 +2014,9 @@ namespace TombEditor
                 args.Editor.ActivateDefaultControl("ImportedGeometryBrowser");
             });
 
-            AddCommand("SearchMenus", "Search menu entries", CommandType.General, delegate (CommandArgs args)
+            AddCommand(CommandPaletteCommand.Name, "Command palette...", CommandType.General, delegate (CommandArgs args)
             {
-                // Literal key kept for event-contract compatibility: the previous FormMain
-                // (removed with the WPF migration) listened for this container name.
-                args.Editor.ActivateDefaultControl("FormMain");
+                args.Editor.RequestCommandPalette();
             });
 
             AddCommand("DeleteAllLights", "Delete lights in selected rooms", CommandType.Edit, delegate (CommandArgs args)

@@ -21,28 +21,13 @@ internal static partial class XamlLocalizationKeys
 {
 
     /// <summary>
-    /// Finds the folder of the repository, the one that holds <c>Tomb Editor.sln</c>.
-    /// </summary>
-    /// <returns>The full path of the folder.</returns>
-    public static string FindRepositoryRoot()
-    {
-        for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-                return directory.FullName;
-        }
-
-        throw new AssertFailedException("The folder of the repository was not found above " + AppContext.BaseDirectory + ".");
-    }
-
-    /// <summary>
     /// Finds the keys that the XAML files of folders ask for, as a lookup reads them.
     /// </summary>
     /// <param name="folders">The folders, relative to the repository root.</param>
     /// <returns>The absolute keys.</returns>
     public static IReadOnlyList<string> FindKeys(params string[] folders)
     {
-        string root = FindRepositoryRoot();
+        string root = RepositoryLocator.FindRoot();
 
         return
         [

@@ -10,14 +10,14 @@ namespace DarkUI.WPF.Theming;
 
 /// <summary>
 /// Turns the colors of a VS Code color theme and its <c>darkui</c> overrides into a complete <see cref="ThemeDefinition"/>. It works in VS Code's key
-/// space first, so a sparse theme looks as it does in VS Code (review 1, S3):
+/// space first, so a sparse theme looks as it does in VS Code:
 /// <list type="number">
 /// <item>The override of a token that maps to VS Code keys is written back as its primary key, so the keys that depend on it follow it.</item>
 /// <item><see cref="VsCodeColorResolver"/> resolves every VS Code key for the theme kind.</item>
 /// <item>A mapped token takes the first key of its chain that the theme defines, else the first key with a default, else its rule, else the
 /// value of the base built-in theme.</item>
 /// <item>A DarkUI-only token takes its override, else its rule, else the base value. A rule reads tokens that are resolved first.</item>
-/// <item>A surface with alpha is composed over its parent token; a root surface over the base theme's value of the same token (S2).</item>
+/// <item>A surface with alpha is composed over its parent token; a root surface over the base theme's value of the same token.</item>
 /// </list>
 /// Overlay, border, text, outline and shadow tokens keep their alpha.
 /// </summary>
@@ -93,15 +93,7 @@ public static class ThemeResolver
         IReadOnlyList<ThemeIssue> issues,
         TokenTable table,
         ThemeTextRendering textRendering = ThemeTextRendering.Auto)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(workbenchColors);
-        ArgumentNullException.ThrowIfNull(overrides);
-        ArgumentNullException.ThrowIfNull(issues);
-        ArgumentNullException.ThrowIfNull(table);
-
-        return new Run(name, kind, workbenchColors, overrides, issues, table, textRendering).Resolve();
-    }
+        => new Run(name, kind, workbenchColors, overrides, issues, table, textRendering).Resolve();
 
     // The colors of a built-in theme file, read once: a base is the same for every theme that names it.
     private static BaseColors GetBaseColors(BuiltInTheme baseTheme)
@@ -262,7 +254,7 @@ public static class ThemeResolver
             return (color, source);
         }
 
-        // The edge of a control that the theme leaves out, or draws so that the control cannot be seen (owner item F79). It refines VS Code's own defaults:
+        // The edge of a control that the theme leaves out, or draws so that the control cannot be seen. It refines VS Code's own defaults:
         // dropdown.border is the color of dropdown.background in a dark theme, and button.secondaryBorder, input.border and checkbox.border are transparent or
         // near the surface. VS Code seats the controls on panels whose color differs from the control's, so it can do without an edge; here a control often sits
         // on Color_Surface itself, and a combo box whose fill, border and surface are one color is not there at all.

@@ -113,7 +113,7 @@ public class ScriptEditorMarginTests
 	});
 
 	[TestMethod]
-	public void GoToBookmark_PutsTheCaretAtTheEndOfTheLineLikeTheOldEditor() => WpfTest.Run(() =>
+	public void GoToBookmark_PutsTheCaretAtTheEndOfTheLine() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10));
@@ -157,7 +157,7 @@ public class ScriptEditorMarginTests
 	// Clear all asks first.
 
 	[TestMethod]
-	public void ClearBookmarks_AsksFirstWithTheTextOfTheOldEditor_AndKeepsTheBookmarksOnNo() => WpfTest.Run(async () =>
+	public void ClearBookmarks_AsksFirst_AndKeepsTheBookmarksOnNo() => WpfTest.Run(async () =>
 	{
 		using ScriptEditorFixture fixture = new();
 		List<string> asked = [];

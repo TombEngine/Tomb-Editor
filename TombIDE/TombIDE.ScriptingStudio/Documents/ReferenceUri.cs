@@ -4,7 +4,7 @@ using System;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// The URI of a reference tab: <c>reference:&lt;catalog&gt;/&lt;key&gt;</c>, both parts percent-encoded (plan 2.6). A <see cref="DocumentUri"/> keeps a
+/// The URI of a reference tab: <c>reference:&lt;catalog&gt;/&lt;key&gt;</c>, both parts percent-encoded. A <see cref="DocumentUri"/> keeps a
 /// URI that is not a file as opaque text and refuses spaces, backslashes and control characters, so the parts are encoded.
 /// </summary>
 internal static class ReferenceUri

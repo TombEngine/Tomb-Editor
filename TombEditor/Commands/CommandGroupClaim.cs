@@ -10,8 +10,8 @@ namespace TombEditor.Commands;
 /// The legacy commands that a command group declares: every command of some types of <see cref="CommandType"/>, plus single commands of other types, minus single commands.
 /// </summary>
 /// <remarks>
-/// A group is not tied to one type. The commands of a lane often cut across the types (Delete and SelectAll are typed Edit and belong with the objects), so a group says what it holds by types and by
-/// names. AddPortal is typed Geometry and stays with the Geometry group (decision H.44). Two groups must not claim one id: the catalog refuses it when the host is built.
+/// A group is not tied to one type. The commands of a group often cut across the types (Delete and SelectAll are typed Edit and belong with the objects), so a group says what it holds by types and by
+/// names. AddPortal is typed Geometry and stays with the Geometry group. Two groups must not claim one id: the catalog refuses it when the host is built.
 /// </remarks>
 /// <param name="Types">The types whose commands are claimed.</param>
 /// <param name="IncludeIds">The names of single commands that are claimed whatever their type.</param>

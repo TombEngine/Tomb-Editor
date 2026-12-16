@@ -13,7 +13,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The indentation commands of the Document menu (owner feedback 2): Indent Using Spaces, Indent Using Tabs, Change Tab Size, Detect Indentation from Content, and the
+/// The indentation commands of the Document menu: Indent Using Spaces, Indent Using Tabs, Change Tab Size, Detect Indentation from Content, and the
 /// two conversions. The indentation item of the status bar offers the same entries; the commands make them reachable from the palette and from a key the user binds.
 /// </summary>
 /// <remarks>

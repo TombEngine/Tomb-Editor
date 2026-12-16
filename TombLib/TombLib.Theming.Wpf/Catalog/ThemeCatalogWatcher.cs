@@ -33,21 +33,16 @@ namespace TombLib.Theming.Wpf;
 /// </remarks>
 internal sealed class ThemeCatalogWatcher : IDisposable
 {
-    private readonly object _gate = new();
     private readonly object _readLock = new();
     private readonly ThemeFileLoader _loader;
     private readonly IReadOnlyList<ThemeCatalogEntry> _builtInEntries;
     private readonly string _bundledFolder;
     private readonly string _extractionFolder;
     private readonly ILogger _logger;
-    private readonly TimeSpan _debounce;
+    private readonly DebouncedFolderWatcher _folderWatcher;
 
     private ThemeFileLoader.BundledThemes? _bundled;
     private ThemeCatalog? _catalog;
-    private FileSystemWatcher? _watcher;
-    private Timer? _timer;
-    private SynchronizationContext? _context;
-    private bool _isDisposed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ThemeCatalogWatcher"/> class. Nothing is read yet.
@@ -66,8 +61,6 @@ internal sealed class ThemeCatalogWatcher : IDisposable
         IReadOnlyList<ThemeCatalogEntry>? builtInEntries = null,
         ThemeFileLoader? loader = null)
     {
-        ArgumentNullException.ThrowIfNull(options);
-
         UserFolder = options.UserFolder;
 
         _logger = logger ?? NullLogger.Instance;
@@ -75,7 +68,15 @@ internal sealed class ThemeCatalogWatcher : IDisposable
         _builtInEntries = builtInEntries ?? [];
         _bundledFolder = options.BundledFolder;
         _extractionFolder = options.ExtractionFolder ?? GetDefaultExtractionFolder(options.UserFolder);
-        _debounce = options.Debounce;
+
+        _folderWatcher = new DebouncedFolderWatcher(
+            folder: UserFolder,
+            subject: UserFolder,
+            debounce: options.Debounce,
+            logger: _logger,
+            quiet: ReloadAfterQuiet,
+            cannotWatchWarning: "The themes folder '{Folder}' cannot be watched; a theme dropped there appears after a restart.",
+            lostEventsWarning: "The watcher of the themes folder '{Folder}' lost events; the folder is read again.");
     }
 
     /// <summary>
@@ -131,58 +132,14 @@ internal sealed class ThemeCatalogWatcher : IDisposable
     /// <exception cref="ObjectDisposedException">The watcher is disposed.</exception>
     public void StartWatching()
     {
-        lock (_gate)
-        {
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
+        ObjectDisposedException.ThrowIf(_folderWatcher.IsDisposed, this);
 
-            if (_watcher is not null)
-                return;
-
-            _context = SynchronizationContext.Current;
-
-            try
-            {
-                Directory.CreateDirectory(UserFolder);
-
-                _timer = new Timer(_ => ReloadAfterQuiet(), null, Timeout.Infinite, Timeout.Infinite);
-                _watcher = new FileSystemWatcher(UserFolder)
-                {
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.CreationTime,
-                    IncludeSubdirectories = false
-                };
-
-                _watcher.Created += HandleFolderChanged;
-                _watcher.Changed += HandleFolderChanged;
-                _watcher.Deleted += HandleFolderChanged;
-                _watcher.Renamed += HandleFolderChanged;
-                _watcher.Error += HandleWatcherError;
-                _watcher.EnableRaisingEvents = true;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
-            {
-                // The themes that are there stay; the user can still restart to pick up a new file.
-                _logger.LogWarning(exception, "The themes folder '{Folder}' cannot be watched; a theme dropped there appears after a restart.", UserFolder);
-            }
-        }
+        _folderWatcher.Start();
     }
 
     /// <inheritdoc/>
     public void Dispose()
-    {
-        lock (_gate)
-        {
-            if (_isDisposed)
-                return;
-
-            _isDisposed = true;
-
-            _watcher?.Dispose();
-            _timer?.Dispose();
-
-            _watcher = null;
-            _timer = null;
-        }
-    }
+        => _folderWatcher.Dispose();
 
     private static string GetDefaultExtractionFolder(string userFolder)
     {
@@ -223,34 +180,12 @@ internal sealed class ThemeCatalogWatcher : IDisposable
         return new ThemeCatalog(entries, issues);
     }
 
-    private void HandleFolderChanged(object sender, FileSystemEventArgs e)
-        => Rearm();
-
-    private void HandleWatcherError(object sender, ErrorEventArgs e)
-    {
-        _logger.LogWarning(e.GetException(), "The watcher of the themes folder '{Folder}' lost events; the folder is read again.", UserFolder);
-
-        Rearm();
-    }
-
-    // Several events (a copy raises a created and some changed events) make one read once the folder is quiet.
-    private void Rearm()
-    {
-        lock (_gate)
-        {
-            if (!_isDisposed)
-                _timer?.Change(_debounce, Timeout.InfiniteTimeSpan);
-        }
-    }
-
-    // This runs on a thread of the pool, where an exception that escapes ends the process, so nothing escapes.
+    // Several events (a copy raises a created and some changed events) make one read once the folder is quiet. This runs on a thread of the pool,
+    // where an exception that escapes ends the process, so nothing escapes.
     private void ReloadAfterQuiet()
     {
-        lock (_gate)
-        {
-            if (_isDisposed)
-                return;
-        }
+        if (_folderWatcher.IsDisposed)
+            return;
 
         try
         {
@@ -264,18 +199,15 @@ internal sealed class ThemeCatalogWatcher : IDisposable
 
     private void Raise()
     {
-        lock (_gate)
-        {
-            if (_isDisposed)
-                return;
-        }
+        if (_folderWatcher.IsDisposed)
+            return;
 
         EventHandler? handler = CatalogChanged;
 
         if (handler is null)
             return;
 
-        if (_context is { } context)
+        if (_folderWatcher.Context is { } context)
             context.Post(_ => InvokeHandlers(handler), null);
         else
             InvokeHandlers(handler);

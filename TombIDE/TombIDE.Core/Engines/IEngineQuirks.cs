@@ -7,11 +7,19 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// The behaviors of an engine that are code and cannot be described by an <see cref="EngineDefinition"/> (plan section 2). A service asks the <see cref="IEngineQuirkProvider"/> for
+/// The behaviors of an engine that are code and cannot be described by an <see cref="EngineDefinition"/>. A service asks the <see cref="IEngineQuirkProvider"/> for
 /// the quirks of the engine of its project and calls them without knowing which engine it is.
 /// </summary>
 public interface IEngineQuirks
 {
+	/// <summary>
+	/// Finds out whether the <c>Assets</c> folder of the IDE, which a new project of the engine starts with, is missing.
+	/// </summary>
+	/// <param name="resources">The files of the IDE.</param>
+	/// <returns>The folder that is not there, or <see langword="null"/> when the engine needs no assets or they are there.</returns>
+	string? FindMissingAssets(IdeResources resources)
+		=> null;
+
 	/// <summary>
 	/// Finishes the files of a new project after the archives are extracted and before the project file is written.
 	/// </summary>

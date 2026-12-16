@@ -15,7 +15,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The shared rename dialog (plan step 5.4, design V06): it loads with the DarkUI theme, is 520 px wide, shows the name, the help line that becomes the error, and the section with the file
+/// The shared rename dialog: it loads with the DarkUI theme, is 520 px wide, shows the name, the help line that becomes the error, and the section with the file
 /// and the folder option. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]

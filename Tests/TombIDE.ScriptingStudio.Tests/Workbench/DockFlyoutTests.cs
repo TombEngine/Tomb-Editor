@@ -15,7 +15,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The size of the flyout of an auto-hidden pane (owner feedback F73): a pane that is collapsed to the side bar opens at the size it had while docked, a pane with no
+/// The size of the flyout of an auto-hidden pane: a pane that is collapsed to the side bar opens at the size it had while docked, a pane with no
 /// size opens at the default of its side (the Script Catalog wider, for its table), a stored size that is too small is raised to the minimum, and a dragged size is kept
 /// through a save and a restore of the layout, until the pane is docked and collapsed again (its docked size wins then).
 /// </summary>
@@ -131,7 +131,7 @@ public partial class DockFlyoutTests
 
 			Assert.AreEqual(StudioDock.CatalogFlyoutWidth + Edge, OpenFlyout(dock, StudioPaneIds.ScriptCatalog).ActualWidth, Tolerance, "The catalog opens at its own default, wider than the other panes.");
 
-			// A layout that stored 90 pixels, which is what the owner's screenshot shows.
+			// A layout that stored 90 pixels.
 			dock.Apply(editors, StoredSizes().Replace(panels, static match => $" AutoHide{match.Groups["name"].Value}=\"90\""));
 			WpfTestHost.Flush();
 

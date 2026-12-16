@@ -3,7 +3,7 @@ using System;
 namespace TombIDE.ScriptingStudio.Workbench.Panes;
 
 /// <summary>
-/// Where a language module adds its panes (phase 5 review #8): the modules activate after the window is built, so a pane registered here is added to the
+/// Where a language module adds its panes: the modules activate after the window is built, so a pane registered here is added to the
 /// live dock.
 /// </summary>
 public interface IStudioPaneRegistry

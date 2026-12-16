@@ -9,7 +9,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Launching;
 
 /// <summary>
-/// What the check of the launcher of a project found ([START-LAUNCHER-UPDATE]).
+/// What the check of the launcher of a project found.
 /// </summary>
 public enum LauncherUpdateStatus
 {
@@ -34,7 +34,7 @@ public enum LauncherUpdateStatus
 public sealed record LauncherUpdateResult(LauncherUpdateStatus Status, Exception? Error = null);
 
 /// <summary>
-/// Keeps the launcher of a project (<c>PLAY.exe</c>) as new as the one that TombIDE brings, when the project is opened ([START-LAUNCHER-UPDATE]).
+/// Keeps the launcher of a project (<c>PLAY.exe</c>) as new as the one that TombIDE brings, when the project is opened.
 /// </summary>
 public interface ILauncherUpdater
 {

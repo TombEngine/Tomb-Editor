@@ -1,4 +1,5 @@
 using System.Reflection;
+using TestSupport;
 using TombIDE.ScriptingStudio.Settings;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Services;
@@ -6,7 +7,7 @@ using TombLib.WPF.Services;
 namespace TombIDE.ScriptingStudio.Tests.Localization;
 
 /// <summary>
-/// The texts of the settings (plan T43, phase 6 review #20): every setting that the studio declares has its title and description in the string table, so the
+/// The texts of the settings: every setting that the studio declares has its title and description in the string table, so the
 /// Options window shows the translated text and not the English fallback of the descriptor.
 /// </summary>
 [TestClass]
@@ -75,21 +76,10 @@ public class SettingTextsTests
 	[TestMethod]
 	public void TheStringTable_IsPlainAscii_SoNoEncodingCanBreakIt()
 	{
-		string path = System.IO.Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.WPF", "Resources", "Localization", "EN", "TombIDE.json");
+		string path = System.IO.Path.Combine(RepositoryLocator.FindRoot(), "TombLib", "TombLib.WPF", "Resources", "Localization", "EN", "TombIDE.json");
 		byte[] bytes = System.IO.File.ReadAllBytes(path);
 
 		Assert.IsTrue(bytes.All(static value => value < 128), "A character outside ASCII belongs in the table as a JSON escape (\u2022).");
-	}
-
-	private static string FindRepositoryRoot()
-	{
-		for (var directory = new System.IO.DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-		{
-			if (System.IO.File.Exists(System.IO.Path.Combine(directory.FullName, "Tomb Editor.sln")))
-				return directory.FullName;
-		}
-
-		throw new System.IO.DirectoryNotFoundException("The repository root was not found.");
 	}
 
 	// Every static "All" list of settings in the studio assembly: a setting that a new module adds is checked without touching this test.

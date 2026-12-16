@@ -22,7 +22,7 @@
 	</UserControl.Resources>
 
 	<!--
-		New Level (design V13, R9): "Level Manager > New Level", a sub-page built like the setup pages (the heading with its Back over a rule, the 872 px column, a summary line, the footer): the
+		New Level: "Level Manager > New Level", a sub-page built like the setup pages (the heading with its Back over a rule, the 872 px column, a summary line, the footer): the
 		name rows, the shared Script section; the footer has Cancel at the far left and Create (the default button) at the right. While the level is made the form is disabled and the footer is one progress bar with Cancel.
 	-->
 	<controls:PageFrame

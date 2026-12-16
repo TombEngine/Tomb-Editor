@@ -8,7 +8,7 @@ namespace TombEditor.Features.Dialogs.TexturePreview;
 
 /// <summary>
 /// Borderless pop-up that previews a <see cref="LevelTexture"/>. Closes when it
-/// loses focus, mirroring the previous <c>FormPreviewTexture</c> behavior.
+/// loses focus.
 /// </summary>
 public partial class TexturePreviewWindow : Window
 {
@@ -46,7 +46,7 @@ public partial class TexturePreviewWindow : Window
             MapView.VisibleTexture = vm.VisibleTexture;
     }
 
-    /// <summary>Convenience helper for previous callers - sets the WPF owner from an HWND.</summary>
+    /// <summary>Convenience helper that sets the WPF owner from an HWND.</summary>
     public void SetOwnerFromHwnd(System.IntPtr hwnd)
     {
         if (hwnd == System.IntPtr.Zero)

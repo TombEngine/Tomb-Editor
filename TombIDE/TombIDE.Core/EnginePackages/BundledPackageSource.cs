@@ -60,7 +60,7 @@ public sealed class BundledPackageSource : IEnginePackageSource
 		return packages;
 	}
 
-	// The manifest of a package that has one gives its version and its About text; a package without one (the presets that ship today) is offered as it is.
+	// The manifest of a package that has one gives its version and its About text; a package without one (the presets that ship with the IDE) is offered as it is.
 	private async Task<EnginePackage> ReadAsync(EngineDefinition engine, string path, CancellationToken cancellationToken)
 	{
 		var bare = new EnginePackage { Engine = engine.Id, FilePath = path, SourceName = Name };

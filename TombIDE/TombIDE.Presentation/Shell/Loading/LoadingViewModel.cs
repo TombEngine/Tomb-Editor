@@ -8,7 +8,7 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.Shell.Loading;
 
 /// <summary>
-/// The loading surface of a project that is being opened (design V08, [SHELL-STARTUP-LOAD]): the shell frame is there at once, and the content area shows what the project is doing before it can be
+/// The loading surface of a project that is being opened: the shell frame is there at once, and the content area shows what the project is doing before it can be
 /// used: the game executable and the name of the project, the progress, the step that runs, the steps that are done and the ones that wait, and Cancel.
 /// </summary>
 public sealed class LoadingViewModel : ObservableObject

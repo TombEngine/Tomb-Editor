@@ -5,7 +5,7 @@ using System.Windows.Input;
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
     /// <summary>
-    /// Keyboard shortcuts of the node editor (same map as the previous editor): N/A add action,
+    /// Keyboard shortcuts of the node editor: N/A add action,
     /// C add condition (Shift or Alt links through Else), L link selected, Ctrl+A select all,
     /// Esc deselect, Delete/Backspace delete selected (Shift clears all without asking), Ctrl+C/X/V clipboard.
     /// </summary>

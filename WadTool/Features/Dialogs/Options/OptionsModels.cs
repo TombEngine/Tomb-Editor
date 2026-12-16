@@ -3,13 +3,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Theming;
 
 namespace WadTool.Features.Dialogs.Options
 {
     /// <summary>
-    /// The kind of editor an <see cref="OptionItem"/> is rendered with. Mirrors the control types the
-    /// legacy <c>FormOptionsBase</c> supported (checkbox / numeric / text / combo / color).
+    /// The kind of editor an <see cref="OptionItem"/> is rendered with (checkbox / numeric / text /
+    /// combo / color / theme picker).
     /// </summary>
     public enum OptionKind
     {
@@ -20,13 +21,15 @@ namespace WadTool.Features.Dialogs.Options
         Color,
 
         /// <summary>The shared color theme picker; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
-        ThemePicker
+        ThemePicker,
+
+        /// <summary>The page of the file types of the suite; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
+        FileTypes
     }
 
     /// <summary>
     /// A single configurable option. <see cref="ConfigName"/> is the <see cref="Configuration"/>
-    /// property name the value is read from / written to by reflection, exactly like the previous
-    /// control <c>Tag</c> did in the old FormOptions.
+    /// property name the value is read from / written to by reflection.
     /// </summary>
     public partial class OptionItem : ObservableObject
     {
@@ -37,6 +40,9 @@ namespace WadTool.Features.Dialogs.Options
 
         /// <summary>The picker that a <see cref="OptionKind.ThemePicker"/> row shows.</summary>
         public ThemePickerViewModel? Picker { get; init; }
+
+        /// <summary>The page that a <see cref="OptionKind.FileTypes"/> row shows.</summary>
+        public FileTypesViewModel? FileTypes { get; init; }
 
         // Numeric metadata.
         public double Minimum { get; init; }

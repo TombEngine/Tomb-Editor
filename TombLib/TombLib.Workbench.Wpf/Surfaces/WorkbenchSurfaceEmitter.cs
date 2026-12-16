@@ -76,7 +76,7 @@ public sealed class WorkbenchSurfaceEmitter
         return toolbar;
     }
 
-    /// <summary>Writes a tray with one toolbar per name, in order, as the editors lay out their toolbars. A divider stands before every toolbar after the first, as in the WinForms toolbars.</summary>
+    /// <summary>Writes a tray with one toolbar per name, in order, as the editors lay out their toolbars. A divider stands before every toolbar after the first.</summary>
     /// <param name="names">The names of the toolbars.</param>
     /// <returns>The tray.</returns>
     public ToolBarTray CreateToolbarTray(params string[] names)
@@ -164,7 +164,7 @@ public sealed class WorkbenchSurfaceEmitter
         toolbar.Padding = new Thickness(3.0, 1.0, 1.0, 1.0);
     }
 
-    // A command with a label shows its icon and the text side by side, as the build button of the WinForms toolbar does; the others show the icon only.
+    // A command with a label shows its icon and the text side by side; the others show the icon only.
     private object? CreateToolbarContent(SurfaceCommand command)
     {
         if (!_toolbarLabels.TryGetValue(command.CommandId, out string? labelKey) || command.IconKey is not { } iconKey || _icons.Create(iconKey) is not { } icon)

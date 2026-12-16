@@ -29,14 +29,14 @@ internal sealed record SourceFile(string RelativePath, string Code)
 
 /// <summary>
 /// Reads the XAML and C# sources of the product for the scan tests: the guard tests of resource keys, overlay brushes and animations.
-/// The tests, the tools of the repository (the Tools folder at the root: the codemod names the old keys, ViewRender reads the background to draw on) and the build output are not scanned: they name the bad cases on purpose.
+/// The tests, the tools of the repository (the Tools folder at the root: ViewRender reads the background to draw on) and the build output are not scanned: they name the bad cases on purpose.
 /// </summary>
 internal static class SourceScanner
 {
     private static readonly string[] s_excludedFolders =
     [
         "bin", "obj", ".git", ".vs", ".vscode", ".claude", "node_modules", "artifacts", "TestResults", "packages", "Tests",
-        "Build (x64)", "BuildRelease (x64)", "Build (x86)", "BuildRelease (x86)", "Modernization Archive", "Libs"
+        "Build (x64)", "BuildRelease (x64)", "Build (x86)", "BuildRelease (x86)", "Libs"
     ];
 
     private static readonly Lazy<IReadOnlyList<SourceFile>> s_files = new(ReadAll);

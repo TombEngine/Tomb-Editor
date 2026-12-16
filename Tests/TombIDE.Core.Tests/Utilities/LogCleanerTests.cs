@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Utilities;
 
 /// <summary>
-/// Delete Logs and Error Dumps (plan step 6.8) on generated projects: what counts as a log comes from the engine record (the common rules for every engine, the crash files of the classic engines
+/// Delete Logs and Error Dumps on generated projects: what counts as a log comes from the engine record (the common rules for every engine, the crash files of the classic engines
 /// only), a folder of logs goes whole, the state folder of the studio and the backups of an update are left alone, and everything goes into the recycle bin, an item that cannot go is left and counted.
 /// </summary>
 [TestClass]
@@ -136,7 +136,7 @@ public class LogCleanerTests
 
 		LogItems found = await new LogCleaner(_recycler).FindAsync(project);
 
-		// The files behind a link are not the engine's (phase 6 checkpoint: the recursive pattern followed junctions out of the project).
+		// The files behind a link are not the engine's (a recursive pattern would follow junctions out of the project).
 		CollectionAssert.AreEqual(new[] { own }, found.Files.ToArray());
 		Assert.AreEqual(0, found.Folders.Count, "A logs folder that is a link is left alone.");
 		Assert.IsTrue(File.Exists(foreign));

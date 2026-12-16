@@ -31,7 +31,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.Palette;
 
 /// <summary>
-/// Offers the modes of the palette that depend on the project (plan T47d): files (<c>Ctrl+P</c>, with the entry filter of the Explorer), the symbols of the editor
+/// Offers the modes of the palette that depend on the project: files (<c>Ctrl+P</c>, with the entry filter of the Explorer), the symbols of the editor
 /// (<c>@</c> and <c>@:</c>), go to line (<c>:</c>), the symbols of the workspace (<c>#</c>), the open editors (<c>edt </c>) and the Script Catalog (<c>%</c>). The commands
 /// mode belongs to the palette host itself.
 /// </summary>

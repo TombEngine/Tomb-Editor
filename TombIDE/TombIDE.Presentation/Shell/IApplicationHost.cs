@@ -1,7 +1,7 @@
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
-/// What the shell asks of the application that hosts it: to end, and to start again after it ended (plan step 4.8). The WPF layer implements it over the main window and the entry
+/// What the shell asks of the application that hosts it: to end, and to start again after it ended. The WPF layer implements it over the main window and the entry
 /// point; a test records the calls.
 /// </summary>
 public interface IApplicationHost

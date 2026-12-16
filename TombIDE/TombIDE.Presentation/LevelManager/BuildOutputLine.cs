@@ -24,7 +24,7 @@ public enum BuildLineKind
 }
 
 /// <summary>
-/// A line of the build output (design V16).
+/// A line of the build output.
 /// </summary>
 public sealed class BuildOutputLine : ObservableObject
 {

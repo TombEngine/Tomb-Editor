@@ -16,7 +16,7 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 /// <summary>Keyframe and animation editing operations.</summary>
 public partial class AnimationEditorWindowViewModel
 {
-    // ---- Keyframe & animation operations (slice 3c) ----
+    // ---- Keyframe & animation operations ----
 
     private void OnKeyframesListChanged()
     {
@@ -266,7 +266,7 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void FixAnimation() => FixAnimations(AnimationFixScope.Current);
 
-    // ---- Animation operations (slice 3d) ----
+    // ---- Animation operations ----
 
     [RelayCommand]
     private void DeleteAnimation()

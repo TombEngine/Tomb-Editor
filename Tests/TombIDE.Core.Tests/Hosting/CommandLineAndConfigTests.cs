@@ -4,7 +4,7 @@ using TombLib.Utils;
 namespace TombIDE.Core.Tests.Hosting;
 
 /// <summary>
-/// The command line of the new IDE ([START-CLI]) and the configuration folder (plan step 4.1): a project file is the first file, the switches work in both forms, and the folder
+/// The command line of the IDE and the configuration folder: a project file is the first file, the switches work in both forms, and the folder
 /// of the old IDE is never used.
 /// </summary>
 [TestClass]

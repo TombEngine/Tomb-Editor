@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Launching;
 
 /// <summary>
-/// The launch gate and the start of the game ([SHELL-HOTKEYS], plan step 4.2a): what the engine needs comes from its data, and nothing starts when the gate says no.
+/// The launch gate and the start of the game: what the engine needs comes from its data, and nothing starts when the gate says no.
 /// </summary>
 [TestClass]
 public class GameLauncherTests

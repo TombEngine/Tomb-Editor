@@ -1,18 +1,21 @@
 <Project>
   <PropertyGroup>
     <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0-windows</TargetFramework>
+    <!-- C# 12 is a deliberate pin: raising the language version is an upgrade with its own review, not a side effect of a build change. -->
     <LangVersion Condition="'$(LangVersion)' == ''">12</LangVersion>
-    <!-- WinForms designer serialization analyzer (.NET 9+) flags every legacy control property; the legacy controls are not edited in the designer. -->
-    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <!-- Nullable reference types are on by default. The projects that predate them opt out with Nullable disable in their csproj, so that the exception is visible. -->
+    <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
+    <!-- StrictLibrary=true, set in a csproj, opts the library into the documentation and code style rules of StrictLibrary.targets. A project sets it after this file has been read, and the
+         XML documentation file has to be known before the C# targets are read, so the rules are imported at that point. -->
+    <CustomBeforeMicrosoftCSharpTargets>$(MSBuildThisFileDirectory)StrictLibrary.targets</CustomBeforeMicrosoftCSharpTargets>
     <Configurations Condition="'$(Configurations)' == ''">Debug;Release</Configurations>
     <Platforms Condition="'$(Platforms)' == ''">x64;x86</Platforms>
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'Any CPU' or '$(Platform)' == 'AnyCPU'">x64</Platform>
     <NormalizedPlatform>$(Platform.Replace(' ', ''))</NormalizedPlatform>
     <NormalizedPlatform Condition="'$(NormalizedPlatform)' == ''">x64</NormalizedPlatform>
-    <UseSharedOutputPath Condition="'$(UseSharedOutputPath)' == ''
-        and '$(MSBuildProjectName)' != 'DarkUI.WPF.Demo'
-        and '$(MSBuildProjectName)' != 'Example'
-        and '$(MSBuildProjectName.EndsWith(`.Tests`))' != 'True'">true</UseSharedOutputPath>
+    <!-- The libraries and applications of the suite write into one shared output folder. Tests/Directory.Build.props and Tools/Directory.Build.props switch it off before they import this file.
+         The icon pipeline has no such file, so its project file sets its own output path; the demo is left out by name. -->
+    <UseSharedOutputPath Condition="'$(UseSharedOutputPath)' == '' and '$(MSBuildProjectName)' != 'DarkUI.WPF.Demo'">true</UseSharedOutputPath>
     <SharedDebugOutputRoot Condition="'$(SharedDebugOutputRoot)' == '' and '$(UseSharedOutputPath)' == 'true'">Build</SharedDebugOutputRoot>
     <SharedReleaseOutputRoot Condition="'$(SharedReleaseOutputRoot)' == '' and '$(UseSharedOutputPath)' == 'true'">BuildRelease</SharedReleaseOutputRoot>
     <SharedDebugOutputRoot Condition="'$(UseSharedOutputPath)' == 'true' and '$(MSBuildProjectName)' == 'NgXmlBuilder'">BuildNgXmlBuilder</SharedDebugOutputRoot>
@@ -29,25 +32,31 @@
     <PfimVersion Condition="'$(PfimVersion)' == ''">0.10.3</PfimVersion>
     <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.4</SkiaSharpVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
-    <!-- The updater of the suite (TombLib.Updates). The vpk tool that packs the releases (.config/dotnet-tools.json) takes the same version. -->
+    <AvalonEditVersion Condition="'$(AvalonEditVersion)' == ''">6.3.1.120</AvalonEditVersion>
+    <CommunityToolkitMvvmVersion Condition="'$(CommunityToolkitMvvmVersion)' == ''">8.4.0</CommunityToolkitMvvmVersion>
+    <XamlBehaviorsWpfVersion Condition="'$(XamlBehaviorsWpfVersion)' == ''">1.1.135</XamlBehaviorsWpfVersion>
+    <!-- SharpVectors (the SVG renderer of TombLib.Icons and its icon pipeline) and NAudio.Flac (TombLib) are referenced by file from the package folder, so the version is also part of a path. -->
+    <SharpVectorsVersion Condition="'$(SharpVectorsVersion)' == ''">1.8.4</SharpVectorsVersion>
+    <NAudioFlacVersion Condition="'$(NAudioFlacVersion)' == ''">1.0.2</NAudioFlacVersion>
+    <!-- The updater of the suite (TombLib.Updates). The vpk tool that packs the releases (dotnet-tools.json) takes the same version. -->
     <VelopackVersion Condition="'$(VelopackVersion)' == ''">1.2.161</VelopackVersion>
-    <!-- Every project copies into one shared output folder, so a package that two projects resolve to different versions
-         is a race: the last writer wins. The rule is one version for each package, not one version for a whole family. NLog and the
-         Microsoft.Extensions.* packages that the projects reference themselves (DependencyInjection, Logging and their
-         Abstractions) take one version here; a transitive package that only one resolution chain reaches keeps the version of that chain
-         (TombIDE resolves Microsoft.Extensions.Configuration.Abstractions 8.0.0 through NLog.Extensions.Logging, beside the
-         10.0.13 packages, and the guard passes because no project resolves that package twice). System.IO.Pipelines takes one
-         version through a direct reference in TombLib.csproj (the root of the K4os chain that asks for 6.0.3), TombLib.Scripting.Lua,
-         TombLib.Scripting.Engines and TombLib.Workbench (the projects that do not reach TombLib). It is the version that
-         System.Text.Json 10.0.13 asks for, which Nickelony.Toolkit.Commands depends on; the StreamJsonRpc and Nerdbank chains ask for
-         8.0.0 or more. Microsoft.Extensions.* is 10.0.13 for the same reason: ModelContextProtocol.Core 2.3.0, under
-         Nickelony.Toolkit.Commands.Mcp (the agent bridge of TombLib.Workbench), asks for Microsoft.Extensions.Logging.Abstractions 10.0.13, and
-         every project of the shared output folder takes the one version. -->
+    <!-- Every project copies into one shared output folder, so each package takes one version: a package that two projects resolve to
+         different versions is a race, and the last writer wins. -->
     <NLogVersion Condition="'$(NLogVersion)' == ''">5.5.0</NLogVersion>
+    <!-- A version anchor: the direct references in TombLib, TombLib.Scripting.Engines, TombLib.Scripting.Lua and TombLib.Workbench lift the output folder to the
+         version that System.Text.Json (under Nickelony.Toolkit.Commands) asks for. -->
     <SystemIoPipelinesVersion Condition="'$(SystemIoPipelinesVersion)' == ''">10.0.13</SystemIoPipelinesVersion>
+    <!-- 10.0.13 because ModelContextProtocol.Core (the agent bridge of TombLib.Workbench) asks for Microsoft.Extensions.Logging.Abstractions 10.0.13. -->
     <MicrosoftExtensionsVersion Condition="'$(MicrosoftExtensionsVersion)' == ''">10.0.13</MicrosoftExtensionsVersion>
+    <!-- The packages of the test projects (Tests/Directory.Build.props gives the first three to each of them) and the Roslyn package of the two projects that read source files as syntax. The test
+         projects write to their own folders, so these versions do not have to match the packages of the shipped output. -->
+    <MSTestVersion Condition="'$(MSTestVersion)' == ''">2.2.10</MSTestVersion>
+    <TestSdkVersion Condition="'$(TestSdkVersion)' == ''">17.5.0</TestSdkVersion>
+    <CoverletVersion Condition="'$(CoverletVersion)' == ''">3.2.0</CoverletVersion>
+    <MoqVersion Condition="'$(MoqVersion)' == ''">4.20.69</MoqVersion>
+    <CodeAnalysisCSharpVersion Condition="'$(CodeAnalysisCSharpVersion)' == ''">4.11.0</CodeAnalysisCSharpVersion>
     <Company>Tomb Engine Team</Company>
-    <Copyright>Copyright © Tomb Engine Team 2017 - 2026</Copyright>
+    <Copyright>Copyright (c) Tomb Engine Team 2017 - 2026</Copyright>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 

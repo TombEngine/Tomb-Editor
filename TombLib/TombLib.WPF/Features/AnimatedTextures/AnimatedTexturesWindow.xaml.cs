@@ -4,6 +4,7 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.ViewModels;
 
 namespace TombLib.WPF.Features.AnimatedTextures
 {
@@ -51,7 +52,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
         // The VM cannot show windows itself, so it raises a request and the view answers it here.
         private void OnInputRequested(object? sender, TextInputRequest e)
         {
-            var viewModel = new InputDialogViewModel(e.Title, e.Label, e.Value);
+            var viewModel = new InputBoxWindowViewModel(e.Title, e.Label, e.Value, allowEmpty: true);
             if (DialogHost.Show(viewModel, HostWindow))
                 e.Accept(viewModel.Value);
         }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,12 +13,12 @@ using TombLib.Workbench.Commands;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// The agent bridge of the workbench (T7): an MCP server that serves an explicit list of commands to a local AI agent, off until the
+/// The agent bridge of the workbench: an MCP server that serves an explicit list of commands to a local AI agent, off until the
 /// user turns it on and asking the user before an agent runs a command.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The security rules, which are the plan's and the library's together:
+/// The security rules, which are the host's and the library's together:
 /// </para>
 /// <list type="bullet">
 /// <item><description>It is off by default. Nothing starts it but <see cref="Start"/>, which the settings page and the commands of the
@@ -47,7 +46,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// </para>
 /// <para>
 /// The texts for the user (why the bridge did not start) are the studio's: <see cref="AgentBridgeStartResult"/> carries an outcome,
-/// and the studio words the sentence from its string table (T3).
+/// and the studio words the sentence from its string table.
 /// </para>
 /// </remarks>
 public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
@@ -187,35 +186,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         return CommandMcpAgentSnippetFactory.Create(server, new CommandMcpAgentSnippetOptions { RelayArguments = [.. _options.RelayArguments] });
     }
 
-    /// <summary>
-    /// Puts the setup text of one agent on the clipboard.
-    /// </summary>
-    /// <param name="agent">The name of the agent as <see cref="GetSnippets"/> lists it.</param>
-    /// <returns><see langword="true"/> when the text was copied; <see langword="false"/> while the bridge is off, for an agent the library does not know, or when the host has no clipboard.</returns>
-    public bool CopySnippet(string agent)
-    {
-        if (_options.CopyText is not { } copy)
-            return false;
-
-        CommandMcpAgentSnippet? snippet = GetSnippets().FirstOrDefault(candidate => string.Equals(candidate.Agent, agent, StringComparison.OrdinalIgnoreCase));
-
-        if (snippet is null)
-            return false;
-
-        try
-        {
-            copy(snippet.Text);
-
-            return true;
-        }
-        catch (Exception exception)
-        {
-            LogCopyFailed(_logger, exception, agent);
-
-            return false;
-        }
-    }
-
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
@@ -264,9 +234,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The agent bridge stopped serving after an unexpected error.")]
     private static partial void LogFaulted(ILogger logger, Exception exception);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The setup text for {Agent} could not be copied.")]
-    private static partial void LogCopyFailed(ILogger logger, Exception exception, string agent);
 
     private static string? FormatArguments(JsonElement? arguments)
     {

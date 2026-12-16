@@ -8,7 +8,7 @@ using TombLib.LevelData;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The File Explorer tree (plan T29, T46, phase 7): what it lists in each mode, and that .tide is never listed.
+/// The File Explorer tree: what it lists in each mode, and that .tide is never listed.
 /// </summary>
 [TestClass]
 public class ExplorerTests

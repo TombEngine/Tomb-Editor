@@ -1,6 +1,6 @@
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -25,8 +25,6 @@ public sealed class GameFlowCompletionProvider : ICompletionProvider
 	/// <returns>The full set of contextually valid completion items.</returns>
 	public IReadOnlyList<CompletionItem> GetCompletionItems(CompletionRequest request)
 	{
-		ArgumentNullException.ThrowIfNull(request);
-
 		var items = new List<CompletionItem>();
 		var seenInsertionTexts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

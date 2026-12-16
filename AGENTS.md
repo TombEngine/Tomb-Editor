@@ -15,7 +15,9 @@ precedence for the files they cover.
 
 ## Project Context
 
-- Language: **C# targeting .NET 10** in a Windows desktop application.
+- Language: **C#** in a Windows desktop application. `Directory.Build.props`
+    sets the target framework and the language version; use only language
+    features that the configured `LangVersion` supports.
 - This is a level editor suite for several 3D game engines used by the classic
     Tomb Raider series.
 - Level formats are grid-based, room-based, and portal-based.
@@ -25,6 +27,12 @@ precedence for the files they cover.
 - Portals may be visual (`RoomConnectionInfo.VisualType`) or traversable
     (`RoomConnectionInfo.TraversableType`).
 - One grid sector is 1024 units, approximately 2 meters in world coordinates.
+- The solution is `Tomb Editor.slnx`. The projects under `Tools/` and
+    `TombLib/TombLib.Icons/Tools/IconPipeline` are listed in its Tools folder
+    but are not built with it; they build on their own.
+- Durable design documentation is in `docs/` (`darkui-wpf.md`,
+    `scripting-studio.md`, `tombide.md`, and `wpf-apps.md`). Read the file for an
+    area before changing it.
 
 ## Repository Workflow
 
@@ -37,8 +45,9 @@ mention the fallback when it materially limits repository context.
 
 ## Files and Namespaces
 
-- Source and instruction files use Windows CRLF line endings and end with one
-    trailing newline.
+- Source and instruction files use Windows CRLF line endings in the working
+    tree, end with one trailing newline, and are stored with LF line endings in
+    the repository (`.gitattributes`).
 - C# source and documentation use ASCII characters unless a file's purpose
     requires Unicode. Do not introduce Unicode punctuation into ordinary source
     comments or instructions.
@@ -50,6 +59,10 @@ mention the fallback when it materially limits repository context.
     `System` instead of `System.StringComparison.Ordinal`.
 - Prefer a file-scoped namespace when a file contains one namespace and no
     language or generated-code constraint prevents it.
+- Never edit, reformat, normalize, or delete the catalog files under
+    `TombLib/TombLib/Catalogs/` and `NgXmlBuilder/NG/`: an external team curates
+    them. That includes line endings and final newlines. Move one only when every
+    path that names it is updated in the same change.
 
 ## Nullability
 
@@ -93,16 +106,110 @@ mention the fallback when it materially limits repository context.
     `TombLib.WPF` service locator only at existing composition boundaries.
 - Organize new features as vertical slices when that keeps their models,
     services, views, and tests easy to locate without breaking dependency layers.
+- When the intent of a change shifts while it is being built, or an earlier
+    step rested on a misunderstanding, review the affected code as a whole
+    before finishing. It should read as if the final design had been the plan
+    from the start. Watch for shapes the earlier intent left behind: members,
+    options, commands, or indirection that only the abandoned design needed,
+    and new behavior fitted around a structure that was built for something
+    else. Reshape what no longer fits rather than adapting around it. This is
+    a review habit, not a reason to rewrite code that still fits the final
+    design.
+
+### Feature Slices and Namespaces
+
+- In an application project (`TombEditor`, `WadTool`, `SoundTool`,
+    `TombIDE.ScriptingStudio`),
+    `Features/<Feature>/` is one user-facing feature: a window, a dock panel, a
+    tool pane, or a bar. It holds that feature's views, view models, commands, and
+    feature-private services. Put a new feature directly under `Features/`. Do not
+    add a kind layer such as `Dialogs/` or `DockableViews/`: the window kind is
+    not part of the path, and dialogs are registered in the dialog catalogs
+    (`EditorDialogCatalog` in `TombEditor` and `WadToolDialogCatalog` in
+    `WadTool.Features.Dialogs`). The slices that already sit in the
+    `Features/Dialogs` and `Features/DockableViews` folders of `TombEditor` and
+    `WadTool`, and the `Views/` and `ViewModels/` folders of `SoundTool`, stay
+    there until a dedicated change moves them.
+- A large slice gets sub-folders named by sub-feature (for example a `NodeEditor/`
+    or a `LevelScript/` sub-folder), never by layer (`UI/`, `ViewModel/`,
+    `Preview/`). Older slices that still use layer or kind folders are not a
+    model for new code.
+- Code that the editor core, `Commands/`, `Controls/`, or more than one slice
+    uses is not a feature. Put it in a top-level domain folder of the project.
+    Features depend on the core; the core does not depend on `Features`. Only the
+    composition code (catalogs and service registration) references every slice.
+    Some older code, such as `Editor.cs` and `Controls/Panel3D`, still references
+    `Features` types: do not add references of that kind.
+- Libraries group by capability (`Hover/`, `Documents/`, `Navigation/`) or by
+    reusable component, not by feature. Put a new shared dialog in a slice
+    under `Dialogs/<Name>/` (view, view model, service, and interface). The
+    shared dialogs that sit in the `Features/`, `Views/`, and `ViewModels/`
+    folders of `TombLib.WPF` stay there until a dedicated change moves them; do
+    not add new files to those folders.
+- Put a shared control in the library's existing control folder (`Controls/`
+    in `TombLib.WPF`, `CustomControls/` in `DarkUI.WPF`) and do not start
+    another one. The older `CustomControls/` folder of `TombLib.WPF` is not
+    added to. The `Features/` folders that already exist in `TombLib.WPF`,
+    `TombLib.Scripting.Wpf`, and `TombLib.Scripting.IrisScript` stay until a
+    dedicated change moves them; do not add new ones.
+- When the layering rules split a slice across projects on purpose, both halves
+    use the same slice name. TombIDE keeps UI-free view models in
+    `TombIDE/TombIDE.Presentation/<Slice>/` and views in
+    `TombIDE/TombIDE/Views/<Slice>/`, and architecture tests enforce the
+    layering. New views go in a slice folder; the views that already sit
+    directly in `TombIDE/TombIDE/Views` stay there until they are moved.
+- A namespace equals its folder path under the project's root namespace.
+    Exceptions: the part files of a partial class keep the namespace of the class
+    when they sit in a sub-folder (`TombEditor/Controls/Panel3D/MouseHandler`);
+    `TombLib.Workbench.Wpf.Hosting` sets its root namespace to
+    `TombLib.Workbench.Wpf`, so its folders have no `Hosting` segment and share
+    namespaces such as `TombLib.Workbench.Wpf.Surfaces` with that project.
+    WadTool's animation editor namespace ends in `AnimEditor`, because a
+    namespace named `AnimationEditor` would shadow the class
+    `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
+    their namespace until they are moved deliberately.
+
+### Moving Files and Types
+
+- A move or rename is its own commit and contains only the move. Content edits
+    (renames inside files, deduplication, comment rewrites) go in separate
+    commits before or after it.
+- A move commit uses `git mv` and updates everything that names the old place:
+    namespaces, `using` directives, `x:Class`, `clr-namespace`, and
+    `d:DesignInstance`; `component/<old path>` pack URIs in XAML and tests; the
+    path-keyed files `Tests/TombEditor.Tests/Characterization/Goldens/CommandCatalog.txt`,
+    `Tests/DarkUI.WPF.Tests/Goldens/host-allowlists.json`, and
+    `Tests/DarkUI.WPF.Tests/Goldens/spacing-ratchet.json` (keyed by XAML path);
+    workflow `paths-ignore` entries, test skip lists, and `Tools/ViewRender`
+    links.
+- Regenerate the generated files in the same commit and do not edit them by
+    hand: the DarkUI.WPF goldens and the token table with `DARKUI_REGENERATE=1`
+    (see `docs/darkui-wpf.md`) and the characterization goldens such as
+    `CommandCatalog.txt` with `TE_UPDATE_GOLDENS=1`.
+- `host-allowlists.json` and `spacing-ratchet.json` are kept by hand. A move
+    renames the keys of the moved files and keeps their counts; the diff of
+    those files shows only renamed keys. `SPACING_RATCHET_UPDATE=reset` rewrites
+    every count from the tree, so review its diff for changes outside the moved
+    files. `SPACING_RATCHET_UPDATE=1`
+    is only for lowering counts after a margin conversion: it never adds a file,
+    so it cannot handle a move.
+- Build the tools that the solution does not cover: `Tools/ViewRender`,
+    `Tools/ViewRender/StudioViews`, `Tools/DarkUiAbRender`,
+    `Tools/DependencyAudit`, and `TombLib/TombLib.Icons/Tools/IconPipeline`.
+    Search `Tests/`, `Tools/`, `.github/`, and `Installer/` for the old path and
+    namespace, and compile to catch name shadowing (CS0118) when a namespace
+    gains a new sibling.
 
 ## Formatting
 
 ### Indentation
 
-- Follow the nearest `.editorconfig`. Non-scripting projects use four spaces;
-    do not use tabs there.
-- The `TombLib/.editorconfig` override applies tabs to the `TombLib.Scripting*`
-    provider projects. The same rule applies to all `TombIDE*` projects. Do not
-    convert those files to spaces.
+- Follow the root `.editorconfig`. C# files use four spaces and no tabs, except
+    where the next rule says otherwise.
+- The root `.editorconfig` applies tabs to the C# files of all `TombIDE*`
+    projects and of the `TombLib.Scripting*` libraries, to the tests of both
+    (`Tests/TombIDE.*` and `Tests/TombLib.Scripting*`), and to the XAML under
+    `TombIDE/`. Do not convert those files to spaces.
 - Do not mix tabs and spaces for indentation. Use spaces for alignment only
     when the file's established format requires it.
 
@@ -260,6 +367,28 @@ private string GetDisplayName(Item item)
     literal values when appropriate.
 - Use brief section comments to divide a complex method only when extracting a
     helper would not improve the design. Descriptive comments end with a period.
+- Comments, XML documentation, project-file and workflow comments, README text,
+    test names, and assertion messages state durable behavior or rationale in
+    plain words. They do not cite plans, phases, steps, review rounds, lanes,
+    design or ticket ids, owner decisions, dates, "today", or preview package
+    versions. Keep compatibility rationale such as byte-compatible output, a
+    cross-process mutex name, file names pinned by packaging, and serializer type
+    names. `RepositoryHygieneTests` checks these patterns in source, project, and
+    workflow comments.
+- Check a "not built yet", "later step", or "temporary" claim against the code:
+    delete it when the work is done, otherwise restate it as the current limit.
+- Do not leave commented-out code or wholly commented-out files; git keeps the
+    history.
+- Durable hand-written documentation lives in `docs/` and describes how things
+    work and why, without step numbering, review rounds, or dates. Plans,
+    reviews, inventories, and parity trackers do not belong in the repository.
+    Generated documentation lives next to its generator input
+    (`DarkUI/DarkUI.WPF/Theming/darkui-token-table.md` beside
+    `darkui-tokens.json`) and is regenerated, never edited by hand.
+- READMEs do not state the target framework, counts that go stale, commit hashes
+    as examples, or machine paths. `Directory.Build.props` is the source of truth
+    for the target framework and the shared package versions; other versions are
+    in the project files.
 
 ## Code Organization
 
@@ -274,6 +403,25 @@ private string GetDisplayName(Item item)
     separate abstraction.
 - Keep generated code and designer-managed files under their normal ownership
     boundaries. Avoid hand-editing them unless the task specifically requires it.
+- Before calling code unused, search for the type name, the file name, the type
+    name without an `Extension` suffix in `*.xaml`, folder and file-name literals
+    built at runtime, `*.Designer.cs`, `*.resx`, pack URIs, project-file items,
+    tests, and `Tools/` (including `Tools/ViewRender`, which the solution does not
+    build). A type whose only callers are tests is dead: delete it with its tests
+    in one commit. Data files that users load, such as sound and engine catalogs,
+    are not dead because no C# reads them by name. Keep a picture file when a
+    project item uses it (`Resource`, `EmbeddedResource`, `Content`, `None`
+    copied to the output, or `ApplicationIcon`, wildcards included), or when a
+    `.resx` file reference, a pack URI, a runtime path, or a `TombLib.Icons` id
+    (`Category/Name`) in code or XAML uses it. The icon PNGs
+    of `TombLib.Icons` are generated from its SVGs and are never deleted on
+    their own. `Export-LegacyIcons.ps1` reads a pinned commit and is not edited
+    to follow renames in the working tree.
+- Names that are persisted by type name stay as they are. `ConfigurationBase`
+    serializes with the runtime type, so the class names of configuration types
+    are never renamed (moving one to another namespace is fine). Settings stores,
+    session-state records, and anything else persisted by type name keep their
+    names too; check the serializer before moving or renaming such a type.
 - Avoid methods or properties that only forward to another member without
     adding behavior, validation, abstraction, or meaningful domain terminology.
     Keep forwarding members when they intentionally hide implementation details
@@ -287,11 +435,13 @@ private string GetDisplayName(Item item)
 
 ## User Interface
 
-- For WinForms controls, keep the normal `.cs` and `.Designer.cs` pair when the
-    control uses the Visual Studio designer.
-- Reuse the existing DarkUI controls for existing DarkUI WinForms workflows.
-- Use `TombLib/TombLib.Forms/Views/GeometryIOSettingsWindow.xaml` and its view
-    model as the local reference for new WPF view structure and service usage.
+- The user interface is WPF only. Do not add WinForms code: no `UseWindowsForms`,
+    no `System.Windows.Forms` reference and no `ElementHost`. The architecture
+    tests and `Tools/DependencyAudit` guard against it.
+- Use `TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml` and its view
+    model (`TombLib/TombLib.WPF/ViewModels/GeometryIOSettingsWindowViewModel.cs`)
+    as the local reference for new WPF view structure and service usage, not
+    for folder placement.
 - Use MVVM for WPF views and controls by default. Keep presentation state,
     commands, and workflow logic in ViewModels. Direct control logic is an
     exception for genuinely performance-critical or high-frequency controls
@@ -307,9 +457,6 @@ private string GetDisplayName(Item item)
     logic or when the resulting XAML is harder to understand than a small,
     direct code-behind or ViewModel implementation.
 - Put new generic reusable WPF controls in `DarkUI.WPF`.
-- Prefer `DarkUI.WPF` for new controls whose complexity or performance needs
-    make WinForms unsuitable. Preserve existing WinForms workflows unless there
-    is a concrete reason to migrate them.
 - Prefer CommunityToolkit functionality whenever it provides a suitable
     implementation for the need. Use it over equivalent hand-rolled code,
     including when it makes the implementation more concise or clearer.
@@ -325,46 +472,29 @@ private string GetDisplayName(Item item)
     overhead is justified. Do not parallelize UI-bound, shared mutable, or
     inherently serial operations.
 
-## Codebase Memory MCP
+## Testing
 
-**MANDATORY: use Codebase Memory MCP graph tools FIRST — before reading files or making code changes.**
-
-This rule applies to every request involving this codebase.
-
-Always call `list_projects` first when you do not already know the project name, then use the `display_name` or exact `name` returned by that tool.
-
-```json
-// Step 0 — discover project names
-mcp_codebase-memo_list_projects()
-
-// Step 1 — use the project identifier returned above
-mcp_codebase-memo_get_architecture({ "project": "<display_name>" })
-```
-
-### Workflow
-
-1. Call `list_projects` to discover the correct project name.
-2. Call `get_architecture(project)` to understand the codebase structure.
-3. Use `search_graph` to find relevant symbols, `trace_call_path` for call chains.
-4. Use `get_code_snippet` to read specific function implementations.
-5. Only use `read_file` when you need exact raw content to edit a specific line.
-
-### Available Tools (14 MCP tools)
-
-**Indexing:**
-- `index_repository(repo_path)` — Index a repository into the knowledge graph
-- `list_projects` — List all indexed projects with node/edge counts
-- `delete_project(project)` — Remove a project and all its graph data
-- `index_status(project)` — Check indexing status
-
-**Querying:**
-- `search_graph(name_pattern, name_scope, label, file_pattern, exclude_file_pattern)` — Structured search by label, name/qualified_name, include/exclude file globs
-- `trace_call_path(function_name, direction, depth)` — BFS call chain traversal
-- `detect_changes(project)` — Map git diff to affected symbols + risk
-- `query_graph(query)` — Execute Cypher-like graph queries (read-only)
-- `get_graph_schema(project)` — Node/edge counts, relationship patterns
-- `get_code_snippet(qualified_name)` — Read source code for a function
-- `get_architecture(project)` — Codebase overview: languages, packages, routes, hotspots
-- `search_code(pattern, project)` — Grep-like text search within indexed files
-- `manage_adr(action)` — CRUD for Architecture Decision Records
-- `ingest_traces(traces)` — Ingest runtime traces to validate HTTP edges
+- Add a unit test only when it guards real behavior that could regress
+    unnoticed. Do not add tests that pin one id, value, or property of the code,
+    or that restate the implementation.
+- Put a test in the existing test project that covers the production project
+    (`Tests/<Project>.Tests/`; every test project lives under `Tests/`,
+    including `WadTool.Tests` and `SoundTool.Tests`), in a folder that mirrors
+    the folder of the type under test. Some test projects cover several
+    projects: `TombLib.Scripting.Tests` has a folder per scripting library,
+    and `TombIDE.Core.Tests` covers `TombIDE.Core` and `TombIDE.Presentation`.
+    Do not create a new test project for one test, and do not create topic
+    folders. Test infrastructure goes in `Infrastructure/` of the test project,
+    or in `Tests/Shared/` when two test projects use it.
+- A test project file lists only what is its own: its references, its linked
+    sources and the packages that not every test project uses.
+    `Tests/Directory.Build.props` gives every test project its own output
+    folder, implicit usings, the shared test packages (MSTest, the test SDK and
+    coverlet) and the MSTest global using; the package versions are properties
+    in the root `Directory.Build.props`. `Tools/Directory.Build.props` gives each
+    build tool under `Tools/` its own output folder and implicit usings; a tool
+    that needs a test package, such as ViewRender or DarkUiAbRender, references
+    it itself. The project files of ViewRender, StudioViews, and
+    DarkUiAbRender restate those settings, because the compare scripts copy
+    them into worktrees of older commits, where the props file does not exist
+    yet.

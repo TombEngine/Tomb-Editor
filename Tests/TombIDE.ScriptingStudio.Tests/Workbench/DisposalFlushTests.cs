@@ -10,7 +10,7 @@ using TombIDE.ScriptingStudio.Workbench.Session;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The writes that the studio starts in the background are finished when its services are disposed (merge review of 2026-11-24, findings 2, 5 and 7): the write chain of the session
+/// The writes that the studio starts in the background are finished when its services are disposed: the write chain of the session
 /// survives a failed write, the named layouts and the drafts are written before the disposal returns, so nothing writes behind a test that deletes its folder.
 /// </summary>
 [TestClass]

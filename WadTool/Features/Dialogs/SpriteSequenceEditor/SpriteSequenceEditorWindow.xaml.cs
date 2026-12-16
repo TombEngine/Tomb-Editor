@@ -16,8 +16,8 @@ public partial class SpriteSequenceEditorWindow : DialogView
         Closed += OnClosed;
     }
 
-    // The legacy DarkDataGridView kept the active row visible (e.g. when sprites are added at the
-    // end of the list); mirror that by scrolling the selection into view on each selection change.
+    // Keep the active row visible (e.g. when sprites are added at the
+    // end of the list) by scrolling the selection into view on each selection change.
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         // The sprite list starts with the keyboard focus, so its selected row shows in the active color (WinForms).

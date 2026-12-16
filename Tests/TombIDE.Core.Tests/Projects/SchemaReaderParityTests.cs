@@ -10,7 +10,7 @@ namespace TombIDE.Core.Tests.Projects;
 
 /// <summary>
 /// The JSON Schema that ships with Core and the reader must agree on every file: what the reader accepts the schema accepts, and what the schema accepts the reader
-/// accepts (checkpoint review of phases 0 and 1, finding 5). The table is the contract; each row also says what the answer is.
+/// accepts. The table is the contract; each row also says what the answer is.
 /// </summary>
 [TestClass]
 public class SchemaReaderParityTests

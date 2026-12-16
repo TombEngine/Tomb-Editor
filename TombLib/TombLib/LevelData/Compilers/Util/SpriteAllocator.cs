@@ -11,7 +11,7 @@ namespace TombLib.LevelData.Compilers.Util
         private int _pageSize;
 
         // Typical level textures are to big to use them directly
-        // Therefore the texture can be cut into pieces of 256² maximum size.
+        // Therefore the texture can be cut into pieces of 256x256 maximum size.
         [StructLayout(LayoutKind.Sequential, Pack = 4)]
         public struct TextureView : IEquatable<TextureView>
         {

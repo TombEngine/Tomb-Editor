@@ -158,7 +158,7 @@
                 <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
 
-            <!--  Editing tools: grids with star columns reproduce the anchoring of the previous form  -->
+            <!--  Editing tools: grids with star columns keep the controls anchored  -->
             <StackPanel DockPanel.Dock="Bottom" IsEnabled="{Binding EditingEnabled}">
                 <controls:SectionHeader DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.EditingTools}" /></controls:SectionHeader>
                 <Grid Margin="0,4,0,4" ColumnDefinitions="Auto,*,Auto">

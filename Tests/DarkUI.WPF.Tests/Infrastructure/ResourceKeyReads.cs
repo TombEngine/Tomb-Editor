@@ -12,7 +12,7 @@ internal static partial class ResourceKeyReads
     /// <summary>The folder of DarkUI.WPF.</summary>
     public const string ProductFolder = "DarkUI/DarkUI.WPF";
 
-    // The palette files define keys, and the parity reference of the Dark palette (DarkColors, deleted after R3d) still names the old ones.
+    // The palette files define keys, and the parity reference of the Dark palette (DarkColors) still names the old ones.
     private static readonly string[] s_paletteFiles =
     [
         "DarkUI/DarkUI.WPF/Dictionaries/DarkColors.xaml",

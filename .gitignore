@@ -13,7 +13,6 @@ packages/
 
 # Editor and agent workspaces
 .idea/
-.vs/
 .vscode/
 .zed/
 .cursor/
@@ -28,9 +27,6 @@ build_output.txt
 
 # Test run output
 **/TestResults/
-
-# Build output that a lone build of the Tomb Editor tests writes next to the sources
-/TombEditor/net*-windows/
 
 # Reports and failure output of the guard tests (contrast report, golden diffs, A/B renders)
 /artifacts/

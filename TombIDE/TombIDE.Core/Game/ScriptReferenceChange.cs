@@ -10,7 +10,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// A change of the name of a picture in a script that the Game page asks for (plan step 8.2b, decision Q4). The Scripting Studio of the session applies it to the document, open or not,
+/// A change of the name of a picture in a script that the Game page asks for. The Scripting Studio of the session applies it to the document, open or not,
 /// so that a game flow file that is open stays in step and the change is one undo step there.
 /// </summary>
 /// <param name="File">The full path of the script.</param>

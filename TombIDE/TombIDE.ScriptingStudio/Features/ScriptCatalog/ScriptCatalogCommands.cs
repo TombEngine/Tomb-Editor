@@ -69,7 +69,7 @@ internal sealed class ScriptCatalogCommands(CommandHost host, ReferenceDescripti
 }
 
 /// <summary>
-/// The default key of the lookup (owner rule of 2026-11-23, the standard wins): Ctrl+K Ctrl+I, the key of VS Code for the information
+/// The default key of the lookup: Ctrl+K Ctrl+I, the key of VS Code for the information
 /// card of a symbol. The preset of the classic keys gives the lookup F12 back.
 /// </summary>
 internal sealed class ScriptCatalogKeyBindings : IKeyBindingContributor

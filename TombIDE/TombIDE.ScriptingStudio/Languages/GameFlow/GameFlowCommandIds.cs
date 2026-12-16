@@ -1,7 +1,7 @@
 namespace TombIDE.ScriptingStudio.Languages.GameFlow;
 
 /// <summary>
-/// The ids of the commands of the GameFlow module (plan T4: <c>area.action</c>).
+/// The ids of the commands of the GameFlow module, in the form <c>area.action</c>.
 /// </summary>
 public static class GameFlowCommandIds
 {

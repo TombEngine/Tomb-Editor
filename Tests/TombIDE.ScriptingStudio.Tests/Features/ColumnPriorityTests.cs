@@ -8,7 +8,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The rule that hides the low-priority columns of a grid when its width does not fit them (plan T18, phase 7): the order, the identity that stays, and the margin that
+/// The rule that hides the low-priority columns of a grid when its width does not fit them: the order, the identity that stays, and the margin that
 /// keeps a grid near a threshold from flickering.
 /// </summary>
 [TestClass]

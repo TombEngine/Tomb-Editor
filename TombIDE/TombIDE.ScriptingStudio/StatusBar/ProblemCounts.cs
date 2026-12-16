@@ -3,7 +3,7 @@ using System;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The number of errors and warnings that the status bar shows. The Problems slice (phase 7) sets it whenever the problems of the project
+/// The number of errors and warnings that the status bar shows. The Problems slice sets it whenever the problems of the project
 /// change; until then it reads zero.
 /// </summary>
 internal sealed class ProblemCounts

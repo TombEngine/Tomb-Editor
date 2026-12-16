@@ -19,7 +19,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The string table editor (plan phase 6): a second view of the document of a language file, edited by minimal text edits, with the history of the document.
+/// The string table editor: a second view of the document of a language file, edited by minimal text edits, with the history of the document.
 /// </summary>
 [TestClass]
 public class StringTableEditorTests
@@ -67,7 +67,7 @@ public class StringTableEditorTests
 		Assert.IsFalse(table.ViewModel.IsReadOnly);
 	});
 
-	// Parity recheck P13: WinForms titled the tab of the designer "<file> [Strings]", so it is told from the code tab of the same file.
+	// WinForms titled the tab of the designer "<file> [Strings]", so it is told from the code tab of the same file.
 	[TestMethod]
 	public void TheTabOfTheTable_IsTitledWithItsSuffix_AndTheCodeTabOfTheSameFileIsNot() => WpfTestHost.RunAsync(async () =>
 	{
@@ -92,7 +92,7 @@ public class StringTableEditorTests
 		CollectionAssert.Contains(titles, "English.txt");
 	});
 
-	// Parity recheck P14: the status bar of WinForms showed the row and the zoom of the string editor, with the button that resets the zoom.
+	// The status bar of WinForms showed the row and the zoom of the string editor, with the button that resets the zoom.
 	[TestMethod]
 	public void TheStatusBar_ShowsTheRowAndTheZoomOfTheTable_AndTheButtonResetsTheZoom() => WpfTestHost.RunAsync(async () =>
 	{
@@ -194,7 +194,7 @@ public class StringTableEditorTests
 		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
 	});
 
-	// Parity recheck P16: an undo or a redo selects the string that it changed, in its section.
+	// An undo or a redo selects the string that it changed, in its section.
 	[TestMethod]
 	public void UndoAndRedo_SelectTheStringTheyChanged_InItsSection() => WpfTestHost.RunAsync(async () =>
 	{
@@ -686,7 +686,7 @@ public class StringTableEditorTests
 		return FindDescendant<System.Windows.Controls.DataGrid>(view)!;
 	}
 
-	// Parity recheck P15: the string editor of WinForms had a Cut, Copy and Paste menu on its grid.
+	// The string editor of WinForms had a Cut, Copy and Paste menu on its grid.
 	[TestMethod]
 	public void TheGrid_HasACutCopyPasteMenu_ThatActsOnTheRowUnderThePointer() => WpfTestHost.RunAsync(async () =>
 	{
@@ -732,7 +732,7 @@ public class StringTableEditorTests
 		Assert.IsTrue(System.Windows.Input.ApplicationCommands.Cut.CanExecute(null, view));
 	});
 
-	// Review S-F: an undo that removes the last string, in a text that ends with a newline, selects the last row that is left.
+	// An undo that removes the last string, in a text that ends with a newline, selects the last row that is left.
 	[TestMethod]
 	public void UndoOfAnAddedString_SelectsTheLastRowThatIsLeft_ForATextThatEndsWithANewline() => WpfTestHost.RunAsync(async () =>
 	{
@@ -760,7 +760,7 @@ public class StringTableEditorTests
 		Assert.AreEqual("Zero", table.ViewModel.SelectedSection?.SelectedRow?.Text, "And the last row that is left.");
 	});
 
-	// Review S-G: a press on the header or on the empty area opens no menu, a press on a row does.
+	// A press on the header or on the empty area opens no menu, a press on a row does.
 	[TestMethod]
 	public void APressOutsideTheRows_OpensNoMenu_AndAPressOnARowDoes() => WpfTestHost.RunAsync(async () =>
 	{

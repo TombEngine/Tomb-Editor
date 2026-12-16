@@ -47,7 +47,7 @@ internal enum BuildState
 }
 
 /// <summary>
-/// Runs the builders of the engine profile (plan T13, T24, D3, D8; phase 6): one run for the Build command, one for a save that triggers builders.
+/// Runs the builders of the engine profile: one run for the Build command, one for a save that triggers builders.
 /// </summary>
 /// <remarks>
 /// <para>

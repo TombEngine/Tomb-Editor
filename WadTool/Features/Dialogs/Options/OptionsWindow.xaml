@@ -7,6 +7,7 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fileTypes="clr-namespace:TombLib.WPF.Controls.FileTypes;assembly=TombLib.WPF"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.Options"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF"
@@ -96,11 +97,17 @@
             </spaced:SpacedStackPanel>
         </DataTemplate>
 
+        <!--  The page of the file types takes the width of the group; it keeps its own state, which the row holds.  -->
+        <DataTemplate x:Key="FileTypesTemplate">
+            <fileTypes:FileTypesView Margin="0,3" DataContext="{Binding FileTypes}" />
+        </DataTemplate>
+
         <local:OptionTemplateSelector
             x:Key="OptionSelector"
             BoolTemplate="{StaticResource BoolTemplate}"
             ColorTemplate="{StaticResource ColorTemplate}"
             ComboTemplate="{StaticResource ComboTemplate}"
+            FileTypesTemplate="{StaticResource FileTypesTemplate}"
             NumberTemplate="{StaticResource NumberTemplate}"
             TextTemplate="{StaticResource TextTemplate}"
             ThemePickerTemplate="{StaticResource ThemePickerTemplate}" />

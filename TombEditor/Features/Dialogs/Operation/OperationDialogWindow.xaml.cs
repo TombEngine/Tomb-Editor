@@ -12,8 +12,7 @@ namespace TombEditor.Features.Dialogs.Operation;
 public partial class OperationDialogWindow : DialogView
 {
     // Taskbar progress is a View concern: the VM only exposes Progress/State and this window
-    // mirrors them onto the owning window's taskbar button, like the legacy FormOperationDialog
-    // did with the main form's handle.
+    // mirrors them onto the owning window's taskbar button.
     private IntPtr _taskbarHwnd = IntPtr.Zero;
     private Window _taskbarWindow;
 
@@ -24,7 +23,7 @@ public partial class OperationDialogWindow : DialogView
         Closed += OnClosed;
     }
 
-    /// <summary>The log was selectable and copyable in the previous dialog: Ctrl+C copies the selected lines (all when none are selected).</summary>
+    /// <summary>The log is selectable and copyable: Ctrl+C copies the selected lines (all when none are selected).</summary>
     private void LogList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key != System.Windows.Input.Key.C || !System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
@@ -59,7 +58,7 @@ public partial class OperationDialogWindow : DialogView
 
             vm.PropertyChanged += OnVmPropertyChanged;
 
-            // Match the legacy ctor: put an (empty) progress bar on the taskbar right away.
+            // Put an (empty) progress bar on the taskbar right away.
             if (vm.IsProgressVisible)
                 SetTaskbarState(TaskbarItemProgressState.Normal);
 
@@ -67,7 +66,7 @@ public partial class OperationDialogWindow : DialogView
         }
     }
 
-    // Match the legacy FormClosing: always clear the taskbar progress once the dialog goes away.
+    // Always clear the taskbar progress once the dialog goes away.
     private void OnClosed(object sender, EventArgs e)
         => SetTaskbarState(TaskbarItemProgressState.None);
 
@@ -85,7 +84,7 @@ public partial class OperationDialogWindow : DialogView
                 break;
 
             // Error bar on failure, cleared otherwise; flash the taskbar button so a completed
-            // build/load is noticed while the app is in the background (legacy behavior).
+            // build/load is noticed while the app is in the background.
             case nameof(OperationDialogWindowViewModel.State) when vm.State != OperationState.Running:
                 SetTaskbarState(vm.State == OperationState.Failed
                     ? TaskbarItemProgressState.Error
@@ -93,7 +92,7 @@ public partial class OperationDialogWindow : DialogView
                 TaskbarProgress.FlashWindow(_taskbarHwnd);
                 break;
 
-            // Match the legacy butOk.Focus(): focus OK as soon as the operation reports success.
+            // Focus OK as soon as the operation reports success.
             case nameof(OperationDialogWindowViewModel.IsOkEnabled) when vm.IsOkEnabled:
                 okButton.Focus();
                 break;
@@ -137,7 +136,7 @@ public partial class OperationDialogWindow : DialogView
         {
             // The shell switches to determinate mode implicitly on SetProgressValue, but
             // TaskbarItemInfo does not - make sure a state is set for operations created with
-            // noProgressBar that still report numeric progress (parity with the legacy dialog).
+            // noProgressBar that still report numeric progress.
             if (taskbar.ProgressState == TaskbarItemProgressState.None)
                 taskbar.ProgressState = TaskbarItemProgressState.Normal;
 

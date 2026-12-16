@@ -17,7 +17,7 @@ using TombLib.WPF.Theming;
 namespace TombEditor.Tests.Theming;
 
 /// <summary>
-/// The theme picker in the options window (R9 plan, sections 5 and 8.4; F43): the "User interface" tab opens with it, selecting a theme previews it and stores
+/// The theme picker in the options window: the "User interface" tab opens with it, selecting a theme previews it and stores
 /// nothing, Apply and OK store the id in the configuration, Cancel and closing show the stored theme again. The view color scheme has a tab of its own, and the
 /// brightness and button highlight rows are gone.
 /// </summary>

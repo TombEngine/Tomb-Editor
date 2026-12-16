@@ -154,7 +154,7 @@ public partial class AnimationEditorWindowViewModel
             _allowUpdate = true;
         }
 
-        // Add legacy numerical ID as a tooltip.
+        // Add the numerical ID as a tooltip.
         if (!decodeFailed)
             StateIdToolTip = "State ID = " + newValue;
 
@@ -281,7 +281,7 @@ public partial class AnimationEditorWindowViewModel
         _bezier.UpdateUI();
     }
 
-    /// <summary>Called by the window when the blend-curve editor value changes (legacy resets the preset combo).</summary>
+    /// <summary>Called by the window when the blend-curve editor value changes; the preset combo is reset.</summary>
     public void OnBlendCurveEdited()
     {
         if (!_allowUpdate)

@@ -8,7 +8,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The flat family (R8 plan, C2): <c>ButtonFlat</c>, <c>ToggleButtonFlat</c> and the tool bar radio button. Each is one <see cref="ControlChrome"/> that is
+/// The flat family: <c>ButtonFlat</c>, <c>ToggleButtonFlat</c> and the tool bar radio button. Each is one <see cref="ControlChrome"/> that is
 /// empty at rest and takes the tool bar overlays on hover and press; a toggle also shows the checked fill and frame, and a checked toggle looks different
 /// from a focused one.
 /// </summary>

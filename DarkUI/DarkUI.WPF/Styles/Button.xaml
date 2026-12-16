@@ -76,6 +76,18 @@
 							<Setter TargetName="contentPresenter" Property="local:TextBlockForeground.Inherit" Value="True" />
 						</Trigger>
 
+						<!--  A disabled primary button is a disabled default button: the default face and text are made for the enabled face, so they give way to the disabled fill and the button text  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsDefault" Value="True" />
+								<Condition Property="IsEnabled" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Button_Text}" />
+						</MultiTrigger>
+
 						<Trigger Property="IsFocused" Value="True">
 							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
@@ -364,7 +376,7 @@
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
 
-		<!--  Flat on every theme, Classic included, until the Classic tweak (plan R7) decides whether flat buttons gain the bevel  -->
+		<!--  Flat on every theme, Classic included: a flat button has no bevel  -->
 		<Setter Property="controls:ControlChrome.BevelStyle" Value="None" />
 
 		<Style.Resources>

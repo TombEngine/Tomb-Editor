@@ -5,7 +5,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The default keys of the editing commands of the quality-of-life slice (owner feedback 2), in the editor tier, with the keys of Visual Studio Code.
+/// The default keys of the editing commands of the quality-of-life slice, in the editor tier, with the keys of Visual Studio Code.
 /// </summary>
 /// <remarks>
 /// One chord belongs to one command across both tiers, so the keys avoid the core keys (<c>CoreKeyBindings</c>), the palette (Ctrl+Shift+P, Ctrl+P, Ctrl+G,

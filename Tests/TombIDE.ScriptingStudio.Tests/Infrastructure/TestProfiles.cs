@@ -5,7 +5,7 @@ using TombLib.Scripting.Profiles;
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
 /// <summary>
-/// The engine profiles that only the tests know (plan phase 6): the IrisScript and Lua stand-in for the upcoming engine, and a profile with two
+/// The engine profiles that only the tests know: the IrisScript and Lua stand-in for the upcoming engine, and a profile with two
 /// Lua bindings. They are never shipped; a test hands them to a catalog that maps every engine to them.
 /// </summary>
 internal static class TestProfiles

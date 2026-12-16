@@ -9,7 +9,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The multi-document question (plan T40, parity inventory 12): one question per document with unsaved text, asked before anything is saved or
+/// The multi-document question: one question per document with unsaved text, asked before anything is saved or
 /// dropped, with the tab of the document shown first.
 /// </summary>
 [TestClass]

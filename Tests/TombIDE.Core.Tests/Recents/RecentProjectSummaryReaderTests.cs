@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Recents;
 
 /// <summary>
-/// What a list of projects reads from a project file that is not open (plan step 4.2a): the name and the engine, with nothing written.
+/// What a list of projects reads from a project file that is not open: the name and the engine, with nothing written.
 /// </summary>
 [TestClass]
 public class RecentProjectSummaryReaderTests

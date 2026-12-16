@@ -6,7 +6,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Sessions;
 
 /// <summary>
-/// The one writer of the <c>.trproj</c> files of a session (plan step 4.4, the write gate that the phase 3 checkpoint left open). A service never writes a document that it
+/// The one writer of the <c>.trproj</c> files of a session. A service never writes a document that it
 /// made from the <see cref="Project"/> it was given: that project can be older than the file, and the write would take back what another operation saved meanwhile. It hands the
 /// change over instead, and the writer reads the file as it is when its turn comes, applies the change, and writes the result.
 /// </summary>

@@ -36,8 +36,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
     /// <summary>
     /// Supplies the selectable item lists for the listable <see cref="ArgumentType"/>s and performs the
-    /// locate / play-sound actions. Mirrors <c>NodeEditor.PopulateCachedNodeLists</c> and the list-building
-    /// switch in the previous <c>ArgumentEditor</c>.
+    /// locate / play-sound actions.
     /// </summary>
     public sealed class ArgumentDataProvider
     {

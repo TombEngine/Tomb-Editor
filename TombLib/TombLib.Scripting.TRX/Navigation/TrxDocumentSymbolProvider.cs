@@ -12,7 +12,7 @@ using TombLib.Scripting.TRX.Services;
 namespace TombLib.Scripting.TRX.Navigation;
 
 /// <summary>
-/// Lists the level objects of the <c>levels</c> array of a TRX game flow file (plan phase 6, document symbols): each object is a symbol with its whole range, so the
+/// Lists the level objects of the <c>levels</c> array of a TRX game flow file: each object is a symbol with its whole range, so the
 /// editor pins the header of the level that holds the first visible line, the breadcrumbs name it and the Outline pane lists it.
 /// </summary>
 /// <remarks>

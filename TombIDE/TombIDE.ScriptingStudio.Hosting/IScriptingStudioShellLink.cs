@@ -11,7 +11,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 public sealed record StudioPlace(string Document, int Line, object? Token = null);
 
 /// <summary>
-/// What a host that has a quick pick and a navigation history of its own gives the studio (the new TombIDE shell). A studio that has no such link is standalone: it shows its own palette popup, its
+/// What a host that has a quick pick and a navigation history of its own gives the studio (the TombIDE shell). A studio that has no such link is standalone: it shows its own palette popup, its
 /// own command center box and its own Back and Forward.
 /// </summary>
 public interface IScriptingStudioShellLink

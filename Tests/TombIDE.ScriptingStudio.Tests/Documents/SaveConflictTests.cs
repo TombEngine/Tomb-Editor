@@ -9,7 +9,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// A save that finds the file changed by another program (phase 5 review finding 3): the question offers Overwrite (as WinForms wrote the file),
+/// A save that finds the file changed by another program: the question offers Overwrite (as WinForms wrote the file),
 /// Reload, Save As and Cancel, never a retry that would meet the same change again, so closing TombIDE can never trap or silently lose the text.
 /// </summary>
 [TestClass]

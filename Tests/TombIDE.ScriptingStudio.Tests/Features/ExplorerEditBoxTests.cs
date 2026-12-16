@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.TreeList.Wpf;
 using System.IO;
@@ -8,12 +9,11 @@ using System.Windows.Media;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
-using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The inline create and rename box of the File Explorer (F74): its text starts where the label text of an ordinary row starts, and the box does not reach into the icon.
+/// The inline create and rename box of the File Explorer: its text starts where the label text of an ordinary row starts, and the box does not reach into the icon.
 /// The box takes its padding from the template of the tree, which wins over the TextBox style of DarkUI (padding 3), so the inset of its text is the library's 4 px.
 /// </summary>
 [TestClass]
@@ -68,7 +68,7 @@ public class ExplorerEditBoxTests
 				WpfTestHost.Flush();
 				window.UpdateLayout();
 
-				// A new folder under a folder, as in the owner screenshot of F74.
+				// A new folder under a folder.
 				explorer.Controller.SelectKeys([backup]);
 				Assert.IsTrue(await explorer.BeginCreateAsync(isFolder: true), "create under Backup");
 				await WpfTestHost.WaitUntilAsync(() => BoxIsOpen(tree), "the create box opens under Backup");

@@ -7,7 +7,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill of the outline, link and flat icon buttons and the focus highlight of the section group box (rework plan, review 3, M3): each is
+/// The state fill of the outline, link and flat icon buttons and the focus highlight of the section group box: each is
 /// one <see cref="ControlChrome"/> whose fill is empty at rest and takes the family overlay token in a state.
 /// </summary>
 [TestClass]
@@ -54,6 +54,27 @@ public class ButtonVariantStateTests
 
             AssertColor(Brush("Brush_Text_Link"), text.Foreground, "the text of the link");
             Assert.AreNotEqual(((SolidColorBrush)Brush("Brush_Text")).Color, ((SolidColorBrush)Brush("Brush_Text_Link")).Color, "a link has a cue besides the underline");
+        });
+    }
+
+    [DataTestMethod]
+    [DataRow(Theme.Dark)]
+    [DataRow(Theme.Light)]
+    [DataRow(Theme.Black)]
+    [DataRow(Theme.WinRoomEdit)]
+    public void ADisabledPrimaryButton_LooksLikeADisabledDefaultButton(Theme theme)
+    {
+        DarkUiTestHost.WithTheme(theme, () =>
+        {
+            var primary = new Button { Content = "Open", IsDefault = true, IsEnabled = false };
+            var plain = new Button { Content = "Open", IsEnabled = false };
+
+            Show(primary);
+            Show(plain);
+
+            AssertColor(plain.Background, primary.Background, "the fill");
+            AssertColor(plain.BorderBrush, primary.BorderBrush, "the border");
+            AssertColor(plain.Foreground, primary.Foreground, "the text");
         });
     }
 

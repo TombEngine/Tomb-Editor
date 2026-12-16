@@ -17,7 +17,7 @@ namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
 /// <summary>
 /// The studio composed the way the application composes it, for one project in a temporary folder: the real root, a project scope, and the
-/// startup steps run as the host runs them. There is no WinForms host: the workbench window is taken from the scope and shown in a
+/// startup steps run as the host runs them. The workbench window is taken from the scope and shown in a
 /// plain WPF window. The harness belongs to the WPF test host thread (<see cref="WpfTestHost"/>).
 /// </summary>
 internal sealed class StudioHarness : IAsyncDisposable
@@ -61,7 +61,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <param name="engineVersion">The version of the engine, or <see langword="null"/> when it is not known.</param>
 	/// <param name="pluginsFolder">The plugins folder of the project (a TRNG project), or <see langword="null"/>.</param>
 	/// <param name="beforeSteps">Runs after the scope exists and the project files are seeded and before the first startup step, for a test that watches the steps.</param>
-	/// <param name="scriptFolderIsRoot">Whether the script folder is the project folder (the custom script folder of T46), so <c>.tide</c> lies below it.</param>
+	/// <param name="scriptFolderIsRoot">Whether the script folder is the project folder (a custom script folder), so <c>.tide</c> lies below it.</param>
 	public static async Task<StudioHarness> StartAsync(
 		Action<StudioHarness>? seed = null,
 		Action<IServiceCollection>? configure = null,
@@ -87,7 +87,6 @@ internal sealed class StudioHarness : IAsyncDisposable
 		services.AddSingleton(WpfTestHost.Themes);
 		services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), AccountSettingsFile: Path.Combine(user, "account.json")));
 		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
-		services.AddSingleton(new StudioDockOptions(static _ => { }));
 		services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50)) { WatchRootRetry = TimeSpan.FromMilliseconds(200) });
 		services.AddScriptingStudio();
 		configure?.Invoke(services);

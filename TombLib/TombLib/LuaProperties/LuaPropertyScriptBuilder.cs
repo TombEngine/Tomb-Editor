@@ -126,11 +126,11 @@ namespace TombLib.LuaProperties
         /// Generates a complete Lua script block for all Level 1 and Level 2 properties.
         /// The output is a series of API calls separated by newlines.
         /// </summary>
-        /// <param name="globalMoveableProperties">Level 1 moveable properties: slot name → container.</param>
-        /// <param name="globalStaticProperties">Level 1 static properties: slot ID → container.</param>
-        /// <param name="instanceMoveableProperties">Level 2 moveable properties: lua name → container.</param>
-        /// <param name="instanceStaticProperties">Level 2 static properties: lua name → container.</param>
-        /// <param name="materialProperties">Material properties: material name → container.</param>
+        /// <param name="globalMoveableProperties">Level 1 moveable properties: slot name -> container.</param>
+        /// <param name="globalStaticProperties">Level 1 static properties: slot ID -> container.</param>
+        /// <param name="instanceMoveableProperties">Level 2 moveable properties: lua name -> container.</param>
+        /// <param name="instanceStaticProperties">Level 2 static properties: lua name -> container.</param>
+        /// <param name="materialProperties">Material properties: material name -> container.</param>
         public static KeyValuePair<int, string> BuildFullPropertyScript(
             Dictionary<string, LuaPropertyContainer> globalMoveableProperties,
             Dictionary<uint, LuaPropertyContainer>   globalStaticProperties,

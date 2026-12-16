@@ -39,7 +39,7 @@ public partial class CurrentAnimationPanel : UserControl
             PanelHelper.ResetUndoCoalescing(this);
     }
 
-    /// <summary>Enter accepts a suggestion and commits the typed state in one go, like the previous State field.</summary>
+    /// <summary>Enter accepts a suggestion and commits the typed state in one go.</summary>
     private void OnStateIdKeyUp(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && stateIdBox.InputTextBox is not null)

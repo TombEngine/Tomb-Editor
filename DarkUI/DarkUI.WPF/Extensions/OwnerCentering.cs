@@ -7,13 +7,13 @@ using System.Windows.Threading;
 namespace DarkUI.WPF.Extensions;
 
 /// <summary>
-/// Centers a window that opens over its owner (<see cref="WindowStartupLocation.CenterOwner"/>) once the window has its final size and frame (round 6, F102).
+/// Centers a window that opens over its owner (<see cref="WindowStartupLocation.CenterOwner"/>) once the window has its final size and frame.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <see cref="WindowStartupLocation.CenterOwner"/> centers a window with the size it has when it is shown. A window that sizes to its content gets its final size after the template
-/// adds the frame and the content is laid out, and the window system moves a window to the position that it computes for the monitor it opens on. A native owner (the WinForms form
-/// that hosts the WPF views of TombIDE) is not a WPF window, so WPF does not center on it at all, and a maximized owner reports the rectangle that it restores to. So the window ends
+/// adds the frame and the content is laid out, and the window system moves a window to the position that it computes for the monitor it opens on. A native owner (a window that only
+/// a handle names) is not a WPF window, so WPF does not center on it at all, and a maximized owner reports the rectangle that it restores to. So the window ends
 /// up a few pixels or tens of pixels away from the center of its owner.
 /// </para>
 /// <para>

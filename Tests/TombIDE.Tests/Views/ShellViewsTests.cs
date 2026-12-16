@@ -27,7 +27,7 @@ using Path = System.IO.Path;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The views of the new shell (plan steps 4.2 to 4.7): each loads its XAML with the DarkUI theme on an STA thread, shows what its view model gives it, and renders offscreen. The pictures land in
+/// The views of the new shell: each loads its XAML with the DarkUI theme on an STA thread, shows what its view model gives it, and renders offscreen. The pictures land in
 /// <see cref="WpfTestHost.RenderFolder"/> for a person to look at; the checks are the sizes that the design fixes.
 /// </summary>
 [TestClass]
@@ -138,7 +138,7 @@ public class ShellViewsTests
 			Assert.AreEqual(parts.Sidebar.Modes.Count, tiles.Length);
 			Assert.IsTrue(tiles.All(static tile => tile.ActualWidth == 48 && tile.ActualHeight == 50), "Every mode tile is 48 by 50 px.");
 			Assert.IsTrue(tiles.All(tile => tile.TranslatePoint(new Point(0, 0), view).X == 0), "Every mode tile is flush with the left edge of the sidebar, like the logo button.");
-			Assert.AreEqual(0, tiles[0].TranslatePoint(new Point(0, 0), view).Y, "The first tile is flush with the top of the main view (design R10).");
+			Assert.AreEqual(0, tiles[0].TranslatePoint(new Point(0, 0), view).Y, "The first tile is flush with the top of the main view.");
 		});
 	}
 
@@ -274,7 +274,7 @@ public class ShellViewsTests
 		});
 	}
 
-	// F90: the box takes the free width of the middle column, between 120 px and the 600 px of the quick pick that opens over it. At the narrowest window (1000 px) it is as wide as it was
+	// The box takes the free width of the middle column, between 120 px and the 600 px of the quick pick that opens over it. At the narrowest window (1000 px) it is as wide as it was
 	// before the change (the middle column), and the parts at its sides do not move.
 	[TestMethod]
 	public void TheCommandCenterBoxGrowsWithTheWindowBetweenItsMinimumAndTheWidthOfTheQuickPick()
@@ -332,7 +332,7 @@ public class ShellViewsTests
 		});
 	}
 
-	// F109: the box and the Back and Forward buttons beside it take the room between the switcher and the project actions, on every page and for every width of the window (the shell is at least 1000 px
+	// The box and the Back and Forward buttons beside it take the room between the switcher and the project actions, on every page and for every width of the window (the shell is at least 1000 px
 	// wide) and of the name of the project: they never reach the switcher or the parts at the right.
 	[TestMethod]
 	public void TheCommandCenterBoxAndTheNavigationButtonsNeverOverlapTheSwitcherOrTheRightSideOfTheBar()
@@ -585,17 +585,18 @@ public class ShellViewsTests
 			Assert.IsTrue(WpfTestHost.Await(parts.Shell.CloseSessionAsync(first)));
 
 			ProjectSessionViewModel second = WpfTestHost.Await(parts.Shell.OpenProjectAsync(file)).Session ?? throw new AssertFailedException("No session.");
-			var view = new ModePageView { DataContext = second.CurrentPage };
+			var view = new NoticeRegionView { DataContext = parts.Shell.Notices };
 
-			_ = WpfTestHost.Render(view, 900, 420, "mode-page-no-notice");
+			_ = WpfTestHost.Render(view, 900, 420, "notice-region-empty");
 
 			Assert.IsNull(second.Notice);
 			Assert.IsNull(Find<InfoBar>(view, static bar => AutomationProperties.GetAutomationId(bar) == "ConversionNotice"), "No notice, no frame.");
+			Assert.AreEqual(Visibility.Collapsed, Find<ItemsControl>(view)?.Visibility, "No notice, and the region takes no room, not even its margin.");
 		});
 	}
 
 	[TestMethod]
-	public void ThePageShowsTheConversionNoticeUntilItIsDismissed()
+	public void TheNoticeRegionShowsTheConversionNoticeUntilItIsDismissed()
 	{
 		using ShellParts parts = CreateParts();
 
@@ -603,9 +604,9 @@ public class ShellViewsTests
 		{
 			ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Sunken Archive", EngineIds.Trng));
 			ConversionNoticeViewModel notice = session.Notice ?? throw new AssertFailedException("The fixture is a project of the old format.");
-			var view = new ModePageView { DataContext = session.CurrentPage };
+			var view = new NoticeRegionView { DataContext = parts.Shell.Notices };
 
-			_ = WpfTestHost.Render(view, 900, 420, "mode-page-notice");
+			_ = WpfTestHost.Render(view, 900, 420, "notice-region");
 
 			Button showBackup = Find<Button>(view, button => button.Command == notice.Actions[0].Command) ?? throw new AssertFailedException("No Show Backup button.");
 			Button dismiss = Find<Button>(view, button => button.Command == notice.DismissCommand) ?? throw new AssertFailedException("No Dismiss button.");
@@ -618,9 +619,10 @@ public class ShellViewsTests
 
 			notice.DismissCommand.Execute(null);
 
-			_ = WpfTestHost.Render(view, 900, 420, "mode-page-notice-dismissed");
+			_ = WpfTestHost.Render(view, 900, 420, "notice-region-dismissed");
 
-			Assert.AreEqual(Visibility.Collapsed, frame.Visibility, "A dismissed notice is gone.");
+			Assert.IsNull(Find<InfoBar>(view, static bar => AutomationProperties.GetAutomationId(bar) == "ConversionNotice"), "A dismissed notice is gone.");
+			Assert.AreEqual(Visibility.Collapsed, Find<ItemsControl>(view)?.Visibility, "The region takes no room once its last notice is gone.");
 		});
 	}
 

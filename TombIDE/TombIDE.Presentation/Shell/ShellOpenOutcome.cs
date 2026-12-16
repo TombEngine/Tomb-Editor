@@ -13,7 +13,7 @@ public enum ShellOpenStatus
 	/// <summary>The project was open already; its session is in front now.</summary>
 	AlreadyOpen,
 
-	/// <summary>The file is not a <c>.trproj</c> file ([START-CLI]: TombIDE can only open <c>.trproj</c> files).</summary>
+	/// <summary>The file is not a <c>.trproj</c> file (TombIDE can only open <c>.trproj</c> files).</summary>
 	InvalidFileType,
 
 	/// <summary>The project file is not there; <see cref="ShellOpenOutcome.Result"/> says where the nearest folder is that exists.</summary>

@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The Rename Project dialog and its flow (plan step 5.4, [FLOW-RENAME-PROJECT]): validation, the rename of an open and of a closed project, the list of projects following the new file,
+/// The Rename Project dialog and its flow: validation, the rename of an open and of a closed project, the list of projects following the new file,
 /// and the restart of the studio when the project folder moves.
 /// </summary>
 [TestClass]

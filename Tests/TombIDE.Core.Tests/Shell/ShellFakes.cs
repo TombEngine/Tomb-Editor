@@ -1052,20 +1052,41 @@ internal sealed class FakeClock : TimeProvider
 /// <summary>A clock whose timers a test fires by hand: it keeps the callback and the due time of each timer that was created.</summary>
 internal sealed class ManualTimer : TimeProvider
 {
-	private readonly List<TimerCallback> _callbacks = [];
+	private readonly List<(TimerCallback Callback, object? State)> _timers = [];
+	private readonly object _gate = new();
 
 	public TimeSpan DueTime { get; private set; }
 
+	/// <summary>How many timers were created: a wait that a test fires is followed by the next wait of the code under test.</summary>
+	public int Created
+	{
+		get
+		{
+			lock (_gate)
+				return _timers.Count;
+		}
+	}
+
 	public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
 	{
-		DueTime = dueTime;
-		_callbacks.Add(callback);
+		lock (_gate)
+		{
+			DueTime = dueTime;
+			_timers.Add((callback, state));
+		}
 
 		return new NullTimer();
 	}
 
 	public void Fire(int index)
-		=> _callbacks[index](null);
+	{
+		(TimerCallback Callback, object? State) timer;
+
+		lock (_gate)
+			timer = _timers[index];
+
+		timer.Callback(timer.State);
+	}
 
 	private sealed class NullTimer : ITimer
 	{
@@ -1138,8 +1159,21 @@ internal sealed class FakeAppUpdater : IAppUpdater
 
 	public int Applied { get; private set; }
 
+	/// <summary>How many checks reached the updater.</summary>
+	public int Checks { get; private set; }
+
+	/// <summary>When set, a check does not answer until the test completes it, so that the test can start another check while this one runs.</summary>
+	public TaskCompletionSource<AppUpdateCheck>? PendingCheck { get; set; }
+
 	public Task<AppUpdateCheck> CheckAsync(CancellationToken cancellationToken = default)
-		=> CheckFailure is null ? Task.FromResult(Check) : Task.FromException<AppUpdateCheck>(CheckFailure);
+	{
+		Checks++;
+
+		if (PendingCheck is not null)
+			return PendingCheck.Task;
+
+		return CheckFailure is null ? Task.FromResult(Check) : Task.FromException<AppUpdateCheck>(CheckFailure);
+	}
 
 	public Task DownloadAsync(CancellationToken cancellationToken = default)
 	{

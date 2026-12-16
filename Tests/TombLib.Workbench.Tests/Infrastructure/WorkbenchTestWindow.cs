@@ -18,7 +18,7 @@ namespace TombLib.Workbench.Tests.Infrastructure;
 /// <summary>
 /// A window composed the way the studio composes the workbench: the command host, the key bindings and their router, the surface with
 /// its emitted menu and toolbar, the palette with its presenter, an editor control and a control that is not an editor. It is the
-/// phase 4 exit window: the automated exit tests and the manual harness use the same one.
+/// workbench window of the tests: the automated tests and the manual harness use the same one.
 /// </summary>
 internal sealed class WorkbenchTestWindow : IDisposable
 {

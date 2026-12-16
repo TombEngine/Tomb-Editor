@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The signature that the argument hint box shows (plan T10): the text, where each argument stands in it, and which one the caret is in.
+/// The signature that the argument hint box shows: the text, where each argument stands in it, and which one the caret is in.
 /// </summary>
 /// <param name="Label">The signature text, such as <c>Level= Name, Data, Mode</c>.</param>
 /// <param name="Parameters">The start and length of each argument in <paramref name="Label"/>.</param>

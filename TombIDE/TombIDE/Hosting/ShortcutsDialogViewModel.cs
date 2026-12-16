@@ -8,7 +8,7 @@ using TombIDE.ScriptingStudio.Shortcuts;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The dialog of Help > Keyboard Shortcuts (F47): the shortcut table in the frame of the dialog service. OK writes the staged keys and closes; Cancel drops them. A key that a file refuses keeps the
+/// The dialog of Help > Keyboard Shortcuts: the shortcut table in the frame of the dialog service. OK writes the staged keys and closes; Cancel drops them. A key that a file refuses keeps the
 /// dialog open with the reason under the recording box.
 /// </summary>
 public sealed class ShortcutsDialogViewModel : DialogViewModelBase<bool>, IDialogViewModel

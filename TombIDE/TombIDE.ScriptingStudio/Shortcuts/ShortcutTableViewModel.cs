@@ -13,7 +13,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Shortcuts;
 
 /// <summary>
-/// The model of the shortcut table (F47): the commands of every source with their keys, the keys that are being recorded, assign, add, remove and reset, and the notes about the command that
+/// The model of the shortcut table: the commands of every source with their keys, the keys that are being recorded, assign, add, remove and reset, and the notes about the command that
 /// already has the keys.
 /// </summary>
 /// <remarks>

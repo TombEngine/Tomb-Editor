@@ -22,7 +22,7 @@ The script:
 2. Copies only what its allowlist names into a fresh staging folder, `artifacts\velopack\work\stage`. It ships the executables by name, the
    assemblies and their runtime files, the satellite resource folders, and the data folders `Assets`, `Catalogs`, `Configs` (only the shipped
    `Languages`), `Rendering`, `Resources`, `TIDE` and `runtimes\win-x64`. It fails on anything else at the top of the publish, and on a missing
-   required file. Symbols (`.pdb`), logs, levels (`.prj2`), the File Association tool and folders of other target frameworks never ship. The list of
+   required file. Symbols (`.pdb`), logs, levels (`.prj2`), the File Association tool of older builds and folders of other target frameworks never ship. The list of
    what ships is written to `artifacts\velopack\work\stage-<version>.txt`.
 3. Packs the staging folder with vpk into `artifacts\velopack\releases\<channel>`. When that folder already holds earlier releases of the channel,
    vpk also writes a delta package from the latest one.
@@ -182,9 +182,17 @@ settings stays with that program, and so does a shortcut of the same name that p
 has no uninstall. A failing hook never fails the install; it writes `ShellIntegration.log` in the install folder. The OCX
 registration helper of TombIDE stays an on-demand elevated launch.
 
+## How an update is found
+
+TombIDE is the one tool that checks by itself. A few seconds after its window is shown, and then every 12 hours while it stays open, it reads the
+feed without any dialog. When a newer version exists, the title bar shows an Update to button with the version, and a notice with Update Now and Later
+appears over the pages; Later hides the notice until a newer version is found, and the button stays. A check that finds nothing shows nothing, and a check
+that fails shows nothing and writes a line to the log. Options, Startup, Check for updates automatically (on by default) switches the automatic check off; the manual
+check works either way. Tomb Editor, WadTool and SoundTool check only when the user chooses Check for Updates.
+
 ## How an update runs
 
-1. Help, Check for Updates reads the feed of the channel the suite was installed from.
+1. Help, Check for Updates (or the Update to button, or Update Now of the notice) reads the feed of the channel the suite was installed from.
 2. The tool downloads the update, then asks about its own unsaved work.
 3. It asks every other running tool to close, all at once. Each tool asks its user about unsaved work, and refuses when the user cancels. A Tomb
    Editor batch build always refuses. A tool that agrees exits right away, so when another tool refuses, the ones that agreed are already closed;

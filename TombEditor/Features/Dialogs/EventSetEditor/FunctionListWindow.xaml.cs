@@ -10,7 +10,7 @@ using TombLib.Utils;
 
 namespace TombEditor.Features.Dialogs.EventSetEditor;
 
-/// <summary>Searchable popup list of node functions (WinForms FormFunctionList): sections of functions, a search box and the description of the selected function.</summary>
+/// <summary>Searchable popup list of node functions: sections of functions, a search box and the description of the selected function.</summary>
 public partial class FunctionListWindow : Window
 {
     private readonly List<FunctionTreeNode> _sections = [];

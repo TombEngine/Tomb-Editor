@@ -6,7 +6,7 @@ namespace TombIDE.Converters;
 
 /// <summary>
 /// Gives one value for a width below a threshold and another for a wider one, for a view that shows shorter labels when its pane is narrow: the toolbar band of the plugin list needs about 430 px
-/// for its full labels (design R10). A width that is not laid out yet counts as wide.
+/// for its full labels. A width that is not laid out yet counts as wide.
 /// </summary>
 public sealed class WidthBelowConverter : IValueConverter
 {

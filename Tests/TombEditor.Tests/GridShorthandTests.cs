@@ -20,12 +20,9 @@ public class GridShorthandTests
     private const string PresentationNamespace = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
     private const string SpacedNamespace = "clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf";
 
-    // The dialog that another lane still converts; remove this name when that lane has landed.
-    private const string ExemptFile = "OperationDialogWindow.xaml";
-
     private static readonly Regex s_literalLength = new(@"^(Auto|\*|\d+(\.\d+)?\*?)$", RegexOptions.Compiled);
 
-    private static readonly string s_root = XamlLocalizationKeys.FindRepositoryRoot();
+    private static readonly string s_root = RepositoryLocator.FindRoot();
 
     [TestMethod]
     [DataRow("Grid")]
@@ -99,7 +96,7 @@ public class GridShorthandTests
     {
         var problems = new List<string>();
 
-        foreach (var (path, document) in LoadViews().Where(static view => Path.GetFileName(view.File) != ExemptFile))
+        foreach (var (path, document) in LoadViews())
         {
             var blocks = document.Descendants()
                 .Where(static element => element.Name.LocalName is "Grid.RowDefinitions" or "Grid.ColumnDefinitions");

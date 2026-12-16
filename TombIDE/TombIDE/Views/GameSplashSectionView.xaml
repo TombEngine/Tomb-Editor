@@ -103,7 +103,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The Splash screen section (design U01, U04, U05, U07b): the preview at 512 px with the bars of splash.xml drawn around the picture, the buttons under it (Change Picture..., Live Preview, and
+		The Splash screen section: the preview at 512 px with the bars of splash.xml drawn around the picture, the buttons under it (Change Picture..., Live Preview, and
 		Remove Picture as an icon at the end of the row), and every setting of splash.xml in the column beside it (they go under the preview when the page is narrow). The settings are saved as they
 		change. A picture dropped on the preview is the same as Change Picture.... Without a picture the preview is the empty state and the bars are disabled, with the reason above them.
 	-->

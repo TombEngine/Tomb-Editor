@@ -16,7 +16,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings;
 
 /// <summary>
 /// Automatic or custom raw texture (font, sky, TR5 extra sprites) with a live preview,
-/// mirroring a panel of the "Sky and font" page of the previous level settings form.
+/// shown in a panel of the "Sky and font" page of the level settings.
 /// </summary>
 public partial class CustomResourceViewModel : ObservableObject
 {

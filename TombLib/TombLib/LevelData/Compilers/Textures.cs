@@ -46,10 +46,6 @@ namespace TombLib.LevelData.Compilers
             // I need to update the bumped tiles
             _textureInfoManager.UpdateTiles(spritePages.Count);
 
-            // DEBUG: dump the texture map
-            //var tempImage = ImageC.FromByteArray(texture32Data, 256, numPages * 256);
-            //tempImage.Save("H:\\testpack.jpg");
-
             ReportProgress(70, "    Num room pages: " + _textureInfoManager.NumRoomPages);
             ReportProgress(70, "    Num objects pages: " + _textureInfoManager.NumObjectsPages);
             ReportProgress(70, "    Num bumpmap pages: " + _textureInfoManager.NumBumpPages);

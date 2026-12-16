@@ -7,7 +7,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// A level in the list (design V10): its name, the <c>~/file.prj2</c> that it opens (the full path for an external level, which also has the "(Ext.) " prefix), what is wrong with it when it
+/// A level in the list: its name, the <c>~/file.prj2</c> that it opens (the full path for an external level, which also has the "(Ext.) " prefix), what is wrong with it when it
 /// cannot be used, and where its last build is. A level that cannot be used stays in the list and is marked, so that the user decides what to do with it.
 /// </summary>
 public sealed class LevelRowViewModel : ObservableObject
@@ -82,11 +82,11 @@ public sealed class LevelRowViewModel : ObservableObject
 	/// <summary>Gets a value indicating whether the end of the row has a text.</summary>
 	public bool HasBuildText => BuildText.Length > 0;
 
-	/// <summary>Gets a value indicating whether the level is queued or being built: Re-build Level is disabled for it (design M02).</summary>
+	/// <summary>Gets a value indicating whether the level is queued or being built: Re-build Level is disabled for it.</summary>
 	public bool IsBuilding => _buildState is LevelBuildState.Queued or LevelBuildState.Running;
 
 	/// <summary>
-	/// Sets where the build of the level is. The build of a level (step 6.5) reports through this.
+	/// Sets where the build of the level is. The build of a level reports through this.
 	/// </summary>
 	/// <param name="state">The state.</param>
 	/// <param name="percent">The part of a running build that is done, from 0 to 100.</param>

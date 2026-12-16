@@ -11,7 +11,7 @@
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<!--
-		The Script Catalog (plan T18): a category drop-down with counts, a search box with the Description and Open as table buttons, one read-only virtualized grid whose
+		The Script Catalog: a category drop-down with counts, a search box with the Description and Open as table buttons, one read-only virtualized grid whose
 		low-priority columns hide when the pane is narrow, and a footer with the count and the hints. The empty states are on top of the grid.
 	-->
 	<Grid RowDefinitions="Auto,Auto,*,Auto">

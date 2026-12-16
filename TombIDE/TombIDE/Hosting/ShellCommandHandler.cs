@@ -6,7 +6,7 @@ using TombIDE.Views;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// Acts on a command line ([START-CLI], plan step 4.1): the one that this process started with, and the ones that later starts handed over (single instance, as full paths). The project file
+/// Acts on a command line: the one that this process started with, and the ones that later starts handed over (single instance, as full paths). The project file
 /// is opened directly, bypassing the start page, and the window comes to the front.
 /// </summary>
 public sealed class ShellCommandHandler

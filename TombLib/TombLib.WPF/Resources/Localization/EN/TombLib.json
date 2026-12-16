@@ -190,5 +190,23 @@
         "BuiltIn_darkui_black": "Black",
         "BuiltIn_darkui_classic": "Classic",
         "BuiltIn_darkui_dark_original": "Dark (Original)"
+    },
+    "FileTypes": {
+        "Description": "Windows opens each of these file types with one program for your user account. Use this copy makes the tools in the folder this program runs from the ones that open the ticked types, for example after you moved Tomb Editor, installed another copy, or when another program took them. No administrator rights are needed, and a choice you made in the Windows settings is replaced.",
+        "ColumnType": "File type",
+        "ColumnOpensWith": "Opens with",
+        "ColumnStatus": "Status",
+        "UseThisCopy": "Use this copy",
+        "UseThisCopyHint": "Open the ticked file types with this copy of the tools.",
+        "Refresh": "Refresh",
+        "NoProgram": "No program",
+        "ThisCopy": "This copy",
+        "OtherProgram": "Another program",
+        "NotSet": "Not set",
+        "NotInThisCopy": "This copy has no {0}.",
+        "Registered": "{0} now opens with this copy.",
+        "AlreadyRegistered": "{0} already opened with this copy.",
+        "ProgramMissing": "{0} was not changed: the program of this copy is missing.",
+        "Failed": "{0} was not changed: {1}"
     }
 }

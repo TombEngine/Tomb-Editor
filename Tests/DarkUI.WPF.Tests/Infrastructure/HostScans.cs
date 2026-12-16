@@ -5,12 +5,11 @@ using System.Windows.Media;
 using System.Xml;
 using System.Xml.Linq;
 using DarkUI.WPF.Theming;
-using R8Codemod;
 
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The scans of the host guard tests (R8 plan, section 2.2): each finds one old form in the XAML and C# of the hosts and returns the counts by project
+/// The scans of the host guard tests: each finds one old form in the XAML and C# of the hosts and returns the counts by project
 /// and file, which <see cref="HostRatchets"/> compares with its ceilings.
 /// </summary>
 internal static partial class HostScans
@@ -91,7 +90,7 @@ internal static partial class HostScans
     /// <summary>
     /// The color reads of the host C# files that draw with WPF colors: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a color
     /// derived from a token), <c>Colors.X</c> and <c>Brushes.X</c> with the name of a color, and hex strings, except the transparent ones
-    /// (<c>HostCSharpColorTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or DarkUI.WPF, so the WinForms code with
+    /// (<c>HostCSharpColorTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or DarkUI.WPF, so code that uses
     /// <c>System.Drawing</c> colors is not counted.
     /// </summary>
     public static List<CSharpColorRead> CSharpColorReads(IEnumerable<(string Project, SourceFile File)>? files = null)

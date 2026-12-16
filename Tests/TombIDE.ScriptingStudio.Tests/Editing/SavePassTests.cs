@@ -13,7 +13,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Editing;
 
 /// <summary>
-/// The pass that a save of the user makes over the text (owner feedback 2, Q8): the trim of trailing whitespace and the final newline, from the settings and from the
+/// The pass that a save of the user makes over the text: the trim of trailing whitespace and the final newline, from the settings and from the
 /// <c>.editorconfig</c> of the file, never for an autosave, and never a change of the line endings.
 /// </summary>
 [TestClass]

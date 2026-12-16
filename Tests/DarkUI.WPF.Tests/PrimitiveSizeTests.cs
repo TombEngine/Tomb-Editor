@@ -6,11 +6,11 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The size of every primitive is the same on every theme and never changes by accident (plan, section 1 and 3.3): themes are colors only.
+/// The size of every primitive is the same on every theme and never changes by accident: themes are colors only.
 /// One golden file holds one value for each cell, shared by all four themes. A cell whose value differs between themes fails, except
-/// for the cells of <see cref="AllowedThemeDifferences"/>, which each name their cause and the plan step that removes them. The list was
-/// empty from the move of the Classic templates onto the shared ones (plan, R7) until the theme-level text rendering: a cell that measures
-/// text is smaller on Classic, which sets Tahoma and display text formatting on its roots (the owner approved it, 2026-12-06).
+/// for the cells of <see cref="AllowedThemeDifferences"/>, which each name their cause. The list was
+/// empty from the move of the Classic templates onto the shared ones until the theme-level text rendering: a cell that measures
+/// text is smaller on Classic, which sets Tahoma and display text formatting on its roots.
 /// </summary>
 [TestClass]
 public class PrimitiveSizeTests
@@ -22,8 +22,7 @@ public class PrimitiveSizeTests
     /// file too, so they cannot drift further. An entry that no longer differs fails the test, so the list only shrinks.
     /// </summary>
     /// <remarks>
-    /// The key is the cell and the metric, such as <c>ColorPickerButton/Empty.border</c>; the value is the cause. The plan lists the same
-    /// causes in section 3.3.
+    /// The key is the cell and the metric, such as <c>ColorPickerButton/Empty.border</c>; the value is the cause.
     /// </remarks>
     private static readonly Dictionary<string, string> AllowedThemeDifferences = BuildAllowList(
         (
@@ -92,7 +91,7 @@ public class PrimitiveSizeTests
         Assert.AreEqual(
             0,
             unexpected.Count,
-            "Themes are colours only: the size of a primitive must be the same on every theme (plan, section 1, O10)." + Environment.NewLine
+            "Themes are colors only: the size of a primitive must be the same on every theme." + Environment.NewLine
             + string.Join(Environment.NewLine, unexpected));
 
         GoldenFiles.AssertText(GoldenFile, Serialize(shared, themeSpecific), nameof(PrimitiveSizeTests));

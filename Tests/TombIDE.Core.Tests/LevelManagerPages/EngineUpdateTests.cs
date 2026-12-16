@@ -16,7 +16,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The engine item of the status bar, the notice of the Level Manager and the Update Engine page (plan step 6.6, design V09 and V19): the seven states of the engine, the page in its four states, the
+/// The engine item of the status bar, the notice of the Level Manager and the Update Engine page: the seven states of the engine, the page in its four states, the
 /// checks that must pass, the progress and Cancel until the files are replaced, Done with Re-build All Levels, Failed with Try Again, and the commands of the registry. The update service is a fake
 /// that reports what the test scripts; the real one is tested on generated files.
 /// </summary>
@@ -308,7 +308,7 @@ public class EngineUpdateTests
 
 		Task running = update.UpdateCommand.ExecuteAsync(null);
 
-		// The sidebar, the title bar's Back, the engine item and the Command Center all navigate through the session (phase 6 checkpoint: the page was left, made again on the next visit,
+		// The sidebar, the title bar's Back, the engine item and the Command Center all navigate through the session (otherwise the page would be left, made again on the next visit,
 		// and a second update could start over the same engine folder).
 		Assert.IsFalse(session.CanLeaveCurrentPage);
 		Assert.IsFalse(session.NavigateTo(ShellPageIds.Levels));
@@ -343,7 +343,7 @@ public class EngineUpdateTests
 
 		UpdateEnginePageViewModel update = await OpenUpdatePageAsync(session);
 
-		// Tomb Editor writes into the engine folder while it builds (phase 6 checkpoint).
+		// Tomb Editor writes into the engine folder while it builds.
 		Assert.IsTrue(update.IsBlocked);
 		Assert.IsFalse(update.UpdateCommand.CanExecute(null));
 		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Check.BuildRunning", update.Checks[3].Text);

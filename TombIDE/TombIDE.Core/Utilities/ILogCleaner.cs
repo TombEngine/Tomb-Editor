@@ -6,7 +6,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Utilities;
 
 /// <summary>
-/// Finds and removes the log files and error dumps in the engine folder of a project (plan step 6.8, the old Utilities button "Delete all logs and error dumps from the engine folder"). What counts
+/// Finds and removes the log files and error dumps in the engine folder of a project (the old Utilities button "Delete all logs and error dumps from the engine folder"). What counts
 /// is data of the engine (<see cref="Engines.LogLayout"/>).
 /// </summary>
 public interface ILogCleaner

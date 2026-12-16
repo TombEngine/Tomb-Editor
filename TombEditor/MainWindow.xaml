@@ -40,28 +40,11 @@
     <DockPanel LastChildFill="True">
 
         <!--
-            Top: main editor menu. Mirrors FormMain.menuStrip 1:1. Each leaf MenuItem declares
+            Top: main editor menu. Each leaf MenuItem declares
             editor:EditorMenu.Command="<TagName>", which populates Header (FriendlyName) and
-            InputGestureText (hotkey) at load via lookup into the same CommandHandler registry
-            that the previous FormMain uses through GenerateMenusRecursive.
+            InputGestureText (hotkey) at load via lookup into the CommandHandler registry.
         -->
-        <DockPanel DockPanel.Dock="Top">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <TextBox
-                x:Name="tbSearchMenu"
-                Width="200"
-                VerticalAlignment="Center"
-                KeyDown="TbSearchMenu_KeyDown"
-                ToolTip="Search for menu entry" />
-            <Button
-                x:Name="butFindMenu"
-                Margin="4,0,4,0"
-                VerticalAlignment="Center"
-                Click="ButFindMenu_Click"
-                ToolTip="Search for menu entry">
-                <Image Width="16" Source="{tomb:Icon General/search}" />
-            </Button>
-        </StackPanel>
+        <DockPanel x:Name="menuRow" DockPanel.Dock="Top">
         <Menu x:Name="mainMenu">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
                 <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
@@ -103,6 +86,8 @@
             </MenuItem>
 
             <MenuItem Header="View">
+                <MenuItem editor:EditorMenu.Command="ShowCommandPalette" />
+                <Separator />
                 <MenuItem editor:EditorMenu.Command="ResetCamera" editor:EditorMenu.Icon="Actions/center_direction" />
                 <MenuItem editor:EditorMenu.Command="RelocateCamera" />
                 <MenuItem editor:EditorMenu.Command="ToggleFlyMode" editor:EditorMenu.Icon="General/airplane" />
@@ -296,8 +281,7 @@
         </DockPanel>
 
         <!--  Bottom-most: status bar (selected room | selection area | selection size | autosave).
-            Port of the previous FormMain DarkStatusStrip; docked at the very bottom of the window,
-            matching the legacy layout.  -->
+            Docked at the very bottom of the window.  -->
         <statusBar:StatusBarView x:Name="statusBarView" DockPanel.Dock="Bottom" />
 
         <!--  Center: AvalonDock  -->
@@ -312,7 +296,7 @@
             </avalonDock:DockingManager.Theme>
 
             <avalonDock:LayoutRoot>
-                <!--  Mirrors the legacy previous default (Configuration.Window_LayoutDefault):  -->
+                <!--  The default layout (Configuration.Window_LayoutDefault):  -->
                 <!--  Left column: Sector options / Room options / Items+Imported geometry / Triggers+Objects.  -->
                 <!--  Heights are proportions of the content each panel needs (Sector options 281, Room options 258, Items 255, Triggers 186),  -->
                 <!--  so no panel of the left column is clipped in a maximized window.  -->

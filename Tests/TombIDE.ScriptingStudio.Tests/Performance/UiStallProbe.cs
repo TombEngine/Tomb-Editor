@@ -6,7 +6,7 @@ using System.Windows.Threading;
 namespace TombIDE.ScriptingStudio.Tests.Performance;
 
 /// <summary>
-/// Measures how long the UI thread stays away from its queue (plan phase 10, performance pass): a thread of its own posts a ping at input priority every few milliseconds and records how
+/// Measures how long the UI thread stays away from its queue: a thread of its own posts a ping at input priority every few milliseconds and records how
 /// long the dispatcher took to run it. A synchronous handler that holds the thread for 150 ms shows up as a ping that took about 150 ms; work that yields (an <c>await</c>, small
 /// batches) does not. Input priority is what a click or a key press gets, so the longest ping is how long the window would not have answered.
 /// </summary>

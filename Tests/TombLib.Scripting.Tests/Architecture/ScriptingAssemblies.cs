@@ -1,24 +1,25 @@
 using System.Reflection;
+using TestSupport;
 
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// The assemblies, projects and allowed references of the target layering (plan section 2.1), shared by the architecture tests.
+/// The assemblies, projects and allowed references of the target layering, shared by the architecture tests.
 /// </summary>
 internal static class ScriptingAssemblies
 {
 	/// <summary>The Layer A core assembly.</summary>
 	public const string Core = "TombLib.Scripting";
 
-	/// <summary>The Layer A project that holds engine profile data, registries and integrations (created in phase 2).</summary>
+	/// <summary>The Layer A project that holds engine profile data, registries and integrations.</summary>
 	public const string Engines = "TombLib.Scripting.Engines";
 
-	/// <summary>The Layer B editor host (created in phase 3); it is WPF by design and not governed by the Layer A rules.</summary>
+	/// <summary>The Layer B editor host; it is WPF by design and not governed by the Layer A rules.</summary>
 	public const string EditorHost = "TombLib.Scripting.Wpf";
 
 	/// <summary>
 	/// The application theme project (<c>TombLib/TombLib.Theming.Wpf</c>): the one project beside the core that the editor host may reference, because the editor colors
-	/// contributor of the host (<c>EditorColorsContributor</c>) is a part of the window theme and Tomb Editor will host the editor without the studio (R9 decision D22).
+	/// contributor of the host (<c>EditorColorsContributor</c>) is a part of the window theme and Tomb Editor will host the editor without the studio.
 	/// It knows no editor and no studio.
 	/// </summary>
 	public const string Theming = "TombLib.Theming.Wpf";
@@ -39,12 +40,12 @@ internal static class ScriptingAssemblies
 	];
 
 	/// <summary>
-	/// Packages a Layer A project may list only to pin the version that the shared output folder holds (Directory.Build.props, plan
-	/// 7.1): they add no compiled reference, and <see cref="AllowedInLayerA"/> does not list them.
+	/// Packages a Layer A project may list only to pin the version that the shared output folder holds (Directory.Build.props): they add no compiled
+	/// reference, and <see cref="AllowedInLayerA"/> does not list them.
 	/// </summary>
 	public static readonly string[] SharedOutputPins = ["System.IO.Pipelines"];
 
-	/// <summary>Assemblies and prefixes that Layer A must never reference (plan section 2.1).</summary>
+	/// <summary>Assemblies and prefixes that Layer A must never reference.</summary>
 	public static readonly string[] ForbiddenInLayerA =
 	[
 		"PresentationFramework",
@@ -54,7 +55,6 @@ internal static class ScriptingAssemblies
 		"System.Windows.Forms",
 		"TombLib",
 		"TombLib.WPF",
-		"TombLib.Forms",
 		"DarkUI",
 		"DarkUI.WPF",
 		Studio
@@ -80,7 +80,7 @@ internal static class ScriptingAssemblies
 	];
 
 	/// <summary>
-	/// The packages and assemblies every Layer A project may reference besides the framework (plan section 2.1). References
+	/// The packages and assemblies every Layer A project may reference besides the framework. References
 	/// that only one language may use are in <see cref="LanguageOnlyReferences"/>, and the scripting projects themselves in
 	/// <see cref="GetAllowedScriptingProjects"/>.
 	/// </summary>
@@ -101,8 +101,7 @@ internal static class ScriptingAssemblies
 	];
 
 	/// <summary>
-	/// References that exactly one language may use (plan section 2.1): the TRNG compiler and NCalc for IrisScript (NCalc
-	/// until T48 stage B), the language server client stack for Lua.
+	/// References that exactly one language may use: the TRNG compiler and NCalc for IrisScript, the language server client stack for Lua.
 	/// </summary>
 	public static readonly IReadOnlyDictionary<string, string[]> LanguageOnlyReferences = new Dictionary<string, string[]>
 	{
@@ -182,18 +181,11 @@ internal static class ScriptingAssemblies
 	}
 
 	/// <summary>
-	/// Finds the repository root, the folder that holds <c>Tomb Editor.sln</c>.
+	/// Finds the repository root, the folder that holds <c>Tomb Editor.slnx</c>.
 	/// </summary>
 	/// <returns>The full path of the repository root.</returns>
 	public static string FindRepositoryRoot()
-	{
-		DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-		while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-			directory = directory.Parent;
-
-		return directory?.FullName ?? throw new DirectoryNotFoundException("Tomb Editor.sln was not found above " + AppContext.BaseDirectory);
-	}
+		=> RepositoryLocator.FindRoot();
 
 	private static HashSet<string> LoadFrameworkAssemblies()
 	{

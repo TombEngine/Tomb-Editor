@@ -9,8 +9,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
 /// <summary>
-/// Two studios in one process (plan step 4.4, the multi-project shell): every session of the new shell has a studio of its own, so two hosts of one container must be mounted, asked
-/// and stopped without touching each other. The studio UI itself is mounted in step 8.1; these tests use the host and the project scope that the shell will hold.
+/// Two studios in one process: every session of the new shell has a studio of its own, so two hosts of one container must be mounted, asked
+/// and stopped without touching each other. These tests use the host and the project scope alone; TwoRunningStudiosTests mounts the studio UI.
 /// </summary>
 [TestClass]
 public class TwoStudiosTests

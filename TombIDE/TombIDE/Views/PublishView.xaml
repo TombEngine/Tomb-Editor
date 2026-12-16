@@ -35,7 +35,7 @@
 	</UserControl.Resources>
 
 	<!--
-		Publish (design V18): "Level Manager > Publish". One column: the archive file, what it will contain as a band of three, then the README at the full width, edited in the text editor of the Scripting Studio (the view puts it in the editor
+		Publish: "Level Manager > Publish". One column: the archive file, what it will contain as a band of three, then the README at the full width, edited in the text editor of the Scripting Studio (the view puts it in the editor
 		host; a project without a studio gets a plain text box). The footer holds the reminder and Generate Archive; while the archive is written it is the progress bar with Cancel, and when
 		it is done "Archive created" with Show in Explorer and Generate Again.
 	-->

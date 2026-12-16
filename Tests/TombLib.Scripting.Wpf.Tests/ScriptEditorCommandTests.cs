@@ -6,7 +6,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The commands of the view as the studio calls them (through the neutral interface), the comment commands of the old studio, and the
+/// The commands of the view as the studio calls them (through the neutral interface), the comment commands that earlier TombIDE releases had, and the
 /// plain-text language.
 /// </summary>
 [TestClass]
@@ -55,7 +55,7 @@ public class ScriptEditorCommandTests
 
 		view.CommentLines();
 
-		Assert.AreEqual("; ; a\n; b", view.Editor.Text, "the toggle would have uncommented the first line, the command of the old studio comments it again");
+		Assert.AreEqual("; ; a\n; b", view.Editor.Text, "the toggle would have uncommented the first line, the command comments it again");
 	});
 
 	[TestMethod]
@@ -101,7 +101,7 @@ public class ScriptEditorCommandTests
 
 		view.ToggleLineComment();
 
-		Assert.AreEqual("; a\n; \tb", view.Editor.Text, "the delimiters line up, unlike the command of the old studio");
+		Assert.AreEqual("; a\n; \tb", view.Editor.Text, "the delimiters line up at the smallest common indentation");
 	});
 
 	[TestMethod]

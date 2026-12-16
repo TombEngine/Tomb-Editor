@@ -33,7 +33,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The details pane (design V17, R3, R4, R6, R10): the Low tone with the Border_Low edge, like the list. Its title is a header band at the top with the name of the selected plugin, the same band as the
+		The details pane: the Low tone with the Border_Low edge, like the list. Its title is a header band at the top with the name of the selected plugin, the same band as the
 		list's toolbar, so that both panes start and divide on one line. Under it the banner alone (the image that the plugin ships, at the width of the pane), the horizontal splitter that gives the banner and the
 		details more room, then a compact header (the name in semibold, the library in muted text) and the description: Markdown rendered for a .md file, plain text for a .txt file, selectable either way,
 		on the surface of the pane (no box, no label). A plugin without a banner has no banner row and no splitter.
@@ -100,7 +100,7 @@
 
 				<!--
 					The banner: the image of the plugin, centered horizontally in the pane. An image wider than the pane (inside the 16 px inset) is scaled down to fit it in its own aspect ratio; a smaller one is
-					never scaled up (that blurs it). The row is as tall as the image, so there is no padding above it; it has its own edge, so it has no Border here (design G13). A tall image is held to 60 %
+					never scaled up (that blurs it). The row is as tall as the image, so there is no padding above it; it has its own edge, so it has no Border here. A tall image is held to 60 %
 					of the pane, and the splitter under it changes the height.
 				-->
 				<Image

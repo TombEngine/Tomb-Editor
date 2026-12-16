@@ -15,11 +15,11 @@ using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 namespace TombLib.Scripting.IrisScript.Building;
 
 /// <summary>
-/// Builds a TRNG script with the old NG Center compiler (<c>NGC.exe</c>), exactly as the previous studio did: the script folder
+/// Builds a TRNG script with the NG Center compiler (<c>NGC.exe</c>), the way earlier TombIDE releases did: the script folder
 /// is copied into the virtual game engine folder, NG Center runs, and its <c>LastCompilerLog.txt</c> is read.
 /// </summary>
 /// <remarks>
-/// This builder exists for the first release only, behind a temporary build-only option. It never feeds the live diagnostics,
+/// This builder is an opt-in alternative to the IrisScript builder, chosen by a build-only option. It never feeds the live diagnostics,
 /// and a build with it cannot run on save.
 /// </remarks>
 public sealed class NgCenterBuilder : IScriptBuilder

@@ -7,7 +7,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.LevelManager;
 
 /// <summary>
-/// The <c>.prj2</c> files of a level and the one that the level opens (research: [LEVEL-MAIN-PRJ2]): the file that the user chose, or else the one that was changed last.
+/// The <c>.prj2</c> files of a level and the one that the level opens: the file that the user chose, or else the one that was changed last.
 /// </summary>
 public static class LevelFiles
 {

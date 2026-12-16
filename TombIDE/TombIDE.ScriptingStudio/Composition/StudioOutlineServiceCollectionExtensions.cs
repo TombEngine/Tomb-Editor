@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.ScriptingStudio.Features.Outline;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
@@ -8,7 +7,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The Outline slice of the composition root (plan T21, phase 7): the view model, the groupings of the languages, the commands and the pane.
+/// The Outline slice of the composition root: the view model, the groupings of the languages, the commands and the pane.
 /// </summary>
 public static class StudioOutlineServiceCollectionExtensions
 {
@@ -19,8 +18,6 @@ public static class StudioOutlineServiceCollectionExtensions
 	/// <returns>The service collection.</returns>
 	public static IServiceCollection AddStudioOutline(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped<IOutlineGrouper, IrisScriptOutlineGrouper>();
 		services.AddScoped<OutlineViewModel>();
 		services.AddScoped<IStudioPaneContributor, OutlinePaneContributor>();

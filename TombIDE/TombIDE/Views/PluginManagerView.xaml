@@ -24,12 +24,12 @@
 	</UserControl.Resources>
 
 	<!--
-		The Plugin Manager (design V17): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 plugins", all on one center line, 52 px tall) with Download More Plugins on its right as a
+		The Plugin Manager: the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 plugins", all on one center line, 52 px tall) with Download More Plugins on its right as a
 		header button, the same style as the header buttons of the Level Manager (the external-link icon is fixed). One place of the engine data opens its page in the browser; several open a list of them under the
-		button, each with its label and its domain in muted text. Then the notice that the project file was converted, then the list on the left and the details of the selected plugin on the right with a
+		button, each with its label and its domain in muted text. Then the list on the left and the details of the selected plugin on the right with a
 		draggable splitter (with the grip of the design) between them. The list has a minimum width of 360 px. The page margin is 16 px, the same as the Level Manager.
 	-->
-	<Grid RowDefinitions="Auto,Auto,*">
+	<Grid RowDefinitions="Auto,*">
 		<Grid.Margin>
 			<Thickness Left="{StaticResource Metric_LargeThicknessWidth}" Right="{StaticResource Metric_LargeThicknessWidth}" Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 		</Grid.Margin>
@@ -139,15 +139,7 @@
 			</spaced:SpacedStackPanel>
 		</DockPanel>
 
-		<!--  The notice that the open converted the project file, until it is dismissed.  -->
-		<StackPanel Grid.Row="1">
-			<ContentControl
-				Content="{Binding Notice}"
-				Focusable="False"
-				IsTabStop="False" />
-		</StackPanel>
-
-		<Grid Grid.Row="2">
+		<Grid Grid.Row="1">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition
 					Width="0.85*"

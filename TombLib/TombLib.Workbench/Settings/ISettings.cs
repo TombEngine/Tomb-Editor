@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace TombLib.Workbench.Settings;
 
 /// <summary>
-/// Typed access to the effective value of every setting, with change notifications (plan T43).
+/// Typed access to the effective value of every setting, with change notifications.
 /// </summary>
 /// <remarks>
 /// <para>

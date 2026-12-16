@@ -10,7 +10,7 @@ namespace TombIDE.ScriptingStudio.Localization;
 
 /// <summary>
 /// Fills the texts of the Nickelony controls and services (the records of labels and messages that their options take) from the string table of the
-/// studio (plan T3).
+/// studio.
 /// </summary>
 /// <remarks>
 /// <para>

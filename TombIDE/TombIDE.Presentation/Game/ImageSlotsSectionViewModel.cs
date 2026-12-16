@@ -8,7 +8,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The In-game images section of the Game page (design U01 to U03, U10): one <see cref="ImageSlotViewModel"/> for each slot of the engine's data, in the order of the data. An engine that
+/// The In-game images section of the Game page: one <see cref="ImageSlotViewModel"/> for each slot of the engine's data, in the order of the data. An engine that
 /// has no slot (TR2Main, tomb3) has no section.
 /// </summary>
 public sealed class ImageSlotsSectionViewModel : GameSectionViewModel

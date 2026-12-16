@@ -57,8 +57,6 @@ public sealed class GameFlowDiagnosticsProvider : IDiagnosticsProvider
 	/// <inheritdoc/>
 	public IReadOnlyList<Diagnostic> GetDiagnostics(DiagnosticsRequest request)
 	{
-		ArgumentNullException.ThrowIfNull(request);
-
 		var snapshot = new StringTextSnapshot(request.DocumentText);
 		var diagnostics = new List<Diagnostic>();
 		var levelNames = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);

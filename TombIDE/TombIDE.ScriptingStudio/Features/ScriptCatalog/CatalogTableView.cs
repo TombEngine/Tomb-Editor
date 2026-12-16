@@ -10,7 +10,7 @@ using System.Windows.Media;
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
 /// <summary>
-/// The table tab of a category (plan T18, "Open as table"): the whole catalog as a read-only, full-width, sortable grid in the reference split, long texts included,
+/// The table tab of a category: the whole catalog as a read-only, full-width, sortable grid in the reference split, long texts included,
 /// with the copy of the pane: Ctrl+C copies the current cell, Ctrl+Shift+C the row, and the context menu one column or the row; the copies use the raw values.
 /// </summary>
 internal sealed class CatalogTableView : UserControl

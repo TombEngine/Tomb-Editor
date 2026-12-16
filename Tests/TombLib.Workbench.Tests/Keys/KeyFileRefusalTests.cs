@@ -9,7 +9,7 @@ using TombLib.Workbench.Tests.Infrastructure;
 namespace TombLib.Workbench.Tests.Keys;
 
 /// <summary>
-/// A key file that parses but that the key service refuses (a key on two commands, a schema that it does not read) costs the user the customized keys, never the shortcuts (DECISIONS H.30): the default keys
+/// A key file that parses but that the key service refuses (a key on two commands, a schema that it does not read) costs the user the customized keys, never the shortcuts: the default keys
 /// apply, the reason is exposed, and saves are refused until the file is read again. This holds for every store, and a file that cannot be opened now keeps the keys in force.
 /// </summary>
 [TestClass]

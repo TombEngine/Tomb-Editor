@@ -11,7 +11,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// Takes a change of a slot back (plan step 8.2b, decision Q3: Use Blank, Reset to Default, Remove Picture and Restore Defaults act at once and offer Undo while the page is open). It holds
+/// Takes a change of a slot back: Use Blank, Reset to Default, Remove Picture and Restore Defaults act at once and offer Undo while the page is open. It holds
 /// what the files were before the change, in memory, and the change of the script that is the opposite of the one that was made. The paths are relative to the project folder, so an undo
 /// after a rename of the project goes to the files where they are now.
 /// </summary>

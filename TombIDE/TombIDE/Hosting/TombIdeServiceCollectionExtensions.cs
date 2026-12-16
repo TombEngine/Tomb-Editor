@@ -45,6 +45,7 @@ using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.Shell.Updates;
 using TombIDE.Presentation.StartPage;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Shortcuts;
@@ -61,7 +62,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The composition of the new TombIDE (plan step 4.1): the services of Core, the view models of the shell, and the windows. A plain <see cref="ServiceCollection"/> on top of the
+/// The composition of the new TombIDE: the services of Core, the view models of the shell, and the windows. A plain <see cref="ServiceCollection"/> on top of the
 /// one that <c>WPFInitializer</c> makes (the dialogs, the message box and the localization service of the other applications), because the app needs no host: it has no
 /// configuration system, no background services and no logging pipeline beyond NLog.
 /// </summary>
@@ -111,7 +112,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<ProjectFolderService>();
 		services.AddSingleton<IProjectCreator, ProjectCreator>();
 
-		// The engine packages: the ones that ship with the IDE, the ones that the user installed from files (a folder of the configuration), and the remote source, which is not built yet.
+		// The engine packages: the ones that ship with the IDE, the ones that the user installed from files (a folder of the configuration), and the remote source, which lists no packages in this version.
 		services.AddSingleton(provider => new InstalledPackageSource(provider.GetRequiredService<IEngineCatalog>(), Path.Combine(environment.ConfigDirectory, "EnginePackages")));
 		services.AddSingleton<IEnginePackageCatalog>(provider => new EnginePackageCatalog(
 			provider.GetRequiredService<IEngineCatalog>(),
@@ -140,14 +141,14 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IPublishService, PublishService>();
 		services.AddSingleton<ILogCleaner, LogCleaner>();
 
-		// The Game page: the picture files of the game and the slots that name them (plan step 8.2b). The store serializes its own changes, so one is enough.
+		// The Game page: the picture files of the game and the slots that name them. The store serializes its own changes, so one is enough.
 		services.AddSingleton<IImageDecoder, ImageDecoder>();
 		services.AddSingleton<IImageSlotStore, ImageSlotStore>();
 		services.AddSingleton<ILauncherIconService, LauncherIconService>();
 		services.AddSingleton<ILauncherRenamer, LauncherRenamer>();
 		services.AddSingleton<ISplashSettingsStore, SplashSettingsStore>();
 
-		// The packages that an engine update uses: the ones that ship with the IDE and the ones that the user installed from files (the remote source joins when it is built).
+		// The packages that an engine update uses: the ones that ship with the IDE and the ones that the user installed from files; an update does not use the remote source.
 		services.AddSingleton(provider => new UpdatePackageSource(new BundledPackageSource(provider.GetRequiredService<IEngineCatalog>(), resources.PresetsDirectory), provider.GetRequiredService<InstalledPackageSource>()));
 
 		return services;
@@ -213,7 +214,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IProjectSessionViewModelFactory, ProjectSessionViewModelFactory>();
 
 		// The regions of the window; the status bar is where the actions of a project report what they did.
-		// The shortcuts ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]): the commands of the shell go to the command host of the workbench with their default keys, the key bindings keep the overrides of the
+		// The shortcuts: the commands of the shell go to the command host of the workbench with their default keys, the key bindings keep the overrides of the
 		// user in a file of the configuration folder, and the router feeds the key presses of the window to them.
 		services.AddWorkbenchWpf();
 		services.AddWorkbenchCommands();
@@ -226,7 +227,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<ICommandContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
 		services.AddSingleton<IKeyBindingContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
 		services.AddSingleton<WpfShortcutBindings>();
-		// One shortcut table (F47) for Help > Keyboard Shortcuts and the keyboard page of the Studio's Options window; the shell's own parts are read when it opens.
+		// One shortcut table for Help > Keyboard Shortcuts and the keyboard page of the Studio's Options window; the shell's own parts are read when it opens.
 		services.AddSingleton(static provider => new ShellShortcutSources(
 			() => provider.GetRequiredService<WorkbenchKeyBindingsFactory>(),
 			() => provider.GetRequiredService<ShellViewModel>().Commands,
@@ -239,6 +240,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IQuickPickRecentStore>(provider => JsonQuickPickRecentStore.Create(Path.Combine(provider.GetRequiredService<AppEnvironment>().ConfigDirectory, "CommandCenterRecents.json")));
 		services.AddSingleton<CommandCenterViewModel>();
 		services.AddSingleton<SwitcherViewModel>();
+		services.AddSingleton<AppUpdateMonitor>();
 		services.AddSingleton<TitleBarViewModel>();
 		services.AddSingleton<SidebarViewModel>();
 		services.AddSingleton<StatusBarViewModel>();

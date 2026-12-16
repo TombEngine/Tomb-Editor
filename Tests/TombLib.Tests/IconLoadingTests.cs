@@ -1,4 +1,3 @@
-using System.Drawing.Imaging;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -192,7 +191,7 @@ public class IconLoadingTests
         }
     });
 
-    // The restore-defaults glyph reads as a stronger form of Reset (General/undo): a circular arrow that runs counterclockwise, with a clear head at its end (F76).
+    // The restore-defaults glyph reads as a stronger form of Reset (General/undo): a circular arrow that runs counterclockwise, with a clear head at its end.
     [TestMethod]
     public void TheResetAllIcon_IsACounterclockwiseArrow_WhoseHeadPointsAlongTheArc() => RunOnOwnThread(() =>
     {
@@ -239,7 +238,7 @@ public class IconLoadingTests
             Assert.AreEqual(0.0, value * 2 - Math.Round(value * 2), 0.0001, "on the half-pixel grid: " + value);
     });
 
-    // The checked-in bitmaps of the icon are the rendering of its vector, so the keys table and the options window show the new arrow at every scale.
+    // The checked-in bitmaps of the icon are the rendering of its vector at every scale.
     [TestMethod]
     public void TheBucketsOfTheResetAllIcon_AreTheRenderingOfItsVector() => RunOnOwnThread(() =>
     {
@@ -271,7 +270,7 @@ public class IconLoadingTests
                 for (int y = 0; y < size; y++)
                 {
                     for (int x = 0; x < size; x++)
-                        difference += Math.Abs(pixels[(y * size + x) * 4 + 3] - checkedIn.GetPixel(x, y).A);
+                        difference += Math.Abs(pixels[(y * size + x) * 4 + 3] - checkedIn.AlphaAt(x, y));
                 }
 
                 Assert.IsTrue(difference / (size * size) < 4.0, $"@{bucket}x differs from the vector by {difference / (size * size):0.0} of 255 on average.");
@@ -283,7 +282,7 @@ public class IconLoadingTests
         }
     });
 
-    // The glyphs that the menus of the studio got in F99: the thumbtack of Pin Tab, its filled twin for Unpin Tab, two crossed-out marks for Close All and the Forward of the shell.
+    // The glyphs of the studio menus: the thumbtack of Pin Tab, its filled twin for Unpin Tab, two crossed-out marks for Close All and the Forward of the shell.
     private static readonly string[] s_menuIcons = ["General/pin", "General/pinned", "General/close-all", "Actions/forward"];
 
     // Like their neighbors they are white lines, so the library turns them black on a light palette (and the high contrast palettes use the same two states) and nothing else needs to change.
@@ -370,7 +369,7 @@ public class IconLoadingTests
         Assert.AreEqual(1, pinnedParts.Count(static part => part.Attribute("fill")?.Value == "#FFFFFF"), "Only the body of the pinned one is filled.");
     }
 
-    // The checked-in bitmaps are the rendering of the vector, so the places that read a bitmap (the WinForms tools) show the same glyph.
+    // The checked-in bitmaps are the rendering of the vector.
     [TestMethod]
     public void TheBucketsOfTheMenuIcons_AreTheRenderingOfTheirVectors() => RunOnOwnThread(() =>
     {
@@ -404,7 +403,7 @@ public class IconLoadingTests
                     for (int y = 0; y < size; y++)
                     {
                         for (int x = 0; x < size; x++)
-                            difference += Math.Abs(pixels[(y * size + x) * 4 + 3] - checkedIn.GetPixel(x, y).A);
+                            difference += Math.Abs(pixels[(y * size + x) * 4 + 3] - checkedIn.AlphaAt(x, y));
                     }
 
                     Assert.IsTrue(difference / (size * size) < 4.0, $"{path} @{bucket}x differs from the vector by {difference / (size * size):0.0} of 255 on average.");
@@ -585,57 +584,17 @@ public class IconLoadingTests
     }
 
     [TestMethod]
-    public void LoadersRejectDefaultIdentifiersBeforeResourceLookup()
+    public void TheLoaderRejectsADefaultIdentifierBeforeTheResourceLookup()
     {
-        Assert.ThrowsException<ArgumentException>(() => IconBitmaps.Load(default(IconId)));
         Assert.ThrowsException<ArgumentException>(() => IconSources.Load(default(IconId)));
     }
 
     [TestMethod]
-    public void NestedMissingResourcesUseManifestSeparators()
+    public void ANestedMissingResourceUsesManifestSeparators()
     {
         var id = IconId.Parse("Missing/Nested/Icon");
-        var bitmapError = Assert.ThrowsException<FileNotFoundException>(() => IconBitmaps.Load(id));
         var vectorError = Assert.ThrowsException<FileNotFoundException>(() => IconSources.Load(id));
 
-        StringAssert.Contains(bitmapError.Message, "TombLib.Icons.Png._1x.Missing.Nested.Icon.png");
         StringAssert.Contains(vectorError.Message, "TombLib.Icons.Svg.Missing.Nested.Icon.svg");
-    }
-
-    [TestMethod]
-    public void BitmapRemainsReadableAndSaveableAfterResourceStreamCloses()
-    {
-        var bitmap = IconBitmaps.Load("General/folder");
-        var pixel = bitmap.GetPixel(0, 0);
-        using var output = new MemoryStream();
-        bitmap.Save(output, ImageFormat.Png);
-        output.Position = 0;
-        using var copy = new System.Drawing.Bitmap(output);
-
-        Assert.AreEqual(bitmap.Size, copy.Size);
-        Assert.AreEqual(pixel, copy.GetPixel(0, 0));
-        Assert.AreEqual(IconId.Parse("General/folder"), bitmap.Tag);
-        Assert.AreSame(bitmap, IconBitmaps.Load(@"General\folder"));
-    }
-
-    [DataTestMethod]
-    [DataRow(1, 16)]
-    [DataRow(2, 32)]
-    [DataRow(3, 48)]
-    [DataRow(4, 64)]
-    public void BitmapBucketsKeepTheirExpectedDimensions(int bucket, int size)
-    {
-        var bitmap = IconBitmaps.LoadBucket(IconId.Parse("General/folder"), bucket);
-
-        Assert.AreEqual(size, bitmap.Width);
-        Assert.AreEqual(size, bitmap.Height);
-    }
-
-    [DataTestMethod]
-    [DataRow(0)]
-    [DataRow(5)]
-    public void BitmapRejectsInvalidBuckets(int bucket)
-    {
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => IconBitmaps.LoadBucket(IconId.Parse("General/folder"), bucket));
     }
 }

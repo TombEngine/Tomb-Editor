@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// A <c>.prj2</c> file of the selected level in the grid of the Settings tab (design V10): its name and when it was changed, with the mark of a backup of the level editor.
+/// A <c>.prj2</c> file of the selected level in the grid of the Settings tab: its name and when it was changed, with the mark of a backup of the level editor.
 /// </summary>
 public sealed class Prj2FileRowViewModel : ObservableObject
 {

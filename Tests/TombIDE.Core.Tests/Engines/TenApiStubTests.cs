@@ -7,8 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Engines;
 
 /// <summary>
-/// The API stubs of the Tomb Engine, which a project that is opened is completed with and which are never replaced when they are there (plan step 3.2a; research items 30
-/// and 64).
+/// The API stubs of the Tomb Engine, which a project that is opened is completed with and which are never replaced when they are there.
 /// </summary>
 [TestClass]
 public class TenApiStubTests

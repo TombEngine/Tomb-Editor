@@ -6,7 +6,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The place that the link of a slot to its script goes to, in a real project of each engine (owner decision 2026-11-29): the state of the slot has the file and the line, and the store finds it
+/// The place that the link of a slot to its script goes to, in a real project of each engine: the state of the slot has the file and the line, and the store finds it
 /// again from the script as it is on disk when the link is used.
 /// </summary>
 [TestClass]

@@ -12,7 +12,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// Makes the service container of the studio of one project and owns the few services that the studios of all projects share (plan step 8.1): the host that opens several projects at once
+/// Makes the service container of the studio of one project and owns the few services that the studios of all projects share: the host that opens several projects at once
 /// gets a studio of its own for each, in a container of its own.
 /// </summary>
 /// <remarks>
@@ -44,7 +44,7 @@ public sealed class StudioContainers : IAsyncDisposable
 	/// </summary>
 	/// <param name="configure">
 	/// Registers what the host gives every studio: the localization service, the UI dispatcher, the logging, and the options that name the files (<c>StudioSettingsOptions</c>,
-	/// <c>StudioWorkbenchOptions</c>, <c>StudioDocumentOptions</c>, <c>StudioDockOptions</c>). It runs for each container.
+	/// <c>StudioWorkbenchOptions</c>, <c>StudioDocumentOptions</c>). It runs for each container.
 	/// </param>
 	public StudioContainers(Action<IServiceCollection> configure)
 	{

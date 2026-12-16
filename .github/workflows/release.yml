@@ -25,8 +25,6 @@ on:
       - '.github/workflows/nightly.yml'
       - '.gitignore'
       - '*.DotSettings'
-      - 'Extraction/**'
-      - 'Modernization Archive/**'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -135,7 +133,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
+          # The package versions live in the project files and in the Directory.Build.props files (the root one holds the versions, and the one of Tests adds the test packages).
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Pack

@@ -16,14 +16,14 @@ namespace TombLib.WPF.Dialogs;
 /// <summary>Shows the editor dialogs of a <see cref="DialogCatalog"/> in the windows of the dialog service.</summary>
 /// <remarks>
 /// <para>
-/// A view model opens a dialog through <see cref="IDialogService"/> and awaits it. The code that cannot await yet, such as a command of the
-/// WinForms editor that opens a dialog and reads its result in the next line, calls <see cref="Show"/>, which blocks the caller on the dialog
-/// as <c>Window.ShowDialog</c> did.
+/// A view model opens a dialog through <see cref="IDialogService"/> and awaits it. The code that cannot await, such as a synchronous
+/// command that opens a dialog and reads its result in the next line, calls <see cref="Show"/>, which blocks the caller on the dialog
+/// as <c>Window.ShowDialog</c> does.
 /// </para>
 /// <para>
 /// An owner given as an <see cref="IWindowOwner"/> whose handle is a shown WPF window owns the dialog as that WPF window, as
-/// <c>WindowExtensions.SetOwner</c> did, so the dialog centers on it; any other handle owns it natively. A dialog that names no owner is owned by the registered
-/// owner (<see cref="DialogOwner"/>) in the same way, so a WPF host gets the same window as its owner.
+/// <c>WindowExtensions.SetOwner</c> does, so the dialog centers on it; any other handle owns it natively. A dialog that names no owner is owned by the registered
+/// owner (<see cref="DialogOwner"/>) in the same way.
 /// </para>
 /// </remarks>
 public sealed class DialogHost

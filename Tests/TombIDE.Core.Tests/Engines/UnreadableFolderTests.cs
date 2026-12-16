@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Engines;
 
 /// <summary>
-/// The detection of a project, and the lookups of a project, never throw for a folder that cannot be listed (checkpoint review of phases 0 and 1, finding 10). The folders are
+/// The detection of a project, and the lookups of a project, never throw for a folder that cannot be listed. The folders are
 /// made unreadable with an access rule that denies listing them, so the tests need no administrator rights.
 /// </summary>
 [TestClass]

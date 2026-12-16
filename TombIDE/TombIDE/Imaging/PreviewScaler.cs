@@ -19,7 +19,7 @@ namespace TombIDE.Imaging;
 public readonly record struct PreviewScaleKey(int CropX, int CropY, int CropWidth, int CropHeight, int PixelWidth, int PixelHeight);
 
 /// <summary>
-/// Scales the pictures of the previews on the CPU to the exact size of the device pixels that they are drawn on (owner report 2026-11-29: the previews were pixelated). WPF shrinks a bitmap on the
+/// Scales the pictures of the previews on the CPU to the exact size of the device pixels that they are drawn on. WPF shrinks a bitmap on the
 /// graphics card, which aliases badly when it shrinks by a factor of five or more (a 1920 x 1080 picture into a frame of 216 px); the area filter of <see cref="RasterImage.Resize"/>, in linear light,
 /// does not. The result is drawn 1:1. A part of a picture is cropped first. A picture is never enlarged here (WPF does that, with its own filter), and the scaled bitmaps are cached by their key, so
 /// a redraw or a change of theme does not scale again.

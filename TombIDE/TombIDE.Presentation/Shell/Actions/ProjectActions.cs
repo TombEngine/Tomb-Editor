@@ -41,7 +41,7 @@ public sealed class ProjectActions
 		_text = text;
 	}
 
-	/// <summary>Gets a value indicating whether the actions can run: not while the project is still loading ([SHELL-STARTUP-LOAD]).</summary>
+	/// <summary>Gets a value indicating whether the actions can run: not while the project is still loading.</summary>
 	public bool CanRun => !_session.IsStarting;
 
 	/// <summary>

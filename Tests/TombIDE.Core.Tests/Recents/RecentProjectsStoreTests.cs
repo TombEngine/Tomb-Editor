@@ -4,7 +4,7 @@ using TombLib.Utils;
 namespace TombIDE.Core.Tests.Recents;
 
 /// <summary>
-/// The list of projects (plan step 4.5, [START-PERSISTENCE]): the file format of the old IDE, the de-duplication by project folder, and the entries that are never dropped.
+/// The list of projects: the file format of the old IDE, the de-duplication by project folder, and the entries that are never dropped.
 /// </summary>
 [TestClass]
 public class RecentProjectsStoreTests

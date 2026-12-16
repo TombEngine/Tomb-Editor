@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The settings of the splash screen, <c>splash.xml</c> (plan step 8.2c, decisions Q8, Q10 and Q11): the element names and the spellings of the values are the launcher's, the values are
+/// The settings of the splash screen, <c>splash.xml</c>: the element names and the spellings of the values are the launcher's, the values are
 /// brought into their ranges, and a save is atomic, in place and skipped when it would change nothing.
 /// </summary>
 [TestClass]

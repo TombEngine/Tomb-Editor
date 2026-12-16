@@ -1,24 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Plain net10.0: the language projects are UI-free. The legacy editor framework is only built before the tests and read as metadata
-       by the architecture tests, never referenced, so editor tests stay in TombLib.Tests. -->
+  <!-- Plain net10.0: the language projects are UI-free. The workbench and editor host projects are only built before the tests and read as
+       metadata by the architecture tests, never referenced, so the editor tests are in TombLib.Scripting.Wpf.Tests. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="3.2.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.5.0" />
-    <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
-    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
-    <PackageReference Include="Moq" Version="4.20.69" />
-    <!-- The architecture tests read source files as syntax and the legacy WPF projects as metadata only. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
+    <PackageReference Include="Moq" Version="$(MoqVersion)" />
+    <!-- The architecture tests read source files as syntax and the WPF projects as metadata only. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(CodeAnalysisCSharpVersion)" />
     <PackageReference Include="System.Reflection.MetadataLoadContext" Version="8.0.0" />
   </ItemGroup>
 
@@ -39,11 +30,11 @@
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
-    <!-- The workbench projects (Phase 4) are built before the tests and read as metadata (OutputAssemblies): referencing TombLib.Workbench for real would put
-         its System.Text.Json 10 into the test host, which the framework rules of the Layer A tests read as the shared runtime. -->
+    <!-- The workbench projects are built before the tests and read as metadata (OutputAssemblies): referencing TombLib.Workbench for real would put
+         its System.Text.Json 10 into the test host, which the framework rules of the language library tests read as the shared runtime. -->
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
-    <!-- The same for the Layer B editor host: its architecture rules read it as metadata (OutputAssemblies.LoadEditorHost). -->
+    <!-- The same for the WPF editor host: its architecture rules read it as metadata (OutputAssemblies.LoadEditorHost). -->
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Wpf\TombLib.Scripting.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
@@ -52,8 +43,9 @@
     <None Include="Engines\Golden\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The repository root is found by its solution file, in one place for every test project that reads the working tree. -->
   <ItemGroup>
-    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
   </ItemGroup>
 
 </Project>

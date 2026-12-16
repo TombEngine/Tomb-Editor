@@ -11,12 +11,13 @@ using TombIDE.Core.Engines;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Loading;
+using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Game page (plan step 8.2, design U01 to U20): one scrolling page with four sections, Project, Launcher icon, Splash screen and In-game images, and a jump bar that marks the section in
+/// The Game page: one scrolling page with four sections, Project, Launcher icon, Splash screen and In-game images, and a jump bar that marks the section in
 /// view and shows the number of problems of each. It replaces the Utilities of the old IDE. The sections and the slots come from the engine's data; nothing here knows which engine it is.
 /// </summary>
 /// <remarks>
@@ -116,8 +117,8 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 	/// <summary>Gets the muted text after the title.</summary>
 	public string Context => _services.Text["TombIDE.Shell.Game.Context"];
 
-	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
-	public ConversionNoticeViewModel? Notice => Session.Notice;
+	/// <inheritdoc/>
+	public override IReadOnlyList<NoticeViewModel> Notices => Session.Notice is { } notice ? [notice] : [];
 
 	/// <summary>Gets the problems of the page that count, in the order of the page.</summary>
 	public IReadOnlyList<GameProblem> Problems => _problems;

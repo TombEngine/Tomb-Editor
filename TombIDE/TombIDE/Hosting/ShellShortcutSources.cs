@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The shortcut sources of TombIDE (F47), the same for Help > Keyboard Shortcuts and for the keyboard page of the Studio's Options window, with a project open or not: the keys of the shell
+/// The shortcut sources of TombIDE, the same for Help > Keyboard Shortcuts and for the keyboard page of the Studio's Options window, with a project open or not: the keys of the shell
 /// (<c>ShellKeyBindings.json</c>) and the keys of the Scripting Studio (<c>ScriptingStudioKeyBindings.json</c>).
 /// </summary>
 /// <remarks>

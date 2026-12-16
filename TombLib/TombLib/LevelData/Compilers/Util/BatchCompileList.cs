@@ -27,7 +27,7 @@ namespace TombLib.LevelData
         public static bool SaveToXml(string filename, BatchCompileList list)
         {
             XmlUtils.WriteXmlFile(filename, list);
-            return true; // Why return true? It's not like there will ever be a different result other than an exception. -Nickelony
+            return true; // Failure is reported by exception; the result is always true.
         }
     }
 }

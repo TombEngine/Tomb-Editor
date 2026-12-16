@@ -14,7 +14,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Shell.CommandCenter;
 
 /// <summary>
-/// The Command Center of the title bar (step 4.2b, design V07 and V24): the box that stays in the bar, and the quick pick that opens over it. It is the one quick pick of the application: the
+/// The Command Center of the title bar: the box that stays in the bar, and the quick pick that opens over it. It is the one quick pick of the application: the
 /// controller of the Toolkit with the modes of the shell (the pages, <c>&gt;</c> the commands, <c>project </c> the projects) and the modes that the Scripting Studio of the project in front adds
 /// (the files, the symbols, go to line, ...). The modes are composed again each time the quick pick opens and when the session or the page in front changes: the empty prefix lists the files on
 /// the Script page and the pages elsewhere, and <c>&gt;</c> lists the commands of the shell and of the studio together. The box is a button, so that the recent items of the modes are the same

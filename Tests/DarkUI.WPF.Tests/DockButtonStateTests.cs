@@ -8,7 +8,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill of the AvalonDock tool button and button templates (rework plan, "R6 template pattern"): hover takes the semantic hover overlay,
+/// The state fill of the AvalonDock tool button and button templates: hover takes the semantic hover overlay,
 /// a checked or pressed tool button takes the dock checked overlay, and a pressed button takes the pressed overlay.
 /// </summary>
 [TestClass]

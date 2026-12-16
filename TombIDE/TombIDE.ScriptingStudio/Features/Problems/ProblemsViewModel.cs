@@ -70,7 +70,7 @@ internal sealed record ProblemRow(ProblemEntry Entry, string Severity, string Fi
 internal sealed record ProblemSourceOption(string Value, string Label);
 
 /// <summary>
-/// The view model of the Problems list (plan T20): the rows of the tracker under the filters, the counts, the persisted choices and the navigation to a problem.
+/// The view model of the Problems list: the rows of the tracker under the filters, the counts, the persisted choices and the navigation to a problem.
 /// </summary>
 /// <remarks>
 /// <para>

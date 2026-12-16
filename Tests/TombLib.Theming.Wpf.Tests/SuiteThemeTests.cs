@@ -13,7 +13,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The suite theme (F43, owner decision 58): one shared file for Tomb Editor, Wad Tool, Sound Tool and TombIDE, "Use this theme in all apps" beside each
+/// The suite theme: one shared file for Tomb Editor, Wad Tool, Sound Tool and TombIDE, "Use this theme in all apps" beside each
 /// picker, on by default and off where the themes of the apps differ at the first start after the update, a running application that follows a change,
 /// and the DarkUI base of a shared theme that an application does not have.
 /// </summary>

@@ -7,7 +7,7 @@ namespace TombIDE.Core.Game;
 
 /// <summary>
 /// Writes the picture files that the Game page makes: a PNG, and the 24-bit bitmap of the classic engines. It never writes a WEBP or a JPEG: those are copied as they are or replaced by a
-/// PNG (plan step 8.2b, decision Q4).
+/// PNG.
 /// </summary>
 public static class ImageEncoder
 {

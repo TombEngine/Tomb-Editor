@@ -15,8 +15,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 {
     /// <summary>
     /// View-model for a single node on the WPF node canvas, wrapping a <see cref="TriggerNode"/>.
-    /// Position is stored on the model as a 0-256 grid coordinate where Y grows upwards (as in the previous
-    /// node editor, and as the script export orders orphaned chains by it); the canvas maps it to pixels via
+    /// Position is stored on the model as a 0-256 grid coordinate where Y grows upwards (the script export orders orphaned chains by it); the canvas maps it to pixels via
     /// <see cref="_gridStep"/> and flips Y.
     /// </summary>
     public partial class NodeViewModel : ObservableObject
@@ -38,7 +37,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private static int _topZIndex;
 
-        /// <summary>Stacking order on the canvas; the last clicked or moved node is raised above the others, as WinForms does.</summary>
+        /// <summary>Stacking order on the canvas; the last clicked or moved node is raised above the others.</summary>
         [ObservableProperty]
         private int _zIndex;
 
@@ -134,7 +133,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             get
             {
                 var c = Node.Color == Vector3.Zero ? GetDefaultColor(IsCondition) : Node.Color;
-                var brush = new SolidColorBrush(Color.FromRgb(ToByte(c.X), ToByte(c.Y), ToByte(c.Z)));
+                var brush = new SolidColorBrush(ColorConversion.ToColor(c));
                 brush.Freeze();
                 return brush;
             }
@@ -212,8 +211,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var grip = GetGrip(connection);
             return new NodeLinkRenderer.Span(CanvasLeft + grip.Left, CanvasLeft + grip.Right, CanvasTop + grip.Top + grip.Height / 2.0);
         }
-
-        private static byte ToByte(float value) => (byte)Math.Clamp(Math.Round(value * 255.0), 0.0, 255.0);
 
         private void RaisePorts()
         {

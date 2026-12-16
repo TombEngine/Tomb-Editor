@@ -5,7 +5,9 @@ using System.Windows.Controls;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
+using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
+using TestSupport;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Languages;
@@ -20,7 +22,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The mixed-workspace suite on the TRX + Lua profile of the TR1X, TR2X and TR3X engines, and on a test-only profile with two Lua bindings (plan phase 6): each binding
+/// The mixed-workspace suite on the TRX + Lua profile of the TR1X, TR2X and TR3X engines, and on a test-only profile with two Lua bindings: each binding
 /// has its own server and its own files, and nothing assumes the stub layout of Tomb Engine for TRX.
 /// </summary>
 [TestClass]
@@ -193,17 +195,17 @@ public class TrxAndLuaWorkspaceTests
 }
 
 /// <summary>
-/// The architecture rules of the language modules (plan T33, phase 6): the sources of <c>Languages</c> name no engine, and the Lua module names none of the constants of an engine
+/// The architecture rules of the language modules: the sources of <c>Languages</c> name no engine, and the Lua module names none of the constants of an engine
 /// that it serves.
 /// </summary>
 internal static class ArchitectureSource
 {
-	// What an engine owns: the Lua module must not repeat any of it (T32, T33).
+	// What an engine owns: the Lua module must not repeat any of it.
 	private static readonly string[] s_engineConstants = ["TombEngine", "TEN.", ".API", "Gameflow.lua", "Strings.lua", "gameflow.json5", "Trx", "TRX", "TRVersion", "GameVersion", "Tomb1Main"];
 
 	public static void Check()
 	{
-		string languages = Path.Combine(FindRepositoryRoot(), "TombIDE", "TombIDE.ScriptingStudio", "Languages");
+		string languages = Path.Combine(RepositoryLocator.FindRoot(), "TombIDE", "TombIDE.ScriptingStudio", "Languages");
 
 		Assert.IsTrue(Directory.Exists(languages), languages);
 
@@ -219,18 +221,7 @@ internal static class ArchitectureSource
 		{
 			string text = File.ReadAllText(file);
 
-			Assert.IsFalse(text.Contains("TRVersion", StringComparison.Ordinal), $"{Path.GetFileName(file)} reads a game version: a module is not an engine (T33).");
+			Assert.IsFalse(text.Contains("TRVersion", StringComparison.Ordinal), $"{Path.GetFileName(file)} reads a game version: a module is not an engine.");
 		}
-	}
-
-	private static string FindRepositoryRoot()
-	{
-		for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-		{
-			if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-				return directory.FullName;
-		}
-
-		throw new InvalidOperationException("The repository root was not found.");
 	}
 }

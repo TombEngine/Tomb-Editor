@@ -23,7 +23,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The way between the two views of a file that has a designer (owner feedback round 6, F84): View Code and View Designer in the File Explorer, the View menu and the tab menu, the
+/// The way between the two views of a file that has a designer: View Code and View Designer in the File Explorer, the View menu and the tab menu, the
 /// button of the designer and the strip above the text, the shortcut table, a rename that moves a file into a language with a designer or out of it, and a big file that is classified
 /// off the UI thread.
 /// </summary>

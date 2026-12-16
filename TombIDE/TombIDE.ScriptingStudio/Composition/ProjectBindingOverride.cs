@@ -11,7 +11,7 @@ using TombLib.Scripting.Profiles;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// Reads the project-level override of the language bindings (plan T17, T46): the <c>engine.bindings</c> object of <c>&lt;project root&gt;\.tide\settings.json</c>,
+/// Reads the project-level override of the language bindings: the <c>engine.bindings</c> object of <c>&lt;project root&gt;\.tide\settings.json</c>,
 /// which adds bindings to the engine profile and removes others, for experiments.
 /// </summary>
 /// <remarks>
@@ -28,7 +28,7 @@ namespace TombIDE.ScriptingStudio.Composition;
 /// A <c>remove</c> entry is a binding identity as <see cref="BindingKey"/> writes it (the language, and <c>:root</c> for a root other than the script
 /// folder). An <c>add</c> entry has the fields of a language of a profile file and is validated the same way (the options go through
 /// <see cref="IScriptLanguage.ParseOptions"/>); it goes after the bindings of the profile, so it never takes a file from them. A broken file or entry
-/// is logged and ignored: the profile of the engine applies as it is. The old global "Enable Lua documents" setting is not migrated (T30).
+/// is logged and ignored: the profile of the engine applies as it is. The old global "Enable Lua documents" setting is not migrated.
 /// </para>
 /// </remarks>
 internal static class ProjectBindingOverride

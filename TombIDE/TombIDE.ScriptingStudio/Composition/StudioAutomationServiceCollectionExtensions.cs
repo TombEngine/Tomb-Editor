@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using System;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting.Engines.Integration;
@@ -28,8 +27,6 @@ public static class StudioAutomationServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioAutomation(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.TryAddScoped<IWorkspaceEditSink, UnavailableWorkspaceEditSink>();
 		services.AddScoped<ScriptRequestRouter>();
 

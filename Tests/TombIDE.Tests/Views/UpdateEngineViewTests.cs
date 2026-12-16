@@ -16,7 +16,7 @@ using static TombIDE.Tests.Views.LevelViewTestSupport;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The Update Engine page, the notice of the Level Manager and the engine item of the status bar (plan step 6.6, design V09, V19): the XAML loads with the DarkUI theme on an STA thread, the page
+/// The Update Engine page, the notice of the Level Manager and the engine item of the status bar: the XAML loads with the DarkUI theme on an STA thread, the page
 /// shows the headline, the sections and the checks, the footer changes with the state, and the notice and the item show the state of the engine. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]
@@ -130,7 +130,7 @@ public class UpdateEngineViewTests
 	}
 
 	[TestMethod]
-	public void TheLevelManagerShowsTheNoticeOfAnOutdatedEngineAndTheStatusBarItsState()
+	public void TheNoticeRegionShowsTheNoticeOfAnOutdatedEngineAndTheStatusBarItsState()
 	{
 		using var parts = new ShellParts(static self => self.StandardPages());
 
@@ -138,14 +138,14 @@ public class UpdateEngineViewTests
 
 		WpfTestHost.Run(() =>
 		{
-			(ProjectSessionViewModel session, LevelManagerPageViewModel levels) = OpenLevelManager(parts);
+			(ProjectSessionViewModel session, _) = OpenLevelManager(parts);
 
 			WpfTestHost.Await(parts.EngineStatus.For(session).RefreshAsync());
 
-			var view = new LevelManagerView { DataContext = levels };
+			var view = new NoticeRegionView { DataContext = parts.Shell.Notices };
 			var bar = new StatusBarView { DataContext = parts.StatusBar };
 
-			_ = WpfTestHost.Render(view, 1280, 800, "level-manager-engine-notice");
+			_ = WpfTestHost.Render(view, 1280, 200, "notice-region-engine-notice");
 			_ = WpfTestHost.Render(bar, 1280, 22, "status-bar-engine-state");
 
 			Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Available(Tomb Engine|1.9.1.0|2.0.2.0)", ById<InfoBar>(view, "EngineNotice").Message);

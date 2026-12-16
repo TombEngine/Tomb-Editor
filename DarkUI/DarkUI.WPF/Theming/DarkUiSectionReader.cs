@@ -35,9 +35,6 @@ public static class DarkUiSectionReader
     /// <param name="table">The table whose token names are valid.</param>
     public static DarkUiSection Read(string themeText, TokenTable table)
     {
-        ArgumentNullException.ThrowIfNull(themeText);
-        ArgumentNullException.ThrowIfNull(table);
-
         var issues = new List<ThemeIssue>();
         var overrides = new Dictionary<string, Color>(StringComparer.Ordinal);
 
@@ -83,8 +80,6 @@ public static class DarkUiSectionReader
     /// <returns>The colors by VS Code key. It is empty when the text is not a JSON object.</returns>
     public static IReadOnlyDictionary<string, Color> ReadWorkbenchColors(string themeText)
     {
-        ArgumentNullException.ThrowIfNull(themeText);
-
         var colors = new Dictionary<string, Color>(StringComparer.Ordinal);
 
         JsonDocument document;

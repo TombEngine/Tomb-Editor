@@ -219,7 +219,7 @@ public class ProjectStateServiceTests
 		Directory.CreateDirectory(odd);
 		var service = new ProjectStateService(odd, Path.Combine(odd, "Script"), new CapturingLogger());
 
-		Assert.IsTrue(service.IsAllowed(Path.Combine(odd, "Script", "Script.txt")), "Only the part below the root counts (plan T46).");
+		Assert.IsTrue(service.IsAllowed(Path.Combine(odd, "Script", "Script.txt")), "Only the part below the root counts.");
 	}
 
 	private ProjectStateService Create(CapturingLogger? logger = null, string? scriptFolder = null)

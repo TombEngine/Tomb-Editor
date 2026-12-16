@@ -1,6 +1,5 @@
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.GameFlowScript.Services;
@@ -20,10 +19,7 @@ public sealed class GameFlowDefinitionProvider : IDefinitionProvider
 	/// </summary>
 	/// <param name="documentService">The document service used to locate objects.</param>
 	public GameFlowDefinitionProvider(IGameFlowScriptDocumentService documentService)
-	{
-		ArgumentNullException.ThrowIfNull(documentService);
-		_documentService = documentService;
-	}
+		=> _documentService = documentService;
 
 	/// <inheritdoc/>
 	public Task<DefinitionLocation?> GetDefinitionAsync(DefinitionRequest request, CancellationToken cancellationToken = default)

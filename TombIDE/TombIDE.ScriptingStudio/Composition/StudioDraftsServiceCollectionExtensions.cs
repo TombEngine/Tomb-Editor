@@ -1,13 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The drafts slice of the composition root: what the studio keeps of the text the user has not saved (plan T36).
+/// The drafts slice of the composition root: what the studio keeps of the text the user has not saved.
 /// </summary>
 public static class StudioDraftsServiceCollectionExtensions
 {
@@ -24,8 +23,6 @@ public static class StudioDraftsServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioDrafts(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.TryAddSingleton(StudioDocumentOptions.Default);
 
 		services.AddScoped<DocumentDraftService>();

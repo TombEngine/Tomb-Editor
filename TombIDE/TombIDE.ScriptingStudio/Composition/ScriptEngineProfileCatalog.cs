@@ -10,22 +10,22 @@ using TombLib.Scripting.State;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// Gives the engine profile of a project (plan 2.7, T17, T34, step 8.1): the one place of the studio, with
+/// Gives the engine profile of a project: the one place of the studio, with
 /// <see cref="ScriptWorkspaceFactory"/>, that picks a profile. The studio names no engine: the host says which profile serves its engine (<see cref="TombIDE.ScriptingStudio.Hosting.IScriptingStudioProjectSource.ScriptProfileId"/>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// The profiles are the JSON files of <c>TombLib.Scripting.Engines</c>. No feature branches on the game version (T17): it asks the profile
+/// The profiles are the JSON files of <c>TombLib.Scripting.Engines</c>. No feature branches on the game version: it asks the profile
 /// of the workspace which languages are bound.
 /// </para>
 /// <para>
-/// An engine without a profile gets the plain profile: no language bindings, so every file opens as plain text. Today that is an engine whose host gives no profile, which
-/// TombIDE has no scripts for. The project-level override of the bindings (<c>.tide\settings.json</c>, T46) is applied on top of the profile
+/// An engine without a profile gets the plain profile: no language bindings, so every file opens as plain text. That is an engine whose host gives no profile, which
+/// TombIDE has no scripts for. The project-level override of the bindings (<c>.tide\settings.json</c>) is applied on top of the profile
 /// (<see cref="ProjectBindingOverride"/>).
 /// </para>
 /// <para>
 /// The catalog takes the profiles it serves, so a test can add a profile that ships nowhere (the IrisScript and Lua stand-in for the upcoming
-/// engine, plan phase 6) and choose which engine maps to it; the application builds it from the bundled profiles only
+/// engine) and choose which engine maps to it; the application builds it from the bundled profiles only
 /// (<see cref="CreateBundled"/>).
 /// </para>
 /// </remarks>
@@ -54,8 +54,6 @@ internal sealed class ScriptEngineProfileCatalog
 		ScriptEngineProfileReader? reader = null,
 		ILogger? logger = null)
 	{
-		ArgumentNullException.ThrowIfNull(profiles);
-
 		_profiles = profiles;
 		_selectProfileId = selectProfileId ?? GetProfileId;
 		_reader = reader ?? ScriptEngineProfileReader.CreateDefault();

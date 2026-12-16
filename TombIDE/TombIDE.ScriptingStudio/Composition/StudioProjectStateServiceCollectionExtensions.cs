@@ -1,13 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.State;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The project state slice of the composition root: the one owner of <c>.tide</c> (plan T46).
+/// The project state slice of the composition root: the one owner of <c>.tide</c>.
 /// </summary>
 public static class StudioProjectStateServiceCollectionExtensions
 {
@@ -22,8 +21,6 @@ public static class StudioProjectStateServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioProjectState(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped(static provider =>
 		{
 			IScriptingStudioProjectSource source = provider.GetRequiredService<IScriptingStudioProjectSource>();

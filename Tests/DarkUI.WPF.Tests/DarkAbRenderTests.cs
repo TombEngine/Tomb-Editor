@@ -4,7 +4,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The gallery of the Dark A/B render (plan, section 3.3). The comparison itself runs outside the test process, from two builds of
+/// The gallery of the Dark A/B render. The comparison itself runs outside the test process, from two builds of
 /// DarkUI.WPF (<c>Scripts/Compare-DarkRender.ps1</c>); these tests keep the gallery itself fit for it.
 /// </summary>
 [TestClass]

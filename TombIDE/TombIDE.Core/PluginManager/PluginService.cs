@@ -14,7 +14,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.PluginManager;
 
 /// <summary>
-/// The plugin services of a project (plan step 3.7). What a plugin is made of is data of the engine (<see cref="PluginLayout"/>), so nothing here knows which engine it is.
+/// The plugin services of a project. What a plugin is made of is data of the engine (<see cref="PluginLayout"/>), so nothing here knows which engine it is.
 /// </summary>
 public sealed class PluginService : IPluginService
 {

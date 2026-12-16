@@ -27,7 +27,6 @@ namespace WadTool
         protected override void GizmoScaleX(float newScale)
         {
             // Set some limits to scale
-            // TODO: object risks to be too small and to be not pickable. We should add some size check
             if (newScale < 1.0f)
                 newScale = 1.0f;
             if (newScale > 128.0f)

@@ -1,7 +1,7 @@
 namespace TombLib.Theming.Wpf;
 
 /// <summary>
-/// How the text of a theme that draws aliased text (Classic) is rendered, the one setting "Text rendering" of an application (owner round 6, F82). A theme that draws smooth text
+/// How the text of a theme that draws aliased text (Classic) is rendered, the one setting "Text rendering" of an application. A theme that draws smooth text
 /// ignores it.
 /// </summary>
 public enum TextRenderingChoice

@@ -15,7 +15,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.ProjectSetup;
 
 /// <summary>
-/// Creating a project (plan step 3.2a): the install steps of every engine, the music and audio steps, the optional FLEP component, the Tomb Engine fixups and API stubs, the
+/// Creating a project: the install steps of every engine, the music and audio steps, the optional FLEP component, the Tomb Engine fixups and API stubs, the
 /// rollback, and the validation of the request. The install runs on packages made from the fixture projects, so no engine is shipped with the tests.
 /// </summary>
 [TestClass]
@@ -555,6 +555,24 @@ public class ProjectCreationTests
 
 		StringAssert.EndsWith(exception.Detail, "TEN.zip");
 		Assert.IsFalse(Directory.Exists(request.ProjectFolder));
+	}
+
+	[TestMethod]
+	public async Task AMissingAssetsFolderIsReportedByNameBeforeAnythingIsWritten()
+	{
+		// An installation that lacks the Assets folder is incomplete: a new Tomb Engine project starts with a copy of it. The folder is named, and the other engines do not need it.
+		NewProjectRequest request = await RequestAsync(EngineIds.Ten);
+
+		Directory.Delete(_installation.Resources.AssetsDirectory, recursive: true);
+
+		ProjectSetupException exception = await ExpectProblemAsync(_creator.CreateAsync(request), ProjectSetupProblem.AssetsMissing);
+
+		Assert.AreEqual(_installation.Resources.AssetsDirectory, exception.Detail);
+		Assert.IsFalse(Directory.Exists(request.ProjectFolder));
+
+		NewProjectRequest classic = await RequestAsync(EngineIds.Trle);
+
+		_ = await _creator.CreateAsync(classic);
 	}
 
 	[TestMethod]

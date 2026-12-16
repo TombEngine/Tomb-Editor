@@ -4,7 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
 	<!--
-		The start host: the page that its view model shows (the start page of step 5.1, New Project of step 5.2, Import Project of step 5.3) is picked by the data templates of the shell
+		The start host: the page that its view model shows (the start page, New Project, Import Project) is picked by the data templates of the shell
 		(ShellTemplates.xaml).
 	-->
 	<ContentControl

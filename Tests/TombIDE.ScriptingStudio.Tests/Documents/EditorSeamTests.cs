@@ -17,7 +17,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The seam for editors that are no text editor (phase 5 review #5): which editor opens a file, and that such a tab is listed, closed and restored with
+/// The seam for editors that are no text editor: which editor opens a file, and that such a tab is listed, closed and restored with
 /// its kind like any other.
 /// </summary>
 [TestClass]

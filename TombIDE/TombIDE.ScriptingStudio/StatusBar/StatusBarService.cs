@@ -6,7 +6,7 @@ using System.Linq;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The registry behind the status bar of one project: the segments of each zone, in order. It is the one registration API (plan phase 5):
+/// The registry behind the status bar of one project: the segments of each zone, in order. It is the one registration API:
 /// slices and modules contribute through <see cref="IStatusBarContributor"/> or call <see cref="Register"/> themselves.
 /// </summary>
 /// <remarks>
@@ -53,8 +53,6 @@ internal sealed class StatusBarService
 	/// <exception cref="InvalidOperationException">A segment of the same id is registered.</exception>
 	public IDisposable Register(StatusBarSegment segment)
 	{
-		ArgumentNullException.ThrowIfNull(segment);
-
 		if (Segments.Any(existing => existing.Id == segment.Id))
 			throw new InvalidOperationException($"A status bar segment '{segment.Id}' is registered already.");
 

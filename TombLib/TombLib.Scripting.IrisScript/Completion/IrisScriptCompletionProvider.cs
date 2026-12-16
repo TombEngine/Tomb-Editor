@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using TombLib.Scripting.IrisScript.Commands;
 using TombLib.Scripting.IrisScript.Mnemonics;
 using TombLib.Scripting.IrisScript.Services;
-using TombLib.Scripting.Extensions;
 
 namespace TombLib.Scripting.IrisScript.Completion;
 
@@ -21,11 +20,14 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 {
 	private static readonly Regex FlagSyntaxRegex = new(@"\(.*_\.*\)");
 
+	// The sections that hold text strings: they have no commands to complete on a new line.
+	private static readonly HashSet<string> StringSections = new(StringComparer.OrdinalIgnoreCase) { "Strings", "PSXStrings", "PCStrings", "ExtraNG" };
+
 	// The directive and what follows it: the path that a line of it holds is not something this provider completes.
 	private static readonly Regex IncludeArgumentRegex = new(@"^\s*#INCLUDE\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-	// The words after a #DEFINE or #FIRST_ID: a value (or the name of a #DEFINE) that is no command, section or directive, and that may name a mnemonic constant, as the old editor offered
-	// the constants for a word of any line.
+	// The words after a #DEFINE or #FIRST_ID: a value (or the name of a #DEFINE) that is no command, section or directive, and that may name a mnemonic constant, so the constants are offered
+	// for a word of any line.
 	private static readonly Regex DirectiveValueRegex = new(@"^\s*#(?:DEFINE|FIRST_ID)\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
 	private readonly IIrisScriptCommandService _commandService;
@@ -65,8 +67,6 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 	/// <returns>The completion items, or an empty list when no completion applies.</returns>
 	public IReadOnlyList<CompletionItem> GetCompletionItems(CompletionRequest request)
 	{
-		ArgumentNullException.ThrowIfNull(request);
-
 		var source = new StringTextSnapshot(request.DocumentText);
 		CompletionContext trigger = request.Context;
 
@@ -80,12 +80,12 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 			return GetWordCompletionItems(request.DocumentText, request.CaretOffset);
 
 		// A space typed after an operator (the comma of the next argument, the '=' of the first, the '+' of a flag sum) opens the values of the
-		// argument at the caret, as the WinForms editor did (F105). Any other space opens nothing, so a space in a name or a comment shows no list.
+		// argument at the caret. Any other space opens nothing, so a space in a name or a comment shows no list.
 		if (trigger.TriggerCharacter == ' ')
 			return IsSpaceAfterOperator(source, request.CaretOffset) ? GetContextualCompletionItems(source, request.CaretOffset) : [];
 
 		// The generic editor host asks with an invoked request (Ctrl+Space, a typed word) or with a trigger character, so the provider
-		// resolves from the caret what the session coordinator of the legacy editor decided before it asked.
+		// resolves everything from the caret.
 		return GetCaretCompletionItems(source, request);
 	}
 
@@ -94,7 +94,7 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		ITextLine line = source.GetLineByOffset(request.CaretOffset);
 		string beforeCaret = source.GetText(line.Offset, request.CaretOffset - line.Offset);
 
-		// The path of an #INCLUDE line is no command, section or directive; the file names are offered by the studio (phase 6), not here.
+		// The path of an #INCLUDE line is no command, section or directive; the file names are offered by IrisScriptIncludeCompletionProvider, not here.
 		if (IncludeArgumentRegex.IsMatch(beforeCaret))
 			return [];
 
@@ -111,8 +111,8 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		return contextual.Count > 0 ? contextual : GetWordCompletionItems(request.DocumentText, request.CaretOffset);
 	}
 
-	// The caret follows a typed space, and the character before it is one of the operators after which the WinForms editor asked for the values
-	// of the argument; the line has its '=', no comment and no include path.
+	// The caret follows a typed space, and the character before it is one of the operators after which the values
+	// of the argument are offered; the line has its '=', no comment and no include path.
 	private static bool IsSpaceAfterOperator(ITextSnapshot source, int caretOffset)
 	{
 		ITextLine line = source.GetLineByOffset(caretOffset);
@@ -128,7 +128,7 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 	{
 		string? currentSection = _commandService.GetCurrentSectionName(source, caretOffset);
 
-		if (currentSection is not null && currentSection.IgnoreCaseEqualsAny("Strings", "PSXStrings", "PCStrings", "ExtraNG"))
+		if (currentSection is not null && StringSections.Contains(currentSection))
 			return [];
 
 		var items = new List<CompletionItem>();
@@ -206,7 +206,7 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		return SortAlphabetically(items);
 	}
 
-	// The list is A-Z, as the WinForms editor showed it (the lower-cased sort text, so '_' comes before the letters), and the new-line list keeps
+	// The list is A-Z (the lower-cased sort text, so '_' comes before the letters), and the new-line list keeps
 	// its groups (commands, sections, directives). The sort text is the one key of the unfiltered order and of the ties of a fuzzy ranking.
 	private static List<CompletionItem> SortAlphabetically(List<CompletionItem> items)
 		=> [.. items.Order(CompletionItem.SortTextComparer)];

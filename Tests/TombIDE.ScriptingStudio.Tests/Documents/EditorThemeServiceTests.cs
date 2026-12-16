@@ -15,8 +15,8 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The editor colors as part of the theme (R9 slice I3a; F43): the code colors of the one theme of the application, written in the one swap of the theme and never to the
-/// resources of the application. An <c>editor.theme</c> that an older preview stored is never read, and the settings file keeps it.
+/// The editor colors as part of the theme: the code colors of the one theme of the application, written in the one swap of the theme and never to the
+/// resources of the application. An <c>editor.theme</c> that an earlier build stored is never read, and the settings file keeps it.
 /// </summary>
 [TestClass]
 public class EditorThemeServiceTests

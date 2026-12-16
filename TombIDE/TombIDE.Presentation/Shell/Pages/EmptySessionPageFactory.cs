@@ -1,7 +1,7 @@
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// The factory of the empty page: the page that a session shows until the modes are built.
+/// The factory of the empty page, for a shell that registers no mode page. The application registers its mode pages and does not use it.
 /// </summary>
 public sealed class EmptySessionPageFactory : ISessionPageFactory
 {

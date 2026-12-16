@@ -26,6 +26,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -71,7 +72,7 @@ public static class Program
         if (!doBatchCompile)
             HotkeyMigrationStartup.RunWhenMissing(configuration.GetDefaultPath(), TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
 
-        // Tomb Editor keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
+        // A combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
 
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
@@ -85,7 +86,11 @@ public static class Program
                 return ValueTask.CompletedTask;
             });
 
-        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) }, EditorDialogs.Register);
+        // The bridge of the Toolkit controls (the command palette) is registered before the stored theme is applied, so the startup is one swap of the palette and the first open of the palette changes no theme.
+        var services = WPFInitializer.InitializeWPF(
+            new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) },
+            EditorDialogCatalog.Register,
+            NickelonyThemeBridge.EnsureRegistered);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
         services.AddTombEditor();

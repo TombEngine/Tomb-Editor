@@ -7,8 +7,8 @@ using System.Collections.Generic;
 namespace TombIDE.Presentation.Rename;
 
 /// <summary>
-/// The shared rename dialog of the new TombIDE (design V06, V15; plan step 5.4): one name field with its inline validation line, then the sections that show what follows from the name
-/// (the files and folders that are renamed with it, with a live preview) and the options of the rename. Rename Project and, in step 6.4, Rename Level derive from it; the view is the same.
+/// The shared rename dialog of TombIDE: one name field with its inline validation line, then the sections that show what follows from the name
+/// (the files and folders that are renamed with it, with a live preview) and the options of the rename. Rename Project and Rename Level derive from it; the view is the same.
 /// </summary>
 /// <remarks>
 /// <para>

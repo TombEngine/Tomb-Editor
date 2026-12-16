@@ -8,7 +8,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The list of Find in Files while a search runs (plan phase 10, performance pass; phase 10 part A review 8 and 9; owner feedback merge): the first show of a search replaces the list and
+/// The list of Find in Files while a search runs: the first show of a search replaces the list and
 /// every later show appends the rows of the new files (ResultListModel.AppendRoots), so no show resets the rows that are in view. A reset costs every row, so the resets are counted on the
 /// rows of the list: a search of many files resets them once at most for the first show and once for the sort at its end, and a short interval still backs off instead of showing every batch.
 /// </summary>

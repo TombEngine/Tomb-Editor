@@ -16,7 +16,7 @@ using TombLib.Scripting.TRX.Writers;
 namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
-/// The script integration of the TRX engines (TR1X, TR2X, TR3X): it registers, renames and checks levels in <c>gameflow.json5</c> (plan T33, T34, T41).
+/// The script integration of the TRX engines (TR1X, TR2X, TR3X): it registers, renames and checks levels in <c>gameflow.json5</c>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -57,8 +57,6 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
 		bool defined = script is not null && IsDefined(script, levelName);
 
@@ -71,8 +69,6 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is not { } script)
 		{
 			_logger.LogWarning("The level {Level} was not added: {File} was not found.", level.LevelName, ScriptFile);
@@ -109,9 +105,6 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(oldName);
-		ArgumentNullException.ThrowIfNull(newName);
-
 		var changes = new System.Collections.Generic.List<WorkspaceChange>();
 
 		// The title is in the game flow of an older engine and in strings.json5 of TRX 1.x; whichever holds it changes.

@@ -13,7 +13,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The shell (plan step 4.4): several projects open at once, the one in front, the background projects, closing a session and the Close Projects review.
+/// The shell: several projects open at once, the one in front, the background projects, closing a session and the Close Projects review.
 /// </summary>
 [TestClass]
 public class ShellViewModelTests
@@ -390,7 +390,7 @@ public class ShellViewModelTests
 
 		string newRoot = Path.Combine(_workspace.Root, "New Place");
 
-		Directory.Move(oldRoot, newRoot);
+		await MoveFolderAsync(oldRoot, newRoot);
 
 		_dialogs.PickedFolder = newRoot;
 
@@ -403,6 +403,24 @@ public class ShellViewModelTests
 
 		Assert.AreEqual(1, recents.Length);
 		Assert.AreEqual(Path.Combine(newRoot, Path.GetFileName(oldFile)), recents[0].ProjectFile);
+	}
+
+	// A folder that was just written can be held for a moment by a scanner of the machine, such as the antivirus of a CI runner, so the move is tried again for up to two seconds.
+	private static async Task MoveFolderAsync(string source, string destination)
+	{
+		for (int attempt = 1; ; attempt++)
+		{
+			try
+			{
+				Directory.Move(source, destination);
+
+				return;
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < 20)
+			{
+				await Task.Delay(100);
+			}
+		}
 	}
 
 	[TestMethod]

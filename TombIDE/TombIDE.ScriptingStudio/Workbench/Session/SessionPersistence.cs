@@ -18,7 +18,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Workbench.Session;
 
 /// <summary>
-/// Remembers what the user had open in a project and puts it back (plan T6, T15, T46): the open tabs with the caret and the first visible
+/// Remembers what the user had open in a project and puts it back: the open tabs with the caret and the first visible
 /// line of each, the pinned and active tabs, and the arrangement of the dock with the name of the layout in force. It is a startup step
 /// (restore) and a stop step (save).
 /// </summary>
@@ -313,7 +313,7 @@ internal sealed class SessionPersistence(
 			if (tab.DocumentUri.LocalPath is not { } path || !state.TryGetKey(path, out string key) || DocumentSession.EditorOf(tab) is not { } editor || !seen.Add(key + "|" + editor.EditorId))
 				continue;
 
-			// An editor that is no text editor has no caret to keep: its tab is listed with its kind, so it comes back as the same editor (phase 5 review #5).
+			// An editor that is no text editor has no caret to keep: its tab is listed with its kind, so it comes back as the same editor.
 			if (editor.TextView is not { } view)
 			{
 				tabs.Add(new TabState(key, 1, 1, 1, tab.IsPinned, editor.EditorId));

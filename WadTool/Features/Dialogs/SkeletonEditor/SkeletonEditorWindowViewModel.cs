@@ -24,7 +24,7 @@ using WadTool.Features.Dialogs.MeshEditor;
 namespace WadTool.Features.Dialogs.SkeletonEditor;
 
 /// <summary>
-/// WPF counterpart of the legacy <c>FormSkeletonEditor</c>. Edits a clone of a moveable's mesh tree
+/// Edits a clone of a moveable's mesh tree
 /// (bone hierarchy, per-bone pivot / lighting / mesh, optional skin) using the WPF
 /// <see cref="PanelRenderingSkeleton"/> 3D view, committing back to the wad on OK.
 /// </summary>
@@ -70,7 +70,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         Title = "Skeleton editor";
     }
 
-    /// <summary>Called by the window once the rendering panel is hosted; mirrors the legacy ctor body.</summary>
+    /// <summary>Called by the window once the rendering panel is hosted.</summary>
     public void AttachPanel(PanelRenderingSkeleton panel)
     {
         _panel = panel;
@@ -156,7 +156,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
     private WadMeshBoneNode? SelectedBone => _panel?.SelectedNode;
 
-    // ---- Tree building (legacy LoadSkeleton) ----
+    // ---- Tree building ----
 
     /// <summary>
     /// Tree label for a bone: list index, stack opcode, bone name and the mesh it drives.
@@ -252,7 +252,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (RootNodes.Count > 0)
             UpdateSkeletonMatrices(RootNodes[0], Matrix4x4.Identity);
 
-        // Legacy ExpandSkeleton: nodes are expanded by default; re-select the remembered bone.
+        // Nodes are expanded by default; re-select the remembered bone.
         if (_lastBone is not null && _nodesDictionary.TryGetValue(_lastBone, out BoneTreeNode? last))
             last.IsSelected = true;
     }
@@ -264,7 +264,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             UpdateSkeletonMatrices(child, current.BoneNode.GlobalTransform);
     }
 
-    /// <summary>Rebuilds the tree after a structural change and refreshes the panel (legacy reload block).</summary>
+    /// <summary>Rebuilds the tree after a structural change and refreshes the panel.</summary>
     private void ReloadAfterChange(WadMeshBoneNode? lastBone, bool updateModel)
     {
         _lastBone = lastBone;
@@ -522,7 +522,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -549,7 +549,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -564,7 +564,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             return;
 
         var theNode = SelectedBone;
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad, theNode.Mesh.Clone());
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad, theNode.Mesh.Clone());
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;

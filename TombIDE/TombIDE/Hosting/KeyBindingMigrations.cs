@@ -33,7 +33,7 @@ public static class KeyBindingMigrations
 	public const string NoteSuffix = ".migrations";
 
 	/// <summary>
-	/// The migration that takes F1 off the Quick Pick (owner round 6, F101): F1 is "Type first available ID" in the script editor again, so an F1 that a command of the Quick Pick holds only
+	/// The migration that takes F1 off the Quick Pick: F1 is "Type first available ID" in the script editor again, so an F1 that a command of the Quick Pick holds only
 	/// because it was a default of that command is removed.
 	/// </summary>
 	public const string QuickPickF1 = "quickPickF1";

@@ -52,24 +52,18 @@ public static class SuiteShellIntegration
 
         var service = new FileAssociationService();
 
-        foreach (var (extension, app, description, iconFile) in FileTypes)
+        foreach (var fileType in FileTypes)
         {
             try
             {
-                FileAssociationResult result = service.Set(new FileAssociationRequest
-                {
-                    Extension = extension,
-                    ExecutablePath = Path.Combine(installFolder, app.ExecutableName),
-                    Description = description,
-                    IconPath = Path.Combine(installFolder, "Resources", iconFile)
-                });
+                FileAssociationResult result = service.Set(SuiteFileTypes.CreateRequest(installFolder, fileType, replaceUserChoice: false));
 
                 if (result.Outcome is FileAssociationOutcome.Failed)
-                    s_logger.Warn(result.Exception, "{0} could not be associated with {1}: {2}", extension, app.DisplayName, result.Message);
+                    s_logger.Warn(result.Exception, "{0} could not be associated with {1}: {2}", fileType.Extension, fileType.App.DisplayName, result.Message);
             }
             catch (Exception exception) when (IsShellFailure(exception))
             {
-                s_logger.Warn(exception, "{0} could not be associated with {1}.", extension, app.DisplayName);
+                s_logger.Warn(exception, "{0} could not be associated with {1}.", fileType.Extension, fileType.App.DisplayName);
             }
         }
 
@@ -165,6 +159,6 @@ public static class SuiteShellIntegration
         => IsInFolder(ShellShortcut.GetTarget(shortcut), installFolder);
 
     // The failures of the registry, the file system and the shell objects, which never stop the other entries.
-    private static bool IsShellFailure(Exception exception)
+    internal static bool IsShellFailure(Exception exception)
         => exception is IOException or UnauthorizedAccessException or COMException or InvalidCastException or ArgumentException;
 }

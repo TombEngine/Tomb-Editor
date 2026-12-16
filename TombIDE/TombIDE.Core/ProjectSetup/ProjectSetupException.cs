@@ -67,6 +67,9 @@ public enum ProjectSetupProblem
 	/// <summary>An archive of the install is not there; <see cref="ProjectSetupException.Detail"/> is the file.</summary>
 	ArchiveMissing,
 
+	/// <summary>The <c>Assets</c> folder of the IDE, which a new project of the engine starts with, is not there, so the installation of the IDE is incomplete; <see cref="ProjectSetupException.Detail"/> is the folder.</summary>
+	AssetsMissing,
+
 	/// <summary>The audio folder of the original game lacks a file; <see cref="ProjectSetupException.Detail"/> is the file.</summary>
 	OriginalAudioIncomplete,
 

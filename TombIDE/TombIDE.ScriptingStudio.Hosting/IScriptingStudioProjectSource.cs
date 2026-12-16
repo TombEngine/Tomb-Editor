@@ -4,11 +4,11 @@ using System.Collections.Generic;
 namespace TombIDE.ScriptingStudio.Hosting;
 
 /// <summary>
-/// What the studio needs from the project model of the host: the contract table of plan section 2.7, one member per row.
+/// What the studio needs from the project model of the host, one member for each need.
 /// </summary>
 /// <remarks>
-/// The old TombIDE implements it over <c>IDE</c> and <c>IGameProject</c>, the new one over a <c>ProjectSession</c>. Only the workspace factory of the studio reads it (plan T25); a later
-/// project model implements it again and nothing else changes. Keep the members in step with the table when a phase adds a need. Paths
+/// TombIDE implements it over a <c>ProjectSession</c>. Only the workspace factory of the studio reads it; a different
+/// project model implements it again and nothing else changes. Paths
 /// are full paths; a member that can be absent says so.
 /// </remarks>
 public interface IScriptingStudioProjectSource

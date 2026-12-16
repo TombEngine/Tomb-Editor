@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
-using System;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Editing;
@@ -33,8 +32,6 @@ public static class StudioDocumentsServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioDocuments(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		// One policy serves the store, the layout, the history and the editors, so the comparison of paths cannot drift between them.
 		services.AddScoped<DocumentIdentityPolicy>();
 
@@ -80,7 +77,7 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<OptionsCommands>());
 		services.AddKeyBindingContributor<CoreKeyBindings>();
 
-		// TombIDE cannot close while a document has unsaved text that the user did not decide about (plan T40).
+		// TombIDE cannot close while a document has unsaved text that the user did not decide about.
 		services.AddScoped<DocumentExitParticipant>();
 		services.AddScoped<IStudioCloseParticipant>(static provider => provider.GetRequiredService<DocumentExitParticipant>());
 		services.AddScoped<IStudioUnsavedWorkSource>(static provider => provider.GetRequiredService<DocumentExitParticipant>());

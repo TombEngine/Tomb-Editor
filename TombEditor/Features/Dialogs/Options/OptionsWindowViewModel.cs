@@ -14,6 +14,7 @@ using TombLib.LevelData;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -23,11 +24,10 @@ using WpfColor = System.Windows.Media.Color;
 namespace TombEditor.Features.Dialogs.Options
 {
     /// <summary>
-    /// WPF port of <c>FormOptions</c> / <c>FormOptionsBase</c>. The dialog is data-driven: a schema of
+    /// The dialog is data-driven: a schema of
     /// tabs -> groups -> <see cref="OptionItem"/>s is rendered by the view, and values are read from /
     /// written to <see cref="Configuration"/> by reflection on each option's <see cref="OptionItem.ConfigName"/>
-    /// (the same convention the previous control <c>Tag</c> used), including the <c>UI_ColorScheme</c>
-    /// sub-fields for the color options.
+    /// including the <c>UI_ColorScheme</c> sub-fields for the color options.
     /// </summary>
     public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
@@ -45,10 +45,18 @@ namespace TombEditor.Features.Dialogs.Options
         /// <summary>Gets the theme picker of the "User interface" tab: selecting a theme previews it, OK and Apply store it, Cancel and closing show the stored one again.</summary>
         public ThemePickerViewModel ThemePicker { get; }
 
+        /// <summary>Gets the page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
+        public FileTypesViewModel FileTypes { get; }
+
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
-        public OptionsWindowViewModel(Editor editor, IColorPickerService? colorPickerService = null, ILocalizationService? localizationService = null, AppThemeService? themes = null)
+        public OptionsWindowViewModel(
+            Editor editor,
+            IColorPickerService? colorPickerService = null,
+            ILocalizationService? localizationService = null,
+            AppThemeService? themes = null,
+            IFileTypesService? fileTypes = null)
         {
             _editor = editor;
             _config = editor.Configuration;
@@ -58,6 +66,7 @@ namespace TombEditor.Features.Dialogs.Options
 
             // The service keeps the keys of the view model that asked last, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
 
             BuildSchema();
             ReadConfigIntoItems(_config);
@@ -134,7 +143,7 @@ namespace TombEditor.Features.Dialogs.Options
             ReadConfigIntoItems(defaults, SelectedTab);
         }
 
-        // Reflection get / set (mirrors FormOptionsBase, with the UI_ColorScheme field fallback).
+        // Reflection get / set, with the UI_ColorScheme field fallback.
 
         private object? GetOption(object config, string name)
         {
@@ -165,7 +174,7 @@ namespace TombEditor.Features.Dialogs.Options
 
             foreach (var item in items)
             {
-                if (item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker)
+                if (IsConfigless(item))
                     continue;
 
                 var option = GetOption(config, item.ConfigName);
@@ -200,7 +209,7 @@ namespace TombEditor.Features.Dialogs.Options
         {
             foreach (var item in Tabs.SelectMany(t => t.AllItems))
             {
-                if (item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker)
+                if (IsConfigless(item))
                     continue;
 
                 var option = GetOption(_config, item.ConfigName);
@@ -507,11 +516,16 @@ namespace TombEditor.Features.Dialogs.Options
                     Bool("Opt_NodeEditor_LinksAsRopes", "NodeEditor_LinksAsRopes"),
                     Bool("Opt_NodeEditor_ShowGrips", "NodeEditor_ShowGrips"))));
 
+            // File types: the program that opens each file type of the suite. The action of the page registers this copy at once, so no configuration property backs it.
+            Tabs.Add(Tab(Loc("Tab_FileTypes"),
+                Group(string.Empty,
+                    FileTypesRow("Opt_FileTypes"))));
+
             // Drop options whose exact config property wasn't resolved (placeholders) - only keep ones
             // that actually exist on the configuration so reflection read/write stays correct.
             foreach (var tab in Tabs)
                 foreach (var group in tab.Groups)
-                    group.Items.RemoveAll(o => o.Kind is not (OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker) && GetOption(_config, o.ConfigName) == null);
+                    group.Items.RemoveAll(o => !IsConfigless(o) && GetOption(_config, o.ConfigName) == null);
 
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))
@@ -587,6 +601,14 @@ namespace TombEditor.Features.Dialogs.Options
         // The shared theme picker; it has no configuration property, the picker view model stores its own choice.
         private OptionItem ThemePickerRow(string labelKey)
             => new() { Kind = OptionKind.ThemePicker, Label = Loc(labelKey) };
+
+        // The page of the file types; its model keeps its own state and has no configuration property.
+        private OptionItem FileTypesRow(string labelKey)
+            => new() { Kind = OptionKind.FileTypes, Label = Loc(labelKey) };
+
+        // The rows that the reflection pass leaves alone, because their models keep their own state.
+        private static bool IsConfigless(OptionItem item)
+            => item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker or OptionKind.FileTypes;
 
         // A checkbox followed by a numeric box on the same row.
         private OptionItem BoolWithNumber(string labelKey, string boolCfg, string numberCfg)

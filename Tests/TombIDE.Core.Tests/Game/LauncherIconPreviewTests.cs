@@ -4,7 +4,7 @@ using TombIDE.Core.Tests.Support;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// The slots of the icon mosaic (owner decision 2026-11-29): each shows what Windows itself would draw, so a missing size is a fallback and not an empty cell.
+/// The slots of the icon mosaic: each shows what Windows itself would draw, so a missing size is a fallback and not an empty cell.
 /// </summary>
 [TestClass]
 public class LauncherIconPreviewTests

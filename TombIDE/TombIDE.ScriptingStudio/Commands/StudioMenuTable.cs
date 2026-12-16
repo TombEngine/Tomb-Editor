@@ -12,7 +12,7 @@ using TombLib.Workbench.Palette;
 namespace TombIDE.ScriptingStudio.Commands;
 
 /// <summary>
-/// The one table of the menu bar of the studio (owner feedback, O21): for each command its menu, its group and its place, in the order of the menus. The menus are those of Visual Studio Code:
+/// The one table of the menu bar of the studio: for each command its menu, its group and its place, in the order of the menus. The menus are those of Visual Studio Code:
 /// File, Edit, Selection, View, Go, Build and Help.
 /// </summary>
 /// <remarks>

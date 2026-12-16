@@ -15,10 +15,10 @@ namespace TombIDE.Studio;
 
 /// <summary>
 /// Maps what the pages of a session ask of the scripts (the types that the Core services produce) to the requests of the studio of that session (its own types), the one place where the two
-/// vocabularies meet (plan step 8.1). Core defines <see cref="ScriptRegistration"/>, <see cref="LevelScriptStatus"/> and <see cref="PluginScriptRequest"/> so that it needs no reference to the studio;
+/// vocabularies meet. Core defines <see cref="ScriptRegistration"/>, <see cref="LevelScriptStatus"/> and <see cref="PluginScriptRequest"/> so that it needs no reference to the studio;
 /// each session has a mapper over its own studio, so that a request of a project reaches the studio of that project and no other, where the old IDE resolved one relay for the whole process.
 /// Every request runs on the thread of the studio: the documents and their editors belong to it, and a Core service that works in the background (the picture store of the Game page)
-/// asks from a pool thread, where the studio read the text of an open editor and failed (8.2f, real exe).
+/// asks from a pool thread, where the studio read the text of an open editor and failed.
 /// </summary>
 public sealed class StudioRequestMapper : ISessionScriptRequests
 {

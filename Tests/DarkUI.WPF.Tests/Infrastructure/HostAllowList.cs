@@ -5,7 +5,7 @@ namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
 /// The allow-lists of the host guard tests, kept in <c>Goldens/host-allowlists.json</c> and edited by hand: every entry carries the reason that the
-/// form stays (a domain color, a template that waits for its slice). An entry goes in the commit of the slice that removes the form. A color literal
+/// form stays (a domain color, a template that has not moved to the theme). An entry goes in the commit that removes the form. A color literal
 /// is allowed by its file and value (and the element that carries it), never by its line.
 /// </summary>
 internal static class HostAllowList

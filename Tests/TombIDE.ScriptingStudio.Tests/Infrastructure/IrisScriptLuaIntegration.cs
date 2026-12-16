@@ -12,7 +12,7 @@ using TombLib.Scripting.Languages;
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
 /// <summary>
-/// The test-only integration of the IrisScript + Lua stand-in profile (plan phase 6, T33): a level request edits a script of each language in one edit, so the tests
+/// The test-only integration of the IrisScript + Lua stand-in profile: a level request edits a script of each language in one edit, so the tests
 /// can see that one request over two languages is one undo step. It never ships.
 /// </summary>
 /// <remarks>

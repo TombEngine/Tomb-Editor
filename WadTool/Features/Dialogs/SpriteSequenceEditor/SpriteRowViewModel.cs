@@ -29,7 +29,7 @@ public sealed class SpriteRowViewModel : ObservableObject
     /// <summary>The current state of the wrapped sprite, including all alignment edits.</summary>
     public WadSprite Sprite => _sprite;
 
-    /// <summary>Position in the sequence; shown in the legacy "ID" column.</summary>
+    /// <summary>Position in the sequence; shown in the "ID" column.</summary>
     public int Index
     {
         get => _index;
@@ -64,7 +64,7 @@ public sealed class SpriteRowViewModel : ObservableObject
         set => SetAlignment(new RectangleInt2(_sprite.Alignment.X0, _sprite.Alignment.Y0, _sprite.Alignment.X1, value), nameof(AlignmentBottom));
     }
 
-    /// <summary>Swaps the wrapped sprite for a new one (legacy "Replace sprite").</summary>
+    /// <summary>Swaps the wrapped sprite for a new one.</summary>
     public void Replace(WadSprite sprite)
     {
         _sprite = sprite;
@@ -73,7 +73,7 @@ public sealed class SpriteRowViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
-    /// <summary>Mirrors the legacy "Recalculate adjustment" button.</summary>
+    /// <summary>Backs the "Recalculate adjustment" button.</summary>
     public void RecalculateAlignment(WadSprite.HorizontalAlignment horAdj, WadSprite.VerticalAlignment verAdj, float scale)
     {
         _sprite.RecalculateAlignment(horAdj, verAdj, scale);

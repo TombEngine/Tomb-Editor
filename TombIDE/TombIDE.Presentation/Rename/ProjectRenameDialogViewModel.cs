@@ -7,8 +7,8 @@ using TombIDE.Core.Projects.Persistence;
 namespace TombIDE.Presentation.Rename;
 
 /// <summary>
-/// The Rename Project dialog (design V06): the name, a muted line that becomes the error, and the section "Files and folders": the project file, which is always renamed with the project
-/// (<c>Sunken Archive.trproj</c> to <c>Sunken Vault.trproj</c>), and the option to rename the project folder as well, with its live preview. Covers [FLOW-RENAME-PROJECT].
+/// The Rename Project dialog: the name, a muted line that becomes the error, and the section "Files and folders": the project file, which is always renamed with the project
+/// (<c>Sunken Archive.trproj</c> to <c>Sunken Vault.trproj</c>), and the option to rename the project folder as well, with its live preview.
 /// </summary>
 /// <remarks>
 /// OK is disabled while the name is empty, is <c>Engine</c> (the name of the folder inside a project), would give a project file that is there already, or, with the folder option on, would

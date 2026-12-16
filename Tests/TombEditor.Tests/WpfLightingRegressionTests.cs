@@ -159,7 +159,7 @@ public class WpfLightingRegressionTests
         editor.Mode = EditorMode.Geometry;
         viewModel.OnClosed();
 
-        // Like WinForms FormTransform, relighting follows the editor mode: nothing is relit outside Lighting mode.
+        // Relighting follows the editor mode: nothing is relit outside Lighting mode.
         Assert.AreEqual(Vector3.Zero, light.Position);
         Assert.IsFalse(light.Room.PendingRelight);
     }
@@ -178,7 +178,7 @@ public class WpfLightingRegressionTests
         viewModel.TranslationX = originalX;
         viewModel.ConfirmCommand.Execute(null);
 
-        // Like WinForms FormTransform, relighting follows the editor mode: nothing is relit outside Lighting mode.
+        // Relighting follows the editor mode: nothing is relit outside Lighting mode.
         Assert.AreEqual(Vector3.Zero, light.Position);
         Assert.IsFalse(light.Room.PendingRelight);
     }
@@ -223,7 +223,7 @@ public class WpfLightingRegressionTests
 
         viewModel.OnClosed();
 
-        // Like WinForms FormTransform, relighting follows the editor mode: nothing is relit outside Lighting mode.
+        // Relighting follows the editor mode: nothing is relit outside Lighting mode.
         Assert.AreEqual(Vector3.Zero, light.Position);
         Assert.IsFalse(light.Room.PendingRelight);
     }

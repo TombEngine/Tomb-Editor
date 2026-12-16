@@ -9,7 +9,7 @@ using TombLib.Workbench.Settings;
 namespace TombLib.Workbench.Wpf.Options;
 
 /// <summary>
-/// The kind of control that a setting gets in the Options window, from the type of its value and its editor hint (plan T16, T43).
+/// The kind of control that a setting gets in the Options window, from the type of its value and its editor hint.
 /// </summary>
 public enum OptionKind
 {
@@ -30,7 +30,7 @@ public enum OptionKind
 }
 
 /// <summary>
-/// One setting in the Options window: the control, the text, the default, the "modified" marker and the reset (plan phase 8).
+/// One setting in the Options window: the control, the text, the default, the "modified" marker and the reset.
 /// </summary>
 /// <remarks>
 /// The value that the control shows is a draft: nothing reaches the files until the window applies. The control binds to the typed accessors

@@ -8,7 +8,7 @@ namespace TombIDE.ScriptingStudio.Automation;
 /// Applies the edit of a request to the files of the project: open or closed, as one undo step.
 /// </summary>
 /// <remarks>
-/// The documents core of phase 5 implements it over the <c>WorkspaceEditApplier</c> (with the finishing rules of the silent actions, phase 9).
+/// The documents core implements it over the <c>WorkspaceEditApplier</c>, with the finishing rules of the silent actions.
 /// Until then the registered sink refuses every edit, so a request fails visibly instead of being lost.
 /// </remarks>
 public interface IWorkspaceEditSink

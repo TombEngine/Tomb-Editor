@@ -5,7 +5,7 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 
 /// <summary>
 /// The disk of the explorer, except that the undo of a creation also removes a file that holds only the header the explorer wrote into it: the library removes a created file
-/// only while it is empty, and a new file of the explorer is not empty any more (parity recheck P11).
+/// only while it is empty, and a new file of the explorer is not empty any more.
 /// </summary>
 /// <param name="inner">The disk.</param>
 /// <param name="newFiles">Tells which files hold only their header.</param>

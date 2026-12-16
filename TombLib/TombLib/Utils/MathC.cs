@@ -409,7 +409,7 @@ namespace TombLib
                         (float)SmoothStep(value1.Y, value2.Y, amount),
                         (float)SmoothStep(value1.Z, value2.Z, amount));
 
-        // Code taken from XnaGeometry library, Copyright В© 2006 The Mono.Xna Team (MIT License)
+        // Code taken from XnaGeometry library, Copyright (c) 2006 The Mono.Xna Team (MIT License)
         public static double SmoothStep(double value1, double value2, double amount)
         {
             amount = Clamp(amount, 0f, 1f);
@@ -417,7 +417,7 @@ namespace TombLib
             return result;
         }
 
-        // Code taken from XnaGeometry library, Copyright В© 2006 The Mono.Xna Team (MIT License)
+        // Code taken from XnaGeometry library, Copyright (c) 2006 The Mono.Xna Team (MIT License)
         public static double Hermite(double value1, double tangent1, double value2, double tangent2, double amount)
         {
             // All transformed to double not to lose precision

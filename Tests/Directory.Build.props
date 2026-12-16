@@ -1,0 +1,26 @@
+<Project>
+
+  <!-- The settings of every test project under Tests/. The test projects write to their own bin folders, not to the shared output folder of the suite, so the property is set before the root
+       file is imported (the root file only fills it when it is empty). A project here adds UseWPF, its ProjectReference items, its linked sources and the packages that only it uses. -->
+  <PropertyGroup>
+    <UseSharedOutputPath>false</UseSharedOutputPath>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- A Directory.Build.props below the root hides the one above it, so the root file is imported by hand. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="$(CoverletVersion)" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="$(TestSdkVersion)" />
+    <PackageReference Include="MSTest.TestAdapter" Version="$(MSTestVersion)" />
+    <PackageReference Include="MSTest.TestFramework" Version="$(MSTestVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+</Project>

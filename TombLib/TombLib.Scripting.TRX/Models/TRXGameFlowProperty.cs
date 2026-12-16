@@ -37,9 +37,6 @@ public sealed class TRXGameFlowProperty
 	/// <param name="description">The property description.</param>
 	public TRXGameFlowProperty(string name, IReadOnlyList<TRXGameFlowPropertyType> types, string? description)
 	{
-		ArgumentNullException.ThrowIfNull(name);
-		ArgumentNullException.ThrowIfNull(types);
-
 		Name = name;
 
 		// Copy into read-only owned storage so later caller mutations cannot leak into the property.

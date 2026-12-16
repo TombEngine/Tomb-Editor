@@ -13,7 +13,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
 /// <summary>
-/// The WPF mount of the hosting contract (plan step 8.1): the new TombIDE shows the studio as the child of a container of its window, and it must be able to take the studio out of that
+/// The WPF mount of the hosting contract: the new TombIDE shows the studio as the child of a container of its window, and it must be able to take the studio out of that
 /// container and put it into another one (a page that is shown again is a new view) without losing the studio, and to run the studios of several projects in one window.
 /// </summary>
 [TestClass]
@@ -114,33 +114,6 @@ public class WpfMountTests
 		fixture.Host.Unmount();
 
 		Assert.IsFalse(fixture.Host.IsMounted);
-	});
-
-	[TestMethod]
-	public void TheWpfMount_NeverRegistersTheWindowAsTheDialogOwner_AndAStudioThatStopsNeverForgetsOneThatTheHostRegistered() => WpfTestHost.RunAsync(async () =>
-	{
-		await using Fixture fixture = Fixture.Create();
-		var shell = new Window { ShowInTaskbar = false };
-		IntPtr shellHandle = new WindowInteropHelper(shell).EnsureHandle();
-
-		try
-		{
-			// The host (the shell) registers its window once, for the dialogs of every studio.
-			DialogOwner.Register(shellHandle);
-
-			fixture.Host.Mount(new Border(), shell);
-
-			Assert.AreEqual(shellHandle, DialogOwner.Handle, "The mount left the registration alone.");
-
-			await fixture.Host.StopAsync();
-
-			Assert.AreEqual(shellHandle, DialogOwner.Handle, "A studio that stops does not take the owner away from the others.");
-		}
-		finally
-		{
-			DialogOwner.Register(IntPtr.Zero);
-			shell.Close();
-		}
 	});
 
 	[TestMethod]

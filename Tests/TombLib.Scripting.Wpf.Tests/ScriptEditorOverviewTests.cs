@@ -19,7 +19,7 @@ using TextRange = Nickelony.CodeKit.Text.TextRange;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The code scroll map of an editor (owner feedback 2, Q4): the strip sits beside the text, follows its settings, marks the diagnostics, the selection, the
+/// The code scroll map of an editor: the strip sits beside the text, follows its settings, marks the diagnostics, the selection, the
 /// bookmarks and the changed lines, takes its colors from the theme keys, and shows the minimap in front of it when it is asked for.
 /// </summary>
 [TestClass]

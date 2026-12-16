@@ -13,9 +13,9 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.EngineUpdate;
 
 /// <summary>
-/// The engine update (plan step 3.6) on generated projects and packages: the files that are replaced, deleted, kept and added (the file rules of the legacy update services, which the
-/// characterization tests pin, now run through Core), the status for every version case, the preflight check, the backup, and the recovery of a failed update. The programs of the project
-/// and the process list are fakes; nothing is started.
+/// The engine update on generated projects and packages: the files that are replaced, deleted, kept and added (the file rules of the legacy update
+/// services), the status for every version case, the preflight check, the backup, and the recovery of a failed update. The programs of the project and
+/// the process list are fakes; nothing is started.
 /// </summary>
 [TestClass]
 public class EngineUpdateServiceTests
@@ -93,7 +93,7 @@ public class EngineUpdateServiceTests
 	[DynamicData(nameof(ScenarioKeys))]
 	public async Task TheUpdateReplacesDeletesAndKeepsTheExpectedFiles(string key)
 	{
-		// The file rules of the legacy update services (research items 56 to 59), pinned by the characterization tests, through Core. A key with a version crossing is a TEN update from 1.5.
+		// The file rules of the legacy update services. A key with a version crossing is a TEN update from 1.5.
 		string engineId = key.Split(':')[0];
 		(FixtureProject fixture, Project project, FakeSource source) = CreateProject(engineId);
 		EngineUpdateService service = CreateService();
@@ -126,7 +126,7 @@ public class EngineUpdateServiceTests
 	[DynamicData(nameof(GatedEngines))]
 	public async Task TheOldestVersionThatMayBeUpdatedIsFixedPerEngine(string engineId)
 	{
-		// Item 57, through the rules in the engine record.
+		// Through the rules in the engine record.
 		UpdateGate gate = s_gates[engineId]!;
 		(_, Project project, FakeSource source) = CreateProject(engineId);
 		EngineUpdateService service = CreateService();
@@ -152,7 +152,7 @@ public class EngineUpdateServiceTests
 	[DynamicData(nameof(UngatedEngines))]
 	public async Task AnEngineWithoutUpdateRulesHasNoUpdate(string engineId)
 	{
-		// Item 56: only Tomb Engine and the TRX engines have an update.
+		// Only Tomb Engine and the TRX engines have an update.
 		(_, Project project, FakeSource source) = CreateProject(engineId, seed: false);
 		EngineUpdateService service = CreateService();
 

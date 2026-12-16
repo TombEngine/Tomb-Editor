@@ -7,7 +7,7 @@ namespace WadTool.Services;
 
 /// <summary>
 /// Runs an editor of the animated texture sets and marks the destination wad unsaved when the editor changed them. The editors write the sets in place and say nothing of what they changed,
-/// and no undo step holds the sets (DECISIONS-SUITE G.22), so the mark is the only record that they have to be saved.
+/// and no undo step holds the sets, so the mark is the only record that they have to be saved.
 /// </summary>
 internal static class AnimatedTextureChanges
 {

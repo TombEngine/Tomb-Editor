@@ -5,7 +5,7 @@ using TombLib.Workbench.Commands;
 namespace TombLib.Workbench.Tests.Commands;
 
 /// <summary>
-/// The table of the menus (owner feedback, O21): a row gives a command its menu and its group when the host registers it, and the menus follow the order of the rows whatever order
+/// The table of the menus: a row gives a command its menu and its group when the host registers it, and the menus follow the order of the rows whatever order
 /// the places register their commands in.
 /// </summary>
 [TestClass]

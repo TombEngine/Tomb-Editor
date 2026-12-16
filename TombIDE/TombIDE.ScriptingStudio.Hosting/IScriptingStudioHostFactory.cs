@@ -5,7 +5,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// </summary>
 /// <remarks>
 /// This is the whole of what TombIDE passes in: a project source. The factory takes no IDE, no game project and no messenger, so a
-/// different project model (plan T25) only needs a different <see cref="IScriptingStudioProjectSource"/>.
+/// different project model only needs a different <see cref="IScriptingStudioProjectSource"/>.
 /// </remarks>
 public interface IScriptingStudioHostFactory
 {

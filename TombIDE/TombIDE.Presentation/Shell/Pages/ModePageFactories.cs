@@ -4,8 +4,7 @@ using Nickelony.Toolkit.Localization;
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// The factory of a mode page: one class and one registration for each mode of the sidebar, in the order that the sidebar shows them. The first registered one makes the page that a new
-/// session starts on.
+/// The base of a factory whose mode of the sidebar shows the placeholder page of <see cref="ModePageViewModel"/> when it has nothing else to show.
 /// </summary>
 public abstract class ModePageFactoryBase : ISessionPageFactory
 {
@@ -41,7 +40,7 @@ public abstract class ModePageFactoryBase : ISessionPageFactory
 		};
 
 	/// <summary>
-	/// Gets a value indicating whether the page of the mode has the heading band. The Scripting Studio fills the area and has none (design V07), so its placeholder has none either.
+	/// Gets a value indicating whether the page of the mode has the heading band. The Scripting Studio fills the area and has none, so its placeholder has none either.
 	/// </summary>
 	protected virtual bool HasHeading => true;
 

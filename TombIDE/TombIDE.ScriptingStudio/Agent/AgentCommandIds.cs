@@ -1,7 +1,7 @@
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The ids of the commands that an agent can reach (plan T7, phase 9). The editor commands keep the ids of <c>Nickelony.CodeKit.Editor.Commands</c>, so an agent that knows them
+/// The ids of the commands that an agent can reach. The editor commands keep the ids of <c>Nickelony.CodeKit.Editor.Commands</c>, so an agent that knows them
 /// from another editor finds the same names; the build and the search are the studio's own.
 /// </summary>
 /// <remarks>

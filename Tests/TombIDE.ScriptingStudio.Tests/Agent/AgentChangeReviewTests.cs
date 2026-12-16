@@ -14,7 +14,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
 /// <summary>
-/// The review of a change that an agent proposes (plan phase 10; phase 9 review findings 2 to 5): the user chooses the hunks, only the chosen ones are applied, as one unsaved undo step, the
+/// The review of a change that an agent proposes: the user chooses the hunks, only the chosen ones are applied, as one unsaved undo step, the
 /// description of the agent is a cleaned line, a document that cannot be opened or that changed under the review refuses the whole change, and a second proposal waits.
 /// </summary>
 [TestClass]

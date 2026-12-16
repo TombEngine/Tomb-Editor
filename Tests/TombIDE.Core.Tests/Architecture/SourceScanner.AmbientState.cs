@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// The rule about ambient project state (rewrite plan, section 2): Core and Presentation have no active-project singleton. Their services take the session or the project as
+/// The rule about ambient project state: Core and Presentation have no active-project singleton. Their services take the session or the project as
 /// input, and only the shell holds the pointer to the front session. The rule is a scan of syntax, so it works from shapes and names: mutable static state, thread or
 /// async-local state, a static member that holds a project or a session, and a static member that is named like a global current-project accessor.
 /// </summary>

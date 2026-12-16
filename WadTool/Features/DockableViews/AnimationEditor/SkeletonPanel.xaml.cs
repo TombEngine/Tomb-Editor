@@ -3,7 +3,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using TombLib.WPF;
+using DarkUI.WPF.Extensions;
 using WadTool.Features.Dialogs.AnimEditor;
 
 namespace WadTool.Features.DockableViews.AnimationEditor;

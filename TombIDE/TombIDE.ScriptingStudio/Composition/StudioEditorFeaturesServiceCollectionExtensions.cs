@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.StatusBar;
@@ -8,8 +7,8 @@ using TombLib.Workbench.DependencyInjection;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The editor quality-of-life slice of the composition root (owner feedback 2): the indentation of a document with its status item and commands, and what the later
-/// steps of the feedback add (the line commands, the toggles of the view, the save pass).
+/// The editor quality-of-life slice of the composition root: the indentation of a document with its status item and commands, the line commands, the toggles
+/// of the view and the save pass.
 /// </summary>
 public static class StudioEditorFeaturesServiceCollectionExtensions
 {
@@ -24,8 +23,6 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioEditorFeatures(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped<EditorAvailability>();
 		services.AddScoped<IndentationService>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<IndentationService>());
@@ -60,8 +57,6 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioEditorViewCommands(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped<EditorViewCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<EditorViewCommands>());
 

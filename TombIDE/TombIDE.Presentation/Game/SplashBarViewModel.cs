@@ -13,7 +13,7 @@ namespace TombIDE.Presentation.Game;
 public sealed record SplashChoice<T>(T Value, string Label);
 
 /// <summary>
-/// One bar of the splash screen as the page edits it (design U04): the direction of the gradient, and the start and end color, each with its own opacity from 0 to 255. A change goes to the
+/// One bar of the splash screen as the page edits it: the direction of the gradient, and the start and end color, each with its own opacity from 0 to 255. A change goes to the
 /// settings of the splash screen, which are saved as they change.
 /// </summary>
 public sealed class SplashBarViewModel : ObservableObject

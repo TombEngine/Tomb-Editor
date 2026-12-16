@@ -8,14 +8,14 @@ using System.Windows.Interop;
 namespace TombLib.WPF;
 
 /// <summary>
-/// The native window that owns the WPF dialogs of an application whose main window is not a WPF window.
+/// The window of the process that owns the dialogs which name no owner of their own, by its native handle.
 /// </summary>
 /// <remarks>
 /// <para>
-/// TombIDE is a WinForms application and the studio sits in an <c>ElementHost</c>, so no WPF window exists to own a dialog. A modal dialog without an owner is a
-/// window of its own on the taskbar order: after the user switches to another application and back, the main window comes to the front over the dialog, and
-/// the dialog, which still blocks the main window, cannot be reached. The host registers its form once, and every dialog that has no WPF owner is attached to it
-/// with <see cref="Attach"/>, so the dialog stays above the form and moves with it.
+/// A modal dialog without an owner is a window of its own on the taskbar order: after the user switches to another application and back, the main window comes to the
+/// front over the dialog, and the dialog, which still blocks the main window, cannot be reached. The shell window of TombIDE, which several studios share, registers
+/// itself once, and every dialog that has no WPF owner is attached to it, so the dialog stays above the window and moves with it. The handle is registered, not the
+/// <see cref="Window"/>, because a handle can own a dialog before WPF has shown the window (<see cref="Window.Owner"/> needs a shown window) and while it is hidden.
 /// </para>
 /// <para>Call every member on the UI thread.</para>
 /// </remarks>
@@ -24,7 +24,7 @@ public static class DialogOwner
     private static IntPtr s_handle;
 
     /// <summary>
-    /// Gets the handle of the native owner, or <see cref="IntPtr.Zero"/> when none is registered (an application with a WPF main window) or the registered window is gone.
+    /// Gets the handle of the native owner, or <see cref="IntPtr.Zero"/> when none is registered (a host registers one only when its dialogs need it) or the registered window is gone.
     /// </summary>
     public static IntPtr Handle => s_handle != IntPtr.Zero && IsWindow(s_handle) ? s_handle : IntPtr.Zero;
 
@@ -32,7 +32,7 @@ public static class DialogOwner
     /// Gets the shown WPF window that a handle names.
     /// </summary>
     /// <param name="handle">The handle of a window, such as <see cref="Handle"/>.</param>
-    /// <returns>The window, or <see langword="null"/> when the handle is zero or names a window that is not a shown WPF window of the application, such as a WinForms form.</returns>
+    /// <returns>The window, or <see langword="null"/> when the handle is zero or names a window that is not a shown WPF window of the application.</returns>
     /// <remarks>A dialog that a WPF window owns as its <see cref="Window.Owner"/> centers over it and closes with it, which an owner that is only a handle does not give.</remarks>
     public static Window? FindWindow(IntPtr handle)
         => handle != IntPtr.Zero && WPFUtils.GetOwnerWindow(handle) is { IsVisible: true } candidate && new WindowInteropHelper(candidate).Handle == handle ? candidate : null;
@@ -40,7 +40,7 @@ public static class DialogOwner
     /// <summary>
     /// Gets the WPF window of the registered owner.
     /// </summary>
-    /// <returns>The window, or <see langword="null"/> when no owner is registered or it is not a shown WPF window (the WinForms form of TombIDE).</returns>
+    /// <returns>The window, or <see langword="null"/> when no owner is registered or it is not a shown WPF window yet.</returns>
     public static Window? GetWindow()
         => FindWindow(Handle);
 
@@ -55,12 +55,12 @@ public static class DialogOwner
     /// <summary>
     /// Registers the native window that owns the dialogs.
     /// </summary>
-    /// <param name="handle">The handle of the main form, or <see cref="IntPtr.Zero"/> to forget it.</param>
+    /// <param name="handle">The handle of the main window, or <see cref="IntPtr.Zero"/> to forget it.</param>
     public static void Register(IntPtr handle)
         => s_handle = handle;
 
     /// <summary>
-    /// Forgets the owner when it is the one that is registered, as a host does when its form goes away.
+    /// Forgets the owner when it is the one that is registered, as a host does when its window goes away.
     /// </summary>
     /// <param name="handle">The handle that the host registered.</param>
     public static void Unregister(IntPtr handle)
@@ -76,7 +76,7 @@ public static class DialogOwner
     /// <returns><see langword="true"/> when the dialog got the owner.</returns>
     public static bool Attach(Window window)
     {
-        // A form whose handle is gone (closed, or being recreated) is no owner: the dialog then has none, which is better than a window that cannot be created.
+        // A window whose handle is gone (closed, or being recreated) is no owner: the dialog then has none, which is better than a window that cannot be created.
         IntPtr owner = Handle;
 
         if (window.Owner is not null || owner == IntPtr.Zero)

@@ -11,9 +11,8 @@ using TombLib.Types;
 namespace WadTool.Controls;
 
 /// <summary>
-/// WPF rewrite of the previous <c>BezierCurveEditor</c>: renders a blend curve with two
-/// draggable handles. Double-clicking an empty spot resets the curve to linear. Like the
-/// previous control, <see cref="Value"/> shares the caller's <see cref="BezierCurve2"/>
+/// Renders a blend curve with two draggable handles. Double-clicking an empty spot resets
+/// the curve to linear. <see cref="Value"/> shares the caller's <see cref="BezierCurve2"/>
 /// instance and mutates it in place while dragging.
 /// </summary>
 public class BezierCurveEditor : FrameworkElement
@@ -163,7 +162,7 @@ public class BezierCurveEditor : FrameworkElement
 
         if (e.ClickCount == 2)
         {
-            // The previous control reset the curve on any double click, even on a handle.
+            // Any double click resets the curve, even on a handle.
             Value.Set(BezierCurve2.Linear);
             ValueChanged?.Invoke(this, EventArgs.Empty);
             InvalidateVisual();

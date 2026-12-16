@@ -41,7 +41,7 @@ public sealed record ImageInfo(ImageSize Size, ImageFileFormat Format, int BitsP
 }
 
 /// <summary>
-/// Looks at the pixels of a picture (plan step 8.2b): the size, the type and depth of its file, and a histogram of its alpha channel.
+/// Looks at the pixels of a picture: the size, the type and depth of its file, and a histogram of its alpha channel.
 /// </summary>
 public static class ImageInspector
 {

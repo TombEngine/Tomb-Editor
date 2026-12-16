@@ -240,7 +240,6 @@ SaveLevel | File | Save level | Ctrl+S[83]
 SaveLevelAs | File | Save level as... | Ctrl+Shift+S[83]
 Search | Edit | Search... | Ctrl+F[70]
 SearchAndReplaceObjects | Edit | Search and replace objects... | Ctrl+Shift+F[70]
-SearchMenus | General | Search menu entries | -
 SearchTextures | Textures | Search textures... | -
 SelectAll | Edit | Select all | Ctrl+A[65]
     Azerty: Ctrl+Q[81]
@@ -291,6 +290,7 @@ SharpRandomCeilingDown | Geometry | Sharp random ceiling down | Ctrl+Alt+H[72]
 SharpRandomCeilingUp | Geometry | Sharp random ceiling up | Ctrl+Alt+G[71]
 SharpRandomFloorDown | Geometry | Sharp random floor down | Ctrl+Alt+F[70]
 SharpRandomFloorUp | Geometry | Sharp random floor up | Ctrl+Alt+E[69]
+ShowCommandPalette | General | Command palette... | Ctrl+Shift+P[80]
 ShowContentBrowser | Windows | Show content browser | -
 ShowFlybyTimeline | Windows | Flyby timeline | -
 ShowImportedGeometryBrowser | Windows | Show imported geometry browser | -
@@ -390,6 +390,7 @@ Edit > Edit volume event sets... [EditVolumeEventSets]
 Edit > Edit global event sets... [EditGlobalEventSets]
 Edit > Search... [Search]
 Edit > Search and replace objects... [SearchAndReplaceObjects]
+View > Command palette... [ShowCommandPalette]
 View > Reset camera position [ResetCamera]
 View > Relocate camera [RelocateCamera]
 View > Toggle fly mode [ToggleFlyMode]

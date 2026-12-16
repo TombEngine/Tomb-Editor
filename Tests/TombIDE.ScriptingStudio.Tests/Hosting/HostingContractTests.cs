@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Text.Json;
+using TestSupport;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.WPF.Services.Abstract;
@@ -13,8 +14,8 @@ public class HostingContractTests
 	[TestMethod]
 	public void HostingProject_DoesNotReferenceTheStudio()
 	{
-		// The restore result lists every project and package the contract resolves, the transitive ones included (plan T27).
-		string assets = Path.Combine(FindRepositoryRoot(), "TombIDE", "TombIDE.ScriptingStudio.Hosting", "obj", "project.assets.json");
+		// The restore result lists every project and package the contract resolves, the transitive ones included.
+		string assets = Path.Combine(RepositoryLocator.FindRoot(), "TombIDE", "TombIDE.ScriptingStudio.Hosting", "obj", "project.assets.json");
 
 		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
 		string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
@@ -75,15 +76,5 @@ public class HostingContractTests
 		using ServiceProvider provider = services.BuildServiceProvider();
 
 		Assert.IsNotNull(provider.GetRequiredService<IScriptingStudioHostFactory>());
-	}
-
-	private static string FindRepositoryRoot()
-	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
-
-		while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-			directory = directory.Parent;
-
-		return directory?.FullName ?? throw new DirectoryNotFoundException("The repository root was not found.");
 	}
 }

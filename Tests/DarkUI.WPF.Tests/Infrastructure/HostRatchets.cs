@@ -5,13 +5,13 @@ using System.Text.Json;
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The ceilings of the host guard tests (R8 plan, section 2.2), kept in <c>Goldens/host-ratchets.json</c>: for each ratchet and project, the number
+/// The ceilings of the host guard tests, kept in <c>Goldens/host-ratchets.json</c>: for each ratchet and project, the number
 /// of old forms that the project still has. A project that moves to the new forms lowers its ceiling in the same commit, so a later merge that
 /// brings the old form back fails. A ceiling is never raised: regenerating (<c>DARKUI_REGENERATE=1</c>) rewrites it downwards only, and a count above
 /// its ceiling fails also then.
 /// </summary>
 /// <remarks>
-/// A sum over a project hides a slice that removes forms from one file and adds as many to another, so the file has a ceiling too, in the
+/// A sum over a project hides a change that removes forms from one file and adds as many to another, so the file has a ceiling too, in the
 /// <c>Files</c> section of the same file: the count of each file at the last regeneration. A file that is not in the section has the ceiling 0, so a
 /// form in a new file fails, and regenerating does not add it; a file whose count reached 0 leaves the section.
 /// </remarks>

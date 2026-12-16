@@ -5,15 +5,15 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// Every color, brush, opacity, flag and metric key that the XAML and the C# of the product refer to exists on every theme (plan,
-/// section 3.1). A key that no palette defines resolves to nothing: the brush is null, so a text is drawn in the inherited color and a
-/// border is not drawn (the phantom keys of findings D6 and D7). The scan compares the references with what the four palettes define,
+/// Every color, brush, opacity, flag and metric key that the XAML and the C# of the product refer to exists on every theme.
+/// A key that no palette defines resolves to nothing: the brush is null, so a text is drawn in the inherited color and a
+/// border is not drawn (a phantom key). The scan compares the references with what the four palettes define,
 /// plus the keys that a source file defines for itself with <c>x:Key</c>.
 /// </summary>
 [TestClass]
 public class KeyExistenceTests
 {
-    // The legacy WinForms-era colors that only Dark and Classic define (plan, section 2.2). Their names have no prefix, so they are listed.
+    // The legacy WinForms-era colors that only Dark and Classic define. Their names have no prefix, so they are listed.
     private static readonly string[] s_legacyKeys =
     [
         "ActiveControlColor", "ActiveTabTextColor", "BlueBackgroundColor", "BlueHighlightColor", "BlueSelectionColor", "DarkBackgroundColor",
@@ -23,8 +23,7 @@ public class KeyExistenceTests
     ];
 
     // The palette files define keys and read them for the dock map. They are what the themes are made of, so the scan reads what the themes
-    // define at run time instead (PaletteSnapshot), and leaves these files out of both sides of the comparison. Phase 2b replaces them by
-    // generated files: list those here then.
+    // define at run time instead (PaletteSnapshot), and leaves these files out of both sides of the comparison.
     private static readonly string[] s_paletteFiles =
     [
         "DarkUI/DarkUI.WPF/Dictionaries/DarkColors.xaml",
@@ -41,8 +40,8 @@ public class KeyExistenceTests
     private static readonly Regex s_definition = new(@"x:Key\s*=\s*""(?<key>[^""]+)""", RegexOptions.Compiled);
 
     /// <summary>
-    /// The references to keys that exist on no theme or not on every theme, and are not defined by an <c>x:Key</c> of the product, as they are
-    /// today: <c>path|key</c> with the number of places in that file. The list is empty since phase 1, and a new phantom key fails the test.
+    /// The references to keys that exist on no theme or not on every theme, and are not defined by an <c>x:Key</c> of the product:
+    /// <c>path|key</c> with the number of places in that file. The list is empty, and a new phantom key fails the test.
     /// An entry may only be added with a cause that names what fixes it.
     /// </summary>
     private static readonly Dictionary<string, (int Count, string Cause)> AllowedPhantoms = new(StringComparer.Ordinal);
@@ -140,7 +139,7 @@ public class KeyExistenceTests
     [TestMethod]
     public void ThePalettes_DefineTheSameKeys_SoAKeyIsEitherOnEveryThemeOrNone()
     {
-        // The legacy colors are the one known exception: Black and Light lack them (plan, section 2.2). They are deleted in phase 2a.
+        // The legacy colors are the one known exception: Black and Light lack them.
         HashSet<string> union = ReadKeysDefinedOnAnyTheme();
         HashSet<string> everywhere = ReadKeysDefinedOnEveryTheme();
         string[] partial = [.. union.Except(everywhere).Except(s_legacyKeys).Where(static key => !key.StartsWith("Color_TitleBar", StringComparison.Ordinal)).Order(StringComparer.Ordinal)];

@@ -4,7 +4,6 @@ using Nickelony.CodeKit.Text;
 namespace TombLib.Scripting.Tests;
 
 [TestClass]
-[TestCategory("TextEditorBaseModernization")]
 public class TombEngineLevelScriptServiceTests
 {
 	private readonly TombEngineLevelScriptService _service = new();

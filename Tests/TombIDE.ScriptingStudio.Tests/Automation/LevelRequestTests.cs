@@ -10,8 +10,8 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
-/// A level request of the shell reaches the IrisScript integration of the profile, over the open and the closed files of the project (plan T33,
-/// T34, phase 6): the open script is edited in its tab, the closed language file is written, and the request is one undo step.
+/// A level request of the shell reaches the IrisScript integration of the profile, over the open and the closed files of the project: the open script is edited in its tab,
+/// the closed language file is written, and the request is one undo step.
 /// </summary>
 [TestClass]
 public class LevelRequestTests
@@ -41,7 +41,7 @@ public class LevelRequestTests
 
 		StringAssert.Contains(scriptView.Editor.Text, "Name= Temple");
 		StringAssert.Contains(scriptView.Editor.Text, "Level= DATA\\TEMPLE, 123");
-		Assert.IsFalse(documents.IsModified(scriptView.DocumentUri!), "A silent request saves an open script that had no unsaved text, as WinForms did (phase 5 review #9).");
+		Assert.IsFalse(documents.IsModified(scriptView.DocumentUri!), "A silent request saves an open script that had no unsaved text, as WinForms did.");
 		StringAssert.Contains(File.ReadAllText(Path.Combine(studio.ScriptFolder, "Script.txt")), "Name= Temple");
 		StringAssert.Contains(File.ReadAllText(Path.Combine(studio.ScriptFolder, "English.txt")), "Temple");
 

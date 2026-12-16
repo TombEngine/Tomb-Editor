@@ -6,7 +6,7 @@ using TombLib.Theming.Wpf;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// The color theme of the window is one id in <c>IdeSettings.json</c> (R9 plan, section 4): read once before the application exists, saved when the user picks a theme.
+/// The color theme of the window is one id in <c>IdeSettings.json</c>: read once before the application exists, saved when the user picks a theme.
 /// </summary>
 [TestClass]
 public class IdeSettingsThemeStoreTests

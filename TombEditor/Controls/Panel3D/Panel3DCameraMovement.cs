@@ -231,7 +231,7 @@ namespace TombEditor.Controls.Panel3D
 
             if (obj is not CameraInstance cam)
             {
-                // No specific object - enter static preview mode for external control (e.g. FormFlybyCamera).
+                // No specific object - enter static preview mode for external control (e.g. the flyby camera window).
                 EnterStaticPreview(new FlybyPreview(savedCamera), "Camera preview active. Change parameters to update.");
                 return;
             }

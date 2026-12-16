@@ -16,8 +16,8 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// Reads and changes the pictures of the game that the Game page shows (plan step 8.2b, the slots of <see cref="EngineDefinition.Images"/>). Every operation takes a function for the
-/// project as it is now (the rule of the phase 5 checkpoint): the files are looked for where the project is when the operation writes, so a rename of the project meanwhile does not send a
+/// Reads and changes the pictures of the game that the Game page shows (the slots of <see cref="EngineDefinition.Images"/>). Every operation takes a function for the
+/// project as it is now: the files are looked for where the project is when the operation writes, so a rename of the project meanwhile does not send a
 /// write to the old folder. A picture is checked before anything is written; nothing the user chose is changed (a fix makes a new picture); every write is atomic; what is removed goes to
 /// the recycle bin; and each change comes with its undo.
 /// </summary>

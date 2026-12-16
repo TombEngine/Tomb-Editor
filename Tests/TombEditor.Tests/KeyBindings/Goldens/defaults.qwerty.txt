@@ -1,5 +1,5 @@
-# The key bindings that the editor declares for the Qwerty keyboard layout: command | scope | default chords. Written by the key contributor; the
-# chords equal the default hotkeys of the old table of the layout (default.qwerty.expected.txt); every command is Global (H.26), the text rule is the gate's.
+# The key bindings that the editor declares for the Qwerty keyboard layout: command | scope | default chords. Written by the key contributor.
+# Every command is Global; the text rule belongs to the gate.
 AddBoxVolume | Global | Alt+V
 AddBoxVolumeInSelectedArea | Global | V
 AddCamera | Global | Alt+C
@@ -222,7 +222,6 @@ SaveLevel | Global | Control+S
 SaveLevelAs | Global | Control+Shift+S
 Search | Global | Control+F
 SearchAndReplaceObjects | Global | Control+Shift+F
-SearchMenus | Global | -
 SearchTextures | Global | -
 SelectAll | Global | Control+A
 SelectAllObjectsInArea | Global | -
@@ -272,6 +271,7 @@ SharpRandomCeilingDown | Global | Control+Alt+H
 SharpRandomCeilingUp | Global | Control+Alt+G
 SharpRandomFloorDown | Global | Control+Alt+F
 SharpRandomFloorUp | Global | Control+Alt+E
+ShowCommandPalette | Global | Control+Shift+P
 ShowContentBrowser | Global | -
 ShowFlybyTimeline | Global | -
 ShowImportedGeometryBrowser | Global | -

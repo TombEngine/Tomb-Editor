@@ -12,7 +12,7 @@ using TombLib.LevelData.IO;
 namespace TombIDE.Core.LevelManager;
 
 /// <summary>
-/// The resource files of a level ([LEVEL-RESOURCES]): the textures, wads and imported geometry that the main <c>.prj2</c> file of the level names. Only the settings of the file are
+/// The resource files of a level: the textures, wads and imported geometry that the main <c>.prj2</c> file of the level names. Only the settings of the file are
 /// read (the rooms and the textures are not loaded), so the list is quick for a large level.
 /// </summary>
 public static class LevelResources

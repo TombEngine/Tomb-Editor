@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace TombIDE.ScriptingStudio.Features.Results;
 
 /// <summary>
-/// The tree of a results pane (plan T47g): the Outline, Find in Files and References share it. It is a <see cref="TreeListController{TItem, TKey}"/> over the
+/// The tree of a results pane: the Outline, Find in Files and References share it. It is a <see cref="TreeListController{TItem, TKey}"/> over the
 /// rows that a view model sets, with the filter, the selection, the expansion by key and the activation of the library.
 /// </summary>
 /// <remarks>

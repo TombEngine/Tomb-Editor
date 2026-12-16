@@ -7,7 +7,7 @@ using TombLib.Workbench.Wpf.Surfaces;
 namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
-/// Gives the panes the command surface of the window: a pane that wants a toolbar or a context menu of catalog commands asks here (plan T29).
+/// Gives the panes the command surface of the window: a pane that wants a toolbar or a context menu of catalog commands asks here.
 /// </summary>
 /// <remarks>
 /// The window attaches its emitter when it is built, before any pane is created, so a pane that is created later finds it. A pane created before that gets

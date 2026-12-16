@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The indentation item of the status bar (owner feedback 2): "Spaces: 4" or "Tab Size: 4" for the document of the active tab, which opens the menu that sets, detects
+/// The indentation item of the status bar: "Spaces: 4" or "Tab Size: 4" for the document of the active tab, which opens the menu that sets, detects
 /// and converts the indentation. The tooltip says where the indentation comes from.
 /// </summary>
 /// <remarks>

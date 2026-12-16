@@ -15,9 +15,9 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The documentation text that a popup shows (the hover, and the Markdown of a completion tooltip) is measured against 4.5:1 on its own surface (the report, decision O3), for every theme of the
+/// The documentation text that a popup shows (the hover, and the Markdown of a completion tooltip) is measured against 4.5:1 on its own surface, for every theme of the
 /// catalog, as the studio applies them. The completion tooltip draws Markdown whose text key belongs to the hover, so a theme that colors one surface and not
-/// the other would leave dark text on a dark tooltip (finding M1 of preview.69, fixed by the library in preview.70, which aliases the Markdown keys of the completion tooltip to its own).
+/// the other would leave dark text on a dark tooltip (the library aliases the Markdown keys of the completion tooltip to its own).
 /// </summary>
 [TestClass]
 public class TextContrastTests
@@ -36,7 +36,7 @@ public class TextContrastTests
 
 			var resources = Application.Current.Resources;
 
-			// One theme colors the window, the editors and the code (F43): each theme of the catalog is measured as the whole theme.
+			// One theme colors the window, the editors and the code: each theme of the catalog is measured as the whole theme.
 			foreach (ThemeCatalogEntry theme in themes.Catalog.Entries)
 			{
 				await studio.ShowThemeAsync(theme.Id);
@@ -64,7 +64,7 @@ public class TextContrastTests
 					measured++;
 
 					// How well it reads is guidance and goes to the report, with the colors of the bundled upstream themes as their authors made them. A text that has the
-					// color of its own surface is a key that is not mapped (finding M1), and that stays a failure: it is a defect, whatever the colors are.
+					// color of its own surface is a key that is not mapped, and that stays a failure: it is a defect, whatever the colors are.
 					ContrastReport.Record("PopupDocumentation", $"{theme.Id}: {pair}", theme.Kind.ToString(), $"{front} on {back}", ratio, needed);
 
 					if (front == back)

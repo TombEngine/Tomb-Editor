@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Game;
 
 /// <summary>
-/// A TGA file is accepted for every slot, read with Pfim and always converted to the type that the slot keeps (owner decision 2026-11-29).
+/// A TGA file is accepted for every slot, read with Pfim and always converted to the type that the slot keeps.
 /// </summary>
 [TestClass]
 public class ImageSlotStoreTgaTests : ImageSlotStoreTestBase

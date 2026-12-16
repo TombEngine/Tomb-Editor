@@ -18,7 +18,7 @@
 		DynamicResource token and no color is fixed here, so a ThemeManager.Apply swap re-skins the controls once NickelonyThemeBridge
 		has merged a fresh copy of this dictionary (a brush merged once is not re-evaluated when the palette dictionaries are swapped).
 		The editor-surface keys (text, gutter, caret, squiggles, diff and merge tints, the overview ruler, breadcrumb and sticky scroll
-		strips) belong to the VS Code theme (T31) and are not mapped; ThemeBridgeCoverageTests lists what is left out and why.
+		strips) belong to the VS Code theme and are not mapped; ThemeBridgeCoverageTests lists what is left out and why.
 	-->
 
 	<!-- QuickPick: a floating popup, so it uses the popup surface of DarkUI (ContextMenu: Background, Border, Text). The row under the pointer takes the hover overlay of the DarkUI lists
@@ -165,7 +165,7 @@
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBorderBrushSelected}" Color="Transparent" />
 
 	<!--
-		The document tab of the owner (choice D of the visual pass): the selected tab takes the surface of the editor it shows (the studio writes the two Selected colors of the tab from the
+		The document tab: the selected tab takes the surface of the editor it shows (the studio writes the two Selected colors of the tab from the
 		editor theme; the values above are the fallback while no theme is chosen), with a 2 pixel accent stripe on top that dims while the document is not the active one. The accent is
 		the information color of the palette, because it has the 3:1 contrast on every strip (the highlight color of Black does not).
 	-->

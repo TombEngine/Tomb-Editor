@@ -1,22 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests of the new Scripting Studio (TombIDE.ScriptingStudio) and its hosting contract. Every new studio
-       test goes here (plan phase 5). net10.0-windows with WPF: the composition and the views need STA threads (StaTest). -->
+  <!-- Tests of the Scripting Studio (TombIDE.ScriptingStudio) and its hosting contract. Every studio test
+       goes here. net10.0-windows with WPF: the composition and the views need STA threads (StaTest). -->
   <PropertyGroup>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="3.2.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.5.0" />
-    <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
-    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
@@ -27,20 +15,16 @@
     <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Languages\Linked\FakeLanguageServerFeatureProvider.cs" />
   </ItemGroup>
 
-  <!-- The contrast report: one helper for every test project that measures a contrast (plan, section 3.6.5). -->
+  <!-- The contrast report: one helper for every test project that measures a contrast. -->
   <ItemGroup>
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
+    <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
     <Compile Include="../Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
-    <Using Include="Nickelony.Lsp.Provider.Abstractions" />
-  </ItemGroup>
-
-  <!-- The TIDE folder (the stock archives of the engines, the API of the Tomb Engine, NG Center), which the tests read from the output folder. It ships with TombIDE (it was copied through
-       the removed TombIDE.Shared), so it is linked from there, without the Lua language server archive. -->
+  <!-- The TIDE folder (the stock archives of the engines, the API of the Tomb Engine, NG Center), which the tests read from the output folder. It ships with TombIDE,
+       so it is linked from there, without the Lua language server archive. -->
   <ItemGroup>
     <None Include="..\..\TombIDE\TombIDE\TIDE\**\*" Exclude="..\..\TombIDE\TombIDE\TIDE\LuaLS.zip;..\..\TombIDE\TombIDE\TIDE\LuaLS\**" Link="TIDE\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

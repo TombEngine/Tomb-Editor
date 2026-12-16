@@ -9,7 +9,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill, the outline and the transition of <see cref="ControlChrome"/> (rework plan, "R6 template pattern"): the fill follows the
+/// The state fill, the outline and the transition of <see cref="ControlChrome"/>: the fill follows the
 /// same rounded shape as the background, the outline is drawn above the content and takes no space, and the fade is driven by the control.
 /// </summary>
 [TestClass]

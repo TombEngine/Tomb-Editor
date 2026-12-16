@@ -7,7 +7,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill and the outline of the MenuItem templates (rework plan, "R6 template pattern"): the menu bar items take the menu bar hover
+/// The state fill and the outline of the MenuItem templates: the menu bar items take the menu bar hover
 /// token, the items of a menu take the menu hover token, a checked item fills its box, and the outline follows the outline tokens. An open submenu
 /// cannot be forced without a window, so the open header trigger is covered by the pressed pixels of the Menu golden only.
 /// </summary>
@@ -66,7 +66,7 @@ public class MenuItemStateTests
     [DataRow(true)]
     public void AHighlightedMenuItem_DrawsItsTextWithTheMenuSelectionForeground_OnEveryTheme_WithReadableContrast(bool submenuHeader)
     {
-        // Review 3, S3: the text of a highlighted item took the implicit TextBlock color, so Light drew #3B3B3B on the blue hover fill (1.8:1).
+        // The text of a highlighted item used to take the implicit TextBlock color, so Light drew #3B3B3B on the blue hover fill (1.8:1).
         // The row now takes Color_Menu_Text_Highlight (menu.selectionForeground), which is the pair of the menu hover fill on every theme.
         foreach (Theme theme in DarkUiTestHost.Themes)
         {

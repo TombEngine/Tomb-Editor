@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombIDE.ScriptingStudio.Features.Results;
 
 /// <summary>
-/// One row of a result tree (plan T47g): a group, a file, an outline entry, a match.
+/// One row of a result tree: a group, a file, an outline entry, a match.
 /// </summary>
 /// <param name="Key">The key of the row: unique in the tree and stable across a refresh, so the expansion and the selection survive it.</param>
 /// <param name="Label">The text of the row.</param>

@@ -14,14 +14,14 @@ namespace TombEditor.Tests.KeyBindings;
 /// <remarks>
 /// <para>The documented differences, and nothing else, are allowed:</para>
 /// <list type="bullet">
-/// <item><description><b>D1, keys the key bindings cannot hold</b> (CapsLock, ScrollLock, NumLock, LWin, RWin): the old loader kept them, the migration drops them with a warning.</description></item>
-/// <item><description><b>D2, camera keys</b> (an arrow, PageUp or PageDown with no modifier): kept by the old loader, which never ran them as hotkeys; dropped with a warning.</description></item>
-/// <item><description><b>D3, a chord that two commands share</b>: the old editor ran both commands, the migration gives it to one (the rule in <see cref="HotkeyXmlMigration"/>), with a warning that names the loser.</description></item>
-/// <item><description><b>F1, the plus key</b> (<c>Ctrl++</c>): the old loader read <c>Ctrl</c> alone and lost the key; fixed.</description></item>
-/// <item><description><b>F2, an invalid key</b>: the old loader stored <see langword="null"/> for the command (and the next key press threw); the migration leaves the other keys of the command and warns.</description></item>
-/// <item><description><b>F3, a set without its Hotkeys attribute</b>: the old loader threw (and the whole configuration fell back to its defaults); the migration reads it as the default and warns.</description></item>
-/// <item><description><b>F4, a set without a command name</b>: the old loader threw; the migration skips it and warns.</description></item>
-/// <item><description><b>F5, a list without the space of its separator</b> (<c>F9,F10</c>): the old loader or'ed the two key codes into F10; it is no key now (decision H.18).</description></item>
+/// <item><description><b>Keys the key bindings cannot hold</b> (CapsLock, ScrollLock, NumLock, LWin, RWin): the old loader kept them, the migration drops them with a warning.</description></item>
+/// <item><description><b>Camera keys</b> (an arrow, PageUp or PageDown with no modifier): kept by the old loader, which never ran them as hotkeys; dropped with a warning.</description></item>
+/// <item><description><b>A chord that two commands share</b>: the old editor ran both commands, the migration gives it to one (the rule in <see cref="HotkeyXmlMigration"/>), with a warning that names the loser.</description></item>
+/// <item><description><b>The plus key</b> (<c>Ctrl++</c>): the old loader read <c>Ctrl</c> alone and lost the key; fixed.</description></item>
+/// <item><description><b>An invalid key</b>: the old loader stored <see langword="null"/> for the command (and the next key press threw); the migration leaves the other keys of the command and warns.</description></item>
+/// <item><description><b>A set without its Hotkeys attribute</b>: the old loader threw (and the whole configuration fell back to its defaults); the migration reads it as the default and warns.</description></item>
+/// <item><description><b>A set without a command name</b>: the old loader threw; the migration skips it and warns.</description></item>
+/// <item><description><b>A list without the space of its separator</b> (<c>F9,F10</c>): the old loader or'ed the two key codes into F10; it is no key now.</description></item>
 /// </list>
 /// </remarks>
 [TestClass]
@@ -44,14 +44,14 @@ public partial class HotkeyLoaderDifferentialTests
         ("an explicit set equal to the default after an explicit set", """<HotkeySet CommandName="Undo" Hotkeys="F10" /><HotkeySet CommandName="Undo" Hotkeys="Ctrl+Z" />""", []),
         ("command names in any case", """<HotkeySet CommandName="additem" Hotkeys="F9" /><HotkeySet CommandName="ADDMEMO" Hotkeys="ctrl+shift+f9" />""", []),
         ("an empty and a blank list", """<HotkeySet CommandName="Undo" Hotkeys="" /><HotkeySet CommandName="Redo" Hotkeys="   " />""", []),
-        ("the keys the key bindings cannot hold (D1)", """<HotkeySet CommandName="AddItem" Hotkeys="CapsLock, F9" /><HotkeySet CommandName="Undo" Hotkeys="ScrollLock" /><HotkeySet CommandName="AddMemo" Hotkeys="NumLock" /><HotkeySet CommandName="AddSink" Hotkeys="LWin" /><HotkeySet CommandName="AddFogBulb" Hotkeys="Ctrl+RWin, Shift+F8" />""", ["cannot hold"]),
-        ("the camera keys (D2)", """<HotkeySet CommandName="AddItem" Hotkeys="Left, Ctrl+Shift+Left, PageUp, Shift+PageDown" />""", ["camera key"]),
+        ("the keys the key bindings cannot hold", """<HotkeySet CommandName="AddItem" Hotkeys="CapsLock, F9" /><HotkeySet CommandName="Undo" Hotkeys="ScrollLock" /><HotkeySet CommandName="AddMemo" Hotkeys="NumLock" /><HotkeySet CommandName="AddSink" Hotkeys="LWin" /><HotkeySet CommandName="AddFogBulb" Hotkeys="Ctrl+RWin, Shift+F8" />""", ["cannot hold"]),
+        ("the camera keys", """<HotkeySet CommandName="AddItem" Hotkeys="Left, Ctrl+Shift+Left, PageUp, Shift+PageDown" />""", ["camera key"]),
         ("aliases and numbers", """<HotkeySet CommandName="AddItem" Hotkeys="Return, F11, Ctrl+Shift+65, Alt+66" />""", []),
         ("elements of another name and depth", """<Other CommandName="AddItem" Hotkeys="F9"><HotkeySet CommandName="AddMemo" Hotkeys="F12" /></Other>""", []),
         ("an unknown command", """<HotkeySet CommandName="NoSuchCommand" Hotkeys="F9" />""", ["unknown command"]),
         ("a set that equals the default", """<HotkeySet CommandName="Undo" Hotkeys="Ctrl+Z" /><HotkeySet CommandName="AddPortal" Hotkeys="P" />""", []),
         ("several modifiers and a name from the table", """<HotkeySet CommandName="AddItem" Hotkeys="Ctrl+Shift+Alt+A, Shift+B, PageDown+Ctrl+Shift, NumPadPlus" />""", []),
-        ("a chord that two commands share (D3)", """<HotkeySet CommandName="AddItem" Hotkeys="Ctrl+S" /><HotkeySet CommandName="AddMemo" Hotkeys="F9" /><HotkeySet CommandName="AddSink" Hotkeys="F9" />""", ["lost it"]),
+        ("a chord that two commands share", """<HotkeySet CommandName="AddItem" Hotkeys="Ctrl+S" /><HotkeySet CommandName="AddMemo" Hotkeys="F9" /><HotkeySet CommandName="AddSink" Hotkeys="F9" />""", ["lost it"]),
         ("the names of the OEM keys of the machine", """<HotkeySet CommandName="AddItem" Hotkeys="Ctrl+=, Alt+-" />""", []),
     ];
 
@@ -97,7 +97,7 @@ public partial class HotkeyLoaderDifferentialTests
     }
 
     [TestMethod]
-    public void F1_ThePlusKeyWasLostByTheOldLoaderAndIsKept()
+    public void ThePlusKeyWasLostByTheOldLoaderAndIsKept()
     {
         XElement element = Parse("""<HotkeySet CommandName="AddItem" Hotkeys="Ctrl++" />""");
 
@@ -106,7 +106,7 @@ public partial class HotkeyLoaderDifferentialTests
     }
 
     [TestMethod]
-    public void F2_AnInvalidKeyStoredNullInTheOldLoaderAndIsLeftOut()
+    public void AnInvalidKeyStoredNullInTheOldLoaderAndIsLeftOut()
     {
         XElement element = Parse("""<HotkeySet CommandName="AddItem" Hotkeys="Ctrl+NoSuchKey, F9" />""");
         HotkeyMigrationResult result = HotkeyXmlMigration.Convert(element, KeyboardLayout.Qwerty, s_names);
@@ -117,7 +117,7 @@ public partial class HotkeyLoaderDifferentialTests
     }
 
     [TestMethod]
-    public void F3_ASetWithoutItsHotkeysAttributeThrewInTheOldLoaderAndIsTheDefault()
+    public void ASetWithoutItsHotkeysAttributeThrewInTheOldLoaderAndIsTheDefault()
     {
         XElement element = Parse("""<HotkeySet CommandName="AddItem" />""");
         HotkeyMigrationResult result = HotkeyXmlMigration.Convert(element, KeyboardLayout.Qwerty, s_names);
@@ -128,7 +128,7 @@ public partial class HotkeyLoaderDifferentialTests
     }
 
     [TestMethod]
-    public void F4_ASetWithoutACommandNameThrewInTheOldLoaderAndIsSkipped()
+    public void ASetWithoutACommandNameThrewInTheOldLoaderAndIsSkipped()
     {
         XElement element = Parse("""<HotkeySet Hotkeys="F8" />""");
         HotkeyMigrationResult result = HotkeyXmlMigration.Convert(element, KeyboardLayout.Qwerty, s_names);
@@ -139,9 +139,9 @@ public partial class HotkeyLoaderDifferentialTests
     }
 
     [TestMethod]
-    public void F5_AListWithoutTheSpaceOfItsSeparatorWasOredIntoF10AndIsNoKey()
+    public void AListWithoutTheSpaceOfItsSeparatorWasOredIntoF10AndIsNoKey()
     {
-        // 0x78 | 0x79 is 0x79, F10: the old loader gave F10 and the migration drops the text (decision H.18).
+        // 0x78 | 0x79 is 0x79, F10: the old loader gave F10 and the migration drops the text.
         XElement element = Parse("""<HotkeySet CommandName="AddItem" Hotkeys="F9,F10" />""");
         HotkeyMigrationResult result = HotkeyXmlMigration.Convert(element, KeyboardLayout.Qwerty, s_names);
 
@@ -156,7 +156,7 @@ public partial class HotkeyLoaderDifferentialTests
     private static KeyChord Chord(KeyCode key, KeyModifiers modifiers = KeyModifiers.None)
         => new(new KeyStroke(key, modifiers, KeyStrokeKind.Character));
 
-    // What the old loader's keys come to as chords: the keys that D1 and D2 name are not chords of the migration.
+    // What the old loader's keys come to as chords: the keys that cannot be held and the camera keys are not chords of the migration.
     private static IEnumerable<KeyChord> ChordsOfTheOldLoader(IEnumerable<Hotkey> hotkeys)
     {
         foreach (Hotkey hotkey in hotkeys)

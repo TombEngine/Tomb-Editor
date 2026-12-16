@@ -16,7 +16,7 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// Opens the keyboard dialog over the keys in force: the key bindings read the file of the keys again first, so a key that another instance of the editor changed meanwhile is the one that the dialog
-/// shows and edits (DECISIONS H.29; the old XML store followed the configuration watcher).
+/// shows and edits.
 /// </summary>
 public static class KeyboardDialogLauncher
 {

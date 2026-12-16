@@ -20,11 +20,11 @@ public sealed class StudioPlaceEventArgs(NavigationLocation place) : EventArgs
 
 /// <summary>
 /// The Scripting Studio of one session as the shell sees it: a handle that runs the studio, shows it in a container of the window and takes it out again, knows whether it has unsaved
-/// work, asks it to close, and stops it. The studio itself is hosted by the layer that knows its view technology (plan step 8.1); a session of an application that has none has no studio.
+/// work, asks it to close, and stops it. The studio itself is hosted by the layer that knows its view technology; a session of an application that has none has no studio.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every member that can take time is asynchronous and is never waited for on the UI thread: the studio can show its own prompts (the old IDE's plan T40).
+/// Every member that can take time is asynchronous and is never waited for on the UI thread: the studio can show its own prompts.
 /// </para>
 /// <para>
 /// The studio has two lives, as the hosting contract of the studio has them. It <b>runs</b> from <see cref="Start"/> until <see cref="StopAsync"/>, whether it is shown or not: it keeps its
@@ -87,8 +87,8 @@ public interface ISessionStudio
 	void Start();
 
 	/// <summary>
-	/// Mounts the studio into a container that the view of the session offers. The container is a view object that only the view layer knows (a record of a WPF panel and its window, in the
-	/// new IDE); the studio of that layer knows what to do with it. A studio that is mounted into another container moves.
+	/// Mounts the studio into a container that the view of the session offers. The container is a view object that only the view layer knows
+	/// (a record of a WPF panel and its window); the studio of that layer knows what to do with it. A studio that is mounted into another container moves.
 	/// </summary>
 	/// <param name="container">The container that shows the studio.</param>
 	void Mount(object container);
@@ -114,7 +114,7 @@ public interface ISessionStudio
 	Task StopAsync();
 
 	/// <summary>
-	/// Tells the studio that the window came to the front, so that it can look for documents that changed on the disk meanwhile and open its Changed on Disk pane ([SHELL-RELOAD]).
+	/// Tells the studio that the window came to the front, so that it can look for documents that changed on the disk meanwhile and open its Changed on Disk pane.
 	/// </summary>
 	void NotifyWindowActivated()
 	{ }

@@ -6,12 +6,13 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.Shell.Notices;
 
 /// <summary>
-/// The one notice of the application (design U20): a severity with its icon, an optional title, the message, buttons that sit beside the text (under it when they do not fit), the
+/// The one notice of the application: a severity with its icon, an optional title, the message, buttons that sit beside the text (under it when they do not fit), the
 /// problems that a picture or an icon has with a fix for each, and the buttons of the footer that commit or cancel. The view is one data template over the <c>InfoBar</c> of DarkUI. The
 /// notices of a project (that its file was converted, that its engine can be updated) derive from it, and a page that has a problem to tell makes one.
 /// </summary>
 public class NoticeViewModel : ObservableObject
 {
+	private readonly string? _iconKey;
 	private bool _isDismissed;
 
 	/// <summary>
@@ -29,8 +30,12 @@ public class NoticeViewModel : ObservableObject
 	/// <summary>Gets how much the notice matters.</summary>
 	public NoticeSeverity Severity { get; }
 
-	/// <summary>Gets the key of the icon of the notice.</summary>
-	public string IconKey => NoticeSeverities.GetIconKey(Severity);
+	/// <summary>Gets the key of the icon of the notice: the one that was given, or the one of the severity.</summary>
+	public string IconKey
+	{
+		get => _iconKey ?? NoticeSeverities.GetIconKey(Severity);
+		init => _iconKey = value;
+	}
 
 	/// <summary>Gets the first line, in semibold, or an empty text for a notice without one.</summary>
 	public string Title { get; init; } = string.Empty;

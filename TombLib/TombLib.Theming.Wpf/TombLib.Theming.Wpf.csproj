@@ -1,21 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- One theme catalog, one selection and one apply for every WPF app (R9 plan, section 2). It sits on DarkUI.WPF, reads Visual Studio Code
+  <!-- One theme catalog, one selection and one apply for every WPF app. It sits on DarkUI.WPF, reads Visual Studio Code
        theme files through the engine-neutral CodeKit.ColorThemes package and references no editor, no AvalonEdit and no scripting project
-       (a guard test keeps it that way), so WadTool and SoundTool can use it. The Themes folder is content: the bundled color themes with
-       their license files, copied to Resources\Themes. Explicit usings (repository standard). -->
+       (ThemingArchitectureTests keeps it that way), so WadTool and SoundTool can use it. The Themes folder is content: the bundled color themes with
+       their license files, copied to Resources\Themes. Explicit usings. -->
   <PropertyGroup>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <WarningsAsErrors>CS1591</WarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <StrictLibrary>true</StrictLibrary>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Nickelony.CodeKit.ColorThemes" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorSpaces" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>

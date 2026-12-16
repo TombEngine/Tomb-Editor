@@ -14,7 +14,7 @@ using TombLib.WPF;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The section list of the string table (owner feedback round 6, F83): a header, a bar at the selected section, the number of strings of each section, and the names that a reader of the
+/// The section list of the string table: a header, a bar at the selected section, the number of strings of each section, and the names that a reader of the
 /// screen and a keyboard rely on, in Dark, Light and Classic.
 /// </summary>
 [TestClass]

@@ -15,8 +15,7 @@ internal enum ToolbarButtonKind { Button, Toggle, DrawObjectsMenu }
 /// <summary>
 /// One configurable toolbar entry. <see cref="Token"/> is the short identifier persisted in
 /// <c>Configuration.UI_ToolbarButtons</c> (and shown in the Customize dialog); the remaining fields
-/// describe how to build the matching WPF control, mirroring the hardcoded buttons that used to live
-/// in EditorToolbarView.xaml and the legacy previous <c>but&lt;Token&gt;</c> controls.
+/// describe how to build the matching WPF control.
 /// </summary>
 internal sealed record ToolbarButtonSpec(
     string Token,
@@ -111,7 +110,7 @@ internal static class ToolbarButtonRegistry
         new("SearchAndReplaceObjects", "SearchAndReplaceObjects", "General/Find-and-replace"),
     };
 
-    // "Draw objects" dropdown sub-items: (command, persisted config flag). Mirrors butDrawObjects.
+    // "Draw objects" dropdown sub-items: (command, persisted config flag).
     internal static IReadOnlyList<(string Command, string Flag)> DrawObjectsItems { get; } =
     [
         ("DrawMoveables", "Rendering3D_ShowMoveables"),

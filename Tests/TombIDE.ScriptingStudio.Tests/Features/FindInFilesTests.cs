@@ -17,7 +17,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// Find in Files and Replace in Files (phase 7): the grouped results, the default excludes, the include globs, the unsaved text of an open document, the
+/// Find in Files and Replace in Files: the grouped results, the default excludes, the include globs, the unsaved text of an open document, the
 /// confirmation and the single undo step of a replacement, and the commands that open the pane.
 /// </summary>
 [TestClass]
@@ -412,7 +412,7 @@ public class FindInFilesTests
 		MenuItem Next()
 			=> studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Go").Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Go to Next Search Result");
 
-		// Owner decision of 2026-11-24 (as in VS Code): F4 walks the results while there are any, and otherwise it is the key of the host that launches the game.
+		// As in VS Code, F4 walks the results while there are any, and otherwise it is the key of the host that launches the game.
 		Assert.AreEqual("F4", Next().InputGestureText);
 		Assert.IsFalse(Next().IsEnabled);
 		StringAssert.Contains((string)Next().ToolTip, "F4 launches the game");

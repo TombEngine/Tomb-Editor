@@ -187,7 +187,7 @@ public class BuiltInScriptEngineProfilesTests
 
 		Assert.AreEqual(GameFlowIds.Language, matcher.FindBinding(File("Script.txt"))?.Language);
 		Assert.AreEqual(builder, profile.Builders.Single().BuilderId.Value);
-		// A glob without a slash matches at any depth, so the example files of the presets belong to the language too, as in the old file filter.
+		// A glob without a slash matches at any depth, so the example files of the presets belong to the language too.
 		Assert.AreEqual(GameFlowIds.Language, matcher.FindBinding(File(@"CODE EXAMPLES\EXAMPLE CODE.txt"))?.Language);
 		Assert.IsNull(matcher.FindBinding(File("Script.json5")));
 		Assert.IsTrue(matcher.IsRequiredFile(File("English.txt")));
@@ -269,7 +269,7 @@ public class BuiltInScriptEngineProfilesTests
 	}
 
 	[TestMethod]
-	public void Registry_MapsNgScripterToNgCenterWhileTheTemporaryOptionIsSet()
+	public void Registry_MapsNgScripterToNgCenterWhileTheNgCenterOptionIsSet()
 	{
 		bool useNgCenter = false;
 		var registry = new ScriptBuilderRegistry(() => new IrisScriptBuildSettings(UseNgCenter: useNgCenter));

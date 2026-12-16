@@ -5,15 +5,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// The rule about engines (rewrite plan, section 2): only the engine catalog and its services, in <c>TombIDE.Core/Engines</c>, know which engine a project has.
+/// The rule about engines: only the engine catalog and its services, in <c>TombIDE.Core/Engines</c>, know which engine a project has.
 /// Everything else asks the <c>EngineDefinition</c> what the engine supports. The rule is a scan of syntax, not of types, so it works from names: the legacy engine value,
-/// the id types of the rewrite, the members that hold an engine (<c>Engine</c>, <c>Family</c>, <c>Trx</c>, the <c>Id</c> of an engine) and the ids themselves. It does not
+/// the engine id types, the members that hold an engine (<c>Engine</c>, <c>Family</c>, <c>Trx</c>, the <c>Id</c> of an engine) and the ids themselves. It does not
 /// tell a variable that has another name from an id, and a value that was passed through a method is not followed; the first is caught as soon as the variable
 /// is assigned from one of the names above.
 /// </summary>
 internal static partial class SourceScanner
 {
-	// What names an engine wherever it is in a decision: the legacy engine value, the id types of the rewrite, and the kind of engine.
+	// What names an engine wherever it is in a decision: the legacy engine value, the engine id types, and the kind of engine.
 	private static readonly string[] s_engineIdentifiers = ["TRVersion", "GameVersion", "EngineId", "EngineIds", "Family", "EngineFamily", "Trx", "TrxIdentity"];
 
 	// The members whose value is an engine: the Engine of a project document, a detection or a project, and the Family and Trx of an engine definition.

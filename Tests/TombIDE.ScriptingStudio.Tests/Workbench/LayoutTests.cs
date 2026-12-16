@@ -21,7 +21,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The named layouts (plan T15): the built-in "Default" and "Classic", the guard around them, the View > Layout menu, Reset Layout, and the
+/// The named layouts: the built-in "Default" and "Classic", the guard around them, the View > Layout menu, Reset Layout, and the
 /// layouts of the user.
 /// </summary>
 [TestClass]

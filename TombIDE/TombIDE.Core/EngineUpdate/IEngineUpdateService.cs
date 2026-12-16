@@ -8,7 +8,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.EngineUpdate;
 
 /// <summary>
-/// Updates the engine of a project from the latest package (plan step 3.6): the status for the engine item, the preflight check, and the update with its backup and its recovery.
+/// Updates the engine of a project from the latest package: the status for the engine item, the preflight check, and the update with its backup and its recovery.
 /// </summary>
 public interface IEngineUpdateService
 {

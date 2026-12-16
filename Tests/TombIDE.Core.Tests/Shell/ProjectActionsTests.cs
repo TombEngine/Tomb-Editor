@@ -6,7 +6,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// What a project does from the title bar and from Shift+Alt+R and F4 (plan step 4.2a): the launch gate, its messages, and the explorer.
+/// What a project does from the title bar and from Shift+Alt+R and F4: the launch gate, its messages, and the explorer.
 /// </summary>
 [TestClass]
 public class ProjectActionsTests
@@ -95,7 +95,7 @@ public class ProjectActionsTests
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
 
 		Assert.IsTrue(session.IsStarting, "The loading view shows while the studio files are made.");
-		Assert.IsFalse(_parts.Shell.LaunchGameCommand.CanExecute(null), "Launch Game is disabled until the project is loaded (design V08).");
+		Assert.IsFalse(_parts.Shell.LaunchGameCommand.CanExecute(null), "Launch Game is disabled until the project is loaded.");
 		Assert.IsFalse(_parts.Shell.OpenProjectFolderCommand.CanExecute(null));
 
 		gate.SetResult();

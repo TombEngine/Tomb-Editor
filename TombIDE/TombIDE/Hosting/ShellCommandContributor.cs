@@ -13,7 +13,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// Gives the commands of the shell to the command host of the workbench, with their default keys ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]): one catalog (<see cref="ShellCommandCatalog"/>), one
+/// Gives the commands of the shell to the command host of the workbench, with their default keys: one catalog (<see cref="ShellCommandCatalog"/>), one
 /// registry of key bindings with the file of the user's overrides, conflict checks and defaults that can be restored, and a key press from anywhere in the window reaches the command of the shell
 /// that the Command Center and the buttons run. A command that cannot run lets its key fall through to the control that has the focus, so F4 does nothing on the start page.
 /// </summary>

@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManager;
 
 /// <summary>
-/// The resource files of a level (plan step 3.4b, [LEVEL-RESOURCES]): the textures, wads and imported geometry that its main <c>.prj2</c> file names.
+/// The resource files of a level: the textures, wads and imported geometry that its main <c>.prj2</c> file names.
 /// </summary>
 [TestClass]
 public class LevelResourcesTests

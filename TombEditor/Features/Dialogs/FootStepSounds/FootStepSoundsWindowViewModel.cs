@@ -6,7 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Numerics;
+using TombEditor.Controls;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -36,7 +36,7 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
     public event EventHandler? RequestInvalidate;
 
     /// <summary>Set by the view: the current selection of the dialog's own texture map
-    /// (the legacy form used textureMap.SelectedTexture, not the editor-wide selection).</summary>
+    /// (not the editor-wide selection).</summary>
     public Func<TextureArea>? MapSelectionProvider { get; set; }
 
     public FootStepSoundsWindowViewModel(
@@ -73,18 +73,10 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
 
         var sound = (TextureFootStep.Type)SelectedSoundIndex;
 
-        Vector2 p0 = selected.TexCoord0 / LevelTexture.FootStepSoundGranularity;
-        Vector2 p1 = selected.TexCoord1 / LevelTexture.FootStepSoundGranularity;
-        Vector2 p2 = selected.TexCoord2 / LevelTexture.FootStepSoundGranularity;
-        Vector2 p3 = selected.TexCoord3 / LevelTexture.FootStepSoundGranularity;
+        var tiles = TextureTileRange.Of(selected, LevelTexture.FootStepSoundGranularity);
 
-        int xMin = (int)Math.Min(Math.Min(Math.Min(p0.X, p1.X), p2.X), p3.X);
-        int xMax = (int)Math.Max(Math.Max(Math.Max(p0.X, p1.X), p2.X), p3.X);
-        int yMin = (int)Math.Min(Math.Min(Math.Min(p0.Y, p1.Y), p2.Y), p3.Y);
-        int yMax = (int)Math.Max(Math.Max(Math.Max(p0.Y, p1.Y), p2.Y), p3.Y);
-
-        for (int y = yMin; y < yMax; y++)
-            for (int x = xMin; x < xMax; x++)
+        for (int y = tiles.YMin; y < tiles.YMax; y++)
+            for (int x = tiles.XMin; x < tiles.XMax; x++)
                 texture.SetFootStepSound(x, y, sound);
 
         RequestInvalidate?.Invoke(this, EventArgs.Empty);

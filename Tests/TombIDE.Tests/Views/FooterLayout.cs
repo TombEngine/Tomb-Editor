@@ -6,7 +6,7 @@ using static TombIDE.Tests.Views.LevelViewTestSupport;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The shape of the footer of a page (round 4, F48): Cancel at the far left, and the buttons that go on (Back, Next, Create, Import, Update) together at the right edge, 8 px apart.
+/// The shape of the footer of a page: Cancel at the far left, and the buttons that go on (Back, Next, Create, Import, Update) together at the right edge, 8 px apart.
 /// </summary>
 internal static class FooterLayout
 {

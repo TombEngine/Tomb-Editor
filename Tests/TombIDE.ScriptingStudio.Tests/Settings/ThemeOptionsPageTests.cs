@@ -21,8 +21,8 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Settings;
 
 /// <summary>
-/// The page "Theme" (F43): one list of every theme (the shared picker in its list layout) with the code previews beside it, which follow the selection; Apply stores the
-/// theme of the shell only, Cancel and Reset take the picker back. The page owns no Studio setting, and an <c>editor.theme</c> of an older preview is never read.
+/// The page "Theme": one list of every theme (the shared picker in its list layout) with the code previews beside it, which follow the selection; Apply stores the
+/// theme of the shell only, Cancel and Reset take the picker back. The page owns no Studio setting, and an <c>editor.theme</c> of an earlier build is never read.
 /// </summary>
 [TestClass]
 public class ThemeOptionsPageTests

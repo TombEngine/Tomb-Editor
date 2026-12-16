@@ -6,8 +6,8 @@ using TestSupport;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The contrast of the text, state and border tokens of the four palettes goes to the contrast report (plan, section 3.6.5, decision O3).
-/// Nothing here fails on a ratio: the report is how the new palettes of phase 3b are judged, with its targets of 4.5:1 for body text, 3:1 for
+/// The contrast of the text, state and border tokens of the four palettes goes to the contrast report.
+/// Nothing here fails on a ratio: the report is how the palettes are judged, with its targets of 4.5:1 for body text, 3:1 for
 /// muted text and indicators, and 7:1 for text on Black.
 /// </summary>
 [TestClass]

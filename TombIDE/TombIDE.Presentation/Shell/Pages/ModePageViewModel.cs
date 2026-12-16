@@ -1,10 +1,11 @@
-using TombIDE.Presentation.Shell.Loading;
+using System.Collections.Generic;
+using TombIDE.Presentation.Shell.Notices;
 
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// The page of a mode of the sidebar before its slice is built (design V07, mode headings): the heading of the mode (its picture, its title, the muted context on the same line) over the
-/// empty state. The Level Manager, the Scripting Studio, the Plugin Manager and the Utilities replace it in later phases; the heading stays the same.
+/// The placeholder page of a mode of the sidebar: the heading of the mode (its picture, its title, the muted context on the same line) over the
+/// empty state. The Script mode of a project without a Scripting Studio shows it; every other mode has a page of its own.
 /// </summary>
 public sealed class ModePageViewModel : ShellPageViewModel
 {
@@ -27,8 +28,8 @@ public sealed class ModePageViewModel : ShellPageViewModel
 		EmptyText = emptyText;
 	}
 
-	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
-	public ConversionNoticeViewModel? Notice => Session.Notice;
+	/// <inheritdoc/>
+	public override IReadOnlyList<NoticeViewModel> Notices => Session.Notice is { } notice ? [notice] : [];
 
 	/// <summary>Gets a value indicating whether the page has the heading band; the Scripting Studio fills the area and has none.</summary>
 	public bool HasHeading { get; init; } = true;

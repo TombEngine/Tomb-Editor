@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Navigation;
@@ -23,8 +22,6 @@ public static class StudioNavigationServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioNavigation(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped<NavigationService>();
 		services.AddScoped<INavigationService>(static provider => provider.GetRequiredService<NavigationService>());
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<NavigationService>());

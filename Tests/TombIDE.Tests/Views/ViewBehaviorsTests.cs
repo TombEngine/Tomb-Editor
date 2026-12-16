@@ -10,7 +10,6 @@ using TombIDE.Presentation.Shell;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Views;
 using static TombIDE.Tests.Views.LevelViewTestSupport;
 using EngineIds = TombIDE.Fixtures.EngineIds;
@@ -152,7 +151,7 @@ public class ViewBehaviorsTests
 				TextBox name = ById<TextBox>(view, "NewName");
 
 				Assert.AreSame(name, FocusManager.GetFocusedElement(window), "Only the Project name box has the focus.");
-				Assert.AreEqual(string.Empty, name.SelectedText, "Its text is not selected (design V03).");
+				Assert.AreEqual(string.Empty, name.SelectedText, "Its text is not selected.");
 			}
 			finally
 			{
@@ -216,27 +215,6 @@ public class ViewBehaviorsTests
 
 			Assert.AreSame(value, FocusManager.GetFocusedElement(window));
 			Assert.AreEqual("New Preset", value.SelectedText);
-		}
-		finally
-		{
-			window.Close();
-		}
-	});
-
-	[TestMethod]
-	public void TheInputDialogGivesTheValueBoxTheFocusWithTheValueSelected() => WpfTestHost.Run(() =>
-	{
-		var view = new InputDialog { DataContext = new InputDialogViewModel("Rename", "Name:", "Frame 3") };
-		Window window = Show(view, 340, 200);
-
-		try
-		{
-			WpfTestHost.Flush();
-
-			TextBox value = FindAll<TextBox>(view).Single();
-
-			Assert.AreSame(value, FocusManager.GetFocusedElement(window));
-			Assert.AreEqual("Frame 3", value.SelectedText);
 		}
 		finally
 		{

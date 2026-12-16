@@ -3,7 +3,7 @@ using System;
 namespace TombLib.Workbench.Palette;
 
 /// <summary>
-/// The texts of the commands that open the palette, which the studio replaces from its own string table (T3).
+/// The texts of the commands that open the palette, which the studio replaces from its own string table.
 /// </summary>
 /// <remarks>
 /// The defaults are English. A title also goes through the <c>ICommandTextProvider</c> of the surfaces, which cannot translate the

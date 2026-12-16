@@ -1,9 +1,10 @@
-using TombIDE.Presentation.Shell.Loading;
+using System.Collections.Generic;
+using TombIDE.Presentation.Shell.Notices;
 
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
-/// The page of the Scripting Studio mode (plan step 8.1, design V07): no heading band, the studio fills the area. The view of the page offers the container that the studio is shown in
+/// The page of the Scripting Studio mode: no heading band, the studio fills the area. The view of the page offers the container that the studio is shown in
 /// each time it is loaded, and takes the studio out of it when it is unloaded; the studio of the session keeps running and keeps its documents in between, so the page can be built again
 /// whenever the user comes back to the mode.
 /// </summary>
@@ -23,8 +24,8 @@ public sealed class ScriptPageViewModel : ShellPageViewModel
 	/// <summary>Gets the project that the page is for.</summary>
 	public ProjectSessionViewModel Session { get; }
 
-	/// <summary>Gets the notice that the open converted the project file, which the page shows above the studio until it is dismissed, or <see langword="null"/>.</summary>
-	public ConversionNoticeViewModel? Notice => Session.Notice;
+	/// <inheritdoc/>
+	public override IReadOnlyList<NoticeViewModel> Notices => Session.Notice is { } notice ? [notice] : [];
 
 	/// <summary>
 	/// Offers the container that the studio is shown in. The view calls it each time it is loaded.

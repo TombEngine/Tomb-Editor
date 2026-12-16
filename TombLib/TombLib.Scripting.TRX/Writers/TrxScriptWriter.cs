@@ -41,10 +41,6 @@ public sealed class TrxScriptWriter
 	/// <returns>The edit with the single insert, or the reason why the entry could not be added unambiguously (the edit is then <see langword="null"/>).</returns>
 	public TrxRegistrationResult RegisterLevelScript(DocumentUri documentUri, ITextSnapshot script, LevelRegistration level)
 	{
-		ArgumentNullException.ThrowIfNull(documentUri);
-		ArgumentNullException.ThrowIfNull(script);
-		ArgumentNullException.ThrowIfNull(level);
-
 		string text = script.GetText(0, script.TextLength);
 
 		if (!TrxLevelsLocator.TryFind(text, out TrxLevelsInfo info, out string failure))
@@ -73,10 +69,6 @@ public sealed class TrxScriptWriter
 	/// <returns>The edit with the single insert, or the reason why the title could not be added (the edit is then <see langword="null"/>).</returns>
 	public TrxRegistrationResult RegisterLevelTitle(DocumentUri documentUri, ITextSnapshot strings, string levelName, int levelIndex)
 	{
-		ArgumentNullException.ThrowIfNull(documentUri);
-		ArgumentNullException.ThrowIfNull(strings);
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		string text = strings.GetText(0, strings.TextLength);
 
 		if (!TrxLevelsLocator.TryFind(text, out TrxLevelsInfo info, out string failure))

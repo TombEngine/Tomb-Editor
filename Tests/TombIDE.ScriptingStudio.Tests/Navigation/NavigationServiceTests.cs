@@ -14,7 +14,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Navigation;
 
 /// <summary>
-/// The navigation service and its target (plan 2.5, phase 5): one way to jump, which opens the file, puts the caret and selection at the
+/// The navigation service and its target: one way to jump, which opens the file, puts the caret and selection at the
 /// target and records the place the user leaves.
 /// </summary>
 [TestClass]
@@ -96,7 +96,7 @@ public class NavigationServiceTests
 		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 	});
 
-	// Parity recheck P17 (review S6): F5 on an #INCLUDE of a missing file said "Couldn't find the target file." in WinForms. The link that the user opens says it, naming the path;
+	// F5 on an #INCLUDE of a missing file said "Couldn't find the target file." in WinForms. The link that the user opens says it, naming the path;
 	// the other jumps (an agent, the outline, the problems) fail without a box.
 	[TestMethod]
 	public void ALinkThatTheUserOpensToAMissingFile_IsSaidInAMessageThatNamesThePath_AndAnotherJumpIsSilent() => WpfTestHost.RunAsync(async () =>

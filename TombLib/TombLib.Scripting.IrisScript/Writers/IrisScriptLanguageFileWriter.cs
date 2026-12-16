@@ -105,8 +105,8 @@ public sealed class IrisScriptLanguageFileWriter
 		return new WorkspaceEdit([new TextDocumentEdit(documentUri, [edit])]);
 	}
 
-	// The scan stops one line short of the end of the file, as the editor-driven writer did; the last line is not compared.
-	// TODO(phase 6, "TRNG integration", NG string last-line quirk): compare the last line too, and change the pinning test
+	// The scan stops one line short of the end of the file, as earlier TombIDE releases did; the last line is not compared.
+	// TODO: compare the last line too, and change the pinning test
 	// (AddNgString_StringOnTheLastLine_IsAddedAgain) with the fix.
 	private static bool IsNgStringDefined(ITextSnapshot languageFile, int sectionLineNumber, string ngString)
 	{

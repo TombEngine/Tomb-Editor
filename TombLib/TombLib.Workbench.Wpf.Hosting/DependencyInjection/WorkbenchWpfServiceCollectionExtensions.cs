@@ -17,7 +17,7 @@ using TombLib.Workbench.Wpf.Surfaces;
 namespace TombLib.Workbench.Wpf.DependencyInjection;
 
 /// <summary>
-/// Registers the WPF half of the workbench (T2, T38).
+/// Registers the WPF half of the workbench.
 /// </summary>
 public static class WorkbenchWpfServiceCollectionExtensions
 {

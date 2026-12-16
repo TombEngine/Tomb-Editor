@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// The log files and error dumps that an engine writes into its folder, and that the command Delete Logs (plan step 6.8) moves into the recycle bin. Which files count is data of the engine: the
+/// The log files and error dumps that an engine writes into its folder, and that the command Delete Logs moves into the recycle bin. Which files count is data of the engine: the
 /// names that only the classic engines write are in their records, and every engine has the common rules (<see cref="Standard"/>).
 /// </summary>
 /// <param name="Files">File names in the engine folder itself (<c>DETECTED CRASH.txt</c>).</param>

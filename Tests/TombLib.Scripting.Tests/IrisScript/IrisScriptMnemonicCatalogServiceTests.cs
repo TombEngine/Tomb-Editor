@@ -76,14 +76,6 @@ public class IrisScriptMnemonicCatalogServiceTests
 	}
 
 	[TestMethod]
-	public void TryGetDescription_ConstantWithARemark_ReturnsIt()
-	{
-		Assert.IsTrue(_service.TryGetDescription("ADD_BLOOD", out string description));
-		Assert.IsFalse(string.IsNullOrWhiteSpace(description));
-		Assert.IsFalse(_service.TryGetDescription("NOT_A_REAL_CONSTANT", out _));
-	}
-
-	[TestMethod]
 	public void TryGetPluginSyntax_StandardConstant_HasNone()
 		=> Assert.IsFalse(_service.TryGetPluginSyntax("ADD_BLOOD", out _));
 

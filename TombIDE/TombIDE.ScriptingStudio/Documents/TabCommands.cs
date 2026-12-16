@@ -16,7 +16,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// What a user does with the tabs of the editor (plan T47f): close the others, the tabs to the right or the saved ones, pin and unpin, step to the
+/// What a user does with the tabs of the editor: close the others, the tabs to the right or the saved ones, pin and unpin, step to the
 /// tab used before, and show the file in its folder.
 /// </summary>
 /// <remarks>
@@ -29,7 +29,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// <para>
 /// A project-scoped slice: a startup step that registers its commands and disposes the handle with the scope. The keys are declared up front by
 /// <see cref="TabKeyBindings"/>. <see cref="ContextMenu"/> is the menu of a tab, which keeps the entries of WinForms (Save, Close, Open Containing
-/// Folder; parity inventory 1d) and adds the rules and the pin.
+/// Folder) and adds the rules and the pin.
 /// </para>
 /// </remarks>
 internal sealed class TabCommands(CommandHost host, DocumentSession documents, IFileShell shell, ILocalizationService localization) : IStudioStartupStep, IDisposable
@@ -137,7 +137,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 			.CreateWithoutResult(StudioCommandIds.TabLeastRecent, CommandKind.Action, (_, _) => Run(_ => documents.Layout.ActivateRecent(-1)))
 			.WithAvailability(() => NeedsSiblings());
 
-		// The tabs in the order of the strip, as the tab control of WinForms switched them (parity recheck P27).
+		// The tabs in the order of the strip, as the tab control of WinForms switched them.
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabNext, CommandKind.Action, (_, _) => Run(tab => ActivateBeside(tab, 1)))
 			.WithAvailability(() => NeedsSiblings());

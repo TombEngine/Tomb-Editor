@@ -19,7 +19,6 @@ public static class IrisScriptStringTableWriter
 		IrisScriptStringTable table,
 		IrisScriptStringTableWriteOptions? options = null)
 	{
-		ArgumentNullException.ThrowIfNull(table);
 		options ??= new IrisScriptStringTableWriteOptions();
 
 		string newline = options.NewlineStyle switch
@@ -58,8 +57,6 @@ public static class IrisScriptStringTableWriter
 
 	private static string EscapeValue(string value)
 	{
-		ArgumentNullException.ThrowIfNull(value);
-
 		return value
 			.Replace("\r\n", "\n", StringComparison.Ordinal)
 			.Replace('\r', '\n')

@@ -16,7 +16,7 @@ namespace TombLib.Scripting.Engines.Building;
 /// </summary>
 /// <remarks>
 /// The registry holds the built-in builders: <c>ngScripter</c>, <c>ngCenter</c> and <c>tr4Script</c> of IrisScript (through its builder
-/// factory, which maps <c>ngScripter</c> to <c>ngCenter</c> while the temporary build option is set) and <c>gameFlow2</c> and <c>gameFlow3</c> of
+/// factory, which maps <c>ngScripter</c> to <c>ngCenter</c> while the NG Center option is set) and <c>gameFlow2</c> and <c>gameFlow3</c> of
 /// GameFlow. A builder is created for a workspace, so the profile of the workspace decides nothing here but the identifier.
 /// </remarks>
 public sealed class ScriptBuilderRegistry
@@ -30,12 +30,12 @@ public sealed class ScriptBuilderRegistry
 	/// Initializes a new instance of the <see cref="ScriptBuilderRegistry"/> class.
 	/// </summary>
 	/// <param name="getIrisScriptSettings">
-	/// Reads the temporary IrisScript build options each time a builder is chosen, so a change applies at once.
+	/// Reads the IrisScript build options, including the NG Center option, each time a builder is chosen, so a change applies at once.
 	/// </param>
 	/// <param name="loggerFactory">The logger factory of the builders, or <see langword="null"/> to log nothing.</param>
 	/// <param name="getPauseGameFlowCompiler">
-	/// Reads each time a GameFlow builder is created whether the compiler window waits for the user when it finishes (the old
-	/// studio tied it to "show compiler logs after build"), so a change applies at once; <see langword="null"/> never pauses.
+	/// Reads each time a GameFlow builder is created whether the compiler window waits for the user when it finishes (the studio
+	/// reads its GameFlow pause setting), so a change applies at once; <see langword="null"/> never pauses.
 	/// </param>
 	public ScriptBuilderRegistry(Func<IrisScriptBuildSettings> getIrisScriptSettings, ILoggerFactory? loggerFactory = null, Func<bool>? getPauseGameFlowCompiler = null)
 	{

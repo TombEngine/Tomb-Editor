@@ -5,7 +5,7 @@ using TombIDE.Core.Launching;
 namespace TombIDE.Core.Tests.Launching;
 
 /// <summary>
-/// The Windows implementation of the launcher files ([START-LAUNCHER-UPDATE], plan step 4.7) on the real <c>PLAY.exe</c> that TombIDE brings: the facts come from its version resource, and a
+/// The Windows implementation of the launcher files on the real <c>PLAY.exe</c> that TombIDE brings: the facts come from its version resource, and a
 /// replacement keeps the icon that the user gave the launcher. The tests find the bundled launcher in the repository and are inconclusive where it is not.
 /// </summary>
 [TestClass]

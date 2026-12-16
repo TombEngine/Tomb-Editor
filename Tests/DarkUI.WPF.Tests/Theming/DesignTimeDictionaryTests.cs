@@ -7,7 +7,7 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The committed <c>Dictionaries/DesignTime.xaml</c> (rework step R4) is the Dark palette as the XAML designer needs it, written by the same code
+/// The committed <c>Dictionaries/DesignTime.xaml</c> is the Dark palette as the XAML designer needs it, written by the same code
 /// that builds the run-time dictionary. Set <c>DARKUI_REGENERATE=1</c> and run this class to rewrite the file after the token table changed, then
 /// commit it. The file is a design-time resource only: no run-time dictionary merges it.
 /// </summary>

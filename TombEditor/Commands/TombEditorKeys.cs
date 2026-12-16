@@ -18,26 +18,27 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// Brings the keyboard shortcuts of the editor to life: the key bindings are loaded (with the keys that the user changed, from <c>TombEditorKeyBindings.json</c>), the menus follow them, and a key
-/// router sends the key presses of the main window and of the floating dock windows to them, through the gate that holds the rules of the old key filter.
+/// router sends the key presses of the main window and of the floating dock windows to them, through the gate that holds the key rules of the editor.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The only path of a key.</b> <c>MainWindow</c> calls <see cref="StartAsync"/> when it opens, and the old thread filter (<c>MainWindow.Hotkeys.cs</c>) is gone, so a key never runs twice. The
+/// <b>The only path of a key.</b> <c>MainWindow</c> calls <see cref="StartAsync"/> when it opens, and no other filter reads keys, so a key never runs twice. The
 /// keys that the user saved in the XML configuration reach <c>TombEditorKeyBindings.json</c> once, at the start of the program (<c>HotkeyMigrationStartup</c>), and nothing reads or writes the
 /// hotkey table of the configuration (<c>UI_Hotkeys</c>) any more.
 /// </para>
 /// <para>
-/// <b>The three points of the old filter that the router keeps (DECISIONS H.21).</b> The old filter ran on every repeat of a held key (holding a key raised the floor continuously), it counted AltGr as
-/// Ctrl+Alt (AltGr+E ran a command on a German or a Polish keyboard), and it read the virtual key of every press, so a key that is pressed while an accent is pending (an F-key, Delete, Escape, a letter)
-/// still ran its command. <see cref="CreateKeyDownOptions"/> turns the first two off. The third has no option: the Toolkit reads the key that an accent processed (Toolkit 83.10), and host
-/// code that checks the key of an event itself uses <c>KeyEventArgsExtensions.GetPressedKey</c>, as the gate does (DECISIONS H.24).
+/// <b>Three points of key handling.</b> A command runs on every repeat of a held key (holding a key raises the floor continuously), AltGr counts as
+/// Ctrl+Alt (AltGr+E runs a command on a German or a Polish keyboard), and the virtual key of every press is read, so a key that is pressed while an accent is pending (an F-key, Delete, Escape, a letter)
+/// still runs its command. <see cref="CreateKeyDownOptions"/> keeps the first two by turning off the router's IgnoreAutoRepeat and IgnoreAltGr filters. The third has no option: the Toolkit reads the key
+/// that an accent processed, and host code that checks the key of an event itself uses <c>KeyEventArgsExtensions.GetPressedKey</c>, as the gate does.
+/// </para>
 /// </remarks>
 public static class TombEditorKeys
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Creates the options with which the router reads the key-down events: the repeat of a held key runs its command again, and an AltGr press is a Ctrl+Alt chord, as in the old key filter.
+    /// Creates the options with which the router reads the key-down events: the repeat of a held key runs its command again, and an AltGr press is a Ctrl+Alt chord.
     /// </summary>
     /// <returns>The options.</returns>
     public static KeyDownHandlingOptions CreateKeyDownOptions()
@@ -51,7 +52,7 @@ public static class TombEditorKeys
     /// Creates the router of the editor over the key bindings, with the options and the gate of the editor.
     /// </summary>
     /// <param name="keys">The key bindings.</param>
-    /// <param name="gate">The gate that holds the rules of the old key filter.</param>
+    /// <param name="gate">The gate that holds the key rules of the editor.</param>
     /// <returns>The router, with no window attached.</returns>
     public static WorkbenchKeyRouter CreateRouter(WorkbenchKeyBindings keys, IWorkbenchKeyGate gate)
         => new(keys, CreateKeyDownOptions(), gate);

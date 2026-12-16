@@ -43,8 +43,8 @@ public class NgReferenceCatalogSourceTests
 	private static string[] MoveableSlotsOf(NgReferenceCatalogSource source)
 		=> [.. source.GetCatalogs().Single(catalog => catalog.Id == "moveableSlotIndices").Rows.Select(static row => row.Values[2])];
 
-	// Parity recheck P9, a guard and not a fix: the compiler reads the Objects.h of the program (TIDE\NGC\VGE) when the project has none, and the catalog and the completion of a binding
-	// read it through the same option (NgScripterOptionsBuilder), so they list the same slots. This test passes without any change of the parity lane.
+	// A guard against drift: the compiler reads the Objects.h of the program (TIDE\NGC\VGE) when the project has none, and the catalog and the completion of a binding
+	// read it through the same option (NgScripterOptionsBuilder), so they list the same slots.
 	[TestMethod]
 	public void GetCatalogs_ForAProjectWithoutAnObjectsHeader_ListTheSlotsOfTheStockHeaderOfTheProgram_AndTheHeaderOfTheProjectWins()
 	{

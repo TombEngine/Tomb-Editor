@@ -24,7 +24,7 @@ using TombLib.Workbench.Wpf.Theming;
 namespace TombLib.Workbench.Tests.Theming;
 
 /// <summary>
-/// The bridge is a contributor of the theme service (R9 plan, slice I1): the test host registers it once, as the applications do, and every switch is one replace of the palette with the
+/// The bridge is a contributor of the theme service: the test host registers it once, as the applications do, and every switch is one replace of the palette with the
 /// bridge inside it.
 /// </summary>
 [TestClass]
@@ -202,7 +202,7 @@ public class NickelonyThemeBridgeTests
                     AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrush, "Color_Text_Info", theme);
                     Assert.AreEqual(2.0, Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentThickness), $"{theme}: the accent thickness.");
 
-                    // The padding and the margin of a tab and the inset of the strip are the defaults of the library today; the bridge states them so that a later default does not move the tabs.
+                    // The padding and the margin of a tab and the inset of the strip are the defaults of the library; the bridge states them so that a later default does not move the tabs.
                     Assert.AreEqual(new Thickness(12.0, 0.0, 8.0, 0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabPadding), $"{theme}: the tab padding.");
                     Assert.AreEqual(new Thickness(0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabMargin), $"{theme}: the tab margin.");
                     Assert.AreEqual(new Thickness(0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripPadding), $"{theme}: the strip padding.");
@@ -450,7 +450,7 @@ public class NickelonyThemeBridgeTests
     [TestMethod]
     public void BridgeSource_FixesNoColor()
     {
-        string path = Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Workbench.Wpf", "Theming", "NickelonyThemeBridge.xaml");
+        string path = Path.Combine(RepositoryLocator.FindRoot(), "TombLib", "TombLib.Workbench.Wpf", "Theming", "NickelonyThemeBridge.xaml");
         string xaml = File.ReadAllText(path);
 
         // Transparent is the one literal a border may keep. A hex color, a named color or an opacity constant would not follow the palette. The two exceptions are the
@@ -476,15 +476,5 @@ public class NickelonyThemeBridgeTests
         var expected = (Color)Application.Current.FindResource(token);
 
         Assert.AreEqual(expected, brush.Color, $"{theme}: {key} should follow {token}.");
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-            directory = directory.Parent;
-
-        return directory?.FullName ?? throw new DirectoryNotFoundException("Tomb Editor.sln was not found above " + AppContext.BaseDirectory);
     }
 }

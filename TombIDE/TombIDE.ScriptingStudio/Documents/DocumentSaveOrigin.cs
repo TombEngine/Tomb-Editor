@@ -1,7 +1,7 @@
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Who wrote a file: the studio records the origin of every save (plan T36) so that build on save runs only after a save the user asked for.
+/// Who wrote a file: the studio records the origin of every save so that build on save runs only after a save the user asked for.
 /// </summary>
 internal enum DocumentSaveOrigin
 {

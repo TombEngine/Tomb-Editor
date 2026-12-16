@@ -5,7 +5,7 @@ using TombIDE.Core.PluginManager;
 namespace TombIDE.Presentation.PluginManager;
 
 /// <summary>
-/// The details pane of the Plugin Manager (design V17, R3, R6, R10): the title band with the name of the selected plugin, the banner (the image that the plugin ships, at the width of the pane),
+/// The details pane of the Plugin Manager: the title band with the name of the selected plugin, the banner (the image that the plugin ships, at the width of the pane),
 /// a compact header (the name of the plugin and, in muted text, its library), and the description, which is rendered as Markdown when it comes from a <c>.md</c> file and shown as plain text when it
 /// comes from a <c>.txt</c> file (the file extension decides, never the text).
 /// With no plugin selected the pane says what it will show.

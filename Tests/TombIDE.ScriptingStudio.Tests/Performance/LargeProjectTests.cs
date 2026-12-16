@@ -20,9 +20,9 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Performance;
 
 /// <summary>
-/// The performance pass of phase 10: a large script.txt (more than 20 000 lines across includes), a large Lua workspace (hundreds of files) and an explorer with thousands of files.
+/// The performance of the studio on large projects: a large script.txt (more than 20 000 lines across includes), a large Lua workspace (hundreds of files) and an explorer with thousands of files.
 /// A <see cref="UiStallProbe"/> runs during every operation; the user must never wait over 100 ms for the window (a stall is a call that holds the UI thread, whatever it takes in all).
-/// The timings of a run are written to <c>%TEMP%\studio-perf\timings.txt</c> for the plan.
+/// The timings of a run are written to <c>%TEMP%\studio-perf\timings.txt</c> for a person to read.
 /// </summary>
 [TestClass]
 public class LargeProjectTests
@@ -30,8 +30,8 @@ public class LargeProjectTests
 	private const double StallBudgetMilliseconds = 100;
 
 	// Stalls that sit in the libraries below the studio (Nickelony.Toolkit.TreeList, Nickelony.CodeKit, AvalonDock), which this repository does not change: each is bounded here, so
-	// a regression shows, and recorded in the plan (phase 10 table) for the packages. Every other operation has the budget above. Find in Files is the studio's own, so it has the budget above
-	// (it had the budget of the libraries until phase 10 part A review 8; the number of list reloads is pinned in FindInFilesProgressTests).
+	// a regression shows. Every other operation has the budget above. Find in Files is the studio's own, so it has the budget above
+	// (the number of list reloads is pinned in FindInFilesProgressTests).
 	private static readonly Dictionary<string, double> s_knownLibraryBudgets = new()
 	{
 		["analysis"] = 1500,
@@ -244,7 +244,7 @@ public class LargeProjectTests
 		double expandStall = probe.MaxMilliseconds;
 
 		// The filter, typed into the box of the pane key by key as a user does (the handlers of the box, the pause of the debounce and then the filter of the tree): a word that few files
-		// have, and then none, and the clearing of the box. The stall was 662 to 774 ms with preview.75 and is the longest stall of any of these steps.
+		// have, and then none, and the clearing of the box.
 		TextBox filterBox = FindFilterBox(studio.View);
 
 		probe.Reset();

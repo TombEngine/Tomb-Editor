@@ -149,20 +149,6 @@ public sealed class IrisScriptMnemonicCatalogService
 		return false;
 	}
 
-	/// <summary>
-	/// Attempts to get the description for a flag.
-	/// </summary>
-	public bool TryGetDescription(string flag, out string description)
-	{
-		description = string.Empty;
-
-		if (!Snapshot.EntriesByFlag.TryGetValue(flag, out IrisScriptMnemonicEntry entry))
-			return false;
-
-		description = entry.Description;
-		return !string.IsNullOrWhiteSpace(description);
-	}
-
 	internal bool TryGetEntry(string flag, out IrisScriptMnemonicEntry entry)
 		=> Snapshot.EntriesByFlag.TryGetValue(flag, out entry);
 

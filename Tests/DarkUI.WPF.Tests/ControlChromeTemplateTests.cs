@@ -9,7 +9,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// Guards for the templates that are built on <see cref="ControlChrome"/> (rework plan, "R6 template pattern" and review 2, S6): one radius
+/// Guards for the templates that are built on <see cref="ControlChrome"/>: one radius
 /// token per template, a focus visual that reads the radius of the same family, an empty element that keeps its size, the states of the
 /// Button, and a theme switch while an element is hovered. A template that moves to <see cref="ControlChrome"/> is picked up by the scans.
 /// </summary>
@@ -72,7 +72,7 @@ public partial class ControlChromeTemplateTests
             }
         }
 
-        Assert.IsTrue(templates >= 39, $"The scan sees {templates} ControlChrome templates; the migrated ones are Button with the outline, link and two flat icon variants, ListBoxItem, ToggleButton, CheckBox, RadioButton, TextBox, ColorPickerButton, the combo box toggle, NumericUpDown with its spinner, TreeViewItem, the four MenuItem templates with the menu scroll button, the three tab items, the two scroll thumbs, the two tool bar overflow buttons, the DataGridRow, the two dock buttons, the section group box, the popups of the searchable combo box and the auto-complete box, and the flat toggle, the search box, the badge and the chip, the flat section group box, the section header and the group header toggle of R8, which are thirty-nine.");
+        Assert.IsTrue(templates >= 39, $"The scan sees {templates} ControlChrome templates; the migrated ones are Button with the outline, link and two flat icon variants, ListBoxItem, ToggleButton, CheckBox, RadioButton, TextBox, ColorPickerButton, the combo box toggle, NumericUpDown with its spinner, TreeViewItem, the four MenuItem templates with the menu scroll button, the three tab items, the two scroll thumbs, the two tool bar overflow buttons, the DataGridRow, the two dock buttons, the section group box, the popups of the searchable combo box and the auto-complete box, and the flat toggle, the search box, the badge and the chip, the flat section group box, the section header and the group header toggle, which are thirty-nine.");
         Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
     }
 

@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.Theming.Wpf;
 using TombLib.WPF;
+using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -21,10 +22,10 @@ using WpfColor = System.Windows.Media.Color;
 namespace WadTool.Features.Dialogs.Options
 {
     /// <summary>
-    /// WPF port of WadTool's <c>FormOptions</c> / <c>FormOptionsBase</c>. The dialog is data-driven:
-    /// a schema of tabs -> groups -> <see cref="OptionItem"/>s is rendered by the view, and values are
+    /// View model of the Options dialog. The dialog is data-driven: a schema of
+    /// tabs -> groups -> <see cref="OptionItem"/>s is rendered by the view, and values are
     /// read from / written to <see cref="Configuration"/> by reflection on each option's
-    /// <see cref="OptionItem.ConfigName"/> (the same convention the control <c>Tag</c> used).
+    /// <see cref="OptionItem.ConfigName"/>.
     /// </summary>
     public partial class OptionsWindowViewModel : DialogViewModel
     {
@@ -36,13 +37,16 @@ namespace WadTool.Features.Dialogs.Options
         private readonly IMessageService? _messages;
 
         // What each row showed when the dialog opened, and after each write. Only a row that differs from it is the user's change: the configuration changes under an open dialog (the save of
-        // the theme takes back what another window wrote, and so does the watcher of the agent bridge), and a stale row must never write its old value back (DECISIONS-SUITE G.26).
+        // the theme takes back what another window wrote, and so does the watcher of the agent bridge), and a stale row must never write its old value back.
         private readonly Dictionary<OptionItem, object?> _shown = [];
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
         /// <summary>The theme picker that the General tab shows; Apply and OK store its selection, and closing the dialog shows the stored theme again.</summary>
         public ThemePickerViewModel ThemePicker { get; }
+
+        /// <summary>The page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
+        public FileTypesViewModel FileTypes { get; }
 
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
@@ -53,7 +57,8 @@ namespace WadTool.Features.Dialogs.Options
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
             AgentBridgeUserRequest? agentRequest = null,
-            IMessageService? messages = null)
+            IMessageService? messages = null,
+            IFileTypesService? fileTypes = null)
         {
             _messages = messages;
             _config = tool.Configuration;
@@ -65,6 +70,7 @@ namespace WadTool.Features.Dialogs.Options
 
             // WithKeysFor scopes the service it is called on, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
 
             BuildSchema();
             ReadConfigIntoItems(_config);
@@ -129,7 +135,7 @@ namespace WadTool.Features.Dialogs.Options
             WriteConfigFromItems();
         }
 
-        // Reflection get / set (mirrors FormOptionsBase).
+        // Reflection get / set.
 
         private static object? GetOption(object config, string name)
             => config.GetType().GetProperty(name)?.GetValue(config);
@@ -137,9 +143,13 @@ namespace WadTool.Features.Dialogs.Options
         private void SetOption(string name, object? value)
             => _config.GetType().GetProperty(name)?.SetValue(_config, value);
 
-        // The picker keeps its own state and stores through the theme service, so the reflection pass leaves its row alone.
+        // The picker keeps its own state and stores through the theme service, and the page of the file types acts on the registry of the user when its button is pressed, so the
+        // reflection pass leaves their rows alone.
+        private static bool IsConfigless(OptionItem item)
+            => item.Kind is OptionKind.ThemePicker or OptionKind.FileTypes;
+
         private IEnumerable<OptionItem> ConfigItems(OptionTab? onlyTab = null)
-            => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => item.Kind != OptionKind.ThemePicker);
+            => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => !IsConfigless(item));
 
         private void ReadConfigIntoItems(object config, OptionTab? onlyTab = null)
         {
@@ -170,9 +180,9 @@ namespace WadTool.Features.Dialogs.Options
             }
         }
 
-        // The file is read back after a change of the bridge row (DECISIONS-SUITE G.32). A choice to turn the bridge on counts only when the file says on: it stays off, and the user is told why (a
+        // The file is read back after a change of the bridge row. A choice to turn the bridge on counts only when the file says on: it stays off, and the user is told why (a
         // session that cannot write needs a restart, a write that failed needs the file freed, and a write that went through but cannot be read back needs a moment). A choice to turn it off that the
-        // file does not clearly show leaves another window that is on serving, so the user is warned (G.34).
+        // file does not clearly show leaves another window that is on serving, so the user is warned.
         private void CheckBridgeWrite()
         {
             var persisted = _settings.Store.ReadAgentBridge();
@@ -248,8 +258,8 @@ namespace WadTool.Features.Dialogs.Options
                 }
             }
 
-            // Mirrors the legacy WriteConfigFromControls override, for the rows that the user changed. Only a write in which the user changed the check box of the agent bridge is the user's
-            // request, which tells the bridge that a start that fails is shown; a value that the save merged in from another window is not (DECISIONS-SUITE G.26).
+            // Writes the rows that the user changed. Only a write in which the user changed the check box of the agent bridge is the user's
+            // request, which tells the bridge that a start that fails is shown; a value that the save merged in from another window is not.
             using (bridgeChanged ? _agentRequest?.Begin() : null)
                 _settings.Save();
 
@@ -299,8 +309,7 @@ namespace WadTool.Features.Dialogs.Options
             return index < 0 ? 0 : index;
         }
 
-        // Schema. Tabs / groups / options replicate the legacy FormOptions designer
-        // (every control whose Tag named a Configuration property), in the same visual order.
+        // Schema. Tabs / groups / options in their visual order; each option names the Configuration property it edits.
 
         private void BuildSchema()
         {
@@ -350,11 +359,16 @@ namespace WadTool.Features.Dialogs.Options
                     Num(_localizationService["Opt_Gizmo_ScaleCubeSize"], "GizmoStatic_ScaleCubeSize", 0, 1000),
                     Num(_localizationService["Opt_Gizmo_LineThickness"], "GizmoStatic_LineThickness", 0, 1000))));
 
+            // File types: the program that opens each file type of the suite. The action of the page registers this copy at once, so no configuration property backs it.
+            Tabs.Add(Tab(_localizationService["Tab_FileTypes"],
+                Group(_localizationService["Group_FileTypes"],
+                    FileTypesRow(_localizationService["Opt_FileTypes"], FileTypes))));
+
             // Only keep options that actually exist on the configuration so reflection
             // read / write stays correct.
             foreach (var tab in Tabs)
                 foreach (var group in tab.Groups)
-                    group.Items.RemoveAll(o => o.Kind != OptionKind.ThemePicker && GetOption(_config, o.ConfigName) is null);
+                    group.Items.RemoveAll(o => !IsConfigless(o) && GetOption(_config, o.ConfigName) is null);
         }
 
         // Schema helpers.
@@ -381,6 +395,9 @@ namespace WadTool.Features.Dialogs.Options
 
         private static OptionItem ThemePickerRow(string label, ThemePickerViewModel picker)
             => new() { Kind = OptionKind.ThemePicker, Label = label, ConfigName = nameof(Configuration.UI_ColorTheme), Picker = picker };
+
+        private static OptionItem FileTypesRow(string label, FileTypesViewModel fileTypes)
+            => new() { Kind = OptionKind.FileTypes, Label = label, FileTypes = fileTypes };
 
         private static OptionItem Color(string label, string cfg)
             => new() { Kind = OptionKind.Color, Label = label, ConfigName = cfg };

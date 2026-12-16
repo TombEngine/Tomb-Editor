@@ -11,7 +11,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManager;
 
 /// <summary>
-/// Importing a level (plan step 3.4a): copying the named file, copying the selected files, keeping the folder in place, the progress of the copy, the refusals, and the cleanup of
+/// Importing a level: copying the named file, copying the selected files, keeping the folder in place, the progress of the copy, the refusals, and the cleanup of
 /// a copy that does not finish.
 /// </summary>
 [TestClass]

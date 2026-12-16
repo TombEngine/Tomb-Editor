@@ -9,7 +9,7 @@ using TombIDE.Fixtures;
 namespace TombIDE.Core.Tests.Extraction;
 
 /// <summary>
-/// The extraction of archives through Core (plan step 3.1). Every case that the characterization tests pin for the legacy <c>FileExtractionService</c> (plan step 0.2) holds
+/// The extraction of archives through Core. Every case of the legacy <c>FileExtractionService</c> holds
 /// here too, and the service is asynchronous with progress and cancellation.
 /// </summary>
 [TestClass]

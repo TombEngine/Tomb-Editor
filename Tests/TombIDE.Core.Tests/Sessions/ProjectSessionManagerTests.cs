@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Sessions;
 
 /// <summary>
-/// The sessions of the open projects (plan step 4.4): opening with the lock, several projects at once, a project that is open already, a moved or missing project, and a
+/// The sessions of the open projects: opening with the lock, several projects at once, a project that is open already, a moved or missing project, and a
 /// project that another process has.
 /// </summary>
 [TestClass]

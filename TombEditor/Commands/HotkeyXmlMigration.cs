@@ -51,7 +51,7 @@ internal sealed record HotkeyMigrationResult(IReadOnlyList<MigratedBinding> Over
 /// <description>
 /// <b>The keys.</b> A hotkey becomes a stroke of the kind <see cref="KeyStrokeKind.Character"/> (the legacy keys are the characters of the layout) with the same modifiers
 /// (<see cref="EditorKeyMap"/>). A hotkey is left out, with a warning, when its key cannot be held by the key bindings (CapsLock, ScrollLock, NumLock, the Windows keys, mouse buttons), when it has no key
-/// (<c>Ctrl+</c>), or when it is one of the camera keys that the old filter never ran as a hotkey (the arrow keys and PageUp and PageDown with no modifier,
+/// (<c>Ctrl+</c>), or when it is one of the camera keys that never ran as a hotkey (the arrow keys and PageUp and PageDown with no modifier,
 /// <see cref="KeyboardInput.DirectionalCameraKeys"/>). A set that loses all its keys this way is an override with no key.
 /// </description>
 /// </item>
@@ -60,7 +60,7 @@ internal sealed record HotkeyMigrationResult(IReadOnlyList<MigratedBinding> Over
 /// <b>One chord, one command.</b> The key bindings refuse a chord that two commands share, while the old editor ran both. Over the final keys of all the commands (an override, or
 /// the default of the layout), the chords are claimed in this order: first by the commands that the user customized, then by the others, and inside each group by the category
 /// of the command (<see cref="CommandType"/>) and then its name. A command that finds a chord already claimed loses it, with a warning. So when two commands of the file share a
-/// chord, the one that comes first by category and name keeps it (the rule of the decision log); when a chord of the file is also the default of a command that was not customized,
+/// chord, the one that comes first by category and name keeps it; when a chord of the file is also the default of a command that was not customized,
 /// the user's command keeps it and the other command gets an override without that chord, because a key that the user chose on purpose must work and the default can go.
 /// </description>
 /// </item>
@@ -126,6 +126,10 @@ internal static class HotkeyXmlMigration
             string? commandName = (string?)element.Attribute("CommandName");
             string? text = (string?)element.Attribute("Hotkeys");
 
+            // The menu search is gone and the command palette took its place, so the keys that the user set for the search are the keys of the palette.
+            if (string.Equals(commandName, KeyBindingMigrations.MenuSearchCommandName, StringComparison.OrdinalIgnoreCase))
+                commandName = CommandPaletteCommand.Name;
+
             if (commandName is null)
             {
                 warnings.Add("A HotkeySet has no CommandName and was skipped.");
@@ -134,7 +138,11 @@ internal static class HotkeyXmlMigration
 
             if (!commands.TryGetValue(commandName, out CommandObj? command))
             {
-                warnings.Add($"The hotkeys of the unknown command '{commandName}' were skipped.");
+                // A file saved by an older version names every command of that version, among them the ones that were removed since. A removed command that kept its default has nothing
+                // to migrate; only the keys that the user set are lost, and that is reported.
+                if (!string.Equals(text, "UseDefault", StringComparison.OrdinalIgnoreCase))
+                    warnings.Add($"The hotkeys of the unknown command '{commandName}' were skipped.");
+
                 continue;
             }
 

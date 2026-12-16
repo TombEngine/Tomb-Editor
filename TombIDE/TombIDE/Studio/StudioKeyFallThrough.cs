@@ -8,7 +8,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.Studio;
 
 /// <summary>
-/// Gives the keys that a Scripting Studio lets through to the shell (plan step 8.1). The shell reads the keys of its window in the preview phase, before any control, and while the focus is in
+/// Gives the keys that a Scripting Studio lets through to the shell. The shell reads the keys of its window in the preview phase, before any control, and while the focus is in
 /// a studio it takes none there (<see cref="StudioFocus"/>), so the studio has every key first. A key that the studio and its editor leave unhandled bubbles back up to the window, where this
 /// gives it to the shell's commands that work from everywhere: F4 launches the game unless the studio walks the results of a search with it, and Ctrl+Alt+P opens the project switcher.
 /// </summary>

@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace TombLib.Theming.Wpf;
 
 /// <summary>
-/// The link of one application to the suite theme (owner decision 58): whether it uses the shared theme, which theme that is, and the DarkUI base that it
+/// The link of one application to the suite theme: whether it uses the shared theme, which theme that is, and the DarkUI base that it
 /// shows when it does not have the theme. <see cref="AppThemeService"/> applies what the link says.
 /// </summary>
 /// <remarks>

@@ -781,4 +781,3 @@ namespace TombLib.Wad
         public static WadMesh Empty { get; } = new WadMesh() { Name = string.Empty };
     }
 }
-

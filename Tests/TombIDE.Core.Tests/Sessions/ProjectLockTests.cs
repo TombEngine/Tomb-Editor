@@ -4,7 +4,7 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Core.Tests.Sessions;
 
 /// <summary>
-/// The lock of a project folder (plan step 4.4): two processes cannot update one project at once, the second one is told who has it, and a process that dies lets go.
+/// The lock of a project folder: two processes cannot update one project at once, the second one is told who has it, and a process that dies lets go.
 /// </summary>
 [TestClass]
 public class ProjectLockTests

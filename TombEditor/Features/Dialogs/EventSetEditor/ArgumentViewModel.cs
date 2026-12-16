@@ -13,6 +13,7 @@ using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -32,7 +33,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
     /// <summary>
     /// One editable argument inside a node. Reads/writes the boxed Lua-syntax string on the underlying
-    /// <see cref="TriggerNodeArgument"/>, porting the box/unbox logic of the previous <c>ArgumentEditor</c>.
+    /// <see cref="TriggerNodeArgument"/>.
     /// </summary>
     public partial class ArgumentViewModel : ObservableObject
     {
@@ -47,7 +48,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public string Caption => string.IsNullOrEmpty(_layout.Name) ? _layout.Description : _layout.Name;
         public string Description => TextExtensions.SingleLineToMultiLine(_layout.Description);
 
-        /// <summary>Gets the text of a check box: the argument description, like the previous editor showed it.</summary>
+        /// <summary>Gets the text of a check box: the argument description.</summary>
         public string BoolCaption => string.IsNullOrEmpty(_layout.Description) ? _layout.Name : _layout.Description;
         public bool NewLine => _layout.NewLine;
 
@@ -178,21 +179,16 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             // Live-preview while picking; restore the old color on cancel.
             Vector3? picked = _colorPickerService.PickColor(
                 new Vector3(oldColor.R, oldColor.G, oldColor.B) / 255.0f,
-                c => ColorValue = ToMediaColor(c));
+                c => ColorValue = ColorConversion.ToColor(c));
 
-            ColorValue = picked is { } color ? ToMediaColor(color) : oldColor;
+            ColorValue = picked is { } color ? ColorConversion.ToColor(color) : oldColor;
         }
-
-        private static MediaColor ToMediaColor(Vector3 color) => MediaColor.FromRgb(
-            (byte)Math.Clamp(Math.Round(color.X * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Y * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Z * 255.0), 0.0, 255.0));
 
         // List.
 
         public IReadOnlyList<ArgumentListItem> Items { get; }
 
-        /// <summary>The search lens is only shown for lists longer than ten entries (SearchThreshold of the legacy combo).</summary>
+        /// <summary>The search lens is only shown for lists longer than ten entries.</summary>
         public bool ShowSearch => Items.Count > 10;
         public ArgumentListAction ListAction { get; }
         public bool HasAction => ListAction != ArgumentListAction.None;
@@ -216,7 +212,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        // Drag-drop from the editor (ports the previous ArgumentEditor drop handlers).
+        // Drag-drop from the editor.
 
         public bool AcceptsDrop => _layout.Type is ArgumentType.Vector3 or ArgumentType.Color or ArgumentType.WadSlots || IsLuaNameDrop;
 
@@ -242,8 +238,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 case ArgumentType.Color:
                     if (data is IColorable colorable)
                     {
-                        var color = colorable.Color * 0.5f;
-                        ColorValue = MediaColor.FromRgb(ToByte(color.X), ToByte(color.Y), ToByte(color.Z));
+                        ColorValue = (colorable.Color * 0.5f).ToClampedWPFColor();
                     }
                     break;
 
@@ -265,8 +260,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (item != null)
                 SelectedItem = item;
         }
-
-        private static byte ToByte(float value) => (byte)Math.Clamp(value * 255.0f, 0, 255);
 
         // Boxing (view -> model Lua string).
 

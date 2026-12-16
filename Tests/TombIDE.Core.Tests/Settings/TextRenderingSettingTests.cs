@@ -3,7 +3,7 @@ using TombIDE.Core.Settings;
 namespace TombIDE.Core.Tests.Settings;
 
 /// <summary>
-/// The choice "Text rendering" has one store, <c>IdeSettings.json</c> (decision 171). Every test works in a folder of its own below the temporary folder; none touches the configuration of the user.
+/// The choice "Text rendering" has one store, <c>IdeSettings.json</c>. Every test works in a folder of its own below the temporary folder; none touches the configuration of the user.
 /// </summary>
 [TestClass]
 public class TextRenderingSettingTests

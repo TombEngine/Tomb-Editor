@@ -12,7 +12,7 @@ using TombIDE.ScriptingStudio.Hosting;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// The plumbing of the reference group (plan T18, 2.6): the editor group beside the code that shows a looked-up reference, and the code group
+/// The plumbing of the reference group: the editor group beside the code that shows a looked-up reference, and the code group
 /// that every "open file" goes to. It sits on the neutral <see cref="EditorLayout"/> and knows no view of a reference: a reference tab is a tab
 /// whose tag is a <see cref="ReferenceTabContent"/>.
 /// </summary>
@@ -104,9 +104,6 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	/// <returns>The reference tab.</returns>
 	public EditorTab Open(DocumentUri uri, ReferenceTabContent content, bool activate = false, bool keep = false, int? index = null)
 	{
-		ArgumentNullException.ThrowIfNull(uri);
-		ArgumentNullException.ThrowIfNull(content);
-
 		EditorLayout layout = _documents.Layout;
 		EditorTab? previous = layout.ActiveTab;
 		EditorTab tab;
@@ -305,7 +302,7 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 }
 
 /// <summary>
-/// The reference group in the layout state of a project (plan 2.6): the id of the group and the side of the code it stands on.
+/// The reference group in the layout state of a project: the id of the group and the side of the code it stands on.
 /// </summary>
 /// <param name="GroupId">The id of the group, or <see langword="null"/> when no reference was open.</param>
 /// <param name="Side">The side, as the name of an <see cref="EditorSplitDirection"/>.</param>

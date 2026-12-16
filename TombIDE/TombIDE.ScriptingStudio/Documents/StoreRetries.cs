@@ -38,7 +38,7 @@ internal enum RetryResult
 }
 
 /// <summary>
-/// The bounded retry of the operations that a file operation of the store can hold up (plan phase 9 review 15; phase 10, review findings 6 and 7): at most <see cref="MaxAttempts"/>
+/// The bounded retry of the operations that a file operation of the store can hold up: at most <see cref="MaxAttempts"/>
 /// tries, a short wait after a busy answer, a check of the precondition before every try, and an answer that says how the series ended so the caller reports a give-up.
 /// </summary>
 internal static class StoreRetries

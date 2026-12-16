@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 namespace TombIDE.Core.CodeEditors;
 
 /// <summary>
-/// Finds, checks and starts Visual Studio Code ([SHELL-VSCODE]). The shell asks it instead of starting programs itself, so that the discovery and the prompts that follow are tested with a fake.
+/// Finds, checks and starts Visual Studio Code. The shell asks it instead of starting programs itself, so that the discovery and the prompts that follow are tested with a fake.
 /// </summary>
 public interface IVsCodeLocator
 {

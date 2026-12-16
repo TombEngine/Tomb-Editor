@@ -1,7 +1,7 @@
 namespace TombIDE.Presentation.EngineUpdate;
 
 /// <summary>
-/// Where the engine of a project stands, as the engine item of the status bar and the notice of the Level Manager show it (design V09).
+/// Where the engine of a project stands, as the engine item of the status bar and the notice of the Level Manager show it.
 /// </summary>
 public enum EngineStatusKind
 {

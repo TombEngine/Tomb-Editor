@@ -25,7 +25,7 @@
 	</UserControl.Resources>
 
 	<!--
-		Import Project (design V05): the same page shape as New Project (header, form, summary, footer). One form: the conversion notice first when the folder has a project file of TombIDE 1.x, then
+		Import Project: the same page shape as New Project (header, form, summary, footer). One form: the conversion notice first when the folder has a project file of TombIDE 1.x, then
 		one grid with the 148 px label column for read-only and editable rows (read-only values are plain text, help is a muted line under its control), then the Backup section. There is no footer Back:
 		the previous step is the file dialog, so the heading arrow is the only Back. While the project is imported the form is disabled and the footer is one progress bar and Cancel.
 	-->
@@ -107,7 +107,7 @@
 					</ItemsControl.ItemTemplate>
 				</ItemsControl>
 
-				<!--  The one-time conversion notice (design V05): the notice of the application, which names the file, its backup and how to go back; nothing when the folder has no project file of TombIDE 1.x.  -->
+				<!--  The one-time conversion notice: the notice of the application, which names the file, its backup and how to go back; nothing when the folder has no project file of TombIDE 1.x.  -->
 				<ContentControl
 					Content="{Binding Notice}"
 					Focusable="False"

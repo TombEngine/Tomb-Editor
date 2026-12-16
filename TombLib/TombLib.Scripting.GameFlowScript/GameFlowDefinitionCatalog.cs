@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using TombLib.Scripting.Resources;
 
 namespace TombLib.Scripting.GameFlowScript;
 
@@ -16,6 +17,8 @@ public static class GameFlowDefinitionCatalog
 	private static readonly ILogger s_logger = NullLogger.Instance;
 
 	private static readonly Lazy<GameFlowDefinitionSet> s_definitions = new(LoadDefinitions);
+
+	private static readonly ScriptResourceLocator s_locator = new(AppContext.BaseDirectory);
 
 	/// <summary>
 	/// Gets the special property names.
@@ -39,7 +42,7 @@ public static class GameFlowDefinitionCatalog
 
 	private static GameFlowDefinitionSet LoadDefinitions()
 	{
-		string filePath = GameFlowResourcePaths.GetResourcePath("GameFlowDefinitions.json");
+		string filePath = s_locator.GetPath(ScriptResourceArea.Resources, "GameFlow", "GameFlowDefinitions.json");
 
 		if (!File.Exists(filePath))
 		{

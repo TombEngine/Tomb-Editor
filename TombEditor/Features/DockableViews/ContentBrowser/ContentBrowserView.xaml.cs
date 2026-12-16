@@ -618,7 +618,7 @@ public partial class ContentBrowserView : UserControl
     public List<AssetItemViewModel> GetVisibleItems()
     {
         var result = new List<AssetItemViewModel>();
-        var scrollViewer = FindVisualChild<ScrollViewer>(AssetListBox);
+        var scrollViewer = AssetListBox.FindVisualDescendant<ScrollViewer>();
 
         if (scrollViewer is null)
             return result;
@@ -640,25 +640,5 @@ public partial class ContentBrowserView : UserControl
         }
 
         return result;
-    }
-
-    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
-    {
-        int count = VisualTreeHelper.GetChildrenCount(parent);
-
-        for (int i = 0; i < count; i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-
-            if (child is T result)
-                return result;
-
-            var descendant = FindVisualChild<T>(child);
-
-            if (descendant is not null)
-                return descendant;
-        }
-
-        return null;
     }
 }

@@ -6,7 +6,7 @@ using TombLib.Theming.Wpf;
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
 /// <summary>
-/// Helpers for the tests that show a theme (F43: one theme colors the window, the editors and the code) and wait for the editors to carry its code colors.
+/// Helpers for the tests that show a theme (one theme colors the window, the editors and the code) and wait for the editors to carry its code colors.
 /// </summary>
 internal static class ThemeTestExtensions
 {

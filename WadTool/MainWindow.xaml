@@ -22,7 +22,7 @@
 
     <DockPanel LastChildFill="True">
 
-        <!--  Top: main menu. Mirrors FormMain.darkMenuStrip1 1:1.  -->
+        <!--  Top: main menu.  -->
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.File}">
                 <MenuItem
@@ -203,7 +203,7 @@
                 </MenuItem>
             </MenuItem>
 
-            <!--  Only shown when a debugger is attached, mirroring FormMain.  -->
+            <!--  Only shown when a debugger is attached.  -->
             <MenuItem
                 x:Name="debugMenu"
                 Header="{tombLib:Localize ~WadTool.Main.Debug}"
@@ -213,7 +213,7 @@
             </MenuItem>
         </Menu>
 
-        <!--  Top toolbar: Destination | Source | Reference project. Mirrors FormMain.darkToolStrip1.  -->
+        <!--  Top toolbar: Destination | Source | Reference project.  -->
         <Border
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,0,0,1"
@@ -283,7 +283,7 @@
             </StackPanel>
         </Border>
 
-        <!--  Bottom: status bar with destination wad statistics. Mirrors FormMain.statusStrip.  -->
+        <!--  Bottom: status bar with destination wad statistics.  -->
         <Border
             Background="{DynamicResource Brush_Surface_Header}"
             BorderBrush="{DynamicResource Brush_Border}"
@@ -295,8 +295,7 @@
                 Foreground="{DynamicResource Brush_Text}" />
         </Border>
 
-        <!--  Center: Destination tree | 3D preview | Source tree, same 26/48/26 split as
-            FormMain.tableLayoutPanel1 (plus grid splitters, which the previous shell lacked).  -->
+        <!--  Center: Destination tree | 3D preview | Source tree, a 26/48/26 split with grid splitters.  -->
         <Grid Margin="{StaticResource Metric_SmallThickness}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="26*" MinWidth="150" />

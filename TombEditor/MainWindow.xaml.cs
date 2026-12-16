@@ -15,12 +15,11 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Controls.Panel3D;
+using TombEditor.Features.CommandPalette;
 using TombEditor.Features.DockableViews;
-using TombEditor.Features.MenuSearch;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
@@ -54,6 +53,9 @@ public partial class MainWindow : Window
 
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
+
+    private readonly CommandPaletteLauncher _commandPalette;
+    private readonly CommandPaletteBar _commandPaletteBar;
 
     // XML snapshot of the dock layout as declared in MainWindow.xaml, captured the
     // first time the window finishes loading. Switching to "Default" deserializes
@@ -99,6 +101,9 @@ public partial class MainWindow : Window
         // The menu and the buttons run commands through the host, so a failure of one reaches the user from the first click, not only once the keys are loaded.
         _ = ServiceLocator.ResolveService<CommandFailureReporter>();
 
+        _commandPalette = ServiceLocator.ResolveService<CommandPaletteLauncher>();
+        _commandPaletteBar = new CommandPaletteBar(ServiceLocator.ResolveService<ShortcutTexts>(), HostedCommands.GetCommand(CommandPaletteCommand.Name, editor), _localizationService);
+
         _commandStates = ServiceLocator.ResolveService<LegacyCommandStates>();
         _stateRelay = ServiceLocator.ResolveService<CommandStateRelay>();
         _stateRelay.Attach(editor);
@@ -106,9 +111,14 @@ public partial class MainWindow : Window
         {
             _stateRelay.Detach();
             _commandStates.PanelShown = null;
+            _commandPaletteBar.Dispose();
         };
 
         InitializeComponent();
+
+        // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
+        DockPanel.SetDock(_commandPaletteBar.Box, Dock.Right);
+        menuRow.Children.Insert(0, _commandPaletteBar.Box);
 
         // A floating toolbox saved on a monitor that is gone (or a new layout from another monitor setup) comes back on screen.
         FloatingWindowRescuer.Attach(dockManager);
@@ -183,7 +193,7 @@ public partial class MainWindow : Window
         flybyTimelineView.Initialize();
         ApplyFlybyTimelineVisibility();
 
-        // Mirror FormMain.cs:66 - raise InitEvent now that all child views/panels have
+        // Raise InitEvent now that all child views/panels have
         // subscribed, so they can pull initial state (depth bar bounds, toolbar checked
         // states, browser content, etc.). Without this the WPF shell skips InitEvent
         // entirely and several views never finish wiring up.
@@ -204,6 +214,9 @@ public partial class MainWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
+
+        // The palette is centered on the window, just below the menu row.
+        _commandPalette.Attach(this, () => menuRow.ActualHeight);
 
         _defaultDockState = SerializeDockState();
 
@@ -239,14 +252,11 @@ public partial class MainWindow : Window
     {
         OnEditorEventForFloatingToolboxes(obj);
 
-        if (obj is Editor.DefaultControlActivationEvent { ContainerName: not "FormMain" } activation)
+        if (obj is Editor.DefaultControlActivationEvent activation)
             ActivateSearch(activation.ContainerName);
 
-        if (obj is Editor.DefaultControlActivationEvent { ContainerName: "FormMain" })
-        {
-            tbSearchMenu.Focus();
-            tbSearchMenu.SelectAll();
-        }
+        if (obj is Editor.CommandPaletteRequestedEvent)
+            _commandPalette.Show();
 
         // Suspend/resume Panel3D painting around geometry rebuilds (e.g. SmartBuildGeometry while
         // dragging geometry, and geometry undo). Mirrors MainView's Suspend/ResumeRenderingEvent
@@ -266,8 +276,8 @@ public partial class MainWindow : Window
             ApplyFlybyTimelineVisibility();
         }
 
-        // Keep the window title in sync with the open level + dirty state, mirroring
-        // FormMain ("Tomb Editor <ver> - <level name>[*]"). The custom window chrome's
+        // Keep the window title in sync with the open level + dirty state
+        // ("Tomb Editor <ver> - <level name>[*]"). The custom window chrome's
         // title bar TextBlock binds to Window.Title, so updating it is enough.
         if (obj is Editor.LevelFileNameChangedEvent
             or Editor.HasUnsavedChangesChangedEvent
@@ -277,7 +287,7 @@ public partial class MainWindow : Window
             UpdateWindowTitle();
         }
 
-        // Floating info/warning/error popup over the 3D viewport, mirroring MainView. Unless forced,
+        // Floating info/warning/error popup over the 3D viewport. Unless forced,
         // the toast is suppressed while another window is active; messages are dismissed when the level changes.
         if (obj is Editor.MessageEvent message)
         {
@@ -331,21 +341,13 @@ public partial class MainWindow : Window
         if (obj is Editor.SwitchLayoutEvent layoutEvent)
             ApplyLayoutByIndex(layoutEvent.LayoutIndex);
 
-        // Quit editor (File > Quit, Alt+F4 command), mirroring FormMain.
+        // Quit editor (File > Quit, Alt+F4 command).
         if (obj is Editor.EditorQuitEvent)
             Close();
     }
 
     private static readonly string ProductVersion =
         FileVersionInfo.GetVersionInfo(typeof(MainWindow).Assembly.Location).ProductVersion ?? string.Empty;
-
-    private void TbSearchMenu_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Return)
-            MenuSearchHelper.FindAndOpen(mainMenu, tbSearchMenu.Text);
-    }
-
-    private void ButFindMenu_Click(object sender, RoutedEventArgs e) => MenuSearchHelper.FindAndOpen(mainMenu, tbSearchMenu.Text);
 
     private void UpdateWindowTitle()
     {
@@ -437,8 +439,8 @@ public partial class MainWindow : Window
     {
         base.OnClosing(e);
 
-        // Ask to save unsaved changes before quitting (not when Windows is ending the session),
-        // mirroring FormMain.OnFormClosing. Window state is saved in OnClosed, so a cancelled close saves nothing.
+        // Ask to save unsaved changes before quitting (not when Windows is ending the session).
+        // Window state is saved in OnClosed, so a cancelled close saves nothing.
         if (!_sessionEnding && !_closeConfirmed && !EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Exit"))
             e.Cancel = true;
     }
@@ -764,7 +766,7 @@ public partial class MainWindow : Window
         return ContentIdForPanelName(name);
     }
 
-    // WinForms disables Open recent when no existing recent file is left.
+    // Open recent is disabled when no existing recent file is left.
     private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, sender))
@@ -890,7 +892,7 @@ public partial class MainWindow : Window
             SaveCurrentStateToActiveLayout();
             config.Window_ActiveLayoutName = string.Empty;
 
-            // Mirror FormMain.Layout_RestoreDefault: Window_Layout is the *current* layout state
+            // Window_Layout is the *current* layout state
             // (panel flags, toolbox positions); restoring the default resets it wholesale.
             config.Window_Layout = new NamedLayout();
             LoadDockState(_defaultDockState);
@@ -914,7 +916,7 @@ public partial class MainWindow : Window
 
         config.Window_ActiveLayoutName = target.Name;
 
-        // Mirror FormMain.Layout_SwitchTo: the chosen layout becomes the current state, so its
+        // The chosen layout becomes the current state, so its
         // ShowStats/ShowFlybyTimeline flags actually take effect on switch.
         config.Window_Layout = target.Clone();
         LoadDockState(string.IsNullOrEmpty(target.AvalonDockState) ? _defaultDockState : target.AvalonDockState);
@@ -927,13 +929,13 @@ public partial class MainWindow : Window
         var active = ActiveLayout();
 
         // The dock state is saved for the active layout, including the default one, so the next
-        // session restores what the user left (the previous form saved its live state on close).
+        // session restores what the user left.
         active.AvalonDockState = SerializeDockState();
 
         if (!string.IsNullOrEmpty(_editor.Configuration.Window_ActiveLayoutName))
         {
             // Panel flags live on Window_Layout (the current-state layout); snapshot them into
-            // the named layout so they round-trip on the next switch (FormMain parity).
+            // the named layout so they round-trip on the next switch.
             active.ShowStats = _editor.Configuration.Window_Layout.ShowStats;
             active.ShowFlybyTimeline = _editor.Configuration.Window_Layout.ShowFlybyTimeline;
         }
@@ -1064,7 +1066,7 @@ public partial class MainWindow : Window
         }
 
         // Capture the full current state, not just the dock arrangement - panel flags and toolbox
-        // positions are part of a layout too (FormMain.SaveCurrentStateToLayout parity).
+        // positions are part of a layout too.
         var newLayout = new NamedLayout
         {
             Name = name,

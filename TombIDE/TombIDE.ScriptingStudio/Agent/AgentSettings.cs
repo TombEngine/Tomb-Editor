@@ -8,7 +8,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The settings of the agent bridge (plan T7, phase 9): the switch that starts it, and the explicit list of what an agent may do, one setting for each thing.
+/// The settings of the agent bridge: the switch that starts it, and the explicit list of what an agent may do, one setting for each thing.
 /// </summary>
 /// <remarks>
 /// <para>

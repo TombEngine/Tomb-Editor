@@ -9,7 +9,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The <c>*.backup</c> files of the old studio (plan T47f, parity inventory 12): one question at the start, restore or drop, offered once.
+/// The <c>*.backup</c> files of the old studio: one question at the start, restore or drop, offered once.
 /// </summary>
 [TestClass]
 public class LegacyBackupTests

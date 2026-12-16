@@ -14,7 +14,7 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The argument hint in the center of the status bar (plan T10): the signature in Consolas, muted and without a box, the argument under the caret underlined,
+/// The argument hint in the center of the status bar: the signature in Consolas, muted and without a box, the argument under the caret underlined,
 /// left-aligned and never wrapped. When the signature is wider than the box, the text slides so that the current argument and the next one
 /// stay visible, and slides back to the start when the caret is on the first argument. Nothing is underlined when the caret is not in an argument.
 /// </summary>

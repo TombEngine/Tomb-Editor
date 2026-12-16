@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting;
 using TombLib.Scripting.Resources;
@@ -23,8 +22,6 @@ public static class StudioWorkspaceServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioWorkspace(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddSingleton(static provider => ScriptEngineProfileCatalog.CreateBundled(provider.GetService<ILoggerFactory>()?.CreateLogger<ScriptEngineProfileCatalog>()));
 		services.AddSingleton<IScriptResourceLocator>(static _ => new ScriptResourceLocator(DefaultPaths.ProgramDirectory));
 

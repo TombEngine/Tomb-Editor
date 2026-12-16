@@ -4,7 +4,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.PluginManager;
 
 /// <summary>
-/// The Plugin Manager, the mode of the sidebar that the engines with plugins have (design V17). The page is made once for a session and kept for as long as the session is open.
+/// The Plugin Manager, the mode of the sidebar that the engines with plugins have. The page is made once for a session and kept for as long as the session is open.
 /// </summary>
 /// <param name="services">What the page needs from the application.</param>
 public sealed class PluginManagerPageFactory(PluginManagerServices services) : ISessionPageFactory

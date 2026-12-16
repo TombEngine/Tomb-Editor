@@ -21,7 +21,6 @@ public class NeutralPackageArchitectureTests
 		"WindowsBase",
 		"System.Windows.Forms",
 		"TombLib",
-		"TombLib.Forms",
 		"TombLib.WPF"
 	];
 

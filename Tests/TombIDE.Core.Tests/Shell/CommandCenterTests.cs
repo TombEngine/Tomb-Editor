@@ -8,7 +8,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The Command Center (plan step 4.2b, design V24): the modes of its quick pick, the items that they list, and what accepting an item does. The providers are called directly; the controller and
+/// The Command Center: the modes of its quick pick, the items that they list, and what accepting an item does. The providers are called directly; the controller and
 /// the popup need a UI thread and are looked at in the real window.
 /// </summary>
 [TestClass]

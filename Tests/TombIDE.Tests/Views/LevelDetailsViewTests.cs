@@ -9,7 +9,7 @@ using static TombIDE.Tests.Views.LevelViewTestSupport;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The details pane of the Level Manager (plan step 6.2, design V10, V11, R5, R10): the header band that lines up with the toolbar band of the list, the embedded tabs, the Settings tab with its radio
+/// The details pane of the Level Manager: the header band that lines up with the toolbar band of the list, the embedded tabs, the Settings tab with its radio
 /// choice and the grid of files, the Resources tab, and the pane that disappears with the splitter while the project has no levels. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]

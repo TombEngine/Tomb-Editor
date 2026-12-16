@@ -15,7 +15,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Studio;
 
 /// <summary>
-/// The studio of a session as the shell sees it (plan step 8.1), over a recording studio host: it starts the studio, mounts it into the surface that the view offers, takes it out of a surface
+/// The studio of a session as the shell sees it, over a recording studio host: it starts the studio, mounts it into the surface that the view offers, takes it out of a surface
 /// that went away and not out of a newer one, answers File &gt; Exit and the silent changes of the studio, and ends the services of the project with the studio.
 /// </summary>
 [TestClass]
@@ -514,9 +514,6 @@ public class ScriptingSessionStudioTests
 
 		public void Start()
 			=> StartCalls++;
-
-		public void Mount(System.Windows.Forms.Control hostContainer, System.Windows.Forms.Form ownerForm)
-			=> throw new NotSupportedException("The new IDE uses the WPF mount.");
 
 		public void Mount(Decorator hostContainer, Window ownerWindow)
 		{

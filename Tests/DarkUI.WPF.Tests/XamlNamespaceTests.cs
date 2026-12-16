@@ -8,7 +8,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The XAML namespace of the library (R8 plan, B4): one URI and one prefix reach the controls, the attached properties, the converters and the
+/// The XAML namespace of the library: one URI and one prefix reach the controls, the attached properties, the converters and the
 /// extensions of DarkUI.WPF, so that a view does not need a prefix for each CLR namespace.
 /// </summary>
 [TestClass]

@@ -8,7 +8,7 @@ using TombLib.Icons;
 namespace TombIDE.ScriptingStudio.Features.Explorer;
 
 /// <summary>
-/// The icons of the File Explorer rows (plan D4): the vector icons of <c>TombLib.Icons</c> by kind of file, not a glyph of a font.
+/// The icons of the File Explorer rows: the vector icons of <c>TombLib.Icons</c> by kind of file, not a glyph of a font.
 /// </summary>
 /// <remarks>
 /// The tree asks for the icon of every visible row each time it draws, so the images are looked up by kind in a table and are the cached, frozen images of

@@ -6,7 +6,7 @@
     <!--
         Editor toolbar. The buttons are built in code from Configuration.UI_ToolbarButtons (see
         EditorToolbarView.xaml.cs + ToolbarButtonRegistry) so the "Customize..." dialog actually
-        drives the layout, mirroring the legacy previous MainView.UpdateToolStripLayout.
+        drives the layout.
     -->
     <Border
         Background="{DynamicResource Brush_Surface}"

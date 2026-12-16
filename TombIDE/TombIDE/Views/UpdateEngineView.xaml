@@ -64,7 +64,7 @@
 	</UserControl.Resources>
 
 	<!--
-		Update Engine (design V19): "Level Manager > Update Engine", one calm column of 872 px in the same frame as the other sub-pages (the heading over a rule, the column, the summary line, the footer).
+		Update Engine: "Level Manager > Update Engine", one calm column of 872 px in the same frame as the other sub-pages (the heading over a rule, the column, the summary line, the footer).
 		The headline says what is available; the sections say what is replaced, what is kept and what must be fixed first; the footer changes with the state, and the column does not jump.
 	-->
 	<controls:PageFrame

@@ -25,7 +25,7 @@
 	</UserControl.Resources>
 
 	<!--
-		New Project (design V03, V04): the frame of a setup page. Step 1 is the engine list at the left (272 px) and the name, the location and the About panel at the right (the grid is 272 / 24 /
+		New Project: the frame of a setup page. Step 1 is the engine list at the left (272 px) and the name, the location and the About panel at the right (the grid is 272 / 24 /
 		544 in the column of 872 px, so that pressing Next does not move the controls); step 2 is the settings sheet. While the project is created the sheet is disabled and the footer is one progress
 		bar and Cancel.
 	-->
@@ -101,7 +101,7 @@
 			<Grid
 				ColumnDefinitions="272,24,*"
 				Visibility="{Binding IsStep1, Converter={StaticResource VisibleIfTrue}}">
-				<!--  The engine list: a header row with the count and the two commands, then the list. It has no search box: six items (design R4).  -->
+				<!--  The engine list: a header row with the count and the two commands, then the list. It has no search box: six items.  -->
 				<spaced:SpacedGrid
 					RowDefinitions="Auto,*"
 					RowSpacing="8">
@@ -238,7 +238,7 @@
 						</spaced:SpacedStackPanel>
 					</spaced:SpacedStackPanel>
 
-					<!--  About this engine: the Markdown of the engine package (design R6). A header row like the engine list's, then the text in a Low pane with 8 px by 12 px padding.  -->
+					<!--  About this engine: the Markdown of the engine package. A header row like the engine list's, then the text in a Low pane with 8 px by 12 px padding.  -->
 					<spaced:SpacedGrid
 						Grid.Row="1"
 						RowDefinitions="Auto,*"
@@ -283,7 +283,7 @@
 						Focusable="False"
 						IsTabStop="False" />
 
-					<!--  An engine with a fixed script folder: a statement with the information icon, centered on its row (design R3).  -->
+					<!--  An engine with a fixed script folder: a statement with the information icon, centered on its row.  -->
 					<Border
 						Style="{StaticResource SettingsRow}"
 						Visibility="{Binding HasFixedScript, Converter={StaticResource VisibleIfTrue}}">

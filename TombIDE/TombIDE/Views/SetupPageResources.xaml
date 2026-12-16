@@ -12,7 +12,7 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<!--
-		The parts that the setup pages share (New Project, Import Project; design V03 to V05): the summary line, the progress bar of the footer, an inline error under a field, the settings rows of
+		The parts that the setup pages share (New Project, Import Project): the summary line, the progress bar of the footer, an inline error under a field, the settings rows of
 		step 2 and the row of the engine list. They need the styles and the converters of ShellStyles.xaml, which the page that merges this file merges too.
 	-->
 
@@ -83,7 +83,7 @@
 		</spaced:SpacedStackPanel>
 	</DataTemplate>
 
-	<!--  The progress bar of the footer (design F11, M02): one full-width bar of 24 px with its text over it, next to Cancel.  -->
+	<!--  The progress bar of the footer: one full-width bar of 24 px with its text over it, next to Cancel.  -->
 	<DataTemplate
 		x:Key="SetupProgress"
 		DataType="{x:Type pages:OperationPageViewModelBase}">
@@ -126,7 +126,7 @@
 		</spaced:SpacedStackPanel>
 	</DataTemplate>
 
-	<!--  A row of the engine list (design V03): the badge, the name and the tagline, and at the end the state of the package. Only the identity of a row that cannot be used is faded.  -->
+	<!--  A row of the engine list: the badge, the name and the tagline, and at the end the state of the package. Only the identity of a row that cannot be used is faded.  -->
 	<DataTemplate
 		x:Key="EngineRowTemplate"
 		DataType="{x:Type setup:EngineRowViewModel}">
@@ -184,7 +184,7 @@
 		</Grid>
 	</DataTemplate>
 
-	<!--  A row of the settings sheet of step 2 (design R1: no group box; the title and a line on the left, the controls on the right, a rule between rows, 12 px above and below).  -->
+	<!--  A row of the settings sheet of step 2 (no group box; the title and a line on the left, the controls on the right, a rule between rows, 12 px above and below).  -->
 	<Style
 		x:Key="SettingsRow"
 		TargetType="{x:Type Border}">

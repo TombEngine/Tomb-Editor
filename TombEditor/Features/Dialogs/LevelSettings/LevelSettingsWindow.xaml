@@ -497,7 +497,7 @@
                     <!--  Catalogs grid  -->
                     <DockPanel Grid.Row="0">
                         <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" Text="{Binding CatalogsPrompt}" TextWrapping="Wrap" />
-                        <!--  Vertical icon-button strip on the right, mirroring the previous DarkDataGridViewControls.  -->
+                        <!--  Vertical icon-button strip on the right.  -->
                         <DockPanel DockPanel.Dock="Right" Margin="6,0,0,0" LastChildFill="False">
                             <StackPanel DockPanel.Dock="Top">
                                 <Button Command="{Binding AddSoundCatalogsCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize AddTooltip}">
@@ -660,7 +660,7 @@
             <TabItem Header="{tombLib:Localize TabSoundSamplePaths}" HorizontalContentAlignment="Stretch">
                 <DockPanel Margin="6">
                     <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" Text="{Binding SamplesPrompt}" TextWrapping="Wrap" />
-                    <!--  Vertical icon-button strip on the right, mirroring the previous DarkDataGridViewControls.  -->
+                    <!--  Vertical icon-button strip on the right.  -->
                     <DockPanel DockPanel.Dock="Right" Margin="6,0,0,0" LastChildFill="False" Visibility="{Binding SupportsSamplePaths, Converter={StaticResource BoolToVis}}">
                         <StackPanel DockPanel.Dock="Top">
                             <Button Command="{Binding AddSampleCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize AddTooltip}">

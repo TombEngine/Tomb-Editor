@@ -9,7 +9,7 @@ using System.Threading;
 namespace TombIDE.Core.Sessions;
 
 /// <summary>
-/// The hold of one process on a project folder (plan step 4.4): a file in the <c>.tide</c> folder of the project that the process keeps open for as long as the project is open.
+/// The hold of one process on a project folder: a file in the <c>.tide</c> folder of the project that the process keeps open for as long as the project is open.
 /// </summary>
 /// <remarks>
 /// <para>

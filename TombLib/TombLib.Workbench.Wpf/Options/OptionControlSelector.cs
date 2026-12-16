@@ -4,7 +4,7 @@ using System.Windows.Controls;
 namespace TombLib.Workbench.Wpf.Options;
 
 /// <summary>
-/// Picks the control of a setting by its kind (plan T16, T43): the window declares one template for each kind and nothing else.
+/// Picks the control of a setting by its kind: the window declares one template for each kind and nothing else.
 /// </summary>
 public sealed class OptionControlSelector : DataTemplateSelector
 {

@@ -6,7 +6,7 @@ using System.Globalization;
 namespace TombLib.Scripting.IrisScript.StringTables;
 
 /// <summary>
-/// A string table with the places of its rows in the source text, and the minimal text edits that change one row (plan phase 6, string table editor).
+/// A string table with the places of its rows in the source text, and the minimal text edits that change one row.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -67,8 +67,6 @@ public sealed class IrisScriptStringTableText
 	/// <returns>The table with its places.</returns>
 	public static IrisScriptStringTableText Parse(string text)
 	{
-		ArgumentNullException.ThrowIfNull(text);
-
 		IrisScriptStringTableParseResult parsed = IrisScriptStringTableParser.Parse(text);
 		string newLine = FindNewLine(text);
 
@@ -224,8 +222,6 @@ public sealed class IrisScriptStringTableText
 	/// <returns>The text of the line.</returns>
 	public static string Escape(string value)
 	{
-		ArgumentNullException.ThrowIfNull(value);
-
 		return value
 			.Replace("\r\n", "\n", StringComparison.Ordinal)
 			.Replace('\r', '\n')
@@ -234,7 +230,7 @@ public sealed class IrisScriptStringTableText
 	}
 
 	/// <summary>
-	/// Gets the hexadecimal text of an id, as the first column pair of the old editor showed it: <c>$</c> and 4 digits, 3 for an ExtraNG row.
+	/// Gets the hexadecimal text of an id, as the first column pair of the string table editor shows it: <c>$</c> and 4 digits, 3 for an ExtraNG row.
 	/// </summary>
 	/// <param name="id">The id.</param>
 	/// <param name="digits">How many digits at least.</param>
@@ -366,11 +362,7 @@ public readonly record struct IrisScriptStringTableEdit(int Offset, int Length, 
 	/// <param name="text">The text the edit was made for.</param>
 	/// <returns>The new text.</returns>
 	public string ApplyTo(string text)
-	{
-		ArgumentNullException.ThrowIfNull(text);
-
-		return string.Concat(text.AsSpan(0, Offset), NewText, text.AsSpan(Offset + Length));
-	}
+		=> string.Concat(text.AsSpan(0, Offset), NewText, text.AsSpan(Offset + Length));
 }
 
 /// <summary>

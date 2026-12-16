@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManagerPages;
 
 /// <summary>
-/// The details pane of the Level Manager (plan step 6.2, design V10, V11): the <c>.prj2</c> file that the selected level opens, chosen in a grid of its files (the choice is written at once),
+/// The details pane of the Level Manager: the <c>.prj2</c> file that the selected level opens, chosen in a grid of its files (the choice is written at once),
 /// the backups that are hidden until they are asked for, and the Resources tab with its groups, its missing files and the programs that open them.
 /// </summary>
 [TestClass]

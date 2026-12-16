@@ -31,7 +31,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The commands that an agent can reach (plan T7, phase 9): the editor commands of <c>Nickelony.CodeKit.Editor.Commands</c> over the documents of the studio, the build, and the search in
+/// The commands that an agent can reach: the editor commands of <c>Nickelony.CodeKit.Editor.Commands</c> over the documents of the studio, the build, and the search in
 /// the files of the script folder. A project-scoped slice: a startup step that registers its commands with the command host and disposes the handle with the scope.
 /// </summary>
 /// <remarks>
@@ -215,7 +215,7 @@ internal sealed class AgentCommands(
 			return null;
 
 		// The library compares the text of a path with the script folder; a junction or a symbolic link inside the folder can lead out of it, and what is read or reviewed is the file it
-		// leads to, so that is refused here (phase 9 review 8). The document is the one that the workspace knows by its own spelling, whatever spelling the caller used.
+		// leads to, so that is refused here. The document is the one that the workspace knows by its own spelling, whatever spelling the caller used.
 		if (!TryGetScriptDocument(uri, out DocumentUri? document, out string? readPath))
 		{
 			throw new CommandUnavailableException(
@@ -389,7 +389,7 @@ internal sealed class AgentCommands(
 		bool more = false;
 
 		// The search stops at the cap: the token that the operation reads is cancelled once there is one match more than the list holds, and that cancellation is the end of the search, not an
-		// error (phase 9 review 15). A cancellation by the caller still propagates.
+		// error. A cancellation by the caller still propagates.
 		using var capped = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
 		FileSearchHandle handle = FileSearchOperations.StartSearch(root, query, new FileSearchOptions { GetUnsavedText = unsavedText, NoBomEncodings = DocumentFormats.Candidates }, capped.Token);

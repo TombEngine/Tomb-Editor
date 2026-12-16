@@ -22,7 +22,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The name rows of the New Level and Import Level pages (design V13, V14, M08): the level name (the only box with the focus ring), the check box of the custom name, and the name of the data
+		The name rows of the New Level and Import Level pages: the level name (the only box with the focus ring), the check box of the custom name, and the name of the data
 		file, a read-only 200 px box that shows the derived name while the custom one is off, with "derived from the name" beside it.
 	-->
 	<Grid>

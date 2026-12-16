@@ -8,7 +8,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Workbench.Tests.Infrastructure;
 
 /// <summary>
-/// Color arithmetic and offscreen rendering for the theme tests. Contrast is guidance (decision O3): measure it with <see cref="ContrastRatio"/> or
+/// Color arithmetic and offscreen rendering for the theme tests. Contrast is guidance: measure it with <see cref="ContrastRatio"/> or
 /// <see cref="InkContrast"/> and record it with <c>TestSupport.ContrastReport</c>; no test gates on a ratio.
 /// </summary>
 internal static class ThemeTestKit

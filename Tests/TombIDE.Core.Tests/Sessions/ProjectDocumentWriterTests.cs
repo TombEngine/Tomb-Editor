@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Sessions;
 
 /// <summary>
-/// The write gate of the project files (plan step 4.4): changes are applied to the file as it is when they have their turn, so concurrent operations cannot take back each
+/// The write gate of the project files: changes are applied to the file as it is when they have their turn, so concurrent operations cannot take back each
 /// other's changes, and the services that write the project file all go through it.
 /// </summary>
 [TestClass]
@@ -76,7 +76,7 @@ public class ProjectDocumentWriterTests
 	[TestMethod]
 	public async Task TwoLevelCreationsFromOneStaleProjectBothSurviveThroughOneSharedGate()
 	{
-		// The phase 3 checkpoint finding: each service wrote a whole document made from its own copy of the project, so the second write took the first level back.
+		// Without the shared gate, each service would write a whole document made from its own copy of the project, and the second write would take the first level back.
 		Project stale = CreateProject();
 		var creator = new LevelCreator(_writer);
 

@@ -200,7 +200,7 @@ namespace TombLib.Rendering.DirectX11
                             throw new ArgumentOutOfRangeException("The embedded resource '" + name + "' is not of a valid size.");
 
                         if (support16BitTexture)
-                        { // Compress image data into B5G5R5A1 format to save a bit of GPU memory. (3 MB saved with currently 23 images)
+                        { // Compress to B5G5R5A1 to save GPU memory.
                             ushort[] sectorTextureData = new ushort[SectorTextureSize * SectorTextureSize];
                             for (int j = 0; j < (SectorTextureSize * SectorTextureSize); ++j)
                             {
@@ -387,11 +387,6 @@ namespace TombLib.Rendering.DirectX11
         public override RenderingSwapChain CreateSwapChain(RenderingSwapChain.Description description)
         {
             return new Dx11RenderingSwapChain(this, description);
-        }
-
-        public override RenderingDrawingTest CreateDrawingTest(RenderingDrawingTest.Description description)
-        {
-            return new Dx11RenderingDrawingTest(this, description);
         }
 
         public override RenderingDrawingRoom CreateDrawingRoom(RenderingDrawingRoom.Description description)

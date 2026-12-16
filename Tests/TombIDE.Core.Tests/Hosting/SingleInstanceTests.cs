@@ -4,7 +4,7 @@ using TombIDE.Core.Hosting;
 namespace TombIDE.Core.Tests.Hosting;
 
 /// <summary>
-/// Single instance (plan step 4.1) over the gate of the Toolkit: the first start owns the name and receives the files of the later starts, which hand them over as full paths and exit;
+/// Single instance over the gate of the Toolkit: the first start owns the name and receives the files of the later starts, which hand them over as full paths and exit;
 /// a command that arrives before the shell is ready waits.
 /// </summary>
 [TestClass]

@@ -9,8 +9,8 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.ProjectSetup;
 
 /// <summary>
-/// What the pages of the start host that set a project up have in common (New Project, Import Project; design V03 to V05): the heading with its Back, the summary line above the footer, the
-/// busy state in which only Cancel is live (design M02) with its progress bar, and the Cancel that leaves the page when nothing runs. They are the operation pages of
+/// What the pages of the start host that set a project up have in common (New Project, Import Project): the heading with its Back, the summary line above the footer, the
+/// busy state in which only Cancel is live with its progress bar, and the Cancel that leaves the page when nothing runs. They are the operation pages of
 /// <see cref="OperationPageViewModelBase"/> whose Back leaves for the start page.
 /// </summary>
 public abstract class SetupPageViewModelBase : OperationPageViewModelBase

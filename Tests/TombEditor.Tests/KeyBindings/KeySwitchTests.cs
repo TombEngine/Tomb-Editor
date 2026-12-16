@@ -5,12 +5,12 @@ using TestSupport;
 namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
-/// The switch of the keys from the old filter and the hotkey table of the configuration to the router and the file of the key bindings: what is gone, and the order of the start that the migration needs.
+/// The keys of the router and the file of the key bindings: nothing reads the hotkey table of the configuration, no thread filter or hotkey helper is left, and the migration starts in the order it needs.
 /// </summary>
 [TestClass]
 public partial class KeySwitchTests
 {
-    // The files that may still say UI_Hotkeys in code: the property of the configuration, which stays as legacy data so that an older version finds its keys (DECISIONS H.7), and the migration,
+    // The files that may still say UI_Hotkeys in code: the property of the configuration, which stays as legacy data so that an older version finds its keys, and the migration,
     // which reads the element of the XML by its name, once, when the file of the key bindings is missing.
     private static readonly string[] s_codeAllowed = ["Configuration.cs", "HotkeyMigrationStartup.cs"];
 
@@ -39,11 +39,8 @@ public partial class KeySwitchTests
     }
 
     [TestMethod]
-    public void TheOldKeyFilterAndItsHelpersAreGone()
+    public void NoSourceUsesTheThreadFilterOrTheHotkeyHelpers()
     {
-        Assert.IsFalse(File.Exists(Path.Combine(Golden.RepositoryRoot, "TombEditor", "MainWindow.Hotkeys.cs")));
-        Assert.IsFalse(File.Exists(Path.Combine(Golden.RepositoryRoot, "TombEditor", "KeyBindingsWrapper.cs")));
-
         foreach (string file in FindSources())
         {
             foreach (string line in File.ReadAllLines(file))

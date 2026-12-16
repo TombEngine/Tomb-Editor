@@ -9,7 +9,7 @@ internal static class Program
     private static readonly HashSet<string> Forbidden = new(StringComparer.OrdinalIgnoreCase)
     {
         "System.Windows.Forms", "System.Windows.Forms.Primitives", "WindowsFormsIntegration",
-        "TombLib.Forms", "DarkUI", "NAudio.WinForms"
+        "DarkUI", "NAudio.WinForms"
     };
 
     private static readonly HashSet<string> VendorExceptions = new(StringComparer.OrdinalIgnoreCase)

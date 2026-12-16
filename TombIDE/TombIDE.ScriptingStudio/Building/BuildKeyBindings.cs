@@ -6,7 +6,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Building;
 
 /// <summary>
-/// The default keys of the Build command: Ctrl+Shift+B (VS Code, Visual Studio) and F7 (Visual Studio). F9 of the classic TombIDE is the breakpoint of both (key audit, phase 8);
+/// The default keys of the Build command: Ctrl+Shift+B (VS Code, Visual Studio) and F7 (Visual Studio). F9 of the classic TombIDE is the breakpoint of both;
 /// the preset of the classic keys gives it back.
 /// </summary>
 internal sealed class BuildKeyBindings : IKeyBindingContributor

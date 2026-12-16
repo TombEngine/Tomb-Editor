@@ -8,7 +8,7 @@ namespace TombEditor.Tests;
 
 /// <summary>
 /// The configuration of earlier versions stores the theme as the name of the DarkUI palette in <c>UI_WpfTheme</c>. It is read once, mapped to the id of
-/// the same built-in theme in <c>UI_ColorTheme</c>, and the element is dropped by the next save (R9 plan, section 4).
+/// the same built-in theme in <c>UI_ColorTheme</c>, and the element is dropped by the next save.
 /// </summary>
 [TestClass]
 public class ColorThemeMigrationTests
@@ -149,6 +149,6 @@ public class ColorThemeMigrationTests
 
         configuration.Save(stream);
 
-        return Encoding.UTF8.GetString(stream.ToArray()).TrimStart('﻿');
+        return Encoding.UTF8.GetString(stream.ToArray()).TrimStart('\uFEFF');
     }
 }

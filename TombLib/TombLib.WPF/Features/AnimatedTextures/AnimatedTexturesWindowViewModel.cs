@@ -19,9 +19,9 @@ using TombLib.Wad;
 namespace TombLib.WPF.Features.AnimatedTextures
 {
     /// <summary>
-    /// WPF port of <c>FormAnimatedTextures</c> (step 1: set management, frame grid, basic settings).
+    /// The model of the animated textures window: set management, the frame grid, the settings of a set, the animated preview and the
+    /// generation of procedural animations (the partial files of this class).
     /// Edits the host's live <see cref="AnimatedTextureSet"/> list; Cancel restores a backup clone.
-    /// Procedural-animation generation and the animated preview follow in later steps.
     /// </summary>
     public partial class AnimatedTexturesWindowViewModel : DialogViewModel
     {

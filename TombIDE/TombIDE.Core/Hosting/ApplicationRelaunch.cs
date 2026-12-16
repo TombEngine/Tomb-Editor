@@ -6,7 +6,7 @@ using System.IO;
 namespace TombIDE.Core.Hosting;
 
 /// <summary>
-/// Starts the IDE again after this process ended (plan step 4.8): the restart after a change that needs one, and Back to start. The new process is started by <c>Main</c> once the
+/// Starts the IDE again after this process ended: the restart after a change that needs one, and Back to start. The new process is started by <c>Main</c> once the
 /// windows, the studios and the log of this process are gone, and it waits for this process to exit before it opens anything, so the two never hold the same files, drafts, locks
 /// or log at once.
 /// </summary>

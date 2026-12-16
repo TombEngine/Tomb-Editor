@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// The tabs follow a file that was renamed outside the IDE (parity recheck P5).
+/// The tabs follow a file that was renamed outside the IDE.
 /// </summary>
 internal sealed partial class DocumentSession
 {

@@ -15,7 +15,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The toggles of the View menu for the look of the editors (owner feedback 2): word wrap, whitespace, indentation guides, the scroll map and the minimap.
+/// The toggles of the View menu for the look of the editors: word wrap, whitespace, indentation guides, the scroll map and the minimap.
 /// </summary>
 /// <remarks>
 /// <para>

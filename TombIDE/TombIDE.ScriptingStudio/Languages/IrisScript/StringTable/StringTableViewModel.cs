@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 
 /// <summary>
-/// The string table as the grid shows it (plan phase 6, string table editor): the sections and rows of the text of the document, and the commands that
+/// The string table as the grid shows it: the sections and rows of the text of the document, and the commands that
 /// change a row.
 /// </summary>
 /// <remarks>
@@ -339,7 +339,7 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 		_table = IrisScriptStringTableText.Parse(e.After);
 		Sync();
 
-		// An undo or a redo shows the string that it changed, as the editor of WinForms did (parity recheck P16); the focus stays where it is.
+		// An undo or a redo shows the string that it changed, as the editor of WinForms did; the focus stays where it is.
 		if (_history.IsUndoRunning && FindFirstChangedLine(e.Before, e.After) is { } line)
 			RevealNear(line);
 	}

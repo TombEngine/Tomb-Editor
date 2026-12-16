@@ -7,7 +7,7 @@ using TombIDE.ScriptingStudio.Workbench;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The auto-hide tab of a pane goes to the edge that the pane stands at (owner feedback F15), however deep the pane is nested: AvalonDock answers from the nearest panel
+/// The auto-hide tab of a pane goes to the edge that the pane stands at, however deep the pane is nested: AvalonDock answers from the nearest panel
 /// only, which put the tab of the file explorer (in a column split vertically) on the top edge.
 /// </summary>
 [TestClass]
@@ -112,7 +112,7 @@ public class AutoHideSidesTests
 		WpfTestHost.Flush();
 
 		Assert.IsInstanceOfType(plainExplorer.Parent, typeof(LayoutAnchorGroup));
-		Assert.AreEqual(AnchorSide.Top, ((LayoutAnchorSide)plainExplorer.Parent.Parent).Side, "Without the keeper the tab is on the wrong edge (the bug of the owner).");
+		Assert.AreEqual(AnchorSide.Top, ((LayoutAnchorSide)plainExplorer.Parent.Parent).Side, "Without the keeper the tab is on the wrong edge.");
 
 		// With the keeper the group is moved to the edge of the pane.
 		(DockingManager manager, LayoutAnchorable explorer) = CreateDefaultShape();

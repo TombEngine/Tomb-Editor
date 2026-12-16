@@ -46,7 +46,7 @@
                 </spaced:SpacedDockPanel>
             </spaced:SpacedDockPanel>
 
-            <!--  Search row (replaces the legacy PopUpSearch pop-up); toggled by the search button  -->
+            <!--  Search row, toggled by the search button  -->
             <spaced:SpacedDockPanel
                 x:Name="searchPanel"
                 DockPanel.Dock="Top"

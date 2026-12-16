@@ -23,7 +23,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Views;
 
 /// <summary>
-/// The Game page (plan step 8.2e, design U01 to U20): the XAML loads with the DarkUI theme on an STA thread, the sections and the jump bar are there, the slots show their previews, the chip and
+/// The Game page: the XAML loads with the DarkUI theme on an STA thread, the sections and the jump bar are there, the slots show their previews, the chip and
 /// the actions, and the splash screen has its settings. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]
@@ -250,7 +250,7 @@ public class GamePageViewTests
 
 			TextBlock note = FindAll<TextBlock>(presenter).Single(static block => block.TextWrapping == TextWrapping.Wrap && block.Text.StartsWith("TombIDE.Shell.Game.Shape.Note", StringComparison.Ordinal));
 
-			// The texts of the test are the keys, which are short; a long note wraps at this width (checked in the real exe, p3-menu).
+			// The texts of the test are the keys, which are short; a long note wraps at this width.
 			Assert.IsTrue(note.ActualWidth <= 340, "The note is not wider than the menu: " + note.ActualWidth);
 		});
 	}
@@ -396,7 +396,7 @@ public class GamePageViewTests
 		{
 			var field = new ColorField { SelectedColor = Color.FromRgb(0x40, 0x40, 0x40) };
 
-			_ = WpfTestHost.Render(field, 200, 40, "colour-field");
+			_ = WpfTestHost.Render(field, 200, 40, "color-field");
 
 			var drop = (DropDownButton)field.FindName("DropButton");
 
@@ -412,13 +412,13 @@ public class GamePageViewTests
 
 			ColorPicker picker = FindAll<ColorPicker>(presenter).Single();
 
-			Assert.AreEqual(ArgbColor.FromRgb(0x40, 0x40, 0x40), picker.Color, "The picker opens on the colour of the field (it showed white in the real exe).");
+			Assert.AreEqual(ArgbColor.FromRgb(0x40, 0x40, 0x40), picker.Color, "The picker opens on the color of the field (it showed white in the real exe).");
 			Assert.IsTrue(picker.IsExpanded && !picker.IsAlphaEnabled && picker.UpdateColorLive, "The popup shows the whole editor, with no alpha, and the field follows every step.");
 			Assert.AreEqual("Standard colors", picker.Palettes?.Single().Name, "The standard colors are a palette of the picker.");
 
 			picker.Color = ArgbColor.FromRgb(0x10, 0x20, 0x30);
 
-			Assert.AreEqual(Color.FromRgb(0x10, 0x20, 0x30), field.SelectedColor, "A colour picked in the popup is the colour of the field.");
+			Assert.AreEqual(Color.FromRgb(0x10, 0x20, 0x30), field.SelectedColor, "A color picked in the popup is the color of the field.");
 		});
 	}
 
@@ -431,7 +431,7 @@ public class GamePageViewTests
 			{
 				var field = new ColorField { SelectedColor = Color.FromRgb(0x40, 0x40, 0x40) };
 
-				_ = WpfTestHost.Render(field, 200, 40, "colour-field");
+				_ = WpfTestHost.Render(field, 200, 40, "color-field");
 
 				var drop = (DropDownButton)field.FindName("DropButton");
 
@@ -449,7 +449,7 @@ public class GamePageViewTests
 					picker.Cancel();
 
 				Assert.IsFalse(drop.IsOpen, "The popup closes.");
-				Assert.AreEqual(accept ? Color.FromRgb(0x10, 0x20, 0x30) : Color.FromRgb(0x40, 0x40, 0x40), field.SelectedColor, accept ? "OK keeps the colour." : "Cancel puts back the colour of the opening.");
+				Assert.AreEqual(accept ? Color.FromRgb(0x10, 0x20, 0x30) : Color.FromRgb(0x40, 0x40, 0x40), field.SelectedColor, accept ? "OK keeps the color." : "Cancel puts back the color of the opening.");
 			}
 		});
 	}
@@ -467,7 +467,7 @@ public class GamePageViewTests
 			Assert.AreEqual(Visibility.Visible, ById<Panel>(view, "SplashEmpty").Visibility);
 			Assert.IsFalse(ById<Panel>(view, "SplashBars").IsEnabled, "The bars show around a picture.");
 			Assert.IsFalse(ById<Button>(view, "SplashLivePreview").IsEnabled, "Live Preview needs a picture.");
-			Assert.AreEqual(5, FindAll<ColorField>(view).Count(), "The start and the end colour of the two bars, and the colour of the text.");
+			Assert.AreEqual(5, FindAll<ColorField>(view).Count(), "The start and the end color of the two bars, and the color of the text.");
 
 			WpfTestHost.Await(page.Splash.Picture.ChooseFileAsync(harness.UserFile("splash.bmp", TestImages.Bitmap24(TestImages.Gradient(512, 256, blue: 30)))));
 

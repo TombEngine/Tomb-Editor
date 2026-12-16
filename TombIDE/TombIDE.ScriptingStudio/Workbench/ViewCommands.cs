@@ -18,7 +18,7 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// </summary>
 /// <remarks>
 /// A slice that lives for one opened project registers with <see cref="CommandHost.Register(string, IEnumerable{CommandDescriptor})"/> when its scope
-/// starts and disposes the handle with the scope (plan 2.5), so it is a startup step and not an <c>ICommandContributor</c>. The step runs before the
+/// starts and disposes the handle with the scope, so it is a startup step and not an <c>ICommandContributor</c>. The step runs before the
 /// window is built, so the menu is made from a complete catalog.
 /// </remarks>
 internal sealed class ViewCommands(CommandHost host, ISettings settings, DocumentSession documents, ILocalizationService localization) : IStudioStartupStep, IDisposable

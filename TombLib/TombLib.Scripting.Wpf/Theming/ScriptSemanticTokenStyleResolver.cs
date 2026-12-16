@@ -75,8 +75,6 @@ public sealed class ScriptSemanticTokenStyleResolver : ISemanticTokenStyleResolv
 	/// <inheritdoc/>
 	public TextRunStyle Resolve(SemanticToken token)
 	{
-		ArgumentNullException.ThrowIfNull(token);
-
 		if (Volatile.Read(ref _state) is not { } state)
 			return TextRunStyle.Empty;
 

@@ -15,7 +15,7 @@ namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
 /// The workbench as the real window renders it on Dark, Black, Light and Classic: the find bar as the editor view hosts it, and the palette
-/// popup (plan phase 4 review #13). The renders are written to <see cref="ThemeTestKit.RenderFolder"/> for a person to look at.
+/// popup. The renders are written to <see cref="ThemeTestKit.RenderFolder"/> for a person to look at.
 /// </summary>
 [TestClass]
 public class WorkbenchThemeTests

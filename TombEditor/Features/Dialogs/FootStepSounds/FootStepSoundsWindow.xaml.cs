@@ -51,7 +51,7 @@ public partial class FootStepSoundsWindow : DialogView
     {
         mapView.ResetVisibleTexture(texture);
 
-        // The previous form cleared the selection when the texture changed.
+        // The selection is cleared when the texture changes.
         mapView.SelectedTexture = TombLib.Utils.TextureArea.None;
     }
 

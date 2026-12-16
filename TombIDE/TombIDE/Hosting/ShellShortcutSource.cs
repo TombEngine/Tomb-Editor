@@ -7,7 +7,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The shortcut source of the shell (F47): the commands of <see cref="ShellCommandCatalog"/> over the key bindings of the shell (<c>ShellKeyBindings.json</c>), with the titles and groups of the
+/// The shortcut source of the shell: the commands of <see cref="ShellCommandCatalog"/> over the key bindings of the shell (<c>ShellKeyBindings.json</c>), with the titles and groups of the
 /// Command Center. The keys of Launch Game, the project switcher, Back and Forward work everywhere (the Scripting Studio lets them through, <see cref="StudioFocus"/>); the others outside the Studio.
 /// </summary>
 public static class ShellShortcutSource

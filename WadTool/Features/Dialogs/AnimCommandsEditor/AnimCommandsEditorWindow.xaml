@@ -54,7 +54,7 @@
 		<Border>
 			<DockPanel LastChildFill="True">
 
-				<!--  Side controls in the order of the legacy form: add / copy / copy to all / delete on top, up / down at the bottom  -->
+				<!--  Side controls: add / copy / copy to all / delete on top, up / down at the bottom  -->
 				<DockPanel DockPanel.Dock="Right" LastChildFill="False">
 					<DockPanel.Margin>
 						<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />

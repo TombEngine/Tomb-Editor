@@ -19,7 +19,7 @@ using TombIDE.Presentation.Shell.Sidebar;
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
-/// The region of the sidebar (step 4.3, design V07 and [SHELL-MODES], [SHELL-SHORTCUTS]): the modes of the project in front, the program shortcuts and the button that adds one. With no
+/// The region of the sidebar: the modes of the project in front, the program shortcuts and the button that adds one. With no
 /// project in front there are no modes, only the shortcuts of the suite. The sidebar is disabled while the project is loading.
 /// </summary>
 public sealed class SidebarViewModel : ObservableObject
@@ -84,7 +84,7 @@ public sealed class SidebarViewModel : ObservableObject
 	/// <summary>Gets a value indicating whether a project is in front, so that the sidebar shows its modes.</summary>
 	public bool HasModes => _modes.Count > 0;
 
-	/// <summary>Gets a value indicating whether the sidebar answers: not while the project in front is loading ([SHELL-STARTUP-LOAD]).</summary>
+	/// <summary>Gets a value indicating whether the sidebar answers: not while the project in front is loading.</summary>
 	public bool IsEnabled => _shell?.ActiveSession?.IsStarting != true;
 
 	/// <summary>Gets the tooltip of the button that adds a shortcut.</summary>

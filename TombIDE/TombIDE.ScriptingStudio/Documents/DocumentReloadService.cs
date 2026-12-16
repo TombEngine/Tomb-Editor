@@ -18,13 +18,13 @@ using TombLib.Scripting.State;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Follows the files of the script folder on disk (plan T47f): a document whose file another program changed is reloaded, and a document that
+/// Follows the files of the script folder on disk: a document whose file another program changed is reloaded, and a document that
 /// has unsaved text asks what should win; the files that changed are also reported to the parts of the studio that read project files.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A <see cref="FileWatchSupervisor"/> watches the script folder (the folder WinForms watched; the explorer and the quick open list it too) and
-/// replays what a failed watcher missed. <c>.tide</c> is never reported (T46: the studio writes its own state there, and the folder can lie below
+/// replays what a failed watcher missed. <c>.tide</c> is never reported (the studio writes its own state there, and the folder can lie below
 /// the script folder when that is the project root). The dispatch queues the changed paths on a <see cref="FileReloadCoordinator{TDecision}"/> and
 /// starts a pass without awaiting it, because a prompt would stall the watcher and a failing pass would count as a failed dispatch.
 /// </para>

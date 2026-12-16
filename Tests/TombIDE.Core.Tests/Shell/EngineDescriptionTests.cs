@@ -4,7 +4,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The texts of the engine selection view: each engine shows the credit and the warnings of the engine help window of the old IDE (parity checklist, M6).
+/// The texts of the engine selection view: each engine shows the credit and the warnings of the engine help window of the old IDE.
 /// </summary>
 [TestClass]
 public class EngineDescriptionTests

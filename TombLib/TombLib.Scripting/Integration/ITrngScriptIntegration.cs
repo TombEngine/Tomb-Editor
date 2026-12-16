@@ -9,7 +9,7 @@ namespace TombLib.Scripting.Integration;
 /// </summary>
 /// <remarks>
 /// An <see cref="IEngineScriptIntegration"/> implements this interface when its engine has plugins; the host asks for it by type and answers
-/// "not supported" for an engine without it (plan T33, T34). Like the level requests, each member produces a <see cref="WorkspaceEdit"/> over
+/// "not supported" for an engine without it. Like the level requests, each member produces a <see cref="WorkspaceEdit"/> over
 /// the document snapshots of the workspace, so it works for open and closed files.
 /// </remarks>
 public interface ITrngScriptIntegration

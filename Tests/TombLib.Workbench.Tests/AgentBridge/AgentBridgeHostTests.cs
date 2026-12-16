@@ -448,12 +448,9 @@ public class AgentBridgeHostTests
     [TestMethod]
     public async Task TheSetupTextNamesTheExecutableTheRelayArgumentAndTheBridge()
     {
-        string? copied = null;
-
-        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { CopyText = text => copied = text });
+        await using var kit = new AgentBridgeTestKit();
 
         Assert.AreEqual(0, kit.Host.GetSnippets().Count, "The text names the bridge that serves, so there is none while the bridge is off.");
-        Assert.IsFalse(kit.Host.CopySnippet("Claude Code"));
 
         kit.Host.Start();
 
@@ -461,24 +458,5 @@ public class AgentBridgeHostTests
 
         Assert.IsTrue(snippets.Count > 0);
         Assert.IsTrue(snippets.All(snippet => snippet.Text.Contains("--mcp-relay", StringComparison.Ordinal)), "Every snippet names the relay argument.");
-
-        string agent = snippets[0].Agent;
-
-        Assert.IsTrue(kit.Host.CopySnippet(agent.ToUpperInvariant()), "The agent name matches without regard to case.");
-        Assert.AreEqual(snippets[0].Text, copied);
-        Assert.IsFalse(kit.Host.CopySnippet("No Such Agent"));
-    }
-
-    [TestMethod]
-    public async Task CopyingReportsAHostWithoutAClipboardAndAClipboardThatFails()
-    {
-        await using var noClipboard = new AgentBridgeTestKit();
-        await using var failing = new AgentBridgeTestKit(options: new AgentBridgeOptions { CopyText = static _ => throw new InvalidOperationException("locked") });
-
-        noClipboard.Host.Start();
-        failing.Host.Start();
-
-        Assert.IsFalse(noClipboard.Host.CopySnippet(noClipboard.Host.GetSnippets()[0].Agent));
-        Assert.IsFalse(failing.Host.CopySnippet(failing.Host.GetSnippets()[0].Agent), "A clipboard that is locked never throws into the settings page.");
     }
 }

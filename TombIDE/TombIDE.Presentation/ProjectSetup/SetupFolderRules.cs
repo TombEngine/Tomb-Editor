@@ -6,7 +6,7 @@ using System.Linq;
 namespace TombIDE.Presentation.ProjectSetup;
 
 /// <summary>
-/// The checks of a folder that a project is set up in, as the pages of New Project and Import Project show them inline (design V03 to V05: "Validation is inline. Next stays disabled until the
+/// The checks of a folder that a project is set up in, as the pages of New Project and Import Project show them inline ("Validation is inline. Next stays disabled until the
 /// name, the location and the engine are valid"). Core checks everything again when the project is made; these checks only keep the page from offering a button that cannot work.
 /// </summary>
 public static class SetupFolderRules

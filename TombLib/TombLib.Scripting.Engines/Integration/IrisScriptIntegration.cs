@@ -1,7 +1,6 @@
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -20,13 +19,13 @@ namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
 /// The script integration of the engines that use IrisScript (TR4 and, through <see cref="TrngScriptIntegration"/>, TRNG): it registers, renames and checks
-/// levels in <c>Script.txt</c> and the default language file (plan T33, T34).
+/// levels in <c>Script.txt</c> and the default language file.
 /// </summary>
 /// <remarks>
 /// <para>
 /// It reads the files through the document snapshot source, so an open document answers with its unsaved text and a closed one is read from disk, and it
 /// returns <see cref="WorkspaceEdit"/>s that the host applies as one undo step. A file the engine does not have (no main script file, no language file) is left
-/// out of the edit instead of failing the request. The text of a level block is what the old <c>ScriptGenerator</c> wrote, unchanged.
+/// out of the edit instead of failing the request. The text of a level block is the format that earlier TombIDE releases wrote, unchanged (existing scripts depend on it).
 /// </para>
 /// </remarks>
 public class IrisScriptIntegration : IEngineScriptIntegration
@@ -89,8 +88,6 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
 		ITextSnapshot? language = await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false);
 
@@ -102,8 +99,6 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		var edits = new List<WorkspaceEdit?>();
 
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script)
@@ -118,9 +113,6 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(oldName);
-		ArgumentNullException.ThrowIfNull(newName);
-
 		var edits = new List<WorkspaceEdit?>();
 
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script)
@@ -133,14 +125,12 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	}
 
 	/// <summary>
-	/// Creates the text of the <c>[Level]</c> block of a level, as the old script generator wrote it.
+	/// Creates the text of the <c>[Level]</c> block of a level, in the format that earlier TombIDE releases wrote.
 	/// </summary>
 	/// <param name="level">The level.</param>
 	/// <returns>The block, without a line break at its end.</returns>
 	public static string CreateLevelBlock(LevelRegistration level)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		string horizon = level.Horizon ? "ENABLED" : "DISABLED";
 
 		return string.Join(
@@ -182,8 +172,6 @@ public sealed class TrngScriptIntegration : IrisScriptIntegration, ITrngScriptIn
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(pluginName);
-
 		return await _snapshotSource.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script
 			? Merge([ScriptWriter.AddPluginEntry(DocumentUri.FromLocalPath(ScriptFile), script, pluginName)])
 			: Merge([]);
@@ -192,8 +180,6 @@ public sealed class TrngScriptIntegration : IrisScriptIntegration, ITrngScriptIn
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> AddNgStringAsync(string text, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(text);
-
 		return await _snapshotSource.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is { } language
 			? Merge([LanguageWriter.AddNgString(DocumentUri.FromLocalPath(LanguageFile), language, text)])
 			: Merge([]);

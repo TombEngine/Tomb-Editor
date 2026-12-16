@@ -15,7 +15,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The jump list of the taskbar button (plan step 4.1): the recent projects by project name. A click starts the executable with the project file, which a running IDE of the same
+/// The jump list of the taskbar button: the recent projects by project name. A click starts the executable with the project file, which a running IDE of the same
 /// configuration receives through the single instance, and which otherwise starts the IDE on that project.
 /// </summary>
 /// <remarks>

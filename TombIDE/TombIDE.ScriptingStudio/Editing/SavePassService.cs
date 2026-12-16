@@ -15,7 +15,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The pass over the text that a save of the user makes (owner feedback 2): trim the trailing whitespace of the lines, and end the file with a newline, each only when it is asked
+/// The pass over the text that a save of the user makes: trim the trailing whitespace of the lines, and end the file with a newline, each only when it is asked
 /// for.
 /// </summary>
 /// <remarks>

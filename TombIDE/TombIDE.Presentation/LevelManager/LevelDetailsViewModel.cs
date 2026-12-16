@@ -17,7 +17,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// The details pane of the Level Manager (plan step 6.2, design V10, V11; [LEVEL-MAIN-PRJ2], [LEVEL-RESOURCES]): the <c>.prj2</c> file that the selected level opens, chosen in a grid of its files,
+/// The details pane of the Level Manager: the <c>.prj2</c> file that the selected level opens, chosen in a grid of its files,
 /// and the resources of that file (textures, wads, imported geometry). The choice is written to the project file at once, as the legacy IDE did; there is no Apply button.
 /// </summary>
 /// <remarks>

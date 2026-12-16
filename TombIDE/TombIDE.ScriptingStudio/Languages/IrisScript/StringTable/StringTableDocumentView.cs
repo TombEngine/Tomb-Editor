@@ -5,7 +5,7 @@ using System;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 
 /// <summary>
-/// The string table as a second view of its document (plan phase 6, string table editor): the document store keeps the text, this view holds a copy of it
+/// The string table as a second view of its document: the document store keeps the text, this view holds a copy of it
 /// and publishes each change of a row at once, so the code view of the same file follows live and the dirty state, the save, the reload and the
 /// language server mirror are the ones of the document.
 /// </summary>

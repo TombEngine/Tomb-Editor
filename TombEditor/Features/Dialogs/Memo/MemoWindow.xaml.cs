@@ -35,7 +35,7 @@ public partial class MemoWindow : DialogView
     {
         WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormMemo");
 
-        // The legacy form opens with the whole text selected.
+        // The dialog opens with the whole text selected.
         memoTextBox.Focus();
         memoTextBox.SelectAll();
     }

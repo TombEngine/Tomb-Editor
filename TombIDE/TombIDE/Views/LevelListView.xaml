@@ -31,7 +31,7 @@
 			</Style>
 
 			<!--
-				A level (design V10): the name and, under it, the ~/file.prj2 (the full path for an external level) in muted 11 px; at the end the mark of a level that cannot be used, where its last build is
+				A level: the name and, under it, the ~/file.prj2 (the full path for an external level) in muted 11 px; at the end the mark of a level that cannot be used, where its last build is
 				(a tick, "45 %", "Queued", "Failed"), and, on the selected row, Rename Level, Open Level Folder and Delete Level as the translucent icon buttons of the start page. The buttons act on the
 				selected level, which is the level of the row that shows them.
 			-->
@@ -187,7 +187,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The list pane (design V10, V12, R10): the Low tone with the Border_Low edge. Its toolbar is a 33 px header band at the top (Create a New Level..., Import an Existing Level..., and Refresh List as
+		The list pane: the Low tone with the Border_Low edge. Its toolbar is a 33 px header band at the top (Create a New Level..., Import an Existing Level..., and Refresh List as
 		an icon at the end), the search box follows 8 px under it, then the rows, then the action row with the hint and the two actions of the selected level (Re-build Level, and Open in Tomb Editor, the
 		default button). With no levels the pane keeps the band, disables the search, and shows the two tiles as its empty state; there is no action row.
 	-->
@@ -439,7 +439,7 @@
 					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Search.NoMatch}"
 					Visibility="{Binding HasNoMatches, Converter={StaticResource VisibleIfTrue}}" />
 
-				<!--  The empty state (design V12): a 13 px semibold title, one muted line, then the two tiles stacked.  -->
+				<!--  The empty state: a 13 px semibold title, one muted line, then the two tiles stacked.  -->
 				<spaced:SpacedStackPanel
 					MaxWidth="360"
 					HorizontalAlignment="Center"

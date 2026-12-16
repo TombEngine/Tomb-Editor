@@ -3,7 +3,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Tests.EngineUpdate;
 
 /// <summary>
-/// The matching of an update path against the entries of a package (plan step 3.6): a folder, a file, and every file of an extension, always below the <c>Engine</c> folder of the package.
+/// The matching of an update path against the entries of a package: a folder, a file, and every file of an extension, always below the <c>Engine</c> folder of the package.
 /// </summary>
 [TestClass]
 public class UpdatePathTests

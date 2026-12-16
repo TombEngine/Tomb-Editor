@@ -10,19 +10,18 @@ namespace TombIDE.Presentation.Shell;
 /// </summary>
 public enum StartPageKind
 {
-	/// <summary>The start page: the open and recent projects (step 5.1).</summary>
+	/// <summary>The start page: the open and recent projects.</summary>
 	Home,
 
-	/// <summary>The page that creates a new project (steps 5.2).</summary>
+	/// <summary>The page that creates a new project.</summary>
 	NewProject,
 
-	/// <summary>The page that imports a game folder as a project (step 5.3).</summary>
+	/// <summary>The page that imports a game folder as a project.</summary>
 	ImportProject
 }
 
 /// <summary>
-/// What the main region shows while no project is in front: the host of the start pages (phase 5). The start page is built (step 5.1); New Project and Import Project show a placeholder under
-/// their heading until steps 5.2 and 5.3 replace it.
+/// What the main region shows while no project is in front: the host of the start pages, which are the start page, New Project and Import Project.
 /// </summary>
 public sealed class StartPageHostViewModel : ObservableObject
 {
@@ -53,7 +52,7 @@ public sealed class StartPageHostViewModel : ObservableObject
 	/// <summary>Gets the start page: the open and recent projects.</summary>
 	public StartPageViewModel Home { get; }
 
-	/// <summary>Gets the page that the host shows (a view model that the data templates map to its view), or <see langword="null"/> for a page that is not built yet.</summary>
+	/// <summary>Gets the page that the host shows (a view model that the data templates map to its view), or <see langword="null"/> when Import Project is asked for before <see cref="ShowImport"/> made its page.</summary>
 	public object? Current
 	{
 		get => _current;

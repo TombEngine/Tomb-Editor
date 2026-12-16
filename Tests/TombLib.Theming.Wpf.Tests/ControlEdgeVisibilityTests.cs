@@ -8,7 +8,7 @@ namespace TombLib.Theming.Wpf.Tests;
 /// <summary>
 /// Every theme that the tools ship (the DarkUI themes and the bundled files, among them One Dark Pro and Tokyo Night) draws a combo box, a text
 /// box, a number box, a check box and a button that can be seen on the surfaces where they sit: the window background and the sunken and header
-/// backgrounds of a panel or a group. The edge or the fill of each control is at least 1.5:1 to the surface (owner item F79, where the combo
+/// backgrounds of a panel or a group. The edge or the fill of each control is at least 1.5:1 to the surface (the combo
 /// boxes of One Dark Pro had no border and a fill that is the color of the window). The controls and their fills are the table of
 /// <see cref="ThemeResolver.ControlEdgeFills"/>. A soft edge that a theme was authored with is in <see cref="s_softEdges"/>, with its floor and its
 /// reason; nothing else may fall under 1.5:1.
@@ -27,10 +27,10 @@ public class ControlEdgeVisibilityTests
     // The soft edges that a shipped theme was authored with, each with the least ratio that it keeps. A theme that is not here, or an edge under its floor, fails.
     private static readonly SoftEdge[] s_softEdges =
     [
-        .. SoftEdges(["DarkUI Dark"], 1.35, "Dark refined A (R7): the owner chose #4F5355, 1.36:1 to the window, over the harder #5C5C5C."),
-        .. SoftEdges(["DarkUI Light"], 1.25, "Light is a soft theme by design (R7): its borders are #CECECE and #D4D4D4 on #F8F8F8."),
+        .. SoftEdges(["DarkUI Dark"], 1.35, "The refined Dark: the color is #4F5355, 1.36:1 to the window, over the harder #5C5C5C."),
+        .. SoftEdges(["DarkUI Light"], 1.25, "Light is a soft theme by design: its borders are #CECECE and #D4D4D4 on #F8F8F8."),
         .. SoftEdges(["DarkUI Black"], 1.45, "Black is #262626 and #333333 on #0D0D0D (1.28:1 to 1.48:1); the header surface is a step lighter.", Dropdown, Input),
-        .. SoftEdges(["DarkUI Black"], 1.2, "The Black button border is #262626 (R7), 1.24:1 to the header surface #121212.", Button),
+        .. SoftEdges(["DarkUI Black"], 1.2, "The Black button border is #262626, 1.24:1 to the header surface #121212.", Button),
         .. SoftEdges(["VS15", "Monokai", "Obsidian", "SharpLua Classic", "Tomorrow Night"], 1.35, "A TombIDE dark theme that is based on Dark and keeps its #4F5355 edges."),
         .. SoftEdges(["NG Center", "Tomorrow"], 1.25, "A TombIDE light theme that is based on Light and keeps its soft #CECECE edges."),
         .. SoftEdges(["Light Modern"], 1.45, "VS Code's own dropdown.border of Light Modern, #CECECE on #F8F8F8, which VS Code shows as it is.", Dropdown),
@@ -100,7 +100,7 @@ public class ControlEdgeVisibilityTests
     [TestMethod]
     public void OneDarkPro_ComboBoxIsNotTheColorOfItsSurface()
     {
-        // Owner item F79: dropdown.border, dropdown.background and sideBar.background of One Dark Pro are one color.
+        // The combo boxes of One Dark Pro had no visible edge: dropdown.border, dropdown.background and sideBar.background of One Dark Pro are one color.
         ThemeDefinition definition = LoadAllThemes().Single(static theme => theme.Name == "One Dark Pro").Definition;
 
         Assert.AreNotEqual(definition.Colors["Color_Surface"], definition.Colors["Color_Dropdown_Border"]);

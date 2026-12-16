@@ -1,3 +1,4 @@
+using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
@@ -19,13 +20,12 @@ using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
-using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Tests.Editing;
 
 /// <summary>
-/// The editing commands of the quality-of-life slice (owner feedback 2): what each one does to the active editor, the keys it declares, and that it is unavailable, with
+/// The editing commands of the quality-of-life slice: what each one does to the active editor, the keys it declares, and that it is unavailable, with
 /// the reason, while no editor is open.
 /// </summary>
 [TestClass]
@@ -596,7 +596,7 @@ public class EditorFeatureCommandsTests
 		}
 	}
 
-	// Parity recheck P1: Ctrl+Space forces the completion list in every language, as it did in the IrisScript, GameFlow and TRX editors of WinForms.
+	// Ctrl+Space forces the completion list in every language, as it did in the IrisScript, GameFlow and TRX editors of WinForms.
 	[TestMethod]
 	public void TriggerCompletion_IsOnCtrlSpace_AndAsksTheProviderOfTheActiveEditor() => WpfTestHost.RunAsync(async () =>
 	{

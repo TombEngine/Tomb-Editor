@@ -17,7 +17,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// Draws a thin line, in the border color of the theme, above each <c>[Section]</c> header of an IrisScript document (parity inventory section 5; plan phase 3 review).
+/// Draws a thin line, in the border color of the theme, above each <c>[Section]</c> header of an IrisScript document.
 /// </summary>
 /// <remarks>
 /// <para>

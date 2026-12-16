@@ -14,21 +14,20 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// A theme switch reaches live elements: the colors that are drawn follow Dark, then Light, then Dark again (review 1, finding B1). It
-/// guards the applier of phase R3c, which replaces the palette files by one detached dictionary: a brush that is merged once is not
+/// A theme switch reaches live elements: the colors that are drawn follow Dark, then Light, then Dark again. It
+/// guards the applier, which replaces the palette by one detached dictionary: a brush that is merged once is not
 /// re-evaluated when only its color changes, so the test reads the brushes that the visual tree draws with, not the resource lookup.
 /// </summary>
 /// <remarks>
 /// The DataGrid rows (alternation, selection) and the AvalonDock palette follow a switch through <see cref="ThemeManager.Apply(ThemeDefinition)"/> as
-/// well (review 3, M1): a row used to take its fill from a visual state storyboard, which keeps the brush that it resolved when it started.
+/// well: a row used to take its fill from a visual state storyboard, which keeps the brush that it resolved when it started.
 ///
-/// Not covered here, because the test project references DarkUI.WPF alone: the TombLib.Workbench.Wpf bridge keys and an ElementHost root
-/// (HostedThemeRoots).
+/// Not covered here, because the test project references DarkUI.WPF alone: the TombLib.Workbench.Wpf bridge keys.
 /// </remarks>
 [TestClass]
 public class RuntimeThemeSwitchTests
 {
-    // The values of Color_Button_Background, Color_Control_Background and Color_Selection_Inactive on Dark (DarkColors.xaml) and on Light (the Light theme file, R7).
+    // The values of Color_Button_Background, Color_Control_Background and Color_Selection_Inactive on Dark (DarkColors.xaml) and on Light (the Light theme file).
     private static readonly Dictionary<Theme, (Color Button, Color Control, Color SelectionLostFocus)> s_expected = new()
     {
         [Theme.Dark] = (Color.FromRgb(0x45, 0x49, 0x4A), Color.FromRgb(0x45, 0x49, 0x4A), Color.FromRgb(0x5C, 0x5C, 0x5C)),

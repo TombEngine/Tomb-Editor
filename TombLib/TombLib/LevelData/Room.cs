@@ -1838,7 +1838,7 @@ namespace TombLib.LevelData
 
             foreach (var staticMesh in Objects.OfType<StaticInstance>())
             {
-                // Сheck if static Mesh is in the Auto Merge list
+                // Check if static Mesh is in the Auto Merge list
                 var entry = Level.Settings.AutoStaticMeshMerges.Find((mergeEntry) =>
                     mergeEntry.meshId == staticMesh.WadObjectId.TypeId);
 

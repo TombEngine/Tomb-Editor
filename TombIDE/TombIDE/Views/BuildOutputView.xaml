@@ -78,7 +78,7 @@
 				</spaced:SpacedStackPanel>
 			</DataTemplate>
 
-			<!--  A problem of the Problems tab: the row that every notice of the application has for a problem (design U20): the icon, the level in semibold and what is wrong.  -->
+			<!--  A problem of the Problems tab: the row that every notice of the application has for a problem: the icon, the level in semibold and what is wrong.  -->
 			<DataTemplate DataType="{x:Type levels:BuildProblem}">
 				<controls:ProblemRow
 					AutomationProperties.AutomationId="BuildProblem"
@@ -100,7 +100,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The Output pane (design V16, owner feedback): a pane like the list and the details above it (the Low tone with the Border_Low edge), with the same 33 px header band ("Output", the muted source and
+		The Output pane: a pane like the list and the details above it (the Low tone with the Border_Low edge), with the same 33 px header band ("Output", the muted source and
 		the Clear and Close buttons at the end), the strip of the running build (the compile icon, "Re-build All Levels: 3 of 4", the progress bar with the level and its step over it, Cancel Build)
 		and the lines under it, which sit in the pane with no box of their own. The tabs Output and Problems are in the embedded tab style of the details pane, at the bottom.
 	-->

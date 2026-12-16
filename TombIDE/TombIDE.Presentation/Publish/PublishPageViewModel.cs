@@ -18,7 +18,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Publish;
 
 /// <summary>
-/// The Publish page of the Level Manager (plan step 6.7, design V18; covers [FLOW-ARCHIVE]): "Level Manager &gt; Publish", with the text of the <c>README.txt</c> on the left (edited in the text
+/// The Publish page of the Level Manager: "Level Manager &gt; Publish", with the text of the <c>README.txt</c> on the left (edited in the text
 /// editor of the Scripting Studio, which the view makes), and on the right the archive file with Browse and what the archive will contain. Generate Archive writes the archive with a progress bar and
 /// Cancel in the footer; when it is done the footer says "Archive created" with Show in Explorer and Generate Again.
 /// </summary>
@@ -96,7 +96,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 	/// <summary>Gets a value indicating whether an archive was made and the footer says so.</summary>
 	public bool IsDone => _state == PublishPageState.Done;
 
-	/// <summary>Gets a value indicating whether the form can be edited: not while the archive is written (design M02).</summary>
+	/// <summary>Gets a value indicating whether the form can be edited: not while the archive is written.</summary>
 	public bool IsFormEnabled => IsIdle;
 
 	/// <summary>Gets or sets the text of the <c>README.txt</c> at the root of the archive; an empty text gives an archive without one.</summary>

@@ -11,7 +11,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The layout of the Find in Files panel (F22): the glyphs of the toggles and buttons share one stroke with round caps, and the find box, the replace box and the include and exclude boxes end at
+/// The layout of the Find in Files panel: the glyphs of the toggles and buttons share one stroke with round caps, and the find box, the replace box and the include and exclude boxes end at
 /// the same x. The panel is drawn in Dark and Light to <see cref="ThemeTestKit.RenderFolder"/> for a person to look at.
 /// </summary>
 [TestClass]

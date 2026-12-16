@@ -15,8 +15,7 @@ public partial class KeyboardLayoutWindow : DialogView
 
     private KeyboardLayoutWindowViewModel? Vm => DataContext as KeyboardLayoutWindowViewModel;
 
-    // A found or newly selected row is scrolled into view, like the previous grid did.
-    /// <summary>Double-click on a data row (not on headers, scroll bars or buttons) starts listening for a replacing hotkey, as WinForms CellDoubleClick does.</summary>
+    /// <summary>Double-click on a data row (not on headers, scroll bars or buttons) starts listening for a replacing hotkey.</summary>
     private void HotkeysGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         for (var source = e.OriginalSource as System.Windows.DependencyObject; source is not null; source = source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(source) : System.Windows.LogicalTreeHelper.GetParent(source))
@@ -31,6 +30,7 @@ public partial class KeyboardLayoutWindow : DialogView
         }
     }
 
+    // A found or newly selected row is scrolled into view.
     private void HotkeysGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (sender is System.Windows.Controls.DataGrid { SelectedItem: { } selected } grid)
@@ -55,7 +55,7 @@ public partial class KeyboardLayoutWindow : DialogView
             _ => e.Key
         };
 
-        var winFormsKey = (EditorKey)KeyInterop.VirtualKeyFromKey(pressedKey);
+        var keyCode = (EditorKey)KeyInterop.VirtualKeyFromKey(pressedKey);
         var modifiers = EditorKey.None;
 
         if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
@@ -67,7 +67,7 @@ public partial class KeyboardLayoutWindow : DialogView
         if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0)
             modifiers |= EditorKey.Alt;
 
-        vm.OnListenKeyDown(winFormsKey | modifiers);
+        vm.OnListenKeyDown(keyCode | modifiers);
         e.Handled = true;
     }
 

@@ -50,7 +50,7 @@
 			</Style>
 
 			<!--
-				A plugin (design V17, R3, R10): the name it gives itself and, under it, the file name of its library in muted 11 px. On the selected row, at the end: Open Plugin Folder and Remove from Project as the
+				A plugin: the name it gives itself and, under it, the file name of its library in muted 11 px. On the selected row, at the end: Open Plugin Folder and Remove from Project as the
 				translucent icon buttons of the other lists (a plugin that is not deployed to the engine shows Install in place of Remove). The row of a plugin that is being installed has the step in
 				place of the file name, and at its end the slim progress bar and the Cancel Install button (a filled stop glyph); it has no other button. The buttons act on the selected plugin, which is the plugin of
 				the row that shows them.
@@ -180,7 +180,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The list pane (design V17, V17b, R10): the Low tone with the Border_Low edge, as the list of levels. Its toolbar is a 33 px header band at the top (Install Plugin from .zip Archive..., Install Plugin
+		The list pane: the Low tone with the Border_Low edge, as the list of levels. Its toolbar is a 33 px header band at the top (Install Plugin from .zip Archive..., Install Plugin
 		from Folder..., and Refresh Plugin List as an icon at the end), the search box follows 8 px under it, then the rows. There is no action row: the plugin list has no primary action. With no
 		plugins the pane keeps the band, disables the search, and shows the two tiles as its empty state. A .zip archive or a folder dropped on the pane is installed.
 	-->
@@ -192,7 +192,7 @@
 
 			<!--
 				The toolbar band: the list-wide commands as icon and text, Refresh Plugin List as an icon at the end. The two install labels need about 430 px; in a narrower pane they are the short labels,
-				with the full names in the tooltips (design R10).
+				with the full names in the tooltips.
 			-->
 			<Border
 				x:Name="ToolbarBand"
@@ -335,7 +335,7 @@
 					Text="{loc:Localize ~TombIDE.Shell.PluginManager.Search.NoMatch}"
 					Visibility="{Binding HasNoMatches, Converter={StaticResource VisibleIfTrue}}" />
 
-				<!--  The empty state (design R6, V17): a 13 px semibold title, one muted line, then the two tiles stacked.  -->
+				<!--  The empty state: a 13 px semibold title, one muted line, then the two tiles stacked.  -->
 				<spaced:SpacedStackPanel
 					MaxWidth="360"
 					HorizontalAlignment="Center"

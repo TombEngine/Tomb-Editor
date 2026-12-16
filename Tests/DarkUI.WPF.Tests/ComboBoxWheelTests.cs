@@ -9,7 +9,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="ComboBoxWheel"/> (R8 plan, C9): a closed, enabled combo box that has the focus steps through its items by one per notch and takes the wheel, an unfocused one leaves the wheel to its
+/// <see cref="ComboBoxWheel"/>: a closed, enabled combo box that has the focus steps through its items by one per notch and takes the wheel, an unfocused one leaves the wheel to its
 /// page unless the app opted into wheel-on-hover (<see cref="WheelBehavior.RequireFocus"/>), an open list scrolls as usual, and a combo box can opt out. The implicit styles of the combo box and of
 /// the searchable combo box turn it on.
 /// </summary>

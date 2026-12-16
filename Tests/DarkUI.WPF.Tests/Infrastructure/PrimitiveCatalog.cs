@@ -9,7 +9,7 @@ namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
 /// The primitives and keyed variants of DarkUI.WPF that the guard tests cover, with the states that their templates draw.
-/// This list is the "primitive and state list" that the size and pixel goldens pin (plan, phase 0). A primitive that is missing here
+/// This list is the "primitive and state list" that the size and pixel goldens pin. A primitive that is missing here
 /// has no golden: add it here and regenerate on purpose.
 /// </summary>
 internal static class PrimitiveCatalog
@@ -358,7 +358,7 @@ internal static class PrimitiveCatalog
                 Cell = new Size(104, 40)
             },
 
-            // Status severity (R8, C1): a column for each severity, after the normal look. A new primitive goes at the end, so that no cell above moves.
+            // Status severity: a column for each severity, after the normal look. A new primitive goes at the end, so that no cell above moves.
             new Primitive
             {
                 Name = "TextBox.Status",
@@ -453,7 +453,7 @@ internal static class PrimitiveCatalog
                 Cell = new Size(120, 52)
             },
 
-            // The flat family (R8, C2).
+            // The flat family.
             MakeButton("Button.Flat", "ButtonFlat", s_flatButtonStates),
             MakeToggle("ToggleButton.Flat", "ToggleButtonFlat", s_flatToggleStates),
             new Primitive
@@ -464,7 +464,7 @@ internal static class PrimitiveCatalog
                 States = s_flatToggleStates
             },
 
-            // The search box (R8, C3): the size of a text box, and a column for each state that its template draws.
+            // The search box: the size of a text box, and a column for each state that its template draws.
             new Primitive
             {
                 Name = "SearchBox",
@@ -490,7 +490,7 @@ internal static class PrimitiveCatalog
                 PixelContent = ContentKind.Empty
             },
 
-            // Muted text and the empty state (R8, C4). The text styles draw nothing without text, so only their sizes are pinned.
+            // Muted text and the empty state. The text styles draw nothing without text, so only their sizes are pinned.
             new Primitive
             {
                 Name = "TextBlock.MutedText",
@@ -531,7 +531,7 @@ internal static class PrimitiveCatalog
                 Cell = new Size(120, 100)
             },
 
-            // The badge and the chip (R8, C5).
+            // The badge and the chip.
             new Primitive
             {
                 Name = "Badge",
@@ -545,7 +545,7 @@ internal static class PrimitiveCatalog
                 Cell = new Size(104, 40)
             },
 
-            // The section family (R8, C6).
+            // The section family.
             new Primitive
             {
                 Name = "GroupBox.SectionFlat",
@@ -568,7 +568,7 @@ internal static class PrimitiveCatalog
                 States = [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled]
             },
 
-            // The dialog footer (R8, C7): one button and the leading content fit a cell; the behavior test lays out the usual three buttons.
+            // The dialog footer: one button and the leading content fit a cell; the behavior test lays out the usual three buttons.
             new Primitive
             {
                 Name = "DialogFooter",
@@ -577,7 +577,7 @@ internal static class PrimitiveCatalog
                 Cell = new Size(128, 40)
             },
 
-            // The small library items (R8, C8).
+            // The small library items.
             MakeButton("Button.DataGridCell", "DataGridCellButton", s_flatButtonStates, [ContentKind.Empty, ContentKind.Rectangle]),
             new Primitive
             {

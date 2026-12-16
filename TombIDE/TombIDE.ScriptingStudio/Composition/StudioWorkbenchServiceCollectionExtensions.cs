@@ -38,8 +38,6 @@ public static class StudioWorkbenchServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioWorkbench(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddWorkbenchWpf();
 		// The host registers the options before the slice (the settings slice takes its options the same way), because the key bindings file is read while the slice is composed.
 		StudioWorkbenchOptions options = services

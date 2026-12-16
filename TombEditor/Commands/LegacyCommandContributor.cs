@@ -23,8 +23,8 @@ namespace TombEditor.Commands;
 /// <para>
 /// Every descriptor is <see cref="CommandKind.Interactive"/>, whatever the command does. Most of the commands change the level without a dialog, but a few of
 /// them ask the user in some cases (a confirmation, a locked room, a file), and the kind of a command decides whether an agent may run it: sorting the legacy
-/// commands by what they ask is a decision for each command group, taken when the group gets its own commands with arguments. Until then the agent bridge cannot
-/// reach any of these. The editor is read when a command runs, never when the commands are created, so the contributor can be resolved before the editor exists.
+/// commands by what they ask is decided for each command group, when the group declares its own commands with arguments. The agent bridge cannot
+/// reach a command that no group has taken. The editor is read when a command runs, never when the commands are created, so the contributor can be resolved before the editor exists.
 /// </para>
 /// <para>
 /// A command that a command group (<see cref="ICommandGroup"/>) claims is left out: the group declares that id itself, with the same descriptor, so the catalog holds each id once.

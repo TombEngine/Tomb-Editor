@@ -6,7 +6,7 @@
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
 
-	<!-- The File Explorer: the toolbar of catalog commands (T29), the filter box, and the tree list of the script folder. The toolbar and the tree view are added by the code behind (they are made from the surface and the controller). -->
+	<!-- The File Explorer: the toolbar of catalog commands, the filter box, and the tree list of the script folder. The toolbar and the tree view are added by the code behind (they are made from the surface and the controller). -->
 	<Grid>
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />

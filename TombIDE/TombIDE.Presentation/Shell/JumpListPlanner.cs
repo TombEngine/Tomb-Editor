@@ -7,7 +7,7 @@ using TombIDE.Core.Recents;
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
-/// What the taskbar jump list of the IDE shows (plan step 4.1): the recent projects, by project name, newest first. The list is made here and given to the window system by the
+/// What the taskbar jump list of the IDE shows: the recent projects, by project name, newest first. The list is made here and given to the window system by the
 /// WPF layer, so the choice of the entries is a plain function that a test can run.
 /// </summary>
 public static class JumpListPlanner

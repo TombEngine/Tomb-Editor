@@ -12,8 +12,6 @@ namespace TestSupport;
 /// </summary>
 public static class Golden
 {
-    private static string? s_repositoryRoot;
-
     /// <summary>The environment variable that makes a run write the goldens instead of comparing with them.</summary>
     public const string UpdateVariable = "TE_UPDATE_GOLDENS";
 
@@ -21,8 +19,8 @@ public static class Golden
     public static bool Updating
         => string.Equals(Environment.GetEnvironmentVariable(UpdateVariable), "1", StringComparison.Ordinal);
 
-    /// <summary>Gets the folder of the repository (the folder of <c>Tomb Editor.sln</c>), found from the folder of the test assembly.</summary>
-    public static string RepositoryRoot => s_repositoryRoot ??= FindRepositoryRoot();
+    /// <summary>Gets the folder of the repository (the folder of <c>Tomb Editor.slnx</c>), found from the folder of the test assembly.</summary>
+    public static string RepositoryRoot => RepositoryLocator.FindRoot();
 
     /// <summary>Writes a golden file with CRLF line endings and no byte order mark, without failing the test.</summary>
     /// <param name="folder">The folder of the golden.</param>
@@ -35,21 +33,6 @@ public static class Golden
 
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, caseName + extension), Normalize(text).Replace("\n", "\r\n"), new UTF8Encoding(false));
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
-                return directory.FullName;
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException("The repository root (the folder of Tomb Editor.sln) was not found above " + AppContext.BaseDirectory);
     }
 
     /// <summary>Compares a text golden, or rewrites it when regenerating.</summary>

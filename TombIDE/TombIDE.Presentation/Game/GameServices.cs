@@ -12,7 +12,7 @@ using TombIDE.Presentation.Shell.Commands;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// What the Game page needs from the application (plan step 8.2d): the services of Core that read and change the pictures, the launcher and the splash screen of a project, the programs that
+/// What the Game page needs from the application: the services of Core that read and change the pictures, the launcher and the splash screen of a project, the programs that
 /// show a folder or a file, and the ways to tell the user what happened. The page of one session takes the session as input, so none of these services knows which project it works for.
 /// </summary>
 /// <param name="Images">Reads, checks and writes the pictures of the slots of the engine and the splash picture.</param>

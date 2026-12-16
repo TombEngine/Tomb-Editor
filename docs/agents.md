@@ -1,0 +1,158 @@
+# Agents and MCP: the roadmap
+
+The goal: every tool of the suite (Tomb Editor, TombIDE, WadTool and SoundTool) is fully usable by an AI agent through
+MCP, so a user can describe a level, by text or by voice, and an agent can build it from an empty project to a compiled,
+play-tested level without the user touching the UI. This file is the plan of record for that work. Work items have ids
+(`AG-nn`) so a session can be given one item and its dependencies.
+
+Scope for now is **one agent at a time** per tool. Several agents editing one level at once comes later; the items marked
+"foundation" prepare for it without building it.
+
+## Where it stands
+
+| Tool | Bridge | What an agent can do today |
+|---|---|---|
+| TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window |
+| SoundTool | starts from the options | open and save files, add, create, select and delete sounds, add and delete samples, play, build TR2 and TR3 sound files, unpack; no command edits the properties of a sound |
+| WadTool | starts from the options | wad info, list objects, remove an object, assign an id, two lighting and two UV conversions, consolidate textures |
+| Tomb Editor | **not started anywhere** | about 50 commands are written and tested (rooms, sectors, objects; queries `rooms.list`, `sectors.get`, `objects.list`), with an allow-list in `TombEditor/Agent/TombEditorAgentRules.cs`, but no code starts the bridge |
+
+The bridge itself is shared: `TombLib/TombLib.Workbench/AgentBridge` serves the command catalog of a tool over a named pipe
+of the current user (no network port), off by default, with an explicit allow-list and an approval prompt.
+
+## Design
+
+### What other editors do, and what we take from them
+
+- **Roblox Studio** ships its MCP server inside the editor and turns it on with one switch ("Enable Studio as MCP
+  server" in the assistant panel). With several Studio windows open, the agent lists them and picks the active one.
+  We take: one obvious switch per tool, and an instance list so an agent can tell two open Tomb Editors apart.
+- **Blender MCP** works from three kinds of tool: a scene summary, running code in the editor, and a look at the
+  viewport. We take: a cheap summary query that orients the agent first, and a scripting escape hatch (the sandboxed Lua
+  tool of the Toolkit bridge) for batches. The look tool waits for the renderer rewrite (see "Not now").
+- **Unity, Godot and Unreal MCP projects** group many small tools into families (assets, scenes, materials, scripts,
+  editor) and expose the console and play mode. We take: commands grouped by family with consistent names
+  (`rooms.*`, `sectors.*`, `textures.*`, `lights.*`, `project.*`), and the compile log and game log as readable data.
+
+### Rules every agent command follows
+
+- **No dialogs.** An agent command never opens a window, never needs the mouse and never depends on the current selection
+  unless it says so. Interactive commands stay off the allow-list.
+- **Addressed by id.** Rooms by slot, sectors by room and coordinates, objects by id, textures by name and index.
+- **One undo step** per command, named after the command, so the user can undo an agent's work step by step.
+- **Read back what changed.** An edit answers with the changed state (or its fingerprint), so the agent does not have to
+  query again. Queries and edits carry a fingerprint of what they read, which is the foundation for conflict checks.
+- **Units stated.** Every number says its unit (sectors, clicks of 256 units, world units, degrees).
+- **Described for the model.** Every command, argument and answer field has a description, because the agent reads
+  them to decide what to call.
+
+### Turning it on
+
+- **One master switch per tool**, in its options and in a menu, like Roblox Studio. The switches live in one suite
+  settings file in `TombLib`, so TombIDE can show an **AI agents** page that lists every tool with its switch and one
+  **Copy agent setup** that writes the MCP client entries for all tools at once.
+- **Recommended permissions on by default**, effective only under the master switch: every query, and every edit the
+  user reviews or can undo. Destructive or file-writing commands start off and are one click away.
+- **Auto mode**, an opt-in per tool, off by default: the agent's allowed edits run without a prompt. A status indicator
+  shows that an agent is working, with a Stop button. Without auto mode, the prompt offers "Allow all listed commands
+  for this session" next to "Allow once" and "Allow for this session".
+- Queries never prompt once the master switch is on.
+
+## Work items
+
+Single-agent coverage first. Each item names its main folders, what "done" means, and what it depends on.
+
+### Enablers
+
+- **AG-00. Compile check off Windows.** Cloud sessions run on Linux. Find out what builds there (WPF projects with
+  `EnableWindowsTargeting`; `TombLib.Rendering` needs `fxc.exe`) and add the smallest switch that lets a Linux session
+  compile everything, for example prebuilt shader blobs used when `fxc` is missing. Done: `dotnet build` of the solution
+  succeeds on Linux with the switch, and Windows builds are unchanged. Tests that start WPF still need Windows (CI).
+- **AG-01. Agent settings and auto mode** (`TombLib/TombLib.Workbench*`, `TombLib.WPF`, each tool's options). The suite
+  settings file, master switch per tool, recommended permissions, auto mode, the status indicator with Stop, the
+  allow-all choice in the prompt, the TombIDE AI agents page, and one Copy agent setup for the suite. Existing settings
+  move into it on first run.
+- **AG-02. Instances.** A tool that runs twice gets two pipes; an agent can list the running tools of the suite (tool,
+  open file or project, process) and pick one, like Roblox Studio's instance list.
+
+### Tomb Editor
+
+- **AG-10. Start the bridge** (`TombEditor/Agent`). Controller, setting, approval prompt and relay, copied from WadTool
+  and SoundTool; the existing allow-list goes live. Depends on AG-01.
+- **AG-11. Level queries.** `level.summary` (rooms, counts, settings, engine), `rooms.get` (one room with its portals,
+  flip and alternate rooms, ambient light, flags), `portals.list`, `sectors.get` extended with diagonal and extra split
+  heights and per-face texture ids, `triggers.list`, `lights.list`, `volumes.list`, `eventSets.list`, `textures.list`
+  (level textures and animated sets), `objects.get` (one object in full: OCB, Lua name, color, flags).
+- **AG-12. Spatial queries.** What is at a world point (room, sector, floor and ceiling height), headroom and step height
+  at a sector, whether two rooms connect and through which portals, a walkable route between two sectors (Lara's step,
+  jump and climb limits), and a line-of-sight check.
+- **AG-13. Text views.** A top-down text map of a room (heights, walls, portals, objects as characters) and a side
+  section, so an agent sees the shape of a room without an image.
+- **AG-14. Texturing commands.** Apply a texture to faces or an area, by rule (floors, walls, ceilings, slopes), with
+  alignment, rotation, flipping and UV mode; copy texturing from one room to another; load and remove level textures;
+  animated texture sets.
+- **AG-15. Lighting commands.** Add, move and edit lights (type, color, intensity, radius, direction), room ambient and
+  sun settings, and relight.
+- **AG-16. Level data commands.** Triggers, volumes and event sets, flip maps, level settings (engine, wads, sounds,
+  textures), imported geometry, sinks, cameras and flyby sequences.
+- **AG-17. Compile and validate.** Run the level compile, answer the log, the warnings and the errors as data, and the
+  existing level checks (unreachable rooms, bad portals, missing Lara) as a list with room and sector.
+- **AG-18. Play test.** Through TombIDE (AG-31): start the game on the compiled level, collect its log, stop it.
+
+### Helpers that make an agent good at levels
+
+- **AG-20. Lighting assistant.** Read the light levels a room will have (an estimate per sector from the lights and
+  ambient), report rooms that are too dark or flat, and suggest or apply a light layout for a room type (corridor,
+  hall, outdoor with sun).
+- **AG-21. Texturing assistant.** Texture a room from a palette of the level's textures by rule (floor, wall, trim,
+  ceiling, slope), keep tiling aligned across sectors and rooms, and flag stretched or misaligned faces.
+- **AG-22. Building blocks.** Higher-level commands an agent reaches for often: carve a corridor between two rooms, add
+  a door with its trigger, add stairs or a slope of a given rise, add a pit or a ledge, connect two rooms with a portal.
+  Each is one undo step built from the low-level commands.
+- **AG-23. Level rules as data.** The movement limits (step, jump, climb, headroom) and the engine limits (room size,
+  object counts) as a query, so the agent does not guess them.
+
+### TombIDE
+
+- **AG-30. Project management.** Create a project from a template, open and close it, list and add levels, project
+  settings, plugins, and the level's script entries.
+- **AG-31. Build and play.** Build the project, start and stop the game, read the game log.
+- **AG-32. Scripting coverage.** Write files directly in auto mode (each as one undo step), create and rename files,
+  run the script checks.
+
+### WadTool and SoundTool
+
+- **AG-40. WadTool coverage.** Open, save and create wads; import, export, copy and rename objects between wads;
+  meshes and textures; the per-object settings; animation listing and simple animation edits where the editor has
+  them as commands.
+- **AG-41. SoundTool coverage.** Edit the properties of a sound (volume, range, chance, pitch, flags, sample order) and
+  of the catalog; the rest is covered.
+
+### Quality and documentation
+
+- **AG-50. End-to-end tests** per tool over the real pipe: list the commands, run a query, run an edit, undo it.
+- **AG-51. Generated reference.** A command reference per tool generated from the catalog (ids, descriptions,
+  arguments, answers) and a "Connect an agent" guide in `docs/`.
+- **AG-52. A first-level walkthrough.** A scripted run that builds, textures, lights, compiles and play-tests a small
+  level only through the agent commands; it proves coverage and is the example in the guide.
+
+### Several agents (foundation only)
+
+- **AG-60. Conflict checks.** Edits accept the fingerprint they were based on and refuse a stale one.
+- **AG-61. Claims and per-agent undo.** An agent can claim rooms; undo groups carry the agent that made them.
+- **AG-62. Change feed.** A query for the changes since a revision, so an agent sees edits made by others.
+
+## Not now
+
+- **Screenshots and a viewport look tool**, until the renderer rewrite on Silk.NET (DirectX 11, OpenGL, Vulkan): a look
+  tool must use that renderer's render-to-texture and readback, not the current one, so it is not built twice. The text
+  views (AG-13) cover the need meanwhile.
+- **Several agents editing at once** beyond the foundation items.
+
+## Order
+
+AG-00 and AG-01 first, then in parallel by tool, because the tools touch separate folders: AG-10 to AG-17 (Tomb
+Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-23) follow the Tomb
+Editor queries and commands they build on. AG-50 to AG-52 close each tool's work, and the foundation items come last.
+
+The waves, the session prompt and the rules for cloud sessions are in [work-plan.md](work-plan.md).

@@ -33,7 +33,7 @@ namespace TombLib.Workbench.Wpf.Dialogs;
 /// <see cref="Labels"/>, which the studio assigns again after a language switch.
 /// </para>
 /// <para>
-/// The name carries the prefix because <c>TombLib.WPF.Services.MessageBoxService</c> (the <c>IMessageService</c> of the old studio) is
+/// The name carries the prefix because <c>TombLib.WPF.Services.MessageBoxService</c> (the <c>IMessageService</c> of TombLib.WPF) is
 /// another type, and a composition root that imports both namespaces needs no alias.
 /// </para>
 /// </remarks>
@@ -124,7 +124,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
 
         using var closer = new CancellationCloser(dispatcher, cancellationToken);
 
-        // The registered owner is a WPF window in a WPF host: the box then owns itself as that window, which it centers over and closes with, and a native owner is left to the WinForms host.
+        // A shown WPF window as the owner (the registered one, when the callback names none): the box owns itself as that window, which it centers over and closes with.
         Window? owner = _options.GetOwner?.Invoke() ?? DialogOwner.GetWindow();
         T result = await show(owner, CreateOptions(owner, closer));
 
@@ -142,9 +142,9 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
             application.Resources[MessageBoxResourceKeys.MessageBoxContentInputStyle] = new Style(typeof(TextBox), textBox);
     }
 
-    // A box that has no WPF owner is owned by the native window of the host; with none registered (a zero handle) it has no native owner, and the modal finds a window of the application.
-    internal NativeWindow? GetNativeOwner(Window? owner)
-        => owner is null ? DialogOwner.NativeOwnerOf(_options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle) : null;
+    // A box that has no shown WPF owner is owned by the registered window by its handle; with none registered (a zero handle) it has no native owner, and the modal finds a window of the application.
+    private static NativeWindow? GetNativeOwner(Window? owner)
+        => owner is null ? DialogOwner.NativeOwnerOf(DialogOwner.Handle) : null;
 
     private MessageBoxPresentationOptions CreateOptions(Window? owner, CancellationCloser closer)
         => MessageBoxPresenter.DefaultOptions with

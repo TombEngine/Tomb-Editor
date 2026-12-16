@@ -4,7 +4,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// The entries of the taskbar jump list (plan step 4.1): the recent projects by project name, the project opened last first, and only the projects that are there.
+/// The entries of the taskbar jump list: the recent projects by project name, the project opened last first, and only the projects that are there.
 /// </summary>
 [TestClass]
 public class JumpListPlannerTests

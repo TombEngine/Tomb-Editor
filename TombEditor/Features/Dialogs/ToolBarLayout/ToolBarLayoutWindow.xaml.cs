@@ -12,7 +12,7 @@ public partial class ToolBarLayoutWindow : DialogView
         InitializeComponent();
     }
 
-    // Like the previous dialog, double-clicking a button moves it to the other list.
+    // Double-clicking a button moves it to the other list.
     private void AvailableList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         => ExecuteForClickedItem(sender, e, (viewModel) => viewModel.AddCommand);
 

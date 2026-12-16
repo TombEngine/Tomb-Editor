@@ -9,7 +9,7 @@ using TombIDE.Tests.Infrastructure;
 namespace TombIDE.Tests.Imaging;
 
 /// <summary>
-/// The pictures that are scaled on the CPU follow the display (plan step 8.2h, review S4): the element that draws the tile of the icon mosaic reads the scale of the display from itself,
+/// The pictures that are scaled on the CPU follow the display: the element that draws the tile of the icon mosaic reads the scale of the display from itself,
 /// not from the main window, and the previews draw again when the scale of the display changes.
 /// </summary>
 [TestClass]

@@ -59,7 +59,7 @@ public enum SplashWriteResult
 }
 
 /// <summary>
-/// Reads and writes <c>splash.xml</c>, the settings of the splash screen of the launcher (plan step 8.2c, decision Q8). The Game page saves on every change, so a write is cheap to ask
+/// Reads and writes <c>splash.xml</c>, the settings of the splash screen of the launcher. The Game page saves on every change, so a write is cheap to ask
 /// for: the changes of one project are written one after the other, atomically (the launcher never reads half a file), and a write that would not change the file is not made.
 /// </summary>
 public interface ISplashSettingsStore

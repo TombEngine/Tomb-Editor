@@ -15,7 +15,7 @@ using WpfStatusBar = System.Windows.Controls.Primitives.StatusBar;
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
 
 /// <summary>
-/// The slide and the fade of the argument hint (F71): the active argument stays in view, the slide stays between the start and the end of the text,
+/// The slide and the fade of the argument hint: the active argument stays in view, the slide stays between the start and the end of the text,
 /// and text that is cut off at an edge fades out there.
 /// </summary>
 [TestClass]

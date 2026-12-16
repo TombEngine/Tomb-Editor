@@ -13,14 +13,14 @@ using TombLib.Workbench.Wpf.Input;
 namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
-/// The gate of the key router against the old key filter of the main window: every rule of the filter, for every key of a table, in every mode and with every kind of focus. The old filter is copied into
+/// The gate of the key router against the legacy key filter of the main window: every rule of the filter, for every key of a table, in every mode and with every kind of focus. The legacy filter is copied into
 /// <see cref="LegacyKeyFilterOracle"/>, so the gate is checked against what the filter did.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class TombEditorKeyGateTests
 {
-    /// <summary>One key: what the old filter read from the message, and the WPF event that makes the same press.</summary>
+    /// <summary>One key: what the legacy filter read from the message, and the WPF event that makes the same press.</summary>
     private sealed record Press(string Name, Keys KeyData, Key Key, ModifierKeys Modifiers);
 
     private static readonly Press[] s_presses =
@@ -66,7 +66,7 @@ public class TombEditorKeyGateTests
         new("Shift+F1", Keys.Shift | Keys.F1, Key.F1, ModifierKeys.Shift)
     ];
 
-    // The focus: the controls that the old filter looked at (the text inputs, the timeline) and the ones that it did not (lists, grids, buttons, nothing).
+    // The focus: the controls that the legacy filter looked at (the text inputs, the timeline) and the ones that it did not (lists, grids, buttons, nothing).
     private static readonly (string Name, Func<IInputElement?> Create)[] s_focuses =
     [
         ("nothing", static () => null),
@@ -251,7 +251,7 @@ public class TombEditorKeyGateTests
     [TestMethod]
     public void TheRouterConsumesTheKeysThatTheOldFilterSwallowed_AndOnlyThose()
     {
-        // H.28: the oracle's "swallowed" is the old return value, which the host (the thread filter) turned into "the key goes no further". Through the router the same keys, with bound commands,
+        // The oracle's "swallowed" is the legacy return value, which the host (the thread filter) turned into "the key goes no further". Through the router the same keys, with bound commands,
         // must end consumed (Handled) or not, key for key.
         StaUiThread.Run(() =>
         {
@@ -300,12 +300,12 @@ public class TombEditorKeyGateTests
                                 rig.FocusedElement);
 
                             Assert.AreEqual(expected.Swallowed, e.Handled, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: consumed");
-                            Assert.IsTrue(rig.Ran.Count == before || expected.RanHotkeys, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: a command ran where the old filter did not run the hotkeys");
+                            Assert.IsTrue(rig.Ran.Count == before || expected.RanHotkeys, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: a command ran where the legacy filter did not run the hotkeys");
 
-                            // The converse, for each case: a key that has a command, where the old filter ran the hotkeys, ran it.
+                            // The converse, for each case: a key that has a command, where the legacy filter ran the hotkeys, ran it.
                             if (expected.RanHotkeys && oldHotkeys.Any(set => set.Value.Contains((Hotkey)press.KeyData)))
                             {
-                                Assert.IsTrue(rig.Ran.Count > before, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: the old filter ran a command here and the router did not");
+                                Assert.IsTrue(rig.Ran.Count > before, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: the legacy filter ran a command here and the router did not");
                                 mustHaveRun++;
                             }
 
@@ -316,7 +316,7 @@ public class TombEditorKeyGateTests
                 }
 
                 Assert.IsTrue(bound > 100, "The table has plenty of keys with a bound command that ran: " + bound);
-                Assert.AreEqual(bound, mustHaveRun, "Every key that ran a command is one that the old filter ran too, and the converse holds case by case.");
+                Assert.AreEqual(bound, mustHaveRun, "Every key that ran a command is one that the legacy filter ran too, and the converse holds case by case.");
             }
             finally
             {
@@ -340,7 +340,7 @@ public class TombEditorKeyGateTests
                 foreach (Press press in s_presses)
                     Assert.AreEqual(press.KeyData, EditorKeyData.From(SyntheticKeyEvents.KeyDown(source, press.Key, press.Modifiers)), press.Name);
 
-                Assert.AreEqual(Keys.Oem6, EditorKeyData.From(SyntheticKeyEvents.KeyDown(source, Key.Oem6, isDeadKey: true)), "A dead key has the virtual key that the old filter read from the message.");
+                Assert.AreEqual(Keys.Oem6, EditorKeyData.From(SyntheticKeyEvents.KeyDown(source, Key.Oem6, isDeadKey: true)), "A dead key has the virtual key that the legacy filter read from the message.");
                 Assert.AreEqual(Keys.Oem3 | Keys.Shift, EditorKeyData.From(SyntheticKeyEvents.KeyDown(source, Key.Oem3, ModifierKeys.Shift, isDeadKey: true)));
                 Assert.AreEqual(Keys.Control | Keys.Alt | Keys.E, EditorKeyData.From(SyntheticKeyEvents.KeyDown(source, Key.E, altGr: true)), "AltGr is Ctrl+Alt, as it was.");
             }

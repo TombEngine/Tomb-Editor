@@ -5,7 +5,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
-/// Visual Studio Code discovery and the extension prompt (plan step 4.3, [SHELL-VSCODE]): what is asked, in which order, and what is kept.
+/// Visual Studio Code discovery and the extension prompt: what is asked, in which order, and what is kept.
 /// </summary>
 [TestClass]
 public class CodeEditorWorkflowTests

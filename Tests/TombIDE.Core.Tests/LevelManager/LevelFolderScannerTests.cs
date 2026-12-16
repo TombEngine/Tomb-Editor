@@ -10,7 +10,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManager;
 
 /// <summary>
-/// The scan of the levels folder when a project is opened (plan step 3.3, [SHELL-STARTUP-LOAD]): folders that are already registered are skipped, a folder with a level file
+/// The scan of the levels folder when a project is opened: folders that are already registered are skipped, a folder with a level file
 /// becomes a level and its files get the game settings of the project, folders with only backups are skipped, and a file that lies directly in the levels folder is reported.
 /// </summary>
 [TestClass]

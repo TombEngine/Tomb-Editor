@@ -1,3 +1,4 @@
+using DarkUI.WPF.Extensions;
 using Nickelony.Toolkit.EditorGroups;
 using System;
 using System.Collections.Generic;
@@ -5,7 +6,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
@@ -84,7 +84,7 @@ internal sealed class StudioParts(StudioLayoutService layouts, DocumentSession d
 	/// <returns>The index of the part, or -1 when the focus is in none of them.</returns>
 	public static int IndexOfFocus(IReadOnlyList<StudioPart> parts)
 	{
-		for (DependencyObject? current = Keyboard.FocusedElement as DependencyObject; current is not null; current = GetParent(current))
+		for (DependencyObject? current = Keyboard.FocusedElement as DependencyObject; current is not null; current = current.GetVisualOrLogicalParent())
 		{
 			for (int i = 0; i < parts.Count; i++)
 			{
@@ -140,22 +140,10 @@ internal sealed class StudioParts(StudioLayoutService layouts, DocumentSession d
 
 	private static UIElement? FindFocusable(DependencyObject root)
 	{
-		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-		{
-			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+		var elements = root.FindVisualDescendants<UIElement>();
 
-			if (child is UIElement { Focusable: true, IsEnabled: true, IsVisible: true } element && KeyboardNavigation.GetIsTabStop(element))
-				return element;
-
-			if (FindFocusable(child) is { } inner)
-				return inner;
-		}
-
-		return null;
+		return elements.FirstOrDefault(element => element is { Focusable: true, IsEnabled: true, IsVisible: true } && KeyboardNavigation.GetIsTabStop(element));
 	}
-
-	private static DependencyObject? GetParent(DependencyObject child)
-		=> child is Visual ? VisualTreeHelper.GetParent(child) ?? LogicalTreeHelper.GetParent(child) : LogicalTreeHelper.GetParent(child);
 }
 
 /// <summary>

@@ -15,12 +15,12 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Languages.Lua;
 
 /// <summary>
-/// Follows the language server of one Lua binding (plan phase 6, Lua module): a status segment with its state, and one problem in the Problems list while the
+/// Follows the language server of one Lua binding: a status segment with its state, and one problem in the Problems list while the
 /// server is missing or failed to start.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The server starts when something asks for the features of the binding (T35), so the segment says "not started" until then. The provider tells the studio
+/// The server starts when something asks for the features of the binding, so the segment says "not started" until then. The provider tells the studio
 /// of a startup failure and of the capabilities that its server negotiated (the server is ready when it has some), from threads of its own, so every event is
 /// posted to the UI dispatcher. A server that is not installed is one problem with the path that was looked at, never a dialog, and a failed start is one problem with the reason;
 /// either goes away when the server is ready. A restart ends the old provider and follows the new one.

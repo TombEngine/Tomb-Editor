@@ -7,7 +7,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// What the documents core needs of the editor in a tab, whatever kind it is (phase 5 review #5): the text editor of a script file or a custom editor
+/// What the documents core needs of the editor in a tab, whatever kind it is: the text editor of a script file or a custom editor
 /// of a file format (the IrisScript string table).
 /// </summary>
 /// <remarks>

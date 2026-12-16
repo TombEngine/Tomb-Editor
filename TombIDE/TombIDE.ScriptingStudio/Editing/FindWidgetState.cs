@@ -11,7 +11,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// What every find widget of the editors shares and the user keeps: the last search texts, the last replacement texts and the width of the widget (plan owner feedback 3, F7).
+/// What every find widget of the editors shares and the user keeps: the last search texts, the last replacement texts and the width of the widget.
 /// </summary>
 /// <remarks>
 /// The texts and the width are read from the user settings when the first widget needs them, and written back when they change. The width is the one that the user chose with the grip of
@@ -78,8 +78,6 @@ internal sealed class FindWidgetState : IDisposable
 	/// <param name="bar">The bar of an editor view.</param>
 	public void Attach(FindBar bar)
 	{
-		ArgumentNullException.ThrowIfNull(bar);
-
 		bar.FindHistory = FindHistory;
 		bar.ReplaceHistory = ReplaceHistory;
 		bar.RequestedWidth = RequestedWidth;

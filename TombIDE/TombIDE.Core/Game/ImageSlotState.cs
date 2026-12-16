@@ -5,7 +5,7 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// What a slot holds in a project (plan step 8.2b, the states of the slots in U09).
+/// What a slot holds in a project.
 /// </summary>
 public enum ImageSlotStatus
 {

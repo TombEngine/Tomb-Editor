@@ -24,7 +24,6 @@ public sealed class DialogCatalog
     public DialogCatalog()
     {
         _ = Add<InputBoxWindowViewModel, InputBoxWindow>()
-            .Add<InputDialogViewModel, InputDialog>()
             .Add<ComboPickerDialogViewModel, ComboPickerDialog>()
             .Add<ColorPickerViewModel, ColorPickerWindow>()
             .Add<GeometryIOSettingsWindowViewModel, GeometryIOSettingsWindow>()

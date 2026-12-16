@@ -20,7 +20,7 @@ namespace TombLib.WPF.CustomControls;
 /// frame/keyframe ticks, frame number labels, the cursor, the (middle- or shift-drag) selection,
 /// the fading highlight, state change ranges and frame-based anim command markers; same public API
 /// (Minimum/Maximum/Value/Selection*, Highlight, Animation, ValueChanged/SelectionChanged/
-/// MinMaxChanged/AnimCommandDoubleClick) as the legacy control.
+/// MinMaxChanged/AnimCommandDoubleClick).
 /// </summary>
 public class AnimationTrackBar : FrameworkElement
 {
@@ -83,11 +83,10 @@ public class AnimationTrackBar : FrameworkElement
         // The palette follows the theme only while the control is in a tree.
         _ = ThemeTokens.WhenChanged(this, ResetPalette);
 
-        // Some legacy rectangles intentionally overflow the bottom edge and relied on
-        // GDI clipping to the control bounds.
+        // Some rectangles intentionally overflow the bottom edge and rely on clipping to the control bounds.
         ClipToBounds = true;
 
-        // WinForms takes the keyboard focus when the pointer enters the slider, so the frame keys work right after editing a field.
+        // The slider takes the keyboard focus when the pointer enters it, so the frame keys work right after editing a field.
         Focusable = true;
 
         _highlightTimer.Tick += HighlightTimer_Tick;
@@ -97,7 +96,7 @@ public class AnimationTrackBar : FrameworkElement
     {
         base.OnMouseEnter(e);
 
-        if (System.Windows.Window.GetWindow(this) is { IsActive: true })
+        if (System.Windows.Window.GetWindow(this) is { IsActive: true } && HoverFocus.MayTake(this))
             Focus();
     }
 
@@ -378,7 +377,7 @@ public class AnimationTrackBar : FrameworkElement
         }
         else if (e.LeftButton == MouseButtonState.Pressed)
         {
-            // Warp cursor at the edges, like the legacy control
+            // Warp the cursor at the edges so a drag can go on.
             var cursorPosition = PointerState.ScreenPosition;
             if (x <= 0)
                 PointerState.ScreenPosition = new System.Drawing.Point(cursorPosition.X + (int)ActualWidth - 2, cursorPosition.Y);

@@ -16,7 +16,7 @@ using TombLib.Workbench.Palette;
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
 
 /// <summary>
-/// The other items of the status bar in the style of VS Code (owner feedback 2, Q6): the row and column open Go to Line, the selection reads "(12 selected)", and the line ending
+/// The other items of the status bar in the style of VS Code: the row and column open Go to Line, the selection reads "(12 selected)", and the line ending
 /// item shows LF, CRLF or Mixed and converts the text.
 /// </summary>
 [TestClass]

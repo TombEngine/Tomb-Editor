@@ -14,7 +14,7 @@ using TombIDE.Presentation.Shell.Studio;
 namespace TombIDE.Presentation.Shell.Loading;
 
 /// <summary>
-/// What a project does before it can be used (design V08, [SHELL-STARTUP-LOAD], [START-LAUNCHER-UPDATE]): it checks the launcher, completes the files that the engine needs, and lets the studio
+/// What a project does before it can be used: it checks the launcher, completes the files that the engine needs, and lets the studio
 /// start, one step after another, and tells the loading surface where it is. What it found (a launcher that was updated, a project file that was converted) goes to the status bar and never
 /// interrupts. A step that fails is logged and the project opens without it; only Cancel stops the start.
 /// </summary>

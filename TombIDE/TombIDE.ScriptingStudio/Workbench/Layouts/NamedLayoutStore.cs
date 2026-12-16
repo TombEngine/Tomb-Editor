@@ -16,7 +16,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 
 /// <summary>
-/// The named layouts of the studio (plan T15, 2.6): the built-in "Default" and "Classic", made again at every start and guarded against delete
+/// The named layouts of the studio: the built-in "Default" and "Classic", made again at every start and guarded against delete
 /// and overwrite, and the layouts the user saved, kept globally next to the settings of the user.
 /// </summary>
 /// <remarks>

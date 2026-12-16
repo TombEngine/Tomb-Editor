@@ -5,16 +5,16 @@ using System.Threading;
 namespace TombLib.Scripting.Building;
 
 /// <summary>
-/// The turn on a folder of NG Center (plan step 8.1): one NG Center build at a time, and no other write of the plugin scripts in that folder while a build runs. NG Center is a program of the
+/// The turn on a folder of NG Center: one NG Center build at a time, and no other write of the plugin scripts in that folder while a build runs. NG Center is a program of the
 /// IDE that works inside one folder: the build copies the script folder of the project to <c>TIDE\NGC\VGE\Script</c>, NG Center reads the plugin scripts that lie next to it, and the compiler
 /// log and the compiled files are read from the same folder afterwards. A host that has several projects open at once can start two builds at once, and so can two processes of one installation
-/// (the old and the new TombIDE run side by side, and the new one runs once for each configuration folder); they would clear each other's copy and read each other's log. The deploy of the
+/// (an earlier TombIDE release and this one can run side by side, and this one runs once for each configuration folder); they would clear each other's copy and read each other's log. The deploy of the
 /// Plugin Manager writes the plugin scripts of its project into the same folder, so it takes the turn too.
 /// </summary>
 /// <remarks>
 /// The turn is a <see cref="CrossProcessGate"/> of the Toolkit, a named mutex of the Windows session named after the folder, so it holds across processes, and a process that is killed
 /// during a build gives it back (the next build finds it abandoned, takes it, and stages the folder again before NG Center runs). A mutex belongs to the thread that took it: the turn is
-/// taken and given back by the same thread, which the synchronous build and the deploy do. The prefix of the name is part of the contract between the old and the new TombIDE: both must use
+/// taken and given back by the same thread, which the synchronous build and the deploy do. The prefix of the name is part of the contract with earlier TombIDE releases: both must use
 /// the same name for the same folder, so it must not change.
 /// </remarks>
 public static class NgCenterGate

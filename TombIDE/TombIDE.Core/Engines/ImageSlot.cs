@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// How a game draws a full-screen picture on a screen of another shape than the picture (plan step 8.2a). The Game page draws the preview by this rule, so a change of an engine's
+/// How a game draws a full-screen picture on a screen of another shape than the picture. The Game page draws the preview by this rule, so a change of an engine's
 /// behavior is a change of its data.
 /// </summary>
 public enum ScreenFit

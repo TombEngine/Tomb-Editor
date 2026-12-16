@@ -3,8 +3,8 @@ using TombLib.Scripting.Tests.Architecture;
 namespace TombIDE.Core.Tests.Architecture;
 
 /// <summary>
-/// The source rules of <see cref="NewProjectsArchitectureTests"/> on sample sources: they must find what they are written to find. The new projects are empty
-/// today, so these tests are what shows that the rules will bite once Core has code.
+/// The source rules of <see cref="NewProjectsArchitectureTests"/> on sample sources: they must find what they are written to find, whatever the sources of the projects hold at
+/// the time.
 /// </summary>
 [TestClass]
 public class SourceRulesTests
@@ -24,8 +24,7 @@ public class SourceRulesTests
 	[DataRow("class C { System.Drawing.Color C1; }", "System.Drawing.Color")]
 	[DataRow("class C { void M() => System.Drawing.ColorTranslator.FromHtml(\"White\"); }", "System.Drawing.ColorTranslator.FromHtml")]
 	[DataRow("class C { global::System.Drawing.Bitmap B; }", "System.Drawing.Bitmap")]
-	[DataRow("using DarkUI.Controls;", "DarkUI.Controls")]
-	[DataRow("using TombLib.Forms;", "TombLib.Forms")]
+	[DataRow("using DarkUI.WPF.CustomControls;", "DarkUI.WPF.CustomControls")]
 	[DataRow("using TombLib.WPF.Services;", "TombLib.WPF.Services")]
 	[DataRow("class C { System.Windows.Visibility V; }", "System.Windows.Visibility")]
 	[DataRow("class C { void M() => System.Windows.MessageBox.Show(\"x\"); }", "System.Windows.MessageBox.Show")]

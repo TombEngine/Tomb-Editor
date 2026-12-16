@@ -195,7 +195,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         /// <summary>
         /// Creates an action node at the drop point for a scene object with a Lua name: the first action function taking
-        /// that kind of object gets its name as the argument (WinForms NodeEditor_DragDrop).
+        /// that kind of object gets its name as the argument.
         /// </summary>
         public void CreateNodeForObject(PositionAndScriptBasedObjectInstance item, Point canvasPosition)
         {
@@ -285,10 +285,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             (float)Math.Clamp(canvasX / _options.GridStep, 0.0, _options.GridSize),
             (float)Math.Clamp(_options.GridSize - canvasY / _options.GridStep, 0.0, _options.GridSize));
 
-        /// <summary>Picks a non-overlapping position below the selected node (mirrors NodeEditor.GetBestPosition).</summary>
+        /// <summary>Picks a position for a new node below the selected node, or from the view when none is selected, stepping down until no node overlaps.</summary>
         private void PlaceNode(TriggerNode node)
         {
-            // The real control height is used by WinForms; typical heights of a fresh condition and action node (96 DPI) stand in for it.
+            // The real control height is not known here; typical heights of a fresh condition and action node (96 DPI) stand in for it.
             double estimatedHeight = node is TriggerNodeCondition ? 72.0 : 108.0;
             double width = node.Size;
             double step = _options.GridStep;
@@ -301,7 +301,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
             else
             {
-                // The previous editor mixed view coordinates with pixels here, so a new node lands near the view's top-left corner.
+                // View coordinates are mixed with pixels here, which places a new node near the view's top-left corner; that placement is kept so new nodes appear where users expect them.
                 var viewport = ViewportProvider?.Invoke() ?? new Rect(0.0, 0.0, 0.0, 0.0);
                 double viewX = (viewport.Left + viewport.Width / 2.0) / step;
                 double viewY = _options.GridSize - (viewport.Top + viewport.Height / 2.0) / step;
@@ -326,7 +326,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                     var otherRect = new Rect(other.CanvasLeft, other.CanvasTop, other.Width, other.Height);
                     otherRect.Inflate(marginX, marginY);
 
-                    // Touching edges do not collide (System.Drawing.Rectangle semantics used by WinForms), unlike Rect.IntersectsWith.
+                    // Touching edges do not collide (System.Drawing.Rectangle semantics), unlike Rect.IntersectsWith.
                     if (rect.Left < otherRect.Right && rect.Right > otherRect.Left && rect.Top < otherRect.Bottom && rect.Bottom > otherRect.Top)
                     {
                         colliding = true;
@@ -485,14 +485,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var oldColor = new Vector3(current.R, current.G, current.B) / 255.0f;
 
             // Live-preview while picking; restore the old color on cancel.
-            Vector3? picked = _colorPickerService.PickColor(oldColor, c => node.SetColor(ToMediaColor(c)));
-            node.SetColor(ToMediaColor(picked ?? oldColor));
+            Vector3? picked = _colorPickerService.PickColor(oldColor, c => node.SetColor(ColorConversion.ToColor(c)));
+            node.SetColor(ColorConversion.ToColor(picked ?? oldColor));
         }
-
-        private static Color ToMediaColor(Vector3 color) => Color.FromRgb(
-            (byte)Math.Clamp(Math.Round(color.X * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Y * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Z * 255.0), 0.0, 255.0));
 
         /// <summary>Toggles the lock of every selected node.</summary>
         [RelayCommand(CanExecute = nameof(HasSelectedNode))]
@@ -550,7 +545,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (!await _dialogService.ShowDialogAsync(this, inputBox))
                 return;
 
-            // Nothing happens when no node matches, like the previous editor.
+            // Nothing happens when no node matches.
             var node = Nodes.FirstOrDefault(n => n.Title.Contains(inputBox.Value, StringComparison.OrdinalIgnoreCase));
             if (node is null)
                 return;
@@ -560,7 +555,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         // Connections. A link is dragged from a grip: picking up a grip detaches its current link, and
-        // dropping on an invalid target leaves the node detached (as in the previous editor).
+        // dropping on an invalid target leaves the node detached.
 
         /// <summary>Detaches whatever is linked at the given grip of a node when a link drag starts from it.</summary>
         public void BeginLinkDrag(TriggerNode node, NodeConnection connection)
@@ -623,7 +618,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             foreach (var mode in candidates)
             {
-                // WinForms connects only when the cursor is over the target grip (forgiving near misses by 4 px).
+                // A link connects only when the cursor is over the target grip (forgiving near misses by 4 px).
                 var grip = target.GetGrip(mode);
                 var gripArea = new Rect(target.CanvasLeft + grip.Left, target.CanvasTop + grip.Top, grip.Width, grip.Height);
                 gripArea.Inflate(4.0, 4.0);

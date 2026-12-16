@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.LevelManager;
 
 /// <summary>
-/// The list of levels (plan step 3.4b): the order, the removal of a level (the folder goes to the recycle bin only for a level inside the levels folder), the main <c>.prj2</c>
+/// The list of levels: the order, the removal of a level (the folder goes to the recycle bin only for a level inside the levels folder), the main <c>.prj2</c>
 /// file of a level, and the check of the levels. The recycle bin is replaced by a recorder, so that the tests never touch the real one.
 /// </summary>
 [TestClass]

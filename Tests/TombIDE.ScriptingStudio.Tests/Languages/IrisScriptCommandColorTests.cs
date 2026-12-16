@@ -19,7 +19,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The commands of a TRNG script in the editor of the studio (owner item F100): a command that TRNG added (NEW) has its own color, apart from
+/// The commands of a TRNG script in the editor of the studio: a command that TRNG added (NEW) has its own color, apart from
 /// a command of the classic TR4 script (OLD). The colors come from the semantic tokens of the language service, which the studio feeds with the
 /// documents of the editors.
 /// </summary>

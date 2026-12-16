@@ -12,8 +12,6 @@ internal sealed class ScriptingStudioHostFactory(IServiceProvider rootProvider) 
 	/// <inheritdoc/>
 	public IScriptingStudioHost Create(IScriptingStudioProjectSource project)
 	{
-		ArgumentNullException.ThrowIfNull(project);
-
 		AsyncServiceScope scope = rootProvider.CreateAsyncScope();
 
 		try

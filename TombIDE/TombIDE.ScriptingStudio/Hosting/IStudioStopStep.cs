@@ -21,7 +21,7 @@ public interface IStudioStopStep
 	/// <summary>
 	/// Runs the step.
 	/// </summary>
-	/// <param name="cancellationToken">A token that is never canceled today; it is here so a step awaits like every other call.</param>
+	/// <param name="cancellationToken">A token that is never canceled; it is here so a step awaits like every other call.</param>
 	/// <returns>A task that completes when the step is done.</returns>
 	Task StopAsync(CancellationToken cancellationToken);
 }

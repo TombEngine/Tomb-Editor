@@ -4,18 +4,17 @@ using System.Collections.Generic;
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// The data of the built-in engines. Each value has its source in the legacy code. The item numbers in the comments are the rows of the inventory of the
-/// per-engine behaviors that the rewrite plan was made from.
+/// The data of the built-in engines. Each value has its source in the legacy code.
 /// </summary>
 public static class BuiltInEngines
 {
-	// The common files of every release archive (item 54).
+	// The common files of every release archive.
 	private static readonly string[] s_commonReleaseFiles = ["splash.bmp", "splash.xml"];
 
 	// The audio that the classic level editor engines (TRLE, TRNG) and the Tomb Engine share, relative to the templates folder.
 	private const string SharedTr4TenAudio = "Shared/TR4-TEN Shared Audio.zip";
 
-	// The 32-bit and 64-bit executable folders of the Tomb Engine (item 5).
+	// The 32-bit and 64-bit executable folders of the Tomb Engine.
 	private static readonly PlatformFolders s_tenPlatform = new("Bin/x64", "Bin/x86");
 
 	/// <summary>All built-in engines, in the order of <see cref="EngineIds.All"/>.</summary>
@@ -171,10 +170,10 @@ public static class BuiltInEngines
 		".phd",
 		ambientSoundId: 57,
 		listOrder: 3,
-		executableNames: ["TRX.exe", "TR1X.exe", "Tomb1Main.exe"], // TR1X.exe and Tomb1Main.exe are the names of older releases (item 4).
+		executableNames: ["TRX.exe", "TR1X.exe", "Tomb1Main.exe"], // TR1X.exe and Tomb1Main.exe are the names of older releases.
 		new("tr1", ["TR1X", "Tomb1Main"]),
 		legacyVersionPrefix: "TR1X ",
-		musicPackUrl: "https://lostartefacts.dev/aux/tr1x/music.zip", // Hard-coded on purpose (item 28).
+		musicPackUrl: "https://lostartefacts.dev/aux/tr1x/music.zip", // Hard-coded on purpose.
 		originalAudioFiles: [],
 		levelBadge: "TR1_LVL",
 		pictures: new("legal.webp", "title.webp"),
@@ -207,7 +206,7 @@ public static class BuiltInEngines
 		new("tr3", ["TR3X"]),
 		legacyVersionPrefix: null,
 		musicPackUrl: null,
-		originalAudioFiles: ["cdaudio.wad"], // Item 29.
+		originalAudioFiles: ["cdaudio.wad"],
 		levelBadge: "TR3_LVL",
 		pictures: new("legal_eu.webp", "title_eu.webp"),
 		install: new() { PresetArchive = "TR3X.zip", Layers = ["Sounds/TR3.zip"], LauncherIcon = "Defaults/Game Icons/TR3X.ico", CreatedFolders = ["audio"] });
@@ -221,7 +220,7 @@ public static class BuiltInEngines
 		ScriptProfile = "tr2",
 		DataFileExtension = ".tr2",
 		ListOrder = 5,
-		OfferedForNewProjects = false, // Existing projects keep working; new ones are not created (plan section 2).
+		OfferedForNewProjects = false, // Existing projects keep working; new ones are not created.
 		Executables = new(["Tomb2.exe"]),
 		Script = ClassicScript(),
 		InstalledVersion = new() { FileName = "TR2Main.dll" },
@@ -276,7 +275,7 @@ public static class BuiltInEngines
 	// The pictures of a TRX package that the game flow names: the legal screen and the menu image, file names in Engine/data/images.
 	private sealed record TrxPictures(string Legal, string Menu);
 
-	// The three games of the TRX engine are one executable with a different game folder (items 4, 6, 8, 9, 13, 14, 49, 52, 53, 56, 57, 58).
+	// The three games of the TRX engine are one executable with a different game folder.
 	private static EngineDefinition CreateTrx(
 		string id,
 		string displayName,
@@ -337,7 +336,7 @@ public static class BuiltInEngines
 				])
 		};
 
-	// The script layout of the classic engines: a script folder that the user chooses, Script.txt, and one file per language (items 6, 7, 8, 9).
+	// The script layout of the classic engines: a script folder that the user chooses, Script.txt, and one file per language.
 	private static ScriptLayout ClassicScript() => new()
 	{
 		DefaultCustomFolder = "Script",

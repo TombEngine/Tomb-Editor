@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace TombIDE.Core.Sessions;
 
 /// <summary>
-/// The open projects (plan step 4.4): one <see cref="ProjectSession"/> for each, in the order they were opened. The manager does not know which session is in front; the shell
+/// The open projects: one <see cref="ProjectSession"/> for each, in the order they were opened. The manager does not know which session is in front; the shell
 /// holds that pointer, so every service that works on a project takes the session or the project as input.
 /// </summary>
 public interface IProjectSessionManager

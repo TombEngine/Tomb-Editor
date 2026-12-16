@@ -6,7 +6,7 @@ using TombIDE.Presentation.Shell.Commands;
 namespace TombIDE.Studio;
 
 /// <summary>
-/// Tells whether the keyboard focus is inside a Scripting Studio, and which keys of the shell still work there (plan step 8.1). The shell routes the keys of the whole window, and the studio
+/// Tells whether the keyboard focus is inside a Scripting Studio, and which keys of the shell still work there. The shell routes the keys of the whole window, and the studio
 /// binds some of the same chords for itself (Ctrl+P and Ctrl+Shift+P open the Quick Pick of the title bar in the modes of the studio, F3 finds the next match, Ctrl+O opens a file, F4 walks the
 /// results of a search): with the focus in the studio, the studio has every key first. A key that the studio lets through reaches the shell commands that work from everywhere (launch the game, the
 /// project switcher, Back and Forward, whose history the shell keeps) afterwards (<see cref="StudioKeyFallThrough"/>), as the old IDE let F4 launch the game when the studio had no search result to walk.

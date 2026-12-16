@@ -7,7 +7,7 @@ using TombIDE.Core.Tests.Support;
 namespace TombIDE.Core.Tests.Build;
 
 /// <summary>
-/// The build service (plan step 3.5) with a fake process runner: the batch list that Tomb Editor is given, the events in order, the result for each exit code, the warnings of a level,
+/// The build service with a fake process runner: the batch list that Tomb Editor is given, the events in order, the result for each exit code, the warnings of a level,
 /// cancellation, and a program that is missing. No program is started.
 /// </summary>
 [TestClass]

@@ -4,13 +4,13 @@ using System.Windows.Media.Imaging;
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The gallery of the Dark A/B render (plan, section 3.3): every primitive in every state, with text, drawn offscreen. Text rendering
+/// The gallery of the Dark A/B render: every primitive in every state, with text, drawn offscreen. Text rendering
 /// differs between machines, so the image is never a committed golden: it is drawn twice on one machine, once from the baseline commit and
 /// once from the change, and the two files must be byte-identical (<c>Compare-DarkRender.ps1</c>).
 /// </summary>
 internal static class AbGallery
 {
-    /// <summary>The themes that are rendered when none is asked for: the plan's hard rule is about Dark.</summary>
+    /// <summary>The themes that are rendered when none is asked for: Dark is the theme that must not change.</summary>
     public static readonly Theme[] DefaultThemes = [Theme.Dark];
 
     /// <summary>Draws the gallery on a theme.</summary>

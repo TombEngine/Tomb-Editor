@@ -15,7 +15,7 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.Rename;
 
 /// <summary>
-/// Renames a project through the Rename Project dialog (plan step 5.4, [FLOW-RENAME-PROJECT]): the same flow for a project that is open (its session renames it, and the studio of the
+/// Renames a project through the Rename Project dialog: the same flow for a project that is open (its session renames it, and the studio of the
 /// session starts again when the project folder moves) and for a project that is only on the list (it is opened without a window, renamed, and closed again). The list of projects follows
 /// the new project file, and the status bar says what happened.
 /// </summary>

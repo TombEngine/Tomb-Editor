@@ -45,7 +45,7 @@
     Keeps the baseline worktree.
 
 .EXAMPLE
-    ./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline 21a83a49d
+    ./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline <baseline-commit>
 
 .EXAMPLE
     ./Tools/ViewRender/Compare-ViewRender.ps1 -Baseline HEAD~1 -Themes Dark,Light -Filter TombIDE.Views,TombIDE.Controls -States collapse

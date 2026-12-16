@@ -36,7 +36,7 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
         public string Type { get; init; } = string.Empty;
         public int Rate { get; init; }
 
-        // Results that match the keyword less closely are dimmed like in the WinForms editor.
+        // Results that match the keyword less closely are dimmed.
         public double TextOpacity => Rate < 1 * 256 ? 1.0 : Rate < 3 * 256 ? 0.8 : 0.6;
     }
 

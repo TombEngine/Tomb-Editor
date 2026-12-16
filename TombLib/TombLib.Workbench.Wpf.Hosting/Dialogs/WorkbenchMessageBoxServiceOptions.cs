@@ -24,13 +24,7 @@ public sealed record WorkbenchMessageBoxServiceOptions
     public Func<Window?>? GetOwner { get; init; }
 
     /// <summary>
-    /// Gets the callback that returns the native handle of the owner when the host is a WinForms window with WPF inside, or
-    /// <see langword="null"/> for none. It applies only when <see cref="GetOwner"/> finds no WPF window.
-    /// </summary>
-    public Func<nint>? GetOwnerHandle { get; init; }
-
-    /// <summary>
-    /// Gets the texts of the preset buttons, so the studio can translate them (T3), or <see langword="null"/> for the English labels.
+    /// Gets the texts of the preset buttons, so the studio can translate them, or <see langword="null"/> for the English labels.
     /// </summary>
     public MessageBoxLabels? Labels { get; init; }
 

@@ -80,8 +80,6 @@ public static class CursorWarpHelper
         double edgeThreshold = DefaultEdgeThreshold,
         double edgeInset = DefaultEdgeInset)
     {
-        ArgumentNullException.ThrowIfNull(element);
-
         var warpedPosition = currentPosition;
         bool warpedX = TryGetWarpedCoordinate(
             currentPosition.X, element.ActualWidth,

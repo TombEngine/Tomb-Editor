@@ -13,7 +13,7 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.ScriptingStudio.Features.Problems;
 
 /// <summary>
-/// The commands of the Problems list (plan T20): Show Errors and Show Warnings open the list limited to that kind (the click on a count of the status bar runs the
+/// The commands of the Problems list: Show Errors and Show Warnings open the list limited to that kind (the click on a count of the status bar runs the
 /// same), and the choices of the list are written when the studio stops.
 /// </summary>
 internal sealed class ProblemsCommands(CommandHost host, ProblemsViewModel problems, StudioLayoutService layouts) : IStudioStartupStep, IStudioStopStep, IDisposable

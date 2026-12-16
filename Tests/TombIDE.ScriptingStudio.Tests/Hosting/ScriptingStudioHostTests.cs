@@ -52,35 +52,6 @@ public class ScriptingStudioHostTests
 	}
 
 	[TestMethod]
-	public void ANewContent_ReplacesTheOldRootInTheThemeFollowers_AndTheOldOneStopsFollowing()
-	{
-		StaTest.Run(() =>
-		{
-			using ServiceProvider provider = CreateProvider();
-			IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(new FakeProjectSource());
-			var container = new System.Windows.Controls.Border();
-			var owner = new System.Windows.Window();
-
-			host.Mount(container, owner);
-
-			ProjectScope scope = ProjectScopeOf(host);
-			var first = new System.Windows.Controls.Border();
-			var second = new System.Windows.Controls.Border();
-
-			scope.SetContent(first);
-			Assert.AreNotEqual(System.Windows.DependencyProperty.UnsetValue, first.ReadLocalValue(System.Windows.Documents.TextElement.ForegroundProperty), "The first root follows the palette.");
-
-			scope.SetContent(second);
-
-			Assert.AreEqual(System.Windows.DependencyProperty.UnsetValue, first.ReadLocalValue(System.Windows.Documents.TextElement.ForegroundProperty), "The replaced root was unregistered.");
-			Assert.AreNotEqual(System.Windows.DependencyProperty.UnsetValue, second.ReadLocalValue(System.Windows.Documents.TextElement.ForegroundProperty), "The new root follows the palette.");
-
-			scope.SetContent(second);
-			Assert.AreNotEqual(System.Windows.DependencyProperty.UnsetValue, second.ReadLocalValue(System.Windows.Documents.TextElement.ForegroundProperty), "The same content set again stays registered.");
-		});
-	}
-
-	[TestMethod]
 	public void Mount_IntoTheSameContainerTwice_IsHarmless()
 	{
 		StaTest.Run(() =>
@@ -150,7 +121,7 @@ public class ScriptingStudioHostTests
 
 		Task<bool> close = host.RequestCloseAsync();
 
-		// The prompt is pending: the call returned a task instead of blocking the caller (no sync-over-async, T40).
+		// The prompt is pending: the call returned a task instead of blocking the caller (no sync-over-async).
 		Assert.IsFalse(close.IsCompleted);
 		Assert.AreEqual(1, participant.Asked);
 

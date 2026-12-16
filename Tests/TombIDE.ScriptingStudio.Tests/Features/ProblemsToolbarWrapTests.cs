@@ -10,7 +10,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The filter row of the Problems list wraps in a narrow pane (F75): the lines are one medium gap apart, and so are the neighbors of a line.
+/// The filter row of the Problems list wraps in a narrow pane: the lines are one medium gap apart, and so are the neighbors of a line.
 /// </summary>
 [TestClass]
 public class ProblemsToolbarWrapTests

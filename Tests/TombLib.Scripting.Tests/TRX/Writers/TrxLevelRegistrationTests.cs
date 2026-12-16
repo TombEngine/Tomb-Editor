@@ -8,7 +8,7 @@ using TombLib.Scripting.TRX.Writers;
 namespace TombLib.Scripting.Tests.TRX.Writers;
 
 /// <summary>
-/// Level registration in a TRX game flow file (owner decision of 2026-11-23, T41): one positional insert, every other byte unchanged, nothing guessed.
+/// Level registration in a TRX game flow file: one positional insert, every other byte unchanged, nothing guessed.
 /// </summary>
 [TestClass]
 public class TrxLevelRegistrationTests

@@ -13,7 +13,7 @@ using TombLib.Scripting.Building;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The file and line references of the Compiler Output (owner feedback F97): they are drawn as links, so a click on one goes to the place that it names, the same way the Problems
+/// The file and line references of the Compiler Output: they are drawn as links, so a click on one goes to the place that it names, the same way the Problems
 /// list does, and Enter on its row does the same. The clicks are raised as the input system raises them, with the text area holding the capture of the mouse between the press and
 /// the release, as it does for a real press.
 /// </summary>

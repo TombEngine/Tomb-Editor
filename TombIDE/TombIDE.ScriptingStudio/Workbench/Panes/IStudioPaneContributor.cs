@@ -4,7 +4,7 @@ namespace TombIDE.ScriptingStudio.Workbench.Panes;
 
 /// <summary>
 /// Supplies the content of a docked pane in place of its empty-state placeholder. A slice of the project scope registers one for each
-/// pane it owns (phase 7). A module that wants a pane of its own registers a <see cref="StudioPaneDefinition"/> with <see cref="IStudioPaneRegistry"/> instead.
+/// pane it owns. A module that wants a pane of its own registers a <see cref="StudioPaneDefinition"/> with <see cref="IStudioPaneRegistry"/> instead.
 /// </summary>
 public interface IStudioPaneContributor
 {

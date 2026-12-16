@@ -5,7 +5,7 @@ using System.Globalization;
 namespace TombIDE.Core.Hosting;
 
 /// <summary>
-/// What the command line of the new TombIDE says ([START-CLI], plan step 4.1): the project files to open (a double click on a <c>.trproj</c> file passes one), the folder of the
+/// What the command line of TombIDE says: the project files to open (a double click on a <c>.trproj</c> file passes one), the folder of the
 /// configuration, the agent relay, and the wait for the process that a relaunch replaces.
 /// </summary>
 /// <remarks>
@@ -15,7 +15,7 @@ namespace TombIDE.Core.Hosting;
 /// </para>
 /// <para>
 /// This class is free of UI types, and so is everything that the start of the process runs before the check for the agent relay: the runtime loads the types that a method names when
-/// it compiles the method, so a UI type here would load the UI libraries before the relay connects (the plan of the old IDE, section 7).
+/// it compiles the method, so a UI type here would load the UI libraries before the relay connects.
 /// </para>
 /// </remarks>
 public sealed class CommandLineOptions
@@ -27,7 +27,7 @@ public sealed class CommandLineOptions
 	/// </summary>
 	public const string AgentRelaySwitch = "--mcp-relay";
 
-	/// <summary>The switch that names the folder of the configuration, which holds the list of projects of the new IDE until phase 9 (plan section 4).</summary>
+	/// <summary>The switch that names the folder of the configuration, which holds the list of projects of the IDE.</summary>
 	public const string ConfigDirectorySwitch = "--config-dir";
 
 	/// <summary>The switch that tells a new process to wait until the process with the given id exited; it is followed by that id, and by the start time of that process after an <c>@</c>.</summary>

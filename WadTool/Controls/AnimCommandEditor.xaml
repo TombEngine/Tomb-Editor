@@ -157,7 +157,7 @@
 						Width="23"
 						Height="23"
 						Click="butPlaySound_Click"
-						Content="▶"
+						Content="&#x25B6;"
 						DockPanel.Dock="Right"
 						ToolTip="Play" />
 					<controls:NumericUpDown

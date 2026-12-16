@@ -19,7 +19,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The panes of the studio (plan phase 7): every pane says what it is for while it has nothing to show, and the lists stay virtualized with ten thousand rows.
+/// The panes of the studio: every pane says what it is for while it has nothing to show, and the lists stay virtualized with ten thousand rows.
 /// </summary>
 [TestClass]
 public class PaneStateTests

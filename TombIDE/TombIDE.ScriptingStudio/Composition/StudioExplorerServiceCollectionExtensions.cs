@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Localization;
@@ -9,7 +8,7 @@ using TombIDE.ScriptingStudio.Workbench.Panes;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The File Explorer slice of the composition root: the tree, its file operations, its commands and its pane (plan T29, phase 7).
+/// The File Explorer slice of the composition root: the tree, its file operations, its commands and its pane.
 /// </summary>
 public static class StudioExplorerServiceCollectionExtensions
 {
@@ -24,8 +23,6 @@ public static class StudioExplorerServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioExplorer(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.TryAddSingleton<ControlStrings>();
 
 		services.AddScoped<ExplorerPrompts>();

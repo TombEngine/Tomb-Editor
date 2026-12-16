@@ -24,7 +24,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.Tests.Hosting;
 
 /// <summary>
-/// The shortcut table of TombIDE over its two real files (F47): the shell's <c>ShellKeyBindings.json</c> and the Studio's <c>ScriptingStudioKeyBindings.json</c> keep their names and ids, their
+/// The shortcut table of TombIDE over its two real files: the shell's <c>ShellKeyBindings.json</c> and the Studio's <c>ScriptingStudioKeyBindings.json</c> keep their names and ids, their
 /// ids never meet, both round-trip, the Studio's keys are edited with no project open, every open studio follows a change at once, and two TombIDE processes keep each other's rebinds.
 /// </summary>
 [TestClass]

@@ -18,15 +18,15 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The typing latency check for decision D2: keystrokes in the middle of a 5k-line IrisScript on the real host, with the generic
+/// The typing latency check: keystrokes in the middle of a 5k-line IrisScript on the real host, with the generic
 /// grammar and the semantic tokens of the language service on top, measured from the keystroke to the final colors.
 /// </summary>
 /// <remarks>
 /// The measurement is slow (about a minute) and depends on the load of the machine, so it runs only when the environment variable
 /// <c>TOMBLIB_SCRIPTING_PERF</c> is set to <c>1</c>; <c>TOMBLIB_SCRIPTING_PERF_OUT</c> names a file that gets the figures. The pass
-/// criterion is the one of the plan: no keystroke above 250 ms to the final colors. A short variant always runs (20 keystrokes, a
+/// criterion is that no keystroke takes more than 250 ms to the final colors. A short variant always runs (20 keystrokes, a
 /// limit of one second), which is too generous to flake on a loaded machine and still catches a whole-document re-tokenize of a 5k-line
-/// script, an order of magnitude over the figures of the plan.
+/// script, an order of magnitude over the measured figures.
 /// </remarks>
 [TestClass]
 public class ScriptTypingLatencyTests
@@ -67,7 +67,7 @@ public class ScriptTypingLatencyTests
 
 		double worst = series.Required().FinalColors.Max();
 
-		Assert.IsTrue(worst <= SmokeLimitMilliseconds, $"A keystroke took {worst:F1} ms to the final colours (smoke limit {SmokeLimitMilliseconds} ms); the figures of the plan are an order of magnitude lower, so the editor re-tokenizes more than the edited line.");
+		Assert.IsTrue(worst <= SmokeLimitMilliseconds, $"A keystroke took {worst:F1} ms to the final colours (smoke limit {SmokeLimitMilliseconds} ms); the measured figures are an order of magnitude lower, so the editor re-tokenizes more than the edited line.");
 	}
 
 	[TestMethod]
@@ -79,7 +79,7 @@ public class ScriptTypingLatencyTests
 		List<Series> runs = [];
 		Exception? failure = null;
 
-		// One STA thread for each run, so the runs share nothing but the process (the grammar cache and the JIT), as the spike's processes did.
+		// One STA thread for each run, so the runs share nothing but the process (the grammar cache and the JIT).
 		for (int run = 1; run <= Runs; run++)
 		{
 			Series? series = null;
@@ -183,7 +183,7 @@ public class ScriptTypingLatencyTests
 			await WpfTest.WaitUntilAsync(() => !view.Highlighting.IsHidden && Volatile.Read(ref publishedVersion) >= version, TimeSpan.FromSeconds(60), "the script to be shown with its semantic tokens");
 			await Task.Delay(500);
 
-			// The caret goes to the next blank line below the middle of the script, where a command is typed as in the spike.
+			// The caret goes to the next blank line below the middle of the script, where a command is typed.
 			var document = view.Editor.Document;
 			var line = document.GetLineByNumber(2500);
 

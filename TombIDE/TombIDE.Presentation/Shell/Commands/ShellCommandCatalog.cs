@@ -8,7 +8,7 @@ using TombIDE.Presentation.Game;
 namespace TombIDE.Presentation.Shell.Commands;
 
 /// <summary>
-/// The commands of the shell in one list ([SHELL-SHORTCUT-INFRA]): what the Command Center lists after <c>&gt;</c>, and what the registry of key bindings binds keys to. A command is added here
+/// The commands of the shell in one list: what the Command Center lists after <c>&gt;</c>, and what the registry of key bindings binds keys to. A command is added here
 /// once, with its title and its id, and every surface sees it.
 /// </summary>
 public sealed class ShellCommandCatalog

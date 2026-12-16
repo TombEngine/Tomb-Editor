@@ -21,8 +21,6 @@ public partial class MainWindow : Window
 	{
 		InitializeComponent();
 
-		OriginalPreviewHost.Child = new OriginalComparison();
-
 		// Generate random person records
 		var people = new List<Person>();
 		var random = new Random();

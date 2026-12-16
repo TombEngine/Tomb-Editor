@@ -15,7 +15,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The TRX module (plan phase 6): the JSON5 game flow files of the TRX engines, their editor features, the comma closers, the engine version of the project, the
+/// The TRX module: the JSON5 game flow files of the TRX engines, their editor features, the comma closers, the engine version of the project, the
 /// document symbols and the level registration.
 /// </summary>
 [TestClass]

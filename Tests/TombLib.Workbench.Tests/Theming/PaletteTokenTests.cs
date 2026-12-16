@@ -130,7 +130,7 @@ public class PaletteTokenTests
                 {
                     Assert.IsInstanceOfType(palette[token], typeof(Color), $"{theme} does not define {token}.");
 
-                    // The contrast is guidance, not a gate (decision O3): it goes to the report.
+                    // The contrast is guidance, not a gate: it goes to the report.
                     double ratio = ThemeTestKit.ContrastRatio((Color)palette[token], background);
 
                     ContrastReport.Record("PaletteToken", $"{token} on Color_Background", theme.ToString(), $"{palette[token]} on {background}", ratio, ContrastReport.Secondary);

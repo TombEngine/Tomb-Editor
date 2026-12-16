@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Workbench.AgentBridge;
@@ -8,7 +7,7 @@ using TombLib.Workbench.DependencyInjection;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The agent bridge slice of the composition root (plan T7, phase 9): the bridge host of the application, and per project the commands that an agent can reach and the controller that
+/// The agent bridge slice of the composition root: the bridge host of the application, and per project the commands that an agent can reach and the controller that
 /// runs the bridge as the settings say.
 /// </summary>
 public static class StudioAgentServiceCollectionExtensions
@@ -30,8 +29,6 @@ public static class StudioAgentServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioAgentBridge(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddAgentBridge(static _ => AgentAllowRule.None, static _ => new AgentBridgeOptions { Instructions = Instructions });
 
 		services.AddScoped<IAgentChangePrompt, WpfAgentChangePrompt>();

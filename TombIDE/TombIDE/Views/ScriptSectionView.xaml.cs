@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace TombIDE.Views;
 
 /// <summary>
-/// The Script section that the New Level and Import Level pages share (plan step 6.3). The view model does the work.
+/// The Script section that the New Level and Import Level pages share. The view model does the work.
 /// </summary>
 public partial class ScriptSectionView : UserControl
 {
