@@ -59,7 +59,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          # The package versions live in the project files and in every Directory.Build.props (the root one, and the ones of Tests and Tools, which add packages).
+          # The package versions live in the project files and in the Directory.Build.props files (the root one holds the versions, and the one of Tests adds the test packages).
           # The Nickelony and IrisScript packages come from the checked-in folders Libs/Nickelony and Libs/NGScripter (see NuGet.config); a refresh changes their files and the version.
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
           restore-keys: nuget-${{ runner.os }}-
@@ -192,8 +192,8 @@ jobs:
           --results-directory TestResults
 
       # The Performance category measures time against a budget, which a shared runner cannot hold steady, and the Parity category writes a dump of the menus for
-      # a person to compare; both stay for a person to run. This is the longest suite (about 1,200 tests that start the studio offscreen: 10 to 20 minutes on a busy
-      # development machine), so a hang is cut off after 40 minutes instead of at the six hours of the job default.
+      # a person to compare; both stay for a person to run. This is the longest suite (every test starts the studio offscreen), so a hang is cut off after 40 minutes
+      # instead of at the six hours of the job default.
       - name: Test TombIDE ScriptingStudio
         timeout-minutes: 40
         run: >
