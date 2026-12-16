@@ -977,7 +977,7 @@
 			"OpenLastProject": "Open the last project at startup",
 			"OpenLastProjectDescription": "Opens the project that was in front when TombIDE closed, instead of the start page. Going back to the start page forgets the project. A project file that you start TombIDE with is opened instead.",
 			"CheckForUpdates": "Check for updates automatically",
-			"CheckForUpdatesDescription": "Looks for a newer version of Tomb Editor and TombIDE a few seconds after TombIDE starts, and every 12 hours while it stays open. A newer version is shown in the title bar, and nothing is downloaded until you choose to update. Help > Check for TombIDE Updates works whichever this is."
+			"CheckForUpdatesDescription": "Looks for a newer version of the Tomb Editor suite a few seconds after TombIDE starts, and every 12 hours while it stays open. A newer version is shown in the title bar, and nothing is downloaded until you choose to update. Help > Check for TombIDE Updates works whichever this is."
 		},
 		"Theme": {
 			"Keywords": "colour color theme scheme syntax highlighting dark light window code text rendering aliased smooth anti-aliasing classic",
@@ -1483,12 +1483,12 @@
 			"CheckForUpdatesNoBrowser": "TombIDE could not open a web browser. The releases are at:\n{0}",
 			"UpdateUpToDate": "TombIDE {0} is the newest version ({1} channel).",
 			"UpdateCheckFailed": "The check for updates failed: {0}",
-			"UpdateAvailable": "Version {0} of Tomb Editor and TombIDE is available (this is {1}).\n\nDownload and install it now? Your projects close, then WadTool, SoundTool and Tomb Editor are asked to close, and TombIDE exits. Start it again once the update is installed.",
+			"UpdateAvailable": "Version {0} of the Tomb Editor suite is available (this is {1}).\n\nDownload and install it now? Your projects close, then WadTool, SoundTool and Tomb Editor are asked to close, and TombIDE exits. Start it again once the update is installed.",
 			"UpdateNow": "Update",
 			"UpdateLater": "Not Now",
 			"UpdateIndicator": "Update to {0}",
-			"UpdateIndicatorTooltip": "Version {0} of Tomb Editor and TombIDE is available (this is {1}). Click to update.",
-			"UpdateNoticeTitle": "TombIDE and Tomb Editor {0} is available",
+			"UpdateIndicatorTooltip": "Version {0} of the Tomb Editor suite is available (this is {1}). Click to update.",
+			"UpdateNoticeTitle": "Tomb Editor suite {0} is available",
 			"UpdateNoticeMessage": "You have {1}. Updating closes your projects and the other tools of the suite.",
 			"UpdateNoticeNow": "Update Now",
 			"UpdateNoticeLater": "Later",
