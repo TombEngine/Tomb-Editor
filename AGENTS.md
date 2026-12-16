@@ -481,5 +481,7 @@ private string GetDisplayName(Item item)
     sources and the packages that only it uses. `Tests/Directory.Build.props`
     gives every test project its own output folder, implicit usings, the MSTest
     packages and the MSTest global using; the package versions are properties
-    in the root `Directory.Build.props`. `Tools/Directory.Build.props` does the
-    same for the build tools under `Tools/`.
+    in the root `Directory.Build.props`. `Tools/Directory.Build.props` gives each
+    build tool under `Tools/` its own output folder and implicit usings and
+    turns off the documentation file; a tool that needs a test package, such as
+    ViewRender, references it itself.

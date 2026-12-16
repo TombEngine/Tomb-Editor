@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- The settings of the build tools under Tools/. They are not part of the solution, and each writes to the bin folder of its own project, so the shared output folder is switched off before
+  <!-- The settings of the build tools under Tools/. They are not built by the solution build, and each writes to the bin folder of its own project, so the shared output folder is switched off before
        the root file is imported (the root file only fills the property when it is empty, and sets the output path from it). -->
   <PropertyGroup>
     <UseSharedOutputPath>false</UseSharedOutputPath>

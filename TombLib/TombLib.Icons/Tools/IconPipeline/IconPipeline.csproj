@@ -4,7 +4,6 @@
     <RollForward>Major</RollForward>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UseSharedOutputPath>false</UseSharedOutputPath>
     <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
   </PropertyGroup>
   <ItemGroup>
