@@ -14,7 +14,7 @@
     </Project>
   </Folder>
   <Folder Name="/Tests/">
-    <Project Path="SoundTool.Tests/SoundTool.Tests.csproj">
+    <Project Path="Tests/SoundTool.Tests/SoundTool.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
@@ -58,7 +58,7 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
-    <Project Path="WadTool.Tests/WadTool.Tests.csproj">
+    <Project Path="Tests/WadTool.Tests/WadTool.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>

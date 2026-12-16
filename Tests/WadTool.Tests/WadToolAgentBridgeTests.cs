@@ -36,7 +36,7 @@ public class WadToolAgentBridgeTests
 {
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
 
-    private static readonly string s_goldenFolder = System.IO.Path.Combine(Golden.RepositoryRoot, "WadTool.Tests", "Agent", "Goldens");
+    private static readonly string s_goldenFolder = System.IO.Path.Combine(Golden.RepositoryRoot, "Tests", "WadTool.Tests", "Agent", "Goldens");
 
     // The commands that the list must never hold, each with the reason: they open a window, replace or write the files of the user, change what the user set up, or undo the user's work.
     private static readonly string[] s_withheld =

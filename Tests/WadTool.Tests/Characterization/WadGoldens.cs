@@ -7,7 +7,7 @@ namespace WadTool.Tests.Characterization;
 internal static class WadGoldens
 {
     /// <summary>Gets the folder of the committed goldens.</summary>
-    public static string Folder { get; } = Path.Combine(Golden.RepositoryRoot, "WadTool.Tests", "Characterization", "Goldens");
+    public static string Folder { get; } = Path.Combine(Golden.RepositoryRoot, "Tests", "WadTool.Tests", "Characterization", "Goldens");
 
     /// <summary>Compares a text with the golden of a case, or rewrites the golden when <c>TE_UPDATE_GOLDENS=1</c> is set.</summary>
     public static void Verify(string caseName, string actual)
