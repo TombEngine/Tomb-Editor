@@ -124,7 +124,7 @@ mouse and keyboard through a guarded harness (the target must be the foreground 
 target window with `PrintWindow`, never the whole screen. Evidence (screenshots, hashes) is kept outside the repository.
 
 **Automated coverage** sits beside the manual passes. View tests load every dialog and control offscreen on an STA thread with the DarkUI
-theme (`TombEditor.Tests` `DialogViewTests` and `TombLibWpfViewTests`, `WadTool.Tests`, `SoundTool.Tests`); `WadTool.Tests/Characterization`
+theme (`TombEditor.Tests` `DialogViewTests` and `TombLibWpfViewTests`, `WadTool.Tests`, `SoundTool.Tests`); `Tests/WadTool.Tests/Characterization`
 records the data produced by each wad operation as text goldens and checks save and reload; `TombEditor.Tests` cover input and
 configuration compatibility, undo, lighting, docking, key bindings and old layout files; `Tools/ViewRender` renders views to PNG and
 compares two renders pixel by pixel. A GPU-free path is required for everything CI runs.

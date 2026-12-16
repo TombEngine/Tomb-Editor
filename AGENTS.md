@@ -469,11 +469,11 @@ private string GetDisplayName(Item item)
     unnoticed. Do not add tests that pin one id, value, or property of the code,
     or that restate the implementation.
 - Put a test in the existing test project that covers the production project
-    (`Tests/<Project>.Tests/`; `WadTool.Tests` and `SoundTool.Tests` sit beside
-    their applications), in a folder that mirrors the folder of the type under
-    test. Some test projects cover several projects: `TombLib.Scripting.Tests`
-    has a folder per scripting library, and `TombIDE.Core.Tests` covers
-    `TombIDE.Core` and `TombIDE.Presentation`. Do not create a new test project
-    for one test, and do not create topic folders. Test infrastructure goes in
-    `Infrastructure/` of the test project, or in `Tests/Shared/` when two test
-    projects use it.
+    (`Tests/<Project>.Tests/`; every test project lives under `Tests/`,
+    including `WadTool.Tests` and `SoundTool.Tests`), in a folder that mirrors
+    the folder of the type under test. Some test projects cover several
+    projects: `TombLib.Scripting.Tests` has a folder per scripting library,
+    and `TombIDE.Core.Tests` covers `TombIDE.Core` and `TombIDE.Presentation`.
+    Do not create a new test project for one test, and do not create topic
+    folders. Test infrastructure goes in `Infrastructure/` of the test project,
+    or in `Tests/Shared/` when two test projects use it.
