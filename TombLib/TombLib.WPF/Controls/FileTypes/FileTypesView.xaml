@@ -30,35 +30,33 @@
             TextWrapping="Wrap" />
 
         <!--  The file types: a box to tick, the program that opens the type now, and whether that is this copy.  -->
-        <StackPanel Grid.IsSharedSizeScope="True">
-            <Grid Margin="0,0,0,4">
-                <Grid.ColumnDefinitions>
+        <spaced:SpacedStackPanel Grid.IsSharedSizeScope="True" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+            <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
+                <spaced:SpacedGrid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
-                </Grid.ColumnDefinitions>
+                </spaced:SpacedGrid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource MutedText}" Text="{tomb:Localize ColumnType}" />
                 <TextBlock
                     Grid.Column="1"
-                    Margin="12,0,0,0"
                     Style="{StaticResource MutedText}"
                     Text="{tomb:Localize ColumnOpensWith}" />
                 <TextBlock
                     Grid.Column="2"
-                    Margin="12,0,0,0"
                     Style="{StaticResource MutedText}"
                     Text="{tomb:Localize ColumnStatus}" />
-            </Grid>
+            </spaced:SpacedGrid>
 
             <ItemsControl ItemsSource="{Binding Items}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type fileTypes:FileTypeItemViewModel}">
-                        <Grid Margin="0,2">
-                            <Grid.ColumnDefinitions>
+                        <spaced:SpacedGrid Margin="0,2" ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
+                            <spaced:SpacedGrid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
-                            </Grid.ColumnDefinitions>
+                            </spaced:SpacedGrid.ColumnDefinitions>
                             <CheckBox
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="{Binding TypeName}"
@@ -69,21 +67,19 @@
                                 ToolTipService.ShowOnDisabled="True" />
                             <TextBlock
                                 Grid.Column="1"
-                                Margin="12,0,0,0"
-                                VerticalAlignment="Center"
+                                            VerticalAlignment="Center"
                                 Text="{Binding OpenedBy}"
                                 TextTrimming="CharacterEllipsis"
                                 ToolTip="{Binding OpenedBy}" />
                             <TextBlock
                                 Grid.Column="2"
-                                Margin="12,0,0,0"
-                                VerticalAlignment="Center"
+                                            VerticalAlignment="Center"
                                 Text="{Binding StatusText}" />
-                        </Grid>
+                        </spaced:SpacedGrid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        </StackPanel>
+        </spaced:SpacedStackPanel>
 
         <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button
