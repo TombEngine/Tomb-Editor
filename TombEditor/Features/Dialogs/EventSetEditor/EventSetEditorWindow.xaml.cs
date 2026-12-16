@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using DarkUI.WPF.Extensions;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;

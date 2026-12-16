@@ -21,6 +21,7 @@ public partial class InputBoxWindowViewModel : DialogViewModel
     public bool IsValueNotEmpty => !string.IsNullOrWhiteSpace(Value);
 
     private readonly IEnumerable<string> _invalidNames;
+    private readonly bool _allowEmpty;
 
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
@@ -31,12 +32,15 @@ public partial class InputBoxWindowViewModel : DialogViewModel
         string? initialValue = null,
         IEnumerable<string>? invalidNames = null,
         IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        ILocalizationService? localizationService = null,
+        bool allowEmpty = false)
     {
         // Services
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService)
             .WithKeysFor(this);
+
+        _allowEmpty = allowEmpty;
 
         // Properties
         Title = title ?? string.Empty;
@@ -46,7 +50,10 @@ public partial class InputBoxWindowViewModel : DialogViewModel
         _invalidNames = invalidNames ?? [];
     }
 
-    [RelayCommand(CanExecute = nameof(IsValueNotEmpty))]
+    private bool CanConfirm()
+        => _allowEmpty || IsValueNotEmpty;
+
+    [RelayCommand(CanExecute = nameof(CanConfirm))]
     private void Confirm()
     {
         foreach (string invalidName in _invalidNames)

@@ -13,7 +13,6 @@ using TombLib.Theming.Wpf;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
-using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Theming;
@@ -57,10 +56,7 @@ public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationServic
     }
 
     public string? Prompt(string title, string label, string value = "")
-    {
-        var viewModel = new InputDialogViewModel(title, label, value);
-        return DialogHost.Show(viewModel, Owner) ? viewModel.Value : null;
-    }
+        => InputBox.Show(Owner, title, label, value);
 
     public void ShowOptions()
     {

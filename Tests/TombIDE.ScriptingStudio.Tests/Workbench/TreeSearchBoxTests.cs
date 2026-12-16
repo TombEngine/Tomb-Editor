@@ -1,4 +1,5 @@
 using DarkUI.WPF.CustomControls;
+using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.TreeList;
@@ -13,7 +14,6 @@ using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.LevelData;
-using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 

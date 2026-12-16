@@ -1,8 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using DarkUI.WPF.Extensions;
 using TombIDE.Presentation.PluginManager;
-using TombLib.WPF;
 
 namespace TombIDE.Views;
 

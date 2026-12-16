@@ -34,7 +34,7 @@ internal static partial class CommandRunner
     public static readonly string[] SilentOwnerCommands = ["Delete", "DeleteRooms"];
 
     // A dialog that cannot find an owner window fails before it creates a window; these frames in the stack of the exception tell it.
-    private static readonly string[] s_dialogFrames = ["WindowHelper.FindViableOwner", "CustomMessageBox", "UserDialogs.Show", "DialogHost.Show"];
+    private static readonly string[] s_dialogFrames = ["WindowHelper.FindViableOwner", "CustomMessageBox", "UserDialogs.Show", "DialogHost.Show", "InputBox.Show"];
 
     /// <summary>Runs a command on a fresh fixture and lets a consumer use the result and the live editor.</summary>
     /// <typeparam name="T">The type that the consumer returns.</typeparam>

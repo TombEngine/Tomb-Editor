@@ -1066,7 +1066,7 @@ namespace TombEditor
                 return;
 
             {
-                string result = TombLib.WPF.InputBox.Show(owner, "Edit object name", "Enter new Lua name for this object:", luaInstance.LuaName);
+                string result = TombLib.WPF.InputBox.Show(owner, "Edit object name", "Enter new Lua name for this object:", luaInstance.LuaName, allowEmpty: true);
                 if (result == null)
                     return;
 

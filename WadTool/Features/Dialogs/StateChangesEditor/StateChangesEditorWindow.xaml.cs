@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using DarkUI.WPF.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using WadTool.Features.Dialogs.BlendCurveEditor;

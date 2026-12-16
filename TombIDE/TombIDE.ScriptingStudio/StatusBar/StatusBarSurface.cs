@@ -1,9 +1,9 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Extensions;
 using Nickelony.CodeKit.Editor.Wpf;
 using System;
 using System.Windows;
 using System.Windows.Media;
-using TombLib.WPF;
 using WpfStatusBar = System.Windows.Controls.Primitives.StatusBar;
 
 namespace TombIDE.ScriptingStudio.StatusBar;

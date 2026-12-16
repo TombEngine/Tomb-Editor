@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Extensions;
 using System.Collections.Specialized;
 using System.IO;
 using System.Text.Json;
@@ -15,7 +16,6 @@ using TombIDE.Imaging;
 using TombIDE.Presentation.StartPage;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
-using TombLib.WPF;
 using static TombIDE.Tests.Infrastructure.VisualTree;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 

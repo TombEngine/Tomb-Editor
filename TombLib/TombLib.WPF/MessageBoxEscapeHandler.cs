@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using DarkUI.WPF.Extensions;
 
 namespace TombLib.WPF;
 

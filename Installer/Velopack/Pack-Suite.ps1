@@ -159,7 +159,7 @@ $required = [ordered]@{
     'Configs\Languages\Lua\language-configuration.json'        = 'LuaLanguage.cs: the language configuration of Lua'
     'Configs\Languages\TRX\trx.tmLanguage.json'                = 'TrxLanguage.cs: the TextMate grammar of the TRX game flow'
     'Configs\Languages\TRX\language-configuration.json'        = 'TrxLanguage.cs: the language configuration of the TRX game flow'
-    'Resources\GameFlow\GameFlowDefinitions.json'              = 'GameFlowDefinitionCatalog.cs, through GameFlowResourcePaths'
+    'Resources\GameFlow\GameFlowDefinitions.json'              = 'GameFlowDefinitionCatalog.cs: ScriptResourceLocator (ScriptResourceArea.Resources) + GameFlow\GameFlowDefinitions.json'
     'Resources\TRX\gameflow.schema.json'                       = 'TrxResourcePaths.GetGameFlowSchemaPath'
     'scripter_constants.txt'         = 'NgScripterOptionsBuilder.ConstantsFileName, read from the program folder by the IrisScript language service'
     # The TIDE folder (it ships from TombIDE, TombIDE.csproj).

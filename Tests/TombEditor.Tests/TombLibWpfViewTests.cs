@@ -481,7 +481,6 @@ public class TombLibWpfViewTests
     {
         Type[] dialogs =
         [
-            typeof(InputDialog),
             typeof(ComboPickerDialog),
             typeof(InputBoxWindow),
             typeof(AnimatedTexturesWindow),

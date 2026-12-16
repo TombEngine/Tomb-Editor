@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using DarkUI.WPF;
+using DarkUI.WPF.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Input;
 

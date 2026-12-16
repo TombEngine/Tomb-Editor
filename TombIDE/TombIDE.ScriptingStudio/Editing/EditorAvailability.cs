@@ -1,9 +1,9 @@
 using System;
 using System.Windows;
 using System.Windows.Input;
+using DarkUI.WPF.Extensions;
 using TombIDE.ScriptingStudio.Documents;
 using TombLib.Scripting.Wpf.Editor;
-using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Editing;

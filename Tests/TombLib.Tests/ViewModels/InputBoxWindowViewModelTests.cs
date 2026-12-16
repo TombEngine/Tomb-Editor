@@ -250,6 +250,24 @@ public class InputBoxWindowViewModelTests
     }
 
     [TestMethod]
+    public void ConfirmCommand_WhenEmptyIsAllowed_ConfirmsAnEmptyValue()
+    {
+        // Arrange
+        var viewModel = new InputBoxWindowViewModel(
+            initialValue: string.Empty,
+            messageService: _mockMessageService.Object,
+            localizationService: _mockLocalizationService.Object,
+            allowEmpty: true);
+
+        // Act
+        viewModel.ConfirmCommand.Execute(null);
+
+        // Assert
+        Assert.IsTrue(viewModel.ConfirmCommand.CanExecute(null));
+        Assert.AreEqual(true, viewModel.DialogResult);
+    }
+
+    [TestMethod]
     public void ConfirmCommand_WhenValueIsValid_CanExecute()
     {
         // Arrange

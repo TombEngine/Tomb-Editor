@@ -1,3 +1,4 @@
+using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
@@ -17,7 +18,6 @@ using TombLib.Scripting.IrisScript.Signatures;
 using TombLib.Scripting.IrisScript.Syntaxes;
 using TombLib.Scripting.Wpf.Highlighting;
 using TombLib.Theming.Wpf;
-using TombLib.WPF;
 using WpfStatusBar = System.Windows.Controls.Primitives.StatusBar;
 
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;

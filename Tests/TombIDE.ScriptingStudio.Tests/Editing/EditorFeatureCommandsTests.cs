@@ -1,3 +1,4 @@
+using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
@@ -19,7 +20,6 @@ using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
-using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Tests.Editing;

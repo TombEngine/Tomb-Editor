@@ -101,7 +101,6 @@
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
-        "TombLib/TombLib.WPF/Features/AnimatedTextures/InputDialog.xaml",
         "TombLib/TombLib.WPF/Features/ColorPicker/ColorPickerWindow.xaml",
         "TombLib/TombLib.WPF/Features/Pickers/ComboPickerDialog.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",

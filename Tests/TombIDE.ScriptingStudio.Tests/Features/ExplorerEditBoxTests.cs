@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.TreeList.Wpf;
 using System.IO;
@@ -8,7 +9,6 @@ using System.Windows.Media;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
-using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 

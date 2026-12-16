@@ -4,11 +4,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using DarkUI.WPF.Extensions;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using TombIDE.Imaging;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Switcher;
-using TombLib.WPF;
 
 namespace TombIDE.Views;
 

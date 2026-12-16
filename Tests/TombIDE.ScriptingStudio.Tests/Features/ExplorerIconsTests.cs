@@ -1,3 +1,4 @@
+using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.TreeList;
 using System.IO;
@@ -9,7 +10,6 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Icons;
 using TombLib.LevelData;
-using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
