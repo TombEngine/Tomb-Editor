@@ -428,7 +428,6 @@ private string GetDisplayName(Item item)
 
 - For WinForms controls, keep the normal `.cs` and `.Designer.cs` pair when the
     control uses the Visual Studio designer.
-- Reuse the existing DarkUI controls for existing DarkUI WinForms workflows.
 - Use `TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml` and its view
     model (`TombLib/TombLib.WPF/ViewModels/GeometryIOSettingsWindowViewModel.cs`)
     as the local reference for new WPF view structure and service usage, not

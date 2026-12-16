@@ -17,7 +17,6 @@
     <NormalizedPlatform Condition="'$(NormalizedPlatform)' == ''">x64</NormalizedPlatform>
     <UseSharedOutputPath Condition="'$(UseSharedOutputPath)' == ''
         and '$(MSBuildProjectName)' != 'DarkUI.WPF.Demo'
-        and '$(MSBuildProjectName)' != 'Example'
         and '$(MSBuildProjectName.EndsWith(`.Tests`))' != 'True'">true</UseSharedOutputPath>
     <SharedDebugOutputRoot Condition="'$(SharedDebugOutputRoot)' == '' and '$(UseSharedOutputPath)' == 'true'">Build</SharedDebugOutputRoot>
     <SharedReleaseOutputRoot Condition="'$(SharedReleaseOutputRoot)' == '' and '$(UseSharedOutputPath)' == 'true'">BuildRelease</SharedReleaseOutputRoot>

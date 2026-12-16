@@ -139,8 +139,8 @@ public class AnimationScanTests
         }
     }
 
-    // The folders of the product: DarkUI.WPF, the Workbench and TombLib.WPF, the studio, Tomb Editor, WadTool and SoundTool. The WinForms DarkUI has no
-    // XAML, and the tools of the repository draw no UI.
+    // The folders of the product: DarkUI.WPF, the Workbench and TombLib.WPF, the studio, Tomb Editor, WadTool and SoundTool. The tools of the repository
+    // draw no UI.
     private static IEnumerable<SourceFile> AnimationSources()
         => SourceScanner.FilesBelow("DarkUI/DarkUI.WPF", "TombLib", "TombIDE", "TombEditor", "WadTool", "SoundTool");
 }

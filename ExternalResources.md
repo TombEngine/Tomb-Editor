@@ -8,7 +8,7 @@ A version that is set by a property is named by that property: it is defined in 
 | ---------------------- |:--------------------------:|:----------:|:-------------:|:--------:|
 | Pfim                   | NuGet                      | `PfimVersion` | MIT        | https://github.com/nickbabcock/Pfim |
 | SharpDX                | *.dll files (`Libs`)       | 2.4.2      | MIT           | http://sharpdx.org |
-| DarkUI                 | Source copy (`DarkUI/`), a fork of Lwmte/DarkUI (originally ActuallyaDeviloper/DarkUI) | custom | MIT | https://github.com/Lwmte/DarkUI |
+| DarkUI                 | Ported to WPF as `DarkUI/DarkUI.WPF`, from a fork of Lwmte/DarkUI (originally ActuallyaDeviloper/DarkUI); the WinForms source is no longer in the repository | custom | MIT | https://github.com/Lwmte/DarkUI |
 | NLog                   | NuGet                      | `NLogVersion` | BSD 3-clause | https://nlog-project.org |
 | NLog.Extensions.Logging | NuGet                     | `NLogVersion` | BSD 2-clause | https://github.com/NLog/NLog.Extensions.Logging |
 | NAudio (Core, Wasapi, WinMM) | NuGet                | 2.1.0      | MIT           | https://github.com/naudio/NAudio |

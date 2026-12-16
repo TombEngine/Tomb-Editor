@@ -2,8 +2,8 @@
 
 DarkUI.WPF is the WPF control and theme library of the suite: the control templates, the color theme model, the AvalonDock
 dock theme and a few generic controls. Tomb Editor, WadTool, SoundTool and TombIDE draw all of their chrome with it. This
-file describes how the library is built and which rules keep it that way. `DarkUI/DarkUI.WPF.Demo` shows the controls and
-compares them with the WinForms originals.
+file describes how the library is built and which rules keep it that way. `DarkUI/DarkUI.WPF.Demo` shows the controls in their
+states.
 
 Related: `DarkUI/DarkUI.WPF/Theming/darkui-token-table.md` (the generated token table),
 `DarkUI/DarkUI.WPF/Themes/README.txt` (the theme files), `TombLib/TombLib.Theming.Wpf/Themes/README.md` (the user guide to color

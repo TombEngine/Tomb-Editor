@@ -28,14 +28,9 @@ public class RepositoryHygieneTests
 
     private static readonly string[] s_commentExtensions = [".cs", ".xaml", ".csproj", ".props", ".targets", ".yml", ".editorconfig"];
 
-    // Source files whose purpose needs non-ASCII characters (test data for encodings and text handling), that a tool generates, or that belong to the WinForms fork of the original library.
+    // Source files whose purpose needs non-ASCII characters (test data for encodings and text handling) or that a tool generates.
     private static readonly Dictionary<string, string> s_nonAsciiAllowList = new(StringComparer.Ordinal)
     {
-        ["DarkUI/DarkUI/Controls/DarkTreeView.cs"] = "The WinForms fork of the original library, which is removed with that fork.",
-        ["DarkUI/DarkUI/Forms/DarkMessageBox.cs"] = "The WinForms fork of the original library, which is removed with that fork.",
-        ["DarkUI/DarkUI/Properties/AssemblyInfo.cs"] = "The copyright sign of the original notice, in the WinForms fork that is removed.",
-        ["DarkUI/DarkUI/Win32/WindowsMessages.cs"] = "The WinForms fork of the original library, which is removed with that fork.",
-        ["DarkUI/Example/Properties/AssemblyInfo.cs"] = "The copyright sign of the original notice, in the sample of the WinForms fork that is removed.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Agent/AgentChangeModelTests.cs"] = "Tests text that contains a Hangul filler character.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Automation/FinishingRulesTests.cs"] = "Tests text with accented letters.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Documents/DocumentsCoreTests.cs"] = "Tests text with a non-ASCII letter.",

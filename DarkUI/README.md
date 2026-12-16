@@ -27,8 +27,7 @@ How the library is built and tested is described in `docs/darkui-wpf.md`. The co
 `DarkUI.WPF.Demo` is a small application that shows the controls of DarkUI.WPF in their states, with a button that switches between the Dark and the
 Light theme. Run it to look at a control, or to check a change to a template by eye.
 
-## WinForms DarkUI
+## License
 
-`DarkUI/DarkUI` (the WinForms controls library) and `DarkUI/Example` (its sample application) are the WinForms fork of the original DarkUI by Robin
-Perris, kept for now until the remaining WinForms code is gone. DarkUI.WPF does not use them; only the comparison page of the Demo does. The original is released under the MIT license,
-and `DarkUI/LICENSE` stays in place.
+DarkUI.WPF started as a port of DarkUI, the WinForms control library by Robin Perris. The original is released under the MIT license, and
+`DarkUI/LICENSE` holds its notice.
