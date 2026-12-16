@@ -1,14 +1,14 @@
 using NLog;
 using System;
 using System.Runtime.InteropServices;
-using System.Windows;
 using TombIDE.Presentation.Shell;
+using TombLib.WPF;
 
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The clipboard of the user, for Copy Full Path of the Game page. A clipboard that another program holds for the moment refuses the text; that is logged and nothing is copied, because the user
-/// can ask again.
+/// The clipboard of the user, for Copy Full Path of the Game page. A clipboard that another program holds is asked again a few times; when it stays held the text is not copied and that is
+/// logged, because the user can ask again.
 /// </summary>
 public sealed class WpfTextClipboard : ITextClipboard
 {
@@ -19,7 +19,7 @@ public sealed class WpfTextClipboard : ITextClipboard
 	{
 		try
 		{
-			Clipboard.SetText(text);
+			ClipboardText.SetText(text);
 		}
 		catch (Exception exception) when (exception is ExternalException or InvalidOperationException)
 		{

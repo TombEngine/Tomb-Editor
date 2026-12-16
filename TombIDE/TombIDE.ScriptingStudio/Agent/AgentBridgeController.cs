@@ -32,7 +32,7 @@ internal sealed class AgentBridgeController(
 	AgentBridgeHost bridge,
 	ISettings settings,
 	CommandHost host,
-	ITextClipboard clipboard,
+	IStudioClipboard clipboard,
 	IMessageBoxService messages,
 	IAgentApprovalPrompt prompt,
 	ILocalizationService localization,

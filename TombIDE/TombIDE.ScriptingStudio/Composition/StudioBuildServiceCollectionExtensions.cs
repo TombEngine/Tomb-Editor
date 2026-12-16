@@ -79,7 +79,7 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped<ScriptCatalogCapability>();
 		services.AddScoped<ScriptCatalogViewModel>();
 		services.AddScoped<IStudioPaneContributor, ScriptCatalogPaneContributor>();
-		services.AddSingleton<ITextClipboard, WindowsTextClipboard>();
+		services.AddSingleton<IStudioClipboard, StudioClipboard>();
 		services.AddSingleton<IReferenceDescriptionRenderer, PlainTextReferenceDescriptionRenderer>();
 		services.AddScoped<ReferenceDescriptionService>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ReferenceDescriptionService>());

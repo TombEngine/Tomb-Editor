@@ -138,7 +138,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	private readonly ScriptWorkspace _workspace;
 	private readonly LanguageBindingRegistry _bindings;
 	private readonly ILocalizationService _localization;
-	private readonly ITextClipboard _clipboard;
+	private readonly IStudioClipboard _clipboard;
 	private readonly ILogger _logger;
 	private readonly IrisScriptLabels _irisScriptLabels;
 
@@ -176,7 +176,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	/// <param name="clipboard">The clipboard.</param>
 	/// <param name="irisScriptLabels">The texts of the IrisScript catalogs, which the sources produce themselves (the description of a variable placeholder).</param>
 	/// <param name="logger">The logger.</param>
-	public ScriptCatalogViewModel(ScriptWorkspace workspace, LanguageBindingRegistry bindings, ILocalizationService localization, ITextClipboard clipboard, IrisScriptLabels irisScriptLabels, ILogger<ScriptCatalogViewModel> logger)
+	public ScriptCatalogViewModel(ScriptWorkspace workspace, LanguageBindingRegistry bindings, ILocalizationService localization, IStudioClipboard clipboard, IrisScriptLabels irisScriptLabels, ILogger<ScriptCatalogViewModel> logger)
 	{
 		_workspace = workspace;
 		_bindings = bindings;

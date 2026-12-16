@@ -43,7 +43,7 @@ public class IrisScriptDefinitionTests
 			=> new System.Windows.Controls.TextBlock { Text = text };
 	}
 
-	private sealed class SilentClipboard : ITextClipboard
+	private sealed class SilentClipboard : IStudioClipboard
 	{
 		public void SetText(string text)
 		{ }
@@ -103,7 +103,7 @@ public class IrisScriptDefinitionTests
 			configure: services =>
 			{
 				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua));
-				services.AddSingleton<ITextClipboard>(new SilentClipboard());
+				services.AddSingleton<IStudioClipboard>(new SilentClipboard());
 				services.AddSingleton<IReferenceDescriptionRenderer>(new TextBlockRenderer());
 			});
 
@@ -312,7 +312,7 @@ public class IrisScriptDefinitionTests
 			configure: services =>
 			{
 				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.LuaWithUnscopedCatalog));
-				services.AddSingleton<ITextClipboard>(new SilentClipboard());
+				services.AddSingleton<IStudioClipboard>(new SilentClipboard());
 				services.AddSingleton<IReferenceDescriptionRenderer>(new TextBlockRenderer());
 				services.AddSingleton(new LuaServerOverride(binding =>
 				{

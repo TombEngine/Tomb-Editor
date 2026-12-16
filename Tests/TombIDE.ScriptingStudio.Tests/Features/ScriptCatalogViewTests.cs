@@ -39,7 +39,7 @@ public class ScriptCatalogViewTests
 {
 	private const char BreakOpportunity = '\u200B';
 
-	private sealed class FakeClipboard : ITextClipboard
+	private sealed class FakeClipboard : IStudioClipboard
 	{
 		public List<string> Texts { get; } = [];
 
@@ -63,7 +63,7 @@ public class ScriptCatalogViewTests
 			configure: services =>
 			{
 				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua));
-				services.AddSingleton<ITextClipboard>(clipboard);
+				services.AddSingleton<IStudioClipboard>(clipboard);
 				services.AddSingleton<IReferenceDescriptionRenderer>(new TextBlockRenderer());
 			});
 
