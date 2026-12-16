@@ -58,6 +58,27 @@ public class ButtonVariantStateTests
     }
 
     [DataTestMethod]
+    [DataRow(Theme.Dark)]
+    [DataRow(Theme.Light)]
+    [DataRow(Theme.Black)]
+    [DataRow(Theme.WinRoomEdit)]
+    public void ADisabledPrimaryButton_LooksLikeADisabledDefaultButton(Theme theme)
+    {
+        DarkUiTestHost.WithTheme(theme, () =>
+        {
+            var primary = new Button { Content = "Open", IsDefault = true, IsEnabled = false };
+            var plain = new Button { Content = "Open", IsEnabled = false };
+
+            Show(primary);
+            Show(plain);
+
+            AssertColor(plain.Background, primary.Background, "the fill");
+            AssertColor(plain.BorderBrush, primary.BorderBrush, "the border");
+            AssertColor(plain.Foreground, primary.Foreground, "the text");
+        });
+    }
+
+    [DataTestMethod]
     [DataRow("ButtonFlatIconOnly")]
     [DataRow("ButtonFlatIconAndText")]
     public void TheFlatButton_HasNoFillAtRest_AndTakesTheToolBarOverlays(string styleKey)
