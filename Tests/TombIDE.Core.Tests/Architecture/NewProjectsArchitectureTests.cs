@@ -19,7 +19,7 @@ public class NewProjectsArchitectureTests
 	private static readonly string[] s_uiAssemblies =
 	[
 		"PresentationFramework", "PresentationCore", "WindowsBase", "System.Windows.Forms", "System.Xaml", "UIAutomationClient", "UIAutomationTypes",
-		"DarkUI", "DarkUI.WPF", "TombLib.Forms", "TombLib.WPF"
+		"DarkUI", "DarkUI.WPF", "TombLib.WPF"
 	];
 
 	public static IEnumerable<object[]> UiFreeProjects

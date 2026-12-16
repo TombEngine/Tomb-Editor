@@ -121,8 +121,8 @@ after the update; a brighter setting stays on Dark. The old value is then ignore
 ## What does not follow the theme
 
 The windows that are drawn with WPF follow the theme: the Scripting Studio, the options windows and most dialogs of the tools. The windows that
-are still Windows Forms do not: the Windows Forms dialogs of the tools that are
-built with the TombLib.Forms controls, and the Windows Forms panels inside the Tomb Editor window. They keep the DarkUI colors of Windows Forms,
+are still Windows Forms do not: the Windows Forms dialogs of the tools, and the Windows Forms panels inside the Tomb Editor window.
+They keep the DarkUI colors of Windows Forms,
 which are always dark. That is on purpose: the Windows Forms colors are derived from one base color and
 their images are drawn for a dark background, so a light theme would not look right there. The windows that are being moved to WPF join the theme as they move.
 

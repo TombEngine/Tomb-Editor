@@ -20,12 +20,11 @@ internal static partial class SourceScanner
 		["System", "Xaml"],
 		["Microsoft", "Xaml"],
 		["DarkUI"],
-		["TombLib", "Forms"],
 		["TombLib", "WPF"],
 	];
 
 	/// <summary>
-	/// Finds the uses of UI framework namespaces: <c>System.Windows</c> and everything below it, <c>System.Drawing</c>, <c>System.Xaml</c>, <c>DarkUI</c>, <c>TombLib.Forms</c> and
+	/// Finds the uses of UI framework namespaces: <c>System.Windows</c> and everything below it, <c>System.Drawing</c>, <c>System.Xaml</c>, <c>DarkUI</c> and
 	/// <c>TombLib.WPF</c>. <c>System.Windows.Input.ICommand</c> and the using directive of <c>System.Windows.Input</c> are allowed: the interface lives in
 	/// System.ObjectModel and is what view models expose commands as.
 	/// </summary>

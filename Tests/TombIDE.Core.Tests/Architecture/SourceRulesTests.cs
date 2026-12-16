@@ -25,7 +25,6 @@ public class SourceRulesTests
 	[DataRow("class C { void M() => System.Drawing.ColorTranslator.FromHtml(\"White\"); }", "System.Drawing.ColorTranslator.FromHtml")]
 	[DataRow("class C { global::System.Drawing.Bitmap B; }", "System.Drawing.Bitmap")]
 	[DataRow("using DarkUI.Controls;", "DarkUI.Controls")]
-	[DataRow("using TombLib.Forms;", "TombLib.Forms")]
 	[DataRow("using TombLib.WPF.Services;", "TombLib.WPF.Services")]
 	[DataRow("class C { System.Windows.Visibility V; }", "System.Windows.Visibility")]
 	[DataRow("class C { void M() => System.Windows.MessageBox.Show(\"x\"); }", "System.Windows.MessageBox.Show")]

@@ -35,11 +35,6 @@
 			</ScrollViewer.LayoutTransform>
 
 			<Grid Margin="{StaticResource Metric_LargeThickness}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition />
-					<ColumnDefinition />
-				</Grid.ColumnDefinitions>
-
 				<StackPanel>
 					<StackPanel>
 						<StackPanel.Margin>
@@ -995,11 +990,6 @@
 						</Border>
 					</StackPanel>
 				</StackPanel>
-
-				<WindowsFormsHost
-					x:Name="OriginalPreviewHost"
-					Grid.Column="1"
-					Margin="15,0,0,0" />
 			</Grid>
 		</ScrollViewer>
 	</Grid>

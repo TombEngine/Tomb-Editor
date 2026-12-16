@@ -42,7 +42,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Svg\**\*.svg" />
-    <EmbeddedResource Include="Png\**\*.png" />
   </ItemGroup>
 
 </Project>

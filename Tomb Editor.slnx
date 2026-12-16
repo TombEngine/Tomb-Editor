@@ -98,11 +98,6 @@
     </Project>
   </Folder>
   <Folder Name="/TombLib/">
-    <Project Path="TombLib/TombLib.Forms/TombLib.Forms.csproj">
-      <BuildDependency Project="TombLib/TombLib.Rendering/TombLib.Rendering.csproj" />
-      <Platform Solution="*|x64" Project="x64" />
-      <Platform Solution="*|x86" Project="x86" />
-    </Project>
     <Project Path="TombLib/TombLib.Icons/TombLib.Icons.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
@@ -186,8 +181,6 @@
     <Platform Solution="*|x86" Project="x86" />
   </Project>
   <Project Path="WadTool/WadTool.csproj">
-    <BuildDependency Project="TombLib/TombLib.Forms/TombLib.Forms.csproj" />
-    <BuildDependency Project="TombLib/TombLib/TombLib.csproj" />
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>

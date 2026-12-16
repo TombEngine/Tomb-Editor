@@ -55,7 +55,6 @@ internal static class ScriptingAssemblies
 		"System.Windows.Forms",
 		"TombLib",
 		"TombLib.WPF",
-		"TombLib.Forms",
 		"DarkUI",
 		"DarkUI.WPF",
 		Studio

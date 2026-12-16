@@ -8,15 +8,14 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// Host XAML reads <c>{StaticResource Metric_*}</c>, which throws at load where <c>{x:Static Defaults.X}</c> did not. The metrics
-/// must be in scope of an application that has the templates, and of the design-time dictionaries of the two hosts that the XAML designer loads.
+/// must be in scope of an application that has the templates, and of the design-time dictionary that the XAML designer loads.
 /// </summary>
 [TestClass]
 public class HostResourceScopeTests
 {
     private static readonly string[] s_designTimeFiles =
     [
-        "TombEditor/Properties/DesignTimeResources.xaml",
-        "TombLib/TombLib.Forms/Properties/DesignTimeResources.xaml"
+        "TombEditor/Properties/DesignTimeResources.xaml"
     ];
 
     [TestMethod]

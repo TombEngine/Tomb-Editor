@@ -107,14 +107,6 @@
   ],
   "HostCSharpColor": [
     {
-      "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.Designer.cs",
-      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colors on purpose."
-    },
-    {
-      "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.cs",
-      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colors on purpose."
-    },
-    {
       "file": "TombEditor/Features/Dialogs/BumpMaps/BumpMapsTextureMapView.cs",
       "reason": "Texture map: the tile cover, the tile border and the bump level colors are drawn over texture pixels, so no theme decides them."
     },
