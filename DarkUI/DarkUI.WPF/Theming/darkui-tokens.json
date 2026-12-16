@@ -723,7 +723,6 @@
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
-        "TombLib/TombLib.WPF/Theming/HostedThemeRoots.cs",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",

@@ -151,7 +151,7 @@ themes never evaluate a rule: their values are the table's literals, so the buil
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 92 |
+| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 91 |
 | `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #646464 | #8C8C8C | #303030 | 45 |
 | `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 15 |
 | `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 13 |

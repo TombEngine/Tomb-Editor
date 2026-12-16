@@ -59,15 +59,11 @@ public static class StudioServiceCollectionExtensions
 		};
 		var documents = new StudioDocumentOptions(Path.Combine(configs, "drafts"), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2.0), TimeSpan.FromMilliseconds(250));
 
-		// The window is a WPF window of the shell, so a floating pane gets its keyboard from it and no WinForms host has to be told about the pane.
-		var dock = new StudioDockOptions(static _ => { });
-
 		services.AddSingleton(provider => new StudioContainers(studio =>
 		{
 			studio.AddSingleton(settings);
 			studio.AddSingleton(workbench);
 			studio.AddSingleton(documents);
-			studio.AddSingleton(dock);
 			// The title bar of the shell has the one Quick Pick and the one Back and Forward, so a studio makes none of its own.
 			studio.AddSingleton(StudioShellHosting.Shell);
 			studio.AddSingleton(provider.GetRequiredService<ILocalizationService>());

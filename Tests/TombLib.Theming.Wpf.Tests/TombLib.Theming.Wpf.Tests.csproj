@@ -1,11 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Tests of TombLib.Theming.Wpf: the catalog and its file loader, the watcher, the selection, the theme
-       service, the runtime switch and the dependency guard. WPF for the resources, WinForms for the ElementHost of the runtime switch test. -->
+       service, the runtime switch and the dependency guard. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -34,8 +33,6 @@
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
     <Using Include="System.IO" />
-    <Using Remove="System.Drawing" />
-    <Using Remove="System.Windows.Forms" />
   </ItemGroup>
 
 </Project>

@@ -117,33 +117,6 @@ public class WpfMountTests
 	});
 
 	[TestMethod]
-	public void TheWpfMount_NeverRegistersTheWindowAsTheDialogOwner_AndAStudioThatStopsNeverForgetsOneThatTheHostRegistered() => WpfTestHost.RunAsync(async () =>
-	{
-		await using Fixture fixture = Fixture.Create();
-		var shell = new Window { ShowInTaskbar = false };
-		IntPtr shellHandle = new WindowInteropHelper(shell).EnsureHandle();
-
-		try
-		{
-			// The host (the shell) registers its window once, for the dialogs of every studio.
-			DialogOwner.Register(shellHandle);
-
-			fixture.Host.Mount(new Border(), shell);
-
-			Assert.AreEqual(shellHandle, DialogOwner.Handle, "The mount left the registration alone.");
-
-			await fixture.Host.StopAsync();
-
-			Assert.AreEqual(shellHandle, DialogOwner.Handle, "A studio that stops does not take the owner away from the others.");
-		}
-		finally
-		{
-			DialogOwner.Register(IntPtr.Zero);
-			shell.Close();
-		}
-	});
-
-	[TestMethod]
 	public void AStudioThatNeverStarted_WritesNothingWhenItStops_AndAStartedOneRunsItsStopSteps() => WpfTestHost.RunAsync(async () =>
 	{
 		CountingStep.Reset();

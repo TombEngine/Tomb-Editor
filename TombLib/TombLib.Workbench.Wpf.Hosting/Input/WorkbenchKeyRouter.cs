@@ -21,11 +21,10 @@ namespace TombLib.Workbench.Wpf.Input;
 /// as they appear (AvalonDock floating windows are top-level windows outside the host tab).
 /// </para>
 /// <para>
-/// <see cref="AttachFloatingWindows"/> is the one mechanism for the floating windows, and it owns the host duties: the key routing
-/// and, through its callback, the modeless keyboard interop of a WinForms host. It sees the windows that a restored layout brings
-/// back as well as the ones the user drags out. The <c>AttachWindow</c> hook of the CodeKit AvalonDock presenter reaches the same
-/// windows (also the restored ones) but is left unset for these duties, so a window is attached once and enables the
-/// interop once. Attaching the same scope twice is harmless anyway: it returns the first attachment.
+/// <see cref="AttachFloatingWindows"/> is the one mechanism for the floating windows, and it owns their key routing. It sees the
+/// windows that a restored layout brings back as well as the ones the user drags out. The <c>AttachWindow</c> hook of the CodeKit
+/// AvalonDock presenter reaches the same windows (also the restored ones) but is left unset for this duty, so a window is
+/// attached once. Attaching the same scope twice is harmless anyway: it returns the first attachment.
 /// </para>
 /// <para>
 /// The stroke is read in the preview phase, so a shortcut wins over the control that has the focus when a command can run, and
@@ -111,17 +110,13 @@ public sealed class WorkbenchKeyRouter : IDisposable
     /// Routes the key presses of the floating windows of a docking manager, as they are created or restored.
     /// </summary>
     /// <param name="manager">The docking manager.</param>
-    /// <param name="onWindow">
-    /// Runs for each floating window besides the routing, for the duty of the host, such as enabling the modeless keyboard interop
-    /// of a WinForms <c>ElementHost</c> (<c>ElementHost.EnableModelessKeyboardInterop</c>). It may be <see langword="null"/>.
-    /// </param>
     /// <returns>
     /// The handle that stops the observation, so a window that appears afterwards is not attached. Disposing the router stops it too.
     /// </returns>
     /// <remarks>
     /// A window is attached once and detaches itself when it closes.
     /// </remarks>
-    public IDisposable AttachFloatingWindows(DockingManager manager, Action<Window>? onWindow = null)
+    public IDisposable AttachFloatingWindows(DockingManager manager)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
@@ -133,7 +128,6 @@ public sealed class WorkbenchKeyRouter : IDisposable
             IDisposable attachment = Attach(window);
 
             window.Closed += (_, _) => attachment.Dispose();
-            onWindow?.Invoke(window);
         });
 
         _observations.Add(observation);

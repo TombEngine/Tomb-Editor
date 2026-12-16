@@ -44,7 +44,7 @@ public sealed class StudioContainers : IAsyncDisposable
 	/// </summary>
 	/// <param name="configure">
 	/// Registers what the host gives every studio: the localization service, the UI dispatcher, the logging, and the options that name the files (<c>StudioSettingsOptions</c>,
-	/// <c>StudioWorkbenchOptions</c>, <c>StudioDocumentOptions</c>, <c>StudioDockOptions</c>). It runs for each container.
+	/// <c>StudioWorkbenchOptions</c>, <c>StudioDocumentOptions</c>). It runs for each container.
 	/// </param>
 	public StudioContainers(Action<IServiceCollection> configure)
 	{

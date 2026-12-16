@@ -515,9 +515,6 @@ public class ScriptingSessionStudioTests
 		public void Start()
 			=> StartCalls++;
 
-		public void Mount(System.Windows.Forms.Control hostContainer, System.Windows.Forms.Form ownerForm)
-			=> throw new NotSupportedException("The new IDE uses the WPF mount.");
-
 		public void Mount(Decorator hostContainer, Window ownerWindow)
 		{
 			MountCalls++;

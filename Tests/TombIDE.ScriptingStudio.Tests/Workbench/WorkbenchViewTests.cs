@@ -163,26 +163,6 @@ public class WorkbenchViewTests
 		Assert.AreEqual("saved some notes\r\n", File.ReadAllText(path));
 	});
 
-	[TestMethod]
-	public void AFloatingWindow_IsGivenTheKeyboardOfTheHostOnce() => WpfTestHost.RunAsync(async () =>
-	{
-		var interop = new List<Window>();
-
-		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton(new StudioDockOptions(interop.Add)));
-
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
-		EditorTab second = (await documents.OpenAsync(Path.Combine(studio.Root, "Script", "Script.txt")))!;
-
-		_ = documents.Layout.Float(second);
-
-		await WpfTestHost.WaitUntilAsync(() => interop.Count > 0, "the floating window is attached");
-		WpfTestHost.Flush();
-
-		Assert.AreEqual(1, interop.Count, "The window is attached by one mechanism, so the interop is enabled once.");
-		Assert.IsTrue(tab.IsOpen && second.IsOpen);
-	});
-
 	private sealed class ScriptedMessageBox(Queue<Nickelony.Toolkit.MessageBox.MessageBoxOutcome> answers) : IMessageBoxService
 	{
 		public Task<Nickelony.Toolkit.MessageBox.MessageBoxOutcome> ShowAsync(

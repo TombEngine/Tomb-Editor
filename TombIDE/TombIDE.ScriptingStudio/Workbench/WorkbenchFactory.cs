@@ -55,8 +55,7 @@ internal sealed class WorkbenchFactory(
 	IUiDispatcher dispatcher,
 	ILoggerFactory loggers,
 	AppThemeService themes,
-	ProjectScope scope,
-	StudioDockOptions? dockOptions = null)
+	ProjectScope scope)
 {
 	/// <summary>
 	/// The names of the toolbars, in the order they are laid out: the studio's own (back and forward come first in it) and the one of the active document's language.
@@ -77,7 +76,7 @@ internal sealed class WorkbenchFactory(
 
 		var router = new WorkbenchKeyRouter(keys, gate: new StudioKeyGate());
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
-		// The build button of the main toolbar shows its text beside the icon, as the WinForms toolbar does.
+		// The build button of the main toolbar shows its text beside the icon.
 		var emitter = new WorkbenchSurfaceEmitter(surface, icons, new Dictionary<string, string> { [StudioCommandIds.BuildRun] = "~TombIDE.Commands.build.run" });
 
 		// The panes that are created from now on take their toolbars and menus of catalog commands from the surface of this window.
@@ -99,8 +98,7 @@ internal sealed class WorkbenchFactory(
 				documents.Layout.Activate(tab);
 
 				return emitter.CreateContextMenu(static () => TabCommands.ContextMenu);
-			},
-			dockOptions?.EnableKeyboardInterop);
+			});
 
 		// The layouts apply to this dock from now on.
 		layouts.Attach(dock);

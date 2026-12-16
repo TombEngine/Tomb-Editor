@@ -22,8 +22,7 @@ namespace DarkUI.WPF.Tests;
 /// The DataGrid rows (alternation, selection) and the AvalonDock palette follow a switch through <see cref="ThemeManager.Apply(ThemeDefinition)"/> as
 /// well: a row used to take its fill from a visual state storyboard, which keeps the brush that it resolved when it started.
 ///
-/// Not covered here, because the test project references DarkUI.WPF alone: the TombLib.Workbench.Wpf bridge keys and an ElementHost root
-/// (HostedThemeRoots).
+/// Not covered here, because the test project references DarkUI.WPF alone: the TombLib.Workbench.Wpf bridge keys.
 /// </remarks>
 [TestClass]
 public class RuntimeThemeSwitchTests
