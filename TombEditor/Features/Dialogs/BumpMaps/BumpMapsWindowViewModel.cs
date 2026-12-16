@@ -7,8 +7,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Numerics;
 using System.Threading.Tasks;
+using TombEditor.Controls;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -134,18 +134,10 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         if (selected.TextureIsInvisible)
             return;
 
-        Vector2 p0 = selected.TexCoord0 / LevelTexture.BumpMappingGranularity;
-        Vector2 p1 = selected.TexCoord1 / LevelTexture.BumpMappingGranularity;
-        Vector2 p2 = selected.TexCoord2 / LevelTexture.BumpMappingGranularity;
-        Vector2 p3 = selected.TexCoord3 / LevelTexture.BumpMappingGranularity;
+        var tiles = TextureTileRange.Of(selected, LevelTexture.BumpMappingGranularity);
 
-        int xMin = (int)Math.Min(Math.Min(Math.Min(p0.X, p1.X), p2.X), p3.X);
-        int xMax = (int)Math.Max(Math.Max(Math.Max(p0.X, p1.X), p2.X), p3.X);
-        int yMin = (int)Math.Min(Math.Min(Math.Min(p0.Y, p1.Y), p2.Y), p3.Y);
-        int yMax = (int)Math.Max(Math.Max(Math.Max(p0.Y, p1.Y), p2.Y), p3.Y);
-
-        for (int y = yMin; y < yMax; y++)
-            for (int x = xMin; x < xMax; x++)
+        for (int y = tiles.YMin; y < tiles.YMax; y++)
+            for (int x = tiles.XMin; x < tiles.XMax; x++)
                 texture.SetBumpMappingLevel(x, y, SelectedLevel);
 
         RequestInvalidate?.Invoke(this, EventArgs.Empty);

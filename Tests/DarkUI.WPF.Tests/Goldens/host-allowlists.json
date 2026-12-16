@@ -107,16 +107,16 @@
   ],
   "HostCSharpColor": [
     {
+      "file": "TombEditor/Controls/GranularTextureMapView.cs",
+      "reason": "Texture map: the tile cover and the tile border are drawn over texture pixels, so no theme decides them."
+    },
+    {
       "file": "TombEditor/Features/Dialogs/BumpMaps/BumpMapsTextureMapView.cs",
-      "reason": "Texture map: the tile cover, the tile border and the bump level colors are drawn over texture pixels, so no theme decides them."
+      "reason": "Texture map: the bump level colors are drawn over texture pixels, so no theme decides them."
     },
     {
       "file": "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorViewModel.cs",
       "reason": "Event node color: the gray is the starting color of the color picker for a node that has no color, a data value."
-    },
-    {
-      "file": "TombEditor/Features/Dialogs/FootStepSounds/FootStepSoundsTextureMapView.cs",
-      "reason": "Texture map: the tile cover and the tile border are drawn over texture pixels, so no theme decides them."
     },
     {
       "file": "TombEditor/Features/Dialogs/Moveable/MoveableWindowViewModel.cs",
