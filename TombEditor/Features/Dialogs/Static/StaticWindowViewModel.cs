@@ -69,7 +69,7 @@ public partial class StaticWindowViewModel : DialogViewModel
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        _displayColor = Vector3ToColor(staticMesh.Color * 0.5f);
+        _displayColor = (staticMesh.Color * 0.5f).ToClampedWPFColor();
 
         DecodeOcb();
     }
@@ -192,13 +192,4 @@ public partial class StaticWindowViewModel : DialogViewModel
     [RelayCommand]
     private void PickColor()
         => EditorActions.EditColor(null, _staticMesh, newColor => DisplayColor = newColor.ToWPFColor());
-
-    private static Color Vector3ToColor(Vector3 value)
-    {
-        byte r = (byte)System.Math.Clamp(value.X * 255.0f, 0, 255);
-        byte g = (byte)System.Math.Clamp(value.Y * 255.0f, 0, 255);
-        byte b = (byte)System.Math.Clamp(value.Z * 255.0f, 0, 255);
-
-        return Color.FromRgb(r, g, b);
-    }
 }

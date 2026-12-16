@@ -178,15 +178,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             // Live-preview while picking; restore the old color on cancel.
             Vector3? picked = _colorPickerService.PickColor(
                 new Vector3(oldColor.R, oldColor.G, oldColor.B) / 255.0f,
-                c => ColorValue = ToMediaColor(c));
+                c => ColorValue = ColorConversion.ToColor(c));
 
-            ColorValue = picked is { } color ? ToMediaColor(color) : oldColor;
+            ColorValue = picked is { } color ? ColorConversion.ToColor(color) : oldColor;
         }
-
-        private static MediaColor ToMediaColor(Vector3 color) => MediaColor.FromRgb(
-            (byte)Math.Clamp(Math.Round(color.X * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Y * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Z * 255.0), 0.0, 255.0));
 
         // List.
 

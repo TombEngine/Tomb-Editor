@@ -485,14 +485,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var oldColor = new Vector3(current.R, current.G, current.B) / 255.0f;
 
             // Live-preview while picking; restore the old color on cancel.
-            Vector3? picked = _colorPickerService.PickColor(oldColor, c => node.SetColor(ToMediaColor(c)));
-            node.SetColor(ToMediaColor(picked ?? oldColor));
+            Vector3? picked = _colorPickerService.PickColor(oldColor, c => node.SetColor(ColorConversion.ToColor(c)));
+            node.SetColor(ColorConversion.ToColor(picked ?? oldColor));
         }
-
-        private static Color ToMediaColor(Vector3 color) => Color.FromRgb(
-            (byte)Math.Clamp(Math.Round(color.X * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Y * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Z * 255.0), 0.0, 255.0));
 
         /// <summary>Toggles the lock of every selected node.</summary>
         [RelayCommand(CanExecute = nameof(HasSelectedNode))]

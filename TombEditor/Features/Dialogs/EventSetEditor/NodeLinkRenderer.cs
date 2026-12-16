@@ -63,11 +63,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 if (luma < 0.33f)
                     normalized = MathC.SmoothStep(color, normalized, luma * 3.0f);
 
-                result = ToMediaColor(normalized, 1.0);
+                result = ColorConversion.ToColor(normalized, 1.0);
             }
             else
             {
-                result = ToMediaColor(color, opacity);
+                result = ColorConversion.ToColor(color, opacity);
             }
 
             var brush = new SolidColorBrush(result);
@@ -108,11 +108,5 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             hue *= 60.0;
             return hue < 0.0 ? hue + 360.0 : hue;
         }
-
-        private static Color ToMediaColor(Vector3 color, double opacity) => Color.FromArgb(
-            (byte)Math.Clamp(Math.Round(opacity * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.X * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Y * 255.0), 0.0, 255.0),
-            (byte)Math.Clamp(Math.Round(color.Z * 255.0), 0.0, 255.0));
     }
 }

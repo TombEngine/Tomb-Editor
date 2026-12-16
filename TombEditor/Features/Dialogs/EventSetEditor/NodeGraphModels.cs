@@ -133,7 +133,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             get
             {
                 var c = Node.Color == Vector3.Zero ? GetDefaultColor(IsCondition) : Node.Color;
-                var brush = new SolidColorBrush(Color.FromRgb(ToByte(c.X), ToByte(c.Y), ToByte(c.Z)));
+                var brush = new SolidColorBrush(ColorConversion.ToColor(c));
                 brush.Freeze();
                 return brush;
             }
@@ -211,8 +211,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var grip = GetGrip(connection);
             return new NodeLinkRenderer.Span(CanvasLeft + grip.Left, CanvasLeft + grip.Right, CanvasTop + grip.Top + grip.Height / 2.0);
         }
-
-        private static byte ToByte(float value) => (byte)Math.Clamp(Math.Round(value * 255.0), 0.0, 255.0);
 
         private void RaisePorts()
         {
