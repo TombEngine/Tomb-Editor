@@ -472,7 +472,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (sender is not DependencyObject root)
                 return;
 
-            var combo = root.FindVisualDescendants<DarkUI.WPF.CustomControls.SearchableComboBox>().FirstOrDefault(candidate => candidate.Name == "functionCombo");
+            var combos = root.FindVisualDescendants<DarkUI.WPF.CustomControls.SearchableComboBox>();
+            var combo = combos.FirstOrDefault(candidate => candidate.Name == "functionCombo");
 
             if (combo is null || !combo.IsEnabled)
                 return;

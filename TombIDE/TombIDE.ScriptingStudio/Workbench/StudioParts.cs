@@ -139,7 +139,11 @@ internal sealed class StudioParts(StudioLayoutService layouts, DocumentSession d
 	}
 
 	private static UIElement? FindFocusable(DependencyObject root)
-		=> root.FindVisualDescendants<UIElement>().FirstOrDefault(element => element is { Focusable: true, IsEnabled: true, IsVisible: true } && KeyboardNavigation.GetIsTabStop(element));
+	{
+		var elements = root.FindVisualDescendants<UIElement>();
+
+		return elements.FirstOrDefault(element => element is { Focusable: true, IsEnabled: true, IsVisible: true } && KeyboardNavigation.GetIsTabStop(element));
+	}
 }
 
 /// <summary>
