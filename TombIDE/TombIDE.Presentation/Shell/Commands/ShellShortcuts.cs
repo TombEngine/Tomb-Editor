@@ -77,20 +77,3 @@ public interface IShortcutTexts
 	/// </summary>
 	event EventHandler? Changed;
 }
-
-/// <summary>
-/// The shortcut texts that are the defaults of <see cref="ShellShortcuts"/>, for a window whose registry is not there yet and for a test.
-/// </summary>
-public sealed class DefaultShortcutTexts : IShortcutTexts
-{
-	/// <inheritdoc/>
-	public event EventHandler? Changed
-	{
-		add { }
-		remove { }
-	}
-
-	/// <inheritdoc/>
-	public string Get(string commandId)
-		=> ShellShortcuts.GetDefaultText(commandId);
-}

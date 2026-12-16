@@ -18,13 +18,3 @@ public interface IProjectPreparation
 	/// <returns>A task that is complete when the files are there. A failure is the preparation's own to handle: the project opens without what could not be made.</returns>
 	Task PrepareAsync(ProjectSession session, CancellationToken cancellationToken = default);
 }
-
-/// <summary>
-/// A preparation that makes nothing.
-/// </summary>
-public sealed class NoProjectPreparation : IProjectPreparation
-{
-	/// <inheritdoc/>
-	public Task PrepareAsync(ProjectSession session, CancellationToken cancellationToken = default)
-		=> Task.CompletedTask;
-}
