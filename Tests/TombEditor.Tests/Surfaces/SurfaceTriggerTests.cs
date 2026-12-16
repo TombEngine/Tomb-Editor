@@ -8,13 +8,15 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Features.MenuSearch;
 using TombEditor.Tests.KeyBindings;
 using TombLib.Rendering;
 
 namespace TombEditor.Tests.Surfaces;
 
 /// <summary>
-/// The paths to the state of an item that the walk of the parity test does not take: a notice from another thread, a click on an item that is dimmed, and a panel that is closed with its own button.
+/// The paths to the state of an item that the walk of the parity test does not take: a notice from another thread, a click on an item that is dimmed, a panel that is closed with its own button, and the
+/// search of the menu, which reads the state of the items while their menus are closed.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -134,6 +136,33 @@ public class SurfaceTriggerTests
     }
 
     [TestMethod]
+    public void TheSearchOfTheMenuSkipsTheItemsThatAreDimmedWhileTheirMenuIsClosed()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+
+            rig.Editor.Mode = EditorMode.Geometry;
+            rig.Editor.SelectedObject = null;
+            rig.Editor.SelectedSectors = SectorSelection.None;
+            SurfaceRig.Pump();
+
+            // Edit > Delete is dimmed with nothing selected, so the search goes on to the entry of the Rooms menu, as it did when the old updater set the state of the items.
+            Assert.AreEqual("DeleteRooms", CommandOf(MenuSearchHelper.FindEnabled(rig.Window.mainMenu, "delete")));
+            Assert.IsNull(MenuSearchHelper.FindEnabled(rig.Window.mainMenu, "smooth"), "No sector is selected, so no smooth item is enabled.");
+            Assert.IsNull(MenuSearchHelper.FindEnabled(rig.Window.mainMenu, string.Empty));
+
+            rig.Editor.SelectedObject = rig.Handles.Statue;
+            rig.Editor.SelectedRooms = [rig.Handles.Hall];
+            rig.Editor.SelectedSectors = new SectorSelection { Area = new TombLib.RectangleInt2(1, 1, 2, 2), Arrow = ArrowType.EntireFace };
+            SurfaceRig.Pump();
+
+            Assert.AreEqual("Delete", CommandOf(MenuSearchHelper.FindEnabled(rig.Window.mainMenu, "delete")), "With an object selected, Edit > Delete is the first match.");
+            Assert.IsNotNull(MenuSearchHelper.FindEnabled(rig.Window.mainMenu, "smooth"));
+        });
+    }
+
+    [TestMethod]
     public void TheFollowersOfTheButtonsOfARebuiltToolbarAreDroppedAtTheNextNotice()
     {
         StaUiThread.Run(() =>
@@ -173,4 +202,7 @@ public class SurfaceTriggerTests
 
         return (field.GetValue(runner) as Delegate)?.GetInvocationList().Length ?? 0;
     }
+
+    private static string? CommandOf(MenuItem? item)
+        => EditorMenu.GetCommand(item ?? throw new AssertFailedException("The search found nothing."));
 }

@@ -344,7 +344,6 @@ namespace TombEditor
             this["SelectAll"] = new SortedSet<Hotkey> { A | Keys.Control };
             this["Search"] = new SortedSet<Hotkey> { Keys.F | Keys.Control };
             this["SearchAndReplaceObjects"] = new SortedSet<Hotkey> { Keys.F | Keys.Control | Keys.Shift };
-            this[CommandPaletteCommand.Name] = new SortedSet<Hotkey> { CommandPaletteCommand.DefaultHotkey };
             this["DeleteRooms"] = new SortedSet<Hotkey> { Keys.D | Keys.Control | Keys.Shift | Keys.Alt };
             this["DuplicateRoom"] = new SortedSet<Hotkey> { Keys.U | Keys.Control | Keys.Shift | Keys.Alt };
             this["SelectConnectedRooms"] = new SortedSet<Hotkey> { Keys.C | Keys.Control | Keys.Shift | Keys.Alt };

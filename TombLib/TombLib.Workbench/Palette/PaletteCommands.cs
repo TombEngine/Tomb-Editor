@@ -55,19 +55,10 @@ public sealed class PaletteCommands : ICommandContributor, IKeyBindingContributo
             yield return CreateCommand(mode);
     }
 
-    /// <summary>
-    /// Gets the default key of the command that opens the palette in the command mode (Ctrl+Shift+P with the Windows profile). It is the one definition of that key: an application that
-    /// opens the command mode with a command of its own takes its default from here, so the key never drifts from the one of the other applications.
-    /// </summary>
-    /// <param name="primary">The modifier profile of the platform.</param>
-    /// <returns>The stroke.</returns>
-    public static KeyStroke GetCommandsStroke(PrimaryModifierProfile primary)
-        => primary.Stroke(KeyCode.P, KeyModifiers.Shift);
-
     /// <inheritdoc />
     public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
     {
-        yield return WorkbenchKeyBinding.Create(PaletteModes.Commands.CommandId, KeyScope.Global, GetCommandsStroke(primary));
+        yield return WorkbenchKeyBinding.Create(PaletteModes.Commands.CommandId, KeyScope.Global, primary.Stroke(KeyCode.P, KeyModifiers.Shift));
 
         yield return WorkbenchKeyBinding.Create(PaletteModes.Files.CommandId, KeyScope.Global, primary.Stroke(KeyCode.P));
         yield return WorkbenchKeyBinding.Create(PaletteModes.Line.CommandId, KeyScope.Global, primary.Stroke(KeyCode.G));

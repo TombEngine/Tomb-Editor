@@ -221,6 +221,7 @@ SaveLevel: Ctrl+S[83]
 SaveLevelAs: Ctrl+Shift+S[83]
 Search: Ctrl+F[70]
 SearchAndReplaceObjects: Ctrl+Shift+F[70]
+SearchMenus: -
 SearchTextures: -
 SelectAll: Ctrl+Q[81]
 SelectAllObjectsInArea: -
@@ -270,7 +271,6 @@ SharpRandomCeilingDown: Ctrl+Alt+H[72]
 SharpRandomCeilingUp: Ctrl+Alt+G[71]
 SharpRandomFloorDown: Ctrl+Alt+F[70]
 SharpRandomFloorUp: Ctrl+Alt+E[69]
-ShowCommandPalette: Ctrl+Shift+P[80]
 ShowContentBrowser: -
 ShowFlybyTimeline: -
 ShowImportedGeometryBrowser: -

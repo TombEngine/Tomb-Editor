@@ -10,7 +10,7 @@ using TombLib.Workbench.Keys;
 namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
-/// The key bindings of the editor over a command host whose commands count their runs, for the tests of the router and of the gate: no editor, no dialog and no file of the user.
+/// The key bindings of the editor over a command host whose 340 commands count their runs, for the tests of the router and of the gate: no editor, no dialog and no file of the user.
 /// </summary>
 /// <remarks>
 /// The declarations are those of the contributor of the editor for one keyboard layout, so a key that the test presses resolves exactly as it does in the editor. The focus probe is the

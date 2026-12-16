@@ -39,14 +39,6 @@ binding service with user overrides; the key router of the window feeds it, and 
 command cannot run or the focus is in a text box. Tomb Editor, WadTool and SoundTool each have an agent bridge (an MCP relay) that
 exposes their commands to an agent.
 
-**Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
-end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette
-(`PaletteCommands`), the same as in TombIDE. The palette lists the legacy command table (`CommandHandler.Commands`) with the shortcut
-of each command, recently used first, and nothing else of the command host. It follows the rules of the main menu: a command the
-menu hides is not listed and one the menu dims is dimmed. It opens with `>` typed, and a text with no prefix lists the commands
-too, because Tomb Editor has no files mode; `?` lists the modes. The other palette modes of the workbench (files, symbols, line)
-are not offered there. When the key is pressed in a floating dock window, the main window comes forward and the palette opens over it.
-
 ## Rendering views
 
 The 3D and 2D views draw with Direct3D (SharpDX, unchanged vendor binaries). `TombLib.WPF.Controls.Rendering.RenderingPanel` is an

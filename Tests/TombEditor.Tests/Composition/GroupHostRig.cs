@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Localization;
-using System.IO;
 using System.Text.Json;
 using TombEditor.Composition;
 using TombLib.Services;
@@ -19,12 +18,10 @@ namespace TombEditor.Tests.Composition;
 internal sealed class GroupHostRig : IDisposable
 {
     private readonly ServiceProvider _provider;
-    private readonly string _paletteRecentsFile;
 
-    private GroupHostRig(ServiceProvider provider, string paletteRecentsFile)
+    private GroupHostRig(ServiceProvider provider)
     {
         _provider = provider;
-        _paletteRecentsFile = paletteRecentsFile;
         Host = provider.GetRequiredService<CommandHost>();
     }
 
@@ -63,13 +60,10 @@ internal sealed class GroupHostRig : IDisposable
         if (localized)
             services.AddSingleton<ILocalizationService>(new LocalizationService(new AppLocalization(CreateLocalizer())));
 
-        // The commands that the palette runs are kept in a file: a test never writes the file of the user.
-        string recents = Path.Combine(Path.GetTempPath(), "te-palette-recents-" + Guid.NewGuid().ToString("N") + ".json");
-
-        services.AddTombEditor(() => editor, paletteRecentsFile: recents);
+        services.AddTombEditor(() => editor);
         configure?.Invoke(services);
 
-        return new GroupHostRig(services.BuildServiceProvider(), recents);
+        return new GroupHostRig(services.BuildServiceProvider());
     }
 
     /// <summary>
@@ -100,9 +94,5 @@ internal sealed class GroupHostRig : IDisposable
 
     /// <inheritdoc/>
     public void Dispose()
-    {
-        _provider.Dispose();
-
-        File.Delete(_paletteRecentsFile);
-    }
+        => _provider.Dispose();
 }

@@ -19,8 +19,7 @@ namespace TombLib.Workbench.Palette;
 /// The command mode lists the catalog of the <see cref="CommandHost"/> and runs the accepted command through the host's runner, so
 /// the palette lists exactly what a key, a menu and an agent can run. Other modes (files, symbols, open editors, line, the Script
 /// Catalog) are added with <see cref="AddMode"/> under a row of the <see cref="PaletteModes"/> table, which is the one place the
-/// prefixes live; a row can be taken once, and a prefix is never read from a provider. A host with no files mode can let the command mode answer the empty prefix too
-/// (<see cref="PaletteHostOptions.CommandsWithoutPrefix"/>).
+/// prefixes live; a row can be taken once, and a prefix is never read from a provider.
 /// </para>
 /// <para>
 /// The host creates the controller on first use and hands it the whole set of modes again (<see cref="QuickPickController.SetModes"/>)
@@ -190,9 +189,6 @@ public sealed class PaletteHost : IDisposable
         if (_registrations.Any(registration => registration.Mode == mode))
             throw new ArgumentException($"The palette mode '{mode.Id}' already has a provider.", nameof(mode));
 
-        if (_options.CommandsWithoutPrefix && mode == PaletteModes.Files)
-            throw new ArgumentException("The command mode answers the text with no prefix, so the palette cannot have a files mode.", nameof(mode));
-
         if (_registrations.Any(registration => ReferenceEquals(registration.Provider, provider)))
             throw new ArgumentException("A provider can serve one palette mode only.", nameof(provider));
 
@@ -232,14 +228,9 @@ public sealed class PaletteHost : IDisposable
         [
             .. _registrations
                 .OrderBy(registration => OrderOf(registration.Mode))
-                .Select(registration => new QuickPickMode(registration.Provider, GetPrefix(registration.Mode)))
+                .Select(registration => new QuickPickMode(registration.Provider, registration.Mode.Prefix))
         ];
     }
-
-    // The prefix that a mode is offered under. The command mode takes the empty prefix when the host asks for it, so one provider and one list of recent commands serve both the text with the
-    // prefix that Open types and the text with none.
-    private string GetPrefix(PaletteMode mode)
-        => _options.CommandsWithoutPrefix && mode == PaletteModes.Commands ? PaletteModes.Files.Prefix : mode.Prefix;
 
     private static int OrderOf(PaletteMode mode)
     {
@@ -252,9 +243,8 @@ public sealed class PaletteHost : IDisposable
         return int.MaxValue;
     }
 
-    private IQuickPickProvider CreateCommandProvider()
-    {
-        var provider = new CommandQuickPickProvider(
+    private CommandQuickPickProvider CreateCommandProvider()
+        => new(
             _commands.Runner,
             new CommandQuickPickHooks
             {
@@ -263,11 +253,6 @@ public sealed class PaletteHost : IDisposable
                 GetShortcutText = command => GetShortcutText?.Invoke(command.Id) is { Length: > 0 } text ? text : null
             },
             _options.Commands);
-
-        return _options.RefineCommandItem is not null || _options.CommandsWithoutPrefix
-            ? new CommandRowProvider(provider, _options.RefineCommandItem, ignoreCommandPrefix: _options.CommandsWithoutPrefix)
-            : provider;
-    }
 
     private IQuickPickRecentStore GetRecentStore()
         => _options.RecentsPath is { } path ? _recentStore ??= JsonQuickPickRecentStore.Create(path) : _memoryRecents;

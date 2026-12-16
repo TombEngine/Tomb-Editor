@@ -15,11 +15,12 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Controls.Panel3D;
-using TombEditor.Features.CommandPalette;
 using TombEditor.Features.DockableViews;
+using TombEditor.Features.MenuSearch;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
@@ -53,9 +54,6 @@ public partial class MainWindow : Window
 
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
-
-    private readonly CommandPaletteLauncher _commandPalette;
-    private readonly CommandPaletteBar _commandPaletteBar;
 
     // XML snapshot of the dock layout as declared in MainWindow.xaml, captured the
     // first time the window finishes loading. Switching to "Default" deserializes
@@ -101,9 +99,6 @@ public partial class MainWindow : Window
         // The menu and the buttons run commands through the host, so a failure of one reaches the user from the first click, not only once the keys are loaded.
         _ = ServiceLocator.ResolveService<CommandFailureReporter>();
 
-        _commandPalette = ServiceLocator.ResolveService<CommandPaletteLauncher>();
-        _commandPaletteBar = new CommandPaletteBar(ServiceLocator.ResolveService<ShortcutTexts>(), HostedCommands.GetCommand(CommandPaletteCommand.Name, editor), _localizationService);
-
         _commandStates = ServiceLocator.ResolveService<LegacyCommandStates>();
         _stateRelay = ServiceLocator.ResolveService<CommandStateRelay>();
         _stateRelay.Attach(editor);
@@ -111,14 +106,9 @@ public partial class MainWindow : Window
         {
             _stateRelay.Detach();
             _commandStates.PanelShown = null;
-            _commandPaletteBar.Dispose();
         };
 
         InitializeComponent();
-
-        // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
-        DockPanel.SetDock(_commandPaletteBar.Box, Dock.Right);
-        menuRow.Children.Insert(0, _commandPaletteBar.Box);
 
         // A floating toolbox saved on a monitor that is gone (or a new layout from another monitor setup) comes back on screen.
         FloatingWindowRescuer.Attach(dockManager);
@@ -215,9 +205,6 @@ public partial class MainWindow : Window
     {
         Loaded -= OnLoaded;
 
-        // The palette is centered on the window, just below the menu row.
-        _commandPalette.Attach(this, () => menuRow.ActualHeight);
-
         _defaultDockState = SerializeDockState();
 
         var activeName = _editor.Configuration.Window_ActiveLayoutName;
@@ -252,11 +239,14 @@ public partial class MainWindow : Window
     {
         OnEditorEventForFloatingToolboxes(obj);
 
-        if (obj is Editor.DefaultControlActivationEvent activation)
+        if (obj is Editor.DefaultControlActivationEvent { ContainerName: not "FormMain" } activation)
             ActivateSearch(activation.ContainerName);
 
-        if (obj is Editor.CommandPaletteRequestedEvent)
-            _commandPalette.Show();
+        if (obj is Editor.DefaultControlActivationEvent { ContainerName: "FormMain" })
+        {
+            tbSearchMenu.Focus();
+            tbSearchMenu.SelectAll();
+        }
 
         // Suspend/resume Panel3D painting around geometry rebuilds (e.g. SmartBuildGeometry while
         // dragging geometry, and geometry undo). Mirrors MainView's Suspend/ResumeRenderingEvent
@@ -348,6 +338,14 @@ public partial class MainWindow : Window
 
     private static readonly string ProductVersion =
         FileVersionInfo.GetVersionInfo(typeof(MainWindow).Assembly.Location).ProductVersion ?? string.Empty;
+
+    private void TbSearchMenu_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Return)
+            MenuSearchHelper.FindAndOpen(mainMenu, tbSearchMenu.Text);
+    }
+
+    private void ButFindMenu_Click(object sender, RoutedEventArgs e) => MenuSearchHelper.FindAndOpen(mainMenu, tbSearchMenu.Text);
 
     private void UpdateWindowTitle()
     {

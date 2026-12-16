@@ -42,7 +42,6 @@
     <ProjectReference Include="..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
   </ItemGroup>
   <ItemGroup>

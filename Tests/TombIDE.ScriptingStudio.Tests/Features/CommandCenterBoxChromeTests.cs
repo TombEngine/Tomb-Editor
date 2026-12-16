@@ -6,7 +6,6 @@ using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
-using TombLib.Workbench.Wpf.Palette;
 using TombLib.Workbench.Wpf.Theming;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;

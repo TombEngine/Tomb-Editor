@@ -44,7 +44,23 @@
             editor:EditorMenu.Command="<TagName>", which populates Header (FriendlyName) and
             InputGestureText (hotkey) at load via lookup into the CommandHandler registry.
         -->
-        <DockPanel x:Name="menuRow" DockPanel.Dock="Top">
+        <DockPanel DockPanel.Dock="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <TextBox
+                x:Name="tbSearchMenu"
+                Width="200"
+                VerticalAlignment="Center"
+                KeyDown="TbSearchMenu_KeyDown"
+                ToolTip="Search for menu entry" />
+            <Button
+                x:Name="butFindMenu"
+                Margin="4,0,4,0"
+                VerticalAlignment="Center"
+                Click="ButFindMenu_Click"
+                ToolTip="Search for menu entry">
+                <Image Width="16" Source="{tomb:Icon General/search}" />
+            </Button>
+        </StackPanel>
         <Menu x:Name="mainMenu">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
                 <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
@@ -86,8 +102,6 @@
             </MenuItem>
 
             <MenuItem Header="View">
-                <MenuItem editor:EditorMenu.Command="ShowCommandPalette" />
-                <Separator />
                 <MenuItem editor:EditorMenu.Command="ResetCamera" editor:EditorMenu.Icon="Actions/center_direction" />
                 <MenuItem editor:EditorMenu.Command="RelocateCamera" />
                 <MenuItem editor:EditorMenu.Command="ToggleFlyMode" editor:EditorMenu.Icon="General/airplane" />

@@ -1,7 +1,6 @@
 using System.IO;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.QuickPick;
-using Nickelony.Toolkit.QuickPick.Commands;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Surfaces;
@@ -29,39 +28,6 @@ public class PaletteHostTests
             Assert.IsTrue(items["file.save"].IsEnabled);
             Assert.IsFalse(items["edit.cut"].IsEnabled, "A command whose availability check names a reason is listed dimmed.");
             Assert.AreEqual("Nothing is selected.", items["edit.cut"].Detail);
-        });
-    }
-
-    [TestMethod]
-    public void CommandsWithoutPrefix_MakeTheCommandModeTheOneModeOfATextWithNoPrefix()
-    {
-        WpfTestHost.Run(() =>
-        {
-            using CommandHost commands = CreateCommands(out _);
-
-            using (var without = new PaletteHost(commands))
-                Assert.IsFalse(without.IsAvailable(PaletteModes.Files), "Without the option the empty prefix belongs to a files mode that a slice adds.");
-
-            using var palette = new PaletteHost(commands, new PaletteHostOptions { CommandsWithoutPrefix = true });
-
-            CollectionAssert.AreEqual(new[] { string.Empty }, palette.GetModes().Select(static mode => mode.Prefix).ToArray(), "The command mode is the only mode, under the empty prefix.");
-            Assert.ThrowsException<ArgumentException>(() => palette.AddMode(PaletteModes.Files, new ListProvider(string.Empty, "Files", ["a.txt"])));
-
-            palette.Controller.Open(string.Empty);
-            WaitForRows(palette);
-            CollectionAssert.AreEquivalent(new[] { "file.save", "edit.cut", "build.run" }, ItemsOf(palette).Keys.ToArray());
-
-            // Open types the prefix of the mode, which is no part of what the user searches for.
-            palette.Open(PaletteModes.Commands, "build");
-            WpfTestHost.WaitUntil(() => ItemsOf(palette).Keys.SequenceEqual(["build.run"]), "the build command");
-            Assert.IsTrue(WpfTestHost.Await(palette.Controller.AcceptAsync()));
-
-            // One list of recently used commands serves the text with the prefix and the text without it, and the list of modes shows the mode once.
-            palette.Controller.Open(string.Empty);
-            WpfTestHost.WaitUntil(() => palette.Controller.State.Rows.FirstOrDefault(static row => row.Item is not null)?.Item?.Key == "build.run", "the command that was run to lead the list");
-
-            palette.Controller.SetText("?");
-            WpfTestHost.WaitUntil(() => ItemsOf(palette).Keys.SequenceEqual([string.Empty]), "one row for the command mode in the list of modes");
         });
     }
 
@@ -140,42 +106,6 @@ public class PaletteHostTests
             palette.GetShortcutText = static id => id == "file.save" ? "Ctrl+Alt+S" : null;
             palette.Open(PaletteModes.Commands);
             WpfTestHost.WaitUntil(() => ItemsOf(palette).TryGetValue("file.save", out QuickPickItem? item) && item.TrailingText == "Ctrl+Alt+S", "the rebound shortcut");
-        });
-    }
-
-    [TestMethod]
-    public void RefineCommandItem_LeavesACommandOutDimsAnotherAndTheDimmedOneIsNotAccepted()
-    {
-        WpfTestHost.Run(() =>
-        {
-            using CommandHost commands = CreateCommands(out Dictionary<string, int> runs);
-
-            using var palette = new PaletteHost(
-                commands,
-                new PaletteHostOptions
-                {
-                    RefineCommandItem = static item => item.Key switch
-                    {
-                        "file.save" => null,
-                        "build.run" => item with { IsEnabled = false, Detail = "Not now." },
-                        _ => item
-                    }
-                });
-
-            palette.Open(PaletteModes.Commands);
-            WaitForRows(palette);
-
-            Dictionary<string, QuickPickItem> items = ItemsOf(palette);
-
-            CollectionAssert.AreEquivalent(new[] { "edit.cut", "build.run" }, items.Keys.ToArray(), "The command that the host leaves out is not listed.");
-            Assert.IsFalse(items["build.run"].IsEnabled);
-            Assert.AreEqual("Not now.", items["build.run"].Detail);
-
-            palette.Controller.SetText(">build");
-            WpfTestHost.WaitUntil(() => ItemsOf(palette).Keys.SequenceEqual(["build.run"]), "the build command");
-
-            Assert.IsFalse(WpfTestHost.Await(palette.Controller.AcceptAsync()), "The controller never accepts a dimmed item.");
-            Assert.AreEqual(0, runs.GetValueOrDefault("build.run"));
         });
     }
 

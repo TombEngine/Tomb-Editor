@@ -222,6 +222,7 @@ SaveLevel | Global | Control+S
 SaveLevelAs | Global | Control+Shift+S
 Search | Global | Control+F
 SearchAndReplaceObjects | Global | Control+Shift+F
+SearchMenus | Global | -
 SearchTextures | Global | -
 SelectAll | Global | Control+A
 SelectAllObjectsInArea | Global | -
@@ -271,7 +272,6 @@ SharpRandomCeilingDown | Global | Control+Alt+H
 SharpRandomCeilingUp | Global | Control+Alt+G
 SharpRandomFloorDown | Global | Control+Alt+F
 SharpRandomFloorUp | Global | Control+Alt+E
-ShowCommandPalette | Global | Control+Shift+P
 ShowContentBrowser | Global | -
 ShowFlybyTimeline | Global | -
 ShowImportedGeometryBrowser | Global | -

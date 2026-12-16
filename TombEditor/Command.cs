@@ -2014,9 +2014,10 @@ namespace TombEditor
                 args.Editor.ActivateDefaultControl("ImportedGeometryBrowser");
             });
 
-            AddCommand(CommandPaletteCommand.Name, "Command palette...", CommandType.General, delegate (CommandArgs args)
+            AddCommand("SearchMenus", "Search menu entries", CommandType.General, delegate (CommandArgs args)
             {
-                args.Editor.RequestCommandPalette();
+                // The container name of the main window; it is also the key of its window configuration.
+                args.Editor.ActivateDefaultControl("FormMain");
             });
 
             AddCommand("DeleteAllLights", "Delete lights in selected rooms", CommandType.Edit, delegate (CommandArgs args)

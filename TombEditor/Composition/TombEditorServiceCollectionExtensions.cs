@@ -4,18 +4,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
-using Nickelony.Toolkit.QuickPick.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
 using TombEditor.Commands;
 using TombEditor.Commands.Objects;
-using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
-using TombLib.Workbench.Palette;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF.Services.Abstract;
@@ -30,12 +27,11 @@ public static class TombEditorServiceCollectionExtensions
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Registers the editor accessor, the focus probe of the key bindings, the command host of the workbench, the legacy commands, the key bindings and the command palette of the editor.
+    /// Registers the editor accessor, the focus probe of the key bindings, the command host of the workbench, the legacy commands and the key bindings of the editor.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
     /// <param name="keyBindingsFile">The full path of the file of the keys that the user changed, or <see langword="null"/> for <c>TombEditorKeyBindings.json</c> beside the configuration; a test gives a file of its own.</param>
-    /// <param name="paletteRecentsFile">The full path of the file that keeps the commands that the palette ran last, or <see langword="null"/> for <c>TombEditorCommandPaletteRecents.json</c> beside the configuration; a test gives a file of its own.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <para>
@@ -60,13 +56,8 @@ public static class TombEditorServiceCollectionExtensions
     /// <see cref="TombEditorUndoContributor"/> gives the host <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor (the legacy <c>Undo</c> and <c>Redo</c> play the same history), and makes
     /// every command run of the host one undo step. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
     /// </para>
-    /// <para>
-    /// The command palette (<see cref="CommandPaletteLauncher"/>) lists the legacy commands (<see cref="CommandPaletteRows"/>). It is opened by the legacy command <c>ShowCommandPalette</c>, which has its key like every other command, so the
-    /// palette commands of the workbench (<c>palette.commands</c> and its kind) are not registered: their default keys, such as Ctrl+T, belong to commands of the editor. The editor has no files mode, so
-    /// a text with no prefix lists the commands too (one mode, one list of recent commands), and the commands that were run last are kept between runs in a file beside the other files of the user.
-    /// </para>
     /// </remarks>
-    public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null, string? paletteRecentsFile = null)
+    public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null)
     {
         services.AddLogging(static builder => builder.AddNLog());
 
@@ -101,26 +92,11 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton(static provider => new CommandStateRelay(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<LegacyCommandStates>(), provider.GetService<IUiDispatcher>()));
         services.AddSingleton<EditorSurfaceBindings>();
 
-        // The command palette: the legacy commands in a popup of the main window, opened by the command ShowCommandPalette. Only the palette host is registered, not the palette commands of the workbench,
-        // whose default keys (Ctrl+T among them) belong to commands of the editor.
-        services.AddSingleton<CommandPaletteRows>();
-        services.AddPaletteHost(provider => CreatePaletteOptions(provider, paletteRecentsFile ?? TombEditorUserData.PaletteRecentsFile));
-        services.AddSingleton(static provider =>
-        {
-            // The palette shows the key that each command has now, which follows a rebinding.
-            var host = provider.GetRequiredService<PaletteHost>();
-            var shortcuts = provider.GetRequiredService<ShortcutTexts>();
-
-            host.GetShortcutText = id => shortcuts[id];
-
-            return new CommandPaletteLauncher(host);
-        });
-
         // Tomb Editor can run several instances on one configuration: the store takes the turn on the file for a save and merges with what the file holds then, so a rebinding in one
         // instance is not taken back by another. It is registered by itself because the start of the shortcuts reads why a file was refused from it.
         string overridesFile = keyBindingsFile ?? TombEditorUserData.KeyBindingsFile;
 
-        services.AddSingleton<SharedKeyBindingOverrideStore>(provider => new TombEditorKeyBindingOverrideStore(overridesFile, provider.GetService<ILoggerFactory>()?.CreateLogger("TombEditor.KeyBindings")));
+        services.AddSingleton(provider => new SharedKeyBindingOverrideStore(overridesFile, provider.GetService<ILoggerFactory>()?.CreateLogger("TombEditor.KeyBindings")));
         services.AddWorkbenchKeyBindings(overridesFile, static provider => provider.GetRequiredService<SharedKeyBindingOverrideStore>());
         services.AddKeyBindingContributor<TombEditorKeyContributor>();
         services.AddSingleton<ShortcutTexts>();
@@ -128,28 +104,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
 
         return services;
-    }
-
-    private static PaletteHostOptions CreatePaletteOptions(IServiceProvider provider, string recentsFile)
-    {
-        var text = provider.GetRequiredService<ILocalizationService>();
-
-        var commands = CommandQuickPickOptions.Default with
-        {
-            Name = text["~TombEditor.CommandPalette.Name"],
-            Placeholder = text["~TombEditor.CommandPalette.Placeholder"],
-            EmptyText = text["~TombEditor.CommandPalette.Empty"],
-            RecentGroupLabel = text["~TombEditor.CommandPalette.Recent"],
-            OtherGroupLabel = text["~TombEditor.CommandPalette.Other"]
-        };
-
-        return new PaletteHostOptions
-        {
-            RefineCommandItem = provider.GetRequiredService<CommandPaletteRows>().Refine,
-            RecentsPath = recentsFile,
-            Commands = commands,
-            CommandsWithoutPrefix = true
-        };
     }
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)

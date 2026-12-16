@@ -8,7 +8,6 @@ using TestSupport;
 using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
-using TombLib.Workbench.Wpf.Palette;
 using TombLib.Workbench.Wpf.Theming;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;

@@ -226,6 +226,7 @@
     <HotkeySet CommandName="SaveLevelAs" Hotkeys="UseDefault" />
     <HotkeySet CommandName="Search" Hotkeys="UseDefault" />
     <HotkeySet CommandName="SearchAndReplaceObjects" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="SearchMenus" Hotkeys="UseDefault" />
     <HotkeySet CommandName="SearchTextures" Hotkeys="UseDefault" />
     <HotkeySet CommandName="SelectAll" Hotkeys="Ctrl+Q" />
     <HotkeySet CommandName="SelectAllObjectsInArea" Hotkeys="UseDefault" />
@@ -275,7 +276,6 @@
     <HotkeySet CommandName="SharpRandomCeilingUp" Hotkeys="UseDefault" />
     <HotkeySet CommandName="SharpRandomFloorDown" Hotkeys="UseDefault" />
     <HotkeySet CommandName="SharpRandomFloorUp" Hotkeys="UseDefault" />
-    <HotkeySet CommandName="ShowCommandPalette" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowContentBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowFlybyTimeline" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowImportedGeometryBrowser" Hotkeys="UseDefault" />
