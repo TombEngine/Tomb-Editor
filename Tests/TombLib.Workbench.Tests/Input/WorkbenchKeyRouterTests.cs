@@ -259,7 +259,7 @@ public class WorkbenchKeyRouterTests
                 second.Float();
                 WpfTestHost.Flush();
 
-                Window secondWindow = manager.FloatingWindows.Single(window => window != firstWindow);
+                Window secondWindow = manager.FloatingWindows.Single(candidate => candidate != firstWindow);
                 KeyEventArgs unattached = KeyDown(secondWindow, Key.F5);
 
                 secondWindow.RaiseEvent(unattached);
@@ -274,7 +274,7 @@ public class WorkbenchKeyRouterTests
                 third.Float();
                 WpfTestHost.Flush();
 
-                Window thirdWindow = manager.FloatingWindows.Single(window => window != firstWindow && window != secondWindow);
+                Window thirdWindow = manager.FloatingWindows.Single(candidate => candidate != firstWindow && candidate != secondWindow);
                 KeyEventArgs afterDispose = KeyDown(thirdWindow, Key.F5);
 
                 thirdWindow.RaiseEvent(afterDispose);
