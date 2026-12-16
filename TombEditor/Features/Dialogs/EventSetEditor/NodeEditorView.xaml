@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:darkUI="http://schemas.darkui.wpf/xaml"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.EventSetEditor"
@@ -83,7 +84,7 @@
                 </Button>
                 <controls:SearchableComboBox
                     x:Name="functionCombo"
-                    tombLib:ComboBoxWheelHandler.IsEnabled="False"
+                    darkUI:ComboBoxWheel.IsEnabled="False"
                     DisplayMemberPath="Name"
                     IsEnabled="{Binding IsEditable}"
                     ItemsSource="{Binding AvailableFunctions}"
@@ -225,7 +226,7 @@
                 </Button>
                 <controls:SearchableComboBox
                     x:Name="listCombo"
-                    tombLib:ComboBoxWheelHandler.IsEnabled="False"
+                    darkUI:ComboBoxWheel.IsEnabled="False"
                     DisplayMemberPath="Display"
                     ItemsSource="{Binding Items}"
                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}" />
