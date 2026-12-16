@@ -198,16 +198,22 @@ public class WorkbenchKeyRouterTests
 
                 Window restored = manager.FloatingWindows.Single();
 
-                IDisposable first = router.Attach(restored);
-
-                Assert.AreSame(first, router.Attach(restored), "A second wiring of the same window, from a hook of the presenter, attaches nothing again.");
-
                 KeyEventArgs e = KeyDown(restored, Key.F5);
 
                 restored.RaiseEvent(e);
 
-                Assert.IsTrue(e.Handled);
+                Assert.IsTrue(e.Handled, "The restored window was attached without any explicit wiring.");
                 Assert.AreEqual(1, kit.RunsOf("build.run"), "One press runs the command once.");
+
+                IDisposable first = router.Attach(restored);
+
+                Assert.AreSame(first, router.Attach(restored), "A second wiring of the same window, from a hook of the presenter, attaches nothing again.");
+
+                KeyEventArgs second = KeyDown(restored, Key.F5);
+
+                restored.RaiseEvent(second);
+
+                Assert.AreEqual(2, kit.RunsOf("build.run"), "The second press runs the command once more, not twice.");
             }
             finally
             {

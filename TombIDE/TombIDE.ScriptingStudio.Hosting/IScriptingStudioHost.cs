@@ -139,7 +139,7 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	void NotifyMainWindowFocusChanged(bool isFocused);
 
 	/// <summary>
-	/// Tells the studio that its place in the host became active (the tab of the old main form, the Script mode of the new shell).
+	/// Tells the studio that its place in the host became active (the Script mode of the shell).
 	/// </summary>
 	void NotifyHostTabActivated();
 }

@@ -90,7 +90,7 @@ internal static partial class HostScans
     /// <summary>
     /// The color reads of the host C# files that draw with WPF colors: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a color
     /// derived from a token), <c>Colors.X</c> and <c>Brushes.X</c> with the name of a color, and hex strings, except the transparent ones
-    /// (<c>HostCSharpColorTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or DarkUI.WPF, so the WinForms code with
+    /// (<c>HostCSharpColorTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or DarkUI.WPF, so code that uses
     /// <c>System.Drawing</c> colors is not counted.
     /// </summary>
     public static List<CSharpColorRead> CSharpColorReads(IEnumerable<(string Project, SourceFile File)>? files = null)
