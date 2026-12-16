@@ -13,9 +13,9 @@
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'Any CPU' or '$(Platform)' == 'AnyCPU'">x64</Platform>
     <NormalizedPlatform>$(Platform.Replace(' ', ''))</NormalizedPlatform>
     <NormalizedPlatform Condition="'$(NormalizedPlatform)' == ''">x64</NormalizedPlatform>
-    <UseSharedOutputPath Condition="'$(UseSharedOutputPath)' == ''
-        and '$(MSBuildProjectName)' != 'DarkUI.WPF.Demo'
-        and '$(MSBuildProjectName.EndsWith(`.Tests`))' != 'True'">true</UseSharedOutputPath>
+    <!-- The libraries and applications of the suite write into one shared output folder. Tests/Directory.Build.props and Tools/Directory.Build.props switch it off before they import this file.
+         The icon pipeline has no such file, so its project file sets its own output path; the demo is left out by name. -->
+    <UseSharedOutputPath Condition="'$(UseSharedOutputPath)' == '' and '$(MSBuildProjectName)' != 'DarkUI.WPF.Demo'">true</UseSharedOutputPath>
     <SharedDebugOutputRoot Condition="'$(SharedDebugOutputRoot)' == '' and '$(UseSharedOutputPath)' == 'true'">Build</SharedDebugOutputRoot>
     <SharedReleaseOutputRoot Condition="'$(SharedReleaseOutputRoot)' == '' and '$(UseSharedOutputPath)' == 'true'">BuildRelease</SharedReleaseOutputRoot>
     <SharedDebugOutputRoot Condition="'$(UseSharedOutputPath)' == 'true' and '$(MSBuildProjectName)' == 'NgXmlBuilder'">BuildNgXmlBuilder</SharedDebugOutputRoot>
@@ -48,6 +48,13 @@
     <SystemIoPipelinesVersion Condition="'$(SystemIoPipelinesVersion)' == ''">10.0.13</SystemIoPipelinesVersion>
     <!-- 10.0.13 because ModelContextProtocol.Core (the agent bridge of TombLib.Workbench) asks for Microsoft.Extensions.Logging.Abstractions 10.0.13. -->
     <MicrosoftExtensionsVersion Condition="'$(MicrosoftExtensionsVersion)' == ''">10.0.13</MicrosoftExtensionsVersion>
+    <!-- The packages of the test projects (Tests/Directory.Build.props gives the first three to each of them) and the Roslyn package of the two projects that read source files as syntax. The test
+         projects write to their own folders, so these versions do not have to match the packages of the shipped output. -->
+    <MSTestVersion Condition="'$(MSTestVersion)' == ''">2.2.10</MSTestVersion>
+    <TestSdkVersion Condition="'$(TestSdkVersion)' == ''">17.5.0</TestSdkVersion>
+    <CoverletVersion Condition="'$(CoverletVersion)' == ''">3.2.0</CoverletVersion>
+    <MoqVersion Condition="'$(MoqVersion)' == ''">4.20.69</MoqVersion>
+    <CodeAnalysisCSharpVersion Condition="'$(CodeAnalysisCSharpVersion)' == ''">4.11.0</CodeAnalysisCSharpVersion>
     <Company>Tomb Engine Team</Company>
     <Copyright>Copyright (c) Tomb Engine Team 2017 - 2026</Copyright>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>

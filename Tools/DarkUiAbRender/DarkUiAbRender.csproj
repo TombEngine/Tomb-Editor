@@ -5,10 +5,7 @@
        their own DarkUI.WPF. The gallery sources are linked from the test project, which has no test framework dependency in those files. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <UseSharedOutputPath>false</UseSharedOutputPath>
-    <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
   </PropertyGroup>
 
   <ItemGroup>

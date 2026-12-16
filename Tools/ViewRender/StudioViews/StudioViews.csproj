@@ -6,11 +6,7 @@
   <PropertyGroup>
     <AssemblyName>TombIDE.ScriptingStudio.Tests</AssemblyName>
     <RootNamespace>ViewRender.StudioViews</RootNamespace>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <UseSharedOutputPath>false</UseSharedOutputPath>
-    <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>

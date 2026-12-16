@@ -3,19 +3,8 @@
   <!-- Tests of the Scripting Studio (TombIDE.ScriptingStudio) and its hosting contract. Every studio test
        goes here. net10.0-windows with WPF: the composition and the views need STA threads (StaTest). -->
   <PropertyGroup>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="3.2.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.5.0" />
-    <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
-    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
@@ -32,10 +21,6 @@
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
     <Compile Include="../Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
   <!-- The TIDE folder (the stock archives of the engines, the API of the Tomb Engine, NG Center), which the tests read from the output folder. It ships with TombIDE,

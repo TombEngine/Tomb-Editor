@@ -3,19 +3,8 @@
   <!-- Tests of TombLib.Theming.Wpf: the catalog and its file loader, the watcher, the selection, the theme
        service, the runtime switch and the dependency guard. -->
   <PropertyGroup>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="3.2.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.5.0" />
-    <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
-    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombLib\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
@@ -31,7 +20,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
     <Using Include="System.IO" />
   </ItemGroup>
 

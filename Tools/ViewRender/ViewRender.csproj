@@ -6,11 +6,7 @@
        to DarkUI.WPF or to the panels. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <UseSharedOutputPath>false</UseSharedOutputPath>
-    <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -37,7 +33,7 @@
   <!-- The shell scenarios (ShellScenarios.cs) draw the TombIDE shell over the fakes and the fixtures of the shell tests of Core, linked as TombIDE.Tests links them. The files
        use Assert and AssertFailedException of the test framework, so the tool takes that package; it runs no test. -->
   <ItemGroup>
-    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
+    <PackageReference Include="MSTest.TestFramework" Version="$(MSTestVersion)" />
   </ItemGroup>
 
   <ItemGroup>

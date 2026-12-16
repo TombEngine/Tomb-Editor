@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- The settings of the build tools under Tools/. They are not part of the solution, and each writes to the bin folder of its own project, so the shared output folder is switched off before
+       the root file is imported (the root file only fills the property when it is empty, and sets the output path from it). -->
+  <PropertyGroup>
+    <UseSharedOutputPath>false</UseSharedOutputPath>
+  </PropertyGroup>
+
+  <!-- A Directory.Build.props below the root hides the one above it, so the root file is imported by hand. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

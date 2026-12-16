@@ -477,3 +477,9 @@ private string GetDisplayName(Item item)
     Do not create a new test project for one test, and do not create topic
     folders. Test infrastructure goes in `Infrastructure/` of the test project,
     or in `Tests/Shared/` when two test projects use it.
+- A test project file lists only what is its own: its references, its linked
+    sources and the packages that only it uses. `Tests/Directory.Build.props`
+    gives every test project its own output folder, implicit usings, the MSTest
+    packages and the MSTest global using; the package versions are properties
+    in the root `Directory.Build.props`. `Tools/Directory.Build.props` does the
+    same for the build tools under `Tools/`.
