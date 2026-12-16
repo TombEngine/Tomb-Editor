@@ -40,12 +40,6 @@ public sealed record AgentBridgeOptions
     public IReadOnlyList<string> RelayArguments { get; init; } = [DefaultRelayArgument];
 
     /// <summary>
-    /// Gets the callback that puts text on the clipboard, which <see cref="AgentBridgeHost.CopySnippet"/> uses, or
-    /// <see langword="null"/> when the host has no clipboard.
-    /// </summary>
-    public Action<string>? CopyText { get; init; }
-
-    /// <summary>
     /// Gets the gate that every run of an action of an agent passes before the undo groups of the host open, or <see langword="null"/> for none. A query opens no undo group, so it
     /// passes no gate. The gate receives the command, may throw to refuse the run (the agent gets a failed run), and returns what the runner disposes when the run ends. An application
     /// uses it to label the steps of an agent and to refuse a run while the user is busy (<see cref="Commands.CommandHost.CreateRunner"/>).
