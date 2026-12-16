@@ -466,7 +466,7 @@
 				Background="{DynamicResource Brush_Button_Default_Background}"
 				BorderBrush="{DynamicResource Brush_Accent}"
 				BorderThickness="{StaticResource Metric_BorderThickness}"
-				CornerRadius="{StaticResource Metric_CornerRadius_Chip}"
+				CornerRadius="{StaticResource Metric_CornerRadius_Control}"
 				Visibility="{Binding IsUpdateAvailable, Converter={StaticResource VisibleIfTrue}}"
 				WindowChrome.IsHitTestVisibleInChrome="True">
 				<Button
