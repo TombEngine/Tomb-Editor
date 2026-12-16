@@ -198,8 +198,8 @@ jobs:
 
       # The Performance category measures time against a budget, which a shared runner cannot hold steady, and the Dump category writes a dump of the menus for
       # a person to compare; both stay for a person to run. This is the longest suite (every test starts the studio offscreen) and the one that uses the most
-      # memory, so it runs only when studio-tests.yml asks for it (nightly, on demand, and for pull requests that touch the studio), and a hang is cut off after
-      # 60 minutes instead of at the six hours of the job default.
+      # memory, so it runs only when someone starts studio-tests.yml by hand, and a hang is cut off after 60 minutes instead of at the six hours of the job
+      # default.
       - name: Test TombIDE ScriptingStudio
         if: inputs.studio_tests
         timeout-minutes: 60
