@@ -146,45 +146,6 @@ public class GameFlowScriptLineServiceTests
 		Assert.IsFalse(_lineService.IsEmptyOrComments("LEVEL: Caves"));
 	}
 
-	// ---- IsSectionHeaderLine ----
-
-	[TestMethod]
-	public void IsSectionHeaderLine_KnownSection_ReturnsTrue()
-	{
-		Assert.IsTrue(_lineService.IsSectionHeaderLine("TITLE:"));
-	}
-
-	[TestMethod]
-	public void IsSectionHeaderLine_UnknownKeyword_ReturnsFalse()
-	{
-		Assert.IsFalse(_lineService.IsSectionHeaderLine("ARBITRARY: value"));
-	}
-
-	[TestMethod]
-	public void IsSectionHeaderLine_NoColon_ReturnsFalse()
-	{
-		Assert.IsFalse(_lineService.IsSectionHeaderLine("TITLE"));
-	}
-
-	[TestMethod]
-	public void IsSectionHeaderLine_LeadingWhitespace_ReturnsFalse()
-	{
-		// Legacy quirk: GameFlowPatterns.Sections ^ anchor prevents leading whitespace.
-		Assert.IsFalse(_lineService.IsSectionHeaderLine("  TITLE:"));
-	}
-
-	[TestMethod]
-	public void IsSectionHeaderLine_CaseInsensitive_ReturnsTrue()
-	{
-		Assert.IsTrue(_lineService.IsSectionHeaderLine("title:"));
-	}
-
-	[TestMethod]
-	public void IsSectionHeaderLine_TrailingComment_ReturnsTrue()
-	{
-		Assert.IsTrue(_lineService.IsSectionHeaderLine("TITLE: // section comment"));
-	}
-
 	// ---- GetSectionHeaderText ----
 
 	[TestMethod]

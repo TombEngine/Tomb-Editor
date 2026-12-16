@@ -24,12 +24,6 @@ public interface IGameFlowScriptLineService
 	bool IsEmptyOrComments(string? lineText);
 
 	/// <summary>
-	/// Returns <c>true</c> when the line matches a GameFlowScript section header keyword
-	/// followed by a colon (<c>Keyword:</c>). Uses the <c>GameFlowPatterns.Sections</c> regex.
-	/// </summary>
-	bool IsSectionHeaderLine(string lineText);
-
-	/// <summary>
 	/// Extracts the section keyword text from a section header line.
 	/// Returns <c>null</c> when the line is not a recognized section header.
 	/// </summary>
