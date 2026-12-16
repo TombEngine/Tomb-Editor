@@ -154,3 +154,5 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 AG-00 and AG-01 first, then in parallel by tool, because the tools touch separate folders: AG-10 to AG-17 (Tomb
 Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-23) follow the Tomb
 Editor queries and commands they build on. AG-50 to AG-52 close each tool's work, and the foundation items come last.
+
+The waves, the session prompt and the rules for cloud sessions are in [work-plan.md](work-plan.md).
