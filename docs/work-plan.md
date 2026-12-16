@@ -64,6 +64,11 @@ they are noise. Until then, add a test only when it guards real behavior that co
 why `TombIDE.ScriptingStudio.Tests` peaks near 10 GB of memory (likely studio instances not released between tests);
 that suite runs only on demand in CI (`studio-tests.yml`).
 
+## Follow-ups from the update notice review
+
+- DarkUI.WPF has no primary (accent-face) button variant apart from `IsDefault=True`, which also makes Enter press the button anywhere in its window. The TombIDE title bar update button therefore hand-builds the primary face with a `Border` around a flat `TitleBarButton`. Add a primary variant that does not take Enter, and use it there, in the button consolidation pass.
+- In the Light theme the hover of that button washes the blue face out to grey (the toolbar hover overlay of `TitleBarButton` over the primary face), so its white text is hard to read. The primary variant should bring its own hover.
+
 ## Follow-ups from the command palette review
 
 - Share the one-time key binding migrations: `TombEditor/Commands/KeyBindingMigrations.cs` copies the `.migrations`
