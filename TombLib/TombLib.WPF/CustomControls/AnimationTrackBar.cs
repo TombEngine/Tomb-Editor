@@ -96,7 +96,7 @@ public class AnimationTrackBar : FrameworkElement
     {
         base.OnMouseEnter(e);
 
-        if (System.Windows.Window.GetWindow(this) is { IsActive: true })
+        if (System.Windows.Window.GetWindow(this) is { IsActive: true } && HoverFocus.MayTake(this))
             Focus();
     }
 

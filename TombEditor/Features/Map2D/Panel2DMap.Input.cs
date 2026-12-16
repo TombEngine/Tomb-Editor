@@ -161,7 +161,7 @@ namespace TombEditor.Features.Map2D
         protected override void OnMouseEnter(MouseEventArgs e)
         {
             base.OnMouseEnter(e);
-            if (!IsFocused)
+            if (!IsFocused && HoverFocus.MayTake(this))
                 Focus(); // Enable keyboard interaction
         }
 

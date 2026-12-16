@@ -13,6 +13,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.WPF.Input;
 
 namespace TombLib.WPF.Controls;
 
@@ -320,7 +321,7 @@ public abstract class TextureMapBase : Control
     {
         base.OnMouseEnter(e);
 
-        if (!IsKeyboardFocused && Window.GetWindow(this)?.IsActive == true)
+        if (!IsKeyboardFocused && Window.GetWindow(this)?.IsActive == true && HoverFocus.MayTake(this))
             Focus();
     }
 

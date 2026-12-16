@@ -15,6 +15,7 @@ using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using TombLib.WPF.Input;
 
 namespace TombEditor.Controls.Panel3D
 {
@@ -174,7 +175,7 @@ namespace TombEditor.Controls.Panel3D
         private void OnMouseEntered()
         {
             // Hover only focuses the viewport while its owner is already active.
-            if (!Focused && GetForegroundWindow() == GetAncestor(Handle, GA_ROOT))
+            if (!Focused && GetForegroundWindow() == GetAncestor(Handle, GA_ROOT) && HoverFocus.MayTake(this))
             {
                 Focus(); // Enable keyboard interaction
                 _editor.ToggleHiddenSelection(false); // Restore hidden selection, if any

@@ -150,6 +150,15 @@ public partial class RenderingPanel
 
     private void DispatchKey(int virtualKey, bool pressed, ref bool handled)
     {
+        // The viewport can keep the Windows focus while the user types in a text input or in a popup, such as the command palette, which never takes the Windows focus:
+        // the key is that element's, and the viewport does not act on it.
+        if (!HoverFocus.MayTake(this) && Keyboard.FocusedElement is UIElement focused && PresentationSource.FromVisual(focused) is { } focusedSource)
+        {
+            handled = RaiseKey(focused, focusedSource, virtualKey, pressed);
+
+            return;
+        }
+
         if (pressed)
             OnPreviewKeyDown(new PreviewEditorKeyEventArgs((EditorKey)virtualKey | ModifierKeys));
 
@@ -160,24 +169,28 @@ public partial class RenderingPanel
             OnKeyUp(nativeArgs);
 
         if (!nativeArgs.Handled && PresentationSource.FromVisual(this) is { } source)
-        {
-            var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, KeyInterop.KeyFromVirtualKey(virtualKey))
-            {
-                RoutedEvent = pressed ? Keyboard.PreviewKeyDownEvent : Keyboard.PreviewKeyUpEvent
-            };
-            RaiseEvent(args);
-            if (!args.Handled)
-            {
-                args.RoutedEvent = pressed ? Keyboard.KeyDownEvent : Keyboard.KeyUpEvent;
-                RaiseEvent(args);
-            }
-
-            handled = args.Handled;
-        }
+            handled = RaiseKey(this, source, virtualKey, pressed);
         else
-        {
             handled = nativeArgs.Handled;
+    }
+
+    // Raises the WPF key events of a native key message on an element: the preview event, then the event itself when the preview left it unhandled.
+    private static bool RaiseKey(UIElement target, PresentationSource source, int virtualKey, bool pressed)
+    {
+        var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, KeyInterop.KeyFromVirtualKey(virtualKey))
+        {
+            RoutedEvent = pressed ? Keyboard.PreviewKeyDownEvent : Keyboard.PreviewKeyUpEvent
+        };
+
+        target.RaiseEvent(args);
+
+        if (!args.Handled)
+        {
+            args.RoutedEvent = pressed ? Keyboard.KeyDownEvent : Keyboard.KeyUpEvent;
+            target.RaiseEvent(args);
         }
+
+        return args.Handled;
     }
 
     private static PointerEventArgs CreateMouseArgs(IntPtr wParam, IntPtr lParam,

@@ -13,6 +13,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.DirectX11;
 using TombLib.Wad;
+using TombLib.WPF.Input;
 
 namespace TombLib.WPF.Controls.Rendering;
 
@@ -187,7 +188,7 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
-        if (!Focused && IsOwnerActive)
+        if (!Focused && IsOwnerActive && HoverFocus.MayTake(this))
             Focus();
     }
 
