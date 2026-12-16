@@ -269,6 +269,23 @@
 		</Setter>
 	</Style>
 
+	<!--
+		The download glyph (the shape of General/download) as a path, for a button whose face changes with the theme: it is stroked with the text color of the button (bind Stroke to the Foreground
+		of the button), so it stays readable on the blue face of the light palettes, where the picture of the icon set is inverted to dark.
+	-->
+	<PathGeometry x:Key="DownloadGlyph" Figures="M 8,2 L 8,10 M 4.5,6.5 L 8,10 L 11.5,6.5 M 3,13.5 L 13,13.5" />
+
+	<Style x:Key="ShellBarGlyph" TargetType="{x:Type Path}">
+		<Setter Property="Width" Value="{StaticResource Metric_Image_MaxIconWidth}" />
+		<Setter Property="Height" Value="{StaticResource Metric_Image_MaxIconHeight}" />
+		<Setter Property="Data" Value="{StaticResource DownloadGlyph}" />
+		<Setter Property="Stretch" Value="None" />
+		<Setter Property="StrokeEndLineCap" Value="Round" />
+		<Setter Property="StrokeLineJoin" Value="Round" />
+		<Setter Property="StrokeStartLineCap" Value="Round" />
+		<Setter Property="StrokeThickness" Value="1.3" />
+	</Style>
+
 	<!--  The picture inside a bar button.  -->
 	<Style x:Key="ShellBarIcon" TargetType="{x:Type Image}">
 		<Setter Property="Width" Value="{StaticResource Metric_Image_MaxIconWidth}" />

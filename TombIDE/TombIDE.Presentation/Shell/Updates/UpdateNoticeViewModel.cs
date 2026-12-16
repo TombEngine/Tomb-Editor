@@ -24,7 +24,7 @@ public sealed class UpdateNoticeViewModel : NoticeViewModel
 		IconKey = "General/download";
 		Actions =
 		[
-			new NoticeAction(text["TombIDE.Shell.TitleBar.UpdateNoticeNow"], updateNow, IsDefault: true, AutomationId: "UpdateNoticeNow"),
+			new NoticeAction(text["TombIDE.Shell.TitleBar.UpdateNoticeNow"], updateNow, IsDefault: true, IconKey: "General/download", AutomationId: "UpdateNoticeNow"),
 			new NoticeAction(text["TombIDE.Shell.TitleBar.UpdateNoticeLater"], DismissCommand, AutomationId: "UpdateNoticeLater")
 		];
 		AutomationId = "UpdateNotice";
