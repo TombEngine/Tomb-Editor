@@ -328,17 +328,17 @@ public class VsCodeThemeWriterTests
         Assert.AreEqual(code.SemanticHighlighting, root.GetProperty("semanticHighlighting").GetBoolean(), $"{name}: semanticHighlighting");
     }
 
-    // The theme that the script editors use for the Dark chrome: themes.json names it as the default dark theme.
+    // The theme that the script editors use for the Dark chrome.
     private static string DefaultDarkScriptThemePath()
         => DefaultScriptThemePath("dark");
 
-    // The default script theme of a kind ("dark" or "light"), as themes.json names it.
+    // The script theme of a kind ("dark" or "light") that the script editors start with, found in themes.json.
     private static string DefaultScriptThemePath(string kind)
     {
         string folder = Path.Combine(RepoPaths.Root, "TombLib", "TombLib.Theming.Wpf", "Themes");
 
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "themes.json")), s_options);
-        string id = catalog.RootElement.GetProperty("defaults").GetProperty(kind).GetString() ?? string.Empty;
+        string id = kind == "dark" ? "tombide.vs15" : "vscode.light-modern";
 
         string relative = catalog.RootElement.GetProperty("themes").EnumerateArray()
             .Single(theme => theme.GetProperty("id").GetString() == id)

@@ -66,7 +66,7 @@ internal sealed partial class ThemeFileLoader
     /// Reads the bundled themes.
     /// </summary>
     /// <param name="folder">The folder that holds <c>themes.json</c> and the theme files.</param>
-    /// <returns>The themes in the order of the manifest, and the issues. The <c>defaults</c> of the manifest are not read.</returns>
+    /// <returns>The themes in the order of the manifest, and the issues.</returns>
     public BundledThemes ReadBundled(string folder)
     {
         List<ThemeCatalogEntry> themes = [];
