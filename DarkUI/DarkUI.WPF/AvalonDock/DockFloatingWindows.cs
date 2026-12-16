@@ -19,7 +19,7 @@ namespace DarkUI.WPF.AvalonDock;
 /// once, restored or not, and raises it.
 /// <para>
 /// This is the one place that learns about the floating windows of a manager, and the host duties belong to the code
-/// that observes here (the key routing and the modeless keyboard interop of a WinForms host, which
+/// that observes here (the key routing, which
 /// <c>WorkbenchKeyRouter.AttachFloatingWindows</c> does). The <c>AttachWindow</c> hook of the CodeKit AvalonDock presenter reaches
 /// the same windows and must not repeat those duties.
 /// </para>

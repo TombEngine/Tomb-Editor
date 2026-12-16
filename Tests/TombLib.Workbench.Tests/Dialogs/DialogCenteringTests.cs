@@ -14,7 +14,7 @@ namespace TombLib.Workbench.Tests.Dialogs;
 
 /// <summary>
 /// The message boxes and the dialogs of the services open centered over their owner, whether the owner is a WPF window, a WPF window that the host registered as the owner of
-/// every dialog, or a native window that only a handle names (the WinForms form that hosts TombIDE), and whether it is maximized.
+/// every dialog, or a native window that only a handle names, and whether it is maximized.
 /// </summary>
 [TestClass]
 public class DialogCenteringTests
@@ -276,7 +276,7 @@ public class DialogCenteringTests
         }
     }
 
-    // A window of the system frame that is no WPF window: WPF knows it by its handle only, as the main form of TombIDE.
+    // A window of the system frame that is no WPF window: WPF knows it by its handle only.
     private static void WithNativeOwner(bool isMaximized, Action<nint, Func<Window, (double X, double Y)>> body)
     {
         WindowPlacementKit.NativeRect work = WindowPlacementKit.GetMonitors()[0];

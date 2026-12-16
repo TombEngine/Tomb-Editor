@@ -118,14 +118,6 @@ Editing the theme that is applied recolors the tool as soon as you save the file
 The "UI brightness" setting of the Dark theme is gone. A tool that had Dark with a brightness of 75 percent or less starts on **Black** once
 after the update; a brighter setting stays on Dark. The old value is then ignored.
 
-## What does not follow the theme
-
-The windows that are drawn with WPF follow the theme: the Scripting Studio, the options windows and most dialogs of the tools. The windows that
-are still Windows Forms do not: the Windows Forms dialogs of the tools, and the Windows Forms panels inside the Tomb Editor window.
-They keep the DarkUI colors of Windows Forms,
-which are always dark. That is on purpose: the Windows Forms colors are derived from one base color and
-their images are drawn for a dark background, so a light theme would not look right there. The windows that are being moved to WPF join the theme as they move.
-
 ## For maintainers
 
 The sections below describe the bundled folder. The themes in it are content of the `TombLib.Theming.Wpf` project: they are copied to

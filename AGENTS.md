@@ -426,8 +426,9 @@ private string GetDisplayName(Item item)
 
 ## User Interface
 
-- For WinForms controls, keep the normal `.cs` and `.Designer.cs` pair when the
-    control uses the Visual Studio designer.
+- The user interface is WPF only. Do not add WinForms code: no `UseWindowsForms`,
+    no `System.Windows.Forms` reference and no `ElementHost`. The architecture
+    tests and `Tools/DependencyAudit` guard against it.
 - Use `TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml` and its view
     model (`TombLib/TombLib.WPF/ViewModels/GeometryIOSettingsWindowViewModel.cs`)
     as the local reference for new WPF view structure and service usage, not
@@ -447,9 +448,6 @@ private string GetDisplayName(Item item)
     logic or when the resulting XAML is harder to understand than a small,
     direct code-behind or ViewModel implementation.
 - Put new generic reusable WPF controls in `DarkUI.WPF`.
-- Prefer `DarkUI.WPF` for new controls whose complexity or performance needs
-    make WinForms unsuitable. Preserve existing WinForms workflows unless there
-    is a concrete reason to migrate them.
 - Prefer CommunityToolkit functionality whenever it provides a suitable
     implementation for the need. Use it over equivalent hand-rolled code,
     including when it makes the implementation more concise or clearer.

@@ -34,7 +34,7 @@ on:
 jobs:
   build:
     # Windows is required: the applications target net10.0-windows and use
-    # WinForms/WPF, so the solution cannot be built on Linux runners.
+    # WPF, so the solution cannot be built on Linux runners.
     runs-on: windows-latest
 
     outputs:

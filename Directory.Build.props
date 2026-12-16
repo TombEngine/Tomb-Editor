@@ -8,8 +8,6 @@
     <!-- StrictLibrary=true, set in a csproj, opts the library into the documentation and code style rules of StrictLibrary.targets. A project sets it after this file has been read, and the
          XML documentation file has to be known before the C# targets are read, so the rules are imported at that point. -->
     <CustomBeforeMicrosoftCSharpTargets>$(MSBuildThisFileDirectory)StrictLibrary.targets</CustomBeforeMicrosoftCSharpTargets>
-    <!-- WinForms designer serialization analyzer (.NET 9+) flags every legacy control property; the legacy controls are not edited in the designer. -->
-    <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <Configurations Condition="'$(Configurations)' == ''">Debug;Release</Configurations>
     <Platforms Condition="'$(Platforms)' == ''">x64;x86</Platforms>
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'Any CPU' or '$(Platform)' == 'AnyCPU'">x64</Platform>
