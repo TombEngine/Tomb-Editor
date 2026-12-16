@@ -59,8 +59,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
+          # The package versions live in the project files and in every Directory.Build.props (the root one, and the ones of Tests and Tools, which add packages).
           # The Nickelony and IrisScript packages come from the checked-in folders Libs/Nickelony and Libs/NGScripter (see NuGet.config); a refresh changes their files and the version.
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
           restore-keys: nuget-${{ runner.os }}-
 
       # The version lives in Directory.Build.props (<Version>major.minor</Version>), and MSBuild writes it into every
@@ -87,6 +88,25 @@ jobs:
           dotnet build "Tomb Editor.slnx" -c Release -p:Platform=x64 --no-restore
           -p:Version=${{ steps.version.outputs.version }}
           -p:SourceRevisionId=${{ steps.version.outputs.sha }}
+
+      # The tools of the Tools folder of the solution are listed there without a build, so the solution restore and build above skip them, yet they compile against the
+      # application projects (ViewRender and StudioViews link their views, DarkUiAbRender links the gallery of the DarkUI.WPF tests). Each build restores its own project.
+      # The properties are the ones of the solution build, so that the projects the tools reference are up to date and the shared output folder that the package step
+      # reads stays as the solution build left it.
+      - name: Build the tools
+        shell: pwsh
+        run: |
+          $projects = @(
+              "Tools/ViewRender/ViewRender.csproj",
+              "Tools/DarkUiAbRender/DarkUiAbRender.csproj",
+              "Tools/DependencyAudit/DependencyAudit.csproj",
+              "TombLib/TombLib.Icons/Tools/IconPipeline/IconPipeline.csproj"
+          )
+          foreach ($project in $projects)
+          {
+              dotnet build $project -c Release -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }} -p:SourceRevisionId=${{ steps.version.outputs.sha }}
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       # A failing test fails the job, so nothing downstream packages or publishes.
       - name: Test TombLib
@@ -124,6 +144,63 @@ jobs:
           dotnet test "Tests/DarkUI.WPF.Tests/DarkUI.WPF.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
           --logger "trx;LogFileName=DarkUI.WPF.Tests.trx"
+          --results-directory TestResults
+
+      # The tests of the SoundTool and WadTool windows load and render them offscreen on an STA thread (no GPU, no window on the screen).
+      - name: Test SoundTool
+        run: >
+          dotnet test "Tests/SoundTool.Tests/SoundTool.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=SoundTool.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test WadTool
+        run: >
+          dotnet test "Tests/WadTool.Tests/WadTool.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=WadTool.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test TombLib Scripting
+        run: >
+          dotnet test "Tests/TombLib.Scripting.Tests/TombLib.Scripting.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Scripting.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test TombLib Scripting WPF
+        run: >
+          dotnet test "Tests/TombLib.Scripting.Wpf.Tests/TombLib.Scripting.Wpf.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Scripting.Wpf.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test TombLib Theming WPF
+        run: >
+          dotnet test "Tests/TombLib.Theming.Wpf.Tests/TombLib.Theming.Wpf.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Theming.Wpf.Tests.trx"
+          --results-directory TestResults
+
+      # The Manual category is a harness that a person starts to look at the window; it does nothing here.
+      - name: Test TombLib Workbench
+        run: >
+          dotnet test "Tests/TombLib.Workbench.Tests/TombLib.Workbench.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --filter "TestCategory!=Manual"
+          --logger "trx;LogFileName=TombLib.Workbench.Tests.trx"
+          --results-directory TestResults
+
+      # The Performance category measures time against a budget, which a shared runner cannot hold steady, and the Parity category writes a dump of the menus for
+      # a person to compare; both stay for a person to run. This is the longest suite (about 1,200 tests that start the studio offscreen: 10 to 20 minutes on a busy
+      # development machine), so a hang is cut off after 40 minutes instead of at the six hours of the job default.
+      - name: Test TombIDE ScriptingStudio
+        timeout-minutes: 40
+        run: >
+          dotnet test "Tests/TombIDE.ScriptingStudio.Tests/TombIDE.ScriptingStudio.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --filter "TestCategory!=Performance&TestCategory!=Parity"
+          --logger "trx;LogFileName=TombIDE.ScriptingStudio.Tests.trx"
           --results-directory TestResults
 
       # The contrast report and the failed golden images, even when a step failed.
