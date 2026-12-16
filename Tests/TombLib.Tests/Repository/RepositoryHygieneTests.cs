@@ -37,7 +37,6 @@ public class RepositoryHygieneTests
         ["Tests/TombIDE.ScriptingStudio.Tests/Documents/DraftTests.cs"] = "Tests text with an accented letter.",
         ["Tests/TombLib.Scripting.Tests/IrisScript/Building/NgCenterBuilderTests.cs"] = "Tests file names and text in several scripts.",
         ["Tests/TombLib.Scripting.Tests/IrisScript/CompilerFileCopyTests.cs"] = "Tests file names and text in several scripts.",
-        ["Tests/TombLib.Scripting.Tests/IrisScript/IrisScriptDescriptionCatalogServiceTests.cs"] = "Tests the handling of an invalid character in a description.",
         ["Tests/TombLib.Scripting.Wpf.Tests/ScriptEditorAdornmentsTests.cs"] = "Tests text with a zero-width character.",
     };
 
