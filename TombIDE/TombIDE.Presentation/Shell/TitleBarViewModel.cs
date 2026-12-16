@@ -13,12 +13,13 @@ using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Navigation;
 using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.Shell.Updates;
 
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
 /// The region of the title bar: the logo button with the list of projects, Launch Game and Open Project Folder for the project in front, and the Help button.
-/// The Command Center and Back and Forward join them here.
+/// The Command Center and Back and Forward join them here, and so does the button of an update of the suite that the automatic check found.
 /// </summary>
 public sealed class TitleBarViewModel : ObservableObject
 {
@@ -27,8 +28,12 @@ public sealed class TitleBarViewModel : ObservableObject
 	private readonly Localizer _text;
 	private readonly IShortcutTexts _shortcuts;
 	private readonly IAppUpdater _updater;
+	private readonly AppUpdateMonitor _updates;
+	private readonly AsyncRelayCommand _updateNow;
 
 	private ShellViewModel? _shell;
+	private UpdateNoticeViewModel? _updateNotice;
+	private bool _isUpdating;
 
 	/// <summary>
 	/// Creates the region.
@@ -39,9 +44,10 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// <param name="prompts">Shows the About box and the questions of the update.</param>
 	/// <param name="text">The texts.</param>
 	/// <param name="shortcuts">The shortcuts that the tooltips name.</param>
-	/// <param name="updater">Checks for, downloads and applies an update of the suite.</param>
+	/// <param name="updater">Downloads and applies an update of the suite.</param>
+	/// <param name="updates">The check for updates, which the command and the automatic check share, and the update that it found.</param>
 	public TitleBarViewModel(SwitcherViewModel switcher, CommandCenterViewModel commandCenter, IProgramStarter starter, IShellPrompts prompts, Localizer text, IShortcutTexts shortcuts,
-		IAppUpdater updater)
+		IAppUpdater updater, AppUpdateMonitor updates)
 	{
 		Switcher = switcher;
 		CommandCenter = commandCenter;
@@ -50,11 +56,18 @@ public sealed class TitleBarViewModel : ObservableObject
 		_text = text;
 		_shortcuts = shortcuts;
 		_updater = updater;
+		_updates = updates;
 
-		CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
+		CheckForUpdatesCommand = new AsyncRelayCommand(() => RunUpdateFlowAsync(confirm: true));
+		_updateNow = new AsyncRelayCommand(() => RunUpdateFlowAsync(confirm: false));
 		AboutCommand = new RelayCommand(_prompts.ShowAbout);
 
 		shortcuts.Changed += (_, _) => RefreshShortcuts();
+		_updates.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(AppUpdateMonitor.Available))
+				RefreshUpdate();
+		};
 	}
 
 	/// <summary>Gets the logo button and the list that it opens.</summary>
@@ -108,6 +121,18 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// </summary>
 	public ICommand CheckForUpdatesCommand { get; }
 
+	/// <summary>Gets a value indicating whether a check found a newer version of the suite: the button of the update shows then.</summary>
+	public bool IsUpdateAvailable => _updates.Available is not null;
+
+	/// <summary>Gets the text of the update button: "Update to 2.2.0".</summary>
+	public string UpdateText => _text.Format("TombIDE.Shell.TitleBar.UpdateIndicator", _updates.Available?.NewVersion ?? string.Empty);
+
+	/// <summary>Gets the tooltip of the update button.</summary>
+	public string UpdateTooltip => _text.Format("TombIDE.Shell.TitleBar.UpdateIndicatorTooltip", _updates.Available?.NewVersion ?? string.Empty, _updates.Available?.CurrentVersion ?? string.Empty);
+
+	/// <summary>Gets the notice that offers the update, or <see langword="null"/> while there is no update. The user hides it with Later; it is made again only for a newer version.</summary>
+	public UpdateNoticeViewModel? UpdateNotice => _updateNotice;
+
 	/// <summary>Shows the About box.</summary>
 	public ICommand AboutCommand { get; }
 
@@ -135,6 +160,23 @@ public sealed class TitleBarViewModel : ObservableObject
 		OnPropertyChanged(nameof(OpenProjectFolderTooltip));
 	}
 
+	// The update that the checks know of changed: the button follows it, and the notice is made once for each version, so that Later is kept while the same version is found again.
+	private void RefreshUpdate()
+	{
+		AppUpdateCheck? available = _updates.Available;
+		string version = available?.NewVersion ?? string.Empty;
+
+		if (available is null)
+			_updateNotice = null;
+		else if (_updateNotice?.NewVersion != version)
+			_updateNotice = new UpdateNoticeViewModel(version, available.CurrentVersion ?? string.Empty, _updateNow, _text);
+
+		OnPropertyChanged(nameof(IsUpdateAvailable));
+		OnPropertyChanged(nameof(UpdateText));
+		OnPropertyChanged(nameof(UpdateTooltip));
+		OnPropertyChanged(nameof(UpdateNotice));
+	}
+
 	private void RefreshNavigation()
 	{
 		OnPropertyChanged(nameof(BackTooltip));
@@ -159,14 +201,36 @@ public sealed class TitleBarViewModel : ObservableObject
 		return key is null ? entry.PageId : _text[key];
 	}
 
-	private async Task CheckForUpdatesAsync()
+	// The commands that check or install run one at a time, and the automatic check waits for them: a new check would replace the update that the installation works on.
+	private async Task RunUpdateFlowAsync(bool confirm)
+	{
+		if (_isUpdating)
+			return;
+
+		_isUpdating = true;
+		_updates.IsBusy = true;
+
+		try
+		{
+			await CheckForUpdatesAsync(confirm);
+		}
+		finally
+		{
+			_isUpdating = false;
+			_updates.IsBusy = false;
+		}
+	}
+
+	// Checks again even when the automatic check found an update, so that the update is the one that is published now. With confirm off, the user asked for the installation by
+	// a button that says what it does (the notice), and the question of the installation is not asked a second time.
+	private async Task CheckForUpdatesAsync(bool confirm)
 	{
 		string title = _text["TombIDE.Shell.TitleBar.CheckForUpdates"];
 		AppUpdateCheck check;
 
 		try
 		{
-			check = await _updater.CheckAsync();
+			check = await _updates.CheckAsync();
 		}
 		catch (Exception exception)
 		{
@@ -179,7 +243,7 @@ public sealed class TitleBarViewModel : ObservableObject
 		switch (check.State)
 		{
 			case AppUpdateState.Available:
-				await InstallUpdateAsync(title, check);
+				await InstallUpdateAsync(title, check, confirm);
 				break;
 
 			case AppUpdateState.UpToDate:
@@ -197,12 +261,13 @@ public sealed class TitleBarViewModel : ObservableObject
 	}
 
 	// The update downloads, closes the projects of this IDE (which asks about their unsaved work), then asks the other tools to close (each asks
-	// about its own), and is applied once TombIDE has exited. A cancel at any step leaves the other tools open and applies nothing.
-	private async Task InstallUpdateAsync(string title, AppUpdateCheck check)
+	// about its own), and is applied once TombIDE has exited. A cancel at any step leaves the other tools open and applies nothing. The question that
+	// opens the flow explains these steps; it is skipped (confirm off) for the Update Now button of the notice, whose text explains them.
+	private async Task InstallUpdateAsync(string title, AppUpdateCheck check, bool confirm)
 	{
 		string question = _text.Format("TombIDE.Shell.TitleBar.UpdateAvailable", check.NewVersion ?? string.Empty, check.CurrentVersion ?? string.Empty);
 
-		if (!await _prompts.ConfirmAsync(title, question, _text["TombIDE.Shell.TitleBar.UpdateNow"], _text["TombIDE.Shell.TitleBar.UpdateLater"]))
+		if (confirm && !await _prompts.ConfirmAsync(title, question, _text["TombIDE.Shell.TitleBar.UpdateNow"], _text["TombIDE.Shell.TitleBar.UpdateLater"]))
 			return;
 
 		IReadOnlyList<string> stillOpen;

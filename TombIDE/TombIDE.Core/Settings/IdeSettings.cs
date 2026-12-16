@@ -47,4 +47,7 @@ public sealed record IdeSettings
 
 	/// <summary>The project file of the project that was in front when the IDE closed, or <see langword="null"/> when the start page was in front (Back to start forgets the project).</summary>
 	public string? LastProjectFile { get; init; }
+
+	/// <summary>Whether TombIDE looks for a newer version of the suite by itself (a few seconds after it started, and every 12 hours while it stays open). On by default; the Check for Updates command of the Help menu works either way.</summary>
+	public bool CheckForUpdatesAutomatically { get; init; } = true;
 }

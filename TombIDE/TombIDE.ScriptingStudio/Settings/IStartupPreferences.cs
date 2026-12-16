@@ -10,4 +10,9 @@ public interface IStartupPreferences
 	/// Gets or sets a value indicating whether the IDE opens the project that was in front when it closed, instead of the start page. A set that cannot be saved is reported by the implementation (the shell logs it and shows it in the status bar) and never throws; the value that is read back is then the old one.
 	/// </summary>
 	bool OpenLastProjectAtStartup { get; set; }
+
+	/// <summary>
+	/// Gets or sets a value indicating whether the IDE looks for a newer version of the suite by itself while it runs. The Check for Updates command works whichever it is. A set that cannot be saved is reported as for <see cref="OpenLastProjectAtStartup"/>.
+	/// </summary>
+	bool CheckForUpdatesAutomatically { get; set; }
 }

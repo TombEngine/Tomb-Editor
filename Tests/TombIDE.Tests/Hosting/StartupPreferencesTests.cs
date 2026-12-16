@@ -25,6 +25,20 @@ public class StartupPreferencesTests
 	}
 
 	[TestMethod]
+	public void TheAutomaticCheckForUpdates_IsOnUntilTheUserSwitchesItOff()
+	{
+		using var parts = new ShellParts();
+		var preferences = new StartupPreferences(parts.Settings, parts.StatusBar, parts.Text);
+
+		Assert.IsTrue(preferences.CheckForUpdatesAutomatically, "A settings file without the choice checks.");
+
+		preferences.CheckForUpdatesAutomatically = false;
+
+		Assert.IsFalse(preferences.CheckForUpdatesAutomatically);
+		Assert.IsFalse(parts.Settings.LoadAsync().GetAwaiter().GetResult().CheckForUpdatesAutomatically);
+	}
+
+	[TestMethod]
 	public void AChoiceThatCannotBeSaved_IsReportedInTheStatusBar_AndNeverThrows()
 	{
 		using var parts = new ShellParts();

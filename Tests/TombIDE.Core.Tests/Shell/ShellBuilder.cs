@@ -33,6 +33,7 @@ using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.Shell.Updates;
 using TombIDE.Presentation.StartPage;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -59,6 +60,7 @@ internal sealed class ShellParts : IDisposable
 		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, Documents);
 		StatusBar = new StatusBarViewModel(Text, EngineStatus, statusDispatcher ?? new ImmediateDispatcher(), statusTime);
 		Settings = new IdeSettingsStore(Path.Combine(Workspace.Root, "config"));
+		Updates = new AppUpdateMonitor(Updater, Settings, UpdateClock);
 		CodeEditor = new CodeEditorWorkflow(VsCode, Settings, Questions, Prompts, Dialogs, Starter, Text);
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
 		Launcher = new GameLauncher(Probe, Starter);
@@ -66,7 +68,7 @@ internal sealed class ShellParts : IDisposable
 		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text, Messenger);
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts, new ImmediateDispatcher());
-		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts, Updater);
+		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts, Updater, Updates);
 		StartPage = new StartPageViewModel(Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Starter, StatusBar, Prompts, Text, new ImmediateDispatcher(), Clock);
 		StartPageHost = new StartPageHostViewModel(StartPage, CreateNewProjectPage, CreateImportProjectPage);
 		RenameFlow = new ProjectRenameFlow(Dialogs, new ProjectRenamer(), Manager, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Prompts, StatusBar, Text);
@@ -287,6 +289,11 @@ internal sealed class ShellParts : IDisposable
 
 	public FakeAppUpdater Updater { get; } = new();
 
+	/// <summary>The clock of the automatic check for updates: a test fires its waits by hand.</summary>
+	public ManualTimer UpdateClock { get; } = new();
+
+	public AppUpdateMonitor Updates { get; }
+
 	public FakeGameProbe Probe { get; } = new();
 
 	public InMemoryShortcutBindings Shortcuts { get; } = new();
@@ -307,6 +314,7 @@ internal sealed class ShellParts : IDisposable
 
 	public void Dispose()
 	{
+		Updates.Dispose();
 		Manager.DisposeAsync().AsTask().GetAwaiter().GetResult();
 		Workspace.Dispose();
 	}

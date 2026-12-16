@@ -17,6 +17,7 @@ public class StartupOptionsPageTests
 	private sealed class Preferences : IStartupPreferences
 	{
 		private bool _openLastProject;
+		private bool _checkForUpdates = true;
 
 		public bool Fail { get; set; }
 
@@ -29,6 +30,18 @@ public class StartupOptionsPageTests
 					throw new IOException("The settings file is in use.");
 
 				_openLastProject = value;
+			}
+		}
+
+		public bool CheckForUpdatesAutomatically
+		{
+			get => _checkForUpdates;
+			set
+			{
+				if (Fail)
+					throw new IOException("The settings file is in use.");
+
+				_checkForUpdates = value;
 			}
 		}
 	}
@@ -84,9 +97,9 @@ public class StartupOptionsPageTests
 	});
 
 	[TestMethod]
-	public void ResetPutsTheSettingBackOff_AndAFailedWriteIsSaidNotThrown() => WpfTestHost.RunAsync(async () =>
+	public void ResetPutsTheChoicesBackToTheirDefaults_AndAFailedWriteIsSaidNotThrown() => WpfTestHost.RunAsync(async () =>
 	{
-		var preferences = new Preferences { OpenLastProjectAtStartup = true };
+		var preferences = new Preferences { OpenLastProjectAtStartup = true, CheckForUpdatesAutomatically = false };
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IStartupPreferences>(preferences));
 		OptionsViewModel model = await CreateModelAsync(studio);
@@ -100,5 +113,6 @@ public class StartupOptionsPageTests
 
 		Assert.IsNull(await page.ResetToDefaultsAsync(CancellationToken.None));
 		Assert.IsFalse(preferences.OpenLastProjectAtStartup);
+		Assert.IsTrue(preferences.CheckForUpdatesAutomatically, "The automatic check is on by default.");
 	});
 }

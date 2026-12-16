@@ -18,6 +18,7 @@ using TombIDE.Core.Settings;
 using TombIDE.Core.Settings.LegacyImport;
 using TombIDE.Hosting;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Updates;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Views;
 using TombLib.Theming.Wpf;
@@ -329,6 +330,9 @@ internal static class Program
 
 		// The folder of the user's themes is watched from now on (not while the window starts), so a theme file that is dropped there shows in the list.
 		provider.GetRequiredService<AppThemeService>().StartWatching();
+
+		// The automatic check for updates waits a few seconds more, so that it never competes with the start; the title bar shows an update that it finds.
+		provider.GetRequiredService<AppUpdateMonitor>().Start();
 
 		string[] files = [.. options.Files];
 

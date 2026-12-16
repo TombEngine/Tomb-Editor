@@ -45,6 +45,7 @@ using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.Shell.Updates;
 using TombIDE.Presentation.StartPage;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Shortcuts;
@@ -239,6 +240,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IQuickPickRecentStore>(provider => JsonQuickPickRecentStore.Create(Path.Combine(provider.GetRequiredService<AppEnvironment>().ConfigDirectory, "CommandCenterRecents.json")));
 		services.AddSingleton<CommandCenterViewModel>();
 		services.AddSingleton<SwitcherViewModel>();
+		services.AddSingleton<AppUpdateMonitor>();
 		services.AddSingleton<TitleBarViewModel>();
 		services.AddSingleton<SidebarViewModel>();
 		services.AddSingleton<StatusBarViewModel>();

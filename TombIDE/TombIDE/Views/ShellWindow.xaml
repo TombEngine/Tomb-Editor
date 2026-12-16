@@ -47,20 +47,32 @@
 
 		<Grid Grid.Column="1">
 			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
 				<RowDefinition Height="*" />
 				<RowDefinition Height="Auto" />
 			</Grid.RowDefinitions>
 
+			<!--  The notice that an update of the suite is available, over every page, until the user chooses Later; it takes no room while there is none. The page under it starts at its own edge, so the notice has no space under it.  -->
+			<ContentControl
+				Grid.Row="0"
+				Content="{Binding TitleBar.UpdateNotice}"
+				Focusable="False"
+				IsTabStop="False">
+				<ContentControl.Resources>
+					<Thickness x:Key="ShellNoticeMargin" />
+				</ContentControl.Resources>
+			</ContentControl>
+
 			<ContentControl
 				x:Name="MainRegion"
-				Grid.Row="0"
+				Grid.Row="1"
 				Content="{Binding MainContent}"
 				Focusable="False"
 				IsTabStop="False" />
 
 			<views:StatusBarView
 				x:Name="StatusBarRegion"
-				Grid.Row="1"
+				Grid.Row="2"
 				DataContext="{Binding StatusBar}" />
 		</Grid>
 	</Grid>

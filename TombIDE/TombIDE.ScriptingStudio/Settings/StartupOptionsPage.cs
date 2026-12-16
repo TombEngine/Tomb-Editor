@@ -12,8 +12,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The page "Startup" of the Options window: how the IDE starts. It owns no setting of the studio; the choices are the shell's (<see cref="IStartupPreferences"/>), and the page stages them
-/// until Apply, as the other pages do.
+/// The page "Startup" of the Options window: how the IDE starts, and whether it looks for updates by itself. It owns no setting of the studio; the choices are the shell's
+/// (<see cref="IStartupPreferences"/>), and the page stages them until Apply, as the other pages do.
 /// </summary>
 internal sealed class StartupOptionsPage : IOptionsResettablePage
 {
@@ -21,6 +21,7 @@ internal sealed class StartupOptionsPage : IOptionsResettablePage
 	private readonly ILocalizationService _localization;
 
 	private bool _openLastProject;
+	private bool _checkForUpdates;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StartupOptionsPage"/> class.
@@ -32,6 +33,7 @@ internal sealed class StartupOptionsPage : IOptionsResettablePage
 		_preferences = preferences;
 		_localization = localization;
 		_openLastProject = preferences.OpenLastProjectAtStartup;
+		_checkForUpdates = preferences.CheckForUpdatesAutomatically;
 	}
 
 	/// <inheritdoc/>
@@ -47,7 +49,7 @@ internal sealed class StartupOptionsPage : IOptionsResettablePage
 	public int Order => 16;
 
 	/// <inheritdoc/>
-	public bool HasChanges => _openLastProject != _preferences.OpenLastProjectAtStartup;
+	public bool HasChanges => _openLastProject != _preferences.OpenLastProjectAtStartup || _checkForUpdates != _preferences.CheckForUpdatesAutomatically;
 
 	/// <inheritdoc/>
 	public bool IsPerUser => true;
@@ -55,27 +57,10 @@ internal sealed class StartupOptionsPage : IOptionsResettablePage
 	/// <inheritdoc/>
 	public FrameworkElement CreateContent(OptionsViewModel owner)
 	{
-		var box = new CheckBox
-		{
-			Content = _localization["~TombIDE.Settings.Startup.OpenLastProject"],
-			IsChecked = _openLastProject
-		};
-
-		box.Checked += (_, _) => _openLastProject = true;
-		box.Unchecked += (_, _) => _openLastProject = false;
-
-		var description = new TextBlock
-		{
-			Text = _localization["~TombIDE.Settings.Startup.OpenLastProjectDescription"],
-			TextWrapping = TextWrapping.Wrap,
-			Margin = new Thickness(20.0, 4.0, 0.0, 0.0),
-			Opacity = 0.7
-		};
-
 		var panel = new StackPanel { Margin = new Thickness(12.0) };
 
-		_ = panel.Children.Add(box);
-		_ = panel.Children.Add(description);
+		AddChoice(panel, "~TombIDE.Settings.Startup.OpenLastProject", "~TombIDE.Settings.Startup.OpenLastProjectDescription", _openLastProject, value => _openLastProject = value, 0.0);
+		AddChoice(panel, "~TombIDE.Settings.Startup.CheckForUpdates", "~TombIDE.Settings.Startup.CheckForUpdatesDescription", _checkForUpdates, value => _checkForUpdates = value, 12.0);
 
 		return panel;
 	}
@@ -84,29 +69,60 @@ internal sealed class StartupOptionsPage : IOptionsResettablePage
 	public bool Search(string text)
 		=> Title.Contains(text, StringComparison.OrdinalIgnoreCase)
 			|| _localization["~TombIDE.Settings.Startup.OpenLastProject"].Contains(text, StringComparison.OrdinalIgnoreCase)
+			|| _localization["~TombIDE.Settings.Startup.CheckForUpdates"].Contains(text, StringComparison.OrdinalIgnoreCase)
 			|| Keywords.Any(keyword => keyword.Contains(text, StringComparison.OrdinalIgnoreCase));
 
 	/// <inheritdoc/>
 	public Task<string?> ApplyAsync(CancellationToken cancellationToken)
-		=> Task.FromResult(Save(_openLastProject));
+		=> Task.FromResult(Save(_openLastProject, _checkForUpdates));
 
 	/// <inheritdoc/>
 	public Task<string?> ResetToDefaultsAsync(CancellationToken cancellationToken)
 	{
 		_openLastProject = false;
+		_checkForUpdates = true;
 
-		return Task.FromResult(Save(false));
+		return Task.FromResult(Save(false, true));
 	}
 
 	/// <inheritdoc/>
 	public void Cancel()
-		=> _openLastProject = _preferences.OpenLastProjectAtStartup;
+	{
+		_openLastProject = _preferences.OpenLastProjectAtStartup;
+		_checkForUpdates = _preferences.CheckForUpdatesAutomatically;
+	}
 
-	private string? Save(bool value)
+	// A check box with its description under it; the choice is staged until Apply.
+	private void AddChoice(StackPanel panel, string labelKey, string descriptionKey, bool isChecked, Action<bool> stage, double gap)
+	{
+		var box = new CheckBox
+		{
+			Content = _localization[labelKey],
+			IsChecked = isChecked,
+			Margin = new Thickness(0.0, gap, 0.0, 0.0)
+		};
+
+		box.Checked += (_, _) => stage(true);
+		box.Unchecked += (_, _) => stage(false);
+
+		var description = new TextBlock
+		{
+			Text = _localization[descriptionKey],
+			TextWrapping = TextWrapping.Wrap,
+			Margin = new Thickness(20.0, 4.0, 0.0, 0.0),
+			Opacity = 0.7
+		};
+
+		_ = panel.Children.Add(box);
+		_ = panel.Children.Add(description);
+	}
+
+	private string? Save(bool openLastProject, bool checkForUpdates)
 	{
 		try
 		{
-			_preferences.OpenLastProjectAtStartup = value;
+			_preferences.OpenLastProjectAtStartup = openLastProject;
+			_preferences.CheckForUpdatesAutomatically = checkForUpdates;
 
 			return null;
 		}

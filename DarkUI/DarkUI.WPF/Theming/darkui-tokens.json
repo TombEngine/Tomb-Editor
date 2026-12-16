@@ -626,7 +626,8 @@
       },
       "consumers": [
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
-        "TombIDE/TombIDE/Views/SidebarView.xaml"
+        "TombIDE/TombIDE/Views/SidebarView.xaml",
+        "TombIDE/TombIDE/Views/TitleBarView.xaml"
       ],
       "notes": "Accent stroke (active editor tab bar, badges). On Dark and Classic the built-in values are Color_Text_Info's; Light and Black differ."
     },
@@ -1636,7 +1637,8 @@
         "Classic": "#646464"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "TombIDE/TombIDE/Views/TitleBarView.xaml"
       ],
       "notes": "Primary (IsDefault) button face. From Color_Background_Defaulted."
     },
@@ -1654,7 +1656,8 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "TombIDE/TombIDE/Views/TitleBarView.xaml"
       ],
       "notes": "Text of an IsDefault button (the IsDefault trigger of both Button templates sets Foreground to Brush_Button_Default_Text and TextBlockForeground.Inherit on the content, because the implicit TextBlock style beats an inherited foreground). The built-in values are Color_Text (a default button kept it before); under a VS Code theme it reads button.foreground."
     },
