@@ -32,8 +32,6 @@ public sealed class CommandMenuLayout
     /// <exception cref="ArgumentException">A command is named twice, or a row has no id or no menu.</exception>
     public CommandMenuLayout(IEnumerable<MenuEntry> entries)
     {
-        ArgumentNullException.ThrowIfNull(entries);
-
         _entries = [.. entries];
         _beginsGroup = new bool[_entries.Length];
 

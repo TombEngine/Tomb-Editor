@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.State;
 
@@ -22,8 +21,6 @@ public static class StudioProjectStateServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioProjectState(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped(static provider =>
 		{
 			IScriptingStudioProjectSource source = provider.GetRequiredService<IScriptingStudioProjectSource>();

@@ -25,11 +25,7 @@ public sealed class HostCommands
     /// </summary>
     /// <param name="host">The host that runs the commands.</param>
     public HostCommands(CommandHost host)
-    {
-        ArgumentNullException.ThrowIfNull(host);
-
-        _host = host;
-    }
+        => _host = host;
 
     /// <summary>Gets the command that runs the command id of the host without arguments.</summary>
     /// <param name="commandId">The id of the command.</param>

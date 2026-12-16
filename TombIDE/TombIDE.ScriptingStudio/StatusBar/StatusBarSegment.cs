@@ -22,7 +22,6 @@ public sealed class StatusBarSegment
 	public StatusBarSegment(string id, StatusBarZone zone, int order, UIElement content)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(id);
-		ArgumentNullException.ThrowIfNull(content);
 
 		Id = id;
 		Zone = zone;

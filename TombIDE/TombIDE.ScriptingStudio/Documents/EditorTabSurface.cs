@@ -1,6 +1,5 @@
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
-using System;
 using TombLib.Theming.Wpf;
 
 namespace TombIDE.ScriptingStudio.Documents;
@@ -22,8 +21,6 @@ internal sealed class EditorTabSurface : IThemeContributor
 	/// <inheritdoc/>
 	public void Contribute(ThemeContribution contribution)
 	{
-		ArgumentNullException.ThrowIfNull(contribution);
-
 		// The editor colors are own keys of the dictionary by now; a theme without them leaves the key to the merged package files, which the indexer finds too.
 		if (contribution.Resources[EditorResourceKeys.EditorSurfaceBackground] is { } background)
 			contribution.Resources[EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected] = background;

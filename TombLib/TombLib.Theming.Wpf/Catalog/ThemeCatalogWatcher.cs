@@ -61,8 +61,6 @@ internal sealed class ThemeCatalogWatcher : IDisposable
         IReadOnlyList<ThemeCatalogEntry>? builtInEntries = null,
         ThemeFileLoader? loader = null)
     {
-        ArgumentNullException.ThrowIfNull(options);
-
         UserFolder = options.UserFolder;
 
         _logger = logger ?? NullLogger.Instance;

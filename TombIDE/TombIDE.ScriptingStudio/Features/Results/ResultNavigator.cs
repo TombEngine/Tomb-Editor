@@ -42,8 +42,6 @@ internal sealed class ResultNavigator : IDisposable
 	/// <param name="list">The list.</param>
 	public void Use(ResultListModel list)
 	{
-		ArgumentNullException.ThrowIfNull(list);
-
 		if (!_lists.Remove(list))
 			list.PropertyChanged += HandleListChanged;
 

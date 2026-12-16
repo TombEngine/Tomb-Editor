@@ -52,9 +52,6 @@ public sealed class SettingsService : ISettings, IDisposable
     /// </param>
     public SettingsService(ISettingsRegistry registry, ISettingsStore userStore, ISettingsStore? projectStore = null, ILogger? logger = null, Action<Action>? post = null)
     {
-        ArgumentNullException.ThrowIfNull(registry);
-        ArgumentNullException.ThrowIfNull(userStore);
-
         _registry = registry;
         _userStore = userStore;
         _projectStore = projectStore;
@@ -80,8 +77,6 @@ public sealed class SettingsService : ISettings, IDisposable
     /// <inheritdoc/>
     public T Get<T>(SettingDescriptor<T> descriptor)
     {
-        ArgumentNullException.ThrowIfNull(descriptor);
-
         Track(descriptor);
 
         // The value is null only for a reference type whose default is null, which the descriptor then returns itself.
@@ -93,8 +88,6 @@ public sealed class SettingsService : ISettings, IDisposable
 
     public object? GetValue(SettingDescriptor descriptor)
     {
-        ArgumentNullException.ThrowIfNull(descriptor);
-
         Track(descriptor);
 
         return Resolve(descriptor);
@@ -102,8 +95,6 @@ public sealed class SettingsService : ISettings, IDisposable
 
     public object? GetStoredValue(SettingDescriptor descriptor, SettingScopes scope)
     {
-        ArgumentNullException.ThrowIfNull(descriptor);
-
         ISettingsStore? store = GetStore(scope);
 
         return store is not null && descriptor.Scopes.HasFlag(scope) && TryRead(descriptor, store, out object? value) ? value : null;
@@ -111,8 +102,6 @@ public sealed class SettingsService : ISettings, IDisposable
 
     public Task<SettingsWriteResult> SetValueAsync(SettingDescriptor descriptor, object? value, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(descriptor);
-
         if (descriptor.ValidateValue(value) is { } reason)
             return Task.FromResult(new SettingsWriteResult(SettingsWriteOutcome.Invalid, reason));
 
@@ -178,8 +167,6 @@ public sealed class SettingsService : ISettings, IDisposable
 
     public bool IsSet(SettingDescriptor descriptor, SettingScopes scope)
     {
-        ArgumentNullException.ThrowIfNull(descriptor);
-
         ISettingsStore? store = GetStore(scope);
 
         return store is not null && descriptor.Scopes.HasFlag(scope) && TryRead(descriptor, store, out _);
@@ -188,8 +175,6 @@ public sealed class SettingsService : ISettings, IDisposable
     /// <inheritdoc/>
     public Task<SettingsWriteResult> SetAsync<T>(SettingDescriptor<T> descriptor, T value, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(descriptor);
-
         if (descriptor.ValidateValue(value) is { } reason)
             return Task.FromResult(new SettingsWriteResult(SettingsWriteOutcome.Invalid, reason));
 
@@ -209,17 +194,11 @@ public sealed class SettingsService : ISettings, IDisposable
 
     /// <inheritdoc/>
     public Task<SettingsWriteResult> ResetAsync(SettingDescriptor descriptor, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(descriptor);
-
-        return WriteAsync(descriptor, scope, null, cancellationToken);
-    }
+        => WriteAsync(descriptor, scope, null, cancellationToken);
 
     /// <inheritdoc/>
     public async Task<SettingsWriteResult> ResetValuesAsync(IReadOnlyList<SettingDescriptor> descriptors, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(descriptors);
-
         if (scope is not (SettingScopes.User or SettingScopes.Project))
             return new SettingsWriteResult(SettingsWriteOutcome.ScopeNotAvailable, "A write needs exactly one scope, User or Project.");
 
@@ -267,9 +246,6 @@ public sealed class SettingsService : ISettings, IDisposable
     /// <inheritdoc/>
     public IDisposable Subscribe<T>(SettingDescriptor<T> descriptor, Action<T> handler)
     {
-        ArgumentNullException.ThrowIfNull(descriptor);
-        ArgumentNullException.ThrowIfNull(handler);
-
         Track(descriptor);
 
         void OnChanged(string id)

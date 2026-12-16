@@ -197,14 +197,6 @@ public class IrisScriptCompletionProviderTests
 		return new IrisScriptCompletionProvider(commandService, mnemonicCatalogService);
 	}
 
-	[TestMethod]
-	public void NullRequest_Throws()
-	{
-		ICompletionProvider provider = CreateProvider();
-
-		Assert.ThrowsException<ArgumentNullException>(() => provider.GetCompletionItemsAsync(null!).GetAwaiter().GetResult());
-	}
-
 	// A space typed after an operator opens the values of the argument that starts at the caret.
 
 	[TestMethod]

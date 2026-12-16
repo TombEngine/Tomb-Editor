@@ -50,8 +50,6 @@ public sealed class GameFlowScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
 		bool defined = script is not null && _documents.IsLevelScriptDefined(script, levelName);
 
@@ -61,8 +59,6 @@ public sealed class GameFlowScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is not { } script)
 			return new WorkspaceEdit([]);
 
@@ -74,9 +70,6 @@ public sealed class GameFlowScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(oldName);
-		ArgumentNullException.ThrowIfNull(newName);
-
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is not { } script)
 			return new WorkspaceEdit([]);
 
@@ -91,9 +84,6 @@ public sealed class GameFlowScriptIntegration : IEngineScriptIntegration
 	/// <returns>The block, without a line break at its end.</returns>
 	public static string CreateLevelBlock(LevelRegistration level, string picture)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-		ArgumentNullException.ThrowIfNull(picture);
-
 		return string.Join(
 			"\r\n",
 			$"LEVEL: {level.LevelName}",

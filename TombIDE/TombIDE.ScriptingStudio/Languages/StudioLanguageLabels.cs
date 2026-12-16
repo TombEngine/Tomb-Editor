@@ -27,8 +27,6 @@ internal static class StudioLanguageLabels
 	/// <returns>The labels; a text that the string table lacks, or that is not usable as a format, keeps its English default.</returns>
 	public static IrisScriptLabels CreateIrisScript(ILocalizationService localization)
 	{
-		ArgumentNullException.ThrowIfNull(localization);
-
 		// The localizer answers the last segment of a key it cannot find; a format without its placeholders is not a translation.
 		string tooltip = localization[FileNotFoundTooltipKey];
 		string placeholder = localization[VariablePlaceholderDescriptionKey];

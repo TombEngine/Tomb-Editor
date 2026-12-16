@@ -29,8 +29,6 @@ public static class VsCodeColorResolver
     /// </summary>
     public static VsCodeColorResolution ResolveWithDiagnostics(VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> themeColors)
     {
-        ArgumentNullException.ThrowIfNull(themeColors);
-
         var session = new Session(kind, themeColors);
         var colors = new Dictionary<string, Color>(StringComparer.Ordinal);
 
@@ -53,12 +51,7 @@ public static class VsCodeColorResolver
     /// Evaluates a single expression in the context of a theme, or returns <see langword="null"/> when it has no color.
     /// </summary>
     public static Color? Evaluate(VsCodeThemeKind kind, VsCodeColorExpression expression, IReadOnlyDictionary<string, Color> themeColors)
-    {
-        ArgumentNullException.ThrowIfNull(expression);
-        ArgumentNullException.ThrowIfNull(themeColors);
-
-        return new Session(kind, themeColors).Evaluate(expression)?.ToColor();
-    }
+        => new Session(kind, themeColors).Evaluate(expression)?.ToColor();
 
     /// <summary>
     /// Like <see cref="Evaluate(VsCodeThemeKind, VsCodeColorExpression, IReadOnlyDictionary{string, Color})"/>, and a reference that names a DarkUI
@@ -70,13 +63,7 @@ public static class VsCodeColorResolver
     /// <param name="tokenResolver">Returns the color of a token, or <see langword="null"/> when it has none.</param>
     public static Color? Evaluate(
         VsCodeThemeKind kind, VsCodeColorExpression expression, IReadOnlyDictionary<string, Color> themeColors, Func<string, Color?> tokenResolver)
-    {
-        ArgumentNullException.ThrowIfNull(expression);
-        ArgumentNullException.ThrowIfNull(themeColors);
-        ArgumentNullException.ThrowIfNull(tokenResolver);
-
-        return new Session(kind, themeColors, tokenResolver).Evaluate(expression)?.ToColor();
-    }
+        => new Session(kind, themeColors, tokenResolver).Evaluate(expression)?.ToColor();
 
     private static bool IsTokenReference(string id)
         => id.StartsWith("Color_", StringComparison.Ordinal) || id.StartsWith("Legacy_", StringComparison.Ordinal);

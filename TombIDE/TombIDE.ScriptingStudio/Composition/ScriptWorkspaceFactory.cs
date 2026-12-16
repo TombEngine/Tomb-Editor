@@ -1,4 +1,3 @@
-using System;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting;
 using TombLib.Scripting.Resources;
@@ -25,8 +24,6 @@ internal sealed class ScriptWorkspaceFactory(ScriptEngineProfileCatalog catalog,
 	/// </remarks>
 	public ScriptWorkspace Create(IScriptingStudioProjectSource source)
 	{
-		ArgumentNullException.ThrowIfNull(source);
-
 		return new ScriptWorkspace(
 			source.ProjectRoot,
 			source.ScriptFolder,

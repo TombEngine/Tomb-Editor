@@ -149,8 +149,6 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// <inheritdoc/>
 	public void Mount(Decorator hostContainer, Window ownerWindow)
 	{
-		ArgumentNullException.ThrowIfNull(hostContainer);
-		ArgumentNullException.ThrowIfNull(ownerWindow);
 		ObjectDisposedException.ThrowIf(_stopped, this);
 
 		if (ReferenceEquals(_decorator, hostContainer))

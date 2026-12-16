@@ -58,9 +58,6 @@ public static class ThemeDictionaryBuilder
     /// <param name="table">The tokens, aliases and compat entries.</param>
     public static ResourceDictionary Build(ThemeDefinition definition, TokenTable table)
     {
-        ArgumentNullException.ThrowIfNull(definition);
-        ArgumentNullException.ThrowIfNull(table);
-
         var values = new Dictionary<string, Color>(StringComparer.Ordinal);
 
         foreach (var token in table.Tokens)

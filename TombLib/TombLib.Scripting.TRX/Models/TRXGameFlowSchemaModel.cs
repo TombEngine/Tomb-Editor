@@ -29,9 +29,6 @@ public sealed class TRXGameFlowSchemaModel
 	/// <param name="keywords">The schema-derived keyword categories.</param>
 	public TRXGameFlowSchemaModel(IReadOnlyList<TRXGameFlowProperty> properties, TRXSchemaKeywords keywords)
 	{
-		ArgumentNullException.ThrowIfNull(properties);
-		ArgumentNullException.ThrowIfNull(keywords);
-
 		// Copy into read-only owned storage so later caller mutations cannot leak into the model.
 		Properties = Array.AsReadOnly([.. properties]);
 		Keywords = keywords;

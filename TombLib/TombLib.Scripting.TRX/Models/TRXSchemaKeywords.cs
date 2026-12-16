@@ -37,10 +37,6 @@ public sealed class TRXSchemaKeywords
 	/// <param name="constants">The constant keywords.</param>
 	public TRXSchemaKeywords(IReadOnlyList<string> collections, IReadOnlyList<string> properties, IReadOnlyList<string> constants)
 	{
-		ArgumentNullException.ThrowIfNull(collections);
-		ArgumentNullException.ThrowIfNull(properties);
-		ArgumentNullException.ThrowIfNull(constants);
-
 		// Copy into read-only owned storage so later caller mutations cannot leak into the keyword sets.
 		Collections = Array.AsReadOnly([.. collections]);
 		Properties = Array.AsReadOnly([.. properties]);

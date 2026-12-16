@@ -46,8 +46,6 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 	/// <param name="session">The session; its documents are the ones that this object reads.</param>
 	public void Attach(DocumentSession session)
 	{
-		ArgumentNullException.ThrowIfNull(session);
-
 		_session = session;
 
 		session.ViewOpened += (_, _) => OpenEditorsChanged?.Invoke(this, EventArgs.Empty);

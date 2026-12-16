@@ -20,17 +20,11 @@ public sealed class GameFlowScriptDocumentService : IGameFlowScriptDocumentServi
 	/// Initializes a new instance of the <see cref="GameFlowScriptDocumentService"/> class.
 	/// </summary>
 	public GameFlowScriptDocumentService(IGameFlowScriptLineService lineService)
-	{
-		ArgumentNullException.ThrowIfNull(lineService);
-		_lineService = lineService;
-	}
+		=> _lineService = lineService;
 
 	/// <inheritdoc/>
 	public bool IsLevelScriptDefined(ITextSnapshot source, string levelName)
 	{
-		ArgumentNullException.ThrowIfNull(source);
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		foreach (ITextLine line in source.Lines)
 		{
 			string lineText = source.GetText(line.Offset, line.Length);
@@ -51,9 +45,6 @@ public sealed class GameFlowScriptDocumentService : IGameFlowScriptDocumentServi
 	/// <inheritdoc/>
 	public int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, GameFlowObjectType type)
 	{
-		ArgumentNullException.ThrowIfNull(source);
-		ArgumentNullException.ThrowIfNull(objectName);
-
 		foreach (ITextLine line in source.Lines)
 		{
 			string lineText = source.GetText(line.Offset, line.Length);

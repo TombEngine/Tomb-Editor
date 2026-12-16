@@ -78,8 +78,6 @@ internal sealed class FindWidgetState : IDisposable
 	/// <param name="bar">The bar of an editor view.</param>
 	public void Attach(FindBar bar)
 	{
-		ArgumentNullException.ThrowIfNull(bar);
-
 		bar.FindHistory = FindHistory;
 		bar.ReplaceHistory = ReplaceHistory;
 		bar.RequestedWidth = RequestedWidth;

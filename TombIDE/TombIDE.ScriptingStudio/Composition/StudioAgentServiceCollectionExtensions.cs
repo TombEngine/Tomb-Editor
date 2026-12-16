@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Workbench.AgentBridge;
@@ -30,8 +29,6 @@ public static class StudioAgentServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioAgentBridge(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddAgentBridge(static _ => AgentAllowRule.None, static _ => new AgentBridgeOptions { Instructions = Instructions });
 
 		services.AddScoped<IAgentChangePrompt, WpfAgentChangePrompt>();

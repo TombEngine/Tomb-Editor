@@ -67,8 +67,6 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 	/// <returns>The completion items, or an empty list when no completion applies.</returns>
 	public IReadOnlyList<CompletionItem> GetCompletionItems(CompletionRequest request)
 	{
-		ArgumentNullException.ThrowIfNull(request);
-
 		var source = new StringTextSnapshot(request.DocumentText);
 		CompletionContext trigger = request.Context;
 

@@ -50,9 +50,6 @@ public static class VsCodeThemeWriter
     /// <param name="table">The token table that gives the VS Code keys of the tokens.</param>
     public static VsCodeThemeExport Write(ThemeDefinition definition, VsCodeCodeColors? codeColors, TokenTable table)
     {
-        ArgumentNullException.ThrowIfNull(definition);
-        ArgumentNullException.ThrowIfNull(table);
-
         var conflicts = new List<VsCodeKeyConflict>();
         var keyed = MapKeys(definition, table, conflicts);
 

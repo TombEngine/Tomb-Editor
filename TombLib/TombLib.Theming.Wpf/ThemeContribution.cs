@@ -31,9 +31,6 @@ public sealed class ThemeContribution
         Func<ColorTheme?>? getCodeTheme = null,
         Func<IReadOnlyDictionary<string, ArgbColor>?>? getEditorColors = null)
     {
-        ArgumentNullException.ThrowIfNull(definition);
-        ArgumentNullException.ThrowIfNull(resources);
-
         Definition = definition;
         Resources = resources;
         Entry = entry;

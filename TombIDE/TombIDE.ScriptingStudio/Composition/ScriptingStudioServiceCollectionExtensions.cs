@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
-using System;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -34,8 +33,6 @@ public static class ScriptingStudioServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddScriptingStudio(this IServiceCollection services, IUiDispatcher? uiDispatcher = null)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		// ILogger<T> for the slices; the application adds the NLog provider (AddStudioLogging).
 		services.AddLogging();
 

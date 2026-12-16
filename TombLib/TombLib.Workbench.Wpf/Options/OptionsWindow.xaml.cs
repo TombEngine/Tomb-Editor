@@ -18,8 +18,6 @@ public partial class OptionsWindow : Window
     /// <param name="saveSize">Remembers the size when the window closes, or <see langword="null"/> to remember nothing.</param>
     public OptionsWindow(OptionsViewModel model, Size? savedSize = null, Action<Size>? saveSize = null)
     {
-        ArgumentNullException.ThrowIfNull(model);
-
         _saveSize = saveSize;
 
         InitializeComponent();

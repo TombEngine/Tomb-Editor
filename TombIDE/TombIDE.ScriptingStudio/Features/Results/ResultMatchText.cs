@@ -44,8 +44,6 @@ internal sealed record ResultMatchText(int Line, string Text, int Start, int Len
 	/// <returns>The text of the row.</returns>
 	public static ResultMatchText Create(int line, string lineText, int start, int length)
 	{
-		ArgumentNullException.ThrowIfNull(lineText);
-
 		int lead = lineText.Length - lineText.TrimStart().Length;
 		string text = lineText.Trim();
 

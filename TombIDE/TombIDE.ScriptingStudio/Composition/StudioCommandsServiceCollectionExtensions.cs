@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
-using System;
 using TombIDE.ScriptingStudio.Commands;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
@@ -31,8 +30,6 @@ public static class StudioCommandsServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioCommands(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		return services.AddWorkbenchCommands(provider => new CommandHostOptions { Dispatcher = provider.GetService<IUiDispatcher>(), GetAccessKey = StudioAccessKeys.Of, GetIcon = StudioCommandIcons.Of, MenuLayout = StudioMenuTable.Layout });
 	}
 }

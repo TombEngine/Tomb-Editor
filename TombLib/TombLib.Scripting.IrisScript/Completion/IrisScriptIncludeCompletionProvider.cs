@@ -48,8 +48,6 @@ public sealed class IrisScriptIncludeCompletionProvider : ICompletionProvider, I
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(request);
-
 		if (!TryGetTypedPath(request, out int pathOffset) || request.DocumentUri.LocalPath is not { } documentPath || GetDocumentFolder(documentPath) is not { } folder)
 			return await _inner.GetCompletionItemsAsync(request, cancellationToken).ConfigureAwait(false);
 

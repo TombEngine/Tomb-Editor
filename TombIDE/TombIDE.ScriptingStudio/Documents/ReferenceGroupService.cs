@@ -104,9 +104,6 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	/// <returns>The reference tab.</returns>
 	public EditorTab Open(DocumentUri uri, ReferenceTabContent content, bool activate = false, bool keep = false, int? index = null)
 	{
-		ArgumentNullException.ThrowIfNull(uri);
-		ArgumentNullException.ThrowIfNull(content);
-
 		EditorLayout layout = _documents.Layout;
 		EditorTab? previous = layout.ActiveTab;
 		EditorTab tab;

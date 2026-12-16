@@ -401,7 +401,6 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		CancellationToken cancellationToken = default)
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
-		ArgumentNullException.ThrowIfNull(coordinator);
 
 		if (_coordinator is not null)
 			throw new InvalidOperationException("The view is open in a coordinator already.");

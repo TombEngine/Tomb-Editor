@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 
@@ -24,8 +23,6 @@ public static class StudioDraftsServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioDrafts(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.TryAddSingleton(StudioDocumentOptions.Default);
 
 		services.AddScoped<DocumentDraftService>();

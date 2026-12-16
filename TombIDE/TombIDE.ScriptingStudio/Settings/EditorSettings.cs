@@ -202,8 +202,6 @@ public static class EditorSettings
 	/// <returns>The settings of an editor.</returns>
 	public static ScriptEditorSettings Create(Func<SettingDescriptor, object?> read)
 	{
-		ArgumentNullException.ThrowIfNull(read);
-
 		int hoverDelay = (int)(read(HoverDelay) ?? 0);
 
 		return ScriptEditorSettings.Default with

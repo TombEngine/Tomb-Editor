@@ -53,9 +53,6 @@ public static class DrawingContextExtensions
     /// </summary>
     public static void DrawGridLines(this DrawingContext drawingContext, Pen pen, Rect bounds, int columns, int rows)
     {
-        ArgumentNullException.ThrowIfNull(drawingContext);
-        ArgumentNullException.ThrowIfNull(pen);
-
         if (bounds.Width <= 0.0 || bounds.Height <= 0.0 || columns <= 0 || rows <= 0)
             return;
 
@@ -82,9 +79,6 @@ public static class DrawingContextExtensions
     /// </summary>
     public static void DrawRectangleInside(this DrawingContext drawingContext, Pen pen, Rect bounds)
     {
-        ArgumentNullException.ThrowIfNull(drawingContext);
-        ArgumentNullException.ThrowIfNull(pen);
-
         if (bounds.Width <= 0.0 || bounds.Height <= 0.0)
             return;
 

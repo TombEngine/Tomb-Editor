@@ -54,8 +54,6 @@ internal sealed class ScriptEngineProfileCatalog
 		ScriptEngineProfileReader? reader = null,
 		ILogger? logger = null)
 	{
-		ArgumentNullException.ThrowIfNull(profiles);
-
 		_profiles = profiles;
 		_selectProfileId = selectProfileId ?? GetProfileId;
 		_reader = reader ?? ScriptEngineProfileReader.CreateDefault();

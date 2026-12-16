@@ -76,9 +76,6 @@ public static class LuaProjectConfiguration
 	/// <returns><see langword="true"/> when the file is below a library folder.</returns>
 	public static bool IsInLibrary(string filePath, IReadOnlyList<string> libraryFolders)
 	{
-		ArgumentNullException.ThrowIfNull(filePath);
-		ArgumentNullException.ThrowIfNull(libraryFolders);
-
 		string full = Path.GetFullPath(filePath);
 
 		foreach (string folder in libraryFolders)

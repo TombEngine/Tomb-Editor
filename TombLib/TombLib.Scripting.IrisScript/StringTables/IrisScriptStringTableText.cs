@@ -67,8 +67,6 @@ public sealed class IrisScriptStringTableText
 	/// <returns>The table with its places.</returns>
 	public static IrisScriptStringTableText Parse(string text)
 	{
-		ArgumentNullException.ThrowIfNull(text);
-
 		IrisScriptStringTableParseResult parsed = IrisScriptStringTableParser.Parse(text);
 		string newLine = FindNewLine(text);
 
@@ -224,8 +222,6 @@ public sealed class IrisScriptStringTableText
 	/// <returns>The text of the line.</returns>
 	public static string Escape(string value)
 	{
-		ArgumentNullException.ThrowIfNull(value);
-
 		return value
 			.Replace("\r\n", "\n", StringComparison.Ordinal)
 			.Replace('\r', '\n')
@@ -366,11 +362,7 @@ public readonly record struct IrisScriptStringTableEdit(int Offset, int Length, 
 	/// <param name="text">The text the edit was made for.</param>
 	/// <returns>The new text.</returns>
 	public string ApplyTo(string text)
-	{
-		ArgumentNullException.ThrowIfNull(text);
-
-		return string.Concat(text.AsSpan(0, Offset), NewText, text.AsSpan(Offset + Length));
-	}
+		=> string.Concat(text.AsSpan(0, Offset), NewText, text.AsSpan(Offset + Length));
 }
 
 /// <summary>

@@ -103,8 +103,6 @@ internal sealed class OutputService
 	/// <param name="severity">The severity.</param>
 	public void Append(string text, DiagnosticSeverity severity = DiagnosticSeverity.Information)
 	{
-		ArgumentNullException.ThrowIfNull(text);
-
 		foreach (string row in SplitRows(text))
 			_lines.Add(CreateLine(row, severity, null));
 
@@ -117,8 +115,6 @@ internal sealed class OutputService
 	/// <param name="line">The line.</param>
 	public void Append(ScriptBuildOutputLine line)
 	{
-		ArgumentNullException.ThrowIfNull(line);
-
 		string[] rows = SplitRows(line.Text);
 
 		// The place belongs to the first row.
@@ -134,8 +130,6 @@ internal sealed class OutputService
 	/// <param name="title">The title, which names the build and its time.</param>
 	public void BeginBuild(string title)
 	{
-		ArgumentNullException.ThrowIfNull(title);
-
 		Clear();
 
 		_lines.Add(new OutputLine("-- " + title + " --", DiagnosticSeverity.Information, null, IsSeparator: true));

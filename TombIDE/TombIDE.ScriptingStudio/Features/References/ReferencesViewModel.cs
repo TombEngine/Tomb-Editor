@@ -190,8 +190,6 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	/// <returns>A task that completes when the rename was applied or given up.</returns>
 	public async Task RenameAsync(ScriptEditorView view)
 	{
-		ArgumentNullException.ThrowIfNull(view);
-
 		RenamePreparationResult prepared = await view.PrepareRenameAsync().ConfigureAwait(true);
 
 		if (prepared.Outcome != RenamePreparationOutcome.Renameable || prepared.Preparation is not { } preparation)

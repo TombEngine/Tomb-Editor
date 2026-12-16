@@ -30,8 +30,6 @@ public static class DesignTimeDictionaryWriter
     /// <param name="dictionary">The dictionary, as <see cref="ThemeDictionaryBuilder"/> builds it.</param>
     public static string Write(ResourceDictionary dictionary)
     {
-        ArgumentNullException.ThrowIfNull(dictionary);
-
         var builder = new StringBuilder();
 
         builder.AppendLine("<ResourceDictionary");

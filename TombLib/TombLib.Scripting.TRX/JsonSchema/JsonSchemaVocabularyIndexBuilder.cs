@@ -46,14 +46,11 @@ internal static class JsonSchemaVocabularyIndexBuilder
 	/// <summary>Builds a vocabulary index from schema text read through a reader.</summary>
 	/// <param name="reader">The reader over the schema text.</param>
 	/// <returns>The built vocabulary index and any warnings, or a failed result when the schema text cannot be read or parsed.</returns>
-	/// <exception cref="ArgumentNullException"><paramref name="reader"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// The method reads the entire reader and does not dispose it. The text may contain comments and trailing commas.
 	/// </remarks>
 	public static JsonSchemaVocabularyIndexResult Build(TextReader reader)
 	{
-		ArgumentNullException.ThrowIfNull(reader);
-
 		string schemaJson;
 
 		try

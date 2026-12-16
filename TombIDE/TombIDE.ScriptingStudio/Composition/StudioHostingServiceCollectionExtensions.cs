@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.ScriptingStudio.Hosting;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -16,8 +15,6 @@ public static class StudioHostingServiceCollectionExtensions
 	/// <returns>The service collection.</returns>
 	public static IServiceCollection AddStudioHosting(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddSingleton<IScriptingStudioHostFactory, ScriptingStudioHostFactory>();
 
 		// The project source is the one thing the host passes in; it reaches the scope through ProjectScope.Initialize.

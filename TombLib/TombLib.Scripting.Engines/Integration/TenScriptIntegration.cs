@@ -58,8 +58,6 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
 		ITextSnapshot? language = await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false);
 
@@ -71,8 +69,6 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		var changes = new List<WorkspaceChange>();
 
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script)
@@ -98,9 +94,6 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(oldName);
-		ArgumentNullException.ThrowIfNull(newName);
-
 		if (await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is not { } language)
 			return new WorkspaceEdit([]);
 
@@ -123,8 +116,6 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <returns>The text, without a line break at its end.</returns>
 	public static string CreateGameFlowScript(LevelRegistration level)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		string name = level.DataFileName;
 		string horizon = level.Horizon ? "true" : "false";
 
@@ -150,11 +141,7 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <param name="level">The level.</param>
 	/// <returns>The text.</returns>
 	public static string CreateLanguageScript(LevelRegistration level)
-	{
-		ArgumentNullException.ThrowIfNull(level);
-
-		return $"\t{level.DataFileName} = {{ {Quote(level.LevelName)} }}";
-	}
+		=> $"\t{level.DataFileName} = {{ {Quote(level.LevelName)} }}";
 
 	/// <summary>
 	/// Creates the text of the Lua file of a level, in the format that earlier TombIDE releases wrote.
@@ -163,8 +150,6 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 	/// <returns>The text, which ends with one line break.</returns>
 	public static string CreateLevelFile(LevelRegistration level)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		return string.Join(
 			"\r\n",
 			$"-- FILE: Levels\\{level.DataFileName}.lua",

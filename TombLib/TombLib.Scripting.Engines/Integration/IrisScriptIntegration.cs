@@ -1,7 +1,6 @@
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -89,8 +88,6 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
 		ITextSnapshot? language = await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false);
 
@@ -102,8 +99,6 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		var edits = new List<WorkspaceEdit?>();
 
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script)
@@ -118,9 +113,6 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(oldName);
-		ArgumentNullException.ThrowIfNull(newName);
-
 		var edits = new List<WorkspaceEdit?>();
 
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script)
@@ -139,8 +131,6 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 	/// <returns>The block, without a line break at its end.</returns>
 	public static string CreateLevelBlock(LevelRegistration level)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		string horizon = level.Horizon ? "ENABLED" : "DISABLED";
 
 		return string.Join(
@@ -182,8 +172,6 @@ public sealed class TrngScriptIntegration : IrisScriptIntegration, ITrngScriptIn
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(pluginName);
-
 		return await _snapshotSource.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is { } script
 			? Merge([ScriptWriter.AddPluginEntry(DocumentUri.FromLocalPath(ScriptFile), script, pluginName)])
 			: Merge([]);
@@ -192,8 +180,6 @@ public sealed class TrngScriptIntegration : IrisScriptIntegration, ITrngScriptIn
 	/// <inheritdoc/>
 	public async Task<WorkspaceEdit> AddNgStringAsync(string text, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(text);
-
 		return await _snapshotSource.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is { } language
 			? Merge([LanguageWriter.AddNgString(DocumentUri.FromLocalPath(LanguageFile), language, text)])
 			: Merge([]);

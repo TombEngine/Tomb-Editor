@@ -26,12 +26,8 @@ internal sealed class JsonSchemaVocabularyPropertyDescriptor
 	/// <param name="name">The property name.</param>
 	/// <param name="types">The declared JSON types.</param>
 	/// <param name="description">The property description, which may be <see langword="null"/>.</param>
-	/// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="types"/> is <see langword="null"/>.</exception>
 	public JsonSchemaVocabularyPropertyDescriptor(string name, IReadOnlyList<JsonSchemaPropertyType> types, string? description)
 	{
-		ArgumentNullException.ThrowIfNull(name);
-		ArgumentNullException.ThrowIfNull(types);
-
 		Name = name;
 
 		// Keep a read-only copy of the supplied types.

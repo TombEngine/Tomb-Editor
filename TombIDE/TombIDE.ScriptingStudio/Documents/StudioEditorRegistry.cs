@@ -54,8 +54,6 @@ internal sealed class StudioEditorRegistry
 	/// <exception cref="InvalidOperationException">A factory of this editor id is registered already.</exception>
 	public IDisposable Register(IStudioEditorFactory factory)
 	{
-		ArgumentNullException.ThrowIfNull(factory);
-
 		if (!_factories.TryAdd(factory.EditorId, factory))
 			throw new InvalidOperationException($"A factory for the editor '{factory.EditorId}' is registered already.");
 

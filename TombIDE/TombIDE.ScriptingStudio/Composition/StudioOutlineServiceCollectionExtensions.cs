@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.ScriptingStudio.Features.Outline;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
@@ -19,8 +18,6 @@ public static class StudioOutlineServiceCollectionExtensions
 	/// <returns>The service collection.</returns>
 	public static IServiceCollection AddStudioOutline(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped<IOutlineGrouper, IrisScriptOutlineGrouper>();
 		services.AddScoped<OutlineViewModel>();
 		services.AddScoped<IStudioPaneContributor, OutlinePaneContributor>();

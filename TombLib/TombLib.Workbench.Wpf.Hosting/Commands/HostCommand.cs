@@ -37,7 +37,6 @@ public sealed class HostCommand : ICommand
     /// <param name="request">The request to run, or <see langword="null"/> to run the command without arguments.</param>
     public HostCommand(CommandHost host, string commandId, CommandRunRequest? request = null)
     {
-        ArgumentNullException.ThrowIfNull(host);
         ArgumentException.ThrowIfNullOrWhiteSpace(commandId);
 
         _host = host;

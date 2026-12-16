@@ -15,10 +15,7 @@ public sealed class IrisScriptStringTable
 	/// </summary>
 	/// <param name="sections">The sections in source order.</param>
 	public IrisScriptStringTable(IEnumerable<IrisScriptStringTableSection> sections)
-	{
-		ArgumentNullException.ThrowIfNull(sections);
-		Sections = new ReadOnlyCollection<IrisScriptStringTableSection>(sections.ToArray());
-	}
+		=> Sections = new ReadOnlyCollection<IrisScriptStringTableSection>(sections.ToArray());
 
 	/// <summary>
 	/// Gets the sections in source order.
@@ -42,9 +39,6 @@ public sealed class IrisScriptStringTableSection
 		bool isExtraNg,
 		IEnumerable<IrisScriptStringTableRow> rows)
 	{
-		ArgumentNullException.ThrowIfNull(name);
-		ArgumentNullException.ThrowIfNull(rows);
-
 		if (string.IsNullOrWhiteSpace(name))
 			throw new ArgumentException("A section name is required.", nameof(name));
 
@@ -81,8 +75,6 @@ public sealed class IrisScriptStringTableRow
 	/// <param name="value">The decoded row value.</param>
 	public IrisScriptStringTableRow(int? id, string value)
 	{
-		ArgumentNullException.ThrowIfNull(value);
-
 		Id = id;
 		Value = value;
 	}
@@ -154,9 +146,6 @@ public sealed class IrisScriptStringTableHeader
 	/// <param name="generatorVersion">The version written after the generator name.</param>
 	public IrisScriptStringTableHeader(string generatorName, string generatorVersion)
 	{
-		ArgumentNullException.ThrowIfNull(generatorName);
-		ArgumentNullException.ThrowIfNull(generatorVersion);
-
 		if (string.IsNullOrWhiteSpace(generatorName))
 			throw new ArgumentException("A generator name is required.", nameof(generatorName));
 
@@ -256,8 +245,6 @@ public sealed class IrisScriptStringTableDiagnostic
 		int column,
 		string message)
 	{
-		ArgumentNullException.ThrowIfNull(message);
-
 		Code = code;
 		Line = line;
 		Column = column;
@@ -299,8 +286,6 @@ public sealed class IrisScriptStringTableParseResult
 		IrisScriptStringTable? model,
 		IEnumerable<IrisScriptStringTableDiagnostic> diagnostics)
 	{
-		ArgumentNullException.ThrowIfNull(diagnostics);
-
 		Model = model;
 		Diagnostics = new ReadOnlyCollection<IrisScriptStringTableDiagnostic>(diagnostics.ToArray());
 	}

@@ -92,7 +92,6 @@ internal sealed class ProjectStateService : IAsyncDisposable
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(projectRoot);
 		ArgumentException.ThrowIfNullOrWhiteSpace(scriptFolder);
-		ArgumentNullException.ThrowIfNull(logger);
 
 		_root = LocalPath.Normalize(projectRoot);
 		_scriptFolder = LocalPath.Normalize(scriptFolder);

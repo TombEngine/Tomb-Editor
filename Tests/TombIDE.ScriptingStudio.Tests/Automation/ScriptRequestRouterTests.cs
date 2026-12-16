@@ -221,7 +221,6 @@ public class ScriptRequestRouterTests
 
 		Assert.IsTrue(await router.Requests.HasUnsavedChangesAsync(@"C:\P\Script\Gameflow.lua"));
 		Assert.IsFalse(await router.Requests.HasUnsavedChangesAsync(@"C:\P\Script\Strings.lua"), "A file that is saved, or not open, has no unsaved changes.");
-		await Assert.ThrowsExceptionAsync<ArgumentNullException>(() => router.Requests.HasUnsavedChangesAsync(null!));
 	}
 
 	[TestMethod]

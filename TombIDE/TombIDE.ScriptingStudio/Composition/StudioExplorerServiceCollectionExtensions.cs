@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Localization;
@@ -24,8 +23,6 @@ public static class StudioExplorerServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioExplorer(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.TryAddSingleton<ControlStrings>();
 
 		services.AddScoped<ExplorerPrompts>();

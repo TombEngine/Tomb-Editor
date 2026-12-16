@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NLog.Extensions.Logging;
-using System;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -23,8 +22,6 @@ public static class StudioLoggingServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioLogging(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddLogging(builder => builder
 			.ClearProviders()
 			.SetMinimumLevel(LogLevel.Trace)

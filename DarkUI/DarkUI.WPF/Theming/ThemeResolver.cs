@@ -93,15 +93,7 @@ public static class ThemeResolver
         IReadOnlyList<ThemeIssue> issues,
         TokenTable table,
         ThemeTextRendering textRendering = ThemeTextRendering.Auto)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(workbenchColors);
-        ArgumentNullException.ThrowIfNull(overrides);
-        ArgumentNullException.ThrowIfNull(issues);
-        ArgumentNullException.ThrowIfNull(table);
-
-        return new Run(name, kind, workbenchColors, overrides, issues, table, textRendering).Resolve();
-    }
+        => new Run(name, kind, workbenchColors, overrides, issues, table, textRendering).Resolve();
 
     // The colors of a built-in theme file, read once: a base is the same for every theme that names it.
     private static BaseColors GetBaseColors(BuiltInTheme baseTheme)

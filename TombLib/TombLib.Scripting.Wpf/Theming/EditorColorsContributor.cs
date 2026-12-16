@@ -1,7 +1,6 @@
 using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.Toolkit.ColorSpaces;
-using System;
 using System.Collections.Generic;
 using TombLib.Theming.Wpf;
 
@@ -41,8 +40,6 @@ public sealed class EditorColorsContributor : IThemeContributor
 	/// <inheritdoc/>
 	public void Contribute(ThemeContribution contribution)
 	{
-		ArgumentNullException.ThrowIfNull(contribution);
-
 		IReadOnlyDictionary<string, ArgbColor>? colors = contribution.EditorColors;
 
 		CodeTheme = contribution.CodeTheme;

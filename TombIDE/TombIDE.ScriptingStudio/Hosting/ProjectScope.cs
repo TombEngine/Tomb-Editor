@@ -80,8 +80,6 @@ internal sealed class ProjectScope
 	/// <exception cref="InvalidOperationException">The scope was initialized before.</exception>
 	public void Initialize(IScriptingStudioProjectSource source)
 	{
-		ArgumentNullException.ThrowIfNull(source);
-
 		if (_source is not null)
 			throw new InvalidOperationException("The project scope was initialized before.");
 
@@ -137,8 +135,6 @@ internal sealed class ProjectScope
 	/// <param name="content">The content.</param>
 	public void SetContent(UIElement content)
 	{
-		ArgumentNullException.ThrowIfNull(content);
-
 		Content = content;
 		ContentChanged?.Invoke(this, EventArgs.Empty);
 	}

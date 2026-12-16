@@ -36,9 +36,6 @@ public static class NGCompiler
 		IProcessRunner processRunner,
 		ILogger? logger = null)
 	{
-		ArgumentNullException.ThrowIfNull(compilerPaths);
-		ArgumentNullException.ThrowIfNull(processRunner);
-
 		logger ??= NullLogger.Instance;
 
 		bool requiredFilesExist = File.Exists(compilerPaths.MscomctlSystemFile)
@@ -97,9 +94,6 @@ public static class NGCompiler
 		IProcessRunner processRunner,
 		ILogger? logger = null)
 	{
-		ArgumentNullException.ThrowIfNull(compilerPaths);
-		ArgumentNullException.ThrowIfNull(processRunner);
-
 		// NG Center reads the folder it compiles in from its settings file, which holds the path of the machine that made it until this writes the path of this install.
 		NgCenterSetup.Apply(compilerPaths);
 

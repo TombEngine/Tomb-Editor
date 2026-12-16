@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
@@ -37,8 +36,6 @@ public static class StudioLanguagesServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioLanguages(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddSingleton(static provider => StudioLanguageLabels.CreateIrisScript(provider.GetRequiredService<ILocalizationService>()));
 
 		services.AddSingleton<IReadOnlyList<IScriptLanguage>>(static provider =>
@@ -59,8 +56,6 @@ public static class StudioLanguagesServiceCollectionExtensions
 	/// <returns>The service collection.</returns>
 	public static IServiceCollection AddStudioLanguageModules(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped<LanguageBindingRegistry>();
 
 		// The built-in modules; a module is a scoped service, and the registry serves the bindings of every one that it finds.

@@ -29,8 +29,6 @@ public sealed class SettingsRegistry : ISettingsRegistry
     /// <inheritdoc/>
     public IDisposable Register(IEnumerable<SettingDescriptor> descriptors)
     {
-        ArgumentNullException.ThrowIfNull(descriptors);
-
         SettingDescriptor[] batch = [.. descriptors];
 
         lock (_gate)

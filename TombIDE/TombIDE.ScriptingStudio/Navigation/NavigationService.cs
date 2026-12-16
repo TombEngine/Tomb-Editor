@@ -60,8 +60,6 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 	/// <inheritdoc/>
 	public async Task<bool> GoToAsync(NavigationTarget target, NavigationOptions? options = null, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(target);
-
 		options ??= NavigationOptions.Default;
 
 		if (target.Document.LocalPath is not { } path || !File.Exists(path))

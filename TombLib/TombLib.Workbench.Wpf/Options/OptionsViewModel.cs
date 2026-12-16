@@ -226,8 +226,6 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable, IC
     /// <returns>The value, of the type of the declaration.</returns>
     public object? GetEffectiveValue(SettingDescriptor descriptor)
     {
-        ArgumentNullException.ThrowIfNull(descriptor);
-
         if (descriptor.Scopes.HasFlag(SettingScopes.Project) && _settings.HasProjectScope && TryGetScopeValue(descriptor, SettingScopes.Project, out object? project))
             return project;
 

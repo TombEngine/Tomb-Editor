@@ -647,8 +647,6 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="binding">The binding.</param>
 	public void RebindViews(ActiveBinding binding)
 	{
-		ArgumentNullException.ThrowIfNull(binding);
-
 		foreach (ScriptEditorView view in Views)
 		{
 			if (_viewBindings.TryGetValue(view, out ActiveBinding? current) && ReferenceEquals(current, binding) && view.DocumentUri is { } documentUri)

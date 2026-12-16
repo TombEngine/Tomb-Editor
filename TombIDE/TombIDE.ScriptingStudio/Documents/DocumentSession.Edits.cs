@@ -35,7 +35,6 @@ internal sealed partial class DocumentSession
 	/// </remarks>
 	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, bool saveOpenCleanDocuments = false, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(edit);
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
 		// A file operation acts on the entry that it names, never on what a link leads to: an edit that deletes, renames or replaces a junction or a symbolic link is refused whole, before the
@@ -227,8 +226,6 @@ internal sealed partial class DocumentSession
 	/// <returns>A registration that removes the policy.</returns>
 	public IDisposable AddReadOnlyPolicy(Func<string, bool> isReadOnly)
 	{
-		ArgumentNullException.ThrowIfNull(isReadOnly);
-
 		_readOnlyPolicies.Add(isReadOnly);
 
 		return new ReadOnlyPolicyHandle(this, isReadOnly);

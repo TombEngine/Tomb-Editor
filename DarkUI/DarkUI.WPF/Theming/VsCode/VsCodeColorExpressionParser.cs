@@ -22,8 +22,6 @@ public sealed class VsCodeColorExpressionParser
     /// <exception cref="VsCodeColorParseException">The text is not a valid expression.</exception>
     public static VsCodeColorExpression Parse(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
         var parser = new VsCodeColorExpressionParser(text);
         var expression = parser.ParseExpression();
 

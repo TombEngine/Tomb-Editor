@@ -53,8 +53,6 @@ internal sealed class StatusBarService
 	/// <exception cref="InvalidOperationException">A segment of the same id is registered.</exception>
 	public IDisposable Register(StatusBarSegment segment)
 	{
-		ArgumentNullException.ThrowIfNull(segment);
-
 		if (Segments.Any(existing => existing.Id == segment.Id))
 			throw new InvalidOperationException($"A status bar segment '{segment.Id}' is registered already.");
 

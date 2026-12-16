@@ -34,8 +34,6 @@ internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
 	/// <inheritdoc/>
 	public IDisposable Register(StudioPaneDefinition pane)
 	{
-		ArgumentNullException.ThrowIfNull(pane);
-
 		if (StudioPaneIds.All.Contains(pane.Id, StringComparer.Ordinal) || _entries.ContainsKey(pane.Id))
 			throw new InvalidOperationException($"The pane '{pane.Id}' is registered already.");
 

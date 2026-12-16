@@ -190,8 +190,6 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	/// <returns><see langword="true"/> when the lookup showed something; <see langword="false"/> when the language has nothing to say about the word.</returns>
 	public async Task<bool> LookupAsync(ScriptEditorView view)
 	{
-		ArgumentNullException.ThrowIfNull(view);
-
 		if (view.Features?.Hover is not { } hover || view.DocumentUri is not { } uri)
 			return false;
 

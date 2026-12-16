@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.StatusBar;
@@ -24,8 +23,6 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioEditorFeatures(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped<EditorAvailability>();
 		services.AddScoped<IndentationService>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<IndentationService>());
@@ -60,8 +57,6 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioEditorViewCommands(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddScoped<EditorViewCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<EditorViewCommands>());
 

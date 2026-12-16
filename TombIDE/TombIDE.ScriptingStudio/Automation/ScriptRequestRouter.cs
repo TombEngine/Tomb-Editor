@@ -79,8 +79,6 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(levelName);
-
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		IEngineScriptIntegration? integration = GetIntegration();
@@ -98,8 +96,6 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public async Task RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(level);
-
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		IEngineScriptIntegration? integration = GetIntegrationOrWarn("register the level '" + level.LevelName + "'");
@@ -115,9 +111,6 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public async Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(oldName);
-		ArgumentNullException.ThrowIfNull(newName);
-
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		IEngineScriptIntegration? integration = GetIntegrationOrWarn($"rename the level '{oldName}'");
@@ -133,8 +126,6 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public async Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(pluginName);
-
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		ITrngScriptIntegration? trng = GetOptionalInterface<ITrngScriptIntegration>("add the plugin entry '" + pluginName + "'");
@@ -150,8 +141,6 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public async Task AddNgStringAsync(string text, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(text);
-
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		ITrngScriptIntegration? trng = GetOptionalInterface<ITrngScriptIntegration>("add the string '" + text + "'");
@@ -176,9 +165,6 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public async Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(file);
-		ArgumentNullException.ThrowIfNull(compute);
-
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		if (await _snapshots.GetSnapshotAsync(file, cancellationToken).ConfigureAwait(true) is not { } snapshot)
@@ -215,8 +201,6 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public async Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(file);
-
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		// The source of the text of the documents knows which of them are open; one that does not know has no unsaved text to tell of.

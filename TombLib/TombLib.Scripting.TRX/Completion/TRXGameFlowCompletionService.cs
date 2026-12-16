@@ -44,8 +44,6 @@ public sealed class TRXGameFlowCompletionService : ICompletionProvider, IComplet
 	/// <inheritdoc/>
 	public IReadOnlyList<CompletionItem> GetCompletionItems(CompletionRequest request)
 	{
-		ArgumentNullException.ThrowIfNull(request);
-
 		// A quote that was just typed opens the list when it opens a string (an odd number of quotes before the caret), and not when it closes one.
 		if (request.Context.TriggerCharacter == '"' && !IsOpeningQuote(request))
 			return [];

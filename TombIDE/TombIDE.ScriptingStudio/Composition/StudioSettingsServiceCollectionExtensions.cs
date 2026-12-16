@@ -28,8 +28,6 @@ public static class StudioSettingsServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioSettings(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		services.AddSingleton<ISettingsRegistry>(static _ =>
 		{
 			var registry = new SettingsRegistry();

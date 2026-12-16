@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
-using System;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Editing;
@@ -33,8 +32,6 @@ public static class StudioDocumentsServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioDocuments(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		// One policy serves the store, the layout, the history and the editors, so the comparison of paths cannot drift between them.
 		services.AddScoped<DocumentIdentityPolicy>();
 

@@ -69,9 +69,6 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
     /// <param name="openFolder">Opens a folder for the user. <see langword="null"/> opens it in the file explorer.</param>
     public ThemePickerViewModel(AppThemeService themes, ILocalizationService localization, Action<string>? openFolder = null)
     {
-        ArgumentNullException.ThrowIfNull(themes);
-        ArgumentNullException.ThrowIfNull(localization);
-
         _themes = themes;
         _localization = localization.WithKeysFor(this);
         _openFolder = openFolder ?? OpenInExplorer;

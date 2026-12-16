@@ -89,8 +89,6 @@ public sealed class AppThemeService : IDisposable
     /// <param name="loader">The loader of the theme files, or <see langword="null"/> for one that reads from the disk.</param>
     internal AppThemeService(AppThemeOptions options, ILogger? logger, ThemeFileLoader? loader)
     {
-        ArgumentNullException.ThrowIfNull(options);
-
         _options = options;
         _logger = logger ?? NullLogger.Instance;
         _builtInEntries = [.. BuiltInThemes.All.Select(ThemeCatalogEntry.ForBuiltIn)];
@@ -360,7 +358,6 @@ public sealed class AppThemeService : IDisposable
     /// <returns>A handle whose disposal removes the contributor and applies the theme again.</returns>
     public IDisposable AddContributor(IThemeContributor contributor)
     {
-        ArgumentNullException.ThrowIfNull(contributor);
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
         ContributorRegistration registration = new(this, contributor);
@@ -384,11 +381,7 @@ public sealed class AppThemeService : IDisposable
     /// <param name="entry">The entry.</param>
     /// <returns>The theme, or <see langword="null"/> when the entry has none.</returns>
     public ColorTheme? GetCodeTheme(ThemeCatalogEntry entry)
-    {
-        ArgumentNullException.ThrowIfNull(entry);
-
-        return GetLoaded(entry)?.Theme;
-    }
+        => GetLoaded(entry)?.Theme;
 
     /// <summary>
     /// Gets the editor colors of an entry by CodeKit key, as CodeKit completes them for the kind of the theme.

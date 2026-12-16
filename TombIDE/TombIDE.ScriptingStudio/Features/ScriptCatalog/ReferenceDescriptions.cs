@@ -1,7 +1,6 @@
 using ICSharpCode.AvalonEdit;
 using Nickelony.CodeKit.Editor.Wpf.FindReplace;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
-using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -36,8 +35,6 @@ internal sealed class PlainTextReferenceDescriptionRenderer(ControlStrings strin
 	/// <inheritdoc/>
 	public UIElement Render(string text)
 	{
-		ArgumentNullException.ThrowIfNull(text);
-
 		var editor = new TextEditor
 		{
 			IsReadOnly = true,

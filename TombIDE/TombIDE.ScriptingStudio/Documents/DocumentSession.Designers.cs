@@ -163,8 +163,6 @@ internal sealed partial class DocumentSession
 	/// <returns>The contribution of the designer, or <see langword="null"/> when the file has none.</returns>
 	public CustomEditorContribution? FindDesigner(ScriptEditorView view)
 	{
-		ArgumentNullException.ThrowIfNull(view);
-
 		if (view.DocumentUri?.LocalPath is not { } path)
 			return null;
 

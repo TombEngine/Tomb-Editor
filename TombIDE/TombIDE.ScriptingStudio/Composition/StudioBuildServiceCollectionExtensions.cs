@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Output;
-using System;
 using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
@@ -40,8 +39,6 @@ public static class StudioBuildServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioBuilding(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(services);
-
 		// The builder of a profile is created on demand; the compiler of the IrisScript builder follows the settings at the moment it is asked for.
 		services.AddScoped(static provider =>
 		{
