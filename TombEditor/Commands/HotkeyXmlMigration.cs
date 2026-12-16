@@ -126,6 +126,10 @@ internal static class HotkeyXmlMigration
             string? commandName = (string?)element.Attribute("CommandName");
             string? text = (string?)element.Attribute("Hotkeys");
 
+            // The menu search is gone and the command palette took its place, so the keys that the user set for the search are the keys of the palette.
+            if (string.Equals(commandName, KeyBindingMigrations.MenuSearchCommandName, StringComparison.OrdinalIgnoreCase))
+                commandName = CommandPaletteCommand.Name;
+
             if (commandName is null)
             {
                 warnings.Add("A HotkeySet has no CommandName and was skipped.");
@@ -134,7 +138,11 @@ internal static class HotkeyXmlMigration
 
             if (!commands.TryGetValue(commandName, out CommandObj? command))
             {
-                warnings.Add($"The hotkeys of the unknown command '{commandName}' were skipped.");
+                // A file saved by an older version names every command of that version, among them the ones that were removed since. A removed command that kept its default has nothing
+                // to migrate; only the keys that the user set are lost, and that is reported.
+                if (!string.Equals(text, "UseDefault", StringComparison.OrdinalIgnoreCase))
+                    warnings.Add($"The hotkeys of the unknown command '{commandName}' were skipped.");
+
                 continue;
             }
 

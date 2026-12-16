@@ -58,7 +58,7 @@ public partial class HotkeyXmlMigrationTests
     [DataRow("azerty")]
     public void EveryKeyOfAFixtureEndsUpAsTheSameChordOnTheSameCommand_ExceptTheKeysThatAWarningNames(string sample)
     {
-        // The loader of the XML is the reference: for each of the 340 commands, the keys that the loader gives (explicit or the default of this machine's layout), mapped to
+        // The loader of the XML is the reference: for each command, the keys that the loader gives (explicit or the default of this machine's layout), mapped to
         // chords, are the keys that the migration leaves (its override, or the default of the layout). The commands that differ are exactly those that lost a key to another command.
         KeyboardLayout layout = KeyboardLayoutDetector.KeyboardLayout;
         HotkeyMigrationResult result = Convert(Fixture(sample), layout);
@@ -247,6 +247,31 @@ public partial class HotkeyXmlMigrationTests
 
         Assert.AreEqual(0, result.Overrides.Count);
         Assert.AreEqual(2, result.Warnings.Count);
+    }
+
+    [TestMethod]
+    public void ACommandThatWasRemovedIsSkippedSilentlyWhenItKeptItsDefault_AndWithAWarningWhenTheUserSetKeys()
+    {
+        // A file that an older version saved names every command of that version, the commands that were removed since among them.
+        HotkeyMigrationResult kept = Convert("""<HotkeySet CommandName="RemovedLongAgo" Hotkeys="UseDefault" />""");
+
+        Assert.AreEqual(0, kept.Overrides.Count);
+        Assert.AreEqual(0, kept.Warnings.Count, string.Join(Environment.NewLine, kept.Warnings));
+
+        HotkeyMigrationResult customized = Convert("""<HotkeySet CommandName="RemovedLongAgo" Hotkeys="F9" />""");
+
+        Assert.AreEqual(0, customized.Overrides.Count);
+        Assert.AreEqual(1, customized.Warnings.Count);
+    }
+
+    [TestMethod]
+    public void TheKeysThatTheUserSetForTheRemovedMenuSearchAreTheKeysOfTheCommandPalette()
+    {
+        HotkeyMigrationResult result = Convert("""<HotkeySet CommandName="SearchMenus" Hotkeys="UseDefault" /><HotkeySet CommandName="SearchMenus" Hotkeys="F9" />""");
+
+        Assert.AreEqual(0, result.Warnings.Count, string.Join(Environment.NewLine, result.Warnings));
+        Assert.AreEqual(CommandPaletteCommand.Name, result.Overrides.Single().CommandId);
+        Assert.AreEqual(1, result.Overrides.Single().Chords.Count);
     }
 
     [TestMethod]

@@ -598,7 +598,6 @@
         "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombEditor/Features/Map2D/DepthBar.cs",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE/Views/GamePageView.xaml",
         "TombIDE/TombIDE/Views/GameSlotView.xaml",
         "TombIDE/TombIDE/Views/GameSplashSectionView.xaml.cs",
@@ -606,6 +605,7 @@
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Keyboard focus and the hover border of check boxes and radio buttons. From Color_Highlight (Brush_FocusHighlight)."
@@ -762,7 +762,6 @@
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE/Views/CloseProjectsReviewView.xaml",
         "TombIDE/TombIDE/Views/EmptySessionPageView.xaml",
@@ -796,6 +795,7 @@
         "TombIDE/TombIDE/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Controls/BezierCurveEditor.cs"
       ],
@@ -995,9 +995,9 @@
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE/Views/GamePageView.xaml",
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Generic hover layer (spinners, toolbar overflow, dock buttons). DarkUI-only rule: the VS Code hover keys go to the family tokens. Color_HoveredHighlight at Opacity_HoveredHighlight."
@@ -1123,7 +1123,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml"
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml"
       ],
       "notes": "High-contrast outline around regions and controls at rest. Transparent on the built-in themes; the templates keep the slot for themes that draw it. The dock PanelBorderBrush (literal Transparent) aliases to it."
     },
@@ -1580,8 +1580,8 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Exists because Classic presses with Brush_Background_Low at 1.0 (#7C7C7C), not Black. Default buttons share it."
@@ -1695,9 +1695,9 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Text box face. From Color_Background_TextControl."
@@ -1740,8 +1740,8 @@
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
-        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml"
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml"
       ],
       "notes": "input.border has no dark or light default, so sparse themes take the rule. minContrast 1.5: the frame of an input is seen on a flat theme (Tokyo Night draws it at 1.06:1)."
     },
@@ -2448,7 +2448,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml"
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml"
       ],
       "notes": "Classic bevel light edge (BevelBorder). Flat themes: transparent, which BevelBorder treats as no bevel. Classic draws it with Color_Border_High."
     },
@@ -2471,7 +2471,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml"
+        "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml"
       ],
       "notes": "Classic bevel dark edge. Classic draws it with Color_Border."
     },

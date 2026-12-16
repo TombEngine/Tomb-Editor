@@ -1439,6 +1439,15 @@
         "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
         "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
     },
+    "CommandPalette": {
+        "Name": "Commands",
+        "Search": "Search commands",
+        "Placeholder": "Type the name of a command to run",
+        "Empty": "No matching commands",
+        "Recent": "recently used",
+        "Other": "other commands",
+        "Unavailable": "Not available right now."
+    },
     "Commands": {
         "Geometry": {
             "Category": "Geometry",
