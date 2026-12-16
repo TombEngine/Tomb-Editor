@@ -389,11 +389,6 @@ namespace TombLib.Rendering.DirectX11
             return new Dx11RenderingSwapChain(this, description);
         }
 
-        public override RenderingDrawingTest CreateDrawingTest(RenderingDrawingTest.Description description)
-        {
-            return new Dx11RenderingDrawingTest(this, description);
-        }
-
         public override RenderingDrawingRoom CreateDrawingRoom(RenderingDrawingRoom.Description description)
         {
             return new Dx11RenderingDrawingRoom(this, description);

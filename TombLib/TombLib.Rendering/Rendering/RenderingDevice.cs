@@ -13,7 +13,6 @@ namespace TombLib.Rendering
         public abstract RenderingSwapChain CreateSwapChain(RenderingSwapChain.Description description);
         public abstract RenderingTextureAllocator CreateTextureAllocator(RenderingTextureAllocator.Description description);
         public abstract RenderingStateBuffer CreateStateBuffer();
-        public abstract RenderingDrawingTest CreateDrawingTest(RenderingDrawingTest.Description description);
         public abstract RenderingDrawingRoom CreateDrawingRoom(RenderingDrawingRoom.Description description);
         public abstract RenderingFont CreateFont(RenderingFont.Description description);
     }
