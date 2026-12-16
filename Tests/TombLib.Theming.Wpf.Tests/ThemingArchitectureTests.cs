@@ -44,10 +44,11 @@ public class ThemingArchitectureTests
         AssertNoForbiddenReference(typeof(WPFInitializer).Assembly);
     }
 
+    // Tomb Editor is not listed: its command palette comes from TombLib.Workbench.Wpf, which brings the code editor
+    // packages, and Tomb Editor is meant to get a Lua editor of its own later.
     [DataTestMethod]
     [DataRow("WadTool", "WadTool.csproj")]
     [DataRow("SoundTool", "SoundTool.csproj")]
-    [DataRow("TombEditor", "TombEditor.csproj")]
     public void TheProjectClosureOfAToolThatHasNoEditor_HasNoScriptingProjectNoEditorPackageAndNoAvalonEdit(string folder, string file)
     {
         string root = RepositoryLocator.FindRoot();

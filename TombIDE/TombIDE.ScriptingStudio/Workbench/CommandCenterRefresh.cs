@@ -1,6 +1,7 @@
 using System;
 using Nickelony.Toolkit.KeyBindings;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Palette;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 

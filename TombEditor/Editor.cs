@@ -943,6 +943,13 @@ namespace TombEditor
             RaiseEvent(new DefaultControlActivationEvent() { ContainerName = containerName });
         }
 
+        // The main window shows the command palette.
+        public class CommandPaletteRequestedEvent : IEditorEvent { }
+        public void RequestCommandPalette()
+        {
+            RaiseEvent(new CommandPaletteRequestedEvent());
+        }
+
         // Undo-redo manager
         public EditorUndoManager UndoManager { get; private set; }
 

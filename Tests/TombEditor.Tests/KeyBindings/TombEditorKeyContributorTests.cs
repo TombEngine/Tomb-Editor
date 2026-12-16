@@ -15,7 +15,7 @@ using TombLib.Workbench.Keys;
 namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
-/// The key bindings that the editor declares for its 340 commands: the defaults of each keyboard layout against the defaults of the old hotkeys, the scope of each command (all Global), and
+/// The key bindings that the editor declares for its commands: the defaults of each keyboard layout against the defaults of the old hotkeys, the scope of each command (all Global), and
 /// the declarations as the key bindings service takes them.
 /// </summary>
 [TestClass]
