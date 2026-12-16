@@ -11,7 +11,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
-using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
@@ -679,7 +678,7 @@ public class WadToolUndoSafetyTests
             {
                 host.Dialogs.OnShowMeshEditor = () =>
                 {
-                    var editor = new MeshEditorWindowViewModel(host.Tool, DeviceManager.DefaultDeviceManager, wad);
+                    var editor = new MeshEditorWindowViewModel(host.Tool, NoRenderingDevice.Source, wad);
 
                     foreach (var undoEvent in events)
                     {

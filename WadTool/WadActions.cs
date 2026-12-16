@@ -701,7 +701,7 @@ namespace WadTool
             // Choose behavior
             if (wadObject is WadStatic)
             {
-                var staticViewModel = new StaticEditorWindowViewModel(tool, deviceManager, wad, (WadStatic)wadObject);
+                var staticViewModel = new StaticEditorWindowViewModel(tool, () => deviceManager, wad, (WadStatic)wadObject);
                 DialogHost.Show(staticViewModel, owner);
 
                 if (staticViewModel.DialogResult != true)

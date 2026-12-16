@@ -42,7 +42,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
     public WadTool.Configuration Configuration => _tool.Configuration;
     private readonly Wad2 _wad;
-    private readonly DeviceManager _deviceManager;
+    // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
+    private readonly Func<DeviceManager> _getDeviceManager;
     private readonly WadMesh? _singleMesh;
     private readonly IWadObjectId? _focusObjectId;
 
@@ -135,13 +136,13 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     /// <summary>Raised when the tree should scroll the selected node into view.</summary>
     public event Action? EnsureSelectionVisible;
 
-    public MeshEditorWindowViewModel(WadToolClass tool, DeviceManager deviceManager, Wad2 wad,
+    public MeshEditorWindowViewModel(WadToolClass tool, Func<DeviceManager> getDeviceManager, Wad2 wad,
         WadMesh? mesh = null, IWadObjectId? focusObjectId = null, IColorPickerService? colorPickerService = null)
     {
         _colorPickerService = colorPickerService ?? new ColorPickerService();
         _tool = tool;
         _wad = wad;
-        _deviceManager = deviceManager;
+        _getDeviceManager = getDeviceManager;
         _singleMesh = mesh;
         _focusObjectId = focusObjectId;
 
@@ -160,7 +161,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         _panelTextureMap = panelTextureMap;
 
         _tool.EditorEventRaised += OnEditorEventRaised;
-        panelMesh.InitializeRendering(_tool, _deviceManager);
+        panelMesh.InitializeRendering(_tool, _getDeviceManager());
         panelTextureMap.Initialize(_tool);
 
         ReadConfig();

@@ -522,7 +522,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -549,7 +549,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -564,7 +564,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             return;
 
         var theNode = SelectedBone;
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad, theNode.Mesh.Clone());
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad, theNode.Mesh.Clone());
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
