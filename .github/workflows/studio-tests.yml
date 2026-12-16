@@ -1,0 +1,31 @@
+name: Studio tests
+
+# Runs the TombIDE ScriptingStudio tests, which take too long and use too much
+# memory to run on every build of ci.yml: every test starts the studio
+# offscreen. The suite runs on the free standard runner, nightly, on demand,
+# and for pull requests that change the studio, the scripting libraries or the
+# suite itself. It reuses job_build.yml so the setup stays the same as CI.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  pull_request:
+    paths:
+      - "TombIDE/TombIDE.ScriptingStudio/**"
+      - "TombIDE/TombIDE.ScriptingStudio.Hosting/**"
+      - "TombLib/TombLib.Scripting*/**"
+      - "TombLib/TombLib.Workbench*/**"
+      - "Tests/TombIDE.ScriptingStudio.Tests/**"
+      - ".github/workflows/studio-tests.yml"
+  workflow_dispatch:
+
+# A newer push to the same branch makes an in-flight run obsolete.
+concurrency:
+  group: studio-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/job_build.yml
+    with:
+      retention_days: 1
+      studio_tests: true

@@ -20,6 +20,11 @@ on:
         description: "How long to keep the Velopack release artifact"
         required: false
         default: 14
+      studio_tests:
+        type: boolean
+        description: "Run the TombIDE ScriptingStudio tests, the slowest and largest suite (studio-tests.yml turns it on)"
+        required: false
+        default: false
     outputs:
       asset:
         description: "Name of the uploaded build artifact"
@@ -192,10 +197,12 @@ jobs:
           --results-directory TestResults
 
       # The Performance category measures time against a budget, which a shared runner cannot hold steady, and the Dump category writes a dump of the menus for
-      # a person to compare; both stay for a person to run. This is the longest suite (every test starts the studio offscreen), so a hang is cut off after 40 minutes
-      # instead of at the six hours of the job default.
+      # a person to compare; both stay for a person to run. This is the longest suite (every test starts the studio offscreen) and the one that uses the most
+      # memory, so it runs only when studio-tests.yml asks for it (nightly, on demand, and for pull requests that touch the studio), and a hang is cut off after
+      # 60 minutes instead of at the six hours of the job default.
       - name: Test TombIDE ScriptingStudio
-        timeout-minutes: 40
+        if: inputs.studio_tests
+        timeout-minutes: 60
         run: >
           dotnet test "Tests/TombIDE.ScriptingStudio.Tests/TombIDE.ScriptingStudio.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
