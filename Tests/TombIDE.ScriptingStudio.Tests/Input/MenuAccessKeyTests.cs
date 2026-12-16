@@ -11,7 +11,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Workbench.Commands;
 
-namespace TombIDE.ScriptingStudio.Tests.Parity;
+namespace TombIDE.ScriptingStudio.Tests.Input;
 
 /// <summary>
 /// The access keys of the menus: Alt and a letter open a top-level menu (File, Edit, View and so on), and the common items have a letter of their own.

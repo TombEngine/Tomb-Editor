@@ -22,7 +22,7 @@ using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Commands;
 
-namespace TombIDE.ScriptingStudio.Tests.Parity;
+namespace TombIDE.ScriptingStudio.Tests.Accessibility;
 
 /// <summary>
 /// The keyboard and screen reader access of the studio: every button that shows only an icon has a name, the Problems filters have names, and the commands that show a pane

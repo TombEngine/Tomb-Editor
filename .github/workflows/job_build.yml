@@ -191,7 +191,7 @@ jobs:
           --logger "trx;LogFileName=TombLib.Workbench.Tests.trx"
           --results-directory TestResults
 
-      # The Performance category measures time against a budget, which a shared runner cannot hold steady, and the Parity category writes a dump of the menus for
+      # The Performance category measures time against a budget, which a shared runner cannot hold steady, and the Dump category writes a dump of the menus for
       # a person to compare; both stay for a person to run. This is the longest suite (every test starts the studio offscreen), so a hang is cut off after 40 minutes
       # instead of at the six hours of the job default.
       - name: Test TombIDE ScriptingStudio
@@ -199,7 +199,7 @@ jobs:
         run: >
           dotnet test "Tests/TombIDE.ScriptingStudio.Tests/TombIDE.ScriptingStudio.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
-          --filter "TestCategory!=Performance&TestCategory!=Parity"
+          --filter "TestCategory!=Performance&TestCategory!=Dump"
           --logger "trx;LogFileName=TombIDE.ScriptingStudio.Tests.trx"
           --results-directory TestResults
 

@@ -15,7 +15,7 @@ using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF.Features.About;
 
-namespace TombIDE.ScriptingStudio.Tests.Parity;
+namespace TombIDE.ScriptingStudio.Tests.Input;
 
 /// <summary>
 /// The keyboard use of the dialogs of the studio that are WPF windows (Options, About, the review of an agent change): Tab walks the controls and comes back to

@@ -16,7 +16,7 @@ using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Scripting.Building;
 
-namespace TombIDE.ScriptingStudio.Tests.Parity;
+namespace TombIDE.ScriptingStudio.Tests.Input;
 
 /// <summary>
 /// The keyboard behavior in process: where the focus lands when a command or F6 moves it into a pane, that Tab leaves a toolbar and a data grid (one stop each, the

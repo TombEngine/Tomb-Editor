@@ -17,7 +17,7 @@ namespace TombLib.Workbench.Tests.Dialogs;
 /// every dialog, or a native window that only a handle names, and whether it is maximized.
 /// </summary>
 [TestClass]
-public class DialogCenteringTests
+public class WorkbenchDialogCenteringTests
 {
     private const double Tolerance = 2.0;
     private const int ShowNoActivate = 4;

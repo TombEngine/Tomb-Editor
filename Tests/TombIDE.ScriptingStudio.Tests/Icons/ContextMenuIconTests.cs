@@ -14,7 +14,7 @@ using TombLib.LevelData;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 
-namespace TombIDE.ScriptingStudio.Tests.Parity;
+namespace TombIDE.ScriptingStudio.Tests.Icons;
 
 /// <summary>
 /// The icons of the menus: every command of a menu, a context menu or a toolbar shows the icon of the one table (<see cref="StudioCommandIcons"/>), or is bare on purpose,

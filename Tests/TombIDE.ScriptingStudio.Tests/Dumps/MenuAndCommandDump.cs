@@ -10,16 +10,16 @@ using TombLib.LevelData;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 
-namespace TombIDE.ScriptingStudio.Tests.Parity;
+namespace TombIDE.ScriptingStudio.Tests.Dumps;
 
 /// <summary>
-/// The menus, toolbars and commands of the studio for each engine, written as text, so a parity pass over the studio can be run
+/// The menus, toolbars and commands of the studio for each engine, written as text, so a review of the studio can be run
 /// again: the menu bar as the user sees it (title, shortcut, check and state of each entry), the toolbars (the name and the keys that a screen reader reads), and every command of the
 /// catalog with its place and key.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Run it on demand: set the environment variable <c>TOMBIDE_PARITY_DUMP</c> to the folder for the dump and run <c>dotnet test --filter TestCategory=Parity</c>. It writes
+/// Run it on demand: set the environment variable <c>TOMBIDE_STUDIO_DUMP</c> to the folder for the dump and run <c>dotnet test --filter TestCategory=Dump</c>. It writes
 /// <c>&lt;engine&gt;.txt</c> to that folder and prints the folder. Without the variable the test is inconclusive and writes nothing, so the whole suite leaves no files behind. A copy of an
 /// earlier dump compared with the new one (a plain text diff) shows what a change did to the menus and the keys.
 /// </para>
@@ -28,9 +28,9 @@ namespace TombIDE.ScriptingStudio.Tests.Parity;
 /// </para>
 /// </remarks>
 [TestClass]
-public class ParityDump
+public class MenuAndCommandDump
 {
-	private const string FolderVariable = "TOMBIDE_PARITY_DUMP";
+	private const string FolderVariable = "TOMBIDE_STUDIO_DUMP";
 
 	private static readonly (string Name, TRVersion.Game Game, string MainScript, bool HasLanguageFile)[] s_engines =
 	[
@@ -46,7 +46,7 @@ public class ParityDump
 		=> Environment.GetEnvironmentVariable(FolderVariable) is { Length: > 0 } folder ? folder : null;
 
 	[TestMethod]
-	[TestCategory("Parity")]
+	[TestCategory("Dump")]
 	public void TheMenusToolbarsAndCommandsOfEveryEngine_AreWrittenToTextFiles()
 	{
 		string outputFolder = OutputFolder

@@ -12,14 +12,14 @@ using TombLib.LevelData;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
 
-namespace TombIDE.ScriptingStudio.Tests.Parity;
+namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
 /// The Help entries of the menus (About, and Lua Basics for TombEngine) and the View entry
 /// of the status bar (the Status Strip of WinForms).
 /// </summary>
 [TestClass]
-public class HelpAndViewParityTests
+public class HelpAndViewTests
 {
 	private static MenuItem MenuNamed(StudioHarness studio, string header)
 		=> studio.View.Menu.Items.OfType<MenuItem>().Single(item => MenuHeader.Of(item.Header) == header);
