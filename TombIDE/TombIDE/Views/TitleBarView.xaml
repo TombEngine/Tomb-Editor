@@ -455,7 +455,7 @@
 			Orientation="Horizontal"
 			Spacing="{StaticResource Metric_SmallThicknessWidth}">
 			<spaced:SpacedStackPanel.Margin>
-				<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
+				<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
 			</spaced:SpacedStackPanel.Margin>
 
 			<!--
