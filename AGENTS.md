@@ -116,7 +116,7 @@ mention the fallback when it materially limits repository context.
     feature-private services. Put a new feature directly under `Features/`. Do not
     add a kind layer such as `Dialogs/` or `DockableViews/`: the window kind is
     not part of the path, and dialogs are registered in the dialog catalogs
-    (`EditorDialogs` in `TombEditor` and the static `WadToolDialogs` in
+    (`EditorDialogCatalog` in `TombEditor` and `WadToolDialogCatalog` in
     `WadTool.Features.Dialogs`). The slices that already sit in the
     `Features/Dialogs` and `Features/DockableViews` folders of `TombEditor` and
     `WadTool`, and the `Views/` and `ViewModels/` folders of `SoundTool`, stay

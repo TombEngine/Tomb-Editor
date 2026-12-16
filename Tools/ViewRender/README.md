@@ -55,7 +55,7 @@ earlier run are deleted when a run starts.
   `RenderTargetBitmap` (the software rasterizer, 96 dpi, `Pbgra32`) on the background of the theme. Nothing is shown: no window, no focus, no input. The root DPI is 96
   whatever the display says.
 * Size. A dialog view has the size that the window of the dialog service would give it: its natural size, or `WindowWidth` and `WindowHeight`, never below the options of the
-  dialog (`EditorDialogs`, `WadToolDialogs`). A window has its stated size, or its content size when it sizes to content. Any other view (a docked panel, a control) is drawn at
+  dialog (`EditorDialogCatalog`, `WadToolDialogCatalog`). A window has its stated size, or its content size when it sizes to content. Any other view (a docked panel, a control) is drawn at
   `--size`, 800x600 by default.
 * Tomb Editor views run against an editor over the simple level of the tests, and each view gets an editor of its own, so nothing a view does reaches the next one.
 * A picture is taken again, with the dispatcher running in between, until two pictures in a row are identical, so a timer or a delayed binding cannot make a picture

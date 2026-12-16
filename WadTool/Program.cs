@@ -56,7 +56,7 @@ internal static class Program
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
         var themeStore = ConfigurationThemeStore.Create(session);
 
-        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.WadTool) }, WadToolDialogs.Register);
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.WadTool) }, WadToolDialogCatalog.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
         services.AddWadTool(session, WadToolUserData.KeyBindingsFile);

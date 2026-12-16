@@ -62,7 +62,7 @@ public class AnimationEditorPanelTests
     {
         var catalog = new DialogCatalog();
 
-        WadToolDialogs.Register(catalog);
+        WadToolDialogCatalog.Register(catalog);
 
         string[] unregistered =
         [

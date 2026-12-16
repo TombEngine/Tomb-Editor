@@ -237,8 +237,8 @@ internal static class ViewCatalog
         {
             var catalog = new DialogCatalog();
 
-            EditorDialogs.Register(catalog);
-            WadToolDialogs.Register(catalog);
+            EditorDialogCatalog.Register(catalog);
+            WadToolDialogCatalog.Register(catalog);
 
             foreach (string assemblyName in new[] { "TombEditor", "WadTool", "TombLib.WPF" })
             {

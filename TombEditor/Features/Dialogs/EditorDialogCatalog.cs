@@ -6,7 +6,7 @@ using TombLib.WPF.Dialogs;
 namespace TombEditor.Features.Dialogs;
 
 /// <summary>Registers the views of the dialogs of Tomb Editor, with the size that each window needs.</summary>
-public static class EditorDialogs
+public static class EditorDialogCatalog
 {
     /// <summary>Adds the dialogs of the application to a catalog.</summary>
     /// <param name="catalog">The catalog that the dialog service finds its views in.</param>
