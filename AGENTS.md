@@ -479,9 +479,9 @@ private string GetDisplayName(Item item)
     or in `Tests/Shared/` when two test projects use it.
 - A test project file lists only what is its own: its references, its linked
     sources and the packages that not every test project uses.
-    `Tests/Directory.Build.props`
-    gives every test project its own output folder, implicit usings, the shared
-    test packages (MSTest, the test SDK and coverlet) and the MSTest global using; the package versions are properties
+    `Tests/Directory.Build.props` gives every test project its own output
+    folder, implicit usings, the shared test packages (MSTest, the test SDK and
+    coverlet) and the MSTest global using; the package versions are properties
     in the root `Directory.Build.props`. `Tools/Directory.Build.props` gives each
     build tool under `Tools/` its own output folder and implicit usings; a tool
     that needs a test package, such as ViewRender, references it itself. The
