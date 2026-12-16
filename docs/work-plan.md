@@ -78,6 +78,9 @@ that suite runs only on demand in CI (`studio-tests.yml`).
 - The recents test opens the palette with an empty text; add one check that recents also lead when it opens with
   `>` typed, the default path.
 - `Tools/ViewRender/README.md` still lists `CommandCenterBox` among the Scripting Studio views.
+- Measure Tomb Editor's startup and theme switch now that it registers the full Toolkit theme bridge at startup
+  (it merges the code editor, Markdown and docking themes too). If the cost is noticeable, register only the palette's
+  part (QuickPick) in Tomb Editor and leave the editor themes until Tomb Editor gets its Lua editor.
 
 ## Remaining cleanup lanes
 
