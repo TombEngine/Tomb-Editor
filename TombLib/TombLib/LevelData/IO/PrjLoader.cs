@@ -1235,7 +1235,6 @@ namespace TombLib.LevelData.IO
                 for (var i = 0; i < dwMaxThings; i++)
                 {
                     things[i] = reader.ReadInt32();
-                    //level.SetGlobalScriptIdsTableValue(i, (short)things[i]);
                 }
 
                 int dwNumLights = reader.ReadInt32(); // number of lights in the map

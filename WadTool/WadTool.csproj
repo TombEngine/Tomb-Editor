@@ -1,113 +1,58 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net6.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
-    <ImportWindowsDesktopTargets>true</ImportWindowsDesktopTargets>
-    <Configurations>Debug;Release</Configurations>
-    <Platforms>x64;x86</Platforms>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-    <OutputPath>..\Build ($(Platform))\</OutputPath>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Release'">
-    <OutputPath>..\BuildRelease ($(Platform))\</OutputPath>
-    <DebugType>none</DebugType>
-    <Optimize>true</Optimize>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Platform)'=='x64'">
-    <PlatformTarget>x64</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Platform)'=='x86'">
-    <PlatformTarget>x86</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup>
+    <Nullable>disable</Nullable>
+    <LinkGlobalPaths>true</LinkGlobalPaths>
     <ApplicationIcon>WT.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="SharpDX, Version=2.6.3.0, Culture=neutral, PublicKeyToken=b4dcf0f35e5521f1, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\Libs\SharpDX.dll</HintPath>
-    </Reference>
-    <Reference Include="SharpDX.Direct3D11, Version=2.6.3.0, Culture=neutral, PublicKeyToken=b4dcf0f35e5521f1, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\Libs\SharpDX.Direct3D11.dll</HintPath>
-    </Reference>
-    <Reference Include="SharpDX.DXGI, Version=2.6.3.0, Culture=neutral, PublicKeyToken=b4dcf0f35e5521f1, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\Libs\SharpDX.DXGI.dll</HintPath>
-    </Reference>
-    <Reference Include="SharpDX.Toolkit, Version=2.4.2.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\Libs\SharpDX.Toolkit.dll</HintPath>
-    </Reference>
-    <Reference Include="SharpDX.Toolkit.Compiler, Version=2.4.2.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\Libs\SharpDX.Toolkit.Compiler.dll</HintPath>
-    </Reference>
-    <Reference Include="SharpDX.Toolkit.Graphics, Version=2.4.2.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\Libs\SharpDX.Toolkit.Graphics.dll</HintPath>
-    </Reference>
+    <!-- SharpDX.DXGI is needed to compile: the Format type of the Toolkit graphics API lives in it. -->
+    <SharpDXAssembly Include="SharpDX;SharpDX.Direct3D11;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Graphics" />
   </ItemGroup>
+  <Import Project="..\Libs\SharpDX.targets" />
   <ItemGroup>
-    <Compile Include="..\GlobalAssemblyInfo.cs">
-      <Link>GlobalAssemblyInfo.cs</Link>
-    </Compile>
-    <Compile Include="..\GlobalPaths.cs" Link="GlobalPaths.cs" />
-    <Compile Update="Controls\AnimCommandEditor.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Update="Controls\ContextMenus\BaseContextMenu.cs" />
-    <Compile Update="Controls\ContextMenus\MoveableContextMenu.cs" />
-    <Compile Update="Controls\PanelRenderingMainPreview.cs" />
-    <Compile Update="Controls\PanelRenderingAnimationEditor.cs" />
-    <Compile Update="Controls\PanelRenderingMesh.cs" />
-    <Compile Update="Controls\PanelRenderingSkeleton.cs" />
-    <Compile Update="Controls\PanelRenderingStaticEditor.cs" />
-    <Compile Update="Controls\PanelTextureMap.cs" />
-    <Compile Update="Controls\PanelTextureMapForAnimations.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Update="Properties\Resources.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
     <Compile Update="Properties\Settings.Designer.cs">
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
       <AutoGen>True</AutoGen>
       <DependentUpon>Settings.settings</DependentUpon>
     </Compile>
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\DarkUI\DarkUI\DarkUI.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib.Forms\TombLib.Forms.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
-    <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="WT.ico" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="NLog" Version="5.0.0" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-  </ItemGroup>
-  <ItemGroup>
     <None Update="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
+    <None Update="Localization\WadToolCommands.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Resources\Localization\EN\WadToolCommands.json" />
+    <Resource Include="WT.ico" />
+    <Resource Include="Resources\AboutScreen_800.png" />
+    <InternalsVisibleTo Include="WadTool.Tests" />
   </ItemGroup>
-  <PropertyGroup>
-    <PostBuildEvent>SET ERRORLEVEL = 0</PostBuildEvent>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
+    <PackageReference Include="NLog.Extensions.Logging" Version="$(NLogVersion)" />
+    <PackageReference Include="Velopack" Version="$(VelopackVersion)" />
+  </ItemGroup>
 </Project>

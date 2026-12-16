@@ -1,0 +1,168 @@
+<dialogs:DialogView
+    x:Class="TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:converters="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.KeyboardLayout"
+    d:DataContext="{d:DesignInstance Type=vm:KeyboardLayoutWindowViewModel}"
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="620"
+    WindowHeight="540">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <converters:InverseBoolConverter x:Key="InverseBool" />
+    </UserControl.Resources>
+
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,*,Auto,Auto">
+        <spaced:SpacedGrid
+            Grid.Row="0"
+            ColumnDefinitions="Auto,*,Auto"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+            <Label
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                Content="{tombLib:Localize SearchCommand}" />
+            <controls:SearchBox
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                ClearsOnEscape="False"
+                IsSearchIconVisible="False"
+                SubmitCommand="{Binding SearchCommand}"
+                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+            <Button
+                Grid.Column="2"
+                Width="28"
+                Command="{Binding SearchCommand}"
+                ToolTip="{tombLib:Localize ~Common.Search}">
+                <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
+            </Button>
+        </spaced:SpacedGrid>
+
+        <Grid Grid.Row="1">
+            <DataGrid
+                AutoGenerateColumns="False"
+                CanUserAddRows="False"
+                CanUserDeleteRows="False"
+                RowHeight="24"
+                IsEnabled="{Binding IsListening, Converter={StaticResource InverseBool}}"
+                ItemsSource="{Binding Rows}"
+                SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                MouseDoubleClick="HotkeysGrid_MouseDoubleClick"
+                SelectionChanged="HotkeysGrid_SelectionChanged"
+                SelectionMode="Single">
+                
+                <DataGrid.Columns>
+                    <DataGridTextColumn
+                        Width="80"
+                        Binding="{Binding TypeName}"
+                        Header="{tombLib:Localize TypeCommand}"
+                        IsReadOnly="True" />
+                    <DataGridTextColumn
+                        Width="*"
+                        Binding="{Binding FriendlyName}"
+                        Header="{tombLib:Localize Command}"
+                        IsReadOnly="True" />
+                    <DataGridTemplateColumn Width="30" Header="">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button
+                                    Command="{Binding DataContext.StartListeningCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    CommandParameter="{Binding}"
+                                    Style="{DynamicResource DataGridCellButton}"
+                                    ToolTip="{tombLib:Localize AddCommand}">
+                                    <Image Width="14" Height="14" Source="{tomb:Icon General/plus_math}" />
+                                </Button>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Width="30" Header="">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button
+                                    Command="{Binding DataContext.DeleteHotkeysCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    CommandParameter="{Binding}"
+                                    Style="{DynamicResource DataGridCellButton}"
+                                    ToolTip="{tombLib:Localize DeleteCommand}">
+                                    <Image Width="14" Height="14" Source="{tomb:Icon General/trash}" />
+                                </Button>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn
+                        Width="*"
+                        Binding="{Binding HotkeysText}"
+                        Header="{tombLib:Localize Hotkeys}"
+                        IsReadOnly="True" />
+                </DataGrid.Columns>
+                <DataGrid.RowStyle>
+                    <Style BasedOn="{StaticResource {x:Type DataGridRow}}" TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsConflicting}" Value="True">
+                                <Setter Property="darkUI:Status.Severity" Value="Error" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+            </DataGrid>
+
+            <Border
+                Background="{DynamicResource Brush_Status_Success_Background}"
+                BorderBrush="{DynamicResource Brush_Border}"
+                BorderThickness="{StaticResource Metric_BorderThickness}"
+                Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}">
+                <Border.InputBindings>
+                    <MouseBinding Command="{Binding StopListeningCommand}" MouseAction="LeftClick" />
+                </Border.InputBindings>
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="{StaticResource Metric_LargeFontSize}"
+                    Foreground="{DynamicResource Brush_Text}"
+                    Text="{Binding ListeningText}" />
+            </Border>
+        </Grid>
+
+        <TextBlock
+            Grid.Row="2"
+            Foreground="{DynamicResource Brush_Text_Warning}"
+            Text="{Binding ConflictsText}"
+            Visibility="{Binding HasConflicts, Converter={StaticResource BoolToVis}}" />
+
+        <spaced:SpacedGrid
+            Grid.Row="3"
+            ColumnDefinitions="Auto,*,Auto,Auto"
+            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+            <Button
+                Grid.Column="0"
+                Width="160"
+                Command="{Binding RestoreDefaultsCommand}"
+                Content="{tombLib:Localize SetToDefault}" />
+            <Button
+                Grid.Column="2"
+                Width="{StaticResource Metric_StandardButtonWidth}"
+                Command="{Binding OkCommand}"
+                Content="{tombLib:Localize ~Common.OK}"
+                IsDefault="True" />
+            <Button
+                Grid.Column="3"
+                Width="{StaticResource Metric_StandardButtonWidth}"
+                Command="{Binding CancelCommand}"
+                Content="{tombLib:Localize ~Common.Cancel}"
+                IsCancel="True" />
+        </spaced:SpacedGrid>
+    </spaced:SpacedGrid>
+</dialogs:DialogView>

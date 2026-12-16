@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A language library: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference.
+       Explicit usings (implicit usings are not used). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <StrictLibrary>true</StrictLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Text" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
+    <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombLib.Tests" />
+    <InternalsVisibleTo Include="TombLib.Scripting.Tests" />
+    <InternalsVisibleTo Include="TombIDE.ScriptingStudio.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Resources\IrisScript\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Resources\IrisScript\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </Content>
+  </ItemGroup>
+
+  <!-- The IrisScript compiler and language service of NG_Scripter.NET: the packages of Libs/NGScripter by default, or the projects of a
+       checkout beside this repository with -p:UseLocalNGScripter=true, for a change in both repositories at once (Libs/NGScripter/README.md).
+       Either way the same files reach the output: scripter_constants.txt of the core, and the language configuration (comments, brackets,
+       auto-closing pairs) and the generic TextMate grammar of the language service (the exact color of a command or a mnemonic comes from
+       the semantic tokens on top). They are the files of the language service, the source of truth of the IrisScript language,
+       copied to where IrisScriptLanguage.Assets names them and never duplicated here. -->
+  <Choose>
+    <When Condition="'$(UseLocalNGScripter)' == 'true'">
+      <PropertyGroup>
+        <!-- The checkout beside this repository; a worktree or another layout names it with -p:NGScripterRoot (or the environment variable for Visual Studio). -->
+        <NGScripterRoot Condition="'$(NGScripterRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\NG_Scripter.NET\</NGScripterRoot>
+        <NGScripterRoot>$([MSBuild]::EnsureTrailingSlash('$(NGScripterRoot)'))</NGScripterRoot>
+        <IrisScriptGrammarFolder>$(NGScripterRoot)IrisScript.LanguageService\Grammar\</IrisScriptGrammarFolder>
+      </PropertyGroup>
+      <ItemGroup>
+        <!-- The core copies scripter_constants.txt to the output itself. -->
+        <ProjectReference Include="$(NGScripterRoot)IrisScript.Compiler\IrisScript.Compiler.csproj" />
+        <ProjectReference Include="$(NGScripterRoot)IrisScript.LanguageService\IrisScript.LanguageService.csproj" />
+      </ItemGroup>
+    </When>
+    <Otherwise>
+      <!-- The package folders are known once the project is restored (nuget.g.props); before that the data files are left out. -->
+      <PropertyGroup Condition="'$(PkgIrisScript_LanguageService)' != ''">
+        <IrisScriptGrammarFolder>$(PkgIrisScript_LanguageService)\data\grammar\</IrisScriptGrammarFolder>
+      </PropertyGroup>
+      <PropertyGroup Condition="'$(PkgIrisScript_Core)' != ''">
+        <IrisScriptConstantsFile>$(PkgIrisScript_Core)\data\scripter_constants.txt</IrisScriptConstantsFile>
+      </PropertyGroup>
+      <ItemGroup>
+        <PackageReference Include="IrisScript.Compiler" Version="$(IrisScriptVersion)" />
+        <!-- Referenced directly for the path of the package folder (GeneratePathProperty), which holds the data files. -->
+        <PackageReference Include="IrisScript.Core" Version="$(IrisScriptVersion)" GeneratePathProperty="true" />
+        <PackageReference Include="IrisScript.LanguageService" Version="$(IrisScriptVersion)" GeneratePathProperty="true" />
+        <!-- IfDifferent, not PreserveNewest: a package keeps the dates of its files, which may be older than a copy that a local build left. -->
+        <None Include="$(IrisScriptConstantsFile)" Link="scripter_constants.txt" Condition="'$(IrisScriptConstantsFile)' != ''">
+          <CopyToOutputDirectory>IfDifferent</CopyToOutputDirectory>
+        </None>
+      </ItemGroup>
+    </Otherwise>
+  </Choose>
+
+  <ItemGroup Condition="'$(IrisScriptGrammarFolder)' != ''">
+    <Content Include="$(IrisScriptGrammarFolder)language-configuration.json" Link="Configs\Languages\IrisScript\language-configuration.json">
+      <CopyToOutputDirectory>IfDifferent</CopyToOutputDirectory>
+      <TargetPath>Configs\Languages\IrisScript\language-configuration.json</TargetPath>
+    </Content>
+    <Content Include="$(IrisScriptGrammarFolder)irisscript.tmLanguage.json" Link="Configs\Languages\IrisScript\irisscript.tmLanguage.json">
+      <CopyToOutputDirectory>IfDifferent</CopyToOutputDirectory>
+      <TargetPath>Configs\Languages\IrisScript\irisscript.tmLanguage.json</TargetPath>
+    </Content>
+  </ItemGroup>
+
+  <!-- A build from the packages without their data files would ship an editor whose NG commands fail only at run time: it stops here instead. -->
+  <Target Name="CheckIrisScriptDataFiles" BeforeTargets="AssignTargetPaths" Condition="'$(UseLocalNGScripter)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(IrisScriptConstantsFile)' == '' or !Exists('$(IrisScriptConstantsFile)')"
+           Text="The IrisScript.Core package holds no data\scripter_constants.txt (restore first, or repack it with Libs/Update-NGScripterPackages.ps1)." />
+    <Error Condition="'$(IrisScriptGrammarFolder)' == '' or !Exists('$(IrisScriptGrammarFolder)language-configuration.json') or !Exists('$(IrisScriptGrammarFolder)irisscript.tmLanguage.json')"
+           Text="The IrisScript.LanguageService package holds no data\grammar files (restore first, or repack it with Libs/Update-NGScripterPackages.ps1)." />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="CoreCLR-NCalc" Version="2.2.101" />
+  </ItemGroup>
+
+</Project>

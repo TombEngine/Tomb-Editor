@@ -1,0 +1,258 @@
+<UserControl
+	x:Class="TombIDE.Views.BuildOutputView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:behaviors="clr-namespace:DarkUI.WPF.Behaviors;assembly=DarkUI.WPF"
+	xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+	xmlns:controls="clr-namespace:TombIDE.Controls"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	d:DataContext="{d:DesignInstance Type=levels:BuildOutputViewModel}"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+
+			<!--  A line of the output: the icon of its kind, the text (muted for a note, the error color for an error) and, for a level that failed, the two links that help with it.  -->
+			<DataTemplate DataType="{x:Type levels:BuildOutputLine}">
+				<spaced:SpacedStackPanel
+					MinHeight="20"
+					Orientation="Horizontal"
+					Spacing="{StaticResource Metric_MediumThicknessWidth}">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+						<Image
+							Width="14"
+							Height="14"
+							VerticalAlignment="Center"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding IconKey, Converter={StaticResource IconImage}}"
+							Visibility="{Binding HasIcon, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							VerticalAlignment="Center"
+							Text="{Binding Text}"
+							TextWrapping="NoWrap">
+							<TextBlock.Style>
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding Kind}" Value="Info">
+											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+										</DataTrigger>
+										<DataTrigger Binding="{Binding Kind}" Value="Error">
+											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Error}" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+					</spaced:SpacedStackPanel>
+					<spaced:SpacedStackPanel
+						Orientation="Horizontal"
+						Spacing="{StaticResource Metric_SmallThicknessWidth}"
+						Visibility="{Binding HasLevelActions, Converter={StaticResource VisibleIfTrue}}">
+						<Button
+							Height="18"
+							Padding="4,0"
+							AutomationProperties.AutomationId="BuildOpenInEditor"
+							Command="{Binding DataContext.OpenInEditorCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+							CommandParameter="{Binding}"
+							Content="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.OpenInEditor}"
+							Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" />
+						<Button
+							Height="18"
+							Padding="4,0"
+							AutomationProperties.AutomationId="BuildLevelSettings"
+							Command="{Binding DataContext.ShowSettingsCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+							CommandParameter="{Binding}"
+							Content="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.LevelSettings}"
+							Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" />
+					</spaced:SpacedStackPanel>
+				</spaced:SpacedStackPanel>
+			</DataTemplate>
+
+			<!--  A problem of the Problems tab: the row that every notice of the application has for a problem: the icon, the level in semibold and what is wrong.  -->
+			<DataTemplate DataType="{x:Type levels:BuildProblem}">
+				<controls:ProblemRow
+					AutomationProperties.AutomationId="BuildProblem"
+					Subject="{Binding Level, StringFormat={}{0}:}"
+					Text="{Binding Text}">
+					<controls:ProblemRow.Style>
+						<Style TargetType="{x:Type controls:ProblemRow}" BasedOn="{StaticResource {x:Type controls:ProblemRow}}">
+							<Setter Property="Icon" Value="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding IsWarning}" Value="True">
+									<Setter Property="Icon" Value="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</controls:ProblemRow.Style>
+				</controls:ProblemRow>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The Output pane: a pane like the list and the details above it (the Low tone with the Border_Low edge), with the same 33 px header band ("Output", the muted source and
+		the Clear and Close buttons at the end), the strip of the running build (the compile icon, "Re-build All Levels: 3 of 4", the progress bar with the level and its step over it, Cancel Build)
+		and the lines under it, which sit in the pane with no box of their own. The tabs Output and Problems are in the embedded tab style of the details pane, at the bottom.
+	-->
+	<Border
+		Background="{DynamicResource Brush_Surface_Sunken}"
+		BorderBrush="{DynamicResource Brush_Border_Subtle}"
+		BorderThickness="{StaticResource Metric_BorderThickness}">
+		<spaced:SpacedGrid RowDefinitions="Auto,Auto,*" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
+			<Border Style="{StaticResource ShellHeaderBand}">
+				<DockPanel>
+					<StackPanel
+						VerticalAlignment="Center"
+						DockPanel.Dock="Right"
+						Orientation="Horizontal">
+						<Button
+							Width="24"
+							Height="24"
+							Padding="0"
+							AutomationProperties.AutomationId="BuildClear"
+							Command="{Binding ClearCommand}"
+							Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+							ToolTip="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.Clear}">
+							<Image
+								Width="14"
+								Height="14"
+								Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}" />
+						</Button>
+						<Button
+							Width="24"
+							Height="24"
+							Padding="0"
+							AutomationProperties.AutomationId="BuildClose"
+							Command="{Binding CloseCommand}"
+							Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+							ToolTip="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.Close}">
+							<Image
+								Width="12"
+								Height="12"
+								Source="{Binding Source=General/close, Converter={StaticResource IconImage}}" />
+						</Button>
+					</StackPanel>
+					<spaced:SpacedStackPanel
+						VerticalAlignment="Center"
+						Orientation="Horizontal"
+						Spacing="6">
+						<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="12">
+							<TextBlock
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.Title}" />
+							<TextBlock
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.ShowFrom}" />
+						</spaced:SpacedStackPanel>
+						<TextBlock
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.Source}" />
+					</spaced:SpacedStackPanel>
+				</DockPanel>
+			</Border>
+
+			<!--  The strip of the build: what runs, how far it is, and Cancel Build.  -->
+			<!-- spacing-ok: the 16 px page inset of the strip, as the header band above it has -->
+			<spaced:SpacedGrid
+				Grid.Row="1"
+				Margin="16,0"
+				ColumnDefinitions="Auto,*,Auto"
+				ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+				<spaced:SpacedStackPanel
+					VerticalAlignment="Center"
+					Orientation="Horizontal"
+					Spacing="{StaticResource Metric_MediumThicknessWidth}">
+					<Image
+						Width="14"
+						Height="14"
+						Source="{Binding Source=Actions/compile, Converter={StaticResource IconImage}}" />
+					<TextBlock
+						VerticalAlignment="Center"
+						AutomationProperties.AutomationId="BuildStrip"
+						Text="{Binding StripText}" />
+				</spaced:SpacedStackPanel>
+
+				<!--  The bar keeps the height of the DarkUI style (the height of the Cancel Build button next to it); a smaller box cut off its bottom edge.  -->
+				<Grid
+					Grid.Column="1"
+					VerticalAlignment="Center"
+					Visibility="{Binding IsBuilding, Converter={StaticResource VisibleIfTrue}}">
+					<ProgressBar
+						AutomationProperties.AutomationId="BuildProgress"
+						Maximum="1"
+						Minimum="0"
+						Value="{Binding Progress, Mode=OneWay}" />
+					<!-- spacing-ok: the label sits 8 px inside the progress bar it is drawn over -->
+					<TextBlock
+						Margin="8,0,0,0"
+						HorizontalAlignment="Left"
+						VerticalAlignment="Center"
+						Text="{Binding ProgressText}"
+						TextTrimming="CharacterEllipsis" />
+				</Grid>
+
+				<Button
+					Grid.Column="2"
+					AutomationProperties.AutomationId="BuildCancel"
+					Command="{Binding CancelBuildCommand}"
+					Content="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.CancelBuild}"
+					Visibility="{Binding IsBuilding, Converter={StaticResource VisibleIfTrue}}" />
+			</spaced:SpacedGrid>
+
+			<TabControl
+				Grid.Row="2"
+				AutomationProperties.AutomationId="BuildTabs"
+				SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
+				Style="{StaticResource EmbeddedTabControlStyle}"
+				TabStripPlacement="Bottom">
+				<TabItem
+					AutomationProperties.AutomationId="BuildOutputTab"
+					Header="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.OutputTab}">
+					<ScrollViewer
+						x:Name="LinesScroll"
+						HorizontalScrollBarVisibility="Auto"
+						VerticalScrollBarVisibility="Auto">
+						<i:Interaction.Behaviors>
+							<behaviors:AutoScrollToEndBehavior Source="{Binding Lines}" />
+						</i:Interaction.Behaviors>
+						<ItemsControl
+							Margin="16,4"
+							AutomationProperties.AutomationId="BuildLines"
+							Focusable="False"
+							ItemsSource="{Binding Lines}" />
+					</ScrollViewer>
+				</TabItem>
+				<TabItem
+					AutomationProperties.AutomationId="BuildProblemsTab"
+					Header="{Binding ProblemsTabText}">
+					<Grid>
+						<ScrollViewer
+							HorizontalScrollBarVisibility="Auto"
+							VerticalScrollBarVisibility="Auto">
+							<ItemsControl
+								Margin="16,4"
+								AutomationProperties.AutomationId="BuildProblems"
+								Focusable="False"
+								ItemsSource="{Binding Problems}" />
+						</ScrollViewer>
+						<TextBlock
+							Margin="16,4"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.NoProblems}"
+							Visibility="{Binding HasNoProblems, Converter={StaticResource VisibleIfTrue}}" />
+					</Grid>
+				</TabItem>
+			</TabControl>
+		</spaced:SpacedGrid>
+	</Border>
+</UserControl>

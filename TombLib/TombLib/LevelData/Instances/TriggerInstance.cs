@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -53,9 +55,9 @@ namespace TombLib.LevelData
     public class TriggerParameterUshort : IEquatable<TriggerParameterUshort>, ITriggerParameter
     {
         public ushort Key { get; }
-        private readonly object _nameObject;
+        private readonly object? _nameObject;
 
-        public TriggerParameterUshort(ushort key, object nameObject = null)
+        public TriggerParameterUshort(ushort key, object? nameObject = null)
         {
             Key = key;
 
@@ -65,11 +67,11 @@ namespace TombLib.LevelData
             else
                 _nameObject = new WeakReference(nameObject);
         }
-        public object NameObject => (_nameObject as WeakReference)?.Target ?? _nameObject;
-        public string Name => NameObject?.ToString();
+        public object? NameObject => (_nameObject as WeakReference)?.Target ?? _nameObject;
+        public string? Name => NameObject?.ToString();
         public override string ToString() => Name ?? Key.ToString();
 
-        public static bool operator ==(TriggerParameterUshort first, TriggerParameterUshort second)
+        public static bool operator ==(TriggerParameterUshort? first, TriggerParameterUshort? second)
         {
             if (ReferenceEquals(first, null))
                 return ReferenceEquals(second, null);
@@ -81,16 +83,16 @@ namespace TombLib.LevelData
                 return false;
             return first.Key == second.Key;
         }
-        public static bool operator !=(TriggerParameterUshort first, TriggerParameterUshort second) => !(first == second);
+        public static bool operator !=(TriggerParameterUshort? first, TriggerParameterUshort? second) => !(first == second);
         public override int GetHashCode() => Key;
-        public override bool Equals(object other)
+        public override bool Equals(object? other)
         {
             if (!(other is TriggerParameterUshort))
                 return false;
             return this == (TriggerParameterUshort)other;
         }
-        public bool Equals(TriggerParameterUshort other) => this == other;
-        bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter other) => Equals(other);
+        public bool Equals(TriggerParameterUshort? other) => this == other;
+        bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter? other) => Equals(other);
     }
 
     public class TriggerParameterString : IEquatable<TriggerParameterString>, ITriggerParameter
@@ -110,14 +112,14 @@ namespace TombLib.LevelData
         }
         public static bool operator !=(TriggerParameterString first, TriggerParameterString second) => !(first == second);
         public override int GetHashCode() => base.GetHashCode();
-        public override bool Equals(object other)
+        public override bool Equals(object? other)
         {
             if (!(other is TriggerParameterString))
                 return false;
             return this == (TriggerParameterString)other;
         }
-        public bool Equals(TriggerParameterString other) => this == other;
-        bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter other) => Equals(other);
+        public bool Equals(TriggerParameterString? other) => other is not null && this == other;
+        bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter? other) => Equals(other);
     }
 
     public class TriggerInstance : SectorBasedObjectInstance, ICopyable
@@ -125,32 +127,32 @@ namespace TombLib.LevelData
         public TriggerType TriggerType { get; set; } = TriggerType.Trigger;
         public TriggerTargetType TargetType { get; set; } = TriggerTargetType.FlipEffect;
 
-        private ITriggerParameter _plugin = new TriggerParameterUshort(0);
-        public ITriggerParameter Plugin
+        private ITriggerParameter? _plugin = new TriggerParameterUshort(0);
+        public ITriggerParameter? Plugin
         {
-            get { return _plugin; }
-            set { UpdateEvents(ref _plugin, value); }
+            get => _plugin;
+            set => _plugin = value;
         }
 
-        private ITriggerParameter _target;
-        public ITriggerParameter Target
+        private ITriggerParameter? _target;
+        public ITriggerParameter? Target
         {
-            get { return _target; }
-            set { UpdateEvents(ref _target, value); }
+            get => _target;
+            set => _target = value;
         }
 
-        private ITriggerParameter _timer;
-        public ITriggerParameter Timer
+        private ITriggerParameter? _timer;
+        public ITriggerParameter? Timer
         {
-            get { return _timer; }
-            set { UpdateEvents(ref _timer, value); }
+            get => _timer;
+            set => _timer = value;
         }
 
-        private ITriggerParameter _extra;
-        public ITriggerParameter Extra
+        private ITriggerParameter? _extra;
+        public ITriggerParameter? Extra
         {
-            get { return _extra; }
-            set { UpdateEvents(ref _extra, value); }
+            get => _extra;
+            set => _extra = value;
         }
 
         public bool OneShot { get; set; } = false;
@@ -208,43 +210,6 @@ namespace TombLib.LevelData
             for (int x = Area.X0; x <= Area.X1; x++)
                 for (int z = Area.Y0; z <= Area.Y1; z++)
                     room.Sectors[x, z].Triggers.Remove(this);
-        }
-
-        private void ParameterDeletedEvent(ITriggerParameter parameter)
-        {
-            if (_target == parameter)
-                _target = null;
-            if (_timer == parameter)
-                _timer = null;
-            if (_extra == parameter)
-                _extra = null;
-        }
-        private void ObjectParameterDeletedEvent(ObjectInstance instance)
-        {
-            ParameterDeletedEvent(instance);
-        }
-
-        private void RoomParameterDeletedEvent(Room instance)
-        {
-            ParameterDeletedEvent(instance);
-        }
-
-        private void UpdateEvents(ref ITriggerParameter oldValue, ITriggerParameter newValue)
-        {
-            if (oldValue == newValue)
-                return;
-
-            if (newValue is ObjectInstance)
-                ((ObjectInstance)newValue).DeletedEvent += ObjectParameterDeletedEvent;
-            if (newValue is Room)
-                ((Room)newValue).DeletedEvent += RoomParameterDeletedEvent;
-
-            if (newValue is ObjectInstance)
-                ((ObjectInstance)newValue).DeletedEvent -= ObjectParameterDeletedEvent;
-            if (newValue is Room)
-                ((Room)newValue).DeletedEvent -= RoomParameterDeletedEvent;
-
-            oldValue = newValue;
         }
 
         public bool IsPointingTo(ITriggerParameter value)

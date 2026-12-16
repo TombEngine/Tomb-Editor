@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the Scripting Studio (TombIDE.ScriptingStudio) and its hosting contract. Every studio test
+       goes here. net10.0-windows with WPF: the composition and the views need STA threads (StaTest). -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The fake language server provider of the Lua language tests: the module tests start no server process. -->
+    <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Languages\Linked\FakeLanguageServerFeatureProvider.cs" />
+  </ItemGroup>
+
+  <!-- The contrast report: one helper for every test project that measures a contrast. -->
+  <ItemGroup>
+    <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
+    <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
+    <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
+    <Compile Include="../Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
+  </ItemGroup>
+
+  <!-- The TIDE folder (the stock archives of the engines, the API of the Tomb Engine, NG Center), which the tests read from the output folder. It ships with TombIDE,
+       so it is linked from there, without the Lua language server archive. -->
+  <ItemGroup>
+    <None Include="..\..\TombIDE\TombIDE\TIDE\**\*" Exclude="..\..\TombIDE\TombIDE\TIDE\LuaLS.zip;..\..\TombIDE\TombIDE\TIDE\LuaLS\**" Link="TIDE\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -10,6 +10,21 @@ on:
         type: number
         description: "How long to keep the packaged build artifact"
         required: true
+      velopack_channel:
+        type: string
+        description: "The Velopack channel to pack the build for (stable or nightly), or empty to pack nothing"
+        required: false
+        default: ""
+      velopack_retention_days:
+        type: number
+        description: "How long to keep the Velopack release artifact"
+        required: false
+        default: 14
+      studio_tests:
+        type: boolean
+        description: "Run the TombIDE ScriptingStudio tests, the slowest and largest suite (studio-tests.yml turns it on)"
+        required: false
+        default: false
     outputs:
       asset:
         description: "Name of the uploaded build artifact"
@@ -23,8 +38,8 @@ on:
 
 jobs:
   build:
-    # Windows is required: all but one project target net6.0-windows and use
-    # WinForms/WPF, so the solution cannot be built on Linux runners.
+    # Windows is required: the applications target net10.0-windows and use
+    # WPF, so the solution cannot be built on Linux runners.
     runs-on: windows-latest
 
     outputs:
@@ -40,62 +55,171 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Set up .NET 6 SDK
+      - name: Set up .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 6.0.x
+          dotnet-version: 10.0.x
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          # The package versions live in the project files and in the Directory.Build.props files (the root one holds the versions, and the one of Tests adds the test packages).
+          # The Nickelony and IrisScript packages come from the checked-in folders Libs/Nickelony and Libs/NGScripter (see NuGet.config); a refresh changes their files and the version.
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      # GenerateAssemblyInfo is off across the solution, so the version cannot be
-      # passed to MSBuild and the shared assembly info file is rewritten instead.
-      # The run number and commit hash make otherwise identical builds
-      # distinguishable in bug reports.
-      - name: Stamp build version
+      # The version lives in Directory.Build.props (<Version>major.minor</Version>), and MSBuild writes it into every
+      # assembly, so the run number is passed as a property instead of rewriting a file. The run number and commit hash
+      # make otherwise identical builds distinguishable in bug reports.
+      - name: Compute build version
         id: version
         shell: pwsh
         run: |
-          $file = "GlobalAssemblyInfo.cs"
-          $base = [regex]::Match((Get-Content $file -Raw), 'AssemblyVersion\("([^"]+)"\)').Groups[1].Value
-          if (-not $base) { throw "Could not read AssemblyVersion from $file" }
+          $props = [xml](Get-Content "Directory.Build.props" -Raw)
+          $base = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+          if (-not $base) { throw "Could not read Version from Directory.Build.props" }
           $sha = "${{ github.event.pull_request.head.sha || github.sha }}".Substring(0, 7)
           $version = "$base.${{ github.run_number }}"
-          Set-Content -Path $file -Encoding UTF8 -Value @"
-          using System.Reflection;
-
-          [assembly: AssemblyVersion("$version")]
-          [assembly: AssemblyFileVersion("$version")]
-          [assembly: AssemblyInformationalVersion("$version+$sha")]
-          "@
           "version=$version" >> $env:GITHUB_OUTPUT
           "sha=$sha" >> $env:GITHUB_OUTPUT
           "built=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC" >> $env:GITHUB_OUTPUT
 
       - name: Restore
-        run: dotnet restore "Tomb Editor.sln" -p:Platform=x64
+        run: dotnet restore "Tomb Editor.slnx" -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }}
 
       - name: Build
-        run: dotnet build "Tomb Editor.sln" -c Release -p:Platform=x64 --no-restore
+        run: >
+          dotnet build "Tomb Editor.slnx" -c Release -p:Platform=x64 --no-restore
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:SourceRevisionId=${{ steps.version.outputs.sha }}
+
+      # The tools of the Tools folder of the solution are listed there without a build, so the solution restore and build above skip them, yet they compile against the
+      # application projects (ViewRender and StudioViews link their views, DarkUiAbRender links the gallery of the DarkUI.WPF tests). Each build restores its own project.
+      # The properties are the ones of the solution build, so that the projects the tools reference are up to date and the shared output folder that the package step
+      # reads stays as the solution build left it.
+      - name: Build the tools
+        shell: pwsh
+        run: |
+          $projects = @(
+              "Tools/ViewRender/ViewRender.csproj",
+              "Tools/DarkUiAbRender/DarkUiAbRender.csproj",
+              "Tools/DependencyAudit/DependencyAudit.csproj",
+              "TombLib/TombLib.Icons/Tools/IconPipeline/IconPipeline.csproj"
+          )
+          foreach ($project in $projects)
+          {
+              dotnet build $project -c Release -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }} -p:SourceRevisionId=${{ steps.version.outputs.sha }}
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       # A failing test fails the job, so nothing downstream packages or publishes.
       - name: Test TombLib
         run: >
-          dotnet test "TombLib/TombLib.Test/TombLib.Test.csproj"
+          dotnet test "Tests/TombLib.Tests/TombLib.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
-          --logger "trx;LogFileName=TombLib.Test.trx"
+          --logger "trx;LogFileName=TombLib.Tests.trx"
           --results-directory TestResults
 
       - name: Test TombEditor
         run: >
-          dotnet test "TombEditor.Tests/TombEditor.Tests.csproj"
+          dotnet test "Tests/TombEditor.Tests/TombEditor.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
           --logger "trx;LogFileName=TombEditor.Tests.trx"
           --results-directory TestResults
+
+      # Architecture rules of the TombIDE projects, the shared fixtures and the Core tests.
+      - name: Test TombIDE Core
+        run: >
+          dotnet test "Tests/TombIDE.Core.Tests/TombIDE.Core.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombIDE.Core.Tests.trx"
+          --results-directory TestResults
+
+      # The views of TombIDE load and render offscreen on an STA thread (no GPU, no window on the screen).
+      - name: Test TombIDE
+        run: >
+          dotnet test "Tests/TombIDE.Tests/TombIDE.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombIDE.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test DarkUI.WPF
+        run: >
+          dotnet test "Tests/DarkUI.WPF.Tests/DarkUI.WPF.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=DarkUI.WPF.Tests.trx"
+          --results-directory TestResults
+
+      # The tests of the SoundTool and WadTool windows load and render them offscreen on an STA thread (no GPU, no window on the screen).
+      - name: Test SoundTool
+        run: >
+          dotnet test "Tests/SoundTool.Tests/SoundTool.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=SoundTool.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test WadTool
+        run: >
+          dotnet test "Tests/WadTool.Tests/WadTool.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=WadTool.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test TombLib Scripting
+        run: >
+          dotnet test "Tests/TombLib.Scripting.Tests/TombLib.Scripting.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Scripting.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test TombLib Scripting WPF
+        run: >
+          dotnet test "Tests/TombLib.Scripting.Wpf.Tests/TombLib.Scripting.Wpf.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --filter "TestCategory!=Performance"
+          --logger "trx;LogFileName=TombLib.Scripting.Wpf.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test TombLib Theming WPF
+        run: >
+          dotnet test "Tests/TombLib.Theming.Wpf.Tests/TombLib.Theming.Wpf.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Theming.Wpf.Tests.trx"
+          --results-directory TestResults
+
+      # The Manual category is a harness that a person starts to look at the window; it does nothing here.
+      - name: Test TombLib Workbench
+        run: >
+          dotnet test "Tests/TombLib.Workbench.Tests/TombLib.Workbench.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --filter "TestCategory!=Manual"
+          --logger "trx;LogFileName=TombLib.Workbench.Tests.trx"
+          --results-directory TestResults
+
+      # The Performance category measures time against a budget, which a shared runner cannot hold steady, and the Dump category writes a dump of the menus for
+      # a person to compare; both stay for a person to run. This is the longest suite (every test starts the studio offscreen) and the one that uses the most
+      # memory, so it runs only when someone starts studio-tests.yml by hand, and a hang is cut off after 60 minutes instead of at the six hours of the job
+      # default.
+      - name: Test TombIDE ScriptingStudio
+        if: inputs.studio_tests
+        timeout-minutes: 60
+        run: >
+          dotnet test "Tests/TombIDE.ScriptingStudio.Tests/TombIDE.ScriptingStudio.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --filter "TestCategory!=Performance&TestCategory!=Dump"
+          --logger "trx;LogFileName=TombIDE.ScriptingStudio.Tests.trx"
+          --results-directory TestResults
+
+      # The contrast report and the failed golden images, even when a step failed.
+      - name: Upload guard test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guard-test-reports
+          path: artifacts
+          retention-days: ${{ inputs.retention_days }}
+          if-no-files-found: ignore
 
       # Uploaded even when a test step fails, so failures can be inspected
       # without re-running the build locally.
@@ -116,10 +240,11 @@ jobs:
         id: package
         shell: pwsh
         run: |
-          $root = "BuildRelease (x64)\net6.0-windows"
+          $root = "BuildRelease (x64)\net10.0-windows"
           $templates = Join-Path $root "TIDE\Templates"
-          $runtimes = Join-Path $root "Runtimes"
-          foreach ($path in @($templates, $runtimes))
+          $runtimes = Join-Path $root "runtimes"
+          $assets = Join-Path $root "Assets"
+          foreach ($path in @($templates, $runtimes, $assets))
           {
               if (-not (Test-Path $path)) { throw "Expected to prune $path but it does not exist" }
           }
@@ -127,6 +252,10 @@ jobs:
           # TombIDE project templates are already-compressed archives that change
           # rarely and nothing else in the suite reads them.
           Remove-Item -Recurse -Force $templates
+
+          # The assets of the editor (the default wad alone is about 58 MB) are in every
+          # install that the overlay is applied to, and they rarely change.
+          Remove-Item -Recurse -Force $assets
 
           # Native dependencies are shipped per RID; .NET only ever probes the
           # current one, so the other platforms are dead weight in an x64 build.
@@ -145,3 +274,26 @@ jobs:
           path: package/
           retention-days: ${{ inputs.retention_days }}
           compression-level: 9
+
+      # The Velopack release of this build (Installer/Velopack/VELOPACK.md): Setup.exe, Portable.zip, the full package and the feed files of the
+      # channel, without a delta, since the runner holds no earlier release. It runs after the overlay above was moved away, because its publish
+      # builds the shipped projects again into BuildRelease. It is kept as an artifact only. A failed pack (such as a new file that the
+      # allowlist of Pack-Suite.ps1 does not name yet) never fails the build and test run it follows: the step is marked, the job is not.
+      - name: Pack the Velopack release
+        id: velopack
+        if: inputs.velopack_channel != ''
+        continue-on-error: true
+        shell: pwsh
+        run: >
+          ./Installer/Velopack/Pack-Suite.ps1 -Version ${{ steps.version.outputs.version }} -Channel ${{ inputs.velopack_channel }}
+          -OutputDir velopack -SourceRevisionId ${{ steps.version.outputs.sha }}
+
+      - name: Upload the Velopack release
+        if: inputs.velopack_channel != '' && steps.velopack.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TombEditor-velopack-${{ inputs.velopack_channel }}-${{ steps.version.outputs.version }}
+          path: velopack/
+          retention-days: ${{ inputs.velopack_retention_days }}
+          # The packages are compressed already.
+          compression-level: 0

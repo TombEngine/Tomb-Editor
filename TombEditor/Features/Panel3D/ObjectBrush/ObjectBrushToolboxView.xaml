@@ -1,0 +1,140 @@
+<UserControl
+	x:Class="TombEditor.Features.Panel3D.ObjectBrush.ObjectBrushToolboxView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:local="clr-namespace:TombEditor.Features.Panel3D.ObjectBrush"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	d:DataContext="{d:DesignInstance Type=local:ObjectBrushToolboxViewModel}"
+	Background="{DynamicResource Brush_Surface}"
+	Foreground="{DynamicResource Brush_Text}"
+	SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+	UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}"
+	mc:Ignorable="d">
+
+	<spaced:SpacedGrid
+		Margin="{StaticResource Metric_SmallThickness}"
+		ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+		RowDefinitions="Auto,Auto,Auto"
+		ColumnDefinitions="Auto,Auto,Auto">
+		<spaced:SpacedStackPanel
+			Grid.Row="0"
+			Grid.Column="0"
+			Grid.ColumnSpan="3"
+			Orientation="Horizontal"
+			Spacing="{StaticResource Metric_MediumThicknessWidth}">
+			<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
+				<Label Content="{tombLib:Localize Radius}" />
+				<controls:NumericUpDown
+					Width="56"
+					FormatString="F1"
+					Increment="0.1"
+					IsEnabled="{Binding IsRadiusEnabled}"
+					Maximum="25"
+					Minimum="0.1"
+					TextAlignment="Left"
+					Value="{Binding Radius, Mode=TwoWay}" />
+			</spaced:SpacedStackPanel>
+
+			<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
+				<Label Content="{tombLib:Localize Density}" />
+				<controls:NumericUpDown
+					Width="56"
+					FormatString="F2"
+					Increment="0.05"
+					IsEnabled="{Binding IsDensityEnabled}"
+					Maximum="5"
+					Minimum="0.01"
+					TextAlignment="Left"
+					Value="{Binding Density, Mode=TwoWay}" />
+			</spaced:SpacedStackPanel>
+
+			<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
+				<Label Content="{tombLib:Localize Rotation}" />
+				<controls:NumericUpDown
+					Width="56"
+					FormatString="F1"
+					Increment="5"
+					IsEnabled="{Binding IsRotationEnabled}"
+					Maximum="360"
+					Minimum="0"
+					TextAlignment="Left"
+					Value="{Binding Rotation, Mode=TwoWay}" />
+			</spaced:SpacedStackPanel>
+
+			<CheckBox
+				Content="{tombLib:Localize Orthogonal}"
+				IsChecked="{Binding IsOrthogonal, Mode=TwoWay}"
+				IsEnabled="{Binding IsOrthogonalEnabled}" />
+		</spaced:SpacedStackPanel>
+
+		<CheckBox
+			Grid.Row="1"
+			Grid.Column="0"
+			Content="{tombLib:Localize RandomRotation}"
+			IsChecked="{Binding IsRandomRotation, Mode=TwoWay}"
+			IsEnabled="{Binding IsRandomRotationEnabled}" />
+		<CheckBox
+			Grid.Row="1"
+			Grid.Column="1"
+			Content="{tombLib:Localize FollowMouse}"
+			IsChecked="{Binding IsFollowMouseDirection, Mode=TwoWay}"
+			IsEnabled="{Binding IsFollowMouseDirectionEnabled}" />
+
+		<spaced:SpacedStackPanel
+			Grid.Row="1"
+			Grid.Column="2"
+			Orientation="Horizontal"
+			Spacing="{StaticResource Metric_SmallThicknessWidth}">
+			<CheckBox
+				Content="{tombLib:Localize RandomScale}"
+				IsChecked="{Binding IsRandomScale, Mode=TwoWay}"
+				IsEnabled="{Binding IsRandomScaleEnabled}" />
+
+			<controls:NumericUpDown
+				Width="56"
+				FormatString="F2"
+				Increment="0.05"
+				IsEnabled="{Binding IsScaleMinEnabled}"
+				Maximum="10"
+				Minimum="0.1"
+				TextAlignment="Left"
+				Value="{Binding ScaleMin, Mode=TwoWay}" />
+
+			<Label Padding="0" Content="-" />
+
+			<controls:NumericUpDown
+				Width="56"
+				FormatString="F2"
+				Increment="0.05"
+				IsEnabled="{Binding IsScaleMaxEnabled}"
+				Maximum="10"
+				Minimum="0.1"
+				TextAlignment="Left"
+				Value="{Binding ScaleMax, Mode=TwoWay}" />
+		</spaced:SpacedStackPanel>
+
+		<CheckBox
+			Grid.Row="2"
+			Grid.Column="0"
+			Content="{tombLib:Localize FitToFloor}"
+			IsChecked="{Binding IsFitToGround, Mode=TwoWay}"
+			IsEnabled="{Binding IsFitToGroundEnabled}" />
+		<CheckBox
+			Grid.Row="2"
+			Grid.Column="1"
+			Content="{tombLib:Localize AlignToGrid}"
+			IsChecked="{Binding IsAlignToGrid, Mode=TwoWay}"
+			IsEnabled="{Binding IsAlignToGridEnabled}" />
+		<CheckBox
+			Grid.Row="2"
+			Grid.Column="2"
+			Content="{tombLib:Localize PlaceInAdjacentRooms}"
+			IsChecked="{Binding IsPlaceInAdjacentRooms, Mode=TwoWay}"
+			IsEnabled="{Binding IsAdjacentRoomsEnabled}" />
+	</spaced:SpacedGrid>
+</UserControl>

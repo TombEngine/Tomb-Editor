@@ -18,7 +18,7 @@ namespace TombLib.LuaProperties
     public class LuaPropertyContainer
     {
         /// <summary>
-        /// Internal storage: property internal name → boxed Lua value string.
+        /// Internal storage: property internal name -> boxed Lua value string.
         /// </summary>
         private readonly Dictionary<string, string> _properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 

@@ -1,0 +1,43 @@
+run: wad.info
+outcome: Completed
+answer: {"area":"destination","loaded":true,"file":null,"gameVersion":"TR4","hasUnsavedChanges":true,"moveables":3,"statics":2,"spriteSequences":1}
+
+run: wad.info
+outcome: Completed
+answer: {"area":"source","loaded":false,"file":null,"gameVersion":null,"hasUnsavedChanges":false,"moveables":0,"statics":0,"spriteSequences":0}
+
+run: objects.list
+outcome: Completed
+answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":37},"name":"(37) GUIDE"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5"},{"id":{"kind":"static","typeId":6},"name":"(6) PLANT6"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}]}
+
+run: lighting.toVertexColors
+outcome: Completed
+answer: {"changed":5}
+
+run: lighting.toNormals
+outcome: Completed
+answer: {"changed":9}
+
+run: uv.toUvMapped
+outcome: Completed
+answer: {"changed":9}
+
+run: uv.toTiled
+outcome: Completed
+answer: {"changed":9}
+
+run: textures.consolidate
+outcome: Completed
+answer: {"changed":5}
+
+run: object.assignId
+outcome: Completed
+answer: {"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00"}
+
+run: object.remove
+outcome: Completed
+answer: {"changed":1}
+
+run: objects.list
+outcome: Completed
+answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5"},{"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}]}

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of TombLib.Workbench (neutral) and TombLib.Workbench.Wpf. net10.0-windows with WPF: the WPF half needs STA threads. -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Nickelony.Toolkit.QuickPick.Files" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
+  </ItemGroup>
+
+  <!-- The contrast report: one helper for every test project that measures a contrast. -->
+  <ItemGroup>
+    <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
+    <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
+    <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
+    <Compile Include="../Shared/WindowPlacementKit.cs" Link="Shared/WindowPlacementKit.cs" />
+    <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
+  </ItemGroup>
+
+</Project>

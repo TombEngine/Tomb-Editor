@@ -1,0 +1,154 @@
+#nullable enable
+
+using SoundTool.Commands;
+using SoundTool.Settings;
+using SoundTool.ViewModels;
+using System;
+using System.ComponentModel;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.Workbench.Wpf.Commands;
+
+namespace SoundTool;
+
+/// <summary>WPF shell responsible only for window lifecycle and native message routing.</summary>
+public partial class MainWindow : Window
+{
+    private readonly ISoundToolSettingsStore _settings;
+    private readonly MainViewModel _viewModel;
+    private bool _closeConfirmed;
+
+    public MainWindow(ISoundToolSettingsStore settings, MainViewModel viewModel, HostCommands commands, HostCommandTitles titles, ShortcutTexts shortcuts)
+    {
+        _settings = settings;
+        _viewModel = viewModel;
+        Commands = commands;
+        Titles = titles;
+        Shortcuts = shortcuts;
+        InitializeComponent();
+        DataContext = viewModel;
+
+        // Like the WinForms list, sounds are shown sorted by id.
+        SoundList.Items.SortDescriptions.Add(new SortDescription(nameof(SoundInfoViewModel.Id), ListSortDirection.Ascending));
+        SoundList.Columns[0].SortDirection = ListSortDirection.Ascending;
+
+        RestorePlacement();
+        Closing += WindowClosing;
+
+        // A move of the keyboard focus ends the run of edits that merge into one undo step.
+        PreviewGotKeyboardFocus += (_, _) => _viewModel.EndEditRun();
+
+        SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WindowMessage);
+        viewModel.PropertyChanged += (_, e) => {
+            if (e.PropertyName == nameof(MainViewModel.SelectedSound) && viewModel.SelectedSound is not null)
+                SoundList.ScrollIntoView(viewModel.SelectedSound);
+        };
+    }
+
+    /// <summary>Gets the commands of the command host, which the menus and the buttons bind to as <c>Commands[file.save]</c>.</summary>
+    public HostCommands Commands { get; }
+
+    /// <summary>Gets the titles that the commands have now, which the menus show as <c>Titles[edit.undo]</c>.</summary>
+    public HostCommandTitles Titles { get; }
+
+    /// <summary>Gets the shortcuts that the commands have now, which the menus show as <c>Shortcuts[file.save]</c>.</summary>
+    public ShortcutTexts Shortcuts { get; }
+
+    private void SoundsSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        _viewModel.SelectedSounds = [.. ((DataGrid)sender).SelectedItems.OfType<SoundInfoViewModel>()];
+
+    private void SamplesSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        _viewModel.SelectedSamples = [.. ((DataGrid)sender).SelectedItems.OfType<SampleViewModel>()];
+
+    private void RecentMenuSubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        for (int i = RecentMenu.Items.IndexOf(RecentSeparator) - 1; i >= 0; i--)
+            RecentMenu.Items.RemoveAt(i);
+
+        for (int i = 0; i < _viewModel.RecentFiles.Count; i++)
+        {
+            var file = _viewModel.RecentFiles[i];
+            var command = Commands.Create(SoundToolCommandIds.FileOpen, new OpenCatalogArguments(file));
+            RecentMenu.Items.Insert(i, new MenuItem { Header = new TextBlock { Text = file }, Command = command });
+        }
+    }
+
+    private void SoundListDoubleClick(object sender, MouseButtonEventArgs e) => Commands[SoundToolCommandIds.SoundPlay].Execute(null);
+
+    /// <summary>
+    /// Asks to save unsaved changes before an update closes SoundTool.
+    /// </summary>
+    /// <returns><see langword="false"/> when the user keeps SoundTool open.</returns>
+    public bool ConfirmCloseForUpdate()
+        => _viewModel.CanClose();
+
+    /// <summary>
+    /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
+    /// </summary>
+    public void CloseForUpdate()
+    {
+        _closeConfirmed = true;
+        Close();
+    }
+
+    private void WindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (!_closeConfirmed && !_viewModel.CanClose())
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        var placement = new SoundToolWindowPlacement((int)bounds.Left, (int)bounds.Top, (int)bounds.Width, (int)bounds.Height, WindowState == WindowState.Maximized);
+        _settings.Update(settings => settings with { Window = placement });
+        WadSoundPlayer.StopSample();
+    }
+
+    private void RestorePlacement()
+    {
+        var placement = _settings.Current.Window;
+        Width = Math.Max(MinWidth, placement.Width);
+        Height = Math.Max(MinHeight, placement.Height);
+        if (placement.Left is >= 0 and int left && placement.Top is >= 0 and int top)
+        {
+            var bounds = new Rect(left, top, Width, Height);
+            var desktop = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+            if (desktop.IntersectsWith(bounds))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Left = left;
+                Top = top;
+            }
+        }
+
+        if (placement.IsMaximized)
+            WindowState = WindowState.Maximized;
+    }
+
+    private IntPtr WindowMessage(IntPtr handle, int messageId, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (messageId != SingleInstanceManagement.WM_COPYDATA && messageId != SingleInstanceManagement.WM_SHOWWINDOW)
+            return IntPtr.Zero;
+
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+
+        Activate();
+        if (messageId == SingleInstanceManagement.WM_COPYDATA)
+        {
+            var filename = SingleInstanceManagement.Catch(messageId, lParam);
+            if (filename is not null)
+                Dispatcher.BeginInvoke(new Action(() => Commands.Create(SoundToolCommandIds.FileOpen, new OpenCatalogArguments(filename)).Execute(null)));
+        }
+
+        handled = true;
+        return IntPtr.Zero;
+    }
+}

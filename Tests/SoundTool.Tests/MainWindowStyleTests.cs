@@ -1,0 +1,175 @@
+using DarkUI.WPF;
+using DarkUI.WPF.CustomControls;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.Undo;
+using SoundTool.Settings;
+using SoundTool.ViewModels;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Threading;
+using TestSupport;
+using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
+
+namespace SoundTool.Tests;
+
+/// <summary>Checks that the main window uses the DarkUI search box and the status severity instead of a plain text box and a color of its own.</summary>
+[TestClass]
+[DoNotParallelize]
+public class MainWindowStyleTests
+{
+    [TestMethod]
+    public void SearchFieldIsASearchBoxThatSubmitsTheSearch()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var viewModel = host.ViewModel;
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            Flush();
+
+            var search = FindDescendants<SearchBox>(window).Single();
+
+            Assert.AreSame(window.Commands["sound.findNext"], search.SubmitCommand, "The search runs through the command host.");
+
+            search.Text = "step";
+
+            Flush();
+
+            Assert.AreEqual("step", viewModel.SearchText);
+        });
+    }
+
+    [TestMethod]
+    public void SamplesThatWereNotFoundAreRowsWithTheErrorSeverity()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var samples = FindDescendants<DataGrid>(window).Single(grid => grid.RowStyle is not null);
+            var row = new DataGridRow { Style = samples.RowStyle, DataContext = new SampleViewModel("missing.wav") { ResolvedPath = "[not found]" } };
+
+            row.ApplyTemplate();
+            row.Measure(new Size(200.0, 30.0));
+            Flush();
+
+            Assert.AreEqual(StatusSeverity.Error, Status.GetSeverity(row));
+
+            row.DataContext = new SampleViewModel("found.wav") { ResolvedPath = "C:\found.wav" };
+
+            Flush();
+
+            Assert.AreEqual(StatusSeverity.None, Status.GetSeverity(row));
+        });
+    }
+
+    [TestMethod]
+    public void EveryMenuItemAndButtonWithACommandRunsItThroughTheCommandHost()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            Flush();
+
+            var menuCommands = FindDescendants<MenuItem>(window).Where(item => item.Command is not null).Select(item => item.Command).ToArray();
+            var buttonCommands = FindDescendants<Button>(window).Where(button => button.Command is not null).Select(button => button.Command).ToArray();
+
+            Assert.IsTrue(menuCommands.Length >= 17, "The menus have their commands.");
+            Assert.IsTrue(buttonCommands.Length >= 8, "The buttons have their commands.");
+            Assert.IsTrue(menuCommands.Concat(buttonCommands).All(command => command is HostCommand), "No menu item or button has a command of its own.");
+        });
+    }
+
+    [TestMethod]
+    public void TheMenuShowsTheShortcutThatIsInForce()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var keys = Task.Run(() => host.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync()).GetAwaiter().GetResult();
+            var save = FindDescendants<MenuItem>(window).Single(item => ReferenceEquals(item.Command, window.Commands["file.save"]));
+
+            Flush();
+
+            Assert.AreEqual(string.Empty, save.InputGestureText, "The keys are not attached yet.");
+
+            window.Shortcuts.Attach(keys);
+            Flush();
+
+            Assert.AreEqual("Ctrl+S", save.InputGestureText);
+
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, keys.ApplyAsync("file.save", [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None))], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
+            Flush();
+
+            Assert.AreEqual("F9", save.InputGestureText, "A rebinding shows in the menu at once.");
+        });
+    }
+
+    [TestMethod]
+    public void TheWindowTakesItsPlaceFromTheSettings()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost(new SoundToolSettings { Window = new SoundToolWindowPlacement(Width: 900, Height: 650) });
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            Assert.AreEqual(900.0, window.Width);
+            Assert.AreEqual(650.0, window.Height);
+            Assert.AreEqual(WindowState.Normal, window.WindowState);
+        });
+    }
+
+    [TestMethod]
+    public void AMoveOfTheKeyboardFocusEndsTheRunOfTypingEdits()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+            var sound = host.ViewModel.CreateSound(1);
+
+            history.Clear();
+
+            sound.Name = "A";
+            sound.Name = "AB";
+
+            Assert.AreEqual(1, history.UndoDescriptions.Count, "The keys of one name are one step.");
+
+            // The event that WPF raises when the focus moves from one control to another, raised on the window without showing it.
+            window.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, new TextBox(), new Button()) { RoutedEvent = Keyboard.PreviewGotKeyboardFocusEvent });
+
+            sound.Name = "ABC";
+
+            Assert.AreEqual(2, history.UndoDescriptions.Count, "After the focus moved the typing is a step of its own.");
+        });
+    }
+
+    private static void Flush()
+        => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+    private static IEnumerable<T> FindDescendants<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            if (child is T match)
+                yield return match;
+
+            foreach (var descendant in FindDescendants<T>(child))
+                yield return descendant;
+        }
+    }
+}

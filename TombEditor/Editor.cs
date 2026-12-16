@@ -1,3 +1,5 @@
+#nullable enable
+
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -6,9 +8,10 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using TombEditor.Controls.FlybyTimeline.Preview;
+using System.Windows.Threading;
+using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Services;
 using TombLib;
-using TombLib.Forms;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -17,9 +20,11 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
+#nullable restore
+
 namespace TombEditor
 {
-	public interface IEditorEvent { }
+    public interface IEditorEvent { }
 
     public interface IEditorPropertyChangedEvent : IEditorEvent { }
 
@@ -61,7 +66,7 @@ namespace TombEditor
         ObjectChangeType ChangeType { get; }
     }
 
-    public class Editor : IDisposable
+    public class Editor : IDisposable, IEditorChanges, IEditorConfiguration, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -545,6 +550,15 @@ namespace TombEditor
             RaiseEvent(new AnimatedTexturesChangedEvent());
         }
 
+        // This is invoked when the settings object of the level was replaced by another one, for example by an undo, by the level
+        // settings window or by the removal of resources. A tool that keeps a list of the settings must drop it or close when it
+        // is raised, because the list belongs to the previous settings and edits of it do not reach the level.
+        public class LevelSettingsReplacedEvent : IEditorEvent
+        {
+            public LevelSettings Previous { get; internal set; }
+            public LevelSettings Current { get; internal set; }
+        }
+
         // This is invoked if volume triggers were changed for the level.
         public class EventSetsChangedEvent : IEditorEventCausesUnsavedChanges { }
         public void EventSetsChange()
@@ -754,6 +768,9 @@ namespace TombEditor
         // This is invoked when level statistics change.
         public class StatisticsChangedEvent : IEditorEvent { }
         private Task _statsTask;
+        private readonly object _statsPendingLock = new object();
+        private bool _statsPending;
+        private bool _statsPendingOnlyRoom = true;
 
         // Move the camera to the center of a specific sector.
         public class MoveCameraToSectorEvent : IEditorCameraEvent
@@ -832,17 +849,17 @@ namespace TombEditor
         }
         public bool HiddenSelection { get; private set; } = false;
 
-        // Last used palette colour
-        public class LastUsedPaletteColourChangedEvent : IEditorEvent
+        // Last used palette color
+        public class LastUsedPaletteColorChangedEvent : IEditorEvent
         {
-            public ColorC Colour { get; set; }
+            public ColorC Color { get; set; }
         }
-        public void LastUsedPaletteColourChange(ColorC color)
+        public void LastUsedPaletteColorChange(ColorC color)
         {
-            LastUsedPaletteColour = color;
-            RaiseEvent(new LastUsedPaletteColourChangedEvent { Colour = color });
+            LastUsedPaletteColor = color;
+            RaiseEvent(new LastUsedPaletteColorChangedEvent { Color = color });
         }
-        public ColorC LastUsedPaletteColour { get; private set; } = new ColorC(128, 128, 128);
+        public ColorC LastUsedPaletteColor { get; private set; } = new ColorC(128, 128, 128);
 
         // For resetting global palette to default
         public class ResetPaletteEvent : IEditorEvent { }
@@ -894,14 +911,15 @@ namespace TombEditor
             RaiseEvent(new EditorFocusedEvent());
         }
 
-        // Dock content change event
+        // Dock content change event. The name is the panel's logical name (e.g. "TexturePanel"),
+        // which the WPF shell maps to its AvalonDock ContentId by lowercasing the first letter.
         public class ToolWindowToggleEvent : IEditorEvent
         {
-            public Type ContentType { get; internal set; }
+            public string Name { get; internal set; }
         }
-        public void ToggleToolWindow(Type contentType)
+        public void ToggleToolWindow(string name)
         {
-            RaiseEvent(new ToolWindowToggleEvent() { ContentType = contentType });
+            RaiseEvent(new ToolWindowToggleEvent() { Name = name });
         }
 
         // Layout switch events
@@ -925,6 +943,13 @@ namespace TombEditor
             RaiseEvent(new DefaultControlActivationEvent() { ContainerName = containerName });
         }
 
+        // The main window shows the command palette.
+        public class CommandPaletteRequestedEvent : IEditorEvent { }
+        public void RequestCommandPalette()
+        {
+            RaiseEvent(new CommandPaletteRequestedEvent());
+        }
+
         // Undo-redo manager
         public EditorUndoManager UndoManager { get; private set; }
 
@@ -938,7 +963,7 @@ namespace TombEditor
         public void UndoStackChanged()
         {
             RaiseEvent(new UndoStackChangedEvent() { UndoPossible = UndoManager.UndoPossible, RedoPossible = UndoManager.RedoPossible,
-                UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.UndoReversible });
+                UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.RedoReversible });
         }
 
         // Change sector highlights
@@ -1073,6 +1098,8 @@ namespace TombEditor
                                        newSettings.OverrideIndividualLightQualitySettings != _level.Settings.OverrideIndividualLightQualitySettings;
 
             // Update the current settings
+            var previousSettings = _level.Settings;
+
             _level.ApplyNewLevelSettings(newSettings, instance => ObjectChange(instance, ObjectChangeType.Change));
 
             // Update state
@@ -1106,7 +1133,81 @@ namespace TombEditor
             _levelSettingsWatcher?.WatchLevelSettings(_level.Settings);
 
             HasUnsavedChanges = true;
+
+            // Last, so that tools that react to it see the state that the events above announced.
+            if (!ReferenceEquals(previousSettings, _level.Settings))
+                RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = _level.Settings });
         }
+
+#nullable enable
+
+        /// <summary>
+        /// Applies new level settings like <see cref="UpdateLevelSettings"/> and makes the change undoable. Use it for changes that the
+        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change.
+        /// </summary>
+        /// <param name="newSettings">The settings to apply.</param>
+        /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
+        public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
+        {
+            if (_level is null)
+                return;
+
+            var before = LevelSettingsSnapshot.Capture(_level, newSettings);
+
+            UpdateLevelSettings(newSettings);
+            UndoManager.PushLevelSettingsChanged(before, companions);
+        }
+
+        // The resource changes that run in the background and have not pushed their undo step yet. Another resource change would push
+        // its step first and the late step of the background change would land on top of it, against the order of the actions.
+        private int _pendingBackgroundResourceChanges;
+
+        /// <summary>
+        /// Returns whether a change of the level resources may start. While one runs in the background it may not: the user gets a
+        /// message and the caller must not run its action.
+        /// </summary>
+        public bool EnsureNoResourceChangePending()
+        {
+            if (_pendingBackgroundResourceChanges == 0)
+                return true;
+
+            SendMessage("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
+            return false;
+        }
+
+        internal void EndBackgroundResourceChange()
+            => _pendingBackgroundResourceChanges--;
+
+        /// <summary>
+        /// Starts the undo step of a change of the level resources that the caller applies in place, for example adding a wad or a
+        /// texture, or changing the path of a resource. Dispose the returned scope after the change. Use
+        /// <see cref="UpdateLevelSettingsWithUndo"/> instead for a change that removes resources, because it applies a replacement.
+        /// </summary>
+        /// <param name="announceChange">
+        /// Applies the change to a copy of the settings, so the step knows the resources that the change adds. Leave it out for a
+        /// change that only edits the values of resources that already exist.
+        /// </param>
+        /// <param name="blockUndoReason">
+        /// Blocks undo and redo with this message until the scope is disposed, for a change that is applied in the background.
+        /// </param>
+        public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
+        {
+            if (_level is null)
+                return new ResourceChangeScope(this, null, null);
+
+            var replacement = _level.Settings.Clone();
+
+            announceChange?.Invoke(replacement);
+
+            var undoBlock = blockUndoReason is null ? null : UndoManager.BlockUndo(blockUndoReason);
+
+            if (undoBlock is not null)
+                _pendingBackgroundResourceChanges++;
+
+            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(_level, replacement), undoBlock);
+        }
+
+#nullable restore
 
         // Configuration
         private LevelSettingsWatcher _levelSettingsWatcher;
@@ -1149,8 +1250,9 @@ namespace TombEditor
                 if (((ConfigurationChangedEvent)obj).Save && !_configurationIsLoadedFromFile)
                     Configuration.SaveTry();
 
-                _autoSavingTimer.Interval = Configuration.AutoSave_TimeInSeconds > 0 ? (Configuration.AutoSave_TimeInSeconds * 1000) : int.MaxValue;
-                _autoSavingTimer.Enabled = Configuration.AutoSave_Enable && HasUnsavedChanges;
+                _autoSavingTimer.Interval = Configuration.AutoSave_TimeInSeconds > 0
+                    ? TimeSpan.FromSeconds(Configuration.AutoSave_TimeInSeconds) : TimeSpan.FromMilliseconds(int.MaxValue);
+                _autoSavingTimer.IsEnabled = Configuration.AutoSave_Enable && HasUnsavedChanges;
 
                 if (Configuration.Editor_ReloadFilesAutomaticallyWhenChanged != (_levelSettingsWatcher != null))
                     if (Configuration.Editor_ReloadFilesAutomaticallyWhenChanged)
@@ -1214,7 +1316,7 @@ namespace TombEditor
                 UpdateLevelStatistics(false, false, true);
             }
 
-            if (obj is LevelChangedEvent) 
+            if (obj is LevelChangedEvent)
             {
                 var evnt = obj as LevelChangedEvent;
                 var settings = evnt.Current.Settings;
@@ -1259,7 +1361,7 @@ namespace TombEditor
                 {
                     _lastGeometryTool = @event.Current;
                     Configuration.UI_LastGeometryTool = _lastGeometryTool;
-                }    
+                }
                 else if (Mode == EditorMode.ObjectPlacement)
                 {
                     _lastObjectPlacementTool = @event.Current;
@@ -1299,7 +1401,7 @@ namespace TombEditor
             if (obj is IEditorEventCausesUnsavedChanges)
             {
                 HasUnsavedChanges = true;
-                _autoSavingTimer.Enabled = _configuration.AutoSave_Enable;
+                _autoSavingTimer.IsEnabled = _configuration.AutoSave_Enable;
             }
 
             // Make sure an object that was removed isn't selected
@@ -1353,12 +1455,28 @@ namespace TombEditor
                 _statsTask.Status == TaskStatus.Running ||
                 _statsTask.Status == TaskStatus.WaitingToRun ||
                 _statsTask.Status == TaskStatus.WaitingForActivation))
+            {
+                // Remember the request: the running pass may have started before the last change (for example before
+                // the selected room was set while a level is loading) and would leave stale numbers.
+                lock (_statsPendingLock)
+                {
+                    _statsPending = true;
+                    _statsPendingOnlyRoom &= onlyRoom;
+                }
+
                 return;
+            }
 
             // Parallelize stats collection to speed up things
 
             _statsTask = Task.Factory.StartNew(() =>
             {
+                bool again;
+
+                do
+                {
+                again = false;
+
                 // Wrap updating into try-catch block to ignore stats updating
                 // in case there's race condition which is unlikely from tests
 
@@ -1466,6 +1584,19 @@ namespace TombEditor
                 {
                     logger.Warn("Statistics update collision, data was updated faster than stats collection.");
                 }
+
+                lock (_statsPendingLock)
+                {
+                    if (_statsPending)
+                    {
+                        onlyRoom = _statsPendingOnlyRoom;
+                        _statsPending = false;
+                        _statsPendingOnlyRoom = true;
+                        again = true;
+                    }
+                }
+                }
+                while (again);
             });
         }
 
@@ -1481,8 +1612,12 @@ namespace TombEditor
         public class ResumeRenderingEvent : IEditorEvent { }
 
         // Auto saving
-        private readonly System.Windows.Forms.Timer _autoSavingTimer = new System.Windows.Forms.Timer();
+#nullable enable
+        private readonly DispatcherTimer _autoSavingTimer = new(DispatcherPriority.Background);
         private volatile bool _currentlyAutoSaving;
+        private void OnAutoSaveTick(object? sender, EventArgs e) => AutoSave();
+#nullable restore
+
         private void AutoSave()
         {
             Level level = Level; // Copy the member variables to local variables so that the we will have slightly higher chance to succeed in the parallel thread.
@@ -1507,7 +1642,9 @@ namespace TombEditor
                     string fileNameBase;
                     if (string.IsNullOrEmpty(level.Settings.LevelFilePath))
                     {
-                        path = Path.GetDirectoryName(System.Reflection.Assembly.GetEntryAssembly().Location);
+                        // An untitled level has no folder of its own: its backups go to the user data of Tomb Editor, never to the install folder.
+                        path = Path.Combine(SuiteUserData.GetToolFolder(SuiteUserData.TombEditor), "Autosave");
+                        Directory.CreateDirectory(path);
                         fileNameBase = "Untitled";
                     }
                     else
@@ -1565,7 +1702,7 @@ namespace TombEditor
 
         public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level)
         {
-            
+
             if (synchronizationContext == null)
                 throw new ArgumentNullException(nameof(synchronizationContext));
             Editor.Instance = this;
@@ -1577,7 +1714,7 @@ namespace TombEditor
 
             _configurationWatcher = new FileSystemWatcherManager();
             _configurationWatcher.UpdateAllFiles(new[] { new ConfigurationWatchedObj { Parent = this } });
-            _autoSavingTimer.Tick += (sender, e) => AutoSave();
+            _autoSavingTimer.Tick += OnAutoSaveTick;
 
             _configurationIsLoadedFromFile = true;
             Editor_EditorEventRaised(new ConfigurationChangedEvent { UpdateKeyboardShortcuts = true });
@@ -1592,7 +1729,8 @@ namespace TombEditor
         public void Dispose()
         {
             SectorColoringManager?.Dispose();
-            _autoSavingTimer?.Dispose();
+            _autoSavingTimer.Stop();
+            _autoSavingTimer.Tick -= OnAutoSaveTick;
             _levelSettingsWatcher?.Dispose();
             _configurationWatcher?.Dispose();
         }

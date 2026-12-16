@@ -1,0 +1,354 @@
+<UserControl
+    x:Class="TombEditor.Features.DockableViews.ContentBrowser.ContentBrowserView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:converters="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:TombEditor.Features.DockableViews.ContentBrowser"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=local:ContentBrowserViewModel}"
+    d:DesignHeight="400"
+    d:DesignWidth="350"
+    Background="{DynamicResource Brush_Surface}"
+    SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+    UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisConverter" />
+
+        <!--  Asset tile item template  -->
+        <DataTemplate x:Key="AssetTileTemplate" DataType="{x:Type local:AssetItemViewModel}">
+            <Border
+                x:Name="TileBorder"
+                Width="{Binding DataContext.TileWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                Height="{Binding DataContext.TileHeight, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                Margin="2"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="1"
+                CornerRadius="{StaticResource Metric_CornerRadius_Tile}"
+                Cursor="Hand"
+                ToolTipService.InitialShowDelay="400">
+                <Border.ToolTip>
+                    <StackPanel MaxWidth="280">
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource Brush_Text}"
+                            Text="{Binding Name}" />
+                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding CategoryDisplayText}" />
+                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding WadSource, StringFormat='Source: {0}'}" />
+                    </StackPanel>
+                </Border.ToolTip>
+
+                <Grid RowDefinitions="Auto,*">
+                    <!--  Thumbnail area  -->
+                    <Grid
+                        Grid.Row="0"
+                        Width="{Binding DataContext.ThumbSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        Height="{Binding DataContext.ThumbSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        Margin="0,4,0,0"
+                        HorizontalAlignment="Center">
+
+                        <!--  Rendered 3D thumbnail (shown when available)  -->
+                        <Border CornerRadius="{StaticResource Metric_CornerRadius_Tile}" Visibility="{Binding HasThumbnail, Converter={StaticResource BoolToVisConverter}}">
+                            <Border.Effect>
+                                <DropShadowEffect
+                                    BlurRadius="4"
+                                    Direction="270"
+                                    Opacity="{DynamicResource Opacity_Shadow}"
+                                    ShadowDepth="1"
+                                    Color="{DynamicResource Color_Shadow}" />
+                            </Border.Effect>
+
+                            <Border ClipToBounds="True" CornerRadius="{StaticResource Metric_CornerRadius_Tile}">
+                                <Image
+                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                    Source="{Binding Thumbnail}"
+                                    Stretch="Uniform" />
+                            </Border>
+                        </Border>
+
+                        <!--  Placeholder (shown when no thumbnail)  -->
+                        <Border
+                            Background="{Binding ThumbnailBrush}"
+                            CornerRadius="{StaticResource Metric_CornerRadius_Tile}"
+                            Visibility="{Binding HasThumbnail, Converter={StaticResource InverseBoolToVisConverter}}">
+                            <Border.Effect>
+                                <DropShadowEffect
+                                    BlurRadius="4"
+                                    Direction="270"
+                                    Opacity="{DynamicResource Opacity_Shadow}"
+                                    ShadowDepth="1"
+                                    Color="{DynamicResource Color_Shadow}" />
+                            </Border.Effect>
+
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="18"
+                                FontWeight="Bold"
+                                Foreground="White"
+                                Opacity="0.9"
+                                Text="{Binding Initials}" />
+                        </Border>
+
+                        <!--  Favorite star toggle (top-right corner of thumbnail)  -->
+                        <Border
+                            x:Name="FavoriteStar"
+                            Width="16"
+                            Height="16"
+                            Margin="0,3,3,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Background="Transparent"
+                            Cursor="Hand"
+                            MouseLeftButtonDown="FavoriteStar_MouseLeftButtonDown"
+                            Opacity="0">
+                            <Image
+                                x:Name="FavoriteStarImage"
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                Source="{tomb:Icon Actions/StarOutlined}"
+                                Stretch="Uniform" />
+                        </Border>
+                    </Grid>
+
+                    <!--  Asset name  -->
+                    <TextBlock
+                        Grid.Row="1"
+                        Margin="2,2,2,0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        FontSize="10"
+                        Foreground="{DynamicResource Brush_Text}"
+                        Text="{Binding Name}"
+                        TextAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                </Grid>
+            </Border>
+
+            <DataTemplate.Triggers>
+                <!--  Hover effect (non-selected items only, because selection trigger below takes priority)  -->
+                <Trigger SourceName="TileBorder" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Surface_Header}" />
+                    <Setter TargetName="FavoriteStar" Property="Opacity" Value="0.6" />
+                </Trigger>
+
+                <!--  Show filled star when item is a favorite.  -->
+                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                    <Setter TargetName="FavoriteStarImage" Property="Source" Value="{tomb:Icon Actions/StarFilled}" />
+                    <Setter TargetName="FavoriteStar" Property="Opacity" Value="1" />
+                </DataTrigger>
+
+                <!--  Selection always wins (declared last = highest priority)  -->
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Selection}" />
+                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsRubberBandSelected}" Value="True">
+                    <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Selection}" />
+                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!--  ListBoxItem container style for selection + keyboard focus  -->
+        <Style x:Key="AssetListBoxItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Focusable" Value="True" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid
+        AllowDrop="True"
+        DragEnter="ContentBrowser_DragEnter"
+        DragOver="ContentBrowser_DragEnter"
+        Drop="ContentBrowser_Drop"
+        RowDefinitions="Auto,*,Auto">
+        <!--  Header bar: Search + Category filter  -->
+        <Border
+            Grid.Row="0"
+            Padding="4"
+            BorderBrush="{DynamicResource Brush_Border_Subtle}"
+            BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+                <!--  Search box  -->
+                <controls:SearchBox
+                    x:Name="searchTextBox"
+                    Grid.Column="0"
+                    Margin="0,0,4,0"
+                    VerticalContentAlignment="Center"
+                    FontSize="11"
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                    Watermark="{tombLib:Localize SearchPlaceholder}" />
+
+                <!--  Type filter  -->
+                <ComboBox
+                    Grid.Column="1"
+                    Width="140"
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    ItemsSource="{Binding FilterOptions}"
+                    SelectedItem="{Binding SelectedFilter}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid HorizontalAlignment="Stretch">
+                                <!--  Splitter: horizontal line for non-selectable separator  -->
+                                <Separator
+                                    Margin="0"
+                                    Background="{DynamicResource Brush_Border_Subtle}"
+                                    Visibility="{Binding IsSplitter, Converter={StaticResource BoolToVisConverter}}" />
+
+                                <!--  Normal filter label  -->
+                                <TextBlock Text="{Binding DisplayName}">
+                                    <TextBlock.Style>
+                                        <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible" />
+
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSplitter}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+
+                    <ComboBox.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource {x:Type ComboBoxItem}}" TargetType="ComboBoxItem">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSplitter}" Value="True">
+                                    <Setter Property="IsEnabled" Value="False" />
+                                    <Setter Property="IsHitTestVisible" Value="False" />
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Height" Value="5" />
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Margin" Value="0" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ComboBox.ItemContainerStyle>
+                </ComboBox>
+            </Grid>
+        </Border>
+
+        <!--  Main content: Scrollable tile grid  -->
+        <ListBox
+            x:Name="AssetListBox"
+            Grid.Row="1"
+            Background="Transparent"
+            BorderThickness="0"
+            ItemContainerStyle="{StaticResource AssetListBoxItemStyle}"
+            ItemTemplate="{StaticResource AssetTileTemplate}"
+            ItemsSource="{Binding FilteredItems}"
+            KeyDown="AssetListBox_KeyDown"
+            MouseLeave="AssetListBox_MouseLeave"
+            PreviewMouseDoubleClick="AssetListBox_PreviewMouseDoubleClick"
+            PreviewMouseLeftButtonDown="AssetListBox_PreviewMouseLeftButtonDown"
+            PreviewMouseLeftButtonUp="AssetListBox_PreviewMouseLeftButtonUp"
+            PreviewMouseMove="AssetListBox_PreviewMouseMove"
+            PreviewMouseWheel="AssetListBox_PreviewMouseWheel"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            ScrollViewer.ScrollChanged="AssetListBox_ScrollChanged"
+            SelectedItem="{Binding SelectedItem, Mode=OneWay}"
+            SelectionChanged="AssetListBox_SelectionChanged"
+            SelectionMode="Extended"
+            VirtualizingPanel.IsVirtualizing="False">
+
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+        </ListBox>
+
+        <!--  Rubber-band selection rectangle overlay (drawn on top, non-interactive)  -->
+        <Canvas
+            x:Name="RubberBandCanvas"
+            Grid.Row="1"
+            IsHitTestVisible="False">
+            <Border
+                x:Name="SelectionRect"
+                Style="{StaticResource SelectionMarquee}"
+                Visibility="Collapsed" />
+        </Canvas>
+
+        <!--  Empty state message (shown when no WADs are loaded)  -->
+        <Border
+            Grid.Row="1"
+            Background="Transparent"
+            Cursor="Hand"
+            IsHitTestVisible="True"
+            Visibility="{Binding HasLoadedWads, Converter={StaticResource InverseBoolToVisConverter}}">
+            <Border.InputBindings>
+                <MouseBinding Command="{Binding AddWadCommand}" MouseAction="LeftClick" />
+            </Border.InputBindings>
+
+            <controls:EmptyState Message="{tombLib:Localize EmptyStateMessage}" />
+        </Border>
+
+        <!--  Status bar: Tile slider + Wad source + Item count  -->
+        <Border
+            Grid.Row="2"
+            Padding="4,3"
+            BorderBrush="{DynamicResource Brush_Border_Subtle}"
+            BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <!--  Tile size slider  -->
+                <StackPanel
+                    Grid.Column="0"
+                    Margin="0,0,6,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="{StaticResource Metric_SmallFontSize}"
+                        Style="{StaticResource MutedText}"
+                        Text="{tombLib:Localize Size}" />
+                    <Slider
+                        Width="60"
+                        Margin="4,0,0,0"
+                        VerticalAlignment="Center"
+                        IsSnapToTickEnabled="True"
+                        Maximum="{Binding MaxTileWidth}"
+                        Minimum="{Binding MinTileWidth}"
+                        TickFrequency="4"
+                        Value="{Binding TileWidth}" />
+                </StackPanel>
+
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontSize="{StaticResource Metric_SmallFontSize}"
+                    Style="{StaticResource MutedText}"
+                    Text="{Binding SelectedItemWadInfo}"
+                    TextTrimming="CharacterEllipsis" />
+
+                <TextBlock
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    FontSize="{StaticResource Metric_SmallFontSize}"
+                    Style="{StaticResource MutedText}"
+                    Text="{Binding FormattedItemCount}" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

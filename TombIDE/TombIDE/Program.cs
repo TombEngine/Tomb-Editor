@@ -1,142 +1,365 @@
-﻿using CustomMessageBox.WPF;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.SingleInstance;
+using NLog;
 using System;
+using System.ComponentModel;
+using System.Globalization;
+using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Text;
-using System.Windows.Forms;
-using TombIDE.Shared;
-using TombIDE.Shared.SharedClasses;
-using WPF = System.Windows;
+using System.Threading.Tasks;
+using System.Windows;
+using TombIDE.Core;
+using TombIDE.Core.Hosting;
+using TombIDE.Core.Recents;
+using TombIDE.Core.Settings;
+using TombIDE.Core.Settings.LegacyImport;
+using TombIDE.Hosting;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Updates;
+using TombIDE.ScriptingStudio.Composition;
+using TombIDE.Views;
+using TombLib.Theming.Wpf;
+using TombLib.Updates;
+using TombLib.Utils;
+using TombLib.WPF;
+using TombLib.WPF.Services;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Wpf.Theming;
+using Velopack;
 
-namespace TombIDE
+namespace TombIDE;
+
+/// <summary>
+/// The entry point of the new TombIDE: the command line, the configuration folder, the single instance, the composition of the services, and the main window.
+/// </summary>
+internal static class Program
 {
-	internal static class Program
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	/// <summary>
+	/// The entry point.
+	/// </summary>
+	/// <param name="args">The command line.</param>
+	/// <returns>The exit code of the process: 0 for a normal end, 1 when the command line could not be acted on, 2 when the configuration folder is not allowed.</returns>
+	[STAThread]
+	private static int Main(string[] args)
 	{
-		/// <summary>
-		/// The main entry point for the application.
-		/// </summary>
-		[STAThread]
-		private static void Main(string[] args)
+		// An agent starts this executable with the relay switch and speaks MCP over its standard input and output; no window may be created and no WPF type may load first. The
+		// runtime loads the types that a method names when it compiles the method, so the rest of the start is in methods of their own. Nothing before this check may touch the
+		// UI libraries.
+		if (AgentBridgeRelay.IsRequested(args))
+			return AgentBridgeRelay.Run();
+
+		// Velopack runs its hooks in the main executable (Tomb Editor) only; here it only notes the start.
+		SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombIDE, args).Run();
+
+		CommandLineOptions options = CommandLineOptions.Parse(args);
+
+		// A relaunch starts the new process while the old one winds down: it waits for the old one to exit before it opens anything, so the two never hold the same files, locks,
+		// drafts or log at once.
+		_ = ApplicationRelaunch.WaitForPredecessor(options.WaitFor, TimeSpan.FromSeconds(30));
+
+		int exitCode = Run(options, args, out ProcessStartInfo? relaunch);
+
+		// Everything of this process is released here: the windows, the studios, the locks, the log. The new process waits for this one to exit as well.
+		StartRelaunch(relaunch);
+
+		return exitCode;
+	}
+
+	private static void StartRelaunch(ProcessStartInfo? relaunch)
+	{
+		try
 		{
-			InitializeWPF();
+			_ = ApplicationRelaunch.Start(relaunch);
+		}
+		catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+		{
+			s_logger.Error(exception, "TombIDE could not be started again.");
 
-			Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+			_ = MessageBox.Show(exception.Message, "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
+		}
+	}
 
-			UpdateNGCompilerPaths();
+	private static int Run(CommandLineOptions options, string[] args, out ProcessStartInfo? relaunch)
+	{
+		relaunch = null;
 
-			Application.EnableVisualStyles();
-			Application.SetDefaultFont(new System.Drawing.Font("Segoe UI", 8.25f));
-			Application.SetCompatibleTextRenderingDefault(false);
+		string programDirectory = AppContext.BaseDirectory;
+		string configDirectory;
 
-			var ideConfiguration = IDEConfiguration.Load();
-			var availableProjects = XmlHandling.GetProjectsFromXml().ToList();
+		try
+		{
+			configDirectory = ConfigFolder.Resolve(options.ConfigDirectory, programDirectory);
+		}
+		catch (ConfigFolderException exception)
+		{
+			// No localizer is made yet, so the shell reads the text from the localization of the application, which the files of the program hold.
+			_ = AppLocalization.Instance.LoadLanguage("en");
+			_ = MessageBox.Show(string.Format(CultureInfo.CurrentCulture, AppLocalization.Instance["TombIDE.Shell.ConfigFolder.IsLegacy"], exception.Folder), "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
 
-			using var ide = new IDE(ideConfiguration, availableProjects);
-			IDE.Instance = ide;
-
-			using var form = new FormStart(ide);
-
-			if (args.Length > 0)
-			{
-				if (!Path.GetExtension(args[0]).Equals(".trproj", StringComparison.OrdinalIgnoreCase))
-				{
-					MessageBox.Show("Invalid file type. TombIDE can only open .trproj files.", "Error",
-						MessageBoxButtons.OK, MessageBoxIcon.Error);
-
-					return;
-				}
-
-				ide.IDEConfiguration.RememberedProject = string.Empty;
-				form.OpenTrprojWithTombIDE(args[0]); // Changes ide.Configuration.RememberedProject to the opened project on success
-
-				if (string.IsNullOrEmpty(ide.IDEConfiguration.RememberedProject))
-					return; // Opening project failed
-
-				Application.Run(form);
-
-				// Reset the RememberedProject setting after closing
-				ide.IDEConfiguration.RememberedProject = string.Empty;
-				ide.IDEConfiguration.Save();
-			}
-			else
-				Application.Run(form);
+			return 2;
 		}
 
-		private static void InitializeWPF()
+		// The first start in the folder of the suite copies the settings of the preview (%AppData%\TombIDE\WpfPreview) and the shared theme of an old install. A folder that
+		// was named is a test or a second instance and copies nothing.
+		if (FolderPaths.IsSame(configDirectory, ConfigFolder.DefaultFolder()))
+			SuiteDataMigration.EnsureMigrated(SuiteUserData.TombIDE);
+
+		_ = Directory.CreateDirectory(configDirectory);
+
+		string instanceName = IdeInstance.NameFor(configDirectory);
+		var commands = new StartupCommandGate();
+
+		// The first start owns the instance; a later start hands its command line over and ends without a window.
+		InstanceStart start = IdeInstance.Start(instanceName, args, commands, out SingleInstanceGate? gate);
+
+		using SingleInstanceGate? ownedGate = gate;
+
+		if (start is InstanceStart.HandedOver)
+			return 0;
+
+		if (start is InstanceStart.NoAnswer)
 		{
-			// Initialize WPF resources
-			var wpfApp = new WPF.Application
-			{
-				ShutdownMode = WPF.ShutdownMode.OnExplicitShutdown
-			};
+			_ = MessageBox.Show("TombIDE is already running but does not answer.", "TombIDE", MessageBoxButton.OK, MessageBoxImage.Warning);
 
-			// Add the DarkUI theme to the WPF application
-			wpfApp.Resources.MergedDictionaries.Add(new WPF.ResourceDictionary
-			{
-				Source = new Uri("pack://application:,,,/DarkUI.WPF;component/Generic.xaml")
-			});
-
-			// Use DarkColors theme (default DarkUI look)
-			wpfApp.Resources.MergedDictionaries.Add(new WPF.ResourceDictionary
-			{
-				Source = new Uri("pack://application:,,,/DarkUI.WPF;component/Dictionaries/DarkColors.xaml")
-			});
-
-			CMessageBox.WindowStyleOverride = (WPF.Style)wpfApp.Resources["CustomWindowStyle"];
-			CMessageBox.UsePathIconsByDefault = true;
-
-			if (wpfApp.TryFindResource("Brush_Background_Alternative") is WPF.Media.SolidColorBrush brush)
-				CMessageBox.DefaultButtonsPanelBackground = brush;
+			return 1;
 		}
 
-		private static void UpdateNGCompilerPaths()
+		var environment = new AppEnvironment(
+			programDirectory,
+			Environment.ProcessPath ?? Path.Combine(programDirectory, "TombIDE.exe"),
+			configDirectory,
+			options.ConfigDirectory is null ? null : configDirectory,
+			instanceName);
+
+		using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
+
+		try
 		{
-			try
-			{
-				string programPath = DefaultPaths.ProgramDirectory;
-
-				if (IsUnicodePath(programPath))
-					throw new ArgumentException(
-						"Your executing path contains non-ASCII symbols. This will not allow the compilers to work correctly.\n" +
-						"Please consider removing all non-ASCII symbols from the executing path before launching TombIDE.");
-
-				string virtualEnginePath = DefaultPaths.VGEDirectory;
-
-				if (virtualEnginePath.Length > 255)
-					throw new PathTooLongException(
-						"Your executing path is too long. Please consider shortening your executing path " +
-						"to a maximum of 244 symbols before launching TombIDE.");
-
-				byte[] stringBytes = Encoding.ASCII.GetBytes(virtualEnginePath);
-
-				byte[] bytesToWrite_01 = Enumerable.Repeat((byte)0x20, 2560).ToArray();
-				// Make room for the VGE path in the bytesToWrite_01 array
-				bytesToWrite_01 = bytesToWrite_01.Skip(stringBytes.Length).ToArray();
-				// Merge the stringBytes array with the leftover items from the bytesToWrite_01 array, so the full array size is still 2560
-				bytesToWrite_01 = stringBytes.Concat(bytesToWrite_01).ToArray();
-
-				byte[] bytesToWrite_02 = Enumerable.Repeat((byte)0x20, 256).ToArray();
-				// Make room for the VGE path in the bytesToWrite_02 array
-				bytesToWrite_02 = bytesToWrite_02.Skip(stringBytes.Length).ToArray();
-				// Merge the stringBytes array with the leftover items from the bytesToWrite_02 array, so the full array size is still 256
-				bytesToWrite_02 = stringBytes.Concat(bytesToWrite_02).ToArray();
-
-				string centerSettingsFilePath = Path.Combine(programPath, "TIDE", "NGC", "center_settings.bin");
-
-				using FileStream stream = File.OpenWrite(centerSettingsFilePath);
-				stream.Position = 4; // First game path offset
-				stream.Write(bytesToWrite_01, 0, bytesToWrite_01.Length);
-
-				stream.Position = 2820; // Second game path offset
-				stream.Write(bytesToWrite_02, 0, bytesToWrite_02.Length);
-			}
-			catch (Exception ex)
-			{
-				MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-				Environment.Exit(-1);
-			}
+			return RunApplication(options, environment, commands, out relaunch);
 		}
+		catch (Exception exception)
+		{
+			log.HandleException(exception);
 
-		private static bool IsUnicodePath(string path) => path.Any(c => c > byte.MaxValue);
+			_ = MessageBox.Show(exception.Message, "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
+
+			return 1;
+		}
+	}
+
+	private static int RunApplication(CommandLineOptions options, AppEnvironment environment, StartupCommandGate commands, out ProcessStartInfo? relaunch)
+	{
+		relaunch = null;
+
+		Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+		// The settings of the IDE are read once before the application exists (no synchronization context yet, one small file): the theme that the user chose is applied by the first apply, and the
+		// same store serves the services of Core afterwards, so there is one reader and writer of the file in this process.
+		var settings = new IdeSettingsStore(environment.ConfigDirectory);
+
+		ImportLegacySettings(environment, settings);
+
+		IdeSettings startupSettings = IdeSettingsThemeStore.ReadStored(settings);
+		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), GetThemesFolder(environment))
+		{
+			Suite = CreateSuiteTheme(environment),
+			TextRendering = new IdeSettingsTextRenderingStore(new TextRenderingSetting(settings, startupSettings.TextRendering))
+		};
+
+		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
+		ServiceCollection services = ShellApplication.Initialize(themeOptions, ShellDialogs.Register);
+
+		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there.
+		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment);
+
+		_ = services.Replace(ServiceDescriptor.Singleton<IIdeSettingsStore>(settings));
+
+		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+		AppThemeService themes = provider.GetRequiredService<AppThemeService>();
+
+		try
+		{
+			return RunWindow(provider, options, commands, out relaunch);
+		}
+		finally
+		{
+			// The sessions close with their container: every lock is released and every studio is stopped before the process ends. The session manager is asynchronous only, and so are the named
+			// layouts that the studios share, which reach the disk here: the message loop is over, so the disposal waits without the context of the UI thread.
+			_ = provider.DisposeAtExit();
+
+			// The studios have stopped, so nothing reads the theme service any more.
+			themes.Dispose();
+
+			// An update that Check for Updates installs waits for this process to exit.
+			SuiteUpdater.ApplyPendingUpdate();
+		}
+	}
+
+	// The first start in the folder of the suite imports the project list and the settings of the old TombIDE, which the first tool of the suite copied (untouched) into the user data before the
+	// old install could be removed. A folder that was named (a test or a second instance) imports nothing. A failure is logged; the import is tried again on the next start.
+	private static void ImportLegacySettings(AppEnvironment environment, IdeSettingsStore settings)
+	{
+		if (!FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder()))
+			return;
+
+		// A run with its own user data folder (a test, a trial run) never reads the documents of the user.
+		bool isolated = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SuiteUserData.EnvironmentVariable));
+		string? documents = isolated ? null : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+		var importer = new LegacyTombIdeImporter(new RecentProjectsStore(environment.ConfigDirectory), settings, environment.ConfigDirectory);
+
+		try
+		{
+			_ = Task.Run(() => importer.ImportAsync(SuiteDataMigration.GetTombIdeLegacyFolder(SuiteUserData.Root), documents)).GetAwaiter().GetResult();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The settings of the old TombIDE could not be imported now; the next start tries again.");
+		}
+	}
+
+	// The suite theme is the file in the user data of the suite, which Tomb Editor, Wad Tool and Sound Tool read too. A configuration folder that was
+	// named (the switch or the environment variable: a test or a second instance) keeps its own file, so it never changes the theme of the installed tools.
+	internal static SuiteThemeOptions CreateSuiteTheme(AppEnvironment environment)
+	{
+		string file = FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder())
+			? SuiteUserData.SuiteThemeFile
+			: Path.Combine(environment.ConfigDirectory, SuiteThemeOptions.FileName);
+
+		return new SuiteThemeOptions(file, SuiteThemeOptions.TombIDE);
+	}
+
+	// The user themes are the folder that the tools share, as the suite theme is; a configuration folder that was named keeps its own.
+	internal static string GetThemesFolder(AppEnvironment environment)
+	{
+		return FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder())
+			? SuiteUserData.ThemesFolder
+			: Path.Combine(environment.ConfigDirectory, "Themes");
+	}
+
+	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, StartupCommandGate commands, out ProcessStartInfo? relaunch)
+	{
+		// The composition boundary of TombLib.WPF, which its own services still resolve through.
+		ServiceLocator.Configure(provider);
+
+		// The texts of the views: the markup extension of the Toolkit reads this localizer, which the view models read as well.
+		var text = provider.GetRequiredService<Nickelony.Toolkit.Localization.Localizer>();
+
+		ShellLocalization.Install(text);
+
+		Application application = Application.Current;
+
+		application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE;component/Views/ShellTemplates.xaml") });
+		application.ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+		// An exception that nobody handled is logged and told in one sentence, one box at a time; a task that nobody awaited is logged and does not end the process.
+		var errors = new UnexpectedErrorReporter(provider.GetRequiredService<IMessageBoxService>(), text, Logging.LogFileName);
+
+		application.DispatcherUnhandledException += (_, e) =>
+		{
+			_ = errors.ReportAsync(e.Exception);
+
+			e.Handled = true;
+		};
+		TaskScheduler.UnobservedTaskException += (_, e) =>
+		{
+			errors.ReportUnobserved(e.Exception);
+			e.SetObserved();
+		};
+
+		var window = provider.GetRequiredService<ShellWindow>();
+		var handler = provider.GetRequiredService<ShellCommandHandler>();
+		var settingsStore = provider.GetRequiredService<IIdeSettingsStore>();
+		var placement = new ShellWindowPlacement();
+
+		// The window opens where it was when it closed, when a screen shows enough of that place; the project in front is remembered from now on (it opens at the next start when the user asked for that).
+		_ = ShellWindowPlacement.Restore(window, Task.Run(() => settingsStore.LoadAsync()).GetAwaiter().GetResult().MainWindow, ScreenList.Read());
+		placement.Follow(window);
+
+		using LastProjectTracker lastProject = provider.GetRequiredService<LastProjectTracker>();
+
+		application.MainWindow = window;
+
+		// The key bindings load their file of overrides in the background and then attach to the window; until then the shortcuts are the defaults and nothing is bound.
+		_ = ShellKeys.StartAsync(provider, window);
+
+		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, commands, handler);
+
+		// An update that another tool runs asks TombIDE to close its projects (which asks about unsaved work) and exit. The slot stays taken until the
+		// process ends, so the update waits for the studios and language servers to stop.
+		_ = AcquireCloseSlot(window, provider.GetRequiredService<ShellViewModel>());
+
+		int exitCode = application.Run(window);
+
+		application.Shutdown();
+
+		// The message loop is over, so the writes wait without the context of the UI thread.
+		placement.Save(settingsStore);
+		lastProject.FlushAsync().GetAwaiter().GetResult();
+
+		relaunch = provider.GetRequiredService<WpfApplicationHost>().PendingRelaunch;
+
+		return exitCode;
+	}
+
+	private static SuiteCloseSlot? AcquireCloseSlot(ShellWindow window, ShellViewModel shell)
+	{
+		return SuiteCloseSlot.Acquire(SuiteApp.TombIDE, window.Dispatcher, async (_, _) =>
+		{
+			window.BringToFront();
+
+			if (!await shell.CloseAllAsync())
+				return SingleInstanceCloseDecision.Refuse("TombIDE has unsaved work.");
+
+			return SingleInstanceCloseDecision.Agree(exit: () => window.Dispatcher.BeginInvoke(window.Close));
+		});
+	}
+
+	// The window is on screen: later starts can hand their command lines over, the jump list is written, and the project of the command line opens.
+	private static void OnFirstRender(Application application, ServiceProvider provider, CommandLineOptions options, StartupCommandGate commands, ShellCommandHandler handler)
+	{
+		// The command lines that arrived while the window started are delivered now, in order, and the later ones as they come; the hand-over has been acknowledged already.
+		commands.Open(forwarded => application.Dispatcher.InvokeAsync(() => RunCommandAsync(application, handler.HandleAsync(forwarded), exitOnFalse: false)));
+
+		provider.GetRequiredService<JumpListService>().Follow(application);
+
+		// The folder of the user's themes is watched from now on (not while the window starts), so a theme file that is dropped there shows in the list.
+		provider.GetRequiredService<AppThemeService>().StartWatching();
+
+		// The automatic check for updates waits a few seconds more, so that it never competes with the start; the title bar shows an update that it finds.
+		provider.GetRequiredService<AppUpdateMonitor>().Start();
+
+		string[] files = [.. options.Files];
+
+		if (files.Length > 0)
+			_ = RunCommandAsync(application, OpenStartupFilesAsync(files, handler), exitOnFalse: true);
+		else if (options.WaitFor is null)
+			_ = RunCommandAsync(application, OpenLastProjectAsync(provider.GetRequiredService<IIdeSettingsStore>(), handler), exitOnFalse: false);
+	}
+
+	// With the setting on, the project that was in front when the IDE closed opens instead of the start page. A relaunch (it waits for the old process) shows what it was told to, never this.
+	private static async Task<bool> OpenLastProjectAsync(IIdeSettingsStore settings, ShellCommandHandler handler)
+		=> await LastProjectTracker.FindProjectToOpenAsync(settings) is not { } file || await handler.HandleAsync([file]);
+
+	private static async Task<bool> OpenStartupFilesAsync(string[] files, ShellCommandHandler handler)
+		=> await handler.HandleAsync([Path.GetFullPath(files[0])]);
+
+	// A command that fails is logged and never ends the application; a start whose project file is not a project file ends it, as the old IDE did.
+	private static async Task RunCommandAsync(Application application, Task<bool> command, bool exitOnFalse)
+	{
+		try
+		{
+			if (!await command && exitOnFalse)
+				application.Shutdown(1);
+		}
+		catch (Exception exception)
+		{
+			s_logger.Error(exception, "A command line could not be acted on.");
+		}
 	}
 }

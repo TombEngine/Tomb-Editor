@@ -1,0 +1,24 @@
+<dialogs:DialogView
+	x:Class="TombLib.WPF.Features.Pickers.ComboPickerDialog"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:tombLib="clr-namespace:TombLib.WPF"
+	Background="{DynamicResource Brush_Surface}"
+	WindowWidth="340">
+	<spaced:SpacedStackPanel Margin="{StaticResource Metric_MediumThickness}" Spacing="12">
+		<spaced:SpacedStackPanel Spacing="6">
+			<TextBlock Text="{Binding Label}" />
+			<ComboBox ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" />
+		</spaced:SpacedStackPanel>
+		<controls:DialogFooter Margin="0">
+			<Button
+				Command="{Binding OkCommand}"
+				Content="{tombLib:Localize ~Common.OK}"
+				IsDefault="True" />
+			<Button Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
+		</controls:DialogFooter>
+	</spaced:SpacedStackPanel>
+</dialogs:DialogView>

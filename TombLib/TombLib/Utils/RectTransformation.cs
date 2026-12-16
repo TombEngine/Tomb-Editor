@@ -5,7 +5,7 @@ using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.Utils
 {
-    // Represents a set of 90° operations to be performed.
+    // Represents a set of 90 degree operations to be performed.
     // All possible such transformations boil down to a mirror on X first, and a variable number of counterclockwise rotations afterwards.
     // Mirror on Z: MirrorX = true, QuadrantRotation = 2
     // Rotate clockwise: MirrorX = false, QuadrantRotation = 3
@@ -15,7 +15,7 @@ namespace TombLib.Utils
 
         private int _quadrantRotation;
 
-        // Rotations in multiples of 90° counterclockwise.
+        // Rotations in multiples of 90 degrees counterclockwise.
         public int QuadrantRotation
         {
             get { return _quadrantRotation; }

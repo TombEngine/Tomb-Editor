@@ -28,8 +28,7 @@ namespace WadTool
 
         protected override void GizmoScaleX(float newScale)
         {
-            // Set some limits to scale
-            // TODO: object risks to be too small and to be not pickable. We should add some size check
+            // The floor only stops the scale from collapsing; a very small object can still be too small to pick.
             if (newScale < 0.1f)
                 newScale = 0.1f;
 
@@ -51,7 +50,7 @@ namespace WadTool
         protected override float RotationX => 0.0f;
         protected override float RotationZ => 0.0f;
 
-        protected override float CentreCubeSize => _UIscale * _configuration.GizmoStatic_CenterCubeSize;
+        protected override float CenterCubeSize => _UIscale * _configuration.GizmoStatic_CenterCubeSize;
         protected override float TranslationConeSize => _UIscale * _configuration.GizmoStatic_TranslationConeSize;
         protected override float Size => _UIscale * _configuration.GizmoStatic_Size;
         protected override float ScaleCubeSize => _UIscale * _configuration.GizmoStatic_ScaleCubeSize;

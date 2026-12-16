@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A language library: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference.
+       Explicit usings (implicit usings are not used). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <StrictLibrary>true</StrictLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Text" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
+    <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Resources\TRX\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The language configuration (comments, brackets, auto-closing pairs, indentation) that the editor host reads through ScriptLanguageAssets. -->
+    <Content Include="Configs\Languages\TRX\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

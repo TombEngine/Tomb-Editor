@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="AvalonEdit" Version="$(AvalonEditVersion)" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Moq" Version="$(MoqVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Text" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorSpaces" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.IrisScript\TombLib.Scripting.IrisScript.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Shared with Tests/TombLib.Scripting.Tests, where the pure-logic Lua tests live. -->
+    <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Lua\FakeLanguageServerFeatureProvider.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
+    <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+    <Compile Include="..\Shared\ClassicFloorData.cs" Link="Shared\ClassicFloorData.cs" />
+    <Compile Include="..\Shared\NgCatalogLoader.cs" Link="Shared\NgCatalogLoader.cs" />
+  </ItemGroup>
+
+</Project>

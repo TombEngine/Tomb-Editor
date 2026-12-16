@@ -1,105 +1,93 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <Page Update="Properties\DesignTimeResources.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-      <ContainsDesignTimeResources>true</ContainsDesignTimeResources>
-    </Page>
-  </ItemGroup>
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The WPF app of TombIDE: views and the DI composition only. It builds as TombIDE.exe, the TombIDE of the suite.
+       The entry point is Program.cs (the WPF application is made by WPFInitializer, as in SoundTool), so there is no App.xaml. -->
   <PropertyGroup>
-    <TargetFramework>net6.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <UseWindowsForms>true</UseWindowsForms>
+    <Product>TombIDE</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
     <UseWPF>true</UseWPF>
-    <ImportWindowsDesktopTargets>true</ImportWindowsDesktopTargets>
-    <Configurations>Debug;Release</Configurations>
-    <Platforms>x64;x86</Platforms>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-    <OutputPath>..\..\Build ($(Platform))\</OutputPath>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Release'">
-    <OutputPath>..\..\BuildRelease ($(Platform))\</OutputPath>
-    <DebugType>none</DebugType>
-    <Optimize>true</Optimize>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Platform)'=='x64'">
-    <PlatformTarget>x64</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Platform)'=='x86'">
-    <PlatformTarget>x86</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup>
     <ApplicationIcon>TIDE.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+
   <ItemGroup>
-    <Reference Include="CustomTabControl, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\Libs\CustomTabControl.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="..\..\GlobalAssemblyInfo.cs">
-      <Link>GlobalAssemblyInfo.cs</Link>
-    </Compile>
-    <Compile Include="..\..\GlobalPaths.cs">
-      <Link>GlobalPaths.cs</Link>
-    </Compile>
-    <Compile Update="Controls\SideBar.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Update="Properties\Resources.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="Resources\TEN_LVL.png" />
-    <Content Include="Resources\add-48.png" />
-    <Content Include="Resources\forward-arrow-16.png" />
-    <Content Include="Resources\general_ArrowDown-16.png" />
-    <Content Include="Resources\general_ArrowUp-16.png" />
-    <Content Include="Resources\general_edit-16.png" />
-    <Content Include="Resources\general_Import-16.png" />
-    <Content Include="Resources\general_Open-16.png" />
-    <Content Include="Resources\general_plus_math-16.png" />
-    <Content Include="Resources\general_trash-16.png" />
-    <Content Include="Resources\ide-back-30.png" />
-    <Content Include="Resources\ide-folder-30.png" />
-    <Content Include="Resources\ide-master-30.png" />
-    <Content Include="Resources\ide-play-30.png" />
-    <Content Include="Resources\ide-plugin-30.png" />
-    <Content Include="Resources\ide-plugin-30_disabled.png" />
-    <Content Include="Resources\ide-script-30.png" />
-    <Content Include="Resources\ide-tools-30.png" />
-    <Content Include="Resources\ide_projectmanager.png" />
-    <Content Include="Resources\import-48.png" />
-    <Content Include="Resources\open-48.png" />
-    <Content Include="Resources\TIDE_Logo.png" />
-    <Content Include="Resources\TR1_LVL.png" />
-    <Content Include="Resources\TR2_LVL.png" />
-    <Content Include="Resources\TR3_LVL.png" />
-    <Content Include="Resources\TR4_LVL.png" />
-    <Content Include="Resources\TRNG_LVL.png" />
-    <Content Include="TIDE.ico" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="FreeImage.Standard" Version="4.3.8" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\TombIDE.ProjectMaster\TombIDE.ProjectMaster.csproj" />
+    <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
+    <ProjectReference Include="..\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <!-- The Scripting Studio and its hosting contract: the studio of each session is hosted in the Script mode. -->
     <ProjectReference Include="..\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
-    <ProjectReference Include="..\TombIDE.Shared\TombIDE.Shared.csproj" />
-    <ProjectReference Include="..\..\TombLib\TombLib.Forms\TombLib.Forms.csproj" />
+    <ProjectReference Include="..\TombIDE.ScriptingStudio.Hosting\TombIDE.ScriptingStudio.Hosting.csproj" />
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting\TombLib.Scripting.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <!-- The Command Center shows the quick pick with the popup and the theme that the Scripting Studio uses (NickelonyThemeBridge, the key router of the shortcuts). -->
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
   </ItemGroup>
+
   <ItemGroup>
-    <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="$(XamlBehaviorsWpfVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorPicker" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorPicker.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorSpaces" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Localization" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Localization.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.MessageBox" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Modal" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.NativeIcons" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.QuickPick" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.QuickPick.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Settings.KeyBindings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Settings.QuickPick" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.SingleInstance" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Windowing" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Windowing.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
+    <PackageReference Include="NLog.Extensions.Logging" Version="$(NLogVersion)" />
+    <PackageReference Include="Velopack" Version="$(VelopackVersion)" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombIDE.Tests" />
+    <!-- The icon of the window. -->
+    <Resource Include="TIDE.ico" />
+    <!-- The level badges of the engines, shown after the name of a project. -->
+    <Resource Include="Resources\Badges\TEN_LVL.png" />
+    <Resource Include="Resources\Badges\TRNG_LVL.png" />
+    <Resource Include="Resources\Badges\TR1_LVL.png" />
+    <Resource Include="Resources\Badges\TR2_LVL.png" />
+    <Resource Include="Resources\Badges\TR3_LVL.png" />
+    <Resource Include="Resources\Badges\TR4_LVL.png" />
+  </ItemGroup>
+
+  <!-- The TIDE folder (Templates, TEN, NGC, GFL, GF3, LuaLS) ships from this project: it is copied beside the executable, and published with it. -->
+  <ItemGroup>
+    <!-- Copy the entire TIDE directory. -->
+    <None Update="TIDE\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- The Assets folder of the editor (the wad and texture that a new Tomb Engine project starts with) is copied beside TombIDE.exe, where IdeResources looks for it. -->
+  <Import Project="..\..\TombEditor\EditorAssets.targets" />
+
+  <Import Project="LuaLanguageServer.targets" />
+
 </Project>

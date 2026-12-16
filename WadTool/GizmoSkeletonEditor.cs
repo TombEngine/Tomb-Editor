@@ -50,7 +50,7 @@ namespace WadTool
         protected override Vector3 Scale => Vector3.One;
         protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
 
-        protected override float CentreCubeSize => _configuration.GizmoSkeleton_CenterCubeSize;
+        protected override float CenterCubeSize => _configuration.GizmoSkeleton_CenterCubeSize;
         protected override float TranslationConeSize => _configuration.GizmoSkeleton_TranslationConeSize;
         protected override float Size => _configuration.GizmoSkeleton_Size;
         protected override float ScaleCubeSize => _configuration.GizmoSkeleton_ScaleCubeSize;

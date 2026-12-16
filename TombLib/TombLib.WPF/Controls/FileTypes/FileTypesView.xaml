@@ -1,0 +1,98 @@
+<UserControl
+    x:Class="TombLib.WPF.Controls.FileTypes.FileTypesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fileTypes="clr-namespace:TombLib.WPF.Controls.FileTypes"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:tomb="clr-namespace:TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=fileTypes:FileTypesViewModel}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+    </UserControl.Resources>
+
+    <!--  The programs are read when the page is shown, so a window that never shows it never reads the registry.  -->
+    <i:Interaction.Triggers>
+        <i:EventTrigger EventName="Loaded">
+            <i:InvokeCommandAction Command="{Binding RefreshCommand}" />
+        </i:EventTrigger>
+    </i:Interaction.Triggers>
+
+    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
+        <TextBlock
+            Style="{StaticResource MutedText}"
+            Text="{tomb:Localize Description}"
+            TextWrapping="Wrap" />
+
+        <!--  The file types: a box to tick, the program that opens the type now, and whether that is this copy.  -->
+        <spaced:SpacedStackPanel Grid.IsSharedSizeScope="True" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+            <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
+                <spaced:SpacedGrid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                </spaced:SpacedGrid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource MutedText}" Text="{tomb:Localize ColumnType}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Style="{StaticResource MutedText}"
+                    Text="{tomb:Localize ColumnOpensWith}" />
+                <TextBlock
+                    Grid.Column="2"
+                    Style="{StaticResource MutedText}"
+                    Text="{tomb:Localize ColumnStatus}" />
+            </spaced:SpacedGrid>
+
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type fileTypes:FileTypeItemViewModel}">
+                        <spaced:SpacedGrid Margin="0,2" ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
+                            <spaced:SpacedGrid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                            </spaced:SpacedGrid.ColumnDefinitions>
+                            <CheckBox
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding TypeName}"
+                                Content="{Binding Extension}"
+                                IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                IsEnabled="{Binding IsAvailable}"
+                                ToolTip="{Binding ToolTipText}"
+                                ToolTipService.ShowOnDisabled="True" />
+                            <TextBlock
+                                Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                Text="{Binding OpenedBy}"
+                                TextTrimming="CharacterEllipsis"
+                                ToolTip="{Binding OpenedBy}" />
+                            <TextBlock
+                                Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                Text="{Binding StatusText}" />
+                        </spaced:SpacedGrid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </spaced:SpacedStackPanel>
+
+        <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            <Button
+                Command="{Binding UseThisCopyCommand}"
+                Content="{tomb:Localize UseThisCopy}"
+                ToolTip="{tomb:Localize UseThisCopyHint}" />
+            <Button Command="{Binding RefreshCommand}" Content="{tomb:Localize Refresh}" />
+        </spaced:SpacedStackPanel>
+
+        <!--  What the last action did to each type; collapsed until there is something to say.  -->
+        <controls:InfoBar
+            Message="{Binding ResultMessage}"
+            Severity="{Binding ResultSeverity}"
+            Visibility="{Binding HasResult, Converter={StaticResource BoolToVisConverter}}" />
+    </spaced:SpacedStackPanel>
+</UserControl>

@@ -1,0 +1,113 @@
+<dialogs:DialogView
+    x:Class="TombEditor.Features.Dialogs.Static.StaticWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Static"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=vm:StaticWindowViewModel}"
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="320">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
+
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+        <spaced:SpacedStackPanel
+            Grid.Row="0"
+            IsEnabled="{Binding StandardFlagsEnabled}"
+            Spacing="{StaticResource Metric_SmallThicknessWidth}">
+            <CheckBox Content="{tombLib:Localize DisableCollision}" IsChecked="{Binding DisableCollision, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize GlassTransparency}" IsChecked="{Binding GlassTransparency, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize IceTransparency}" IsChecked="{Binding IceTransparency, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize DamageLaraOnContact}" IsChecked="{Binding DamageLaraOnContact, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize BurnLaraOnCollision}" IsChecked="{Binding BurnLaraOnCollision, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize ExplodeKillingOnCollision}" IsChecked="{Binding ExplodeKillingOnCollision, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize PoisonLaraOnCollision}" IsChecked="{Binding PoisonLaraOnCollision, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize HugeCollision}" IsChecked="{Binding HugeCollision, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize HardShatter}" IsChecked="{Binding HardShatter, Mode=TwoWay}" />
+            <CheckBox Content="{tombLib:Localize HeavyTriggerOnCollision}" IsChecked="{Binding HeavyTriggerOnCollision, Mode=TwoWay}" />
+        </spaced:SpacedStackPanel>
+
+        <CheckBox
+            Grid.Row="1"
+            Content="{tombLib:Localize SpecificShatter}"
+            IsChecked="{Binding SpecificShatter, Mode=TwoWay}" />
+
+        <spaced:SpacedGrid
+            Grid.Row="2"
+            ColumnDefinitions="Auto,*"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+            <CheckBox
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                Content="{tombLib:Localize Scalable}"
+                IsChecked="{Binding Scalable, Mode=TwoWay}" />
+            <controls:NumericUpDown
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Increment="1"
+                Visibility="{Binding Scalable, Converter={StaticResource BoolToVis}}"
+                Maximum="1023"
+                Minimum="0"
+                Value="{Binding ScalableValue, Mode=TwoWay}" />
+        </spaced:SpacedGrid>
+
+        <spaced:SpacedGrid
+            Grid.Row="3"
+            ColumnDefinitions="Auto,*"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+            <Label
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                Content="{tombLib:Localize Ocb}" />
+            <TextBox
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                PreviewTextInput="OcbTextBox_PreviewTextInput" Text="{Binding OcbText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        </spaced:SpacedGrid>
+
+        <spaced:SpacedGrid
+            Grid.Row="4"
+            ColumnDefinitions="Auto,*"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+            Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
+            <Label
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                Content="{tombLib:Localize Color}" />
+            <controls:ColorPickerButton
+                Grid.Column="1"
+                Height="24"
+                Command="{Binding PickColorCommand}"
+                SelectedColor="{Binding DisplayColor, Mode=TwoWay}" />
+        </spaced:SpacedGrid>
+
+        <spaced:SpacedStackPanel
+            Grid.Row="5"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            <Button
+                Width="80"
+                Command="{Binding ConfirmCommand}"
+                Content="{tombLib:Localize ~Common.OK}"
+                IsDefault="True" />
+            <Button
+                Width="80"
+                Command="{Binding CancelCommand}"
+                Content="{tombLib:Localize ~Common.Cancel}"
+                IsCancel="True" />
+        </spaced:SpacedStackPanel>
+    </spaced:SpacedGrid>
+</dialogs:DialogView>

@@ -1,5 +1,6 @@
-﻿using DarkUI.Config;
-using DarkUI.Win32;
+#nullable enable
+
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
@@ -7,104 +8,160 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
-using System.Windows.Forms;
+using System.Windows;
+using System.Windows.Threading;
 using TombLib.Services;
 using TombLib.Services.Abstract;
+using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+using Velopack;
+using WadTool.Agent;
+using WadTool.Composition;
+using WadTool.Features.Dialogs;
+using WadTool.Settings;
 
-namespace WadTool
+namespace WadTool;
+
+internal static class Program
 {
-    static class Program
+    /// <summary>Starts the WPF application with the requested WAD and reference level.</summary>
+    [STAThread]
+    public static void Main(string[] args)
     {
-        /// <summary>
-        /// The main entry point of the application.
-        /// </summary>
-        [STAThread]
-        public static void Main(string[] args)
+        // Velopack runs its hooks in the main executable only; here it only notes the start.
+        SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.WadTool, args).Run();
+        UserSettingsMigration.CopyLatestWhenMissing();
+
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+        // An agent starts WadTool.exe --mcp-relay to reach the running program. The relay creates no window and must come before anything that looks at the other instances.
+        if (WadToolAgentRelay.TryRun(args))
+            return;
+
+        var initialEvents = new List<LogEventInfo>();
+
+        // The first start migrates the XML configuration and the recent files of the earlier versions into the JSON file; the live configuration is filled from the store.
+        var settings = WadToolSettingsStore.Open(WadToolUserData.SettingsFile, () => WadToolSettingsMigration.ReadInstalled(initialEvents), initialEvents);
+        var session = new WadToolSettingsSession(settings);
+        var configuration = session.Configuration;
+
+        // Like Tomb Editor, this tool keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
+        WheelBehavior.RequireFocus = false;
+
+        // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
+        var themeStore = ConfigurationThemeStore.Create(session);
+
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.WadTool) }, WadToolDialogCatalog.Register);
+        services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
+        services.AddSingleton<IColorPickerService, ColorPickerService>();
+        services.AddWadTool(session, WadToolUserData.KeyBindingsFile);
+        using var provider = services.BuildServiceProvider();
+        ServiceLocator.Configure(provider);
+        using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
+        settings.EndStartupLog();
+        if (!DefaultPaths.CheckCatalog(DefaultPaths.EngineCatalogsDirectory, message => provider.GetRequiredService<IMessageService>().ShowError(message, "WadTool")))
+            return;
+
+        TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
+        var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(application.Dispatcher));
+        Run(application, provider, args, log);
+        application.Shutdown();
+
+        // The container and the log are disposed here, because the exit below skips the end of this scope. The settings are written at the close of the window already, and what
+        // the container disposes (the commands, the shell, the tool object) holds no thread or device of its own.
+        provider.Dispose();
+        log.Dispose();
+
+        // The shared rendering device owns a foreground thread after the application shuts down.
+        Environment.Exit(0);
+    }
+
+    private static void Run(Application application, IServiceProvider provider, string[] args, Logging log)
+    {
+        var messages = provider.GetRequiredService<IMessageService>();
+        var themes = provider.GetRequiredService<AppThemeService>();
+
+        void ReportException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
-            var services = WPFInitializer.InitializeWPF();
-            services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
-            ServiceLocator.Configure(services.BuildServiceProvider());
-
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
-            // Load configuration
-            var initialEvents = new List<LogEventInfo>();
-            var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
-
-            // Update DarkUI configuration
-            Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
-
-            // Setup logging
-            using (var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents))
-            {
-                Application.EnableVisualStyles();
-                Application.SetDefaultFont(new System.Drawing.Font("Segoe UI", 8.25f));
-                Application.SetCompatibleTextRenderingDefault(false);
-                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-                Application.ThreadException += (sender, e) =>
-                {
-                    log.HandleException(e.Exception);
-                    using (var dialog = new ThreadExceptionDialog(e.Exception))
-                        if (dialog.ShowDialog() == DialogResult.Abort)
-                            Environment.Exit(1);
-                };
-
-                configuration.SaveTry();
-
-                if (!DefaultPaths.CheckCatalog(DefaultPaths.EngineCatalogsDirectory))
-                    Environment.Exit(1);
-
-                TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
-
-                Application.AddMessageFilter(new ControlScrollFilter());
-                SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-
-                using (WadToolClass tool = new WadToolClass(configuration))
-                {
-                    string startWad = null;
-                    string refLevel = null;
-
-                    if (args.Length > 0)
-                    {
-                        bool loadAsRefLevel = false;
-
-                        foreach (var arg in args)
-                        {
-                            if (arg.Equals("-r", StringComparison.InvariantCultureIgnoreCase))
-                                loadAsRefLevel = true;
-                            else
-                            {
-                                if (!File.Exists(arg))
-                                    continue; // No file and no valid argument, don't even try to load anything
-
-                                if (loadAsRefLevel)
-                                {
-                                    if (arg.EndsWith("prj2", StringComparison.InvariantCultureIgnoreCase))
-                                        refLevel = arg;
-                                }
-                                else
-                                    startWad = arg;
-
-                                loadAsRefLevel = false; // Reset arg mode if no expected path was found next to it
-                            }
-                        }
-                    }
-
-                    using (FormMain form = new FormMain(tool))
-                    {
-                        form.Show();
-
-                        if (!string.IsNullOrEmpty(refLevel)) WadActions.LoadReferenceLevel(tool, form, refLevel);
-                        if (!string.IsNullOrEmpty(startWad)) WadActions.LoadWad(tool, form, true, startWad);
-
-                        Application.Run(form);
-                    }
-                }
-            }
+            log.HandleException(e.Exception);
+            messages.ShowError(e.Exception.ToString(), "WadTool - unhandled exception");
+            e.Handled = true;
         }
+
+        application.DispatcherUnhandledException += ReportException;
+        try
+        {
+            var tool = provider.GetRequiredService<WadToolClass>();
+            var startup = ParseArguments(args);
+            var mainWindow = provider.GetRequiredService<MainWindow>();
+
+            // An update that another tool runs asks WadTool to save and close. The slot stays taken until the process ends.
+            _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.WadTool, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
+
+            mainWindow.ContentRendered += (_, _) => {
+                // The themes folder is read and watched once the window is up.
+                themes.StartWatching();
+
+                // The agent bridge starts when the user turned it on in Options, and the keys load without blocking the window; a failure of either is logged and the menus and buttons work.
+                _ = WadToolStartup.StartAsync(provider, mainWindow);
+
+                // The loads can show a box, and the agent bridge is open already: they are the user's work, so the runs of an agent wait.
+                using (provider.GetRequiredService<WadToolRunActivity>().BeginUserRun())
+                {
+                    if (startup.ReferenceLevel is not null)
+                        WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);
+                    if (startup.Wad is not null)
+                        WadActions.LoadWad(tool, mainWindow.GetWin32Window(), true, startup.Wad);
+                }
+            };
+            application.Run(mainWindow);
+        }
+        catch (Exception exception)
+        {
+            log.HandleException(exception);
+            messages.ShowError(exception.ToString(), "WadTool - startup failure");
+        }
+        finally
+        {
+            application.DispatcherUnhandledException -= ReportException;
+        }
+    }
+
+    private static (string? Wad, string? ReferenceLevel) ParseArguments(IEnumerable<string> arguments)
+    {
+        string? wad = null;
+        string? referenceLevel = null;
+        bool loadReferenceLevel = false;
+        foreach (var argument in arguments)
+        {
+            if (argument.Equals("-r", StringComparison.OrdinalIgnoreCase))
+            {
+                loadReferenceLevel = true;
+                continue;
+            }
+
+            if (!File.Exists(argument))
+                continue;
+
+            if (loadReferenceLevel)
+            {
+                if (argument.EndsWith("prj2", StringComparison.OrdinalIgnoreCase))
+                    referenceLevel = argument;
+            }
+            else
+            {
+                wad = argument;
+            }
+
+            loadReferenceLevel = false;
+        }
+
+        return (wad, referenceLevel);
     }
 }

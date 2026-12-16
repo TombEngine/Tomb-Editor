@@ -1,0 +1,97 @@
+<Window
+	x:Class="TombIDE.ScriptingStudio.Agent.AgentChangeReviewWindow"
+	x:ClassModifier="internal"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:agent="clr-namespace:TombIDE.ScriptingStudio.Agent"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	Width="900"
+	Height="680"
+	MinWidth="520"
+	MinHeight="360"
+	darkUI:WindowOptions.ShowMinMaxButtons="False"
+	Background="{DynamicResource Brush_Surface}"
+	ShowInTaskbar="False"
+	Style="{DynamicResource CustomWindowStyle}"
+	WindowStartupLocation="CenterOwner">
+
+	<!-- The review of a change that an agent proposes: every changed line of every hunk, a choice for each hunk, and the description of the agent last, labeled as its own.
+	     The document headers, hunk headers and lines are one flat list that the panel virtualizes, so a rewrite of a large script does not make tens of thousands of elements; nothing is cut. -->
+	<Window.Resources>
+		<DataTemplate DataType="{x:Type agent:AgentDocumentChange}">
+			<TextBlock Margin="0,10,0,4" FontWeight="Bold" Text="{Binding DisplayPath, Mode=OneWay}" />
+		</DataTemplate>
+
+		<DataTemplate DataType="{x:Type agent:AgentHunk}">
+			<CheckBox Margin="0,6,0,2" FontWeight="SemiBold" IsChecked="{Binding IsAccepted}" Content="{Binding Header, Mode=OneWay}" />
+		</DataTemplate>
+
+		<DataTemplate DataType="{x:Type agent:AgentHunkLine}">
+			<Border x:Name="Row" Margin="16,0,0,0" Background="{DynamicResource Brush_Status_Success_Background}">
+				<TextBlock FontFamily="Consolas" TextWrapping="NoWrap">
+					<Run Text="{Binding Marker, Mode=OneWay}" /><Run Text="{Binding Text, Mode=OneWay}" />
+				</TextBlock>
+			</Border>
+			<DataTemplate.Triggers>
+				<DataTrigger Binding="{Binding Kind}" Value="Removed">
+					<Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
+				</DataTrigger>
+			</DataTemplate.Triggers>
+		</DataTemplate>
+	</Window.Resources>
+
+	<Grid Margin="12" RowDefinitions="*,Auto,Auto">
+		<spaced:SpacedGrid RowDefinitions="Auto,*" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
+			<TextBlock Grid.Row="0" TextWrapping="Wrap" Text="{tombLib:Localize ~TombIDE.Agent.Review.Intro}" />
+
+			<ItemsControl
+				x:Name="ChangesList"
+				Grid.Row="1"
+				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Agent.Review.ChangesName}"
+				ItemsSource="{Binding Rows, Mode=OneWay}"
+				ScrollViewer.CanContentScroll="True"
+				ScrollViewer.HorizontalScrollBarVisibility="Auto"
+				ScrollViewer.VerticalScrollBarVisibility="Auto"
+				VirtualizingPanel.IsVirtualizing="True"
+				VirtualizingPanel.VirtualizationMode="Recycling">
+				<ItemsControl.Template>
+					<ControlTemplate TargetType="{x:Type ItemsControl}">
+						<ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+							<ItemsPresenter />
+						</ScrollViewer>
+					</ControlTemplate>
+				</ItemsControl.Template>
+				<ItemsControl.ItemsPanel>
+					<ItemsPanelTemplate>
+						<VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
+					</ItemsPanelTemplate>
+				</ItemsControl.ItemsPanel>
+			</ItemsControl>
+		</spaced:SpacedGrid>
+
+		<!-- The text of the agent is shown after the facts, as its own claim, on one line. The panel is collapsed when there is no description; its top margin goes with it, so no gap is left. -->
+		<spaced:SpacedStackPanel
+			x:Name="DescriptionPanel"
+			Grid.Row="1"
+			Margin="0,8,0,0"
+			Orientation="Horizontal"
+			Spacing="6">
+			<TextBlock FontStyle="Italic" Text="{tombLib:Localize ~TombIDE.Agent.Review.DescriptionLabel}" />
+			<TextBlock TextTrimming="CharacterEllipsis" MaxWidth="600" Text="{Binding Description}" />
+		</spaced:SpacedStackPanel>
+
+		<darkUI:DialogFooter Grid.Row="2">
+			<darkUI:DialogFooter.LeadingContent>
+				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+					<Button Command="{Binding SelectAllCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.SelectAll}" />
+					<Button Command="{Binding SelectNoneCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.SelectNone}" />
+				</spaced:SpacedStackPanel>
+			</darkUI:DialogFooter.LeadingContent>
+
+			<Button x:Name="ApplyButton" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.Accept}" />
+			<Button Command="{Binding RejectCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.Reject}" IsCancel="True" />
+		</darkUI:DialogFooter>
+	</Grid>
+</Window>

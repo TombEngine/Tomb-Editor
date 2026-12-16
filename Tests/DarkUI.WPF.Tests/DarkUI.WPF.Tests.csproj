@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Guard tests of DarkUI.WPF: primitive sizes, palette values, pixels, metrics, resource keys and animations.
+       net10.0-windows with WPF: every test that touches a control runs on the STA thread of DarkUiTestHost. GPU-free: it draws with
+       RenderTargetBitmap, which uses the software rasterizer, and it never shows a window. -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+  </ItemGroup>
+
+  <!-- The contrast report: one helper for every test project that measures a contrast. -->
+  <ItemGroup>
+    <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
+    <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
+    <Compile Include="../Shared/WindowPlacementKit.cs" Link="Shared/WindowPlacementKit.cs" />
+  </ItemGroup>
+
+</Project>

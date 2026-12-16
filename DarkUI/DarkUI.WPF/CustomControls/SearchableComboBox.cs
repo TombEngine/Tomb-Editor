@@ -60,6 +60,29 @@ public class SearchableComboBox : ComboBox
 			new FrameworkPropertyMetadata(string.Empty));
 	}
 
+	/// <summary>
+	/// Opens the drop-down and moves keyboard focus to the search box with its text selected.
+	/// </summary>
+	public void OpenAndFocusSearch()
+	{
+		Dispatcher.BeginInvoke(() =>
+		{
+			IsDropDownOpen = true;
+			ApplyTemplate();
+			UpdateLayout();
+
+			Dispatcher.BeginInvoke(() =>
+			{
+				if (SearchTextBox is not { } searchTextBox)
+					return;
+
+				Keyboard.Focus(searchTextBox);
+				searchTextBox.Focus();
+				searchTextBox.SelectAll();
+			}, System.Windows.Threading.DispatcherPriority.Input);
+		}, System.Windows.Threading.DispatcherPriority.Input);
+	}
+
 	public override void OnApplyTemplate()
 	{
 		base.OnApplyTemplate();
@@ -106,6 +129,13 @@ public class SearchableComboBox : ComboBox
 				Dispatcher.BeginInvoke(() => textBox.Focus(), DispatcherPriority.Loaded);
 		}
 
+		// The control is the tab stop (its arrow button is not), so Space opens the list as it did on the button; the focus goes to the search box above.
+		if (e.Key is Key.Space && !IsDropDownOpen && ReferenceEquals(e.OriginalSource, this) && Keyboard.Modifiers is ModifierKeys.None)
+		{
+			IsDropDownOpen = true;
+			e.Handled = true;
+		}
+
 		base.OnKeyDown(e);
 	}
 
@@ -115,6 +145,8 @@ public class SearchableComboBox : ComboBox
 		{
 			FindNext();
 			PerformedSpecialAction = true;
+			// Prevent Enter from bubbling up to the parent Window's IsDefault button.
+			e.Handled = true;
 		}
 	}
 

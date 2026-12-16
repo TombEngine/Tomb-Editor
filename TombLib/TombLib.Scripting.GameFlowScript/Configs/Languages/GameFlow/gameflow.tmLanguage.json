@@ -1,0 +1,71 @@
+{
+  "name": "GameFlow",
+  "scopeName": "source.gameflow",
+  "comment": "TextMate grammar of the GameFlow script. The keyword lists are those of Resources/GameFlow/GameFlowDefinitions.json; GameFlowGrammarTests fails when they drift apart. Scopes follow the token scope table of the editor themes (Themes/README.md).",
+  "patterns": [
+    {
+      "include": "#blockComment"
+    },
+    {
+      "include": "#lineComment"
+    },
+    {
+      "include": "#section"
+    },
+    {
+      "include": "#specialProperty"
+    },
+    {
+      "include": "#property"
+    },
+    {
+      "include": "#constant"
+    },
+    {
+      "include": "#value"
+    }
+  ],
+  "repository": {
+    "blockComment": {
+      "name": "comment.block.gameflow",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    "lineComment": {
+      "name": "comment.line.gameflow",
+      "match": "//.*$"
+    },
+    "section": {
+      "match": "(?i)^(\\b(?:DEMOLEVEL|END|FRONTEND|GAME_STRINGS|GYM|LEVEL|OPTIONS|PC_STRINGS|PSX_STRINGS|SEQUENCE|TITLE)\\b:)",
+      "captures": {
+        "1": {
+          "name": "entity.name.tag.section.gameflow"
+        }
+      }
+    },
+    "specialProperty": {
+      "match": "(?i)^(\\b(?:DESCRIPTION|GameStrings|PCGameStrings|PSXGameStrings)\\b:)",
+      "captures": {
+        "1": {
+          "name": "entity.other.attribute-name.property.gameflow"
+        }
+      }
+    },
+    "property": {
+      "match": "(?i)^[ \\t]*(\\b(?:BONUS|CHEAT_ENABLE|CHEATMODECHECK_DISABLED|Cold|COMPLETE|CUT|CUTANGLE|CYPHER_CODE|DEADLY_WATER|Death|DEMO|DEMOVERSION|DOZY_CHEAT_ENABLED|ENABLE_CHEAT_CODE|EXITGAME|FIRSTOPTION|FMV|FMV_END|FMV_START|GAME|GAMECOMPLETE|Globe|GYM_DISABLED|KEY1|KEY2|KEY3|KEY4|KILLTOCOMPLETE|LANGUAGE|LOAD_PIC|LOADSAVE_DISABLED|LOCKOUT_OPTIONRING|Map|NOFLOOR|NOINPUT_TIME|NOINPUT_TIMEOUT|ON_DEMO_END|ON_DEMO_INTERRUPT|ONDEATH_DEMO_MODE|ONDEATH_INGAME|PCDEMO|PCFILE|PCFMV|PCNOINPUT_TIME|PICKUP1|PICKUP2|PSXFILE|PSXFMV|PSXNOINPUT_TIME|PSXSTARTINV|PUZZLE1|PUZZLE2|PUZZLE3|PUZZLE4|Rain|REMOVE_AMMO|REMOVE_WEAPONS|SCREENSIZING_DISABLED|SECRET1|SECRET2|SECRET3|SECRET4|SECRET_TRACK|SECRETS|SECURITYTAG|SELECT_ANY_LEVEL|SINGLELEVEL|Snow|SPECIAL1|SPECIAL2|STARTANIM|STARTINV|SUNSET|TITLE_DISABLED|TITLE_REPLACE|TRACK|Water|WaterClr|WaterParts)\\b:)",
+      "captures": {
+        "1": {
+          "name": "support.function.property.gameflow"
+        }
+      }
+    },
+    "constant": {
+      "name": "constant.language.gameflow",
+      "match": "(?i)\\b(?:AUTOPISTOLS|AUTOPISTOLS_AMMO|BIGMEDI|CRYSTAL|DESERTEAGLE|DESERTEAGLE_AMMO|ELECTRIC|EXIT_TO_TITLE|FLARES|GRENADE|GRENADE_AMMO|HARPOON|HARPOON_AMMO|KEY1|KEY2|KEY3|KEY4|LAVA|M16|M16_AMMO|MEDI|MP5|MP5_AMMO|PICKUP1|PICKUP2|PISTOLS|PISTOLS_AMMO|PUZZLE1|PUZZLE2|PUZZLE3|PUZZLE4|RAPIDS|ROCKET|ROCKET_AMMO|SHOTGUN|SHOTGUN_AMMO|UZI_AMMO|UZIS)\\b"
+    },
+    "value": {
+      "name": "string.unquoted.value.gameflow",
+      "match": "[\\w\\\"'.\\\\]+"
+    }
+  }
+}

@@ -86,7 +86,7 @@ namespace TombLib.LevelData
             base.RemoveFromRoom(level, room);
         }
 
-        public string PrimaryAttribDesc => "Colour";
+        public string PrimaryAttribDesc => "Color";
         public string SecondaryAttribDesc => "Light type";
 
         public bool ReplaceableEquals(IReplaceable other, bool withProperties = false)

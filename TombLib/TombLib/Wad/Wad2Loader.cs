@@ -573,7 +573,6 @@ namespace TombLib.Wad
                 if (id == Wad2Chunks.MoveableBoneName)
                 {
                     bone.Name = chunkIO.ReadChunkString(chunkSize);
-                    //Console.WriteLine("Processing " + bone.Name);
                 }
                 else if (id == Wad2Chunks.MoveableBoneTranslation)
                     bone.Translation = chunkIO.ReadChunkVector3(chunkSize);

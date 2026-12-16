@@ -99,7 +99,14 @@ namespace TombLib.Wad
         public bool HasAttributes => VertexAttributes.Count == VertexPositions.Count;
         public bool HasWeights => VertexWeights.Count == VertexPositions.Count;
 
-        public List<TextureArea> TextureAreas => Polys.AsParallel().Select(p => p.Texture.GetCanonicalTexture(p.IsTriangle)).Distinct().ToList();
+#nullable enable
+
+        // The canonical areas in the order of the polygons, without duplicates. The order matters: the first area of
+        // Wad2.MeshTexInfosUnique is the placeholder texture of the mesh imports. It is collected sequentially because it is
+        // called for every mesh of a wad on each change of the wad, and typical meshes are small.
+        public List<TextureArea> TextureAreas => Polys.Select(p => p.Texture.GetCanonicalTexture(p.IsTriangle)).Distinct().ToList();
+
+#nullable restore
 
         public static readonly TextureArea EmptyTextureArea = new TextureArea()
         {
@@ -774,4 +781,3 @@ namespace TombLib.Wad
         public static WadMesh Empty { get; } = new WadMesh() { Name = string.Empty };
     }
 }
-

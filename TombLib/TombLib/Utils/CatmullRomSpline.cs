@@ -17,7 +17,7 @@ namespace TombLib.Utils
         ///   [first_dup, cam0, cam1, ..., camN-1, last_dup]
         /// </para>
         /// <para>
-        /// t ∈ [0, numSegments] where numSegments = knots.Length - 3.
+        /// t in [0, numSegments] where numSegments = knots.Length - 3.
         /// At integer values of t, the result equals the corresponding camera value exactly.
         /// </para>
         /// </summary>

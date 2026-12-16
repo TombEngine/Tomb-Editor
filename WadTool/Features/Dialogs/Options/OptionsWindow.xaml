@@ -1,0 +1,171 @@
+<dialogs:DialogView
+    x:Class="WadTool.Features.Dialogs.Options.OptionsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fileTypes="clr-namespace:TombLib.WPF.Controls.FileTypes;assembly=TombLib.WPF"
+    xmlns:local="clr-namespace:WadTool.Features.Dialogs.Options"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=local:OptionsWindowViewModel}"
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="643"
+    WindowHeight="615"
+    darkUI:WindowOptions.ShowMinMaxButtons="False">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!--  Editor templates, one per OptionKind  -->
+        <DataTemplate x:Key="BoolTemplate">
+            <CheckBox Margin="0,3" Content="{Binding Label}" IsChecked="{Binding Value, Mode=TwoWay}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="NumberTemplate">
+            <DockPanel Margin="0,3">
+                <TextBlock
+                    Width="260"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Label}" />
+                <controls:NumericUpDown
+                    Width="64"
+                    DockPanel.Dock="Left"
+                    DecimalPlaces="{Binding DecimalPlaces}"
+                    Increment="{Binding Increment}"
+                    IsEnabled="{Binding IsEnabled}"
+                    Maximum="{Binding Maximum}"
+                    Minimum="{Binding Minimum}"
+                    Value="{Binding Value, Mode=TwoWay}" />
+                <TextBlock
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding Suffix}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TextTemplate">
+            <DockPanel Margin="0,3">
+                <TextBlock
+                    Width="260"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Label}" />
+                <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ComboTemplate">
+            <DockPanel Margin="0,3">
+                <TextBlock
+                    Width="260"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Label}" />
+                <ComboBox ItemsSource="{Binding Items}" SelectedItem="{Binding Value, Mode=TwoWay}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ColorTemplate">
+            <DockPanel Margin="0,3">
+                <TextBlock
+                    Width="260"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Label}" />
+                <controls:ColorPickerButton
+                    Width="78"
+                    Height="22"
+                    HorizontalAlignment="Left"
+                    Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
+                    CommandParameter="{Binding}"
+                    SelectedColor="{Binding Value, Mode=OneWay}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <!--  The picker needs the width of the page (a combo box, two links and a list of problems), so its label sits above it.  -->
+        <DataTemplate x:Key="ThemePickerTemplate">
+            <spaced:SpacedStackPanel Margin="0,3" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                <TextBlock Text="{Binding Label}" />
+                <theming:ThemePickerView DataContext="{Binding Picker}" />
+            </spaced:SpacedStackPanel>
+        </DataTemplate>
+
+        <!--  The page of the file types takes the width of the group; it keeps its own state, which the row holds.  -->
+        <DataTemplate x:Key="FileTypesTemplate">
+            <fileTypes:FileTypesView Margin="0,3" DataContext="{Binding FileTypes}" />
+        </DataTemplate>
+
+        <local:OptionTemplateSelector
+            x:Key="OptionSelector"
+            BoolTemplate="{StaticResource BoolTemplate}"
+            ColorTemplate="{StaticResource ColorTemplate}"
+            ComboTemplate="{StaticResource ComboTemplate}"
+            FileTypesTemplate="{StaticResource FileTypesTemplate}"
+            NumberTemplate="{StaticResource NumberTemplate}"
+            TextTemplate="{StaticResource TextTemplate}"
+            ThemePickerTemplate="{StaticResource ThemePickerTemplate}" />
+
+        <!--  Hide options / groups filtered out by the search box  -->
+        <Style x:Key="OptionContainerStyle" TargetType="ContentPresenter">
+            <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVis}}" />
+        </Style>
+
+        <!--  A group: a titled box containing its options  -->
+        <DataTemplate x:Key="GroupTemplate">
+            <GroupBox Header="{Binding Header}" Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
+                <GroupBox.Margin>
+                    <Thickness Bottom="{StaticResource Metric_MediumThicknessWidth}" />
+                </GroupBox.Margin>
+                <ItemsControl
+                    ItemContainerStyle="{StaticResource OptionContainerStyle}"
+                    ItemTemplateSelector="{StaticResource OptionSelector}"
+                    ItemsSource="{Binding Items}" />
+            </GroupBox>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
+
+        
+
+        <!--  Buttons  -->
+        <Grid DockPanel.Dock="Bottom" Margin="0,6,0,0">
+            <Button Width="120" HorizontalAlignment="Left" Command="{Binding PageDefaultsCommand}" Content="{tombLib:Localize ResetPageToDefaults}" />
+            <spaced:SpacedStackPanel
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                <Button Width="80" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~Common.Apply}" />
+                <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" IsDefault="True" />
+                <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
+            </spaced:SpacedStackPanel>
+        </Grid>
+
+        <!--  Tabs  -->
+        <TabControl
+            ItemsSource="{Binding Tabs}"
+            SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+            Style="{DynamicResource SidebarTabControlStyle}">
+            <TabControl.ItemContainerStyle>
+                <Style BasedOn="{StaticResource SidebarTabItemStyle}" TargetType="TabItem">
+                    <Setter Property="Header" Value="{Binding Header}" />
+                    <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVis}}" />
+                </Style>
+            </TabControl.ItemContainerStyle>
+            <TabControl.ContentTemplate>
+                <DataTemplate>
+                    <ScrollViewer Margin="{StaticResource Metric_SmallThickness}" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
+                    </ScrollViewer>
+                </DataTemplate>
+            </TabControl.ContentTemplate>
+        </TabControl>
+    </DockPanel>
+</dialogs:DialogView>

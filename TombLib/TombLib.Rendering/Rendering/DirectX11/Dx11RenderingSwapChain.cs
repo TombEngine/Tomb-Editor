@@ -192,7 +192,7 @@ namespace TombLib.Rendering.DirectX11
             fixed (byte* data = new byte[bufferSize])
             {
                 Vector3* positions = (Vector3*)(data);
-                Vector4* colours   = (Vector4*)(data + vertexCount * sizeof(Vector3));
+                Vector4* colors    = (Vector4*)(data + vertexCount * sizeof(Vector3));
                 ulong*   uvws      = (ulong*)  (data + vertexCount * (sizeof(Vector3) + sizeof(Vector4)));
 
                 // Setup vertices
@@ -214,7 +214,7 @@ namespace TombLib.Rendering.DirectX11
                     uvws[i * 6 + 2] = uvws[i * 6 + 3] = Dx11RenderingDevice.CompressUvw(texPos, textureScaling, new Vector2(texSize.X - 0.5f, texSize.Y - 0.5f));
 
                     for (int j = 0; j < 6; j++)
-                        colours[i * 6 + j] = sprite.Tint;
+                        colors[i * 6 + j] = sprite.Tint;
                 }
 
                 // Create GPU resources
@@ -224,7 +224,7 @@ namespace TombLib.Rendering.DirectX11
                 {
                     var VertexBufferBindings = new VertexBufferBinding[] {
                         new VertexBufferBinding(VertexBuffer, sizeof(Vector3), (int)((byte*)positions - data)),
-                        new VertexBufferBinding(VertexBuffer, sizeof(Vector4), (int)((byte*)colours - data)),
+                        new VertexBufferBinding(VertexBuffer, sizeof(Vector4), (int)((byte*)colors - data)),
                         new VertexBufferBinding(VertexBuffer, sizeof(ulong), (int)((byte*)uvws - data)) };
 
                     // Render

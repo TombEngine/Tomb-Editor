@@ -1,0 +1,52 @@
+#nullable enable
+
+namespace SoundTool.Commands;
+
+/// <summary>The ids of the commands of SoundTool, which the menus, the keys and the agents name.</summary>
+public static class SoundToolCommandIds
+{
+    // File.
+    public const string FileNew = "file.new";
+    public const string FileOpen = "file.open";
+    public const string FileSave = "file.save";
+    public const string FileSaveAs = "file.saveAs";
+    public const string FileClearRecent = "file.clearRecent";
+
+    // The reference project.
+    public const string ReferenceLoad = "reference.load";
+    public const string ReferenceUnload = "reference.unload";
+
+    // The application.
+    public const string AppExit = "app.exit";
+
+    // The catalog, for agents.
+    public const string CatalogList = "catalog.list";
+
+    // Sounds.
+    public const string SoundAdd = "sound.add";
+    public const string SoundCreate = "sound.create";
+    public const string SoundSelect = "sound.select";
+    public const string SoundDelete = "sound.delete";
+    public const string SoundCopy = "sound.copy";
+    public const string SoundPaste = "sound.paste";
+    public const string SoundReset = "sound.reset";
+    public const string SoundPlay = "sound.play";
+    public const string SoundStop = "sound.stop";
+    public const string SoundFindNext = "sound.findNext";
+    public const string SoundIncludeAll = "sound.includeAll";
+    public const string SoundExcludeAll = "sound.excludeAll";
+
+    // Samples.
+    public const string SampleAdd = "sample.add";
+    public const string SampleBrowse = "sample.browse";
+    public const string SampleDelete = "sample.delete";
+
+    // MAIN.SFX.
+    public const string SfxBuildTr2 = "sfx.buildTr2";
+    public const string SfxBuildTr3 = "sfx.buildTr3";
+    public const string SfxUnpack = "sfx.unpack";
+
+    // Tools and help.
+    public const string ToolsOptions = "tools.options";
+    public const string HelpAbout = "help.about";
+}

@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- The rules of a library that sets StrictLibrary=true: an XML documentation file, a missing public comment (CS1591) as an error, and the code style rules of
+       .editorconfig enforced in the build. Directory.Build.props imports this file before the C# targets, because they derive the documentation file item from
+       DocumentationFile. -->
+  <PropertyGroup Condition="'$(StrictLibrary)' == 'true'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DocumentationFile>$(IntermediateOutputPath)$(AssemblyName).xml</DocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+</Project>

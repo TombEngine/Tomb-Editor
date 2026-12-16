@@ -1,0 +1,46 @@
+<UserControl
+    x:Class="TombEditor.Features.DockableViews.PalettePanel.PaletteView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:TombEditor"
+    xmlns:local="clr-namespace:TombEditor.Features.DockableViews.PalettePanel"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    d:DesignHeight="120"
+    d:DesignWidth="645"
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d">
+
+    <DockPanel Margin="{StaticResource Metric_SmallThickness}" LastChildFill="True">
+        <spaced:SpacedStackPanel
+            x:Name="PaletteToolbar"
+            DockPanel.Dock="Left"
+            Spacing="{StaticResource Metric_SmallThicknessWidth}">
+            <Button
+                Command="{Binding ResetPaletteCommand}"
+                IsEnabled="{Binding CanResetPalette}"
+                Style="{DynamicResource ButtonWithIconOnly}"
+                ToolTip="{editor:CommandToolTip ResetPalette, Key=ResetPaletteTooltip}">
+                <Image Source="{tomb:Icon Actions/refresh}" />
+            </Button>
+            <ToggleButton
+                Command="{Binding SampleFromTexturesCommand}"
+                IsChecked="{Binding IsTextureSamplingMode, Mode=OneWay}"
+                Style="{DynamicResource ToggleButtonWithIconOnly}"
+                ToolTip="{editor:CommandToolTip SamplePaletteFromTextures, Key=SamplePaletteFromTexturesTooltip}">
+                <Image Source="{tomb:Icon Actions/TextureMode}" />
+            </ToggleButton>
+            <Button
+                Command="{Binding EditObjectColorCommand}"
+                IsEnabled="{Binding CanEditColor}"
+                Style="{DynamicResource ButtonWithIconOnly}"
+                ToolTip="{editor:CommandToolTip EditObjectColor, Key=EditObjectColorTooltip}">
+                <Image Source="{tomb:Icon General/edit}" />
+            </Button>
+        </spaced:SpacedStackPanel>
+
+        <local:PaletteGrid x:Name="PaletteGridControl" />
+    </DockPanel>
+</UserControl>

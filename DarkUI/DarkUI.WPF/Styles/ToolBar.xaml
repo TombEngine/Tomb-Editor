@@ -2,9 +2,9 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
-	xmlns:conv="clr-namespace:DarkUI.WPF.Converters"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:conv="clr-namespace:DarkUI.WPF.Converters">
 	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Icon.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
@@ -13,14 +13,14 @@
 
 	<Style TargetType="{x:Type Separator}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="Margin" Value="{x:Static local:Defaults.TinyThickness}" />
+		<Setter Property="Margin" Value="{StaticResource Metric_TinyThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -28,7 +28,7 @@
 				<ControlTemplate TargetType="{x:Type Separator}">
 					<Border BorderBrush="{TemplateBinding BorderBrush}">
 						<Border.BorderThickness>
-							<Thickness Left="{x:Static local:Defaults.BorderThicknessWidth}" Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+							<StaticResource ResourceKey="Metric_BorderThickness_LeftTop" />
 						</Border.BorderThickness>
 					</Border>
 				</ControlTemplate>
@@ -42,8 +42,8 @@
 		TargetType="{x:Type Separator}" />
 
 	<Style TargetType="{x:Type ToolBarTray}">
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
-		<Setter Property="Margin" Value="{x:Static local:Defaults.TinyThickness}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
+		<Setter Property="Margin" Value="{StaticResource Metric_TinyThickness}" />
 	</Style>
 
 	<Style x:Key="ToolBarVerticalOverflowButtonStyle" TargetType="{x:Type ToggleButton}">
@@ -53,63 +53,59 @@
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
 
-		<Setter Property="Padding" Value="{x:Static local:Defaults.SmallThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_SmallThickness}" />
 
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource ControlFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ToggleButton}">
-					<Grid>
-						<Border
-							x:Name="border"
-							Padding="{TemplateBinding Padding}"
-							Background="{TemplateBinding Background}"
-							BorderBrush="{TemplateBinding BorderBrush}"
-							BorderThickness="{TemplateBinding BorderThickness}">
-							<Grid SnapsToDevicePixels="False" UseLayoutRounding="False">
+					<!--  One element draws the background, the border and the hover fill (inside the border); the glyphs dim when the button is disabled  -->
+					<controls:ControlChrome
+						x:Name="Chrome"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}">
+						<Grid x:Name="glyphs" SnapsToDevicePixels="False" UseLayoutRounding="False">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition />
+								<ColumnDefinition />
+							</Grid.ColumnDefinitions>
+
+							<Grid Grid.Column="1">
 								<Grid.ColumnDefinitions>
 									<ColumnDefinition />
 									<ColumnDefinition />
 								</Grid.ColumnDefinitions>
 
-								<Grid Grid.Column="1">
-									<Grid.ColumnDefinitions>
-										<ColumnDefinition />
-										<ColumnDefinition />
-									</Grid.ColumnDefinitions>
-
-									<Path
-										Data="{DynamicResource NarrowArrowRight}"
-										Fill="{DynamicResource Brush_Text}"
-										Stretch="Uniform" />
-									<Path
-										Grid.Column="1"
-										Data="{DynamicResource NarrowArrowRight}"
-										Fill="{DynamicResource Brush_Text}"
-										Stretch="Uniform" />
-								</Grid>
+								<Path
+									Data="{DynamicResource NarrowArrowRight}"
+									Fill="{DynamicResource Brush_Text}"
+									Stretch="Uniform" />
+								<Path
+									Grid.Column="1"
+									Data="{DynamicResource NarrowArrowRight}"
+									Fill="{DynamicResource Brush_Text}"
+									Stretch="Uniform" />
 							</Grid>
-						</Border>
-
-						<Rectangle
-							x:Name="hoverRect"
-							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="{DynamicResource Opacity_HoveredHighlight}"
-							Visibility="Hidden" />
-					</Grid>
+						</Grid>
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="border" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="glyphs" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 						</Trigger>
 
 						<Trigger Property="IsChecked" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -118,70 +114,66 @@
 	</Style>
 
 	<Style x:Key="ToolBarHorizontalOverflowButtonStyle" TargetType="{x:Type ToggleButton}">
-		<Setter Property="Width" Value="{x:Static local:Defaults.ToolBar_OverflowButtonSize}" />
+		<Setter Property="Width" Value="{StaticResource Metric_ToolBar_OverflowButtonSize}" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Bottom" />
 
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
 
-		<Setter Property="Padding" Value="{x:Static local:Defaults.InputControl_DefaultPadding}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
 
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource ControlFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ToggleButton}">
-					<Grid>
-						<Border
-							x:Name="border"
-							Padding="{TemplateBinding Padding}"
-							Background="{TemplateBinding Background}"
-							BorderBrush="{TemplateBinding BorderBrush}"
-							BorderThickness="{TemplateBinding BorderThickness}">
-							<Grid SnapsToDevicePixels="False" UseLayoutRounding="False">
+					<!--  One element draws the background, the border and the hover fill (inside the border); the glyphs dim when the button is disabled  -->
+					<controls:ControlChrome
+						x:Name="Chrome"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}">
+						<Grid x:Name="glyphs" SnapsToDevicePixels="False" UseLayoutRounding="False">
+							<Grid.RowDefinitions>
+								<RowDefinition />
+								<RowDefinition />
+							</Grid.RowDefinitions>
+
+							<Grid Grid.Row="1">
 								<Grid.RowDefinitions>
 									<RowDefinition />
 									<RowDefinition />
 								</Grid.RowDefinitions>
 
-								<Grid Grid.Row="1">
-									<Grid.RowDefinitions>
-										<RowDefinition />
-										<RowDefinition />
-									</Grid.RowDefinitions>
-
-									<Path
-										Data="{DynamicResource NarrowArrowDown}"
-										Fill="{DynamicResource Brush_Text}"
-										Stretch="Uniform" />
-									<Path
-										Grid.Row="1"
-										Data="{DynamicResource NarrowArrowDown}"
-										Fill="{DynamicResource Brush_Text}"
-										Stretch="Uniform" />
-								</Grid>
+								<Path
+									Data="{DynamicResource NarrowArrowDown}"
+									Fill="{DynamicResource Brush_Text}"
+									Stretch="Uniform" />
+								<Path
+									Grid.Row="1"
+									Data="{DynamicResource NarrowArrowDown}"
+									Fill="{DynamicResource Brush_Text}"
+									Stretch="Uniform" />
 							</Grid>
-						</Border>
-
-						<Rectangle
-							x:Name="hoverRect"
-							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="{DynamicResource Opacity_HoveredHighlight}"
-							Visibility="Hidden" />
-					</Grid>
+						</Grid>
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="border" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="glyphs" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 						</Trigger>
 
 						<Trigger Property="IsChecked" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -190,7 +182,7 @@
 	</Style>
 
 	<Style x:Key="ToolBarThumbStyle" TargetType="{x:Type Thumb}">
-		<Setter Property="Margin" Value="{x:Static local:Defaults.ToolBar_GripperMargin}" />
+		<Setter Property="Margin" Value="{StaticResource Metric_ToolBar_GripperMargin}" />
 
 		<Setter Property="Template">
 			<Setter.Value>
@@ -200,12 +192,12 @@
 							<Rectangle.Fill>
 								<DrawingBrush
 									TileMode="Tile"
-									Viewbox="{x:Static local:Defaults.ToolBar_GripperPatternViewbox}"
+									Viewbox="{StaticResource Metric_ToolBar_GripperPatternViewbox}"
 									ViewboxUnits="Absolute"
-									Viewport="{x:Static local:Defaults.ToolBar_GripperPatternViewport}"
+									Viewport="{StaticResource Metric_ToolBar_GripperPatternViewport}"
 									ViewportUnits="Absolute">
 									<DrawingBrush.Drawing>
-										<GeometryDrawing Brush="{DynamicResource Brush_Border_High}" Geometry="{DynamicResource GripperPattern}" />
+										<GeometryDrawing Brush="{DynamicResource Brush_Glyph}" Geometry="{DynamicResource GripperPattern}" />
 									</DrawingBrush.Drawing>
 								</DrawingBrush>
 							</Rectangle.Fill>
@@ -225,13 +217,17 @@
 	<Style TargetType="{x:Type ToolBar}">
 		<Setter Property="Background" Value="Transparent" />
 
+		<!--  Keyboard: the toolbar is one tab stop and the arrow keys move between its buttons, as the default style of WPF has it, so Tab goes on to the controls after it. Not redundant with the template: without the two setters Tab walks every button (KeyboardNavigationTests)  -->
+		<Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+		<Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
+
 		<!--
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		-->
 
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_BorderThickness}" />
 
 		<Setter Property="Template">
 			<Setter.Value>
@@ -252,10 +248,10 @@
 								<ColumnDefinition Width="Auto" />
 							</Grid.ColumnDefinitions>
 
-							<DockPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
+							<DockPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Once">
 								<Thumb
 									x:Name="thumb"
-									Width="{x:Static local:Defaults.ToolBar_GripperSize}"
+									Width="{StaticResource Metric_ToolBar_GripperSize}"
 									Style="{StaticResource ToolBarThumbStyle}" />
 								<ContentPresenter
 									x:Name="header"
@@ -263,7 +259,7 @@
 									VerticalAlignment="Center"
 									ContentSource="Header">
 									<ContentPresenter.Margin>
-										<Thickness Left="{x:Static local:Defaults.SmallThicknessWidth}" Right="{x:Static local:Defaults.SmallThicknessWidth}" />
+										<StaticResource ResourceKey="Metric_SmallThickness_LeftRight" />
 									</ContentPresenter.Margin>
 								</ContentPresenter>
 								<ToolBarPanel
@@ -287,25 +283,26 @@
 									Placement="Bottom"
 									StaysOpen="False">
 									<Border
-										Margin="{x:Static local:Defaults.Thickness_ShadowMargin}"
-										Padding="{x:Static local:Defaults.TinyThickness}"
-										Background="{DynamicResource Brush_Background}"
+										Margin="{StaticResource Metric_Thickness_ShadowMargin}"
+										Padding="{StaticResource Metric_TinyThickness}"
+										Background="{DynamicResource Brush_Popup_Background}"
 										BorderBrush="{DynamicResource Brush_Border}"
-										BorderThickness="{x:Static local:Defaults.BorderThickness}">
+										BorderThickness="{StaticResource Metric_BorderThickness}"
+										TextElement.FontFamily="{DynamicResource Text_FontFamily}"
+										TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
+										TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 										<Border.Effect>
-											<DropShadowEffect Opacity="{x:Static local:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static local:Defaults.DropShadow_Depth}" />
+											<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{DynamicResource Opacity_Shadow}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 										</Border.Effect>
 
 										<StackPanel>
 											<ToolBarOverflowPanel
 												x:Name="PART_ToolBarOverflowPanel"
-												Margin="{x:Static local:Defaults.TinyThickness}"
+												Margin="{StaticResource Metric_TinyThickness}"
 												HorizontalAlignment="Left"
 												KeyboardNavigation.DirectionalNavigation="Cycle"
 												KeyboardNavigation.TabNavigation="Cycle"
-												WrapWidth="{x:Static local:Defaults.ToolBar_MaxOverflowPopupWidth}" />
-											<Separator />
-											<MenuItem Header="Add or remove buttons..." />
+												WrapWidth="{StaticResource Metric_ToolBar_MaxOverflowPopupWidth}" />
 										</StackPanel>
 									</Border>
 								</Popup>
@@ -334,7 +331,7 @@
 							<Setter TargetName="header" Property="DockPanel.Dock" Value="Top" />
 							<Setter TargetName="header" Property="Margin">
 								<Setter.Value>
-									<Thickness Bottom="{x:Static local:Defaults.SmallThicknessWidth}" Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_SmallThickness_TopBottom" />
 								</Setter.Value>
 							</Setter>
 
@@ -345,7 +342,7 @@
 
 							<Setter TargetName="thumb" Property="DockPanel.Dock" Value="Top" />
 							<Setter TargetName="thumb" Property="Width" Value="Auto" />
-							<Setter TargetName="thumb" Property="Height" Value="{x:Static local:Defaults.ToolBar_GripperSize}" />
+							<Setter TargetName="thumb" Property="Height" Value="{StaticResource Metric_ToolBar_GripperSize}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -354,11 +351,13 @@
 	</Style>
 
 	<Style TargetType="{x:Type controls:DropDownButton}">
+		<!--  The toggle button inside takes the height of the control, 24 px unless the control says otherwise: a fixed 24 px inside a smaller control hung its text below the middle.  -->
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.InputControl_DefaultPadding}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
 
 		<Setter Property="Template">
 			<Setter.Value>
@@ -367,6 +366,7 @@
 						<ToggleButton
 							x:Name="PART_ToggleButton"
 							Grid.Column="1"
+							Height="{TemplateBinding Height}"
 							Padding="{TemplateBinding Padding}"
 							IsChecked="{Binding IsOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
 							IsHitTestVisible="{Binding IsOpen, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource InverseBoolConverter}}"
@@ -379,6 +379,7 @@
 
 								<ContentPresenter
 									x:Name="contentPresenter"
+									Margin="{StaticResource Metric_ToolBar_DropDownButtonContentMargin}"
 									HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 									VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 									Content="{TemplateBinding Content}"
@@ -387,8 +388,8 @@
 									RecognizesAccessKey="True" />
 								<Path
 									Grid.Column="1"
-									Width="{x:Static local:Defaults.ToolBar_DropDownButtonArrowWidth}"
-									Margin="{x:Static local:Defaults.TinyThickness}"
+									Width="{StaticResource Metric_ToolBar_DropDownButtonArrowWidth}"
+									Margin="{StaticResource Metric_TinyThickness}"
 									Data="{DynamicResource NarrowArrowDown}"
 									Fill="{DynamicResource Brush_Text}"
 									Stretch="Uniform" />
@@ -398,17 +399,20 @@
 							x:Name="PART_Popup"
 							AllowsTransparency="True"
 							IsOpen="{Binding IsChecked, ElementName=PART_ToggleButton}"
-							Placement="{TemplateBinding DropDownPosition}"
+							Placement="{Binding ActualPlacement, RelativeSource={RelativeSource TemplatedParent}}"
 							StaysOpen="False">
 							<Border
 								MaxHeight="{TemplateBinding MaxDropDownHeight}"
-								Margin="{x:Static local:Defaults.Thickness_ShadowMargin}"
-								Padding="{x:Static local:Defaults.TinyThickness}"
-								Background="{DynamicResource Brush_Background}"
+								Margin="{StaticResource Metric_Thickness_ShadowMargin}"
+								Padding="{StaticResource Metric_TinyThickness}"
+								Background="{DynamicResource Brush_Popup_Background}"
 								BorderBrush="{DynamicResource Brush_Border}"
-								BorderThickness="{x:Static local:Defaults.BorderThickness}">
+								BorderThickness="{StaticResource Metric_BorderThickness}"
+								TextElement.FontFamily="{DynamicResource Text_FontFamily}"
+								TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
+								TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 								<Border.Effect>
-									<DropShadowEffect Opacity="{x:Static local:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static local:Defaults.DropShadow_Depth}" />
+									<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{DynamicResource Opacity_Shadow}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 								</Border.Effect>
 
 								<ScrollViewer VerticalScrollBarVisibility="Auto">

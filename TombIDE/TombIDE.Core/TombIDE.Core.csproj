@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain, persistence, engine catalog, packages, sessions and services of TombIDE. No UI types: the namespace
+       and reference rules are enforced by the architecture tests of TombIDE.Core.Tests, not by the target framework. net10.0-windows like the rest of the
+       repository, because .prj2 access, executable version reading and the TEN API builder come from TombLib. Nullable is enabled, so no file carries a
+       #nullable directive. -->
+  <PropertyGroup>
+    <Product>TombIDE Core</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Decodes the pictures of the Game page: SkiaSharp reads BMP, JPEG and WEBP, Pfim reads TGA (the library that Tomb Editor reads it with), the Toolkit reads PNG. Only the x64 native library of SkiaSharp ships (Directory.Build.targets). -->
+    <PackageReference Include="Pfim" Version="$(PfimVersion)" />
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ArchiveExtraction" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.FileOperations" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Pcx" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Png" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.NativeIcons" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.RecycleBin" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.SingleInstance" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
+    <!-- The store of the state folder of a project (.tide\state), which the Scripting Studio keeps its own state in: Core keeps the notices that a user hid there. -->
+    <PackageReference Include="Nickelony.Toolkit.WorkspaceState" Version="$(NickelonyVersion)" />
+    <!-- The screens and the bounds of a window, for the rule that decides whether the saved place of the main window is on a screen that exists. -->
+    <PackageReference Include="Nickelony.Toolkit.Windowing" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
+  </ItemGroup>
+
+  <!-- TombLib gives access to the .prj2 files (Prj2Loader, Prj2Writer, LevelSettings); LuaApiBuilder generates the API stubs of the Tomb Engine. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\..\LuaApiBuilder\LuaApiBuilder.csproj" />
+    <!-- The rule of the per-project state folder (.tide), which the Scripting Studio and Core both apply. The library is free of UI types. -->
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting\TombLib.Scripting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombIDE.Core.Tests" />
+  </ItemGroup>
+
+  <!-- The JSON Schema of the .trproj file, next to the code that reads and writes it. It is embedded so that the tests and the IDE can validate against the file that ships. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Projects\Persistence\trproj.schema.json" LogicalName="TombIDE.Core.trproj.schema.json" />
+  </ItemGroup>
+
+</Project>

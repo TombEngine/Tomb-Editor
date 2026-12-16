@@ -1,0 +1,91 @@
+<dialogs:DialogView
+	x:Class="TombEditor.Features.Dialogs.FindTextures.FindTexturesWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.FindTextures"
+	d:DataContext="{d:DesignInstance Type=vm:FindTexturesWindowViewModel}"
+	Background="{DynamicResource Brush_Surface}"
+	mc:Ignorable="d"
+	WindowWidth="330"
+	WindowHeight="450">
+
+	<spaced:SpacedGrid
+		Margin="{StaticResource Metric_MediumThickness}"
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowDefinitions="*,Auto,Auto,Auto">
+		<DataGrid
+			Grid.Row="0"
+			AutoGenerateColumns="False"
+			CanUserAddRows="False"
+			CanUserDeleteRows="False"
+			CanUserReorderColumns="False"
+			CanUserResizeRows="False"
+			CanUserSortColumns="False"
+			HeadersVisibility="Column"
+			IsReadOnly="True"
+			ItemsSource="{Binding Results}"
+			SelectedItem="{Binding SelectedResult, Mode=TwoWay}"
+			SelectionMode="Single">
+			<DataGrid.Columns>
+				<DataGridTextColumn
+					Width="*"
+					Binding="{Binding RoomName}"
+					Header="{tombLib:Localize ColumnRoom}" />
+				<DataGridTextColumn
+					Width="80"
+					Binding="{Binding Coordinates}"
+					Header="{tombLib:Localize ColumnSector}" />
+			</DataGrid.Columns>
+		</DataGrid>
+
+		<spaced:SpacedGrid
+			Grid.Row="1"
+			ColumnDefinitions="Auto,*"
+			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<Label
+				Grid.Column="0"
+				VerticalAlignment="Center"
+				Content="{tombLib:Localize Find}" />
+			<ComboBox
+				Grid.Column="1"
+				VerticalAlignment="Center"
+				DisplayMemberPath="DisplayName"
+				ItemsSource="{Binding SearchTypes}"
+				SelectedItem="{Binding SelectedSearchType, Mode=TwoWay}" />
+		</spaced:SpacedGrid>
+
+		<spaced:SpacedGrid
+			Grid.Row="2"
+			ColumnDefinitions="*,Auto,Auto"
+			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<CheckBox
+				Grid.Column="0"
+				VerticalAlignment="Center"
+				Content="{tombLib:Localize OnlySelectedRooms}"
+				IsChecked="{Binding OnlySelectedRooms, Mode=TwoWay}" />
+			<Button
+				Grid.Column="1"
+				Width="80"
+				Command="{Binding RunSearchCommand}"
+				Content="{tombLib:Localize NewSearch}"
+				IsDefault="True" />
+			<Button
+				Grid.Column="2"
+				Width="80"
+				Command="{Binding CloseCommand}"
+				Content="{tombLib:Localize ~Common.Close}"
+				IsCancel="True" />
+		</spaced:SpacedGrid>
+
+		<StatusBar Grid.Row="3">
+			<StatusBarItem>
+				<TextBlock Text="{Binding StatusText}" />
+			</StatusBarItem>
+		</StatusBar>
+	</spaced:SpacedGrid>
+</dialogs:DialogView>

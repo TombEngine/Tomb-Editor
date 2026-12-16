@@ -1,13 +1,19 @@
-﻿using System;
+#nullable enable
+
+using Keys = TombLib.Input.EditorKey;
+using NLog;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows.Forms;
 using System.Xml;
 using System.Xml.Schema;
 using System.Xml.Serialization;
+using TombEditor.Commands;
+using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF;
 
 namespace TombEditor
 {
@@ -74,27 +80,20 @@ namespace TombEditor
             return result;
         }
 
+        /// <summary>
+        /// Reads the text of a hotkey, such as <c>Ctrl+Shift+S</c> or <c>Ctrl++</c> (see <see cref="HotkeyText"/>).
+        /// </summary>
+        /// <exception cref="FormatException">The text is not a hotkey.</exception>
         public static Hotkey FromString(string str)
         {
-            Hotkey result = new Hotkey();
-            string[] keyNames = str.Split(new char[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string keyName in keyNames)
-            {
-                if (keyName.Equals("Ctrl", StringComparison.InvariantCultureIgnoreCase) ||
-                    keyName.Equals("Control", StringComparison.InvariantCultureIgnoreCase))
-                    result.Keys |= Keys.Control;
-                else if (keyName.Equals("Shift", StringComparison.InvariantCultureIgnoreCase))
-                    result.Keys |= Keys.Shift;
-                else if (keyName.Equals("Alt", StringComparison.InvariantCultureIgnoreCase))
-                    result.Keys |= Keys.Alt;
-                else
-                    result.MainKey = FriendlyKeyNameTable.ContainsValue(keyName) ? FriendlyKeyNameTable.First(n => n.Value == keyName).Key : (Keys)Enum.Parse(typeof(Keys), keyName, true);
-            }
-            return result;
+            if (!HotkeyText.TryParse(str, FriendlyKeyNameTable, out Keys keys, out string? error))
+                throw new FormatException(error);
+
+            return new Hotkey { Keys = keys };
         }
 
         public bool Equals(Hotkey other) => Keys == other.Keys;
-        public override bool Equals(object other) => other is Hotkey && Equals((Hotkey)other);
+        public override bool Equals(object? other) => other is Hotkey hotkey && Equals(hotkey);
         public override int GetHashCode() => (int)MainKey;
         public static implicit operator Hotkey(Keys keys) => new Hotkey { Keys = keys };
 
@@ -122,6 +121,9 @@ namespace TombEditor
 
     public class HotkeySets : IXmlSerializable, ICloneable, IEnumerable<KeyValuePair<string, SortedSet<Hotkey>>>
     {
+        // The warning of an invalid key reaches the log only when the logging is configured, and the configuration is loaded before it is, so the warning of a damaged set is not seen at the
+        // start; it is seen when the configuration is loaded again. The migration of the keys (HotkeyMigrationStartup) logs its own warnings through the lines of the start.
+        private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
         private readonly SortedList<string, SortedSet<Hotkey>> _list = new SortedList<string, SortedSet<Hotkey>>(StringComparer.InvariantCultureIgnoreCase);
 
         public HotkeySets()
@@ -164,7 +166,7 @@ namespace TombEditor
         public IEnumerator<KeyValuePair<string, SortedSet<Hotkey>>> GetEnumerator() => _list.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-        XmlSchema IXmlSerializable.GetSchema() => null;
+        XmlSchema? IXmlSerializable.GetSchema() => null;
 
         public void ReadXml(XmlReader reader)
         {
@@ -177,15 +179,24 @@ namespace TombEditor
                 if (reader.NodeType != XmlNodeType.Element)
                     continue;
 
-                string commandName = reader.GetAttribute("CommandName");
-                string hotkeys = reader.GetAttribute("Hotkeys");
+                string? commandName = reader.GetAttribute("CommandName");
+                string? hotkeys = reader.GetAttribute("Hotkeys");
+
+                // A set without a command, or without the Hotkeys attribute, is not read and the command keeps its default: one damaged element must not fail the load of the
+                // whole configuration (the exception made the loader fall back to the defaults of every setting).
+                if (commandName is null || hotkeys is null)
+                    continue;
 
                 if (hotkeys.Equals("UseDefault", StringComparison.InvariantCultureIgnoreCase))
                     continue;
+
                 if (!_list.ContainsKey(commandName))
                     continue;
-                string unused;
-                this[commandName] = ParseHotkeys(reader.GetAttribute("Hotkeys"), out unused);
+
+                this[commandName] = ParseHotkeys(hotkeys, out string? errorMessage);
+
+                if (errorMessage is not null)
+                    s_logger.Warn("The hotkeys of the command '" + commandName + "' were read without the keys that are not valid: " + errorMessage);
             }
             reader.ReadEndElement();
         }
@@ -206,22 +217,18 @@ namespace TombEditor
             }
         }
 
-        public static SortedSet<Hotkey> ParseHotkeys(string str, out string errorMessage)
+        /// <summary>
+        /// Reads a list of hotkeys, separated by a comma and a space. A hotkey that is not valid is left out and named in the error message, the others are read; the result
+        /// is never <see langword="null"/>.
+        /// </summary>
+        /// <param name="str">The text of the hotkeys.</param>
+        /// <param name="errorMessage">What was left out, or <see langword="null"/> when every hotkey was valid.</param>
+        public static SortedSet<Hotkey> ParseHotkeys(string str, out string? errorMessage)
         {
-            SortedSet<Hotkey> hotkeys = new SortedSet<Hotkey>();
-            string[] keyGroups = str.Split(new[] { ", " }, StringSplitOptions.None);
-            foreach (string keyGroup in keyGroups)
-                if (!string.IsNullOrWhiteSpace(keyGroup))
-                    try
-                    {
-                        hotkeys.Add(Hotkey.FromString(keyGroup));
-                    }
-                    catch (Exception)
-                    {
-                        errorMessage = "Invalid key combination '" + keyGroup + "'";
-                        return null;
-                    }
-            errorMessage = null;
+            var errors = new List<string>();
+            SortedSet<Hotkey> hotkeys = HotkeyText.ParseList(str, Hotkey.FriendlyKeyNameTable, errors);
+
+            errorMessage = errors.Count == 0 ? null : string.Join("; ", errors);
             return hotkeys;
         }
 
@@ -337,6 +344,7 @@ namespace TombEditor
             this["SelectAll"] = new SortedSet<Hotkey> { A | Keys.Control };
             this["Search"] = new SortedSet<Hotkey> { Keys.F | Keys.Control };
             this["SearchAndReplaceObjects"] = new SortedSet<Hotkey> { Keys.F | Keys.Control | Keys.Shift };
+            this[CommandPaletteCommand.Name] = new SortedSet<Hotkey> { CommandPaletteCommand.DefaultHotkey };
             this["DeleteRooms"] = new SortedSet<Hotkey> { Keys.D | Keys.Control | Keys.Shift | Keys.Alt };
             this["DuplicateRoom"] = new SortedSet<Hotkey> { Keys.U | Keys.Control | Keys.Shift | Keys.Alt };
             this["SelectConnectedRooms"] = new SortedSet<Hotkey> { Keys.C | Keys.Control | Keys.Shift | Keys.Alt };
@@ -406,7 +414,7 @@ namespace TombEditor
                 if (hotkeyList[i].Key.Equals(hotkeyList[i - 1].Key))
                     conflicts += "\n'" + hotkeyList[i].Key + "': '" + hotkeyList[i].Value + "' and '" + hotkeyList[i - 1].Value + "'";
             if (!string.IsNullOrEmpty(conflicts)) // Use normal message box here because it can handle lot's of text. (Usually won't be shown anyway)
-                MessageBox.Show("Please report this to the development team.\nThere are conflicts in the default hotkey set:" + conflicts, "Hotkey conflicts", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UserDialogs.Show("Please report this to the development team.\nThere are conflicts in the default hotkey set:" + conflicts, "Hotkey conflicts", DialogButtons.OK, DialogIcon.Error);
         }
     }
 }

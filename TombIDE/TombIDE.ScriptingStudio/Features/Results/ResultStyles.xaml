@@ -1,0 +1,56 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:local="clr-namespace:TombIDE.ScriptingStudio.Features.Results">
+
+	<!--
+		The look that the lists of results share: the group header of Problems, Find in Files and References, and the row of a list of matches.
+		Every color is a palette key, so the lists follow a change of palette. A view that shows a header or a row merges this dictionary.
+	-->
+
+	<local:FilePathPartConverter x:Key="Studio_FilePathPart" />
+
+	<!--
+		The header of a group: chevron, file icon, name, muted folder, count badge. It is the DarkUI GroupHeaderToggle (the chevron, the band, the hover and the keyboard focus come from there), with its content
+		made from the path and the count of the header. The muted folder is MutedText, which takes the foreground of the row while the row is selected.
+	-->
+	<Style TargetType="{x:Type local:ResultGroupHeader}" BasedOn="{StaticResource GroupHeaderToggle}">
+		<Setter Property="Focusable" Value="True" />
+		<Setter Property="Cursor" Value="Hand" />
+		<Setter Property="Content" Value="{Binding FilePath, RelativeSource={RelativeSource Self}}" />
+		<Setter Property="ContentTemplate">
+			<Setter.Value>
+				<DataTemplate>
+					<DockPanel LastChildFill="True">
+						<darkUI:Badge
+							DockPanel.Dock="Right"
+							Margin="6,0,2,0"
+							Content="{Binding Count, RelativeSource={RelativeSource AncestorType={x:Type local:ResultGroupHeader}}}" />
+						<icons:FileIconImage DockPanel.Dock="Left" Margin="0,0,5,0" VerticalAlignment="Center" FilePath="{Binding}" />
+						<TextBlock
+							DockPanel.Dock="Left"
+							VerticalAlignment="Center"
+							FontWeight="SemiBold"
+							Text="{Binding Converter={StaticResource Studio_FilePathPart}, ConverterParameter=Name}" />
+						<TextBlock
+							Margin="8,0,0,0"
+							VerticalAlignment="Center"
+							Style="{StaticResource MutedText}"
+							TextTrimming="CharacterEllipsis"
+							Text="{Binding Converter={StaticResource Studio_FilePathPart}, ConverterParameter=Folder}"
+							ToolTip="{Binding}" />
+					</DockPanel>
+				</DataTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!-- A row of a list of results: the DarkUI list row (hover, selection and the foreground that goes with them), with no padding and the content stretched. -->
+	<Style x:Key="Studio_ResultListItem" TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+		<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+		<Setter Property="Padding" Value="0" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+	</Style>
+</ResourceDictionary>

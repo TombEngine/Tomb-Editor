@@ -1,0 +1,36 @@
+<Window
+    x:Class="TombEditor.Features.Dialogs.WadPreview.WadPreviewWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:TombEditor.Features.Dialogs.WadPreview"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
+    Width="683"
+    Height="400"
+    d:DataContext="{d:DesignInstance Type=local:WadPreviewWindowViewModel}"
+    Background="{DynamicResource Brush_Surface}"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    WindowStartupLocation="Manual"
+    WindowStyle="None"
+    mc:Ignorable="d">
+
+    <Border
+        Margin="{StaticResource Metric_TinyThickness}"
+        BorderBrush="{DynamicResource Brush_Border}"
+        BorderThickness="{StaticResource Metric_BorderThickness}">
+
+        <spaced:SpacedGrid
+            Margin="{StaticResource Metric_TinyThickness}"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+            ColumnDefinitions="280,*">
+            <tombLibControls:WadTreeView
+                x:Name="wadTree"
+                Grid.Column="0"
+                MultiSelect="False" />
+            <Border x:Name="panelItemHost" Grid.Column="1" />
+        </spaced:SpacedGrid>
+    </Border>
+</Window>

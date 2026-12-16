@@ -1,3 +1,10 @@
 * text=auto
-TombIDE/TombIDE/NGC/help_new_script_command.txt text eol=crlf
-TombIDE/TombIDE/NGC/help_old_script_command.txt text eol=crlf
+TombIDE/TombIDE/TIDE/NGC/help_new_script_command.txt -text
+TombIDE/TombIDE/TIDE/NGC/help_old_script_command.txt text eol=crlf
+
+# The golden files of the script integration tests are compared with text that the generators emit with CRLF, whatever core.autocrlf says.
+Tests/TombLib.Scripting.Tests/Engines/Golden/** text eol=crlf
+
+# The checked-in packages of Libs/Nickelony and Libs/NGScripter are archives: never converted or diffed as text.
+*.nupkg binary
+*.snupkg binary

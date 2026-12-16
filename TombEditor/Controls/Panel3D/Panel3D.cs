@@ -1,3 +1,12 @@
+#nullable enable
+
+using Cursors = System.Windows.Input.Cursors;
+using DragEventArgs = TombLib.Input.PointerDragEventArgs;
+using KeyEventArgs = TombLib.Input.EditorKeyEventArgs;
+using Keys = TombLib.Input.EditorKey;
+using MouseEventArgs = TombLib.Input.PointerEventArgs;
+using PreviewKeyDownEventArgs = TombLib.Input.PreviewEditorKeyEventArgs;
+using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
 using SharpDX.Toolkit.Graphics;
 using System;
 using System.Collections.Generic;
@@ -7,22 +16,22 @@ using System.Drawing;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using System.Windows.Forms;
-using TombEditor.Controls.ContextMenus;
-using TombEditor.Controls.FlybyTimeline.Preview;
+using System.Windows.Threading;
+using TombEditor.Commands;
+using TombEditor.Features.FlybyTimeline.Preview;
 using TombLib;
-using TombLib.Controls;
 using TombLib.Graphics;
 using TombLib.Graphics.Primitives;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.WPF.Controls.Rendering;
+using TombLib.WPF.Services;
 
 namespace TombEditor.Controls.Panel3D
 {
     public partial class Panel3D : RenderingPanel
     {
-        private static readonly KeyMessageFilter _filter = new KeyMessageFilter();
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Camera Camera { get; set; }
@@ -103,7 +112,7 @@ namespace TombEditor.Controls.Panel3D
         private Vector2 _nextCameraRot;
         private float _lastCameraDist;
         private float _nextCameraDist;
-        private readonly Timer _flyModeTimer;
+        private readonly DispatcherTimer _flyModeTimer;
         private Camera _oldCamera;
         private Frustum _frustum;
         private Matrix4x4 _viewProjection;
@@ -119,7 +128,11 @@ namespace TombEditor.Controls.Panel3D
         private bool _noSelectionConfirm;
         private Gizmo _gizmo;
         private bool _gizmoEnabled = false;
-        private BaseContextMenu _currentContextMenu;
+        // Hold a strong reference to the currently open WPF ContextMenu so
+        // the popup isn't GC'd before the user picks an item. All three
+        // right-click branches (object / sector / selected geometry) now
+        // use the WPF menus under TombEditor.Features.ContextMenus.
+        private System.Windows.Controls.ContextMenu _currentWpfContextMenu;
         private ToolHandler _toolHandler;
         private readonly MovementTimer _movementTimer;
         private bool _dragObjectPicked = false;
@@ -186,11 +199,15 @@ namespace TombEditor.Controls.Panel3D
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+        private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
         public Panel3D()
         {
-            SetStyle(ControlStyles.Selectable | ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint, true);
+            // The viewport is a drop target for objects dragged from the browsers and for files.
+            AllowDrop = true;
 
             if (Editor.Instance is not null)
             {
@@ -206,11 +223,10 @@ namespace TombEditor.Controls.Panel3D
                 _toolHandler = new ToolHandler(this);
                 _movementTimer = new MovementTimer(MoveTimer_Tick);
 
-                _flyModeTimer = new Timer { Interval = 1 };
+                _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };
                 _flyModeTimer.Tick += FlyModeTimer_Tick;
 
                 _renderingCachedRooms = new Cache<Room, RenderingDrawingRoom>(1024, CacheRoom);
-                Application.AddMessageFilter(_filter);
             }
         }
 
@@ -242,10 +258,14 @@ namespace TombEditor.Controls.Panel3D
                 _littleCube?.Dispose();
                 _littleSphere?.Dispose();
                 _movementTimer?.Dispose();
-                _flyModeTimer?.Dispose();
+                _flyModeTimer?.Stop();
+
+                if (_flyModeTimer is not null)
+                    _flyModeTimer.Tick -= FlyModeTimer_Tick;
                 _flybyPreview?.Dispose();
                 _rasterizerStateDepthBias?.Dispose();
-                _currentContextMenu?.Dispose();
+                if (_currentWpfContextMenu != null)
+                    _currentWpfContextMenu.IsOpen = false;
                 _wadRenderer?.Dispose();
                 _fontDefault?.Dispose();
             }
@@ -266,25 +286,16 @@ namespace TombEditor.Controls.Panel3D
             return true;
         }
 
-        private IReadOnlyList<Keys> _splitHighlightHotkeys;
+        // The keys of the HighlightSplit commands, which end the highlight when one is released; the key bindings give them.
+        private static IReadOnlyList<Keys> SplitHighlightHotkeys
+            => ServiceLocator.GetService<SplitHighlightKeys>()?.Current ?? [];
 
         private void EditorEventRaised(IEditorEvent obj)
         {
-            if (obj is Editor.InitEvent)
-            {
-                _splitHighlightHotkeys = _editor.Configuration.UI_Hotkeys
-                    .Where(x => x.Key.StartsWith("HighlightSplit"))
-                        .SelectMany(kv => kv.Value.Select(hk => hk.Keys)).ToList();
-            }
-
             // Update FOV
             if (obj is Editor.ConfigurationChangedEvent)
             {
                 Camera.FieldOfView = _editor.Configuration.Rendering3D_FieldOfView * (float)(Math.PI / 180);
-
-                _splitHighlightHotkeys = _editor.Configuration.UI_Hotkeys
-                    .Where(x => x.Key.StartsWith("HighlightSplit"))
-                        .SelectMany(kv => kv.Value.Select(hk => hk.Keys)).ToList();
             }
 
             // Move camera position with room movements
@@ -437,14 +448,10 @@ namespace TombEditor.Controls.Panel3D
         {
             base.OnPreviewKeyDown(e);
 
-            // Block keyboard input during camera preview (except ESC)
+            // Block keyboard input during camera preview. Escape, which leaves the preview, is the gate of the key router's business: this handler runs before the router sees the key,
+            // so leaving the preview here would let the same key run the command of Escape (cancel any action, which clears the selection) as well.
             if (_editor.CameraPreviewMode != CameraPreviewType.None)
-            {
-                if (e.KeyCode == Keys.Escape)
-                    ToggleCameraPreview(false);
-
                 return;
-            }
 
             if ((ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
                 _movementTimer.Engage(e.KeyCode);
@@ -458,7 +465,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
-            if (_editor.HighlightedSplit != 0 && _splitHighlightHotkeys.Any(hk => hk.HasFlag(e.KeyCode)))
+            if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(hk => hk.HasFlag(e.KeyCode)))
                 _editor.HighlightedSplit = 0;
         }
 

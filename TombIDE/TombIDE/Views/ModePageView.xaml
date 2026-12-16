@@ -1,0 +1,71 @@
+<UserControl
+	x:Class="TombIDE.Views.ModePageView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	d:DataContext="{d:DesignInstance Type=pages:ModePageViewModel}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The page of a mode: the mode heading (the 20 px picture of the mode, the 20 px semibold title, the muted context on the same line, all on one
+		center line, 52 px tall), over the empty state (13 px semibold title, one muted line). The page margin is 16 px, as the panes of the Level Manager have it.
+		The Scripting Studio fills the area and has no heading, so its placeholder (the page of a project that has no studio) hides the band too and keeps only the empty state, with the shape of the studio page.
+	-->
+	<Grid RowDefinitions="Auto,*">
+		<Grid.Margin>
+			<Thickness Left="{StaticResource Metric_LargeThicknessWidth}" Right="{StaticResource Metric_LargeThicknessWidth}" Bottom="{StaticResource Metric_LargeThicknessWidth}" />
+		</Grid.Margin>
+
+		<spaced:SpacedStackPanel
+			Height="52"
+			Orientation="Horizontal"
+			Spacing="12"
+			Visibility="{Binding HasHeading, Converter={StaticResource VisibleIfTrue}}">
+			<Image
+				Width="20"
+				Height="20"
+				VerticalAlignment="Center"
+				RenderOptions.BitmapScalingMode="HighQuality"
+				Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
+			<TextBlock
+				VerticalAlignment="Center"
+				FontSize="{StaticResource Metric_H1FontSize}"
+				FontWeight="SemiBold"
+				Text="{Binding Title}" />
+			<TextBlock
+				VerticalAlignment="Center"
+				FontSize="{StaticResource Metric_LargeFontSize}"
+				Foreground="{DynamicResource Brush_Text_Muted}"
+				Text="{Binding Context}" />
+		</spaced:SpacedStackPanel>
+
+		<spaced:SpacedStackPanel
+			Grid.Row="1"
+			HorizontalAlignment="Center"
+			VerticalAlignment="Center"
+			Spacing="8">
+			<TextBlock
+				HorizontalAlignment="Center"
+				FontSize="{StaticResource Metric_LargeFontSize}"
+				FontWeight="SemiBold"
+				Text="{Binding EmptyTitle}" />
+			<TextBlock
+				HorizontalAlignment="Center"
+				Foreground="{DynamicResource Brush_Text_Muted}"
+				Text="{Binding EmptyText}" />
+		</spaced:SpacedStackPanel>
+	</Grid>
+</UserControl>

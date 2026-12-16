@@ -1,0 +1,584 @@
+commands: 340
+
+# commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
+AddBoxVolume | Objects | Add box volume | Alt+V[86]
+AddBoxVolumeInSelectedArea | Objects | Add box volume in selected area | V[86]
+AddCamera | Objects | Add camera | Alt+C[67]
+AddEffectLight | Lighting | Add effect light | -
+AddFlybyCamera | Objects | Add flyby camera | Alt+M[77]
+AddFogBulb | Lighting | Add fog bulb | -
+AddGhostBlock | Objects | Add ghost block | -
+AddGhostBlocksToSelection | Objects | Add ghost blocks to selected area | -
+AddImportedGeometry | Objects | Add imported geometry | Alt+I[73]
+AddItem | Objects | Add item | -
+AddMemo | Objects | Add memo | -
+AddNewRoom | Rooms | Add new room | -
+AddPointLight | Lighting | Add point light | -
+AddPortal | Geometry | Add portal | P[80]
+AddShadow | Lighting | Add shadow | -
+AddSink | Objects | Add sink | Alt+K[75]
+AddSoundSource | Objects | Add sound source | Alt+X[88]
+AddSphereVolume | Objects | Add sphere volume | Shift+V[86]
+AddSpotLight | Lighting | Add directional (spot) light | -
+AddSprite | Objects | Add room sprite | -
+AddSunLight | Lighting | Add sun light | -
+AddTexture | Textures | Add texture... | -
+AddTrigger | Objects | Add trigger... | T[84]
+AddTriggerWithBookmark | Objects | Add trigger with bookmarked object | Shift+T[84]
+AddWad | Objects | Add wad... | -
+ApplyRoomProperties | Rooms | Apply room properties... | -
+AssignAndClipboardScriptId | Objects | Assign and copy script ID to clipboard | -
+AverageCeiling | Geometry | Average ceiling | Ctrl+Alt+J[74]
+AverageFloor | Geometry | Average floor | Ctrl+Alt+I[73]
+BilinearFilter | View | Toggle bilinear filtering | -
+BookmarkObject | Objects | Bookmark object | -
+BuildAndPlay | File | Build level and play | F5[116]
+BuildAndPlayPreview | File | Build level and play in preview mode | -
+BuildLevel | File | Build level | Shift+F5[116]
+CancelAnyAction | General | Cancel any action | Escape[27]
+ChangeTextureSelectionTileSize | Textures | Change texture selection tile size | -
+ClearAllTexturesInLevel | Textures | Clear all textures in level | -
+ClearAllTexturesInRoom | Textures | Clear all textures in room | -
+ConvertCeilingToQuads | Geometry | Convert ceiling to quads | -
+ConvertFloorToQuads | Geometry | Convert floor to quads | -
+ConvertLevelToTombEngine | File | Convert level to TombEngine... | -
+ConvertTexturesToPNG | Textures | Convert all textures to PNG | -
+Copy | Edit | Copy | Ctrl+C[67]
+CropRoom | Rooms | Crop room... | Ctrl+Shift+Alt+O[79]
+Cut | Edit | Cut | Ctrl+X[88]
+DecreaseStepHeight | General | Decrease step height | Oem4[219]
+Delete | Edit | Delete | Delete[46]
+DeleteAllLights | Edit | Delete lights in selected rooms | -
+DeleteAllObjects | Edit | Delete objects in selected rooms | -
+DeleteAllTriggers | Edit | Delete triggers in selected rooms | -
+DeleteMissingObjects | Edit | Delete missing objects | -
+DeleteRooms | Rooms | Delete rooms | Ctrl+Shift+Alt+D[68]
+DisableGeometryPicking | View | Disable geometry picking | -
+DisableHiddenRoomPicking | View | Disable hidden room picking | -
+DrawAllRooms | View | Draw all rooms | -
+DrawBoundingBoxes | View | Draw bounding boxes | -
+DrawCardinalDirections | View | Draw cardinal directions | -
+DrawExtraBlendingModes | View | Draw extra blending modes | -
+DrawGhostBlocks | View | Draw ghost blocks | -
+DrawHorizon | View | Draw horizon | -
+DrawIllegalSlopes | View | Draw illegal slopes | -
+DrawImportedGeometry | View | Draw imported geometry | -
+DrawLightRadius | View | Draw light radius | -
+DrawMoveables | View | Draw moveables | -
+DrawOtherObjects | View | Draw other objects | -
+DrawPortals | View | Draw portals | -
+DrawRoomNames | View | Draw room names | -
+DrawSlideDirections | View | Draw slide directions | -
+DrawStatics | View | Draw statics | -
+DrawVolumes | View | Draw volumes | -
+DrawWhiteTextureLightingOnly | View | Draw untextured in Lighting Mode | -
+DuplicateRoom | Rooms | Duplicate rooms | Ctrl+Shift+Alt+U[85]
+EditAmbientLight | Rooms | Edit ambient light... | -
+EditAnimationRanges | Textures | Edit animation ranges... | -
+EditGlobalEventSets | Edit | Edit global event sets... | -
+EditKeyboardLayout | Settings | Edit keyboard layout... | -
+EditLevelSettings | Settings | Level settings... | -
+EditObject | Objects | Edit object properties... | O[79]
+EditObjectColor | Objects | Edit object color | -
+EditObjectTransform | Objects | Edit object transform | Ctrl+T[84]
+EditOptions | Settings | Editor options... | -
+EditRoomName | Rooms | Edit room name | -
+EditVolumeEventSets | Edit | Edit volume event sets... | -
+ExportRooms | Rooms | Export rooms... | -
+FlattenCeiling | Geometry | Flatten ceiling | -
+FlattenFloor | Geometry | Flatten floor | -
+FlipCeilingSplit | Geometry | Flip ceiling split in selected area | -
+FlipFloorSplit | Geometry | Flip floor split in selected area | -
+GenerateObjectNames | Objects | Generate Lua names for unnamed objects | -
+GetObjectStatistics | Objects | Copy object statistics into clipboard | -
+GridWallsIn3 | Geometry | Grid walls in 3 | Ctrl+D3[51]
+GridWallsIn3Squares | Geometry | Grid walls in 3 (squares) | -
+GridWallsIn5 | Geometry | Grid walls in 5 | Ctrl+D5[53]
+GridWallsIn5Squares | Geometry | Grid walls in 5 (squares) | -
+HideRoom | Rooms | Hide room | -
+HideTransparentFaces | View | Toggle in-editor transparency | -
+HighlightSplit1 | General | Highlight split 1 | D1[49]
+HighlightSplit2 | General | Highlight split 2 | D2[50]
+HighlightSplit3 | General | Highlight split 3 | D3[51]
+HighlightSplit4 | General | Highlight split 4 | D4[52]
+HighlightSplit5 | General | Highlight split 5 | D5[53]
+HighlightSplit6 | General | Highlight split 6 | D6[54]
+HighlightSplit7 | General | Highlight split 7 | D7[55]
+HighlightSplit8 | General | Highlight split 8 | D8[56]
+HighlightSplit9 | General | Highlight split 9 | D9[57]
+ImportPrj | File | Import TRLE level... | -
+ImportRooms | Rooms | Import rooms... | -
+InPlaceSearchImportedGeometry | General | Imported geometry in-place search | Shift+F3[114]
+InPlaceSearchItems | General | Item in-place search | Shift+F2[113]
+InPlaceSearchRooms | General | Room in-place search | Shift+F1[112]
+InPlaceSearchTextures | General | Texture in-place search | Shift+F4[115]
+IncreaseStepHeight | General | Increase step height | Oem6[221]
+LocateItem | Objects | Locate item | -
+LockRoom | Rooms | Lock room position | -
+LowerED1Click | Geometry | Lower selected floor split (1 click) | D[68]
+LowerED1ClickSmooth | Geometry | Smoothly lower selected floor split (1 click) | Alt+D[68]
+LowerED4Click | Geometry | Lower selected floor split (4 clicks) | Shift+D[68]
+LowerED4ClickSmooth | Geometry | Smoothly lower selected floor split (4 clicks) | Shift+Alt+D[68]
+LowerQA1Click | Geometry | Lower selected floor or item (1 click) | A[65]
+    Azerty: Q[81]
+LowerQA1ClickSmooth | Geometry | Smoothly lower selected floor (1 click) | Alt+A[65]
+    Azerty: Alt+Q[81]
+LowerQA4Click | Geometry | Lower selected floor or item (4 clicks) | Shift+A[65]
+    Azerty: Shift+Q[81]
+LowerQA4ClickSmooth | Geometry | Smoothly lower selected floor (4 clicks) | Shift+Alt+A[65]
+    Azerty: Shift+Alt+Q[81]
+LowerRF1Click | Geometry | Lower selected ceiling split (1 click) | F[70]
+LowerRF1ClickSmooth | Geometry | Smoothly lower selected ceiling split (1 click) | Alt+F[70]
+LowerRF4Click | Geometry | Lower selected ceiling split (4 clicks) | Shift+F[70]
+LowerRF4ClickSmooth | Geometry | Smoothly lower selected ceiling split (4 clicks) | Shift+Alt+F[70]
+LowerUJ1Click | Geometry | Lower selected ceiling diagonal step (1 click) | J[74]
+LowerUJ4Click | Geometry | Lower selected ceiling diagonal step (4 clicks) | Shift+J[74]
+LowerWS1Click | Geometry | Lower selected ceiling (1 click) | S[83]
+LowerWS1ClickSmooth | Geometry | Smoothly lower selected ceiling (1 click) | Alt+S[83]
+LowerWS4Click | Geometry | Lower selected ceiling (4 clicks) | Shift+S[83]
+LowerWS4ClickSmooth | Geometry | Smoothly lower selected ceiling (4 clicks) | Shift+Alt+S[83]
+LowerYH1Click | Geometry | Lower selected floor diagonal step (1 click) | H[72]
+LowerYH4Click | Geometry | Lower selected floor diagonal step (4 clicks) | Shift+H[72]
+MakeQuickItemGroup | Objects | Make quick itemgroup | -
+MergeRoomsHorizontally | Rooms | Merge rooms horizontally | -
+MirrorRoomsX | Rooms | Mirror rooms on X axis | Ctrl+F3[114]
+MirrorRoomsZ | Rooms | Mirror rooms on Z axis | Ctrl+F4[115]
+MirrorTexture | Textures | Mirror selected texture | Shift+Oemplus[187], Shift+OemMinus[189], Shift+Oem3[192], Shift+OemPipe[220]
+MoveLara | Objects | Move Lara here | Ctrl+M[77]
+MoveObjectBack | Objects | Move object back (4 clicks) | Ctrl+Down[40]
+MoveObjectBackPrecise | Objects | Move object back (8 units) | -
+MoveObjectDown | Objects | Move object down | Ctrl+Next[34]
+MoveObjectDownPrecise | Objects | Move object down (8 units) | -
+MoveObjectForward | Objects | Move object forward (4 clicks) | Ctrl+Up[38]
+MoveObjectForwardPrecise | Objects | Move object forward (8 units) | -
+MoveObjectLeft | Objects | Move object left (4 clicks) | Ctrl+Left[37]
+MoveObjectLeftPrecise | Objects | Move object left (8 units) | -
+MoveObjectRight | Objects | Move object right (4 clicks) | Ctrl+Right[39]
+MoveObjectRightPrecise | Objects | Move object right (8 units) | -
+MoveObjectToCurrentRoom | Objects | Move object to current room | -
+MoveObjectUp | Objects | Move object up | Ctrl+PageUp[33]
+MoveObjectUpPrecise | Objects | Move object up (8 units) | -
+MoveRoomBack | Rooms | Move room back | Alt+Down[40]
+MoveRoomDown | Rooms | Move room down | Alt+Next[34]
+MoveRoomDown4Clicks | Rooms | Move room down (4 clicks) | -
+MoveRoomForward | Rooms | Move room forward | Alt+Up[38]
+MoveRoomLeft | Rooms | Move room left | Alt+Left[37]
+MoveRoomRight | Rooms | Move room right | Alt+Right[39]
+MoveRoomUp | Rooms | Move room up | Alt+PageUp[33]
+MoveRoomUp4Clicks | Rooms | Move room up (4 clicks) | -
+NewLevel | File | New level | Ctrl+Shift+N[78]
+NewRoomBack | Rooms | New room back | -
+NewRoomDown | Rooms | New room down | Ctrl+Shift+D[68]
+NewRoomFront | Rooms | New room front | -
+NewRoomLeft | Rooms | New room left | -
+NewRoomRight | Rooms | New room right | -
+NewRoomUp | Rooms | New room up | Ctrl+Shift+U[85]
+OpenLevel | File | Open existing level... | Ctrl+O[79]
+Paste | Edit | Paste | Ctrl+V[86]
+PopOut2DMap | Windows | Pop out 2D map | -
+PopOut3DView | Windows | Pop out 3D view | -
+PreviewCamera | View | Preview camera or flyby sequence | F8[119]
+QuitEditor | General | Quit editor | Alt+F4[115]
+RaiseED1Click | Geometry | Raise selected floor split (1 click) | E[69]
+RaiseED1ClickSmooth | Geometry | Smoothly raise selected floor split (1 click) | Alt+E[69]
+RaiseED4Click | Geometry | Raise selected floor split (4 clicks) | Shift+E[69]
+RaiseED4ClickSmooth | Geometry | Smoothly raise selected floor split (4 clicks) | Shift+Alt+E[69]
+RaiseQA1Click | Geometry | Raise selected floor or item (1 click) | Q[81]
+    Azerty: A[65]
+RaiseQA1ClickSmooth | Geometry | Smoothly raise selected floor (1 click) | Alt+Q[81]
+    Azerty: Alt+A[65]
+RaiseQA4Click | Geometry | Raise selected floor or item (4 clicks) | Shift+Q[81]
+    Azerty: Shift+A[65]
+RaiseQA4ClickSmooth | Geometry | Smoothly raise selected floor (4 clicks) | Shift+Alt+Q[81]
+    Azerty: Shift+Alt+A[65]
+RaiseRF1Click | Geometry | Raise selected ceiling split (1 click) | R[82]
+RaiseRF1ClickSmooth | Geometry | Smoothly raise selected ceiling split (1 click) | Alt+R[82]
+RaiseRF4Click | Geometry | Raise selected ceiling split (4 clicks) | Shift+R[82]
+RaiseRF4ClickSmooth | Geometry | Smoothly raise selected ceiling split (4 clicks) | Shift+Alt+R[82]
+RaiseUJ1Click | Geometry | Raise selected ceiling diagonal step (1 click) | U[85]
+RaiseUJ4Click | Geometry | Raise selected ceiling diagonal step (4 clicks) | Shift+U[85]
+RaiseWS1Click | Geometry | Raise selected ceiling (1 click) | W[87]
+    Azerty: Z[90]
+RaiseWS1ClickSmooth | Geometry | Smoothly raise selected ceiling (1 click) | Alt+W[87]
+    Azerty: Alt+Z[90]
+RaiseWS4Click | Geometry | Raise selected ceiling (4 clicks) | Shift+W[87]
+    Azerty: Shift+Z[90]
+RaiseWS4ClickSmooth | Geometry | Smoothly raise selected ceiling (4 clicks) | Shift+Alt+W[87]
+    Azerty: Shift+Alt+Z[90]
+RaiseYH1Click | Geometry | Raise selected floor diagonal step (1 click) | Y[89]
+    Qwertz: Z[90]
+RaiseYH4Click | Geometry | Raise selected floor diagonal step (4 clicks) | Shift+Y[89]
+    Qwertz: Shift+Z[90]
+RealignCeilingToStepHeight | Geometry | Re-align ceiling to step height | -
+RealignFloorToStepHeight | Geometry | Re-align floor to step height | -
+Redo | General | Redo | Ctrl+Y[89]
+    Qwertz: Ctrl+Z[90]
+ReloadSounds | Objects | Reload all sound catalogs | -
+ReloadTextures | Textures | Reload all textures | -
+ReloadWads | Objects | Reload all wads | -
+RelocateCamera | View | Relocate camera | Alt+Z[90]
+    Qwertz: Alt+Y[89]
+    Azerty: Alt+W[87]
+RemapTexture | Textures | Remap texture... | Ctrl+Alt+R[82]
+RemoveTextures | Textures | Remove all textures | -
+RemoveWads | Objects | Remove all wads | -
+RenameObject | Objects | Rename object... | N[78]
+ResetCamera | View | Reset camera position | F6[117]
+ResetGeometry | Geometry | Reset all geometry | -
+ResetPalette | General | Reset palette to defaults | -
+RotateObject45 | Objects | Rotate object (45 degrees) | Ctrl+Shift+R[82]
+RotateObject5 | Objects | Rotate object (5 degrees) | Ctrl+R[82]
+RotateObjectDown | Objects | Rotate object down | Shift+Down[40]
+RotateObjectLeft | Objects | Rotate object left | Shift+Left[37]
+RotateObjectRight | Objects | Rotate object right | Shift+Right[39]
+RotateObjectUp | Objects | Rotate object up | Shift+Up[38]
+RotateRoomsClockwise | Rooms | Rotate rooms clockwise | Ctrl+F1[112]
+RotateRoomsCounterClockwise | Rooms | Rotate rooms counterclockwise | Ctrl+F2[113]
+RotateTexture | Textures | Rotate selected texture | Oemplus[187], OemMinus[189], Oem3[192], OemPipe[220]
+SamplePaletteFromTextures | General | Sample palette from textures | -
+SaveLevel | File | Save level | Ctrl+S[83]
+SaveLevelAs | File | Save level as... | Ctrl+Shift+S[83]
+Search | Edit | Search... | Ctrl+F[70]
+SearchAndReplaceObjects | Edit | Search and replace objects... | Ctrl+Shift+F[70]
+SearchTextures | Textures | Search textures... | -
+SelectAll | Edit | Select all | Ctrl+A[65]
+    Azerty: Ctrl+Q[81]
+SelectAllObjectsInArea | Objects | Select all objects in selected area | -
+SelectBookmarkedObject | Objects | Select bookmarked object | -
+SelectConnectedRooms | Rooms | Select connected rooms | Ctrl+Shift+Alt+C[67]
+SelectFloorBelowObject | Objects | Select floor below current object | -
+SelectOutsideRooms | Rooms | Select outside rooms | -
+SelectPreviousRoom | Rooms | Select previous room | Ctrl+Tab[9]
+SelectQuicksandRooms | Rooms | Select quicksand rooms | -
+SelectRoomsByTags | Rooms | Select rooms by tags | -
+SelectSkyRooms | Rooms | Select sky rooms | -
+SelectWaterRooms | Rooms | Select water rooms | -
+SetBeetleCheckpoint | Sectors | Set beetle checkpoint / minecart right (TR3/TRX) | -
+SetBlendModeAdd | Textures | Set blending mode: Add | -
+SetBlendModeExclude | Textures | Set blending mode: Exclude | -
+SetBlendModeLighten | Textures | Set blending mode: Lighten | -
+SetBlendModeNormal | Textures | Set blending mode: Normal | -
+SetBlendModeScreen | Textures | Set blending mode: Screen | -
+SetBlendModeSubtract | Textures | Set blending mode: Subtract | -
+SetBox | Sectors | Set box sector property | -
+SetCeiling | Sectors | Set ceiling | -
+SetClimbNegativeX | Sectors | Climb on West sector side | -
+SetClimbNegativeZ | Sectors | Climb on South sector side | -
+SetClimbPositiveX | Sectors | Climb on East sector side | -
+SetClimbPositiveZ | Sectors | Climb on North sector side | -
+SetDeath | Sectors | Set death sector property | -
+SetDiagonalCeilingStep | Sectors | Set or rotate diagonal ceiling step | -
+SetDiagonalFloorStep | Sectors | Set or rotate diagonal floor step | -
+SetDiagonalWall | Sectors | Set or rotate diagonal wall | -
+SetFloor | Sectors | Set floor | -
+SetMonkeyswing | Sectors | Set monkeyswing sector property | -
+SetNotWalkable | Sectors | Set non-walkable floor | -
+SetRoomCold | Rooms | Set room to cold (TRNG only) | -
+SetRoomDamage | Rooms | Set room to damage (TRNG only) | -
+SetRoomNoCaustics | Rooms | Disable caustics in water rooms | -
+SetRoomNoLensflare | Rooms | Disable global lensflare | -
+SetRoomNoPathfinding | Rooms | Exclude from pathfinding | -
+SetRoomOutside | Rooms | Set to outside | -
+SetRoomSkybox | Rooms | Set skybox | -
+SetStaticMeshesColor | Objects | Set room static meshes color | -
+SetStaticMeshesColorToRoomLight | Objects | Set room static meshes color to room color | -
+SetTextureDoubleSided | Textures | Set double-sided attribute | Shift+D2[50], Shift+NumPad2[98]
+SetTextureInvisible | Textures | Set invisibility attribute | Shift+D3[51], Shift+NumPad3[99]
+SetTriggerTriggerer | Sectors | Set trigger triggerer / minecart left (TR3/TRX) | -
+SetWall | Sectors | Set wall | -
+SharpRandomCeilingDown | Geometry | Sharp random ceiling down | Ctrl+Alt+H[72]
+SharpRandomCeilingUp | Geometry | Sharp random ceiling up | Ctrl+Alt+G[71]
+SharpRandomFloorDown | Geometry | Sharp random floor down | Ctrl+Alt+F[70]
+SharpRandomFloorUp | Geometry | Sharp random floor up | Ctrl+Alt+E[69]
+ShowCommandPalette | General | Command palette... | Ctrl+Shift+P[80]
+ShowContentBrowser | Windows | Show content browser | -
+ShowFlybyTimeline | Windows | Flyby timeline | -
+ShowImportedGeometryBrowser | Windows | Show imported geometry browser | -
+ShowItemBrowser | Windows | Show item browser | -
+ShowItemProperties | Windows | Show item properties | -
+ShowLighting | Windows | Show lighting | -
+ShowObjectList | Windows | Show object list | -
+ShowPalette | Windows | Show palette | -
+ShowRealTintForObjects | View | Show real tint for objects | -
+ShowRoomOptions | Windows | Show room options | -
+ShowSectorOptions | Windows | Show sector options | -
+ShowStatistics | Windows | Statistics display | -
+ShowTexturePanel | Windows | Show texture panel | Alt+T[84]
+ShowToolPalette | Windows | Show tool palette | -
+ShowTriggerList | Windows | Show trigger list | -
+SmoothCeiling | Geometry | Smooth ceiling | -
+SmoothFloor | Geometry | Smooth floor | -
+SmoothRandomCeilingDown | Geometry | Smooth random ceiling down | Ctrl+Alt+D[68]
+SmoothRandomCeilingUp | Geometry | Smooth random ceiling up | Ctrl+Alt+C[67]
+SmoothRandomFloorDown | Geometry | Smooth random floor down | Ctrl+Alt+B[66]
+SmoothRandomFloorUp | Geometry | Smooth random floor up | Ctrl+Alt+A[65]
+SplitRoom | Rooms | Split room | Ctrl+Shift+Alt+S[83]
+SplitSectorObjectOnSelection | Objects | Split sector based object on selection | Alt+O[79]
+StampObject | Objects | Stamp object | Ctrl+B[66]
+StartSoundTool | Settings | Start Sound Tool... | -
+StartWadTool | Settings | Start Wad Tool... | -
+Switch2DMode | General | Switch to 2D map | F1[112]
+SwitchBlendMode | Textures | Switch blending mode | Shift+D1[49], Shift+NumPad1[97]
+SwitchFaceEditMode | General | Switch to Face Edit mode | F3[114]
+SwitchGeometryMode | General | Switch to Geometry mode | F2[113]
+SwitchLayout1 | Windows | Switch to layout 1 | -
+SwitchLayout10 | Windows | Switch to layout 10 | -
+SwitchLayout2 | Windows | Switch to layout 2 | -
+SwitchLayout3 | Windows | Switch to layout 3 | -
+SwitchLayout4 | Windows | Switch to layout 4 | -
+SwitchLayout5 | Windows | Switch to layout 5 | -
+SwitchLayout6 | Windows | Switch to layout 6 | -
+SwitchLayout7 | Windows | Switch to layout 7 | -
+SwitchLayout8 | Windows | Switch to layout 8 | -
+SwitchLayout9 | Windows | Switch to layout 9 | -
+SwitchLightingMode | General | Switch to Lighting mode | F4[115]
+SwitchObjectPlacementMode | General | Switch to Object Placement mode | F7[118]
+SwitchTool1 | General | Switch tool 1 | -
+SwitchTool10 | General | Switch tool 10 | -
+SwitchTool11 | General | Switch tool 11 | -
+SwitchTool12 | General | Switch tool 12 | -
+SwitchTool13 | General | Switch tool 13 | -
+SwitchTool14 | General | Switch tool 14 | -
+SwitchTool2 | General | Switch tool 2 | -
+SwitchTool3 | General | Switch tool 3 | -
+SwitchTool4 | General | Switch tool 4 | -
+SwitchTool5 | General | Switch tool 5 | -
+SwitchTool6 | General | Switch tool 6 | -
+SwitchTool7 | General | Switch tool 7 | -
+SwitchTool8 | General | Switch tool 8 | -
+SwitchTool9 | General | Switch tool 9 | -
+TextureCeiling | Textures | Texture ceiling | Ctrl+Alt+V[86]
+TextureFloor | Textures | Texture floor | Ctrl+Alt+T[84]
+TextureWalls | Textures | Texture walls | Ctrl+Alt+W[87]
+    Azerty: Ctrl+Alt+Z[90]
+ToggleClassicPortalMirror | Rooms | Toggle classic portal mirror effect | -
+ToggleFlipMap | Rooms | Toggle flip map | -
+ToggleFlyMode | General | Toggle fly mode | Shift+Z[90]
+    Qwertz: Shift+Y[89]
+    Azerty: Shift+W[87]
+ToggleForceFloorSolid | Sectors | Force solid floor | -
+ToggleNoOpacity | Textures | Toggle no opacity | -
+ToggleOpacity | Textures | Textured and solid ('Toggle Opacity 1') | -
+ToggleOpacity2 | Textures | Textured and traversable ('Toggle Opacity 2') | -
+Undo | General | Undo | Ctrl+Z[90]
+    Qwertz: Ctrl+Y[89]
+    Azerty: Ctrl+W[87]
+UnloadTextures | Textures | Unload all textures | -
+
+# menu entries of MainWindow.xaml (menu path > label [command])
+File > New level [NewLevel]
+File > Open existing level... [OpenLevel]
+File > Save level [SaveLevel]
+File > Save level as... [SaveLevelAs]
+File > Import TRLE level... [ImportPrj]
+File > Convert level to TombEngine... [ConvertLevelToTombEngine]
+File > Build level and play [BuildAndPlay]
+File > Build level [BuildLevel]
+File > Quit editor [QuitEditor]
+Edit > Undo [Undo]
+Edit > Redo [Redo]
+Edit > Cut [Cut]
+Edit > Copy [Copy]
+Edit > Paste [Paste]
+Edit > Stamp object [StampObject]
+Edit > Delete [Delete]
+Edit > Select all [SelectAll]
+Edit > Bookmark object [BookmarkObject]
+Edit > Select bookmarked object [SelectBookmarkedObject]
+Edit > Edit object properties... [EditObject]
+Edit > Edit volume event sets... [EditVolumeEventSets]
+Edit > Edit global event sets... [EditGlobalEventSets]
+Edit > Search... [Search]
+Edit > Search and replace objects... [SearchAndReplaceObjects]
+View > Command palette... [ShowCommandPalette]
+View > Reset camera position [ResetCamera]
+View > Relocate camera [RelocateCamera]
+View > Toggle fly mode [ToggleFlyMode]
+View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
+View > Show real tint for objects [ShowRealTintForObjects]
+Rooms > New room > New room up [NewRoomUp]
+Rooms > New room > New room down [NewRoomDown]
+Rooms > New room > New room left [NewRoomLeft]
+Rooms > New room > New room right [NewRoomRight]
+Rooms > New room > New room front [NewRoomFront]
+Rooms > New room > New room back [NewRoomBack]
+Rooms > Duplicate rooms [DuplicateRoom]
+Rooms > Crop room... [CropRoom]
+Rooms > Split room [SplitRoom]
+Rooms > Merge rooms horizontally [MergeRoomsHorizontally]
+Rooms > Delete rooms [DeleteRooms]
+Rooms > Move rooms > Move room up [MoveRoomUp]
+Rooms > Move rooms > Move room up (4 clicks) [MoveRoomUp4Clicks]
+Rooms > Move rooms > Move room down [MoveRoomDown]
+Rooms > Move rooms > Move room down (4 clicks) [MoveRoomDown4Clicks]
+Rooms > Move rooms > Move room left [MoveRoomLeft]
+Rooms > Move rooms > Move room right [MoveRoomRight]
+Rooms > Move rooms > Move room forward [MoveRoomForward]
+Rooms > Move rooms > Move room back [MoveRoomBack]
+Rooms > Transform rooms > Rotate rooms clockwise [RotateRoomsClockwise]
+Rooms > Transform rooms > Rotate rooms counterclockwise [RotateRoomsCounterClockwise]
+Rooms > Transform rooms > Mirror rooms on X axis [MirrorRoomsX]
+Rooms > Transform rooms > Mirror rooms on Z axis [MirrorRoomsZ]
+Rooms > Select rooms > Select water rooms [SelectWaterRooms]
+Rooms > Select rooms > Select sky rooms [SelectSkyRooms]
+Rooms > Select rooms > Select outside rooms [SelectOutsideRooms]
+Rooms > Select rooms > Select quicksand rooms [SelectQuicksandRooms]
+Rooms > Select rooms > Select connected rooms [SelectConnectedRooms]
+Rooms > Select rooms > Select rooms by tags [SelectRoomsByTags]
+Rooms > Export rooms... [ExportRooms]
+Rooms > Import rooms... [ImportRooms]
+Rooms > Apply room properties... [ApplyRoomProperties]
+Items > Add wad... [AddWad]
+Items > Remove all wads [RemoveWads]
+Items > Reload all wads [ReloadWads]
+Items > Reload all sound catalogs [ReloadSounds]
+Items > Add item > Add camera [AddCamera]
+Items > Add item > Add flyby camera [AddFlybyCamera]
+Items > Add item > Add room sprite [AddSprite]
+Items > Add item > Add sink [AddSink]
+Items > Add item > Add sound source [AddSoundSource]
+Items > Add item > Add imported geometry [AddImportedGeometry]
+Items > Add item > Add ghost block [AddGhostBlock]
+Items > Add item > Add memo [AddMemo]
+Items > Add portal [AddPortal]
+Items > Add trigger... [AddTrigger]
+Items > Add box volume [AddBoxVolume]
+Items > Add sphere volume [AddSphereVolume]
+Items > Delete... > Delete lights in selected rooms [DeleteAllLights]
+Items > Delete... > Delete objects in selected rooms [DeleteAllObjects]
+Items > Delete... > Delete triggers in selected rooms [DeleteAllTriggers]
+Items > Delete... > Delete missing objects [DeleteMissingObjects]
+Items > Locate item [LocateItem]
+Items > Move Lara here [MoveLara]
+Items > Select all objects in selected area [SelectAllObjectsInArea]
+Items > Select floor below current object [SelectFloorBelowObject]
+Items > Split sector based object on selection [SplitSectorObjectOnSelection]
+Items > Set room static meshes color to room color [SetStaticMeshesColorToRoomLight]
+Items > Set room static meshes color [SetStaticMeshesColor]
+Items > Make quick itemgroup [MakeQuickItemGroup]
+Items > Copy object statistics into clipboard [GetObjectStatistics]
+Items > Generate Lua names for unnamed objects [GenerateObjectNames]
+Textures > Add texture... [AddTexture]
+Textures > Remove all textures [RemoveTextures]
+Textures > Unload all textures [UnloadTextures]
+Textures > Reload all textures [ReloadTextures]
+Textures > Convert all textures to PNG [ConvertTexturesToPNG]
+Textures > Remap texture... [RemapTexture]
+Textures > Texture floor [TextureFloor]
+Textures > Texture walls [TextureWalls]
+Textures > Texture ceiling [TextureCeiling]
+Textures > Clear all textures in room [ClearAllTexturesInRoom]
+Textures > Clear all textures in level [ClearAllTexturesInLevel]
+Textures > Search textures... [SearchTextures]
+Textures > Edit animation ranges... [EditAnimationRanges]
+Transform > Increase step height [IncreaseStepHeight]
+Transform > Decrease step height [DecreaseStepHeight]
+Transform > Smooth random floor up [SmoothRandomFloorUp]
+Transform > Smooth random floor down [SmoothRandomFloorDown]
+Transform > Smooth random ceiling up [SmoothRandomCeilingUp]
+Transform > Smooth random ceiling down [SmoothRandomCeilingDown]
+Transform > Sharp random floor up [SharpRandomFloorUp]
+Transform > Sharp random floor down [SharpRandomFloorDown]
+Transform > Sharp random ceiling up [SharpRandomCeilingUp]
+Transform > Sharp random ceiling down [SharpRandomCeilingDown]
+Transform > Re-align floor to step height [RealignFloorToStepHeight]
+Transform > Re-align ceiling to step height [RealignCeilingToStepHeight]
+Transform > Convert floor to quads [ConvertFloorToQuads]
+Transform > Convert ceiling to quads [ConvertCeilingToQuads]
+Transform > Smooth floor [SmoothFloor]
+Transform > Smooth ceiling [SmoothCeiling]
+Transform > Average floor [AverageFloor]
+Transform > Average ceiling [AverageCeiling]
+Transform > Flatten floor [FlattenFloor]
+Transform > Flatten ceiling [FlattenCeiling]
+Transform > Reset all geometry [ResetGeometry]
+Transform > Grid walls in 3 [GridWallsIn3]
+Transform > Grid walls in 5 [GridWallsIn5]
+Transform > Grid walls in 3 (squares) [GridWallsIn3Squares]
+Transform > Grid walls in 5 (squares) [GridWallsIn5Squares]
+Tools > Level settings... [EditLevelSettings]
+Tools > Editor options... [EditOptions]
+Tools > Edit keyboard layout... [EditKeyboardLayout]
+Tools > Start Wad Tool... [StartWadTool]
+Tools > Start Sound Tool... [StartSoundTool]
+Window > Sector Options [ShowSectorOptions]
+Window > Room Options [ShowRoomOptions]
+Window > Item Browser [ShowItemBrowser]
+Window > Imported Geometry Browser [ShowImportedGeometryBrowser]
+Window > Content Browser [ShowContentBrowser]
+Window > Trigger List [ShowTriggerList]
+Window > Lighting [ShowLighting]
+Window > Palette [ShowPalette]
+Window > Texture Panel [ShowTexturePanel]
+Window > Object List [ShowObjectList]
+Window > Item Properties [ShowItemProperties]
+Window > Statistics [ShowStatistics]
+Window > Tool Palette [ShowToolPalette]
+Window > Flyby Timeline [ShowFlybyTimeline]
+Window > Pop Out 2D Map [PopOut2DMap]
+Window > Pop Out 3D View [PopOut3DView]
+
+# toolbar buttons of ToolbarButtonRegistry (token | command | kind | bindings: configuration flag, editor mode, portal opacity or effect)
+2D | Switch2DMode | Toggle | mode Map2D
+3D | SwitchGeometryMode | Toggle | mode Geometry
+FaceEdit | SwitchFaceEditMode | Toggle | mode FaceEdit
+ObjectPlacement | SwitchObjectPlacementMode | Toggle | mode ObjectPlacement
+LightingMode | SwitchLightingMode | Toggle | mode Lighting
+Undo | Undo | Button | -
+Redo | Redo | Button | -
+CenterCamera | ResetCamera | Button | -
+ToggleFlyMode | ToggleFlyMode | Button | -
+DrawPortals | DrawPortals | Toggle | flag Rendering3D_ShowPortals
+DrawAllRooms | DrawAllRooms | Toggle | flag Rendering3D_ShowAllRooms
+DrawHorizon | DrawHorizon | Toggle | flag Rendering3D_ShowHorizon
+DrawRoomNames | DrawRoomNames | Toggle | flag Rendering3D_ShowRoomNames
+DrawCardinalDirections | DrawCardinalDirections | Toggle | flag Rendering3D_ShowCardinalDirections
+DrawExtraBlendingModes | DrawExtraBlendingModes | Toggle | flag Rendering3D_ShowExtraBlendingModes
+HideTransparentFaces | HideTransparentFaces | Toggle | flag Rendering3D_HideTransparentFaces
+BilinearFilter | BilinearFilter | Toggle | flag Rendering3D_BilinearFilter
+DrawWhiteLighting | DrawWhiteTextureLightingOnly | Toggle | flag Rendering3D_ShowLightingWhiteTextureOnly
+DrawStaticTint | ShowRealTintForObjects | Toggle | flag Rendering3D_ShowRealTintForObjects
+DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag Rendering3D_ShowIllegalSlopes
+DrawSlideDirections | DrawSlideDirections | Toggle | flag Rendering3D_ShowSlideDirections
+DisableGeometryPicking | DisableGeometryPicking | Toggle | flag Rendering3D_DisablePickingForImportedGeometry
+DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag Rendering3D_DisablePickingForHiddenRooms
+DrawObjects | - | DrawObjectsMenu | -
+FlipMap | ToggleFlipMap | Toggle | -
+Copy | Copy | Button | -
+Paste | Paste | Button | -
+Stamp | StampObject | Button | -
+OpacityNone | ToggleNoOpacity | Toggle | opacity None
+OpacitySolidFaces | ToggleOpacity | Toggle | opacity SolidFaces
+OpacityTraversableFaces | ToggleOpacity2 | Toggle | opacity TraversableFaces
+Mirror | ToggleClassicPortalMirror | Toggle | effect ClassicMirror
+AddCamera | AddCamera | Button | -
+AddSprite | AddSprite | Button | -
+AddFlybyCamera | AddFlybyCamera | Button | -
+AddSink | AddSink | Button | -
+AddSoundSource | AddSoundSource | Button | -
+AddImportedGeometry | AddImportedGeometry | Button | -
+AddGhostBlock | AddGhostBlock | Button | -
+AddMemo | AddMemo | Button | -
+AddBoxVolume | AddBoxVolume | Button | -
+AddSphereVolume | AddSphereVolume | Button | -
+CompileLevel | BuildLevel | Button | -
+CompileLevelAndPlay | BuildAndPlay | Button | -
+CompileAndPlayPreview | BuildAndPlayPreview | Button | -
+TextureFloor | TextureFloor | Button | -
+TextureCeiling | TextureCeiling | Button | -
+TextureWalls | TextureWalls | Button | -
+EditLevelSettings | EditLevelSettings | Button | -
+Search | Search | Button | -
+SearchAndReplaceObjects | SearchAndReplaceObjects | Button | -
+default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSlideDirections DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
+
+# commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
+Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform
+Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger
+Features/DockableViews/ImportedGeometryBrowser/ImportedGeometryBrowserViewModel.cs: AddImportedGeometry
+Features/DockableViews/ItemBrowser/ItemBrowserViewModel.cs: AddItem, LocateItem
+Features/DockableViews/PalettePanel/PaletteViewModel.cs: EditObjectColor, ResetPalette, SamplePaletteFromTextures
+Features/DockableViews/RoomOptionsPanel/RoomOptionsViewModel.cs: AddNewRoom, CropRoom, DeleteRooms, DuplicateRoom, EditAmbientLight, EditRoomName, HideRoom, LockRoom, MoveRoomDown, MoveRoomUp, SelectPreviousRoom, SplitRoom
+Features/DockableViews/SectorOptionsPanel/SectorOptionsViewModel.cs: AddGhostBlocksToSelection, AddPortal, SetBeetleCheckpoint, SetBox, SetCeiling, SetClimbNegativeX, SetClimbNegativeZ, SetClimbPositiveX, SetClimbPositiveZ, SetDeath, SetDiagonalCeilingStep, SetDiagonalFloorStep, SetDiagonalWall, SetFloor, SetMonkeyswing, SetNotWalkable, SetTriggerTriggerer, SetWall, ToggleForceFloorSolid
+Features/DockableViews/TexturePanel/TexturePanelViewModel.cs: AddTexture, EditAnimationRanges, MirrorTexture, RotateTexture, SetTextureDoubleSided
+Features/DockableViews/TriggerList/TriggerListViewModel.cs: AddTrigger

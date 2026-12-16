@@ -18,7 +18,7 @@ namespace TombLib.LevelData.Compilers
                 // Write version
                 writer.WriteBlockArray(new byte[] { 0x2D, 0x00, 0x00, 0x00 });
 
-                // Predefine hardcoded palette colours
+                // Predefine hardcoded palette colors
                 var predefinedPaletteColors = new List<Color>();
 
                 // Following palette colors have hardcoded meaning in TR2

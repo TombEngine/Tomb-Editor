@@ -1045,12 +1045,12 @@ public static class RoomExtensionMethods
 	}
 
 	/// <summary>
-	/// Determines whether the wall at the given sector and direction is allowed to "overdraw" —
+	/// Determines whether the wall at the given sector and direction is allowed to "overdraw",
 	/// i.e., extend face geometry beyond the strict floor/ceiling bounds.
 	/// <para>
 	/// Overdraw is allowed when:<br/>
-	/// • The sector is not a wall (non-portal case), OR<br/>
-	/// • The sector has a wall portal with <see cref="PortalOpacity.None"/>, and the adjoining
+	/// - The sector is not a wall (non-portal case), OR<br/>
+	/// - The sector has a wall portal with <see cref="PortalOpacity.None"/>, and the adjoining
 	///   sector is not a solid wall (or is a diagonal wall whose split faces toward this direction).
 	/// </para>
 	/// </summary>

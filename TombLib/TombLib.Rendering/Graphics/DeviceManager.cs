@@ -1,18 +1,16 @@
-﻿using SharpDX.Toolkit.Graphics;
+using SharpDX.Toolkit.Graphics;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Windows.Forms;
 using TombLib.Rendering;
 
 namespace TombLib.Graphics
 {
     public class DeviceManager
     {
-        // to be removed
+        // Process-wide device manager: owns the DirectX 11 rendering device and the legacy SharpDX.Toolkit device, effects and font.
         public static DeviceManager DefaultDeviceManager = new DeviceManager();
 
-        //public RenderingDevice Device;
         public RenderingDevice Device;
         public GraphicsDevice ___LegacyDevice { get; set; }
         public Dictionary<string, Effect> ___LegacyEffects { get; } = new Dictionary<string, Effect>();
@@ -32,8 +30,7 @@ namespace TombLib.Graphics
 
                 if (!Directory.Exists(dir))
                 {
-                    MessageBox.Show("Shader files are missing. Please reinstall Tomb Editor.", "Error", MessageBoxButtons.OK);
-                    throw new FileNotFoundException();
+                    throw new FileNotFoundException("Shader files are missing. Please reinstall Tomb Editor.", dir);
                 }
 
                 IEnumerable<string> effectFiles = Directory.EnumerateFiles(dir, "*.fx");

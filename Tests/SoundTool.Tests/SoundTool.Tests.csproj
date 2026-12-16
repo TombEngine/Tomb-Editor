@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\SoundTool\SoundTool.csproj" />
+  </ItemGroup>
+  <!-- The view tests run on one UI thread that gives the application the DarkUI.WPF templates, metrics and palette (shared with the other test projects). -->
+  <ItemGroup>
+    <Compile Include="..\Shared\DarkUiTestApplication.cs" Link="Shared\DarkUiTestApplication.cs" />
+    <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
+    <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+    <Compile Include="..\Shared\StaUiThread.cs" Link="Shared\StaUiThread.cs" />
+    <Compile Include="..\Shared\XamlLocalizationKeys.cs" Link="Shared\XamlLocalizationKeys.cs" />
+  </ItemGroup>
+</Project>

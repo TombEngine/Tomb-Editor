@@ -4,31 +4,139 @@
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
-	<Style TargetType="{x:Type controls:NumericUpDown}">
-		<!--  Control properties  -->
-		<Setter Property="FontSize" Value="{x:Static local:Defaults.DefaultFontSize}" />
-		<Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
+	<Style x:Key="NumericUpDownSpinnerButton" TargetType="{x:Type RepeatButton}">
 		<!--  Layout  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="HorizontalContentAlignment" Value="Center" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-
-		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Control_Background}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Input_Border}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Input_Text}" />
 
 		<!--  Template  -->
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type RepeatButton}">
+					<!--  One element draws the background, the frame (a flat line on every theme), the state fill and the outline; the spinner has no keyboard focus ring of its own, so the border takes the focus color.  -->
+					<controls:ControlChrome
+						x:Name="Chrome"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BevelStyle="None"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						OutlineBrush="{DynamicResource Brush_Outline}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
+						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<ContentPresenter
+							x:Name="contentPresenter"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							Content="{TemplateBinding Content}"
+							ContentTemplate="{TemplateBinding ContentTemplate}" />
+					</controls:ControlChrome>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
+							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+
+						<Trigger Property="IsFocused" Value="True">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+						</Trigger>
+
+						<!--  Status, read from the numeric box that owns the spinner: the frame of the severity wins over the focus border  -->
+						<Trigger Property="local:Status.Severity" Value="Information">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Info_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Success">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Success_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Warning">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Warning_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Error">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Error_Border}" />
+						</Trigger>
+
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<!--  State fill, weakest first: hover, press (a pressed spinner hides the hover)  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsMouseOver" Value="True" />
+								<Condition Property="IsPressed" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
+						</MultiTrigger>
+
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="{x:Type controls:NumericUpDown}">
+		<!--  Control properties  -->
+		<Setter Property="FontSize" Value="{StaticResource Metric_DefaultFontSize}" />
+		<Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
+		<Setter Property="Focusable" Value="False" />
+
+		<!--  Layout  -->
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
+
+		<!--  Brushes  -->
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Input_Border}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Input_Text}" />
+
+		<!--  Thicknesses  -->
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+
+		<!--  Validation: the face and the frame report the error (Status.Severity), so the red adorner of WPF is off and the message is the tool tip  -->
+		<Setter Property="Validation.ErrorTemplate">
+			<Setter.Value>
+				<ControlTemplate>
+					<AdornedElementPlaceholder />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+
+		<!--  Template  -->
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type controls:NumericUpDown}">
-					<Border
-						x:Name="border"
+					<controls:ControlChrome
+						x:Name="Chrome"
+						BevelStyle="None"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						OutlineBrush="{DynamicResource Brush_Outline}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Grid>
@@ -44,19 +152,28 @@
 							<TextBox
 								x:Name="PART_TextBox"
 								Grid.RowSpan="2"
+								AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"
 								Height="Auto"
-								BorderThickness="0" />
+								BorderThickness="0"
+								ToolTip="{TemplateBinding ToolTip}"
+								local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}" />
 
-							<Button
+							<RepeatButton
 								x:Name="PART_IncreaseButton"
 								Grid.Row="0"
 								Grid.Column="1"
-								Width="{x:Static local:Defaults.NumericUpDown_SpinnerWidth}"
+								Delay="{TemplateBinding RepeatDelay}"
+								Focusable="False"
 								Height="Auto"
-								Padding="{x:Static local:Defaults.NumericUpDown_RepeatButtonPadding}">
-								<Button.BorderThickness>
-									<Thickness Bottom="{x:Static local:Defaults.BorderThicknessWidth}" Left="{x:Static local:Defaults.BorderThicknessWidth}" />
-								</Button.BorderThickness>
+								Interval="{TemplateBinding RepeatInterval}"
+								Padding="{StaticResource Metric_NumericUpDown_RepeatButtonPadding}"
+								Style="{StaticResource NumericUpDownSpinnerButton}"
+								ToolTip="{TemplateBinding ToolTip}"
+								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}"
+								local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}">
+								<RepeatButton.BorderThickness>
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftBottom" />
+								</RepeatButton.BorderThickness>
 
 								<Path
 									x:Name="arrowUp"
@@ -65,18 +182,24 @@
 									SnapsToDevicePixels="False"
 									Stretch="Uniform"
 									UseLayoutRounding="False" />
-							</Button>
+							</RepeatButton>
 
-							<Button
+							<RepeatButton
 								x:Name="PART_DecreaseButton"
 								Grid.Row="1"
 								Grid.Column="1"
-								Width="{x:Static local:Defaults.NumericUpDown_SpinnerWidth}"
+								Delay="{TemplateBinding RepeatDelay}"
+								Focusable="False"
 								Height="Auto"
-								Padding="{x:Static local:Defaults.NumericUpDown_RepeatButtonPadding}">
-								<Button.BorderThickness>
-									<Thickness Left="{x:Static local:Defaults.BorderThicknessWidth}" Top="{x:Static local:Defaults.BorderThicknessWidth}" />
-								</Button.BorderThickness>
+								Interval="{TemplateBinding RepeatInterval}"
+								Padding="{StaticResource Metric_NumericUpDown_RepeatButtonPadding}"
+								Style="{StaticResource NumericUpDownSpinnerButton}"
+								ToolTip="{TemplateBinding ToolTip}"
+								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}"
+								local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}">
+								<RepeatButton.BorderThickness>
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTop" />
+								</RepeatButton.BorderThickness>
 
 								<Path
 									x:Name="arrowDown"
@@ -85,21 +208,37 @@
 									SnapsToDevicePixels="False"
 									Stretch="Uniform"
 									UseLayoutRounding="False" />
-							</Button>
+							</RepeatButton>
 						</Grid>
-					</Border>
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
-						<Trigger SourceName="PART_IncreaseButton" Property="IsFocused" Value="True">
-							<Setter TargetName="PART_IncreaseButton" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+						<!--  Status: the frame of the severity; the face is the text box inside, and the spinners take the frame too  -->
+						<Trigger Property="local:Status.Severity" Value="Information">
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Info_Border}" />
 						</Trigger>
 
-						<Trigger SourceName="PART_DecreaseButton" Property="IsFocused" Value="True">
-							<Setter TargetName="PART_DecreaseButton" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+						<Trigger Property="local:Status.Severity" Value="Success">
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Success_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Warning">
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Warning_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Error">
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Error_Border}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+
+		<Style.Triggers>
+			<Trigger Property="Validation.HasError" Value="True">
+				<Setter Property="local:Status.Severity" Value="Error" />
+				<Setter Property="ToolTip" Value="{Binding (Validation.Errors)/ErrorContent, RelativeSource={RelativeSource Self}}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 </ResourceDictionary>

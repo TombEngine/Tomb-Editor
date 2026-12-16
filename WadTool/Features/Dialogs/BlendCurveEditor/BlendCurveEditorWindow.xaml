@@ -1,0 +1,67 @@
+<dialogs:DialogView
+	x:Class="WadTool.Features.Dialogs.BlendCurveEditor.BlendCurveEditorWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	xmlns:vm="clr-namespace:WadTool.Features.Dialogs.BlendCurveEditor"
+	xmlns:wadControls="clr-namespace:WadTool.Controls"
+	d:DataContext="{d:DesignInstance Type=vm:BlendCurveEditorWindowViewModel}"
+	Background="{DynamicResource Brush_Surface}"
+	mc:Ignorable="d">
+
+	<spaced:SpacedGrid
+		Margin="{StaticResource Metric_MediumThickness}"
+		ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowDefinitions="Auto,Auto,Auto"
+		ColumnDefinitions="Auto,*">
+		<wadControls:BezierCurveEditor
+			x:Name="curveEditor"
+			Grid.Row="0"
+			Grid.Column="0"
+			Grid.ColumnSpan="2"
+			Width="248"
+			Height="230" />
+
+		<Label
+			Grid.Row="1"
+			Grid.Column="0"
+			VerticalAlignment="Center"
+			Content="{tombLib:Localize Preset}"
+			Target="{Binding ElementName=presetCombo}" />
+		<ComboBox
+			x:Name="presetCombo"
+			Grid.Row="1"
+			Grid.Column="1"
+			VerticalAlignment="Center"
+			SelectedIndex="{Binding SelectedPresetIndex, Mode=TwoWay}">
+			<ComboBoxItem Content="{tombLib:Localize PresetLinear}" />
+			<ComboBoxItem Content="{tombLib:Localize PresetEaseIn}" />
+			<ComboBoxItem Content="{tombLib:Localize PresetEaseOut}" />
+			<ComboBoxItem Content="{tombLib:Localize PresetEaseInOut}" />
+		</ComboBox>
+
+		<spaced:SpacedStackPanel
+			Grid.Row="2"
+			Grid.Column="0"
+			Grid.ColumnSpan="2"
+			HorizontalAlignment="Right"
+			Orientation="Horizontal"
+			Spacing="{StaticResource Metric_MediumThicknessWidth}">
+			<Button
+				Width="80"
+				Command="{Binding ConfirmCommand}"
+				Content="{tombLib:Localize ~Common.OK}"
+				IsDefault="True" />
+			<Button
+				Width="80"
+				Command="{Binding CancelCommand}"
+				Content="{tombLib:Localize ~Common.Cancel}"
+				IsCancel="True" />
+		</spaced:SpacedStackPanel>
+	</spaced:SpacedGrid>
+</dialogs:DialogView>

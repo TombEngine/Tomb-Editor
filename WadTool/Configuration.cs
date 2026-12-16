@@ -1,6 +1,9 @@
-﻿using System.Drawing;
+﻿#nullable enable
+
+using System.Drawing;
 using System.Numerics;
 using TombLib;
+using TombLib.Theming.Wpf;
 
 namespace WadTool
 {
@@ -14,9 +17,16 @@ namespace WadTool
         public bool Tool_AllowTRNGDecryption { get; set; } = false;
         public bool Tool_MakeEmptyWadAtStartup { get; set; } = false;
         public bool Tool_AutoConsolidateTexturesOnCopy { get; set; } = false;
+
+        /// <summary>Whether the agent bridge is on: an AI agent can then run the commands that WadTool allows it. Off by default; the user turns it on in Options.</summary>
+        public bool Tool_AgentBridgeEnabled { get; set; } = false;
         public string Tool_ReferenceProject { get; set; } = string.Empty;
 
-        public float UI_FormColor_Brightness { get; set; } = 100.0f;
+        /// <summary>The UI brightness of the earlier versions in percent, read once by <see cref="MigrateLegacyBrightness"/> and never written back.</summary>
+        public string? UI_FormColor_Brightness { get; set; }
+
+        /// <summary>The id of the color theme (<c>darkui.dark</c>, a bundled theme or a file of the user themes folder); <see langword="null"/> until a theme is chosen, which means Dark.</summary>
+        public string? UI_ColorTheme { get; set; }
 
         public int AnimationEditor_UndoDepth { get; set; } = 30;
         public bool AnimationEditor_RewindAfterChainPlayback { get; set; } = true;
@@ -30,6 +40,8 @@ namespace WadTool
         public bool AnimationEditor_SoundPreview { get; set; } = false;
         public bool AnimationEditor_ClampStateChangeValues { get; set; } = true;
         public bool AnimationEditor_ShowSkin { get; set; } = true;
+        public string AnimationEditor_DockLayout { get; set; } = string.Empty;
+        public int AnimationEditor_DockLayoutVersion { get; set; } = 0;
         public SoundPreviewType AnimationEditor_SoundPreviewType { get; set; } = SoundPreviewType.Land;
 
         public bool MeshEditor_MouseWheelMovesTheTextureInsteadOfZooming { get; set; } = false;
@@ -71,9 +83,9 @@ namespace WadTool
         public float GizmoAnimationEditor_ScaleCubeSize { get; set; } = 24.0f;
         public float GizmoAnimationEditor_LineThickness { get; set; } = 6.0f;
 
-        public string GeometryIO_LastUsedGeometryImportPresetName { get; set; }
-        public string GeometryIO_LastUsedGeometryExportPresetName { get; set; }
-        public string GeometryIO_LastUsedAnimationPresetName { get; set; }
+        public string? GeometryIO_LastUsedGeometryImportPresetName { get; set; }
+        public string? GeometryIO_LastUsedGeometryExportPresetName { get; set; }
+        public string? GeometryIO_LastUsedAnimationPresetName { get; set; }
 
         public Point Window_FormMain_Position { get; set; } = new Point(-1);
         public Size Window_FormMain_Size { get; set; } = new Size(1200, 700);
@@ -102,5 +114,14 @@ namespace WadTool
         public Point Window_FormMaterialEditor_Position { get; set; } = new Point(-1);
         public Size Window_FormMaterialEditor_Size { get; set; } = new Size(537, 560);
         public bool Window_FormMaterialEditor_Maximized { get; set; } = false;
+
+        /// <summary>
+        /// Turns the legacy <see cref="UI_FormColor_Brightness"/> into a theme (75 percent or less on Dark becomes Black) and clears it, so the next save drops the element.
+        /// </summary>
+        public void MigrateLegacyBrightness()
+        {
+            UI_ColorTheme = LegacyThemeMigration.FromDarkBrightness(UI_ColorTheme, UI_FormColor_Brightness);
+            UI_FormColor_Brightness = null;
+        }
     }
 }

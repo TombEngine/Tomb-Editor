@@ -1,27 +1,10 @@
-﻿using System.ComponentModel;
-using System.Windows;
+﻿using System.Windows;
 
 namespace DarkUI.WPF;
 
 public static class Defaults
 {
 	public static Theme CurrentTheme = Theme.Dark;
-
-	public static event PropertyChangedEventHandler ShouldIconsInvertPropertyChanged;
-
-	private static void OnShouldIconsInvertPropertyChanged(string propertyName)
-		=> ShouldIconsInvertPropertyChanged?.Invoke(null, new PropertyChangedEventArgs(propertyName));
-
-	private static bool _shouldIconsInvert = false;
-	public static bool ShouldIconsInvert
-	{
-		get => _shouldIconsInvert;
-		set
-		{
-			_shouldIconsInvert = value;
-			OnShouldIconsInvertPropertyChanged(nameof(ShouldIconsInvert));
-		}
-	}
 
 	#region Constants
 
@@ -164,8 +147,6 @@ public static class Defaults
 	public static readonly Thickness Thickness_ShadowMargin = new(0, 0, ShadowMarginThicknessWidth, ShadowMarginThicknessWidth);
 
 	public static readonly GridLength TreeView_Indentation = new(19);
-	public static readonly Thickness TreeView_ExpanderIconNormalMargin = new(1.5);
-	public static readonly Thickness TreeView_ExpanderIconCheckedMargin = new(2.75);
 
 	public static readonly double ScrollBar_Width = 17;
 	public static readonly double ScrollBar_Height = 17;
@@ -174,8 +155,9 @@ public static class Defaults
 	public static readonly double TitleBar_ChromeHeight = TitleBar_Height - 5; // 5 is a system constant (I think)
 	public static readonly double TitleBar_PathIconStrokeWidth = 1;
 	public static readonly double TitleBar_ButtonWidth = 45;
+	public static readonly double TitleBar_ButtonsWidth = TitleBar_ButtonWidth * 3;
 	public static readonly double TitleBar_FontSize = 12;
-	public static readonly double TitleBar_IconWidth = 64;
+	public static readonly double TitleBar_IconWidth = 18;
 	public static readonly double TitleBar_IconVerticalOffset = -12;
 
 	public static readonly double TabControl_SelectedTabMarginOffset = -2;
@@ -188,4 +170,7 @@ public static class Defaults
 	public static readonly double ToolBar_OverflowButtonSize = 14;
 	public static readonly double ToolBar_MaxOverflowPopupWidth = 200;
 	public static readonly double ToolBar_DropDownButtonArrowWidth = 6;
+
+	/// <summary>The gap between the content of a drop-down button and its arrow: the padding that the ComboBox keeps around its text, on the side of the arrow.</summary>
+	public static readonly Thickness ToolBar_DropDownButtonContentMargin = new(0, 0, ComboBox_ArrowBox_Padding.Right, 0);
 }

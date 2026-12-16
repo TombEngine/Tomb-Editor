@@ -1,3 +1,7 @@
+#nullable enable
+
+using Clipboard = System.Windows.Clipboard;
+using Keys = TombLib.Input.EditorKey;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -6,21 +10,25 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using System.Windows.Forms;
-using DarkUI.Controls;
-using DarkUI.Forms;
-using TombEditor.Forms;
-using TombEditor.ToolWindows;
+using TombEditor.Commands;
+using TombEditor.Commands.Objects;
+using TombEditor.Features.ColorEditing;
 using TombLib;
-using TombLib.Controls;
-using TombLib.Forms;
 using TombLib.LevelData;
-using TombLib.Wad;
-using TombLib.Wad.Catalog;
-using TombLib.Utils;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombEditor.Controls;
+using TombLib.Services;
+using TombLib.Utils;
+using TombLib.Workbench.Keys;
+using TombLib.WPF.Dialogs;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+using TombLib.WPF;
+using TombLib.WPF.Input;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+
+#nullable restore
 
 namespace TombEditor
 {
@@ -51,8 +59,16 @@ namespace TombEditor
     public class CommandArgs
     {
         public Editor Editor;
-        public IWin32Window Window;
+        public IWindowOwner Window;
         public Keys KeyData = Keys.None;
+
+        public CommandArgs() { }
+
+        public CommandArgs(IWindowOwner window, Editor editor)
+        {
+            Window = window;
+            Editor = editor;
+        }
     }
 
     public static class CommandHandler
@@ -64,76 +80,57 @@ namespace TombEditor
         public static CommandObj GetCommand(string name)
         {
             CommandObj command = _commands.FirstOrDefault(cmd => cmd.Name.Equals(name, StringComparison.InvariantCultureIgnoreCase));
-            if (command == null)
+            if (command is null)
                 throw new KeyNotFoundException("Command with name '" + name + "' not found.");
+
             return command;
         }
 
-        public static void ExecuteHotkey(CommandArgs args)
+        public static System.Windows.Input.ICommand GetCommand(string name, CommandArgs args)
         {
-            var hotkeyForCommands = args.Editor.Configuration.UI_Hotkeys.Where(set => set.Value.Contains(args.KeyData));
-            foreach (var hotkeyForCommand in hotkeyForCommands)
-                GetCommand(hotkeyForCommand.Key).Execute?.Invoke(args);
+            ArgumentNullException.ThrowIfNull(args);
+
+            var command = GetCommand(name);
+            return new CommunityToolkit.Mvvm.Input.RelayCommand(
+                () => command.Execute?.Invoke(ResolveCommandArgs(args)),
+                () => args.Editor is not null);
         }
 
-        public static void AssignCommandsToControls(Editor editor, Control parent, ToolTip toolTip = null, bool onlyToolTips = false)
+        public static System.Windows.Input.ICommand GetCommand(string name, Func<CommandArgs> argsFactory)
         {
-            var controls = WinFormsUtils.AllSubControls(parent).Where(c => c is DarkButton || c is DarkCheckBox || c is DarkPanel).ToList();
-            foreach (var control in controls)
-            {
-                if (!string.IsNullOrEmpty(control.Tag?.ToString()))
-                {
-                    var command = GetCommand(control.Tag.ToString());
+            ArgumentNullException.ThrowIfNull(argsFactory);
 
-                    if (command != null)
-                    {
-                        var hotkeyLabel = string.Join(", ", editor.Configuration.UI_Hotkeys[control.Tag.ToString()]);
-                        var label = command.FriendlyName + (string.IsNullOrEmpty(hotkeyLabel) ? "" : " (" + hotkeyLabel + ")");
-
-                        if(!onlyToolTips)
-                            control.Click += (sender, e) => { command.Execute?.Invoke(new CommandArgs { Editor = editor, Window = parent.FindForm() }); };
-
-                        if (toolTip != null && !string.IsNullOrEmpty(label))
-                            toolTip.SetToolTip(control, label);
-                    }
-                }
-            }
+            var command = GetCommand(name);
+            return new CommunityToolkit.Mvvm.Input.RelayCommand(
+                () => command.Execute?.Invoke(argsFactory()));
         }
 
-        private static void GenericDirectionalControlCommand(CommandArgs args, SectorVerticalPart surface, int increment, bool smooth, bool oppositeDiagonal)
+        private static CommandArgs ResolveCommandArgs(CommandArgs args)
         {
-            if (args.Editor.HighlightedSplit != 0)
+            ArgumentNullException.ThrowIfNull(args);
+
+            var window = args.Window;
+
+            if (!window.IsValid())
+                window = WPFUtils.GetWindowOwner();
+
+            return new CommandArgs
             {
-                if (surface.IsOnFloor())
-                {
-                    if (args.Editor.HighlightedSplit == 1)
-                        surface = SectorVerticalPart.QA;
-                    else
-                        surface = SectorVerticalPartExtensions.GetExtraFloorSplit(args.Editor.HighlightedSplit - 2);
-                }
-                else if (surface.IsOnCeiling())
-                {
-                    if (args.Editor.HighlightedSplit == 1)
-                        surface = SectorVerticalPart.WS;
-                    else
-                        surface = SectorVerticalPartExtensions.GetExtraCeilingSplit(args.Editor.HighlightedSplit - 2);
-                }
+                Editor = args.Editor,
+                Window = window,
+                KeyData = args.KeyData
+            };
+        }
+
+        private static void PopOutEditorDocument(string contentId)
+        {
+            if (System.Windows.Application.Current.MainWindow is not MainWindow mainWindow)
+            {
+                logger.Warn("Cannot pop out '{0}': the main window is not available.", contentId);
+                return;
             }
 
-            if (args.Editor.LastSelection == LastSelectionType.Sector && args.Editor.Mode == EditorMode.Geometry && args.Editor.SelectedSectors.Valid)
-            {
-                EditorActions.EditSectorGeometry(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, args.Editor.SelectedSectors.Arrow, surface, increment, smooth, oppositeDiagonal);
-            }
-            else if (args.Editor.LastSelection == LastSelectionType.SpatialObject && (surface == SectorVerticalPart.QA || surface == SectorVerticalPart.WS) && !oppositeDiagonal && !smooth)
-            {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance && surface == SectorVerticalPart.QA)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, increment, 0), new Vector3(), true);
-                else if (args.Editor.SelectedObject is GhostBlockInstance)
-                {
-                    ((GhostBlockInstance)args.Editor.SelectedObject).Move(increment, surface == SectorVerticalPart.QA);
-                    args.Editor.RoomSectorPropertiesChange(args.Editor.SelectedRoom);
-                }
-            }
+            mainWindow.PopOutEditorDocument(contentId);
         }
 
         private static void AddCommand(string commandName, string friendlyName, CommandType type, Action<CommandArgs> command)
@@ -194,7 +191,7 @@ namespace TombEditor
             {
                 if (EditorActions.CheckForRoomAndSectorSelection(args.Window))
                 {
-                    if (Control.ModifierKeys.HasFlag(Keys.Shift) || args.Editor.SelectedObject == null ||
+                    if (KeyboardState.ModifierKeys.HasFlag(Keys.Shift) || args.Editor.SelectedObject == null ||
                         !(args.Editor.SelectedObject is PositionBasedObjectInstance))
                         EditorActions.AddTrigger(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, args.Window, args.Editor.BookmarkedObject);
                     else
@@ -210,16 +207,7 @@ namespace TombEditor
 
             AddCommand("AddPortal", "Add portal", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    try
-                    {
-                        EditorActions.AddPortal(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, args.Window);
-                    }
-                    catch (Exception exc)
-                    {
-                        logger.Error(exc, "Unable to create portal");
-                        args.Editor.SendMessage("Unable to create portal. \nException: " + exc.Message, PopupType.Error);
-                    }
+                SectorCommandWrappers.For(args.Editor).AddPortal(args);
             });
 
             AddCommand("RenameObject", "Rename object...", CommandType.Objects, delegate (CommandArgs args)
@@ -318,62 +306,52 @@ namespace TombEditor
 
             AddCommand("RotateObjectLeft", "Rotate object left", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject != null)
-                    EditorActions.RotateObject(args.Editor.SelectedObject, RotationAxis.Y, -1);
+                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, -1.0f);
             });
 
             AddCommand("RotateObjectRight", "Rotate object right", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject != null)
-                    EditorActions.RotateObject(args.Editor.SelectedObject, RotationAxis.Y, 1);
+                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 1.0f);
             });
 
             AddCommand("RotateObjectUp", "Rotate object up", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject != null)
-                    EditorActions.RotateObject(args.Editor.SelectedObject, RotationAxis.X, 1);
+                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.X, 1.0f);
             });
 
             AddCommand("RotateObjectDown", "Rotate object down", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject != null)
-                    EditorActions.RotateObject(args.Editor.SelectedObject, RotationAxis.X, -1);
+                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.X, -1.0f);
             });
 
             AddCommand("MoveObjectLeft", "Move object left (4 clicks)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(-Level.SectorSizeUnit, 0, 0), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(-Level.SectorSizeUnit, 0, 0));
             });
 
             AddCommand("MoveObjectRight", "Move object right (4 clicks)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(Level.SectorSizeUnit, 0, 0), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(Level.SectorSizeUnit, 0, 0));
             });
 
             AddCommand("MoveObjectForward", "Move object forward (4 clicks)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, 0, Level.SectorSizeUnit), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, Level.SectorSizeUnit));
             });
 
             AddCommand("MoveObjectBack", "Move object back (4 clicks)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, 0, -Level.SectorSizeUnit), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, -Level.SectorSizeUnit));
             });
 
             AddCommand("MoveObjectUp", "Move object up", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, Level.SectorSizeUnit, 0), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, Level.SectorSizeUnit, 0));
             });
 
             AddCommand("MoveObjectDown", "Move object down", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, -Level.SectorSizeUnit, 0), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, -Level.SectorSizeUnit, 0));
             });
 
             AddCommand("SelectFloorBelowObject", "Select floor below current object", CommandType.Objects, delegate (CommandArgs args)
@@ -386,264 +364,257 @@ namespace TombEditor
 
             AddCommand("SelectPreviousRoom", "Select previous room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                var prevRoom = args.Editor.PreviousRoom;
-
-                if (prevRoom != null)
-                    args.Editor.SelectRoom(prevRoom);
-                else
-                    args.Editor.SendMessage("There is no previous room specified or previous room was deleted.", PopupType.Info);
+                RoomCommandWrappers.For(args.Editor).SelectPrevious();
             });
 
             AddCommand("MoveRoomLeft", "Move room left", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(-1, 0, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(-1, 0, 0));
             });
 
             AddCommand("MoveRoomRight", "Move room right", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(1, 0, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(1, 0, 0));
             });
 
             AddCommand("MoveRoomForward", "Move room forward", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, 0, 1));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, 0, 1));
             });
 
             AddCommand("MoveRoomBack", "Move room back", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, 0, -1));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, 0, -1));
             });
 
             AddCommand("MoveRoomUp", "Move room up", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, args.Editor.IncrementReference, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, args.Editor.IncrementReference, 0));
             });
 
             AddCommand("MoveRoomDown", "Move room down", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, -args.Editor.IncrementReference, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, -args.Editor.IncrementReference, 0));
             });
 
             AddCommand("MoveRoomUp4Clicks", "Move room up (4 clicks)", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, args.Editor.IncrementReference * 4, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, args.Editor.IncrementReference * 4, 0));
             });
 
             AddCommand("MoveRoomDown4Clicks", "Move room down (4 clicks)", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.MoveSelectedRooms(new VectorInt3(0, -args.Editor.IncrementReference * 4, 0));
+                RoomCommandWrappers.For(args.Editor).MoveSelected(new VectorInt3(0, -args.Editor.IncrementReference * 4, 0));
             });
 
             AddCommand("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, args.Editor.IncrementReference, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, false, false);
             });
 
             AddCommand("RaiseQA4Click", "Raise selected floor or item (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, args.Editor.IncrementReference * 4, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, false, false);
             });
 
             AddCommand("LowerQA1Click", "Lower selected floor or item (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, -args.Editor.IncrementReference, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, false, false);
             });
 
             AddCommand("LowerQA4Click", "Lower selected floor or item (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, -args.Editor.IncrementReference * 4, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, false, false);
             });
 
             AddCommand("RaiseWS1Click", "Raise selected ceiling (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, args.Editor.IncrementReference, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, false, false);
             });
 
             AddCommand("RaiseWS4Click", "Raise selected ceiling (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, args.Editor.IncrementReference * 4, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, false, false);
             });
 
             AddCommand("LowerWS1Click", "Lower selected ceiling (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, -args.Editor.IncrementReference, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, false, false);
             });
 
             AddCommand("LowerWS4Click", "Lower selected ceiling (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, -args.Editor.IncrementReference * 4, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, false, false);
             });
 
             AddCommand("RaiseED1Click", "Raise selected floor split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Floor2, args.Editor.IncrementReference, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 1, false, false);
             });
 
             AddCommand("RaiseED4Click", "Raise selected floor split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Floor2, args.Editor.IncrementReference * 4, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 4, false, false);
             });
 
             AddCommand("LowerED1Click", "Lower selected floor split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Floor2, -args.Editor.IncrementReference, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -1, false, false);
             });
 
             AddCommand("LowerED4Click", "Lower selected floor split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Floor2, -args.Editor.IncrementReference * 4, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -4, false, false);
             });
 
             AddCommand("RaiseRF1Click", "Raise selected ceiling split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Ceiling2, args.Editor.IncrementReference, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 1, false, false);
             });
 
             AddCommand("RaiseRF4Click", "Raise selected ceiling split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Ceiling2, args.Editor.IncrementReference * 4, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 4, false, false);
             });
 
             AddCommand("LowerRF1Click", "Lower selected ceiling split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Ceiling2, -args.Editor.IncrementReference, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -1, false, false);
             });
 
             AddCommand("LowerRF4Click", "Lower selected ceiling split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Ceiling2, -args.Editor.IncrementReference * 4, false, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -4, false, false);
             });
 
             AddCommand("RaiseQA1ClickSmooth", "Smoothly raise selected floor (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, args.Editor.IncrementReference, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, true, false);
             });
 
             AddCommand("RaiseQA4ClickSmooth", "Smoothly raise selected floor (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, args.Editor.IncrementReference * 4, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, true, false);
             });
 
             AddCommand("LowerQA1ClickSmooth", "Smoothly lower selected floor (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, -args.Editor.IncrementReference, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, true, false);
             });
 
             AddCommand("LowerQA4ClickSmooth", "Smoothly lower selected floor (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, -args.Editor.IncrementReference * 4, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, true, false);
             });
 
             AddCommand("RaiseWS1ClickSmooth", "Smoothly raise selected ceiling (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, args.Editor.IncrementReference, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, true, false);
             });
 
             AddCommand("RaiseWS4ClickSmooth", "Smoothly raise selected ceiling (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, args.Editor.IncrementReference * 4, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, true, false);
             });
 
             AddCommand("LowerWS1ClickSmooth", "Smoothly lower selected ceiling (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, -args.Editor.IncrementReference, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, true, false);
             });
 
             AddCommand("LowerWS4ClickSmooth", "Smoothly lower selected ceiling (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, -args.Editor.IncrementReference * 4, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, true, false);
             });
 
             AddCommand("RaiseED1ClickSmooth", "Smoothly raise selected floor split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Floor2, args.Editor.IncrementReference, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 1, true, false);
             });
 
             AddCommand("RaiseED4ClickSmooth", "Smoothly raise selected floor split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Floor2, args.Editor.IncrementReference * 4, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 4, true, false);
             });
 
             AddCommand("LowerED1ClickSmooth", "Smoothly lower selected floor split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Floor2, -args.Editor.IncrementReference, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -1, true, false);
             });
 
             AddCommand("LowerED4ClickSmooth", "Smoothly lower selected floor split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Floor2, -args.Editor.IncrementReference * 4, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -4, true, false);
             });
 
             AddCommand("RaiseRF1ClickSmooth", "Smoothly raise selected ceiling split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Ceiling2, args.Editor.IncrementReference, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 1, true, false);
             });
 
             AddCommand("RaiseRF4ClickSmooth", "Smoothly raise selected ceiling split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Ceiling2, args.Editor.IncrementReference * 4, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 4, true, false);
             });
 
             AddCommand("LowerRF1ClickSmooth", "Smoothly lower selected ceiling split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Ceiling2, -args.Editor.IncrementReference, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -1, true, false);
             });
 
             AddCommand("LowerRF4ClickSmooth", "Smoothly lower selected ceiling split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.Ceiling2, -args.Editor.IncrementReference * 4, true, false);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -4, true, false);
             });
 
             AddCommand("RaiseYH1Click", "Raise selected floor diagonal step (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, args.Editor.IncrementReference, false, true);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, false, true);
             });
 
             AddCommand("RaiseYH4Click", "Raise selected floor diagonal step (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, args.Editor.IncrementReference * 4, false, true);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, false, true);
             });
 
             AddCommand("LowerYH1Click", "Lower selected floor diagonal step (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, -args.Editor.IncrementReference, false, true);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, false, true);
             });
 
             AddCommand("LowerYH4Click", "Lower selected floor diagonal step (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.QA, -args.Editor.IncrementReference * 4, false, true);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, false, true);
             });
 
             AddCommand("RaiseUJ1Click", "Raise selected ceiling diagonal step (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, args.Editor.IncrementReference, false, true);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, false, true);
             });
 
             AddCommand("RaiseUJ4Click", "Raise selected ceiling diagonal step (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, args.Editor.IncrementReference * 4, false, true);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, false, true);
             });
 
             AddCommand("LowerUJ1Click", "Lower selected ceiling diagonal step (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, -args.Editor.IncrementReference, false, true);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, false, true);
             });
 
             AddCommand("LowerUJ4Click", "Lower selected ceiling diagonal step (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                GenericDirectionalControlCommand(args, SectorVerticalPart.WS, -args.Editor.IncrementReference * 4, false, true);
+                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, false, true);
             });
 
             AddCommand("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject != null)
-                    EditorActions.RotateObject(args.Editor.SelectedObject, RotationAxis.Y, 5.0f);
+                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 5.0f);
             });
 
             AddCommand("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject != null)
-                    EditorActions.RotateObject(args.Editor.SelectedObject, RotationAxis.Y, 45.0f);
+                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 45.0f);
             });
 
             AddCommand("MoveObjectToCurrentRoom", "Move object to current room", CommandType.Objects, delegate (CommandArgs args)
@@ -830,15 +801,14 @@ namespace TombEditor
 
             AddCommand("DeleteMissingObjects", "Delete missing objects", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (DarkMessageBox.Show(args.Window, "Do you want to delete all missing objects in all rooms?\nThis action can't be undone and will also remove associated triggers.",
-                                       "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room));
+
+                if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
+                                       "Delete all missing objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
                 {
                     foreach (var room in args.Editor.Level.ExistingRooms)
                     {
-                        var objects = room.Objects.Where(obj => obj is PositionBasedObjectInstance &&
-                                      ((obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model == null) ||
-                                       (obj is MoveableInstance && args.Editor.Level.Settings.WadTryGetMoveable(((MoveableInstance)obj).WadObjectId) == null) ||
-                                       (obj is StaticInstance && args.Editor.Level.Settings.WadTryGetStatic(((StaticInstance)obj).WadObjectId) == null))).ToList();
+                        var objects = EditorActions.FindMissingObjects(args.Editor.Level, room);
 
                         if (objects.Count > 0)
                             for (int i = objects.Count - 1; i >= 0; i--)
@@ -853,8 +823,9 @@ namespace TombEditor
 
             AddCommand("DeleteAllObjects", "Delete objects in selected rooms", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (DarkMessageBox.Show(args.Window, "Do you want to delete all objects in selected rooms? This action can't be undone.",
-                                       "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                // The command deletes no room, so the triggers of the selected rooms that point at a deleted object go too, and the question says so.
+                if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
+                                       "Delete all objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
                 {
 
                     foreach (var room in args.Editor.SelectedRooms)
@@ -873,8 +844,8 @@ namespace TombEditor
 
             AddCommand("DeleteAllTriggers", "Delete triggers in selected rooms", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (DarkMessageBox.Show(args.Window, "Do you want to delete all triggers in selected rooms? This action can't be undone.",
-                                       "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                if (UserDialogs.Show(args.Window, "Do you want to delete all triggers in selected rooms? This action can't be undone.",
+                                       "Delete all triggers", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
                 {
                     foreach (var room in args.Editor.SelectedRooms)
                     {
@@ -910,14 +881,7 @@ namespace TombEditor
 
             AddCommand("Search", "Search...", CommandType.Edit, delegate (CommandArgs args)
             {
-                var existingWindow = Application.OpenForms[nameof(FormSearch)];
-                if (existingWindow == null)
-                {
-                    var searchForm = new FormSearch(args.Editor);
-                    searchForm.Show(args.Window);
-                }
-                else
-                    existingWindow.Focus();
+                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor), System.Windows.Application.Current.MainWindow);
             });
 
             AddCommand("EditVolumeEventSets", "Edit volume event sets...", CommandType.Edit, delegate (CommandArgs args)
@@ -941,23 +905,13 @@ namespace TombEditor
                 args.Editor.ConfigurationChange();
             });
 
+            AddCommand("PopOut2DMap", "Pop out 2D map", CommandType.Windows, delegate (CommandArgs args) { PopOutEditorDocument("view2D"); });
+
+            AddCommand("PopOut3DView", "Pop out 3D view", CommandType.Windows, delegate (CommandArgs args) { PopOutEditorDocument("view3D"); });
+
             AddCommand("AddNewRoom", "Add new room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (args.Editor.Level.Rooms == null)
-                    return;
-
-                for (int i = 0; i < Level.MaxNumberOfRooms; i++)
-                {
-                    if (args.Editor.Level.Rooms[i] != null)
-                        continue;
-                    else
-                    {
-                        EditorActions.MakeNewRoom(i);
-                        return;
-                    }
-                }
-
-                args.Editor.SendMessage("Maximum amount of rooms reached. Can't create new room.", PopupType.Error);
+                RoomCommandWrappers.For(args.Editor).Add();
             });
 
             AddCommand("DeleteRooms", "Delete rooms", CommandType.Rooms, delegate (CommandArgs args)
@@ -970,7 +924,7 @@ namespace TombEditor
 
             AddCommand("DuplicateRoom", "Duplicate rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.DuplicateRoom(args.Window);
+                RoomCommandWrappers.For(args.Editor).Duplicate();
             });
 
             AddCommand("Redo", "Redo", CommandType.General, delegate (CommandArgs args)
@@ -985,7 +939,7 @@ namespace TombEditor
 
             AddCommand("SelectConnectedRooms", "Select connected rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectConnectedRooms();
+                RoomCommandWrappers.For(args.Editor).SelectConnected();
             });
 
             AddCommand("RotateRoomsClockwise", "Rotate rooms clockwise", CommandType.Rooms, delegate (CommandArgs args)
@@ -1010,19 +964,17 @@ namespace TombEditor
 
             AddCommand("LockRoom", "Lock room position", CommandType.Rooms, delegate (CommandArgs args)
             {
-                args.Editor.SelectedRoom.Properties.Locked = !args.Editor.SelectedRoom.Properties.Locked;
-                args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Locked);
             });
 
             AddCommand("HideRoom", "Hide room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                args.Editor.SelectedRoom.Properties.Hidden = !args.Editor.SelectedRoom.Properties.Hidden;
-                args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Hidden);
             });
 
             AddCommand("SplitRoom", "Split room", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SplitRoom(args.Window);
+                RoomCommandWrappers.For(args.Editor).Split(args.Window);
             });
 
             AddCommand("CropRoom", "Crop room...", CommandType.Rooms, delegate (CommandArgs args)
@@ -1032,32 +984,32 @@ namespace TombEditor
 
             AddCommand("NewRoomUp", "New room up", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.Ceiling, true, Room.DefaultHeight);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Up);
             });
 
             AddCommand("NewRoomDown", "New room down", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.Floor, true, Room.DefaultHeight);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Down);
             });
 
             AddCommand("NewRoomLeft", "New room left", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.WallNegativeX, true, 12);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Left);
             });
 
             AddCommand("NewRoomRight", "New room right", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.WallPositiveX, true, 12);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Right);
             });
 
             AddCommand("NewRoomFront", "New room front", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.WallPositiveZ, true, 12);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Front);
             });
 
             AddCommand("NewRoomBack", "New room back", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CreateAdjoiningRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors, PortalDirection.WallNegativeZ, true, 12);
+                RoomCommandWrappers.For(args.Editor).CreateAdjoining(RoomSide.Back);
             });
 
             AddCommand("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, delegate (CommandArgs args)
@@ -1076,54 +1028,17 @@ namespace TombEditor
             });
 
 
+#nullable enable
             AddCommand("EditAmbientLight", "Edit ambient light...", CommandType.Rooms, delegate (CommandArgs args)
             {
-                var room = args.Editor.SelectedRoom;
-                var undo = new RoomPropertyUndoInstance(args.Editor.UndoManager, room);
-
-                using (var colorDialog = new RealtimeColorDialog(
-                    args.Editor.Configuration.ColorDialog_Position.X,
-                    args.Editor.Configuration.ColorDialog_Position.Y,
-                    c =>
-                    {
-                        room.Properties.AmbientLight = c.ToFloat3Color() * 2.0f;
-                        args.Editor.UpdateRoomLighting(room);
-                        args.Editor.RoomPropertiesChange(room);
-                    }, args.Editor.Configuration.UI_ColorScheme))
-                {
-                    colorDialog.Color = (room.Properties.AmbientLight * 0.5f).ToWinFormsColor();
-                    var oldLightColor = colorDialog.Color;
-
-                    if (colorDialog.ShowDialog(args.Window) != DialogResult.OK)
-                        colorDialog.Color = oldLightColor;
-
-                    var newColor = colorDialog.Color.ToFloat3Color() * 2.0f;
-                    if (args.Editor.Level.Settings.GameVersion.Native() < TRVersion.Game.TR3)
-                    {
-                        if (!colorDialog.Color.IsGrayscale())
-                            args.Editor.SendMessage("Only grayscale lighting is possible for this game version.", PopupType.Info);
-                        newColor = Vector3.Clamp(new Vector3(newColor.GetLuma()), Vector3.Zero, Vector3.One);
-                    }
-                    room.Properties.AmbientLight = newColor;
-
-                    args.Editor.Configuration.ColorDialog_Position = colorDialog.Position;
-                }
-
-                args.Editor.UndoManager.Push(undo);
-                args.Editor.UpdateRoomLighting(room);
-                args.Editor.RoomPropertiesChange(room);
+                AmbientLightEditor.Edit(args.Editor);
             });
+#nullable restore
 
             AddCommand("ApplyRoomProperties", "Apply room properties...", CommandType.Rooms, delegate (CommandArgs args)
             {
-                var existingWindow = Application.OpenForms[nameof(FormRoomProperties)];
-                if (existingWindow == null)
-                {
-                    var propForm = new FormRoomProperties(args.Editor);
-                    propForm.Show(args.Window);
-                }
-                else
-                    existingWindow.Focus();
+                // Surface the existing window if one is already open instead of stacking duplicates.
+                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow);
             });
 
             AddCommand("AddWad", "Add wad...", CommandType.Objects, delegate (CommandArgs args)
@@ -1148,20 +1063,17 @@ namespace TombEditor
 
             AddCommand("AddCamera", "Add camera", CommandType.Objects, delegate (CommandArgs args)
             {
-                args.Editor.Action = new EditorActionPlace(false, (l, r) => new CameraInstance());
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Camera);
             });
 
             AddCommand("AddSprite", "Add room sprite", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, "Room sprite"))
-                    return;
-
-                args.Editor.Action = new EditorActionPlace(false, (l, r) => new SpriteInstance());
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Sprite);
             });
 
             AddCommand("AddFlybyCamera", "Add flyby camera", CommandType.Objects, delegate (CommandArgs args)
             {
-                args.Editor.Action = new EditorActionPlace(false, (l, r) => new FlybyCameraInstance(args.Editor.SelectedObject));
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.FlybyCamera);
             });
 
             AddCommand("PreviewCamera", "Preview camera or flyby sequence", CommandType.View, delegate (CommandArgs args)
@@ -1195,22 +1107,22 @@ namespace TombEditor
 
             AddCommand("AddSink", "Add sink", CommandType.Objects, delegate (CommandArgs args)
             {
-                args.Editor.Action = new EditorActionPlace(false, (l, r) => new SinkInstance());
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Sink);
             });
 
             AddCommand("AddMemo", "Add memo", CommandType.Objects, delegate (CommandArgs args)
             {
-                args.Editor.Action = new EditorActionPlace(false, (l, r) => new MemoInstance());
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Memo);
             });
 
             AddCommand("AddGhostBlock", "Add ghost block", CommandType.Objects, delegate (CommandArgs args)
             {
-                args.Editor.Action = new EditorActionPlace(false, (l, r) => new GhostBlockInstance());
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.GhostBlock);
             });
 
             AddCommand("AddSoundSource", "Add sound source", CommandType.Objects, delegate (CommandArgs args)
             {
-                args.Editor.Action = new EditorActionPlace(false, (l, r) => new SoundSourceInstance());
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.SoundSource);
             });
 
             AddCommand("AddImportedGeometry", "Add imported geometry", CommandType.Objects, delegate (CommandArgs args)
@@ -1227,31 +1139,17 @@ namespace TombEditor
 
             AddCommand("AddBoxVolume", "Add box volume", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.IsTombEngine, "Volume"))
-                    return;
-                EditorActions.AddVolume(VolumeShape.Box);
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.BoxVolume);
             });
 
             AddCommand("AddSphereVolume", "Add sphere volume", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.IsTombEngine, "Volume"))
-                    return;
-                EditorActions.AddVolume(VolumeShape.Sphere);
+                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.SphereVolume);
             });
 
             AddCommand("AddItem", "Add item", CommandType.Objects, delegate (CommandArgs args)
             {
-                var currentItem = EditorActions.GetCurrentItemWithMessage();
-                if (currentItem == null)
-                    return;
-
-                if (!currentItem.Value.IsStatic && args.Editor.SelectedRoom.Alternated && args.Editor.SelectedRoom.AlternateRoom == null)
-                {
-                    args.Editor.SendMessage("You can't add moveables to a flipped room.", PopupType.Info);
-                    return;
-                }
-
-                args.Editor.Action = new EditorActionPlace(false, (r, l) => ItemInstance.FromItemType(currentItem.Value));
+                ObjectLegacyCommands.BeginItemPlacement(args.Editor);
             });
 
             AddCommand("LocateItem", "Locate item", CommandType.Objects, delegate (CommandArgs args)
@@ -1269,49 +1167,12 @@ namespace TombEditor
 
             AddCommand("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion >= TRVersion.Game.TRNG, "This feature"))
-                    return;
-
-                if (args.Editor.SelectedObject == null)
-                {
-                    args.Editor.SendMessage("Select an object first.", PopupType.Warning);
-                    return;
-                }
-
-                var selectedObj = args.Editor.SelectedObject as IHasScriptID;
-                if (selectedObj == null)
-                {
-                    args.Editor.SendMessage("The selected object does not have a script ID.", PopupType.Warning);
-                    return;
-                }
-                if (selectedObj.ScriptId == null)
-                    selectedObj.AllocateNewScriptId();
-                Clipboard.SetText(selectedObj.ScriptId.Value.ToString());
-                args.Editor.SendMessage("Script ID for selected object is " + selectedObj.ScriptId + ".\nCopied to clipboard.", PopupType.Info);
-                args.Editor.ObjectChange(args.Editor.SelectedObject, ObjectChangeType.Change);
+                ObjectLegacyCommands.AssignScriptIdAndCopy(args.Editor);
             });
 
             AddCommand("GenerateObjectNames", "Generate Lua names for unnamed objects", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.IsTombEngine || args.Editor.Level.IsTRX, "Object naming"))
-                    return;
-
-                int count = 0;
-
-                foreach (var obj in args.Editor.Level.GetAllObjects().OfType<IHasLuaName>())
-                    if (obj.SupportsLuaName() && string.IsNullOrEmpty(obj.LuaName))
-                    {
-                        obj.AllocateNewLuaName();
-                        count++;
-                    }
-
-                if (args.Editor.SelectedObject != null)
-                    args.Editor.ObjectChange(args.Editor.SelectedObject, ObjectChangeType.Change);
-
-                if (count > 0)
-                    args.Editor.SendMessage("Generated Lua names for " + count + " unnamed objects in level.", PopupType.Info);
-                else
-                    args.Editor.SendMessage("No unnamed objects were found in level. No names were generated.", PopupType.Info);
+                ObjectLegacyCommands.GenerateLuaNames(args.Editor);
             });
 
             AddCommand("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, delegate (CommandArgs args)
@@ -1336,6 +1197,7 @@ namespace TombEditor
 
             AddCommand("ReloadTextures", "Reload all textures", CommandType.Textures, delegate (CommandArgs args)
             {
+                // No undo step: only the content of the files is read again, and an undo could not bring back the old content.
                 foreach (var texture in args.Editor.Level.Settings.Textures)
                     texture.Reload(args.Editor.Level.Settings);
                 args.Editor.LoadedTexturesChange();
@@ -1348,6 +1210,14 @@ namespace TombEditor
                     args.Editor.SendMessage("No texture loaded. Nothing to convert.", PopupType.Error);
                     return;
                 }
+
+                if (!args.Editor.EnsureNoResourceChangePending())
+                    return;
+
+                // One undo step for all converted textures, also when the conversion stops half way. The new PNG files stay on disk,
+                // and the undo points the textures at their old files again. Two limits: an old file that was deleted since shows the
+                // image that was in memory, and an existing PNG that the user let it overwrite cannot be restored.
+                using var undo = args.Editor.BeginResourceChange();
 
                 foreach (LevelTexture texture in args.Editor.Level.Settings.Textures)
                 {
@@ -1362,9 +1232,9 @@ namespace TombEditor
 
                     if (File.Exists(pngFilePath))
                     {
-                        if (DarkMessageBox.Show(args.Window,
+                        if (UserDialogs.Show(args.Window,
                                 "There is already a file at \"" + pngFilePath + "\". Continue and overwrite the file?",
-                                "File already exists", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                                "File already exists", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
                             return;
                     }
 
@@ -1378,20 +1248,15 @@ namespace TombEditor
 
             AddCommand("RemapTexture", "Remap texture...", CommandType.Textures, delegate (CommandArgs args)
             {
-                using (var form = new FormTextureRemap(args.Editor))
-                    form.ShowDialog(args.Window);
+                {
+                    var vm = new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindowViewModel(args.Editor);
+                    DialogHost.Show(vm, args.Window);
+                }
             });
 
             AddCommand("SearchTextures", "Search textures...", CommandType.Textures, delegate (CommandArgs args)
             {
-                var existingWindow = Application.OpenForms[nameof(FormFindTextures)];
-                if (existingWindow == null)
-                {
-                    var findUntexturedForm = new FormFindTextures(args.Editor);
-                    findUntexturedForm.Show(args.Window);
-                }
-                else
-                    existingWindow.Focus();
+                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window);
             });
 
             AddCommand("TextureFloor", "Texture floor", CommandType.Textures, delegate (CommandArgs args)
@@ -1424,183 +1289,141 @@ namespace TombEditor
 
             AddCommand("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, delegate (CommandArgs args)
             {
-                var existingWindow = Application.OpenForms[nameof(FormAnimatedTextures)];
+                TombEditorAnimatedTexturesContext context = null;
 
-                if (existingWindow == null)
+                DialogHost.Current.ShowOrActivateTool(() =>
                 {
-                    var context = new TombEditorAnimatedTexturesContext(args.Editor);
-                    var form = new FormAnimatedTextures(
-                        new PanelTextureMapForAnimations(),
-                        context,
-                        args.Editor.Configuration
-                    );
+                    context = new TombEditorAnimatedTexturesContext(args.Editor);
 
-                    form.Show(args.Window);
-                }
-                else
-                    existingWindow.Focus();
+                    var textureMap = new Controls.WpfAnimatedTextureMapView();
+
+                    return new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
+                },
+                System.Windows.Application.Current.MainWindow,
+                // The window is modeless; the context listens to editor events and must be released on close.
+                closed: () => context?.Dispose());
             });
 
             AddCommand("SmoothRandomFloorUp", "Smooth random floor up", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SmoothRandom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, 1, SectorVerticalPart.QA);
+                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false);
             });
 
             AddCommand("SmoothRandomFloorDown", "Smooth random floor down", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SmoothRandom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, -1, SectorVerticalPart.QA);
+                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Down, false);
             });
 
             AddCommand("SmoothRandomCeilingUp", "Smooth random ceiling up", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SmoothRandom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, 1, SectorVerticalPart.WS);
+                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Up, false);
             });
 
             AddCommand("SmoothRandomCeilingDown", "Smooth random ceiling down", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SmoothRandom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, -1, SectorVerticalPart.WS);
+                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Down, false);
             });
 
             AddCommand("SharpRandomFloorUp", "Sharp random floor up", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SharpRandom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, 1, SectorVerticalPart.QA);
+                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Up, true);
             });
 
             AddCommand("SharpRandomFloorDown", "Sharp random floor down", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SharpRandom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, -1, SectorVerticalPart.QA);
+                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Down, true);
             });
 
             AddCommand("SharpRandomCeilingUp", "Sharp random ceiling up", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SharpRandom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, 1, SectorVerticalPart.WS);
+                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Up, true);
             });
 
             AddCommand("SharpRandomCeilingDown", "Sharp random ceiling down", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SharpRandom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, -1, SectorVerticalPart.WS);
+                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Down, true);
             });
 
             AddCommand("RealignFloorToStepHeight", "Re-align floor to step height", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.RealignToStepHeight(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorVerticalPart.QA, args.Editor.IncrementReference);
+                SectorCommandWrappers.For(args.Editor).Realign(args, SectorLayer.Floor);
             });
 
             AddCommand("RealignCeilingToStepHeight", "Re-align ceiling to step height", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.RealignToStepHeight(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorVerticalPart.WS, args.Editor.IncrementReference);
+                SectorCommandWrappers.For(args.Editor).Realign(args, SectorLayer.Ceiling);
             });
 
             AddCommand("ConvertFloorToQuads", "Convert floor to quads", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.ConvertAreaToQuads(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorVerticalPart.QA, args.Editor.IncrementReference);
+                SectorCommandWrappers.For(args.Editor).ConvertToQuads(args, SectorLayer.Floor);
             });
 
             AddCommand("ConvertCeilingToQuads", "Convert ceiling to quads", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.ConvertAreaToQuads(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorVerticalPart.WS, args.Editor.IncrementReference);
+                SectorCommandWrappers.For(args.Editor).ConvertToQuads(args, SectorLayer.Ceiling);
             });
 
             AddCommand("SmoothFloor", "Smooth floor", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SmoothArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorVerticalPart.QA, args.Editor.IncrementReference);
+                SectorCommandWrappers.For(args.Editor).Smooth(args, SectorLayer.Floor);
             });
 
             AddCommand("SmoothCeiling", "Smooth ceiling", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SmoothArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorVerticalPart.WS, args.Editor.IncrementReference);
+                SectorCommandWrappers.For(args.Editor).Smooth(args, SectorLayer.Ceiling);
             });
 
             AddCommand("AverageFloor", "Average floor", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.AverageSectors(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorVerticalPart.QA, args.Editor.IncrementReference);
+                SectorCommandWrappers.For(args.Editor).Average(args, SectorLayer.Floor);
             });
 
             AddCommand("AverageCeiling", "Average ceiling", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.AverageSectors(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorVerticalPart.WS, args.Editor.IncrementReference);
+                SectorCommandWrappers.For(args.Editor).Average(args, SectorLayer.Ceiling);
             });
 
             AddCommand("FlipFloorSplit", "Flip floor split in selected area", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.FlipFloorSplit(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).FlipSplit(args, SectorLayer.Floor);
             });
 
             AddCommand("FlipCeilingSplit", "Flip ceiling split in selected area", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.FlipCeilingSplit(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).FlipSplit(args, SectorLayer.Ceiling);
             });
 
             AddCommand("GridWallsIn3", "Grid walls in 3", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    EditorActions.GridWalls(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).GridWalls(args, false, false);
             });
 
             AddCommand("GridWallsIn5", "Grid walls in 5", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    EditorActions.GridWalls(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, true);
+                SectorCommandWrappers.For(args.Editor).GridWalls(args, true, false);
             });
 
             AddCommand("GridWallsIn3Squares", "Grid walls in 3 (squares)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    EditorActions.GridWallsSquares(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).GridWalls(args, false, true);
             });
 
             AddCommand("GridWallsIn5Squares", "Grid walls in 5 (squares)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    EditorActions.GridWallsSquares(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, true);
+                SectorCommandWrappers.For(args.Editor).GridWalls(args, true, true);
             });
 
             AddCommand("EditLevelSettings", "Level settings...", CommandType.Settings, delegate (CommandArgs args)
             {
-                using (var form = new FormLevelSettings(args.Editor))
-                    form.ShowDialog(args.Window);
+                var levelSettingsViewModel = new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindowViewModel(args.Editor);
+                DialogHost.Show(levelSettingsViewModel, args.Window);
             });
 
             AddCommand("EditOptions", "Editor options...", CommandType.Settings, delegate (CommandArgs args)
             {
-                using (var form = new FormOptions(args.Editor))
-                    form.ShowDialog(args.Window);
+                var optionsViewModel = new TombEditor.Features.Dialogs.Options.OptionsWindowViewModel(args.Editor);
+                DialogHost.Show(optionsViewModel, args.Window);
             });
 
             AddCommand("StartWadTool", "Start Wad Tool...", CommandType.Settings, delegate (CommandArgs args)
@@ -1637,8 +1460,17 @@ namespace TombEditor
 
             AddCommand("EditKeyboardLayout", "Edit keyboard layout...", CommandType.Settings, delegate (CommandArgs args)
             {
-                using (var f = new FormKeyboardLayout(args.Editor))
-                    f.ShowDialog(args.Window);
+                // The dialog needs the message service, which is asked for first as the view model did when it built itself, and the key bindings, which are loaded when the main window opens.
+                var messages = ServiceLocator.ResolveService<IMessageService>();
+                var localization = ServiceLocator.ResolveService<ILocalizationService>();
+
+                if (ServiceLocator.GetService<WorkbenchKeyBindingsFactory>()?.GetAsync() is not { IsCompletedSuccessfully: true } keys)
+                {
+                    args.Editor.SendMessage("The keyboard shortcuts are not available.", PopupType.Error);
+                    return;
+                }
+
+                _ = TombEditor.Commands.KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages, localization);
             });
 
             AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate (CommandArgs args)
@@ -1716,18 +1548,18 @@ namespace TombEditor
                 args.Editor.Quit();
             });
 
-            AddCommand("ShowTriggerList", "Show trigger list", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(TriggerList)));
-            AddCommand("ShowRoomOptions", "Show room options", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(RoomOptions)));
-            AddCommand("ShowItemBrowser", "Show item browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(ItemBrowser)));
-            AddCommand("ShowImportedGeometryBrowser", "Show imported geometry browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(ImportedGeometryBrowser)));
-            AddCommand("ShowContentBrowser", "Show content browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(ContentBrowser)));
-            AddCommand("ShowSectorOptions", "Show sector options", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(SectorOptions)));
-            AddCommand("ShowLighting", "Show lighting", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(Lighting)));
-            AddCommand("ShowPalette", "Show palette", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(Palette)));
-            AddCommand("ShowTexturePanel", "Show texture panel", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(TexturePanel)));
-            AddCommand("ShowObjectList", "Show object list", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(ObjectList)));
-            AddCommand("ShowToolPalette", "Show tool palette", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(ToolPalette)));
-            AddCommand("ShowItemProperties", "Show item properties", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow(typeof(ItemProperties)));
+            AddCommand("ShowTriggerList", "Show trigger list", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("TriggerList"));
+            AddCommand("ShowRoomOptions", "Show room options", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("RoomOptions"));
+            AddCommand("ShowItemBrowser", "Show item browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ItemBrowser"));
+            AddCommand("ShowImportedGeometryBrowser", "Show imported geometry browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ImportedGeometryBrowser"));
+            AddCommand("ShowContentBrowser", "Show content browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ContentBrowser"));
+            AddCommand("ShowSectorOptions", "Show sector options", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("SectorOptions"));
+            AddCommand("ShowLighting", "Show lighting", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("Lighting"));
+            AddCommand("ShowPalette", "Show palette", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("Palette"));
+            AddCommand("ShowTexturePanel", "Show texture panel", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("TexturePanel"));
+            AddCommand("ShowObjectList", "Show object list", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ObjectList"));
+            AddCommand("ShowToolPalette", "Show tool palette", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ToolPalette"));
+            AddCommand("ShowItemProperties", "Show item properties", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ItemProperties"));
 
             AddCommand("ShowStatistics", "Statistics display", CommandType.Windows, delegate (CommandArgs args)
             {
@@ -1887,13 +1719,7 @@ namespace TombEditor
 
             AddCommand("ToggleFlipMap", "Toggle flip map", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom.Alternated)
-                {
-                    if (args.Editor.SelectedRoom.AlternateRoom != null && args.Editor.SelectedRoom != args.Editor.SelectedRoom.AlternateRoom)
-                        args.Editor.SelectedRoom = args.Editor.SelectedRoom.AlternateRoom;
-                    else if (args.Editor.SelectedRoom.AlternateBaseRoom != null && args.Editor.SelectedRoom != args.Editor.SelectedRoom.AlternateBaseRoom)
-                        args.Editor.SelectedRoom = args.Editor.SelectedRoom.AlternateBaseRoom;
-                }
+                RoomCommandWrappers.For(args.Editor).SwitchFlip();
             });
 
             AddCommand("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, delegate (CommandArgs args)
@@ -1911,12 +1737,12 @@ namespace TombEditor
                 EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, args.Window);
             });
 
-			AddCommand("ToggleClassicPortalMirror", "Toggle classic portal mirror effect", CommandType.Rooms, delegate (CommandArgs args)
-			{
-				EditorActions.ToggleClassicPortalMirror(args.Window);
-			});
+            AddCommand("ToggleClassicPortalMirror", "Toggle classic portal mirror effect", CommandType.Rooms, delegate (CommandArgs args)
+            {
+                EditorActions.ToggleClassicPortalMirror(args.Window);
+            });
 
-			AddCommand("AddPointLight", "Add point light", CommandType.Lighting, delegate (CommandArgs args)
+            AddCommand("AddPointLight", "Add point light", CommandType.Lighting, delegate (CommandArgs args)
             {
                 EditorActions.PlaceLight(LightType.Point);
             });
@@ -1954,9 +1780,14 @@ namespace TombEditor
                     return;
                 }
 
-                using (var form = new FormTransform(args.Editor.SelectedObject as PositionBasedObjectInstance))
                 {
-                    if (form.ShowDialog(args.Window) == DialogResult.Cancel)
+                    var transformViewModel = new TombEditor.Features.Dialogs.Transform.TransformWindowViewModel(
+                        (PositionBasedObjectInstance)args.Editor.SelectedObject,
+                        args.Editor);
+
+                    DialogHost.Show(transformViewModel, args.Window);
+
+                    if (transformViewModel.DialogResult != true)
                         return;
 
                     args.Editor.ObjectChange(args.Editor.SelectedObject, ObjectChangeType.Change);
@@ -1965,148 +1796,92 @@ namespace TombEditor
 
             AddCommand("EditRoomName", "Edit room name", CommandType.Rooms, delegate (CommandArgs args)
             {
-                using (var form = new FormInputBox("Edit room's name", "Insert the name of this room:", args.Editor.SelectedRoom.Name))
-                {
-                    if (form.ShowDialog(args.Window) == DialogResult.Cancel)
-                        return;
-
-                    args.Editor.SelectedRoom.Name = form.Result;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                    args.Editor.RoomListChange();
-                }
+                RoomCommandWrappers.For(args.Editor).Rename(args);
             });
 
             AddCommand("SetFloor", "Set floor", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SetFloor(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).SetKind(args, SectorKind.Floor);
             });
 
             AddCommand("SetCeiling", "Set ceiling", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SetCeiling(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).SetKind(args, SectorKind.Ceiling);
             });
 
             AddCommand("SetWall", "Set wall", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SetWall(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).SetKind(args, SectorKind.Wall);
             });
 
             AddCommand("SetBox", "Set box sector property", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.Box);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.Box);
             });
 
             AddCommand("SetDeath", "Set death sector property", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.DeathFire);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.Death);
             });
 
             AddCommand("SetMonkeyswing", "Set monkeyswing sector property", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion.SupportsMonkeySwing(), "Monkeyswing"))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.Monkey);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.Monkeyswing);
             });
 
             AddCommand("SetClimbPositiveZ", "Climb on North sector side", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion.SupportsClimbing(), "Climbing"))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.ClimbPositiveZ);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.ClimbNorth);
             });
 
             AddCommand("SetClimbPositiveX", "Climb on East sector side", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion.SupportsClimbing(), "Climbing"))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.ClimbPositiveX);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.ClimbEast);
             });
 
             AddCommand("SetClimbNegativeZ", "Climb on South sector side", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion.SupportsClimbing(), "Climbing"))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.ClimbNegativeZ);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.ClimbSouth);
             });
 
             AddCommand("SetClimbNegativeX", "Climb on West sector side", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion.SupportsClimbing(), "Climbing"))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.ClimbNegativeX);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.ClimbWest);
             });
 
             AddCommand("SetNotWalkable", "Set non-walkable floor", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.NotWalkableFloor);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.NotWalkable);
             });
 
             AddCommand("SetDiagonalFloorStep", "Set or rotate diagonal floor step", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SetDiagonalFloorSplit(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).SetDiagonal(args, DiagonalTarget.FloorStep);
             });
 
             AddCommand("SetDiagonalCeilingStep", "Set or rotate diagonal ceiling step", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SetDiagonalCeilingSplit(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).SetDiagonal(args, DiagonalTarget.CeilingStep);
             });
 
             AddCommand("SetDiagonalWall", "Set or rotate diagonal wall", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.SetDiagonalWall(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).SetDiagonal(args, DiagonalTarget.Wall);
             });
 
             AddCommand("SetBeetleCheckpoint", "Set beetle checkpoint / minecart right (TR3/TRX)", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion >= TRVersion.Game.TR3, "This flag"))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.Beetle);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.Beetle);
             });
 
             AddCommand("SetTriggerTriggerer", "Set trigger triggerer / minecart left (TR3/TRX)", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion >= TRVersion.Game.TR3, "This flag"))
-                    return;
-                EditorActions.ToggleSectorFlag(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, SectorFlags.TriggerTriggerer);
+                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.TriggerTriggerer);
             });
 
             AddCommand("ToggleForceFloorSolid", "Force solid floor", CommandType.Sectors, delegate (CommandArgs args)
             {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.ToggleForceFloorSolid(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                SectorCommandWrappers.For(args.Editor).ToggleForceFloorSolid(args);
             });
 
             AddCommand("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, delegate (CommandArgs args)
@@ -2118,95 +1893,52 @@ namespace TombEditor
 
             AddCommand("SetRoomOutside", "Set to outside", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if(args.Editor.SelectedRoom != null )
-                {
-                    args.Editor.SelectedRoom.Properties.FlagOutside = !args.Editor.SelectedRoom.Properties.FlagOutside;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Outside);
             });
 
             AddCommand("SetRoomSkybox", "Set skybox", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.SelectedRoom.Properties.FlagHorizon = !args.Editor.SelectedRoom.Properties.FlagHorizon;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Skybox);
             });
 
             AddCommand("SetRoomNoLensflare", "Disable global lensflare", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion.Native() >= TRVersion.Game.TR4, "NL flag"))
-                    return;
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.SelectedRoom.Properties.FlagNoLensflare = !args.Editor.SelectedRoom.Properties.FlagNoLensflare;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.NoLensflare);
             });
 
             AddCommand("SetRoomNoPathfinding", "Exclude from pathfinding", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.SelectedRoom.Properties.FlagExcludeFromPathFinding = !args.Editor.SelectedRoom.Properties.FlagExcludeFromPathFinding;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.NoPathfinding);
             });
 
             AddCommand("SetRoomCold", "Set room to cold (TRNG only)", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion >= TRVersion.Game.TR1X, "Cold flag"))
-                    return;
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.SelectedRoom.Properties.FlagCold = !args.Editor.SelectedRoom.Properties.FlagCold;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Cold);
             });
 
             AddCommand("SetRoomNoCaustics", "Disable caustics in water rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion == TRVersion.Game.TombEngine, "No caustics"))
-                    return;
-
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.SelectedRoom.Properties.FlagNoCaustics = !args.Editor.SelectedRoom.Properties.FlagNoCaustics;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.NoCaustics);
             });
 
             AddCommand("SetRoomDamage", "Set room to damage (TRNG only)", CommandType.Rooms, delegate (CommandArgs args)
             {
-                if (!EditorActions.VersionCheck(args.Editor.Level.Settings.GameVersion >= TRVersion.Game.TR1X, "Damage flag"))
-                    return;
-                if (args.Editor.SelectedRoom != null)
-                {
-                    args.Editor.SelectedRoom.Properties.FlagDamage = !args.Editor.SelectedRoom.Properties.FlagDamage;
-                    args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                }
+                RoomCommandWrappers.For(args.Editor).SetFlag(RoomFlag.Damage);
             });
 
             AddCommand("FlattenFloor", "Flatten floor", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom != null && args.Editor.SelectedSectors.ValidOrNone)
-                    EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Valid ? args.Editor.SelectedSectors.Area : args.Editor.SelectedRoom.LocalArea.Inflate(-1), null, false, false, true);
+                SectorCommandWrappers.For(args.Editor).Flatten(args, SectorLayer.Floor);
             });
 
             AddCommand("FlattenCeiling", "Flatten ceiling", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom != null && args.Editor.SelectedSectors.ValidOrNone)
-                    EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Valid ? args.Editor.SelectedSectors.Area : args.Editor.SelectedRoom.LocalArea.Inflate(-1), null, true, false, true);
+                SectorCommandWrappers.For(args.Editor).Flatten(args, SectorLayer.Ceiling);
             });
 
             AddCommand("ResetGeometry", "Reset all geometry", CommandType.Geometry, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedRoom != null && args.Editor.SelectedSectors.ValidOrNone)
-                {
-                    EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Valid ? args.Editor.SelectedSectors.Area : args.Editor.SelectedRoom.LocalArea.Inflate(-1), null, false, true, false);
-                    EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Valid ? args.Editor.SelectedSectors.Area : args.Editor.SelectedRoom.LocalArea.Inflate(-1), null, true, true, true, true);
-                }
+                SectorCommandWrappers.For(args.Editor).Reset(args);
             });
 
             AddCommand("ToggleFlyMode", "Toggle fly mode", CommandType.General, delegate (CommandArgs args)
@@ -2217,22 +1949,22 @@ namespace TombEditor
 
             AddCommand("SelectSkyRooms", "Select sky rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectSkyRooms();
+                RoomCommandWrappers.For(args.Editor).SelectWhere(RoomSelectionKind.Sky);
             });
 
             AddCommand("SelectWaterRooms", "Select water rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectWaterRooms();
+                RoomCommandWrappers.For(args.Editor).SelectWhere(RoomSelectionKind.Water);
             });
 
             AddCommand("SelectOutsideRooms", "Select outside rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectOutsideRooms();
+                RoomCommandWrappers.For(args.Editor).SelectWhere(RoomSelectionKind.Outside);
             });
 
             AddCommand("SelectQuicksandRooms", "Select quicksand rooms", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.SelectQuicksandRooms();
+                RoomCommandWrappers.For(args.Editor).SelectWhere(RoomSelectionKind.Quicksand);
             });
 
             AddCommand("SelectRoomsByTags", "Select rooms by tags", CommandType.Rooms, delegate (CommandArgs args)
@@ -2264,108 +1996,102 @@ namespace TombEditor
 
             AddCommand("InPlaceSearchRooms", "Room in-place search", CommandType.General, delegate (CommandArgs args)
             {
-                args.Editor.ActivateDefaultControl(nameof(RoomOptions));
+                args.Editor.ActivateDefaultControl("RoomOptions");
             });
 
             AddCommand("InPlaceSearchItems", "Item in-place search", CommandType.General, delegate (CommandArgs args)
             {
-                args.Editor.ActivateDefaultControl(nameof(ItemBrowser));
+                args.Editor.ActivateDefaultControl("ItemBrowser");
             });
 
             AddCommand("InPlaceSearchTextures", "Texture in-place search", CommandType.General, delegate (CommandArgs args)
             {
-                args.Editor.ActivateDefaultControl(nameof(TexturePanel));
+                args.Editor.ActivateDefaultControl("TexturePanel");
             });
 
             AddCommand("InPlaceSearchImportedGeometry", "Imported geometry in-place search", CommandType.General, delegate (CommandArgs args)
             {
-                args.Editor.ActivateDefaultControl(nameof(ImportedGeometryBrowser));
+                args.Editor.ActivateDefaultControl("ImportedGeometryBrowser");
             });
 
-            AddCommand("SearchMenus", "Search menu entries", CommandType.General, delegate (CommandArgs args)
+            AddCommand(CommandPaletteCommand.Name, "Command palette...", CommandType.General, delegate (CommandArgs args)
             {
-                args.Editor.ActivateDefaultControl(nameof(FormMain));
+                args.Editor.RequestCommandPalette();
             });
 
             AddCommand("DeleteAllLights", "Delete lights in selected rooms", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (DarkMessageBox.Show(args.Window, "Do you want to delete all lights in level? This action can't be undone.",
-                                   "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.No)
+                if (UserDialogs.Show(args.Window, "Do you want to delete all lights in level? This action can't be undone.",
+                                   "Delete all lights", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
                     return;
 
-				foreach (var room in args.Editor.SelectedRooms)
+                foreach (var room in args.Editor.SelectedRooms)
                 {
-					var objects = room.Objects.Where(ob => ob is LightInstance).ToList();
-					if (objects.Count > 0)
-						for (int i = objects.Count - 1; i >= 0; i--)
+                    var objects = room.Objects.Where(ob => ob is LightInstance).ToList();
+                    if (objects.Count > 0)
+                        for (int i = objects.Count - 1; i >= 0; i--)
                         {
-							var obj = objects[i];
-							EditorActions.DeleteObjectWithoutUpdate(obj);
-							objects.RemoveAt(i);
-						}
-				}
-			});
+                            var obj = objects[i];
+                            EditorActions.DeleteObjectWithoutUpdate(obj);
+                            objects.RemoveAt(i);
+                        }
+                }
+            });
 
-			AddCommand("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, delegate (CommandArgs args)
+            AddCommand("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, delegate (CommandArgs args)
             {
-				SortedDictionary<WadMoveableId,uint> moveablesCount = new SortedDictionary<WadMoveableId, uint>();
-				SortedDictionary<WadStaticId,uint> staticsCount = new SortedDictionary<WadStaticId, uint>();
-				int totalMoveablesCount;
-				int totalStaticsCount;
+                SortedDictionary<WadMoveableId,uint> moveablesCount = new SortedDictionary<WadMoveableId, uint>();
+                SortedDictionary<WadStaticId,uint> staticsCount = new SortedDictionary<WadStaticId, uint>();
+                int totalMoveablesCount;
+                int totalStaticsCount;
 
-				EditorActions.GetObjectStatistics(args.Editor, moveablesCount, staticsCount, out totalMoveablesCount, out totalStaticsCount);
+                EditorActions.GetObjectStatistics(args.Editor, moveablesCount, staticsCount, out totalMoveablesCount, out totalStaticsCount);
 
-				var sb = new StringBuilder();
-				foreach (var kvp in moveablesCount) {
-					string name = TrCatalog.GetMoveableName(args.Editor.Level.Settings.GameVersion, kvp.Key.TypeId);
-					sb.AppendLine(name + "\t\t\tx" + kvp.Value);
-				}
-				sb.AppendLine("----------------------------------------------------");
-				foreach (var kvp in staticsCount) {
-					string name = TrCatalog.GetStaticName(args.Editor.Level.Settings.GameVersion, kvp.Key.TypeId);
-					sb.AppendLine(name + "\t\t\tx" + kvp.Value);
-				}
-				sb.AppendLine("----------------------------------------------------");
-				sb.AppendLine("Total Moveables :\t\t\t" + totalMoveablesCount);
-				sb.AppendLine("Total Statics :\t\t\t" + totalStaticsCount);
-				Clipboard.SetText(sb.ToString());
-				args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
-			});
+                var sb = new StringBuilder();
+                foreach (var kvp in moveablesCount) {
+                    string name = TrCatalog.GetMoveableName(args.Editor.Level.Settings.GameVersion, kvp.Key.TypeId);
+                    sb.AppendLine(name + "\t\t\tx" + kvp.Value);
+                }
+                sb.AppendLine("----------------------------------------------------");
+                foreach (var kvp in staticsCount) {
+                    string name = TrCatalog.GetStaticName(args.Editor.Level.Settings.GameVersion, kvp.Key.TypeId);
+                    sb.AppendLine(name + "\t\t\tx" + kvp.Value);
+                }
+                sb.AppendLine("----------------------------------------------------");
+                sb.AppendLine("Total Moveables :\t\t\t" + totalMoveablesCount);
+                sb.AppendLine("Total Statics :\t\t\t" + totalStaticsCount);
+                Clipboard.SetText(sb.ToString());
+                args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
+            });
 
             AddCommand("MoveObjectLeftPrecise", "Move object left (8 units)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(-8, 0, 0), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(-8, 0, 0));
             });
 
             AddCommand("MoveObjectRightPrecise", "Move object right (8 units)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(8, 0, 0), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(8, 0, 0));
             });
 
             AddCommand("MoveObjectForwardPrecise", "Move object forward (8 units)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, 0, 8), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, 8));
             });
 
             AddCommand("MoveObjectBackPrecise", "Move object back (8 units)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, 0, -8), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, -8));
             });
 
             AddCommand("MoveObjectUpPrecise", "Move object up (8 units)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, 8, 0), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 8, 0));
             });
 
             AddCommand("MoveObjectDownPrecise", "Move object down (8 units)", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectRelative((PositionBasedObjectInstance)args.Editor.SelectedObject, new Vector3(0, -8, 0), new Vector3(), true);
+                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, -8, 0));
             });
 
             AddCommand("IncreaseStepHeight", "Increase step height", CommandType.General, delegate (CommandArgs args)

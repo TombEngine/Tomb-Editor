@@ -424,7 +424,14 @@ namespace TombLib.LevelData
             Textures = other.Textures;
         }
 
-        public ImportedGeometry Clone() => (ImportedGeometry)MemberwiseClone();
+        public ImportedGeometry Clone()
+        {
+            var result = (ImportedGeometry)MemberwiseClone();
+
+            // Updating a geometry clears and refills its texture list, which must not change the list of the copy.
+            result.Textures = [.. Textures];
+            return result;
+        }
         object ICloneable.Clone() => Clone();
 
         public bool Equals(ImportedGeometry other) => other is not null && UniqueID == other.UniqueID && Info.Equals(other.Info);

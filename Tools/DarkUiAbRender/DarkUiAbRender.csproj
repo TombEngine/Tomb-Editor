@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Draws the Dark A/B gallery of DarkUI.WPF to PNG files, for Tests/DarkUI.WPF.Tests/Scripts/Compare-DarkRender.ps1. The solution lists it in its Tools folder without building it:
+       the script builds it twice, once in a worktree of the baseline commit and once in this tree, so that both sides draw the same gallery with
+       their own DarkUI.WPF. The gallery sources are linked from the test project. -->
+  <!-- The compare script copies this folder into a worktree of an older commit, which has no Tools/Directory.Build.props, so the output folder, the implicit usings and the MSTest version are set here as well. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseSharedOutputPath>false</UseSharedOutputPath>
+    <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
+    <MSTestVersion Condition="'$(MSTestVersion)' == ''">2.2.10</MSTestVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+  </ItemGroup>
+
+  <!-- ElementKit throws AssertFailedException of the test framework, so the tool takes that package; it runs no test. -->
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestFramework" Version="$(MSTestVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\AbGallery.cs" Link="Gallery\AbGallery.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\DarkUiTestHost.cs" Link="Gallery\DarkUiTestHost.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\ElementKit.cs" Link="Gallery\ElementKit.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\ImageFiles.cs" Link="Gallery\ImageFiles.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\PixelSheet.cs" Link="Gallery\PixelSheet.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\Primitive.cs" Link="Gallery\Primitive.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\PrimitiveCatalog.cs" Link="Gallery\PrimitiveCatalog.cs" />
+  </ItemGroup>
+
+</Project>

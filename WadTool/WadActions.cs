@@ -1,4 +1,7 @@
-﻿using DarkUI.Forms;
+#nullable enable
+
+using LevelFileDialog = TombLib.WPF.Services.LevelFileDialog;
+using Microsoft.Win32;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -6,23 +9,31 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
-using System.Windows.Forms;
 using System.Xml;
 using System.Xml.Serialization;
 using TombLib;
-using TombLib.Forms;
-using TombLib.Forms.ViewModels;
-using TombLib.Forms.Views;
 using TombLib.GeometryIO;
 using TombLib.GeometryIO.Importers;
 using TombLib.Graphics;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
+using TombLib.WPF.Services;
+using TombLib.WPF.ViewModels;
+using WadTool.Features.Dialogs.AnimEditor;
+using WadTool.Features.Dialogs.LuaProperties;
+using WadTool.Features.Dialogs.NewWad2;
+using WadTool.Features.Dialogs.SkeletonEditor;
+using WadTool.Features.Dialogs.SpriteSequenceEditor;
+using WadTool.Features.Dialogs.StaticEditor;
+using WadTool.Operations;
+using WadTool.Services;
 
 namespace WadTool
 {
@@ -30,7 +41,7 @@ namespace WadTool
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-        public static void LoadWad(WadToolClass tool, IWin32Window owner, bool destination, string fileName)
+        public static void LoadWad(WadToolClass tool, IWindowOwner owner, bool destination, string fileName)
         {
             bool isWad2 = Path.GetExtension(fileName).ToLower() == ".wad2";
 
@@ -61,7 +72,7 @@ namespace WadTool
             {
                 tool.DestinationWad = newWad;
                 tool.ToggleUnsavedChanges(false);
-                AddWadToRecent(fileName);
+                tool.Settings.AddRecentFile(fileName);
             }
             else
             {
@@ -74,48 +85,23 @@ namespace WadTool
             }
         }
 
-        public static void LoadWadOpenFileDialog(WadToolClass tool, IWin32Window owner, bool destination)
+        public static void LoadWadOpenFileDialog(WadToolClass tool, IWindowOwner owner, bool destination, IWadToolDialogs dialogs = null)
         {
-            // Open the file dialog
-            using (var dialog = new OpenFileDialog())
-            {
-                string previousFilePath;
-                if (destination)
-                {
-                    previousFilePath = tool.DestinationWad?.FileName;
-                }
-                else
-                {
-                    previousFilePath = tool.SourceWad?.FileName;
-                }
+            // Ask for the file: through the dialogs of the program when the caller has them, so a test can answer
+            string previousFilePath = destination ? tool.DestinationWad?.FileName : tool.SourceWad?.FileName;
+            string path = dialogs is null
+                ? WadFilePicker.PickWadToOpen(owner, previousFilePath, destination)
+                : dialogs.PickWadToOpen(previousFilePath, destination);
 
-                if (!string.IsNullOrWhiteSpace(previousFilePath))
-                {
-                    try
-                    {
-                        dialog.InitialDirectory = Path.GetDirectoryName(previousFilePath);
-                        dialog.FileName = Path.GetFileName(previousFilePath);
-                    }
-                    catch
-                    {
-                        // ignored
-                    }
-                }
+            if (path is null)
+                return;
 
-                dialog.Filter = Wad2.FileExtensions.GetFilter();
-                dialog.Title = "Open " + (destination ? "destination" : "source") + " WAD - Wad2 - Level";
-                if (dialog.ShowDialog(owner) != DialogResult.OK)
-                {
-                    return;
-                }
-
-                LoadWad(tool, owner, destination, dialog.FileName);
-            }
+            LoadWad(tool, owner, destination, path);
         }
 
-        public static bool SaveWad(WadToolClass tool, IWin32Window owner, Wad2 wadToSave, bool ask)
+        public static bool SaveWad(WadToolClass tool, IWindowOwner owner, Wad2 wadToSave, bool ask, IWadToolDialogs dialogs = null)
         {
-            if (wadToSave == null)
+            if (wadToSave is null)
             {
                 tool.SendMessage("You have no wad opened. Nothing to save.", PopupType.Warning);
                 return false;
@@ -139,23 +125,12 @@ namespace WadTool
             // Ask about it
             if (ask || string.IsNullOrWhiteSpace(outPath))
             {
-                using (var dialog = new SaveFileDialog())
-                {
-                    if (!string.IsNullOrWhiteSpace(outPath))
-                    {
-                        dialog.InitialDirectory = Path.GetDirectoryName(outPath);
-                        dialog.FileName = Path.GetFileName(outPath);
-                    }
-                    dialog.Filter = Wad2Writer.FileFormats.GetFilter();
-                    dialog.Title = "Save Wad2";
-                    dialog.AddExtension = true;
-                    if (dialog.ShowDialog(owner) != DialogResult.OK)
-                    {
-                        return false;
-                    }
+                string pickedPath = dialogs is null ? WadFilePicker.PickWadToSave(owner, outPath) : dialogs.PickWadToSave(outPath);
 
-                    outPath = dialog.FileName;
-                }
+                if (pickedPath is null)
+                    return false;
+
+                outPath = pickedPath;
             }
 
             // Save the wad2
@@ -165,7 +140,7 @@ namespace WadTool
                 Wad2Writer.SaveToFile(wadToSave, outPath);
 
                 // Immediately reload new wad, if it wasn't saved before (new or imported)
-                if (wadToSave.FileName == null)
+                if (wadToSave.FileName is null)
                 {
                     LoadWad(tool, owner, true, outPath);
                 }
@@ -177,7 +152,7 @@ namespace WadTool
                 // Update recent files
                 if (tool.DestinationWad.FileName != outPath)
                 {
-                    AddWadToRecent(outPath);
+                    tool.Settings.AddRecentFile(outPath);
                 }
             }
             catch (Exception exc)
@@ -190,19 +165,19 @@ namespace WadTool
             return true;
         }
 
-        public static void CreateNewWad(WadToolClass tool, IWin32Window owner)
+        public static void CreateNewWad(WadToolClass tool, IWindowOwner owner)
         {
-            using (var form = new FormNewWad2())
-            {
-                if (form.ShowDialog(owner) == DialogResult.Cancel)
-                    return;
+            var viewModel = new NewWad2WindowViewModel();
+            DialogHost.Show(viewModel, owner);
 
-                tool.DestinationWad = new Wad2 { GameVersion = form.Version };
-                tool.ToggleUnsavedChanges(false);
-            }
+            if (viewModel.DialogResult != true)
+                return;
+
+            tool.DestinationWad = new Wad2 { GameVersion = viewModel.SelectedGameVersion };
+            tool.ToggleUnsavedChanges(false);
         }
 
-        public static bool LoadReferenceLevel(WadToolClass tool, IWin32Window owner, string path = null)
+        public static bool LoadReferenceLevel(WadToolClass tool, IWindowOwner owner, string path = null)
         {
             if (string.IsNullOrEmpty(path))
             {
@@ -214,7 +189,7 @@ namespace WadTool
 
             tool.ReferenceLevel = Prj2Loader.LoadFromPrj2(path, null, CancellationToken.None, new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
 
-            if (tool.ReferenceLevel != null)
+            if (tool.ReferenceLevel is not null)
             {
                 tool.Configuration.Tool_ReferenceProject = path;
                 return true;
@@ -231,87 +206,41 @@ namespace WadTool
             tool.Configuration.Tool_ReferenceProject = string.Empty;
         }
 
-        public static IWadObjectId ChangeSlot(WadToolClass tool, IWin32Window owner)
+        public static IWadObjectId? ChangeSlot(WadToolClass tool, IWadToolDialogs dialogs, Action beforeChange)
         {
             if (tool.MainSelection?.WadArea == WadArea.Source)
                 return null;
 
             Wad2 wad = tool.GetWad(tool.MainSelection?.WadArea);
             IWadObject wadObject = wad?.TryGet(tool.MainSelection?.Id);
-            if (wad == null || wadObject == null)
+            if (wad is null || wadObject is null)
             {
                 tool.SendMessage("You must have an object selected", PopupType.Error);
                 return null;
             }
 
             // Ask for the new slot
-            using (var form = new FormSelectSlot(tool.DestinationWad, wadObject.Id))
+            var newId = dialogs.PickSlot(tool.DestinationWad, wadObject.Id, null, null);
+
+            if (newId is null)
+                return null;
+
+            if (newId == wadObject.Id)
+                return null;
+
+            if (wad.Contains(newId))
             {
-                if (form.ShowDialog(owner) != DialogResult.OK)
-                    return null;
-
-                if (form.NewId == wadObject.Id)
-                    return null;
-
-                if (wad.Contains(form.NewId))
-                {
-                    tool.SendMessage("The slot " + form.NewId.ToString(wad.GameVersion) + " is already occupied.", PopupType.Error);
-                    return null;
-                }
-                wad.AssignNewId(wadObject.Id, form.NewId);
+                tool.SendMessage("The slot " + newId.ToString(wad.GameVersion) + " is already occupied.", PopupType.Error);
+                return null;
             }
+
+            // The user has answered: from here the wad changes (the caller starts the record of the step here).
+            beforeChange();
+
+            wad.AssignNewId(wadObject.Id, newId);
             tool.WadChanged(tool.MainSelection.Value.WadArea);
-            return wadObject.Id;
+            return newId;
         }
-
-        /*public static void ExportMoveable(WadToolClass tool, IWin32Window owner, WadMoveable m)
-        {
-            using (SaveFileDialog saveFileDialog = new SaveFileDialog())
-            {
-                saveFileDialog.Title = "Export model";
-                saveFileDialog.Filter = BaseGeometryExporter.FileExtensions.GetFilter(true);
-                saveFileDialog.AddExtension = true;
-                saveFileDialog.DefaultExt = "dae";
-                saveFileDialog.FileName = m.Id.ShortName(TRVersion.Game.TRNG);
-
-                if (saveFileDialog.ShowDialog(owner) == DialogResult.OK)
-                {
-                    using (var settingsDialog = new GeometryIOSettingsDialog(new IOGeometrySettings() { Export = true }))
-                    {
-                        settingsDialog.AddPreset(IOSettingsPresets.GeometryExportSettingsPresets);
-                        settingsDialog.SelectPreset("Normal scale");
-
-                        if (settingsDialog.ShowDialog(owner) == DialogResult.OK)
-                        {
-                            BaseGeometryExporter.GetTextureDelegate getTextureCallback = txt =>
-                            {
-                                return "";
-                            };
-
-                            BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(saveFileDialog.FileName, settingsDialog.Settings, getTextureCallback);
-                            new Thread(() =>
-                            {
-                                var resultModel = PrepareModelForExport(saveFileDialog.FileName, m);
-
-                                if (resultModel != null)
-                                {
-                                    if (exporter.ExportToFile(resultModel, saveFileDialog.FileName))
-                                    {
-                                        return;
-                                    }
-                                }
-                                else
-                                {
-                                    string errorMessage = "";
-                                    return;
-                                }
-                            }).Start();
-                        }
-                    }
-                }
-            }
-        }
-        */
 
         private static void UpdateBoneAbsolutePositions(List<WadBone> bones)
         {
@@ -367,227 +296,60 @@ namespace WadTool
             }
         }
 
-        /*public static IOModel PrepareModelForExport(string filePath, WadMoveable m)
+        public static void ImportModelAsStaticMesh(WadToolClass tool, IWindowOwner owner)
         {
-            var model = new IOModel();
-
-            var tempTextures = new Dictionary<Hash, WadTexture>();
-            for (int i = 0; i < m.Bones.Count; i++)
-            {
-                for (int j = 0; j < m.Bones[i].Mesh.Polys.Count; j++)
-                {
-                    var poly = m.Bones[i].Mesh.Polys[j];
-                    if (!tempTextures.ContainsKey(((WadTexture)poly.Texture.Texture).Hash))
-                        tempTextures.Add(((WadTexture)poly.Texture.Texture).Hash, ((WadTexture)poly.Texture.Texture));
-                }
-            }
-
-            List<WadTexture> textureList = tempTextures.Values.ToList();
-            textureList.Sort(delegate (WadTexture x, WadTexture y)
-            {
-                if (x.Image.Width > y.Image.Width)
-                    return -1;
-                else if (x.Image.Width < y.Image.Width)
-                    return 1;
-                return 0;
-            });
-
-            var texturePieces = new Dictionary<Hash, WadTexture>();
-            foreach (var texture in textureList)
-            {
-                texturePieces.Add(texture.Hash, texture);
-            }
-
-            var pages = PackTexturesForExport(texturePieces);
-
-            // Create the materials
-            for (int i = 0; i < pages.Count; i++)
-            {
-                var textureFileName = "Texture_" + i + ".png";
-                var path = Path.Combine(Path.GetDirectoryName(filePath), textureFileName);
-
-                var matOpaque = new IOMaterial(Material.Material_Opaque + "_" + i, pages[i], path, false, false, 0, i);
-                var matOpaqueDoubleSided = new IOMaterial(Material.Material_OpaqueDoubleSided + "_" + i, pages[i], path, false, true, 0, i);
-                var matAdditiveBlending = new IOMaterial(Material.Material_AdditiveBlending + "_" + i, pages[i], path, true, false, 0, i);
-                var matAdditiveBlendingDoubleSided = new IOMaterial(Material.Material_AdditiveBlendingDoubleSided + "_" + i, pages[i], path, true, true, 0, i);
-
-                model.Materials.Add(matOpaque);
-                model.Materials.Add(matOpaqueDoubleSided);
-                model.Materials.Add(matAdditiveBlending);
-                model.Materials.Add(matAdditiveBlendingDoubleSided);
-            }
-
-            UpdateBoneAbsolutePositions(m.Bones);
-
-            for (int i = 0; i < m.Bones.Count; i++)
-            {
-                int lastIndex = 0;
-
-                var mesh = new IOMesh(
-                    "TeMov_" +
-                    i +
-                    "_" +
-                    m.Bones[i].AbsoluteTranslation.X.ToString() +
-                    "_" +
-                    m.Bones[i].AbsoluteTranslation.Y.ToString() +
-                    "_" +
-                    m.Bones[i].AbsoluteTranslation.Z.ToString()
-                    );
-                model.Meshes.Add(mesh);
-
-                mesh.Position = m.Bones[i].AbsoluteTranslation;
-
-                foreach (var p in m.Bones[i].Mesh.Polys)
-                {
-                    var poly = new IOPolygon(p.Shape == WadPolygonShape.Quad ? IOPolygonShape.Quad : IOPolygonShape.Triangle);
-
-                    mesh.Positions.Add(m.Bones[i].AbsoluteTranslation + m.Bones[i].Mesh.VerticesPositions[p.Index0]);
-                    mesh.Positions.Add(m.Bones[i].AbsoluteTranslation + m.Bones[i].Mesh.VerticesPositions[p.Index1]);
-                    mesh.Positions.Add(m.Bones[i].AbsoluteTranslation + m.Bones[i].Mesh.VerticesPositions[p.Index2]);
-                    if (p.Shape == WadPolygonShape.Quad)
-                    {
-                        mesh.Positions.Add(m.Bones[i].AbsoluteTranslation + m.Bones[i].Mesh.VerticesPositions[p.Index3]);
-                    }
-
-                    mesh.Normals.Add(m.Bones[i].Mesh.VerticesNormals[p.Index0]);
-                    mesh.Normals.Add(m.Bones[i].Mesh.VerticesNormals[p.Index1]);
-                    mesh.Normals.Add(m.Bones[i].Mesh.VerticesNormals[p.Index2]);
-                    if (p.Shape == WadPolygonShape.Quad)
-                    {
-                        mesh.Normals.Add(m.Bones[i].Mesh.VerticesNormals[p.Index3]);
-                    }
-
-                    var texture = texturePieces[((WadTexture)p.Texture.Texture).Hash];
-
-                    float scale = 256.0f;
-
-                    var offset = new Vector2
-                        (
-                            (texture.PositionInAtlas.X - 0.5f) / scale,
-                            (texture.PositionInAtlas.Y - 0.5f) / scale
-                        );
-                    mesh.UV.Add(p.Texture.TexCoord0 / scale + offset);
-                    mesh.UV.Add(p.Texture.TexCoord1 / scale + offset);
-                    mesh.UV.Add(p.Texture.TexCoord2 / scale + offset);
-                    if (p.Shape == WadPolygonShape.Quad)
-                    {
-                        mesh.UV.Add(p.Texture.TexCoord3 / scale + offset);
-                    }
-
-
-                    if (m.VerticesColors.Count >= m.VerticesPositions.Count)
-                    {
-                        mesh.Colors.Add(new Vector4(m.VerticesColors[p.Index0], 1.0f));
-                        mesh.Colors.Add(new Vector4(m.VerticesColors[p.Index1], 1.0f));
-                        mesh.Colors.Add(new Vector4(m.VerticesColors[p.Index2], 1.0f));
-                        if (p.Shape == WadPolygonShape.Quad)
-                        {
-                            mesh.Colors.Add(new Vector4(m.VerticesColors[p.Index3], 1.0f));
-                        }
-                    }
-                    else
-                    {
-                        mesh.Colors.Add(Vector4.One);
-                        mesh.Colors.Add(Vector4.One);
-                        mesh.Colors.Add(Vector4.One);
-                        if (p.Shape == WadPolygonShape.Quad)
-                        {
-                            mesh.Colors.Add(Vector4.One);
-                        }
-                    }
-
-                    var mat = model.Materials[0];
-                    foreach (var mt in model.Materials)
-                        if (mt.Page == texture.Atlas)
-                            if (mt.AdditiveBlending == (p.Texture.BlendMode >= BlendMode.Additive))
-                                if (mt.DoubleSided == p.Texture.DoubleSided)
-                                    if (mt.Shininess == 0)
-                                        mat = mt;
-
-                    poly.Indices.Add(lastIndex + 0);
-                    poly.Indices.Add(lastIndex + 1);
-                    poly.Indices.Add(lastIndex + 2);
-                    if (p.Shape == WadPolygonShape.Quad)
-                    {
-                        poly.Indices.Add(lastIndex + 3);
-                    }
-
-                    if (!mesh.Submeshes.ContainsKey(mat))
-                        mesh.Submeshes.Add(mat, new IOSubmesh(mat));
-
-                    mesh.Submeshes[mat].Polygons.Add(poly);
-                    lastIndex += (p.Shape == WadPolygonShape.Quad ? 4 : 3);
-                }
-            }
-
-            for (int i = 0; i < pages.Count; i++)
-            {
-                var textureFileName = "Texture_" + i + ".png";
-                var path = Path.Combine(Path.GetDirectoryName(filePath), textureFileName);
-                pages[i].Image.Save(path);
-            }
-
-            return model;
-        }*/
-
-        public static void ImportModelAsStaticMesh(WadToolClass tool, IWin32Window owner)
-        {
-            if (tool.DestinationWad == null)
+            if (tool.DestinationWad is null)
             {
                 tool.SendMessage("You must have a wad opened", PopupType.Error);
                 return;
             }
 
-            using (var dialog = new OpenFileDialog())
+            var dialog = new OpenFileDialog();
+            try
             {
-                try
-                {
-                    dialog.InitialDirectory = Path.GetDirectoryName(tool.DestinationWad.FileName);
-                    dialog.FileName = Path.GetFileName(tool.DestinationWad.FileName);
-                }
-                catch
-                {
-                    // ignored
-                }
-
-                dialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
-                dialog.Title = "Select a 3D file that you want to see imported.";
-                if (dialog.ShowDialog(owner) != DialogResult.OK)
-                {
-                    return;
-                }
-
-                var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets, new() { ImportWadMesh = true });
-                viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
-
-                var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-                settingsDialog.SetOwner(owner);
-                settingsDialog.ShowDialog();
-
-                if (viewModel.DialogResult != true)
-                    return;
-
-                tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
-
-                var settings = viewModel.GetCurrentSettings();
-                var @static = new WadStatic(tool.DestinationWad.GetFirstFreeStaticMesh());
-                var mesh = WadMesh.ImportFromExternalModel(dialog.FileName, settings, tool.DestinationWad.MeshTexInfosUnique.FirstOrDefault());
-                if (mesh == null)
-                {
-
-                    tool.SendMessage("Error while loading the 3D model. Please check that the file " +
-                                        "is one of the supported formats and that the meshes are textured", PopupType.Error);
-                    return;
-                }
-                @static.Mesh = mesh;
-                @static.VisibilityBox = @static.Mesh.BoundingBox;
-                @static.CollisionBox = @static.Mesh.BoundingBox;
-                tool.DestinationWad.Statics.Add(@static.Id, @static);
-                tool.WadChanged(WadArea.Destination);
+                dialog.InitialDirectory = Path.GetDirectoryName(tool.DestinationWad.FileName);
+                dialog.FileName = Path.GetFileName(tool.DestinationWad.FileName);
             }
+            catch
+            {
+                // ignored
+            }
+
+            dialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
+            dialog.Title = "Select a 3D file that you want to see imported.";
+            if (dialog.ShowDialog(owner) != true)
+            {
+                return;
+            }
+
+            var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets, new() { ImportWadMesh = true });
+            viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
+
+            DialogHost.Show(viewModel, owner);
+
+            if (viewModel.DialogResult != true)
+                return;
+
+            tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+
+            var settings = viewModel.GetCurrentSettings();
+            var @static = new WadStatic(tool.DestinationWad.GetFirstFreeStaticMesh());
+            var mesh = WadMesh.ImportFromExternalModel(dialog.FileName, settings, tool.DestinationWad.MeshTexInfosUnique.FirstOrDefault());
+            if (mesh is null)
+            {
+
+                tool.SendMessage("Error while loading the 3D model. Please check that the file " +
+                                    "is one of the supported formats and that the meshes are textured", PopupType.Error);
+                return;
+            }
+            @static.Mesh = mesh;
+            @static.VisibilityBox = @static.Mesh.BoundingBox;
+            @static.CollisionBox = @static.Mesh.BoundingBox;
+            tool.DestinationWad.Statics.Add(@static.Id, @static);
+            tool.WadChanged(WadArea.Destination);
         }
 
-        public static Wad2 ConvertWad2ToTombEngine(WadToolClass tool, IWin32Window owner, Wad2 src)
+        public static Wad2 ConvertWad2ToTombEngine(WadToolClass tool, IWindowOwner owner, Wad2 src)
         {
             Wad2 dest = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
             Wad2 referenceWad = Wad2Loader.LoadFromFile(TombEngineConverter.ReferenceWadPath, true);
@@ -600,16 +362,16 @@ namespace WadTool
 
                 var newId = new WadMoveableId(compatibleSlots[0]);
 
-				WadMoveable mov;
-				if (newId.TypeId == 0) // Copy Lara object directly from reference wad.
-				{
-					mov = referenceWad.Moveables[new WadMoveableId(0)].Clone();
-				}
-				else
-				{
-					mov = moveable.Value.Clone();
-					mov.ConvertMoveable(src.GameVersion, referenceWad);
-				}
+                WadMoveable mov;
+                if (newId.TypeId == 0) // Copy Lara object directly from reference wad.
+                {
+                    mov = referenceWad.Moveables[new WadMoveableId(0)].Clone();
+                }
+                else
+                {
+                    mov = moveable.Value.Clone();
+                    mov.ConvertMoveable(src.GameVersion, referenceWad);
+                }
 
                 dest.Add(newId, mov);
             }
@@ -631,180 +393,94 @@ namespace WadTool
             return dest;
         }
 
-        public static void ConvertSelectedObjectUVMapping(WadToolClass tool, IWin32Window owner, List<IWadObjectId> objects, bool uvMapped)
+        public static void ConvertSelectedObjectUVMapping(WadToolClass tool, IWindowOwner owner, List<IWadObjectId> objects, bool uvMapped)
         {
-            if (objects == null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
+            if (objects is null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
                 return;
 
-            int counter = 0;
-
-            Action<WadMesh> convertUVMapping = (WadMesh mesh) =>
-            {
-                if (mesh.Polys.Count == 0)
-                    return;
-
-                var area = new Rectangle2(0, 0, mesh.Polys[0].Texture.Texture.Image.Width, mesh.Polys[0].Texture.Texture.Image.Height);
-                if (mesh.Polys.All(p => p.Texture.ParentArea == area))
-                    return;
-
-                for (int i = 0; i < mesh.Polys.Count; i++)
-                {
-                    var poly = mesh.Polys[i];
-
-                    if (uvMapped)
-                        poly.Texture.SetParentArea(tool.DestinationWad.GameVersion == TRVersion.Game.TombEngine ? 4096 : 256);
-                    else
-                        poly.Texture.ClearParentArea();
-
-                    mesh.Polys[i] = poly;
-                }
-
-                counter++;
-            };
-
-            foreach (var o in objects)
-            {
-                var obj = tool.DestinationWad.TryGet(o);
-                if (obj == null)
-                    continue;
-
-                if (obj is WadMoveable)
-                {
-                    (obj as WadMoveable).Meshes.ForEach(m => convertUVMapping(m));
-                }
-                else if (obj is WadStatic)
-                {
-                    convertUVMapping((obj as WadStatic).Mesh);
-                }
-            }
+            int counter = WadObjectOperations.ConvertUvMapping(tool.DestinationWad, objects, uvMapped);
 
             if (counter == 0)
             {
-                tool.SendMessage("There was no mesh data in selected objects.\nNothing was done.", PopupType.Info);
+                tool.SendMessage(ConversionMessages.UvMapping(0, uvMapped), PopupType.Info);
                 return;
             }
 
             tool.WadChanged(WadArea.Destination);
-            tool.SendMessage(counter + " mesh" + (counter > 1 ? "es were" : " was") + " converted to " + (uvMapped ? "UV-mapped" : "tiled") + " texture mapping mode.", PopupType.Info);
+            tool.SendMessage(ConversionMessages.UvMapping(counter, uvMapped), PopupType.Info);
         }
 
-        public static void ConvertSelectedObjectLighting(WadToolClass tool, IWin32Window owner, List<IWadObjectId> objects, WadMeshLightingType type)
+        public static void ConvertSelectedObjectLighting(WadToolClass tool, IWindowOwner owner, List<IWadObjectId> objects, WadMeshLightingType type)
         {
-            if (objects == null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
+            if (objects is null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
                 return;
 
-            int counter = 0;
-
-            foreach (var o in objects)
-            {
-                var obj = tool.DestinationWad.TryGet(o);
-                if (obj == null)
-                    continue;
-
-                if (obj is WadMoveable)
-                {
-                    foreach (var mesh in (obj as WadMoveable).Meshes)
-                    {
-                        if (mesh.LightingType != type)
-                        {
-                            mesh.LightingType = type;
-                            counter++;
-                        }
-                    }
-                }
-                else if (obj is WadStatic)
-                {
-                    var mesh = (obj as WadStatic).Mesh;
-
-                    if (mesh.LightingType != type)
-                    {
-                        mesh.LightingType = type;
-                        counter++;
-                    }
-                }
-            }
+            int counter = WadObjectOperations.ConvertLighting(tool.DestinationWad, objects, type);
 
             if (counter == 0)
             {
-                tool.SendMessage("All selected objects already have specified lighting type.\nNothing was done.", PopupType.Info);
+                tool.SendMessage(ConversionMessages.Lighting(0), PopupType.Info);
                 return;
             }
 
             tool.WadChanged(WadArea.Destination);
-            tool.SendMessage(counter + " mesh" + (counter > 1 ? "es were" : " was") + " converted to specified light model.", PopupType.Info);
+            tool.SendMessage(ConversionMessages.Lighting(counter), PopupType.Info);
         }
 
-        private const int ConsolidateTexturePageSize = 2048;
-
-        /// <summary>
-        /// Gathers the distinct meshes of the given objects so their textures can be consolidated
-        /// in a single pass: all of them share one set of texture pages and a texture used by more
-        /// than one object (e.g. across Lara's many meshes) is packed only once instead of being
-        /// duplicated per object.
-        /// </summary>
-        private static List<WadMesh> GatherObjectMeshes(Wad2 wad, IEnumerable<IWadObjectId> objectIds, out int objectCount)
+        public static void ConsolidateSelectedObjectTextures(WadToolClass tool, IWindowOwner owner, List<IWadObjectId> objects)
         {
-            var meshes = new List<WadMesh>();
-            objectCount = 0;
-
-            foreach (var o in objectIds)
-            {
-                var obj = wad?.TryGet(o);
-                if (obj == null)
-                    continue;
-
-                if (obj is WadMoveable moveable)
-                {
-                    var moveableMeshes = moveable.Meshes.Where(mesh => mesh != null).ToList();
-                    if (moveableMeshes.Count > 0)
-                    {
-                        meshes.AddRange(moveableMeshes);
-                        objectCount++;
-                    }
-                }
-                else if (obj is WadStatic @static && @static.Mesh != null)
-                {
-                    meshes.Add(@static.Mesh);
-                    objectCount++;
-                }
-            }
-
-            // De-duplicate shared mesh instances so a mesh referenced by multiple objects is packed once.
-            return meshes.Distinct().ToList();
-        }
-
-        public static void ConsolidateSelectedObjectTextures(WadToolClass tool, IWin32Window owner, List<IWadObjectId> objects)
-        {
-            if (objects == null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
+            if (objects is null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
             {
                 tool.SendMessage("You must have at least one object selected and it must be in the destination wad.\nNothing was done.", PopupType.Info);
                 return;
             }
 
-            var meshes = GatherObjectMeshes(tool.DestinationWad, objects, out int counter);
-
-            if (!WadMesh.ConsolidateTextures(meshes, 0, ConsolidateTexturePageSize))
+            if (!WadObjectOperations.ConsolidateTextures(tool.DestinationWad, objects, out int counter))
             {
-                tool.SendMessage("There was no packable mesh data in selected objects.\nNothing was done.", PopupType.Info);
+                tool.SendMessage(ConversionMessages.Consolidation(0), PopupType.Info);
                 return;
             }
 
             tool.WadChanged(WadArea.Destination);
-            tool.SendMessage(counter + " object" + (counter > 1 ? "s were" : " was") + " consolidated into shared texture pages.", PopupType.Info);
+            tool.SendMessage(ConversionMessages.Consolidation(counter), PopupType.Info);
         }
 
-        public static List<IWadObjectId> CopyObject(WadToolClass tool, IWin32Window owner, List<IWadObjectId> objectIdsToMove, bool alwaysChooseId)
+        /// <summary>The wad with the compatible character object that a copy into a wad of the newer engine offers; a test points it at a file of its own.</summary>
+        internal static string ReferenceWadPath { get; set; } = TombEngineConverter.ReferenceWadPath;
+
+        public static List<IWadObjectId>? CopyObject(
+            WadToolClass tool,
+            List<IWadObjectId> objectIdsToMove,
+            bool alwaysChooseId,
+            IWadToolDialogs dialogs,
+            Action beforeChange)
         {
+            // The record of the step starts at the first change of the wad, and every question of the copy is asked before it: a replaced slot is only noted
+            // here, and the wad loses it when the last answer is in.
+            bool started = false;
+
+            void StartChange()
+            {
+                if (started)
+                    return;
+
+                started = true;
+                beforeChange();
+            }
+
             Wad2 sourceWad = tool.SourceWad;
             Wad2 destinationWad = tool.DestinationWad;
 
-            if (destinationWad == null || sourceWad == null || objectIdsToMove.Count == 0)
+            if (destinationWad is null || sourceWad is null || objectIdsToMove.Count == 0)
             {
                 tool.SendMessage("You must have two wads loaded and at least one source object selected.", PopupType.Error);
                 return null;
             }
 
             var listInProgress = new List<uint>();
+            var pendingRemovals = new List<IWadObjectId>();
+
+            bool IsTaken(IWadObjectId id) => destinationWad.Contains(id) && !pendingRemovals.Contains(id);
 
             // Figure out the new ids if there are any id collisions
             var newIds = objectIdsToMove.ToArray();
@@ -847,7 +523,7 @@ namespace WadTool
 
                 if (!alwaysChooseId && !mustChooseCompatibleMoveableSlot)
                 {
-                    if (!destinationWad.Contains(newIds[i]))
+                    if (!IsTaken(newIds[i]))
                     {
                         if (!newIds.Take(i).Contains(newIds[i])) // There also must not be collisions with the other custom assigned ids.
                             continue;
@@ -859,125 +535,147 @@ namespace WadTool
                 // Ask for the new slot
                 do
                 {
-                    DialogResult dialogResult;
+                    DialogChoice dialogResult;
                     if (askConfirm)
                     {
-                        dialogResult = DarkMessageBox.Show(owner, "The id " + newIds[i].ToString(destinationWad.GameVersion) + " is already occupied in the destination wad.\n" +
-                                                         "Do you want to replace it (Yes) or to select another Id (No)?",
-                                                         "Occupied slot", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                        string question = "The id " + newIds[i].ToString(destinationWad.GameVersion) + " is already occupied in the destination wad.\n" +
+                                          "Do you want to replace it (Yes) or to select another Id (No)?";
+
+                        dialogResult = dialogs.AskReplaceOccupiedSlot(question);
                     }
                     else
                     {
-                        dialogResult = DialogResult.No;
+                        dialogResult = DialogChoice.No;
                     }
 
                     // From this time, always ask for confirm
                     askConfirm = true;
 
-                    if (dialogResult == DialogResult.Cancel)
+                    if (dialogResult == DialogChoice.Cancel)
                     {
                         return null;
                     }
-                    else if (dialogResult == DialogResult.No)
+                    else if (dialogResult == DialogChoice.No)
                     {
-                        IEnumerable<uint> allowedSlots = null;
+                        IEnumerable<uint>? allowedSlots = null;
                         if (newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out filteredSlots))
                             allowedSlots = filteredSlots;
 
-                        using (var form = new FormSelectSlot(destinationWad, newIds[i], listInProgress, allowedSlots))
-                        {
-                            if (form.ShowDialog(owner) != DialogResult.OK)
-                                return null;
+                        var chosenId = dialogs.PickSlot(destinationWad, newIds[i], listInProgress, allowedSlots);
 
-                            if (destinationWad.Contains(form.NewId) || newIds.Take(i).Contains(form.NewId))
-                            {
-                                destinationWad.Remove(form.NewId);
-                                tool.WadChanged(WadArea.Destination);
-                            }
-                            newIds[i] = form.NewId;
+                        if (chosenId is null)
+                            return null;
 
-                            if (form.NewId is WadStaticId)
-                                listInProgress.Add(((WadStaticId)form.NewId).TypeId);
-                            else if (form.NewId is WadMoveableId)
-                                listInProgress.Add(((WadMoveableId)form.NewId).TypeId);
-                            else if (form.NewId is WadSpriteSequenceId)
-                                listInProgress.Add(((WadSpriteSequenceId)form.NewId).TypeId);
+                        if (IsTaken(chosenId))
+                            pendingRemovals.Add(chosenId);
 
-                            break;
-                        }
+                        newIds[i] = chosenId;
+
+                        if (chosenId is WadStaticId staticId)
+                            listInProgress.Add(staticId.TypeId);
+                        else if (chosenId is WadMoveableId moveableId)
+                            listInProgress.Add(moveableId.TypeId);
+                        else if (chosenId is WadSpriteSequenceId sequenceId)
+                            listInProgress.Add(sequenceId.TypeId);
+
+                        break;
                     }
                     else
                     {
-                        destinationWad.Remove(newIds[i]);
-                        tool.WadChanged(WadArea.Destination);
+                        if (IsTaken(newIds[i]))
+                            pendingRemovals.Add(newIds[i]);
+
                         break;
                     }
-                } while (destinationWad.Contains(newIds[i]) || newIds.Take(i).Contains(newIds[i])); // There also must not be collisions with the other custom assigned ids.
+                } while (IsTaken(newIds[i]) || newIds.Take(i).Contains(newIds[i])); // There also must not be collisions with the other custom assigned ids.
             }
 
-            Wad2 referenceWad = null;
+            // The conversion to the newer engine asks about the incompatible character object once, and needs the reference wad for it: both come before the first change.
+            Wad2? referenceWad = null;
+            var useReferenceLara = new HashSet<int>();
 
-            // Move objects
-            for (int i = 0; i < objectIdsToMove.Count; ++i)
+            if (destinationWad.GameVersion == TRVersion.Game.TombEngine && sourceWad.GameVersion != TRVersion.Game.TombEngine)
             {
-                var obj = sourceWad.TryGet(objectIdsToMove[i]);
-                if (obj == null)
-                    continue;
-
-                // TEN moveables sometimes need conversion procedures.
-                if (destinationWad.GameVersion == TRVersion.Game.TombEngine && sourceWad.GameVersion != TRVersion.Game.TombEngine && obj is WadMoveable)
+                for (int i = 0; i < objectIdsToMove.Count; ++i)
                 {
-                    var mov = (obj as WadMoveable).Clone();
+                    if (sourceWad.TryGet(objectIdsToMove[i]) is not WadMoveable legacy)
+                        continue;
 
-                    if (referenceWad == null)
-                    {
-                        if (File.Exists((TombEngineConverter.ReferenceWadPath)))
-                            referenceWad = Wad2Loader.LoadFromFile(TombEngineConverter.ReferenceWadPath, true);
-                        else
-                            referenceWad = new Wad2();
-                    }
+                    referenceWad ??= File.Exists(ReferenceWadPath) ? Wad2Loader.LoadFromFile(ReferenceWadPath, true) : new Wad2();
 
-                    if (mov.Id.TypeId == 0)
+                    if (legacy.Id.TypeId != 0)
+                        continue;
+
+                    if (!referenceWad.Moveables.ContainsKey(legacy.Id))
+                        dialogs.WarnReferenceWadMissing();
+                    else if (dialogs.AskReplaceIncompatibleLara())
+                        useReferenceLara.Add(i);
+                }
+            }
+
+            // Every answer is in: from here the wad changes.
+            StartChange();
+
+            foreach (var id in pendingRemovals)
+                destinationWad.Remove(id);
+
+            var copiedIds = new List<IWadObjectId>();
+            bool completed = false;
+
+            // The trees and the previews learn of what changed even when the copy fails halfway: the objects that were copied before the failure are in the wad, and the step holds them.
+            try
+            {
+                // Move objects
+                for (int i = 0; i < objectIdsToMove.Count; ++i)
+                {
+                    var obj = sourceWad.TryGet(objectIdsToMove[i]);
+                    if (obj is null)
+                        continue;
+
+                    // TEN moveables sometimes need conversion procedures.
+                    if (referenceWad is not null && obj is WadMoveable legacyMoveable)
                     {
-                        if (referenceWad.Moveables.ContainsKey(mov.Id))
+                        var mov = legacyMoveable.Clone();
+
+                        if (mov.Id.TypeId == 0)
                         {
-                            var dialogResult = DarkMessageBox.Show(owner,
-                                "You are trying to copy incompatible Lara object from legacy wad to TEN wad. \n" +
-                                "Replace it with compatible Lara object from reference wad?",
-                                "Incompatible Lara object", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-
-                            if (dialogResult == DialogResult.Yes)
+                            if (useReferenceLara.Contains(i))
                                 mov = referenceWad.Moveables[new WadMoveableId(0)].Clone();
                         }
                         else
                         {
-                            DarkMessageBox.Show(owner,
-                                "Reference wad can't be loaded.\n" + 
-                                "Copying original Lara object which is incompatible with TEN.",
-                                "Incompatible Lara object", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            mov.ConvertMoveable(sourceWad.GameVersion, referenceWad);
                         }
-                    }
-                    else
-                    {
-                        mov.ConvertMoveable(sourceWad.GameVersion, referenceWad);
+
+                        obj = mov;
                     }
 
-                    obj = mov;
+                    destinationWad.Add(newIds[i], obj);
+                    copiedIds.Add(newIds[i]);
                 }
 
-                destinationWad.Add(newIds[i], obj);
-            }
+                // Optionally consolidate the just-copied objects' textures into shared pages, so
+                // textures coming out of legacy/TR files don't pile up as per-object duplicates.
+                if (tool.Configuration.Tool_AutoConsolidateTexturesOnCopy)
+                {
+                    var copiedMeshes = WadObjectOperations.GatherObjectMeshes(destinationWad, copiedIds, out _);
+                    WadMesh.ConsolidateTextures(copiedMeshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
+                }
 
-            // Optionally consolidate the just-copied objects' textures into shared pages, so
-            // textures coming out of legacy/TR files don't pile up as per-object duplicates.
-            if (tool.Configuration.Tool_AutoConsolidateTexturesOnCopy)
+                completed = true;
+            }
+            finally
             {
-                var copiedMeshes = GatherObjectMeshes(destinationWad, newIds, out _);
-                WadMesh.ConsolidateTextures(copiedMeshes, 0, ConsolidateTexturePageSize);
+                try
+                {
+                    tool.WadChanged(WadArea.Destination);
+                }
+                catch (Exception exception) when (!completed)
+                {
+                    // The copy failed first, and that is the exception that the caller must see.
+                    logger.Warn(exception, "The trees could not be told of a copy that failed halfway.");
+                }
             }
-
-            // Update the situation
-            tool.WadChanged(WadArea.Destination);
 
             // Indicate that object is copied
             string infoString = (objectIdsToMove.Count == 1 ? "Object" : "Objects") + " successfully copied.";
@@ -986,89 +684,69 @@ namespace WadTool
             return newIds.ToList();
         }
 
-        public static void EditObject(WadToolClass tool, IWin32Window owner, DeviceManager deviceManager)
+        public static void EditObject(WadToolClass tool, IWindowOwner owner, DeviceManager deviceManager)
         {
             Wad2 wad = tool.GetWad(tool.MainSelection?.WadArea);
             var wadObject = wad?.TryGet(tool.MainSelection?.Id);
 
-            if (wadObject == null || tool.MainSelection?.WadArea == WadArea.Source)
+            if (wadObject is null || tool.MainSelection?.WadArea == WadArea.Source)
                 return;
 
-            if (wad == null)
+            if (wad is null)
             {
                 tool.SendMessage("You must have a wad loaded and an object selected.", PopupType.Error);
                 return;
             }
 
-            // Choose behaviour
+            // Choose behavior
             if (wadObject is WadStatic)
             {
-                using (var form = new FormStaticEditor(tool, deviceManager, wad, (WadStatic)wadObject))
-                {
-                    if (form.ShowDialog(owner) != DialogResult.OK)
-                        return;
-                }
+                var staticViewModel = new StaticEditorWindowViewModel(tool, () => deviceManager, wad, (WadStatic)wadObject);
+                DialogHost.Show(staticViewModel, owner);
+
+                if (staticViewModel.DialogResult != true)
+                    return;
 
                 tool.WadChanged(tool.MainSelection.Value.WadArea);
             }
             else if (wadObject is WadMoveable)
             {
-                using (var form = new FormAnimationEditor(tool, deviceManager, wad, ((WadMoveable)wadObject).Id))
-                {
-                    if (form.ShowDialog(owner) != DialogResult.OK)
-                        return;
+                var animViewModel = new AnimationEditorWindowViewModel(tool, deviceManager, wad, ((WadMoveable)wadObject).Id);
+                DialogHost.Show(animViewModel, owner);
 
-                    tool.WadChanged(tool.MainSelection.Value.WadArea);
-                }
+                if (animViewModel.DialogResult != true)
+                    return;
+
+                tool.WadChanged(tool.MainSelection.Value.WadArea);
             }
             else if (wadObject is WadSpriteSequence)
             {
-                using (var form = new FormSpriteSequenceEditor(tool, wad, (WadSpriteSequence)wadObject))
-                {
-                    if (form.ShowDialog(owner) != DialogResult.OK)
-                        return;
-                }
+                var spriteViewModel = new SpriteSequenceEditorWindowViewModel(tool, wad, (WadSpriteSequence)wadObject);
+                DialogHost.Show(spriteViewModel, owner);
+
+                if (spriteViewModel.DialogResult != true)
+                    return;
 
                 tool.WadChanged(tool.MainSelection.Value.WadArea);
             }
         }
 
-        public static void EditLuaProperties(WadToolClass tool, IWin32Window owner, IWadObjectId focusObjectId = null)
+        public static void EditLuaProperties(WadToolClass tool, IWindowOwner owner, IWadObjectId focusObjectId = null)
         {
-            if (tool.DestinationWad == null)
+            if (tool.DestinationWad is null)
             {
                 tool.SendMessage("No destination wad is loaded.", PopupType.Info);
                 return;
             }
 
-            using (var form = new FormLuaProperties(tool, tool.DestinationWad, focusObjectId))
-                form.ShowDialog(owner);
+            var luaViewModel = new LuaPropertiesWindowViewModel(tool, tool.DestinationWad, focusObjectId);
+            DialogHost.Show(luaViewModel, owner);
         }
 
-        public static void DeleteObjects(WadToolClass tool, IWin32Window owner, WadArea wadArea, List<IWadObjectId> ObjectIdsToDelete)
-        {
-            if (ObjectIdsToDelete.Count == 0)
-                return;
-
-            if (DarkMessageBox.Show(owner, "You are about to delete " + ObjectIdsToDelete.Count + " objects. Are you sure?",
-                "A question just in case...", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-            {
-                return;
-            }
-
-            Wad2 wad = tool.GetWad(wadArea);
-            foreach (var id in ObjectIdsToDelete)
-            {
-                wad.Remove(id);
-            }
-
-            tool.WadChanged(wadArea);
-        }
-
-        public static IWadObjectId CreateObject(WadToolClass tool, IWin32Window owner, IWadObject initialWadObject)
+        public static IWadObjectId? CreateObject(WadToolClass tool, IWadObject initialWadObject, IWadToolDialogs dialogs, Action beforeChange)
         {
             Wad2 destinationWad = tool.DestinationWad;
-            if (destinationWad == null)
+            if (destinationWad is null)
             {
                 tool.SendMessage("You must have a destination wad opened.", PopupType.Error);
                 return null;
@@ -1076,31 +754,33 @@ namespace WadTool
 
             IWadObjectId result;
 
-            using (var form = new FormSelectSlot(tool.DestinationWad, initialWadObject.Id))
+            var newId = dialogs.PickSlot(tool.DestinationWad, initialWadObject.Id, null, null);
+
+            if (newId is null)
+                return null;
+
+            if (destinationWad.Contains(newId))
             {
-                if (form.ShowDialog(owner) != DialogResult.OK)
-                    return null;
-
-                if (destinationWad.Contains(form.NewId))
-                {
-                    tool.SendMessage("The slot " + form.NewId.ToString(destinationWad.GameVersion) + " is already occupied.", PopupType.Error);
-                    return null;
-                }
-
-                if (initialWadObject is WadMoveable)
-                {
-                    var moveable = initialWadObject as WadMoveable;
-                    WadBone bone = new WadBone
-                    {
-                        Name = "Root",
-                        Mesh = CreateFakeMesh("Root")
-                    };
-                    moveable.Bones.Add(bone);
-                }
-
-                destinationWad.Add(form.NewId, initialWadObject);
-                result = form.NewId;
+                tool.SendMessage("The slot " + newId.ToString(destinationWad.GameVersion) + " is already occupied.", PopupType.Error);
+                return null;
             }
+
+            // The user has answered: from here the wad changes (the caller starts the record of the step here).
+            beforeChange();
+
+            if (initialWadObject is WadMoveable)
+            {
+                var moveable = initialWadObject as WadMoveable;
+                WadBone bone = new WadBone
+                {
+                    Name = "Root",
+                    Mesh = CreateFakeMesh("Root")
+                };
+                moveable.Bones.Add(bone);
+            }
+
+            destinationWad.Add(newId, initialWadObject);
+            result = newId;
 
             tool.WadChanged(WadArea.Destination);
             tool.ToggleUnsavedChanges();
@@ -1455,7 +1135,7 @@ namespace WadTool
             return result;
         }
 
-        public static WadAnimation ImportAnimationFromModel(WadToolClass tool, IWin32Window owner, int nodeCount, string fileName)
+        public static WadAnimation ImportAnimationFromModel(WadToolClass tool, IWindowOwner owner, int nodeCount, string fileName)
         {
             IOModel tmpModel = null;
 
@@ -1471,9 +1151,7 @@ namespace WadTool
 
                 string resultingExtension = Path.GetExtension(fileName).ToLowerInvariant();
 
-                var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-                settingsDialog.SetOwner(owner);
-                settingsDialog.ShowDialog();
+                DialogHost.Show(viewModel, owner);
 
                 if (viewModel.DialogResult != true)
                     return null;
@@ -1509,18 +1187,12 @@ namespace WadTool
 
             if (tmpModel.Animations.Count > 1)
             {
-                using (var dialog = new AnimationImportDialog(tmpModel.Animations.Select(o => o.Name).ToList()))
-                {
-                    dialog.ShowDialog(owner);
-                    if (dialog.DialogResult == DialogResult.Cancel)
-                    {
-                        return null;
-                    }
-                    else
-                    {
-                        animToImport = tmpModel.Animations[dialog.AnimationToImport];
-                    }
-                }
+                int? index = TombLib.WPF.Features.Pickers.ComboPickerBox.Show(owner, "Import animation",
+                    "Select animation to import:", tmpModel.Animations.Select(o => o.Name).ToList());
+                if (index is null)
+                    return null;
+
+                animToImport = tmpModel.Animations[index.Value];
             }
             else
             {
@@ -1529,7 +1201,7 @@ namespace WadTool
 
 
             // Integrity check, for cases when something totally went wrong with assimp
-            if (animToImport == null)
+            if (animToImport is null)
             {
                 tool.SendMessage("Animation importer encountered serious error. No animation imported.", PopupType.Error);
                 return null;
@@ -1570,161 +1242,135 @@ namespace WadTool
             return animation;
         }
 
-        public static void EditSkeleton(WadToolClass tool, IWin32Window owner)
+        public static void EditSkeleton(WadToolClass tool, IWindowOwner owner)
         {
             if (tool.MainSelection?.WadArea == WadArea.Source)
                 return;
 
             Wad2 wad = tool.GetWad(tool.MainSelection.Value.WadArea);
             var moveableId = (WadMoveableId)tool.MainSelection.Value.Id;
-            using (var form = new FormSkeletonEditor(tool, DeviceManager.DefaultDeviceManager, wad, moveableId))
-            {
-                if (form.ShowDialog(owner) != DialogResult.OK)
-                    return;
+            var skeletonViewModel = new SkeletonEditorWindowViewModel(tool, DeviceManager.DefaultDeviceManager, wad, moveableId);
+            DialogHost.Show(skeletonViewModel, owner);
 
-                tool.WadChanged(WadArea.Destination);
-            }
+            if (skeletonViewModel.DialogResult != true)
+                return;
+
+            tool.WadChanged(WadArea.Destination);
         }
 
-        private static void AddWadToRecent(string fileName)
+        public static void ExportMesh(WadMesh mesh, WadToolClass tool, IWindowOwner owner)
         {
-            if (Properties.Settings.Default.RecentProjects == null)
+            var saveFileDialog = new SaveFileDialog();
+            saveFileDialog.Title = "Export mesh";
+            saveFileDialog.InitialDirectory = PathC.GetDirectoryNameTry(tool.DestinationWad.FileName);
+            saveFileDialog.Filter = BaseGeometryExporter.FileExtensions.GetFilter(true);
+            saveFileDialog.AddExtension = true;
+            saveFileDialog.DefaultExt = "obj";
+            saveFileDialog.FileName = mesh.Name;
+
+            if (saveFileDialog.ShowDialog(owner) != true)
+                return;
+
+            if (!saveFileDialog.FileName.IsANSI())
             {
-                Properties.Settings.Default.RecentProjects = new List<string>();
+                UserDialogs.NonANSIFilePathError(owner);
+                ExportMesh(mesh, tool, owner);
+                return;
             }
 
-            Properties.Settings.Default.RecentProjects.RemoveAll(s => s == fileName);
-            Properties.Settings.Default.RecentProjects.Insert(0, fileName);
-
-            if (Properties.Settings.Default.RecentProjects.Count > 10)
+            try
             {
-                Properties.Settings.Default.RecentProjects.RemoveRange(10, Properties.Settings.Default.RecentProjects.Count - 10);
-            }
+                var viewModel = new GeometryIOSettingsWindowViewModel(
+                    IOSettingsPresets.GeometryExportSettingsPresets,
+                    new() { Export = true }
+                );
 
-            Properties.Settings.Default.Save();
-        }
+                viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName);
 
-        public static void ExportMesh(WadMesh mesh, WadToolClass tool, IWin32Window owner)
-        {
-            using (var saveFileDialog = new SaveFileDialog())
-            {
-                saveFileDialog.Title = "Export mesh";
-                saveFileDialog.InitialDirectory = PathC.GetDirectoryNameTry(tool.DestinationWad.FileName);
-                saveFileDialog.Filter = BaseGeometryExporter.FileExtensions.GetFilter(true);
-                saveFileDialog.AddExtension = true;
-                saveFileDialog.DefaultExt = "obj";
-                saveFileDialog.FileName = mesh.Name;
+                DialogHost.Show(viewModel, owner);
 
-                if (saveFileDialog.ShowDialog(owner) != DialogResult.OK)
+                if (viewModel.DialogResult != true)
                     return;
 
-                if (!saveFileDialog.FileName.IsANSI())
+                tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName = viewModel.SelectedPreset?.Name;
+
+                var settings = viewModel.GetCurrentSettings();
+
+                BaseGeometryExporter.GetTextureDelegate getTextureCallback = txt => "";
+                BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(saveFileDialog.FileName, settings, getTextureCallback);
+                new Thread(() =>
                 {
-                    MessageBoxes.NonANSIFilePathError(owner);
-                    ExportMesh(mesh, tool, owner);
-                    return;
-                }
-
-                try
-                {
-                    var viewModel = new GeometryIOSettingsWindowViewModel(
-                        IOSettingsPresets.GeometryExportSettingsPresets,
-                        new() { Export = true }
-                    );
-
-                    viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName);
-
-                    var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-                    settingsDialog.SetOwner(owner);
-                    settingsDialog.ShowDialog();
-
-                    if (viewModel.DialogResult != true)
-                        return;
-
-                    tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName = viewModel.SelectedPreset?.Name;
-
-                    var settings = viewModel.GetCurrentSettings();
-
-                    BaseGeometryExporter.GetTextureDelegate getTextureCallback = txt => "";
-                    BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(saveFileDialog.FileName, settings, getTextureCallback);
-                    new Thread(() =>
+                    IOModel resultModel = WadMesh.PrepareForExport(saveFileDialog.FileName, settings, mesh);
+                    if (resultModel is not null)
                     {
-                        IOModel resultModel = WadMesh.PrepareForExport(saveFileDialog.FileName, settings, mesh);
-                        if (resultModel != null)
-                        {
-                            if (exporter.ExportToFile(resultModel, saveFileDialog.FileName))
-                                return;
-                        }
+                        if (exporter.ExportToFile(resultModel, saveFileDialog.FileName))
+                            return;
+                    }
 
-                        tool.SendMessage("Selected mesh is broken and can't be exported.\nPlease replace this mesh with another.");
-                        return;
+                    tool.SendMessage("Selected mesh is broken and can't be exported.\nPlease replace this mesh with another.");
+                    return;
 
-                    }).Start();
-                }
-                catch (Exception ex)
-                {
-                    tool.SendMessage("There was an error exporting 3D model.\nException: " + ex.Message, PopupType.Error);
-                }
+                }).Start();
+            }
+            catch (Exception ex)
+            {
+                tool.SendMessage("There was an error exporting 3D model.\nException: " + ex.Message, PopupType.Error);
             }
         }
 
-        public static WadMesh ImportMesh(WadToolClass tool, IWin32Window owner)
+        public static WadMesh ImportMesh(WadToolClass tool, IWindowOwner owner)
         {
-            if (tool.DestinationWad == null)
+            if (tool.DestinationWad is null)
             {
                 tool.SendMessage("You must have a wad opened", PopupType.Error);
                 return null;
             }
 
-            using (var dialog = new OpenFileDialog())
+            var dialog = new OpenFileDialog();
+            dialog.Title = "Select a 3D file that you want to see imported";
+            dialog.InitialDirectory = PathC.GetDirectoryNameTry(tool.DestinationWad.FileName);
+            dialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
+
+            if (dialog.ShowDialog(owner) != true)
+                return null;
+
+            if (!dialog.FileName.IsANSI())
             {
-                dialog.Title = "Select a 3D file that you want to see imported";
-                dialog.InitialDirectory = PathC.GetDirectoryNameTry(tool.DestinationWad.FileName);
-                dialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
+                UserDialogs.NonANSIFilePathError(owner);
+                return ImportMesh(tool, owner);
+            }
 
-                if (dialog.ShowDialog(owner) != DialogResult.OK)
+            try
+            {
+                var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets, new() { ImportWadMesh = true });
+                viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
+
+                DialogHost.Show(viewModel, owner);
+
+                if (viewModel.DialogResult != true)
                     return null;
 
-                if (!dialog.FileName.IsANSI())
+                tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+
+                var settings = viewModel.GetCurrentSettings();
+
+                // A flag which allows to import untextured meshes.
+                settings.ProcessUntexturedGeometry = true;
+
+                WadMesh mesh = WadMesh.ImportFromExternalModel(dialog.FileName, settings, tool.DestinationWad.MeshTexInfosUnique.FirstOrDefault());
+                if (mesh is null)
                 {
-                    MessageBoxes.NonANSIFilePathError(owner);
-                    return ImportMesh(tool, owner);
-                }
-
-                try
-                {
-                    var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets, new() { ImportWadMesh = true });
-                    viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
-
-                    var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-                    settingsDialog.SetOwner(owner);
-                    settingsDialog.ShowDialog();
-
-                    if (viewModel.DialogResult != true)
-                        return null;
-
-                    tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
-
-                    var settings = viewModel.GetCurrentSettings();
-
-                    // A flag which allows to import untextured meshes.
-                    settings.ProcessUntexturedGeometry = true;
-
-                    WadMesh mesh = WadMesh.ImportFromExternalModel(dialog.FileName, settings, tool.DestinationWad.MeshTexInfosUnique.FirstOrDefault());
-                    if (mesh == null)
-                    {
-                        tool.SendMessage("Error loading 3D model. Check that the file format \n" +
-                                            "is supported, meshes are textured and texture file is present.", PopupType.Error);
-                        return null;
-                    }
-
-                    return mesh;
-                }
-                catch (Exception ex)
-                {
-                    tool.SendMessage("There was an error importing 3D model.\nException: " + ex.Message, PopupType.Error);
+                    tool.SendMessage("Error loading 3D model. Check that the file format \n" +
+                                        "is supported, meshes are textured and texture file is present.", PopupType.Error);
                     return null;
                 }
+
+                return mesh;
+            }
+            catch (Exception ex)
+            {
+                tool.SendMessage("There was an error importing 3D model.\nException: " + ex.Message, PopupType.Error);
+                return null;
             }
         }
     }

@@ -1,0 +1,16 @@
+namespace TombIDE.ScriptingStudio.Documents;
+
+/// <summary>
+/// Who wrote a file: the studio records the origin of every save so that build on save runs only after a save the user asked for.
+/// </summary>
+internal enum DocumentSaveOrigin
+{
+	/// <summary>The user saved: Save, Save All, or a save answered from a prompt.</summary>
+	User,
+
+	/// <summary>The autosaver saved after a delay or when the window lost the focus.</summary>
+	Autosave,
+
+	/// <summary>An automation wrote the file: a script request of the shell, or the save of an edit to a file that no tab shows.</summary>
+	Automation
+}

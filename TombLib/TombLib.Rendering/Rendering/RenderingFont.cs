@@ -39,7 +39,7 @@ namespace TombLib.Rendering
             public bool FontIsUnderline;
             public bool FontIsStrikeout;
             public float FontSize = 20.0f;
-            public string PreLoadedCharacters = "\" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~¡";
+            public string PreLoadedCharacters = "\" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u00A1";
         }
 
         public RenderingFont(Description description)
@@ -188,9 +188,6 @@ namespace TombLib.Rendering
                          */
                     }
                 }
-
-                // TEST
-                //ImageC.FromByteArray(imageData, bitmapInfo.biWidth, bitmapInfo.biHeight).Save("T:\\Out.png");
 
                 // Generate output
                 return new GlyphData

@@ -1,0 +1,67 @@
+<dialogs:DialogView
+    x:Class="TombEditor.Features.Dialogs.FootStepSounds.FootStepSoundsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:TombEditor.Features.Dialogs.FootStepSounds"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=local:FootStepSoundsWindowViewModel}"
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="440"
+    WindowHeight="600">
+
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="Auto,*,Auto">
+        <DockPanel Grid.Row="0">
+<Button Style="{DynamicResource ButtonWithIconOnly}" Width="23" Margin="2,0,0,0" Command="{x:Static tombLib:ComboSearch.OpenCommand}" CommandParameter="{Binding ElementName=textureCombo}" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
+<controls:SearchableComboBox
+            x:Name="textureCombo"
+            ItemsSource="{Binding Textures}"
+            KeyboardNavigation.TabIndex="22"
+            SelectedItem="{Binding SelectedTexture, Mode=TwoWay}" />
+</DockPanel>
+
+        <local:FootStepSoundsTextureMapView
+            x:Name="mapView"
+            Grid.Row="1"
+            KeyboardNavigation.TabIndex="0" />
+
+        <spaced:SpacedGrid
+            Grid.Row="2"
+            ColumnDefinitions="*,Auto,Auto"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+            <ComboBox
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                ItemsSource="{Binding SoundTypes}"
+                KeyboardNavigation.TabIndex="1"
+                SelectedIndex="{Binding SelectedSoundIndex, Mode=TwoWay}" />
+
+            <Button
+                Grid.Column="1"
+                Width="100"
+                Command="{Binding AssignSoundCommand}"
+                Content="{tombLib:Localize AssignSound}"
+                IsEnabled="{Binding CanAssign}"
+                KeyboardNavigation.TabIndex="2" />
+
+            <Button
+                Grid.Column="2"
+                Width="80"
+                Command="{Binding ConfirmCommand}"
+                Content="{tombLib:Localize ~Common.OK}"
+                IsCancel="True"
+                IsDefault="True"
+                KeyboardNavigation.TabIndex="3" />
+        </spaced:SpacedGrid>
+    </spaced:SpacedGrid>
+</dialogs:DialogView>

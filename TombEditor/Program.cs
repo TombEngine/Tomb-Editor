@@ -1,149 +1,252 @@
-﻿using DarkUI.Config;
-using DarkUI.Win32;
+#nullable enable
+
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using System.Windows.Forms;
-using TombEditor.Forms;
-using TombLib.LevelData;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using TombEditor.BatchBuild;
+using TombEditor.Commands;
+using TombEditor.Composition;
+using TombEditor.Features.Dialogs;
+using TombEditor.Settings;
+using TombLib.Graphics;
 using TombLib.NG;
 using TombLib.Services;
 using TombLib.Services.Abstract;
+using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+using Velopack;
 
-namespace TombEditor
+namespace TombEditor;
+
+public static class Program
 {
-    public static class Program
+    private static readonly Mutex InstanceMutex = new(true, "{84867F76-232B-442B-9B10-DC72C8288839}");
+
+    [DllImport("user32.dll")]
+    private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
+
+    [STAThread]
+    public static void Main(string[] args)
     {
-        static Mutex mutex = new Mutex(true, "{84867F76-232B-442B-9B10-DC72C8288839}");
+        // Velopack runs its install, update and uninstall hooks here and ends the process; every other start goes on.
+        SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombEditor, args).Run();
+        UserSettingsMigration.CopyLatestWhenMissing();
 
-        [STAThread]
-        public static void Main(string[] args)
+        SetProcessDpiAwarenessContext(new IntPtr(-4));
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+        string? startFile = GetStartFile(args);
+        string? batchFile = BatchBuildCommand.FindListFile(args);
+        bool doBatchCompile = batchFile is not null;
+        var batchReport = doBatchCompile ? BatchReport.ForStandardOutput() : null;
+
+        // The standard output belongs to the report: the console log and the compiler's own console output go nowhere.
+        if (batchReport is not null)
+            Console.SetOut(TextWriter.Null);
+
+        var exitCode = BatchExitCode.Success;
+        var initialEvents = new List<LogEventInfo>();
+        var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
+        configuration.EnsureDefaults();
+        configuration.MigrateLegacyColorTheme();
+        configuration.MigrateLegacyBrightness();
+
+        // The keys of the XML configuration move to the file of the key bindings once, before anything rewrites the XML (the theme store and the first save do). From here on that file is the
+        // only store of the keys: nothing reads or writes UI_Hotkeys any more, and the element stays in the XML only so that an older version finds its keys.
+        if (!doBatchCompile)
+            HotkeyMigrationStartup.RunWhenMissing(configuration.GetDefaultPath(), TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
+
+        // A combo box or a number box takes the wheel while the pointer is over it, focused or not.
+        WheelBehavior.RequireFocus = false;
+
+        // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
+        var themeStore = ThemeSelectionStore.FromDelegates(
+            () => configuration.UI_ColorTheme,
+            (id, _) =>
+            {
+                configuration.UI_ColorTheme = id;
+                configuration.SaveTry();
+
+                return ValueTask.CompletedTask;
+            });
+
+        // The bridge of the Toolkit controls (the command palette) is registered before the stored theme is applied, so the startup is one swap of the palette and the first open of the palette changes no theme.
+        var services = WPFInitializer.InitializeWPF(
+            new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) },
+            EditorDialogCatalog.Register,
+            NickelonyThemeBridge.EnsureRegistered);
+        services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
+        services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
+        services.AddTombEditor();
+        ServiceLocator.Configure(services.BuildServiceProvider());
+
+        if (configuration.Editor_AllowMultipleInstances || doBatchCompile || InstanceMutex.WaitOne(TimeSpan.Zero, true))
         {
-            var services = WPFInitializer.InitializeWPF();
-            services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
-            ServiceLocator.Configure(services.BuildServiceProvider());
+            using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
+            configuration.SaveTry();
+            var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
+            var messages = ServiceLocator.ResolveService<IMessageService>();
+            ConfigureExceptionHandling(application, log, messages, batchReport);
+            var synchronizationContext = new DispatcherSynchronizationContext(application.Dispatcher);
+            SynchronizationContext.SetSynchronizationContext(synchronizationContext);
+            LoadCatalogs(log, messages, batchReport);
 
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            // Imported geometry needs the device even when batch mode has no viewport.
+            _ = DeviceManager.DefaultDeviceManager;
+            using var editor = new Editor(synchronizationContext, configuration);
 
-            string startFile = null;
-            string batchFile = null;
-            bool doBatchCompile = false;
-            BatchCompileList batchList = null;
-
-            if (args.Length >= 1)
+            if (batchFile is not null && batchReport is not null)
             {
-                // Open files on start
-                if (args[0].EndsWith(".prj",  StringComparison.InvariantCultureIgnoreCase) ||
-                    args[0].EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase))
-                    startFile = args[0];
-
-                // Batch-compile levels
-                if (args[0].EndsWith(".xml", StringComparison.InvariantCultureIgnoreCase))
-                {
-                    batchFile = args[0];
-                    batchList = BatchCompileList.ReadFromXml(batchFile);
-                    doBatchCompile = batchList?.Files.Count > 0;
-                }
+                // An update waits until the build ends.
+                _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
+                exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
             }
-
-            // Load configuration
-            var initialEvents = new List<LogEventInfo>();
-            var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
-            configuration.EnsureDefaults();
-
-            // Update DarkUI configuration
-            Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
-
-            if (configuration.Editor_AllowMultipleInstances || doBatchCompile ||
-                mutex.WaitOne(TimeSpan.Zero, true))
+            else
             {
-                // Setup logging
-                using (var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents))
-                {
-                    // Create configuration file
-                    configuration.SaveTry();
-
-                    // Setup application
-                    Application.EnableVisualStyles();
-                    Application.SetDefaultFont(new System.Drawing.Font("Segoe UI", 8.25f));
-                    Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
-                    Application.SetCompatibleTextRenderingDefault(false);
-                    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-                    Application.ThreadException += (sender, e) =>
-                    {
-                        log.HandleException(e.Exception);
-                        using (var dialog = new ThreadExceptionDialog(e.Exception))
-                            if (dialog.ShowDialog() == DialogResult.Abort)
-                                Environment.Exit(1);
-                    };
-                    Application.AddMessageFilter(new ControlScrollFilter());
-                    SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-
-                    if (!DefaultPaths.CheckCatalog(DefaultPaths.EngineCatalogsDirectory))
-                        Environment.Exit(1);
-
-                    // Load catalogs
-                    try
-                    {
-                        TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
-                        NgCatalog.LoadCatalog(Path.Combine(DefaultPaths.CatalogsDirectory, "NgCatalog.xml"));
-                    }
-                    catch (Exception ex)
-                    {
-                        log.HandleException(ex);
-                        MessageBox.Show("An error occured while loading one of the catalog files.\nFiles may be missing or corrupted. Check the log file for details.");
-                        Environment.Exit(1);
-                    }
-
-                    // Create the rendering device up front, as imported geometry cannot be loaded without it.
-                    // Editor does not create it on construction, and batch compile mode never creates the main form that would request it.
-                    _ = TombLib.Graphics.DeviceManager.DefaultDeviceManager;
-
-                    // Run
-                    Editor editor = new Editor(SynchronizationContext.Current, configuration);
-
-                    // Run editor normally if no batch compile is pending.
-                    // Otherwise, don't load main form and jump straight to batch-compiling levels.
-
-                    if (!doBatchCompile)
-                    {
-                        using (FormMain form = new FormMain(editor))
-                        {
-                            form.Show();
-
-                            if (!string.IsNullOrEmpty(startFile)) // Open files on start
-                            {
-                                if (startFile.EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase))
-                                    EditorActions.OpenLevelPrj(form, startFile);
-                                else
-                                    EditorActions.OpenLevel(form, startFile);
-                            }
-                            else if (editor.Configuration.Editor_OpenLastProjectOnStartup)
-                            {
-                                if (Properties.Settings.Default.RecentProjects != null && Properties.Settings.Default.RecentProjects.Count > 0 &&
-                                    File.Exists(Properties.Settings.Default.RecentProjects[0]))
-                                    EditorActions.OpenLevel(form, Properties.Settings.Default.RecentProjects[0]);
-                            }
-                            Application.Run(form);
-                        }
-                    }
-                    else
-                        EditorActions.BuildInBatch(editor, batchList, batchFile);
-                }
+                RunEditor(application, editor, startFile, log, messages);
             }
-            else if (startFile != null) // Send opening file to existing editor instance
-                SingleInstanceManagement.Send(Process.GetCurrentProcess(), new List<string>() { ".prj2" }, startFile);
-            else // Just bring editor to top, if user tries to launch another copy
-                SingleInstanceManagement.Bump(Process.GetCurrentProcess());
         }
+        else if (startFile is not null)
+        {
+            SingleInstanceManagement.Send(Process.GetCurrentProcess(), [".prj2"], startFile);
+        }
+        else
+        {
+            SingleInstanceManagement.Bump(Process.GetCurrentProcess());
+        }
+
+        // An update that Help, Check for Updates installs waits for this process to exit.
+        SuiteUpdater.ApplyPendingUpdate();
+
+        // The device manager's native foreground thread outlives the application dispatcher.
+        Environment.Exit((int)exitCode);
+    }
+
+    private static string? GetStartFile(string[] args)
+    {
+        if (args.Length == 0)
+            return null;
+
+        return args[0].EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase)
+            || args[0].EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase) ? args[0] : null;
+    }
+
+    private static void ConfigureExceptionHandling(Application application, Logging log, IMessageService messages, BatchReport? batchReport)
+    {
+        // An exception that nothing handles (the device or the editor cannot be created) ends a batch run with the report, not with a crash window.
+        if (batchReport is not null)
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => ExitBatch(batchReport, BatchExitCode.UnexpectedError, (e.ExceptionObject as Exception)?.Message ?? "Unhandled exception.");
+
+        application.DispatcherUnhandledException += (_, e) => {
+            log.HandleException(e.Exception);
+            e.Handled = true;
+
+            // Batch mode has no one to ask: the run ends with the report.
+            if (batchReport is not null)
+                ExitBatch(batchReport, BatchExitCode.UnexpectedError, e.Exception.Message);
+
+            if (!messages.ShowConfirmation(e.Exception + Environment.NewLine + Environment.NewLine + "Continue running Tomb Editor?",
+                "Tomb Editor - unhandled exception", defaultValue: false))
+            {
+                Environment.Exit(1);
+            }
+        };
+    }
+
+    private static void ExitBatch(BatchReport batchReport, BatchExitCode code, string message)
+    {
+        batchReport.Error(code, message);
+        batchReport.End(0, 0, 0, code);
+        Environment.Exit((int)code);
+    }
+
+    private static void LoadCatalogs(Logging log, IMessageService messages, BatchReport? batchReport)
+    {
+        if (!Directory.Exists(DefaultPaths.EngineCatalogsDirectory))
+        {
+            string message = "Directory " + DefaultPaths.EngineCatalogsDirectory + " is missing. Make sure that Tomb Editor is installed correctly.";
+
+            if (batchReport is not null)
+                ExitBatch(batchReport, BatchExitCode.StartupFailed, message);
+
+            messages.ShowError(message);
+            Environment.Exit(1);
+        }
+
+        try
+        {
+            TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
+            NgCatalog.LoadCatalog(Path.Combine(DefaultPaths.CatalogsDirectory, "NgCatalog.xml"));
+        }
+        catch (Exception exception)
+        {
+            log.HandleException(exception);
+
+            if (batchReport is not null)
+                ExitBatch(batchReport, BatchExitCode.StartupFailed, "An error occurred while loading a catalog file: " + exception.Message);
+
+            messages.ShowError("An error occurred while loading a catalog file. Files may be missing or corrupted. Check the log file for details.");
+            Environment.Exit(1);
+        }
+    }
+
+    private static void RunEditor(Application application, Editor editor, string? startFile, Logging log, IMessageService messages)
+    {
+        try
+        {
+            var mainWindow = new MainWindow(editor);
+
+            // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
+            _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
+
+            mainWindow.ContentRendered += (_, _) =>
+            {
+                // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.
+                ServiceLocator.ResolveService<AppThemeService>().StartWatching();
+                OpenStartupLevel(mainWindow, editor, startFile);
+            };
+            application.Run(mainWindow);
+        }
+        catch (Exception exception)
+        {
+            log.HandleException(exception);
+            messages.ShowError(exception.ToString(), "Tomb Editor - startup failure");
+        }
+
+        application.Shutdown();
+    }
+
+    private static void OpenStartupLevel(MainWindow mainWindow, Editor editor, string? startFile)
+    {
+        if (startFile is not null)
+        {
+            if (startFile.EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase))
+                EditorActions.OpenLevelPrj(mainWindow.GetWin32Window(), startFile);
+            else
+                EditorActions.OpenLevel(mainWindow.GetWin32Window(), startFile);
+
+            return;
+        }
+
+        var recentProjects = Properties.Settings.Default.RecentProjects;
+
+        if (editor.Configuration.Editor_OpenLastProjectOnStartup && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0]))
+            EditorActions.OpenLevel(mainWindow.GetWin32Window(), recentProjects[0]);
     }
 }

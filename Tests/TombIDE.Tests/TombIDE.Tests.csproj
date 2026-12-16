@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the views of TombIDE: each view loads on an STA thread with the DarkUI theme and renders offscreen. GPU-free, no window on the screen.
+       net10.0-windows with WPF, like the app it tests. -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" />
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
+  </ItemGroup>
+
+  <!-- The fakes and the fixtures of the shell tests of Core are linked, not copied: the views are given the view models that those tests drive. -->
+  <ItemGroup>
+    <Compile Include="..\TombIDE.Core.Tests\Shell\ShellFakes.cs" Link="Shell\ShellFakes.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Shell\ShellBuilder.cs" Link="Shell\ShellBuilder.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Shell\EchoLocalizer.cs" Link="Shell\EchoLocalizer.cs" />
+    <!-- The page that creates a project runs the real creator over a small installation (packages made from the fixtures, the real launcher), as the tests of Core do. -->
+    <Compile Include="..\TombIDE.Core.Tests\Support\FakeInstallation.cs" Link="Support\FakeInstallation.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Support\Zips.cs" Link="Support\Zips.cs" />
+    <!-- The Game page is shown over the same generated pictures and the same harness as the tests of its view models in Core. -->
+    <Compile Include="..\TombIDE.Core.Tests\Support\TestImages.cs" Link="Support\TestImages.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Support\Documents.cs" Link="Support\Documents.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Game\GameWorkspace.cs" Link="Game\GameWorkspace.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
+    <!-- RepositoryResources, which finds the files of the repository, is the project's own (Support\RepositoryResources.cs): the one of Core uses the architecture scanner. -->
+    <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
+    <!-- The theme service of the test host: an in-memory store, so no test reads the configuration of an installation. -->
+    <Compile Include="..\Shared\ThemingTestHost.cs" Link="Shared\ThemingTestHost.cs" />
+    <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+</Project>
