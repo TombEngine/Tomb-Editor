@@ -12,6 +12,7 @@ namespace TombIDE.Presentation.Shell.Notices;
 /// </summary>
 public class NoticeViewModel : ObservableObject
 {
+	private readonly string? _iconKey;
 	private bool _isDismissed;
 
 	/// <summary>
@@ -29,8 +30,12 @@ public class NoticeViewModel : ObservableObject
 	/// <summary>Gets how much the notice matters.</summary>
 	public NoticeSeverity Severity { get; }
 
-	/// <summary>Gets the key of the icon of the notice.</summary>
-	public string IconKey => NoticeSeverities.GetIconKey(Severity);
+	/// <summary>Gets the key of the icon of the notice: the one that was given, or the one of the severity.</summary>
+	public string IconKey
+	{
+		get => _iconKey ?? NoticeSeverities.GetIconKey(Severity);
+		init => _iconKey = value;
+	}
 
 	/// <summary>Gets the first line, in semibold, or an empty text for a notice without one.</summary>
 	public string Title { get; init; } = string.Empty;

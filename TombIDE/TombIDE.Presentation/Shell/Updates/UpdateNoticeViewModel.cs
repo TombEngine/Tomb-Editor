@@ -20,7 +20,8 @@ public sealed class UpdateNoticeViewModel : NoticeViewModel
 		: base(NoticeSeverity.Information, text.Format("TombIDE.Shell.TitleBar.UpdateNoticeMessage", newVersion, currentVersion))
 	{
 		NewVersion = newVersion;
-		Title = text["TombIDE.Shell.TitleBar.UpdateNoticeTitle"];
+		Title = text.Format("TombIDE.Shell.TitleBar.UpdateNoticeTitle", newVersion);
+		IconKey = "General/download";
 		Actions =
 		[
 			new NoticeAction(text["TombIDE.Shell.TitleBar.UpdateNoticeNow"], updateNow, IsDefault: true, AutomationId: "UpdateNoticeNow"),
