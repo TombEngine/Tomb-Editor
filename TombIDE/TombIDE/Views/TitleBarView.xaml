@@ -447,7 +447,7 @@
 			The project actions and the Help button, with room under them for the caption buttons of the window. The column is as wide as the logo column (the shared size keeps the command
 			center in the middle), so the buttons are aligned to its right edge: Help stays beside the caption buttons when the logo button is the wider of the two.
 		-->
-		<!-- spacing-ok: the room that the caption buttons take at the right edge -->
+		<!-- spacing-ok: the room that the caption buttons take at the right edge, and the gap to the Command Center box on the left (the update button would touch it) -->
 		<spaced:SpacedStackPanel
 			Grid.Column="2"
 			HorizontalAlignment="Right"
@@ -455,7 +455,7 @@
 			Orientation="Horizontal"
 			Spacing="{StaticResource Metric_SmallThicknessWidth}">
 			<spaced:SpacedStackPanel.Margin>
-				<Thickness Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
+				<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
 			</spaced:SpacedStackPanel.Margin>
 
 			<!--
