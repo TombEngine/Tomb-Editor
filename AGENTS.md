@@ -28,8 +28,8 @@ precedence for the files they cover.
     (`RoomConnectionInfo.TraversableType`).
 - One grid sector is 1024 units, approximately 2 meters in world coordinates.
 - The solution is `Tomb Editor.slnx`. The projects under `Tools/` and
-    `TombLib/TombLib.Icons/Tools/IconPipeline` are not part of it and build on
-    their own.
+    `TombLib/TombLib.Icons/Tools/IconPipeline` are listed in its Tools folder
+    but are not built with it; they build on their own.
 - Durable design documentation is in `docs/` (`darkui-wpf.md`,
     `scripting-studio.md`, `tombide.md`, and `wpf-apps.md`). Read the file for an
     area before changing it.

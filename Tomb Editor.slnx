@@ -13,12 +13,25 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
   </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="dotnet-tools.json" />
+    <File Path="global.json" />
+    <File Path="Libs/IrisScript.Pack.targets" />
+    <File Path="Libs/SharpDX.targets" />
+    <File Path="NuGet.config" />
+    <File Path="StrictLibrary.targets" />
+    <File Path="Tests/Directory.Build.props" />
+    <File Path="Tools/Directory.Build.props" />
+  </Folder>
   <Folder Name="/Tests/">
-    <Project Path="Tests/SoundTool.Tests/SoundTool.Tests.csproj">
+    <Project Path="Tests/DarkUI.WPF.Tests/DarkUI.WPF.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
-    <Project Path="Tests/DarkUI.WPF.Tests/DarkUI.WPF.Tests.csproj">
+    <Project Path="Tests/SoundTool.Tests/SoundTool.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
@@ -95,7 +108,6 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="TombLib/TombLib.Rendering/TombLib.Rendering.csproj">
-      <BuildDependency Project="TombLib/TombLib/TombLib.csproj" />
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
@@ -152,6 +164,33 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="TombLib/TombLib/TombLib.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+  </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="TombLib/TombLib.Icons/Tools/IconPipeline/IconPipeline.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tools/DarkUiAbRender/DarkUiAbRender.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tools/DependencyAudit/DependencyAudit.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tools/ViewRender/StudioViews/StudioViews.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tools/ViewRender/ViewRender.csproj">
+      <Build Project="false" />
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>

@@ -18,7 +18,7 @@ pixels in red, side by side), `report.txt`, and a `manifest-*.tsv` per host and 
 
 The script builds `Tools/ViewRender` in a detached worktree of the baseline (the baseline gets the tool of this tree, so both sides draw the same views the same way)
 and in this tree, with `-c Debug -p:Platform=x64`. `-BaselinePath` names a checkout that exists already, `-SkipBuild` reuses the builds, `-Keep` keeps the worktree.
-The tool is not part of the solution; it names no type of the layout code that it checks (it finds spaced panels by their name), so it builds on both sides of a change
+The solution lists the tool in its Tools folder without building it; it names no type of the layout code that it checks (it finds spaced panels by their name), so it builds on both sides of a change
 to DarkUI.WPF or to the panels.
 
 ## Commands
