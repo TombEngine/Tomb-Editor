@@ -1,5 +1,7 @@
+using DarkUI.WPF.Extensions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -65,7 +67,7 @@ internal sealed partial class ResultListView : UserControl
 		if (Model is null || e.ChangedButton != MouseButton.Left || e.ClickCount > 1 || Keyboard.Modifiers != ModifierKeys.None)
 			return;
 
-		if (e.OriginalSource is DependencyObject source && !IsInsideScrollBar(source) && FindItem(source)?.DataContext is ResultGroupRow group)
+		if (e.OriginalSource is DependencyObject source && source.FindVisualAncestorOrSelf<ScrollBar>() is null && FindItem(source)?.DataContext is ResultGroupRow group)
 			Model.Toggle(group);
 	}
 
@@ -84,16 +86,5 @@ internal sealed partial class ResultListView : UserControl
 		}
 
 		return null;
-	}
-
-	private static bool IsInsideScrollBar(DependencyObject start)
-	{
-		for (DependencyObject? node = start; node is not null; node = node is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(node) : null)
-		{
-			if (node is System.Windows.Controls.Primitives.ScrollBar)
-				return true;
-		}
-
-		return false;
 	}
 }
