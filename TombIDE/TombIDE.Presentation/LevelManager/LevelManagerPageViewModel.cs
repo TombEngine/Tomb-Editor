@@ -1,12 +1,15 @@
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Loading;
+using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.LevelManager;
@@ -89,6 +92,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		{
 			OnPropertyChanged(nameof(EngineNotice));
 			OnPropertyChanged(nameof(LegacyNotice));
+			OnPropertyChanged(nameof(Notices));
 		};
 
 		_ = _engine.RefreshAsync(force: false);
@@ -128,14 +132,14 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	/// <summary>Gets the key of the picture of the mode.</summary>
 	public string IconKey => "Misc/ide-levels";
 
-	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
-	public ConversionNoticeViewModel? Notice => Session.Notice;
-
 	/// <summary>Gets the notice that the state of the engine adds (an update, an engine that is newer than this TombIDE), or <see langword="null"/> when the status bar item is enough.</summary>
 	public EngineNoticeViewModel? EngineNotice => _engine.Notice;
 
 	/// <summary>Gets the note that the project has a legacy structure, or <see langword="null"/>.</summary>
 	public EngineNoticeViewModel? LegacyNotice => _engine.LegacyNotice;
+
+	/// <summary>Gets the notices of the page, from the top: that the open converted the project file, the state of the engine, and the legacy structure of the project.</summary>
+	public override IReadOnlyList<NoticeViewModel> Notices => [.. new NoticeViewModel?[] { Session.Notice, EngineNotice, LegacyNotice }.OfType<NoticeViewModel>()];
 
 	/// <summary>Gets the muted text after the title: "4 levels", "0 levels" while the list is empty.</summary>
 	public string Context

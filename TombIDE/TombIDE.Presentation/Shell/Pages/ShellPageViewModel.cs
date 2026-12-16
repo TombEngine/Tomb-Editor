@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
+using System.Collections.Generic;
+using TombIDE.Presentation.Shell.Notices;
 
 namespace TombIDE.Presentation.Shell.Pages;
 
@@ -17,6 +19,12 @@ public abstract class ShellPageViewModel : ObservableObject, IDisposable
 		get => _title;
 		set => SetProperty(ref _title, value);
 	}
+
+	/// <summary>
+	/// Gets the notices that the page adds to the notice region of the shell (the notice that the open converted the project file, the state of the engine), in the order that they show. A page
+	/// raises <c>PropertyChanged</c> for this property when the list changes; it never shows a notice on its own surface.
+	/// </summary>
+	public virtual IReadOnlyList<NoticeViewModel> Notices => [];
 
 	/// <summary>
 	/// Gets a value indicating whether the session can go to another page, or close, now. A page whose operation runs (an engine update, an archive, a level that is made) keeps the session on

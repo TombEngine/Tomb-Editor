@@ -10,6 +10,7 @@ using TombIDE.Core.Processes;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Loading;
+using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.PluginManager;
@@ -81,8 +82,8 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 	/// <summary>Gets the key of the picture of the mode.</summary>
 	public string IconKey => "Misc/ide-plugins";
 
-	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
-	public ConversionNoticeViewModel? Notice => Session.Notice;
+	/// <inheritdoc/>
+	public override IReadOnlyList<NoticeViewModel> Notices => Session.Notice is { } notice ? [notice] : [];
 
 	/// <summary>Gets the places where the engine has more plugins, in the order of the engine data.</summary>
 	public IReadOnlyList<PluginDownloadSourceViewModel> DownloadSources { get; }

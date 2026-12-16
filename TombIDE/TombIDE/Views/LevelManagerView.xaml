@@ -34,14 +34,13 @@
 
 	<!--
 		The Level Manager: the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 levels", all on one center line, 52 px tall) with the project-wide commands on
-		its right as ToolBar buttons (Re-build All Levels, a separator, Publish...), the notice that the project file was converted, then the list on the left and the details of the selected level on
+		its right as ToolBar buttons (Re-build All Levels, a separator, Publish...), then the list on the left and the details of the selected level on
 		the right with a draggable splitter between them. The list has a minimum width of 480 px. With no levels the details pane and the splitter are hidden and the list's empty state fills the page.
 		The page margin is 16 px. Under them the Output pane of the build, with a splitter (the grip of the design) that the user drags to give the list and the details or the output more room: the pane has
 		the height that the user kept (the setting of the IDE, the same for every project) and at least 120 px, and the list and the details keep at least 240 px. With no output there is no splitter and no row.
 	-->
 	<Grid>
 		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />
 			<RowDefinition
 				Height="*"
@@ -137,23 +136,7 @@
 			</spaced:SpacedStackPanel>
 		</DockPanel>
 
-		<!--  The notices under the heading: that the open converted the project file (until it is dismissed), the state of the engine that needs the user, and the legacy project structure.  -->
-		<StackPanel Grid.Row="1">
-			<ContentControl
-				Content="{Binding Notice}"
-				Focusable="False"
-				IsTabStop="False" />
-			<ContentControl
-				Content="{Binding EngineNotice}"
-				Focusable="False"
-				IsTabStop="False" />
-			<ContentControl
-				Content="{Binding LegacyNotice}"
-				Focusable="False"
-				IsTabStop="False" />
-		</StackPanel>
-
-		<Grid Grid.Row="2">
+		<Grid Grid.Row="1">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition
 					Width="*"
@@ -196,7 +179,7 @@
 
 		<!--  The splitter above the Output pane: it is the 16 px gap between the panes, so it shows only while the pane does.  -->
 		<GridSplitter
-			Grid.Row="3"
+			Grid.Row="2"
 			Height="16"
 			HorizontalAlignment="Stretch"
 			AutomationProperties.AutomationId="BuildOutputSplitter"
@@ -207,7 +190,7 @@
 
 		<!--  The Output pane of the build: under the list and the details, shown from the first build until the user closes it.  -->
 		<views:BuildOutputView
-			Grid.Row="4"
+			Grid.Row="3"
 			DataContext="{Binding Build}"
 			Visibility="{Binding IsVisible, Converter={StaticResource VisibleIfTrue}}" />
 	</Grid>

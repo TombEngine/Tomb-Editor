@@ -52,16 +52,10 @@
 				<RowDefinition Height="Auto" />
 			</Grid.RowDefinitions>
 
-			<!--  The notice that an update of the suite is available, over every page, until the user chooses Later; it takes no room while there is none. It is a card inset by the page margin, as the notices of the pages are.  -->
-			<ContentControl
+			<!--  The notices: the update of the suite and the notices of the page in front, over the page, in one region that takes no room while it has none.  -->
+			<views:NoticeRegionView
 				Grid.Row="0"
-				Content="{Binding TitleBar.UpdateNotice}"
-				Focusable="False"
-				IsTabStop="False">
-				<ContentControl.Resources>
-					<Thickness x:Key="ShellNoticeMargin" Left="{StaticResource Metric_LargeThicknessWidth}" Top="{StaticResource Metric_LargeThicknessWidth}" Right="{StaticResource Metric_LargeThicknessWidth}" />
-				</ContentControl.Resources>
-			</ContentControl>
+				DataContext="{Binding Notices}" />
 
 			<ContentControl
 				x:Name="MainRegion"

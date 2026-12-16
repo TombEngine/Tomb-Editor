@@ -585,17 +585,18 @@ public class ShellViewsTests
 			Assert.IsTrue(WpfTestHost.Await(parts.Shell.CloseSessionAsync(first)));
 
 			ProjectSessionViewModel second = WpfTestHost.Await(parts.Shell.OpenProjectAsync(file)).Session ?? throw new AssertFailedException("No session.");
-			var view = new ModePageView { DataContext = second.CurrentPage };
+			var view = new NoticeRegionView { DataContext = parts.Shell.Notices };
 
-			_ = WpfTestHost.Render(view, 900, 420, "mode-page-no-notice");
+			_ = WpfTestHost.Render(view, 900, 420, "notice-region-empty");
 
 			Assert.IsNull(second.Notice);
 			Assert.IsNull(Find<InfoBar>(view, static bar => AutomationProperties.GetAutomationId(bar) == "ConversionNotice"), "No notice, no frame.");
+			Assert.AreEqual(Visibility.Collapsed, Find<ItemsControl>(view)?.Visibility, "No notice, and the region takes no room, not even its margin.");
 		});
 	}
 
 	[TestMethod]
-	public void ThePageShowsTheConversionNoticeUntilItIsDismissed()
+	public void TheNoticeRegionShowsTheConversionNoticeUntilItIsDismissed()
 	{
 		using ShellParts parts = CreateParts();
 
@@ -603,9 +604,9 @@ public class ShellViewsTests
 		{
 			ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Sunken Archive", EngineIds.Trng));
 			ConversionNoticeViewModel notice = session.Notice ?? throw new AssertFailedException("The fixture is a project of the old format.");
-			var view = new ModePageView { DataContext = session.CurrentPage };
+			var view = new NoticeRegionView { DataContext = parts.Shell.Notices };
 
-			_ = WpfTestHost.Render(view, 900, 420, "mode-page-notice");
+			_ = WpfTestHost.Render(view, 900, 420, "notice-region");
 
 			Button showBackup = Find<Button>(view, button => button.Command == notice.Actions[0].Command) ?? throw new AssertFailedException("No Show Backup button.");
 			Button dismiss = Find<Button>(view, button => button.Command == notice.DismissCommand) ?? throw new AssertFailedException("No Dismiss button.");
@@ -618,9 +619,10 @@ public class ShellViewsTests
 
 			notice.DismissCommand.Execute(null);
 
-			_ = WpfTestHost.Render(view, 900, 420, "mode-page-notice-dismissed");
+			_ = WpfTestHost.Render(view, 900, 420, "notice-region-dismissed");
 
-			Assert.AreEqual(Visibility.Collapsed, frame.Visibility, "A dismissed notice is gone.");
+			Assert.IsNull(Find<InfoBar>(view, static bar => AutomationProperties.GetAutomationId(bar) == "ConversionNotice"), "A dismissed notice is gone.");
+			Assert.AreEqual(Visibility.Collapsed, Find<ItemsControl>(view)?.Visibility, "The region takes no room once its last notice is gone.");
 		});
 	}
 

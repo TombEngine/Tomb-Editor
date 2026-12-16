@@ -11,6 +11,7 @@ using TombIDE.Core.Engines;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Loading;
+using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.Game;
@@ -116,8 +117,8 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 	/// <summary>Gets the muted text after the title.</summary>
 	public string Context => _services.Text["TombIDE.Shell.Game.Context"];
 
-	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
-	public ConversionNoticeViewModel? Notice => Session.Notice;
+	/// <inheritdoc/>
+	public override IReadOnlyList<NoticeViewModel> Notices => Session.Notice is { } notice ? [notice] : [];
 
 	/// <summary>Gets the problems of the page that count, in the order of the page.</summary>
 	public IReadOnlyList<GameProblem> Problems => _problems;

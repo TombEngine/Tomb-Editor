@@ -110,6 +110,7 @@ public sealed class ShellViewModel : ObservableObject
 		Sessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_sessions);
 		BackgroundSessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_background);
 		TitleBar = titleBar;
+		Notices = new NoticeRegionViewModel(titleBar);
 		Sidebar = sidebar;
 		StatusBar = statusBar;
 
@@ -167,6 +168,9 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Gets the region of the title bar: the logo button with the list of projects, the Command Center, Back and Forward, and the project actions.</summary>
 	public TitleBarViewModel TitleBar { get; }
+
+	/// <summary>Gets the region of the notices: the update notice of the suite and the notices of the page in front, under the title bar.</summary>
+	public NoticeRegionViewModel Notices { get; }
 
 	/// <summary>Gets the region of the sidebar: the modes of the project in front, and the shortcuts.</summary>
 	public SidebarViewModel Sidebar { get; }
@@ -767,6 +771,16 @@ public sealed class ShellViewModel : ObservableObject
 		ActiveSession = session;
 
 		SynchronizeBackground();
+	}
+
+	/// <inheritdoc/>
+	protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+	{
+		base.OnPropertyChanged(e);
+
+		// The page in front lends its notices to the region; the start pages and the loading surface have none.
+		if (e.PropertyName == nameof(MainContent))
+			Notices.ShowPage(MainContent as ShellPageViewModel);
 	}
 
 	private void OnActiveSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)

@@ -169,17 +169,13 @@
 		</controls:ProblemRow>
 	</DataTemplate>
 
-	<!--  The space under a notice, for the content of the page. A page whose content fills the area to its edge (the Script page) gives this key another value in its own resources.  -->
-	<Thickness x:Key="ShellNoticeMargin" Bottom="16" />
-
 	<!--
-		The one notice of the application: every NoticeViewModel is an InfoBar, with 16 px under it for the content of the page (ShellNoticeMargin). A notice that the user dismissed is gone for the session.
+		The band of a notice: an InfoBar over a NoticeViewModel, with no space around it. The notice region of the shell shows its bands with this template, one spacing apart (NoticeRegionView).
 		The content and the footer are given only to a notice that has them, so that a one-line notice is the band alone.
 	-->
-	<DataTemplate DataType="{x:Type notices:NoticeViewModel}">
+	<DataTemplate x:Key="NoticeBandTemplate" DataType="{x:Type notices:NoticeViewModel}">
 		<darkUI:InfoBar
 			x:Name="Bar"
-			Margin="{DynamicResource ShellNoticeMargin}"
 			Actions="{Binding Actions}"
 			ActionsTemplate="{StaticResource NoticeActionsTemplate}"
 			AutomationProperties.AutomationId="{Binding AutomationId}"
@@ -195,9 +191,6 @@
 			<darkUI:InfoBar.Style>
 				<Style TargetType="{x:Type darkUI:InfoBar}" BasedOn="{StaticResource {x:Type darkUI:InfoBar}}">
 					<Style.Triggers>
-						<DataTrigger Binding="{Binding IsDismissed}" Value="True">
-							<Setter Property="Visibility" Value="Collapsed" />
-						</DataTrigger>
 						<DataTrigger Binding="{Binding HasContent}" Value="True">
 							<Setter Property="Content" Value="{Binding}" />
 						</DataTrigger>
@@ -208,6 +201,31 @@
 				</Style>
 			</darkUI:InfoBar.Style>
 		</darkUI:InfoBar>
+	</DataTemplate>
+
+	<!--
+		A notice inside the content of a page (a picture that has a problem, the conversion notice of the import page): the band with 16 px under it, gone while the user dismissed it. The notices of
+		the shell are not shown this way; the notice region shows them (NoticeBandTemplate), so a page never hosts a band of its own.
+	-->
+	<DataTemplate DataType="{x:Type notices:NoticeViewModel}">
+		<ContentControl
+			Content="{Binding}"
+			ContentTemplate="{StaticResource NoticeBandTemplate}"
+			Focusable="False"
+			IsTabStop="False">
+			<ContentControl.Margin>
+				<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
+			</ContentControl.Margin>
+			<ContentControl.Style>
+				<Style TargetType="{x:Type ContentControl}">
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding IsDismissed}" Value="True">
+							<Setter Property="Visibility" Value="Collapsed" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</ContentControl.Style>
+		</ContentControl>
 	</DataTemplate>
 	<!-- The data templates of the shell: each view model of a page or a region is mapped to its view here. A new page adds its template to this file. -->
 

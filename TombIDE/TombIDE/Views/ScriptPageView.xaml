@@ -11,31 +11,11 @@
 
 	<!--
 		The Script mode: no heading band and no margin, the Scripting Studio fills the area. The studio is the child of the surface, which is offered to the session when the view is
-		loaded and taken back when it is unloaded; the studio of the session keeps running and keeps its documents in between. The notice that the open converted the project file stays above the
-		studio until it is dismissed (it has a Dismiss button). It is a card inset by 16 px, like the update notice of the shell above it (see ShellWindow.xaml), so that the two stack 16 px apart;
-		the studio starts under it at its own edge.
+		loaded and taken back when it is unloaded; the studio of the session keeps running and keeps its documents in between. The notices of the page (the conversion of the project file) are
+		shown by the notice region of the shell above the page, so the surface is the whole page.
 	-->
-	<Grid>
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-		</Grid.RowDefinitions>
-
-		<ContentControl
-			Grid.Row="0"
-			Content="{Binding Notice}"
-			Focusable="False"
-			IsTabStop="False">
-			<ContentControl.Resources>
-				<!--  The same inset as the update notice of the shell: 16 px at the top and the sides, and no space under it, because the studio fills the area from there.  -->
-				<Thickness x:Key="ShellNoticeMargin" Left="{StaticResource Metric_LargeThicknessWidth}" Top="{StaticResource Metric_LargeThicknessWidth}" Right="{StaticResource Metric_LargeThicknessWidth}" />
-			</ContentControl.Resources>
-		</ContentControl>
-
-		<studio:StudioSurface
-			x:Name="Surface"
-			Grid.Row="1"
-			Background="{DynamicResource Brush_Surface}"
-			Focusable="False" />
-	</Grid>
+	<studio:StudioSurface
+		x:Name="Surface"
+		Background="{DynamicResource Brush_Surface}"
+		Focusable="False" />
 </UserControl>

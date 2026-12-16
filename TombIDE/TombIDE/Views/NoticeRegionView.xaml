@@ -1,0 +1,33 @@
+<UserControl
+	x:Class="TombIDE.Views.NoticeRegionView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	d:DataContext="{d:DesignInstance Type=shell:NoticeRegionViewModel}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+	</UserControl.Resources>
+
+	<!--
+		The one place where the shell shows notices, between the title bar and the page: the bands of the update notice and of the page in front, one under the other, 16 px apart and 16 px from every edge
+		of the region. A band is the NoticeBandTemplate of ShellTemplates.xaml. The region has no size, and so no margin, while it holds no notice.
+	-->
+	<ItemsControl
+		Margin="{StaticResource Metric_LargeThickness}"
+		Focusable="False"
+		IsTabStop="False"
+		ItemTemplate="{StaticResource NoticeBandTemplate}"
+		ItemsSource="{Binding Items}"
+		Visibility="{Binding HasItems, Converter={StaticResource VisibleIfTrue}}">
+		<ItemsControl.ItemsPanel>
+			<ItemsPanelTemplate>
+				<spaced:SpacedStackPanel Spacing="{StaticResource Metric_LargeThicknessWidth}" />
+			</ItemsPanelTemplate>
+		</ItemsControl.ItemsPanel>
+	</ItemsControl>
+</UserControl>

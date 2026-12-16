@@ -21,7 +21,7 @@
 
 	<!--
 		The page of a mode: the mode heading (the 20 px picture of the mode, the 20 px semibold title, the muted context on the same line, all on one
-		center line, 52 px tall and 4 px to the content), over the empty state (13 px semibold title, one muted line). The page margin is 16 px, as the panes of the Level Manager have it.
+		center line, 52 px tall), over the empty state (13 px semibold title, one muted line). The page margin is 16 px, as the panes of the Level Manager have it.
 		The Scripting Studio fills the area and has no heading, so its placeholder (the page of a project that has no studio) hides the band too and keeps only the empty state, with the shape of the studio page.
 	-->
 	<Grid RowDefinitions="Auto,*">
@@ -29,38 +29,27 @@
 			<Thickness Left="{StaticResource Metric_LargeThicknessWidth}" Right="{StaticResource Metric_LargeThicknessWidth}" Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 		</Grid.Margin>
 
-		<spaced:SpacedStackPanel Spacing="4">
-			<spaced:SpacedStackPanel
-				Height="52"
-				Orientation="Horizontal"
-				Spacing="12"
-				Visibility="{Binding HasHeading, Converter={StaticResource VisibleIfTrue}}">
-				<Image
-					Width="20"
-					Height="20"
-					VerticalAlignment="Center"
-					RenderOptions.BitmapScalingMode="HighQuality"
-					Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
-				<TextBlock
-					VerticalAlignment="Center"
-					FontSize="{StaticResource Metric_H1FontSize}"
-					FontWeight="SemiBold"
-					Text="{Binding Title}" />
-				<TextBlock
-					VerticalAlignment="Center"
-					FontSize="{StaticResource Metric_LargeFontSize}"
-					Foreground="{DynamicResource Brush_Text_Muted}"
-					Text="{Binding Context}" />
-			</spaced:SpacedStackPanel>
-
-			<!--
-				The notice that the open converted the project file: under the heading of the page, until it is dismissed. The template is picked by the type of the content, so a page of a project that has
-				no notice (the content is null) shows nothing, where an explicit content template would be made for the null too.
-			-->
-			<ContentControl
-				Content="{Binding Notice}"
-				Focusable="False"
-				IsTabStop="False" />
+		<spaced:SpacedStackPanel
+			Height="52"
+			Orientation="Horizontal"
+			Spacing="12"
+			Visibility="{Binding HasHeading, Converter={StaticResource VisibleIfTrue}}">
+			<Image
+				Width="20"
+				Height="20"
+				VerticalAlignment="Center"
+				RenderOptions.BitmapScalingMode="HighQuality"
+				Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
+			<TextBlock
+				VerticalAlignment="Center"
+				FontSize="{StaticResource Metric_H1FontSize}"
+				FontWeight="SemiBold"
+				Text="{Binding Title}" />
+			<TextBlock
+				VerticalAlignment="Center"
+				FontSize="{StaticResource Metric_LargeFontSize}"
+				Foreground="{DynamicResource Brush_Text_Muted}"
+				Text="{Binding Context}" />
 		</spaced:SpacedStackPanel>
 
 		<spaced:SpacedStackPanel

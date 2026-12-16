@@ -259,16 +259,8 @@ public class StatusBarAndPagesTests
 		{
 			session.NavigateTo(pageId);
 
-			ConversionNoticeViewModel? shown = session.CurrentPage switch
-			{
-				ModePageViewModel mode => mode.Notice,
-				LevelManagerPageViewModel levels => levels.Notice,
-				PluginManagerPageViewModel plugins => plugins.Notice,
-				ScriptPageViewModel script => script.Notice,
-				_ => null
-			};
-
-			Assert.AreSame(session.Notice, shown, pageId);
+			Assert.AreSame(session.Notice, session.CurrentPage?.Notices.OfType<ConversionNoticeViewModel>().SingleOrDefault(), pageId);
+			Assert.IsTrue(_parts.Shell.Notices.Items.Contains(session.Notice!), "The notice region of the shell shows it: " + pageId);
 		}
 	}
 
