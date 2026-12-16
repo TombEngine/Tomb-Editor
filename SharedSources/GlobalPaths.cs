@@ -10,26 +10,17 @@ internal static class DefaultPaths
 {
     public static string ProgramDirectory => Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? AppContext.BaseDirectory;
 
-    #region Configs
+    #region Catalogs
 
     public static string CatalogsDirectory => Path.Combine(ProgramDirectory, "Catalogs");
     public static string EngineCatalogsDirectory => Path.Combine(CatalogsDirectory, "Engines");
-    public static string ConfigsDirectory => Path.Combine(ProgramDirectory, "Configs");
 
-    #endregion Configs
-
-    #region Resources
-
-    public static string ResourcesDirectory => Path.Combine(ProgramDirectory, "Resources");
-
-    #endregion Resources
+    #endregion Catalogs
 
     #region .EXEs
 
-    public static string TombEditorExecutable => Path.Combine(ProgramDirectory, "TombEditor.exe");
     public static string WadToolExecutable => Path.Combine(ProgramDirectory, "WadTool.exe");
     public static string SoundToolExecutable => Path.Combine(ProgramDirectory, "SoundTool.exe");
-    public static string TombIDEExecutable => Path.Combine(ProgramDirectory, "TombIDE.exe");
 
     #endregion .EXEs
 
