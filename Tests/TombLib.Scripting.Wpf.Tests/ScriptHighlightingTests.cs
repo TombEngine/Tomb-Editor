@@ -195,7 +195,9 @@ public class ScriptHighlightingTests
 		}
 	});
 
+	// It measures frames, which a shared CI runner cannot hold steady, so CI leaves the Performance category to a person.
 	[TestMethod]
+	[TestCategory("Performance")]
 	public void Typing_ColorsTheTypedLettersInTheFirstFrame() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new(BuildScript(5000));

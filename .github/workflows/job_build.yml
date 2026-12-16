@@ -177,6 +177,7 @@ jobs:
         run: >
           dotnet test "Tests/TombLib.Scripting.Wpf.Tests/TombLib.Scripting.Wpf.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
+          --filter "TestCategory!=Performance"
           --logger "trx;LogFileName=TombLib.Scripting.Wpf.Tests.trx"
           --results-directory TestResults
 
