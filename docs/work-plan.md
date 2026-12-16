@@ -64,6 +64,21 @@ they are noise. Until then, add a test only when it guards real behavior that co
 why `TombIDE.ScriptingStudio.Tests` peaks near 10 GB of memory (likely studio instances not released between tests);
 that suite runs only on demand in CI (`studio-tests.yml`).
 
+## Follow-ups from the command palette review
+
+- Share the one-time key binding migrations: `TombEditor/Commands/KeyBindingMigrations.cs` copies the `.migrations`
+  note helper and the load-check-apply-save sequence of `TombIDE/TombIDE/Hosting/KeyBindingMigrations.cs`. Move
+  them into `TombLib.Workbench/Keys/SharedKeyBindingOverrideStore.cs` as a list of named migrations the base runs
+  under the file lock; each app keeps only its rename or removal functions.
+- Tests that use temporary key binding files leave the `.migrations` note behind in the temp folder
+  (`TombEditorKeysStartTests`, `TombEditorKeyContributorTests`); delete it with the `.json`.
+- Tomb Editor's command center box: a localized tooltip format (TombIDE uses `Format`), a compact mode at narrow
+  window widths like TombIDE's, a spacing token instead of the hard-coded margin, and palette texts that follow a
+  language switch.
+- The recents test opens the palette with an empty text; add one check that recents also lead when it opens with
+  `>` typed, the default path.
+- `Tools/ViewRender/README.md` still lists `CommandCenterBox` among the Scripting Studio views.
+
 ## Remaining cleanup lanes
 
 Done: phases 1 and 2 (configuration, documentation, deletions, WinForms removal, deduplication, solution file, CI
