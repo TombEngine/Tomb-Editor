@@ -1,11 +1,10 @@
-using System.Collections.Generic;
+using DarkUI.WPF.Extensions;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using TombIDE.Presentation.StartPage;
 
@@ -62,11 +61,11 @@ public partial class StartPageView : UserControl
 	private void OnListDoubleClick(object sender, MouseButtonEventArgs e)
 	{
 		// Only a double click on a row opens it: the scroll bar, the empty part of the list and the buttons of a row do nothing.
-		if (e.OriginalSource is not DependencyObject source || FindAncestor<ButtonBase>(source) is not null)
+		if (e.OriginalSource is not DependencyObject source || source.FindAncestorOrSelf<ButtonBase>() is not null)
 			return;
 
 		// The row under the pointer opens, not the one that was selected before: a click on a button of another row does not select its row.
-		if (FindAncestor<ListBoxItem>(source) is not { DataContext: StartPageProjectRow row } || Model is not { } model)
+		if (source.FindAncestorOrSelf<ListBoxItem>() is not { DataContext: StartPageProjectRow row } || Model is not { } model)
 			return;
 
 		model.SelectedProject = row;
@@ -97,35 +96,8 @@ public partial class StartPageView : UserControl
 
 		_ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
 		{
-			if (FindDescendants<Button>(FirstRunTiles).FirstOrDefault() is { } tile)
+			if (FirstRunTiles.FindVisualDescendants<Button>().FirstOrDefault() is { } tile)
 				_ = Keyboard.Focus(tile);
 		});
-	}
-
-	private static T? FindAncestor<T>(DependencyObject start)
-		where T : DependencyObject
-	{
-		for (DependencyObject? current = start; current is not null; current = current is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current))
-		{
-			if (current is T match)
-				return match;
-		}
-
-		return null;
-	}
-
-	private static IEnumerable<T> FindDescendants<T>(DependencyObject root)
-		where T : DependencyObject
-	{
-		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-		{
-			DependencyObject child = VisualTreeHelper.GetChild(root, index);
-
-			if (child is T match)
-				yield return match;
-
-			foreach (T deeper in FindDescendants<T>(child))
-				yield return deeper;
-		}
 	}
 }

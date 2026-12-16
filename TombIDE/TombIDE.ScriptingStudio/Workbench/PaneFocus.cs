@@ -1,6 +1,7 @@
+using DarkUI.WPF.Extensions;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Media;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -56,18 +57,5 @@ internal static class PaneFocus
 	/// <param name="root">The content of the pane.</param>
 	/// <returns>The control, or <see langword="null"/> when the pane marks none that is shown.</returns>
 	public static UIElement? FindTarget(DependencyObject root)
-	{
-		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-		{
-			DependencyObject child = VisualTreeHelper.GetChild(root, i);
-
-			if (child is UIElement { IsVisible: true, IsEnabled: true } element && GetIsTarget(element))
-				return element;
-
-			if (FindTarget(child) is { } inner)
-				return inner;
-		}
-
-		return null;
-	}
+		=> root.FindVisualDescendants<UIElement>().FirstOrDefault(element => element is { IsVisible: true, IsEnabled: true } && GetIsTarget(element));
 }

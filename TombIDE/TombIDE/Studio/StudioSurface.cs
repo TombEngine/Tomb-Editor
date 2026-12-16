@@ -1,6 +1,6 @@
+using DarkUI.WPF.Extensions;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace TombIDE.Studio;
 
@@ -16,17 +16,5 @@ public sealed class StudioSurface : Border
 	/// <param name="element">The element, usually the one with the keyboard focus.</param>
 	/// <returns>The surface, or <see langword="null"/> when the element is not inside a studio.</returns>
 	public static StudioSurface? FindAbove(DependencyObject? element)
-	{
-		for (DependencyObject? current = element; current is not null; current = GetParent(current))
-		{
-			if (current is StudioSurface surface)
-				return surface;
-		}
-
-		return null;
-	}
-
-	// A content element (a run of text) has no visual parent, and a popup is in the logical tree of its owner only.
-	private static DependencyObject? GetParent(DependencyObject element)
-		=> element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) ?? LogicalTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+		=> element.FindAncestorOrSelf<StudioSurface>();
 }

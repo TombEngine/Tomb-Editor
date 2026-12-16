@@ -469,42 +469,21 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Right-click on a node opens the searchable function list of that node.</summary>
         private void Node_PreviewMouseRightUp(object sender, MouseButtonEventArgs e)
         {
-            if (sender is not DependencyObject root || FindDescendant<DarkUI.WPF.CustomControls.SearchableComboBox>(root, "functionCombo") is not { } combo || !combo.IsEnabled)
+            if (sender is not DependencyObject root)
+                return;
+
+            var combo = root.FindVisualDescendants<DarkUI.WPF.CustomControls.SearchableComboBox>().FirstOrDefault(candidate => candidate.Name == "functionCombo");
+
+            if (combo is null || !combo.IsEnabled)
                 return;
 
             // Only the function selector itself opens the list; other controls keep their own context menus.
-            if (!IsDescendantOf(e.OriginalSource as DependencyObject, combo))
+            if (!(e.OriginalSource as DependencyObject).IsDescendantOf(combo))
                 return;
 
             // Opened after the right button is released, otherwise the popup is dismissed by that same click.
             Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => TombLib.WPF.ComboSearch.OpenCommand.Execute(combo)));
             e.Handled = true;
-        }
-
-        private static bool IsDescendantOf(DependencyObject? element, DependencyObject ancestor)
-        {
-            for (; element is not null; element = element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
-            {
-                if (ReferenceEquals(element, ancestor))
-                    return true;
-            }
-
-            return false;
-        }
-
-        private static T? FindDescendant<T>(DependencyObject root, string name) where T : FrameworkElement
-        {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            {
-                var child = VisualTreeHelper.GetChild(root, i);
-                if (child is T match && match.Name == name)
-                    return match;
-
-                if (FindDescendant<T>(child, name) is { } found)
-                    return found;
-            }
-
-            return null;
         }
         private void Node_SizeChanged(object sender, SizeChangedEventArgs e)
         {

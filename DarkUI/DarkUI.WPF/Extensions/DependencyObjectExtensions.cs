@@ -31,7 +31,7 @@ public static class DependencyObjectExtensions
 		DependencyObject? ancestor = dependencyObject;
 
 		do
-			ancestor = GetParentElement(ancestor);
+			ancestor = ancestor.GetVisualOrLogicalParent();
 		while (ancestor is not null and not T);
 
 		return ancestor as T;
@@ -98,13 +98,16 @@ public static class DependencyObjectExtensions
 			if (ReferenceEquals(dependencyObject, ancestor))
 				return true;
 
-			dependencyObject = GetParentElement(dependencyObject);
+			dependencyObject = dependencyObject.GetVisualOrLogicalParent();
 		}
 
 		return false;
 	}
 
-	private static DependencyObject? GetParentElement(DependencyObject? dependencyObject)
+	/// <summary>
+	/// Returns the parent of an element for a walk up the tree: the visual parent, or the logical parent of an element that has none (a run of text, the content of a popup).
+	/// </summary>
+	public static DependencyObject? GetVisualOrLogicalParent(this DependencyObject? dependencyObject)
 	{
 		if (dependencyObject is null)
 			return null;

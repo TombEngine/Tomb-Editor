@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
 using DarkUI.WPF.Extensions;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -195,13 +194,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         private static SetTreeNode? NodeFromPoint(object originalSource)
-        {
-            for (var element = originalSource as DependencyObject; element is not null; element = VisualTreeHelper.GetParent(element))
-            {
-                if (element is TreeViewItem item)
-                    return item.DataContext as SetTreeNode;
-            }
-            return null;
-        }
+            => (originalSource as DependencyObject).FindVisualAncestorOrSelf<TreeViewItem>()?.DataContext as SetTreeNode;
     }
 }
