@@ -76,9 +76,4 @@
       <HintPath>$(NuGetPackageRoot)naudio.flac.unknown/$(NAudioFlacVersion)/lib/net5.0-windows7.0/NAudio.Flac.dll</HintPath>
     </Reference>
   </ItemGroup>
-  <ItemGroup>
-    <Compile Remove="GeometryIO\IOBone.cs" />
-    <Compile Remove="IO\SimplerChunkWriter.cs" />
-    <Compile Remove="Script\ScriptCompilerTr4OrTr5.cs" />
-  </ItemGroup>
 </Project>
