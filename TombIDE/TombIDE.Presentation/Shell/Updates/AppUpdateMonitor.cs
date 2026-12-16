@@ -11,7 +11,7 @@ namespace TombIDE.Presentation.Shell.Updates;
 /// <summary>
 /// The central check for updates of the suite. It shares one check between the automatic one and the Check for Updates command, so two checks never run at once, remembers the update that the
 /// last check found for the title bar, and runs the automatic check: once a few seconds after the shell was shown and then every 12 hours, for as long as the setting
-/// <see cref="IdeSettings.CheckForUpdatesAutomatically"/> is on. The automatic check is silent: only an update that is available shows (<see cref="Available"/>), and a check that failed is logged.
+/// <see cref="IdeSettings.CheckForUpdatesAutomatically"/> is on. The automatic check is silent: only an update that is available shows (<see cref="Available"/>), and a check that failed is logged by the updater.
 /// </summary>
 public sealed class AppUpdateMonitor : ObservableObject, IDisposable
 {
@@ -27,6 +27,7 @@ public sealed class AppUpdateMonitor : ObservableObject, IDisposable
 	private readonly IIdeSettingsStore _settings;
 	private readonly TimeProvider _time;
 	private readonly CancellationTokenSource _stop = new();
+	private readonly object _gate = new();
 
 	private Task<AppUpdateCheck>? _check;
 	private Task? _schedule;
@@ -62,13 +63,17 @@ public sealed class AppUpdateMonitor : ObservableObject, IDisposable
 	/// <exception cref="Exception">The updater could not make the check; every caller that waits for the check gets it.</exception>
 	public Task<AppUpdateCheck> CheckAsync()
 	{
-		if (_check is not { IsCompleted: false } running)
+		// The gate covers the start of the check and the remembering of it, so that a caller on another thread joins it instead of starting a second one.
+		lock (_gate)
 		{
-			running = RunCheckAsync();
-			_check = running;
-		}
+			if (_check is not { IsCompleted: false } running)
+			{
+				running = RunCheckAsync();
+				_check = running;
+			}
 
-		return running;
+			return running;
+		}
 	}
 
 	/// <summary>
@@ -125,10 +130,12 @@ public sealed class AppUpdateMonitor : ObservableObject, IDisposable
 			if (!(await _settings.LoadAsync(cancellationToken)).CheckForUpdatesAutomatically)
 				return;
 
-			AppUpdateCheck check = await CheckAsync();
+			// An install may have started while the settings were read: its check must not be replaced.
+			if (IsBusy)
+				return;
 
-			if (check.State is AppUpdateState.Failed)
-				s_logger.Info("The automatic check for updates failed: {0}", check.Error);
+			// A failed check is logged by the updater, and shows nothing.
+			await CheckAsync();
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{

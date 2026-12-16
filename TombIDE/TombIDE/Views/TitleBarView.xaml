@@ -459,7 +459,7 @@
 			</spaced:SpacedStackPanel.Margin>
 
 			<!--
-				The update button, shown while the check for updates knows of a newer version: the primary face of DarkUI (the face of a default button, a blue one in the light and black themes) in a frame of the accent color,
+				The update button, shown while the check for updates knows of a newer version (text only: a glyph is inverted by the light palettes and would not follow the blue face): the primary face of DarkUI (the face of a default button, a blue one in the light and black themes) in a frame of the accent color,
 				so that it stands out of the plain buttons in every theme. It runs Check for Updates, which checks again and asks once before it installs; the notice under the bar has the button that does not ask.
 			-->
 			<Border
@@ -476,14 +476,9 @@
 					Foreground="{DynamicResource Brush_Button_Default_Text}"
 					Style="{StaticResource TitleBarButton}"
 					ToolTip="{Binding UpdateTooltip}">
-					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_InputControl_LargePaddingWidth}">
-						<Image
-							Source="{Binding Source=General/download, Converter={StaticResource IconImage}}"
-							Style="{StaticResource ShellBarIcon}" />
-						<TextBlock
-							VerticalAlignment="Center"
-							Text="{Binding UpdateText}" />
-					</spaced:SpacedStackPanel>
+					<TextBlock
+						VerticalAlignment="Center"
+						Text="{Binding UpdateText}" />
 				</Button>
 			</Border>
 

@@ -186,8 +186,8 @@ registration helper of TombIDE stays an on-demand elevated launch.
 
 TombIDE is the one tool that checks by itself. A few seconds after its window is shown, and then every 12 hours while it stays open, it reads the
 feed without any dialog. When a newer version exists, the title bar shows an Update to button with the version, and a notice with Update Now and Later
-appears over the pages; Later hides the notice until a newer version is found, and the button stays. A check that finds nothing, or that fails, shows
-nothing and writes a line to the log. Options, Startup, Check for updates automatically (on by default) switches the automatic check off; the manual
+appears over the pages; Later hides the notice until a newer version is found, and the button stays. A check that finds nothing shows nothing, and a check
+that fails shows nothing and writes a line to the log. Options, Startup, Check for updates automatically (on by default) switches the automatic check off; the manual
 check works either way. Tomb Editor, WadTool and SoundTool check only when the user chooses Check for Updates.
 
 ## How an update runs
