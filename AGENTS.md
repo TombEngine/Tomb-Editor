@@ -484,7 +484,8 @@ private string GetDisplayName(Item item)
     coverlet) and the MSTest global using; the package versions are properties
     in the root `Directory.Build.props`. `Tools/Directory.Build.props` gives each
     build tool under `Tools/` its own output folder and implicit usings; a tool
-    that needs a test package, such as ViewRender, references it itself. The
-    project files of ViewRender, StudioViews, and DarkUiAbRender restate those
-    settings, because the compare scripts copy them into worktrees of older
-    commits, where the props file does not exist yet.
+    that needs a test package, such as ViewRender or DarkUiAbRender, references
+    it itself. The project files of ViewRender, StudioViews, and
+    DarkUiAbRender restate those settings, because the compare scripts copy
+    them into worktrees of older commits, where the props file does not exist
+    yet.
