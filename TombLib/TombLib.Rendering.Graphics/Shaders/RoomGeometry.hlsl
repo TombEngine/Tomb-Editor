@@ -71,6 +71,19 @@ VsOut vs_main(VsIn input)
     VsOut o;
     o.PositionCS    = mul(ViewProjection, float4(input.PositionWS, 1.0));
     o.Color         = input.Color;
+
+    // Apply game-specific precision before interpolation.
+    if (RoomLightMode >= 0)
+    {
+        float3 light = input.Color.rgb * 2.0;
+        if (RoomLightMode == 1)
+            light = floor(light * 32.0) / 32.0;
+        else if (RoomLightMode == 2)
+            light = dot(light, float3(0.2126, 0.7152, 0.0722));
+
+        o.Color.rgb = light;
+    }
+
     o.Uv            = input.Uv;
     o.GridUv        = input.GridUv;
     o.WorldPosition = input.PositionWS;
@@ -92,7 +105,7 @@ float4 ps_main(VsOut input) : SV_Target
         // LevelRenderer.PackColor. Color.rgb is the tint (full-bright in
         // texturing mode, per-vertex lighting in lighting mode).
         uint   blendMode = (uint)(input.Color.a * 255.0 + 0.5);
-        float3 rgb       = sampled.rgb * input.Color.rgb;
+        float3 rgb       = sampled.rgb * min(input.Color.rgb, 1.0) + max(input.Color.rgb - 1.0, 0.0) * 0.37;
         float  texA      = sampled.a;
 
         outColor = float4(rgb * texA, texA);

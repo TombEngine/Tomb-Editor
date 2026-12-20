@@ -79,6 +79,7 @@ public sealed class LevelRenderer : IDisposable
         public float ShowExtraBlendingModes;
         public int BrushShape;
         public float BrushRotation;
+        public int RoomLightMode;
     }
 
     // Packed vertex layout (24 B vs the 40 B float-only version):
@@ -104,11 +105,11 @@ public sealed class LevelRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static uint PackColor(Vector3 c, uint alphaByte)
+    private static uint PackColor(Vector3 c, uint alphaByte, float scale)
     {
-        uint r = (uint)Math.Clamp((int)(c.X * 255f + 0.5f), 0, 255);
-        uint g = (uint)Math.Clamp((int)(c.Y * 255f + 0.5f), 0, 255);
-        uint b = (uint)Math.Clamp((int)(c.Z * 255f + 0.5f), 0, 255);
+        uint r = (uint)Math.Clamp((int)(c.X * scale + 0.5f), 0, 255);
+        uint g = (uint)Math.Clamp((int)(c.Y * scale + 0.5f), 0, 255);
+        uint b = (uint)Math.Clamp((int)(c.Z * scale + 0.5f), 0, 255);
         // The alpha byte is mode-dependent metadata, not opacity: in Geometry
         // mode it is the sector-overlay flag (255 = composite sprite add/sub),
         // in Texturing / Lighting mode it carries the face BlendMode (0-15).
@@ -216,7 +217,14 @@ public sealed class LevelRenderer : IDisposable
                 RoomAlpha = 1.0f,
                 AlphaCutoff = scene.HideTransparentFaces ? 0.01f : -1.0f
             },
-            ShowExtraBlendingModes = scene.ShowExtraBlendingModes ? 1.0f : 0.0f
+            ShowExtraBlendingModes = scene.ShowExtraBlendingModes ? 1.0f : 0.0f,
+            RoomLightMode = !scene.LightingMode ? -1 : scene.Level.Settings.GameVersion switch
+            {
+                TRVersion.Game.TR1 or TRVersion.Game.TR1X or TRVersion.Game.TR2 or TRVersion.Game.TR2X => 2,
+                TRVersion.Game.TR3 or TRVersion.Game.TR3X or TRVersion.Game.TR4 => 1,
+                TRVersion.Game.TRNG when !scene.Level.Settings.Room32BitLighting => 1,
+                _ => 0
+            }
         };
         // Flyby depth-of-field overlay params (left zero - DofColorStrength.w
         // == 0 - when no DOF flyby is selected, so the shader skips it).
@@ -501,6 +509,8 @@ public sealed class LevelRenderer : IDisposable
         // Legacy out-of-bounds threshold: TombEngine clamps at 1024 px,
         // older engines at 256 px (see Dx11RenderingDrawingRoom).
         float maxTexCoordSpan = (room.Level?.IsTombEngine == true) ? 1024.0f : 256.0f;
+        // Preserve the extended lighting range in the same packed vertex format.
+        float colorScale = lighting ? 128.0f : 255.0f;
         bool textured = texturing || lighting;
 
         // Count visible triangles. Hidden / Invisible drop out of the VB.
@@ -689,7 +699,7 @@ public sealed class LevelRenderer : IDisposable
             dst.Add(new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 0] + wp,
-                ColorRgba8 = PackColor(c0, alphaByte),
+                ColorRgba8 = PackColor(c0, alphaByte, colorScale),
                 UvU        = PackUNorm16(uv0.X),
                 UvV        = PackUNorm16(uv0.Y),
                 GridUvU    = (Half)eu0.X,
@@ -699,7 +709,7 @@ public sealed class LevelRenderer : IDisposable
             dst.Add(new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 1] + wp,
-                ColorRgba8 = PackColor(c1, alphaByte),
+                ColorRgba8 = PackColor(c1, alphaByte, colorScale),
                 UvU        = PackUNorm16(uv1.X),
                 UvV        = PackUNorm16(uv1.Y),
                 GridUvU    = (Half)eu1.X,
@@ -709,7 +719,7 @@ public sealed class LevelRenderer : IDisposable
             dst.Add(new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 2] + wp,
-                ColorRgba8 = PackColor(c2, alphaByte),
+                ColorRgba8 = PackColor(c2, alphaByte, colorScale),
                 UvU        = PackUNorm16(uv2.X),
                 UvV        = PackUNorm16(uv2.Y),
                 GridUvU    = (Half)eu2.X,

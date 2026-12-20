@@ -267,6 +267,56 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void LightingTracksGamePrecisionAndOverbrightColorsOnCachedRoomMeshes()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
+        {
+            Texture = new WadTexture(ImageC.Red),
+            TexCoord1 = Vector2.UnitX,
+            TexCoord2 = Vector2.One,
+            TexCoord3 = Vector2.UnitY
+        });
+        room.BuildGeometry();
+
+        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
+            room.RoomGeometry.VertexColors[i] = new Vector3(0.58f, 0.0f, 1.5f);
+
+        var target = room.WorldPos + new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
+        var camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateLookAtLeftHanded(target + Vector3.UnitY * 512, target, Vector3.UnitZ) *
+            Matrix4x4.CreateOrthographicLeftHanded(768, 768, 1, 1024);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Sample(TRVersion.Game game, bool white = false)
+        {
+            level.Settings.GameVersion = game;
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, white, false, EditorMode.Lighting, 10);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TombEngine));
+        Assert.AreEqual(0x3B0000u, Sample(TRVersion.Game.TR2));
+        Assert.AreEqual(0x3B3B3Bu, Sample(TRVersion.Game.TR1, white: true));
+        Assert.AreEqual(0x8F002Fu, Sample(TRVersion.Game.TR4));
+        level.Settings.Room32BitLighting = false;
+        Assert.AreEqual(0x8F002Fu, Sample(TRVersion.Game.TRNG));
+        level.Settings.Room32BitLighting = true;
+        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TRNG));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     [DataRow(BlendMode.Normal, 255, 0xFF0000u)]
     [DataRow(BlendMode.Normal, 0, 0x0000FFu)]
     [DataRow(BlendMode.AlphaTest, 64, 0x4000BFu)]

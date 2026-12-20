@@ -7,3 +7,4 @@ float4 BrushColor;
 float ShowExtraBlendingModes;
 int BrushShape;
 float BrushRotation;
+int RoomLightMode;
