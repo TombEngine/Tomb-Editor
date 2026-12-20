@@ -35,7 +35,7 @@ public static class AgentSettings
 		["agent.allow.manageProjects"] = "Lets an agent create a project from an engine, open a project, close a project that has no unsaved documents, and rename a project. Creating a project writes a new folder; nothing else is deleted.",
 		["agent.allow.manageLevels"] = "Lets an agent create a level, import a level from a .prj2 file, and add the script entry and the string of a level. The level files and the scripts are written at once and are not undone with Undo.",
 		["agent.allow.managePlugins"] = "Lets an agent install a plugin from a zip file or a folder, and remove a plugin from a project (its files go into the recycle bin).",
-		["agent.allow.buildLevels"] = "Lets an agent build one level or every level of a project with Tomb Editor, as Re-build Level does. The build shows in the Output pane of the Level Manager.",
+		["agent.allow.buildProject"] = "Lets an agent build a project: one level or every level with Tomb Editor, as Re-build Level does, and the script, as the Build command of the Scripting Studio does. The level builds show in the Output pane of the Level Manager; the script build saves every modified script file first and shows in the studio.",
 		["agent.allow.playGame"] = "Lets an agent start the game of a project, stop it (every program that runs from the engine folder of the project), and read the logs that the game writes."
 	}.ToFrozenDictionary();
 
@@ -83,8 +83,8 @@ public static class AgentSettings
 	/// <summary>Gets the permission to install and remove plugins.</summary>
 	public static SettingDescriptor<bool> AllowManagePlugins { get; } = Create("agent.allow.managePlugins", "~TombIDE.Settings.agent.allow.managePlugins", "Agent: install and remove plugins");
 
-	/// <summary>Gets the permission to build levels with Tomb Editor.</summary>
-	public static SettingDescriptor<bool> AllowBuildLevels { get; } = Create("agent.allow.buildLevels", "~TombIDE.Settings.agent.allow.buildLevels", "Agent: build the levels");
+	/// <summary>Gets the permission to build the levels of a project with Tomb Editor and its script with the Scripting Studio.</summary>
+	public static SettingDescriptor<bool> AllowBuildProject { get; } = Create("agent.allow.buildProject", "~TombIDE.Settings.agent.allow.buildProject", "Agent: build the levels and the script of a project");
 
 	/// <summary>Gets the permission to start and stop the game and read its logs.</summary>
 	public static SettingDescriptor<bool> AllowPlayGame { get; } = Create("agent.allow.playGame", "~TombIDE.Settings.agent.allow.playGame", "Agent: start and stop the game, read its log");
@@ -106,7 +106,7 @@ public static class AgentSettings
 		(AllowManageProjects, [AgentCommandIds.CreateProject, AgentCommandIds.OpenProject, AgentCommandIds.CloseProject, AgentCommandIds.RenameProject]),
 		(AllowManageLevels, [AgentCommandIds.CreateLevel, AgentCommandIds.ImportLevel, AgentCommandIds.AddLevelScript]),
 		(AllowManagePlugins, [AgentCommandIds.InstallPlugin, AgentCommandIds.UninstallPlugin]),
-		(AllowBuildLevels, [AgentCommandIds.BuildLevels]),
+		(AllowBuildProject, [AgentCommandIds.BuildLevels, AgentCommandIds.BuildProjectScript]),
 		(AllowPlayGame, [AgentCommandIds.StartGame, AgentCommandIds.StopGame, AgentCommandIds.ReadGameLog])
 	];
 

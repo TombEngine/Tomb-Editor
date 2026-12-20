@@ -114,6 +114,14 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	Task<IStudioTextEditor> CreateTextEditorAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Builds the script of the project as the Build command of the studio does: every modified document is saved first, then the builders of the engine run, and the output and the
+	/// problems show in the studio. The studio starts when it was not running.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the build.</param>
+	/// <returns>How the build ended, with the problems that it found.</returns>
+	Task<ScriptBuildReport> BuildScriptAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Gets a value indicating whether closing the host now would lose work (a document has unsaved text). It asks nobody and shows nothing, so the host can use it where a prompt
 	/// cannot be waited for: the system ending the session.
 	/// </summary>

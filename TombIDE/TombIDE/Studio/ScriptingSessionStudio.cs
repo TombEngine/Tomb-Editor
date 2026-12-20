@@ -134,6 +134,14 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	public async Task<IStudioTextEditor?> CreateTextEditorAsync(CancellationToken cancellationToken = default)
 		=> _isStopped ? null : await _host.CreateTextEditorAsync(cancellationToken);
 
+	/// <summary>
+	/// Builds the script of the project as the Build command of this studio does, for a part of the shell that is not the studio (an agent of the projects bridge).
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the build.</param>
+	/// <returns>How the build ended; <see cref="ScriptBuildOutcome.NotRun"/> when the studio has stopped.</returns>
+	public Task<ScriptBuildReport> BuildScriptAsync(CancellationToken cancellationToken = default)
+		=> _isStopped ? Task.FromResult(new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero)) : _host.BuildScriptAsync(cancellationToken);
+
 	/// <inheritdoc/>
 	public void Mount(object container)
 	{

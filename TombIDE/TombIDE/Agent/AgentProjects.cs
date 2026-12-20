@@ -19,8 +19,9 @@ namespace TombIDE.Agent;
 /// Finds the open project that a command of an agent names, waits for it to be ready, and describes it: what the commands of the projects, the levels, the plugins and the game share.
 /// </summary>
 /// <remarks>
-/// A command names a project by the path of its project file or by the name of an open project, and without a name it acts on the project in front. It never shows the project or changes
-/// the page in front: the user keeps the window as it is.
+/// A command names a project by the path of its project file or by the name of an open project, and without a name it acts on the project in front. A command that acts on an open project
+/// does not show it or change the page in front: the user keeps the window as it is. Opening and creating a project are the exception: the project comes to the front, as one that the user
+/// opens does.
 /// </remarks>
 internal static class AgentProjects
 {

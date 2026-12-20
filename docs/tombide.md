@@ -133,8 +133,10 @@ the two comes last (`DeferredStudioMount`).
 - **Agent bridge of the shell.** A second agent bridge (`tombide-projects`, relayed by `TombIDE.exe --mcp-relay projects`) serves the commands of the
   projects, levels, plugins, builds and game (`TombIDE/Agent`) over the command host of the shell, with or without an open project. It follows the switch
   and the permissions of the studio's agent bridge (`AgentSettings`, read through `StudioContainers.UserSettings`), and is off until the user turns the bridge on.
-  A command names a project by its `.trproj` path or open name (the project in front by default), never brings it to the front, and refuses while the project has
-  unsaved work or a page is busy instead of asking. Levels are built through the Output pane of the Level Manager, queued with the user's builds.
+  A command names a project by its `.trproj` path or open name (the project in front by default). A command that acts on an open project does not bring it to the
+  front; `projects.open` and `projects.create` bring the project they open to the front, as opening one in the UI does. A command refuses while the project has
+  unsaved work or a page is busy instead of asking. Levels are built through the Output pane of the Level Manager, queued with the user's builds; the script
+  is built by the project's own studio (`project.buildScript`), so a named project can be built whichever studio serves the scripts bridge.
 
 ## The studio in TombIDE
 

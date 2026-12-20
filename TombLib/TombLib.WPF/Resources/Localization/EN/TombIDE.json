@@ -616,9 +616,9 @@
 					"Description": "Lets an agent run the build of the script. A build saves every modified file first, as the Build command does. The errors come back through the problems list.",
 					"Title": "Agent: build the script"
 				},
-				"buildLevels": {
-					"Description": "Lets an agent build one level or every level of a project with Tomb Editor, as Re-build Level does. The build shows in the Output pane of the Level Manager.",
-					"Title": "Agent: build the levels"
+				"buildProject": {
+					"Description": "Lets an agent build a project: one level or every level with Tomb Editor, as Re-build Level does, and the script, as the Build command of the Scripting Studio does. The level builds show in the Output pane of the Level Manager; the script build saves every modified script file first and shows in the studio.",
+					"Title": "Agent: build the levels and the script of a project"
 				},
 				"findInFiles": {
 					"Description": "Lets an agent search the files of the script folder for a text or a regular expression (unsaved text included).",

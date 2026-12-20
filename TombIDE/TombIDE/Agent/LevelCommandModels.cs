@@ -21,9 +21,9 @@ internal sealed record LevelArguments(
 /// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
 internal sealed record CreateLevelArguments(
 	[property: Description("The name of the level. The characters that a path or a script cannot have are removed; the folder of the level is named after it in the levels folder and must be missing or empty.")] string Name,
-	[property: Description("The name of the compiled level file, without its extension: letters, digits and underscores. Empty for the name with its spaces replaced by underscores.")] string? DataFileName = null,
+	[property: Description("The name of the compiled level file, without its extension: letters, digits and underscores; other characters become underscores, as on the New Level page. Empty for the name with its spaces replaced by underscores.")] string? DataFileName = null,
 	[property: Description("True to register the level in the scripts of the engine (its script entry and its string), as the Generate script option of the New Level page. True by default.")] bool AddToScript = true,
-	[property: Description("The ambient sound or track of the level, for its script entry. Empty for the default of the engine (project.get names it).")] int? AmbientSoundId = null,
+	[property: Description("The number of the ambient sound or track of the level, for its script entry: 0 or more. Empty for the default of the engine (project.get names it).")] int? AmbientSoundId = null,
 	[property: Description("True when the level has a horizon, for its script entry; ignored by an engine without the option. False by default.")] bool Horizon = false,
 	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
 
@@ -42,11 +42,11 @@ internal sealed record ImportLevelArguments(
 	[property: Description("The full path of the .prj2 file of the level to import.")] string Prj2File,
 	[property: Description("How the level is imported: CopySpecifiedFile copies the .prj2 file into a new folder of the levels folder, CopySelectedFiles copies the files that selectedFiles names from the folder of the .prj2 file, KeepInPlace lists the folder of the .prj2 file where it is. CopySpecifiedFile by default.")] LevelImportMode Mode = LevelImportMode.CopySpecifiedFile,
 	[property: Description("The name of the level. Empty for the name of the .prj2 file.")] string? Name = null,
-	[property: Description("The name of the compiled level file, without its extension. Empty for the name with its spaces replaced by underscores.")] string? DataFileName = null,
+	[property: Description("The name of the compiled level file, without its extension: letters, digits and underscores; other characters become underscores. Empty for the name with its spaces replaced by underscores.")] string? DataFileName = null,
 	[property: Description("For CopySelectedFiles: the names of the .prj2 files to copy, in the folder of prj2File.")] string[]? SelectedFiles = null,
 	[property: Description("For KeepInPlace: true to set the game settings of the .prj2 files of the folder to those of the project (the copy modes always do it). False by default.")] bool UpdateGameSettings = false,
 	[property: Description("True to register the level in the scripts of the engine. True by default.")] bool AddToScript = true,
-	[property: Description("The ambient sound or track of the level, for its script entry. Empty for the default of the engine.")] int? AmbientSoundId = null,
+	[property: Description("The number of the ambient sound or track of the level, for its script entry: 0 or more. Empty for the default of the engine.")] int? AmbientSoundId = null,
 	[property: Description("True when the level has a horizon, for its script entry. False by default.")] bool Horizon = false,
 	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
 
@@ -58,8 +58,8 @@ internal sealed record ImportLevelArguments(
 /// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
 internal sealed record AddLevelScriptArguments(
 	[property: Description(LevelCommands.LevelArgument)] string Level,
-	[property: Description("The name of the compiled level file that the script entry names, without its extension. Empty for the name of the level with its spaces replaced by underscores.")] string? DataFileName = null,
-	[property: Description("The ambient sound or track of the level. Empty for the default of the engine.")] int? AmbientSoundId = null,
+	[property: Description("The name of the compiled level file that the script entry names, without its extension: letters, digits and underscores; other characters become underscores. Empty for the name of the level with its spaces replaced by underscores.")] string? DataFileName = null,
+	[property: Description("The number of the ambient sound or track of the level: 0 or more. Empty for the default of the engine.")] int? AmbientSoundId = null,
 	[property: Description("True when the level has a horizon; ignored by an engine without the option. False by default.")] bool Horizon = false,
 	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
 

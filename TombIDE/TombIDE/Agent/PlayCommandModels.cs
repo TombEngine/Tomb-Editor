@@ -52,6 +52,38 @@ internal sealed record BuildLevelsResult(
 	[property: Description("The number of levels that were not built.")] int Failed,
 	[property: Description("What happened to each level that Tomb Editor finished, in the order of the build.")] IReadOnlyList<LevelBuildEntry> Levels);
 
+/// <summary>A problem that the build of the script found.</summary>
+/// <param name="Severity">How bad it is.</param>
+/// <param name="Message">What is wrong.</param>
+/// <param name="File">The file.</param>
+/// <param name="Line">The line.</param>
+/// <param name="Character">The character in the line.</param>
+/// <param name="Code">The code of the problem.</param>
+internal sealed record ScriptBuildProblemEntry(
+	[property: Description("How bad the problem is: Error, Warning, Information, Hint or None (not said).")] string Severity,
+	[property: Description("What is wrong, as the compiler says it.")] string Message,
+	[property: Description("The full path of the file of the problem, or nothing when it belongs to the whole script.")] string? File,
+	[property: Description("The line of the problem, from 0, or nothing when it has no place in a file.")] int? Line,
+	[property: Description("The character of the problem in its line, from 0, or nothing when it has no place in a file.")] int? Character,
+	[property: Description("The code of the problem that the compiler gives, or nothing.")] string? Code);
+
+/// <summary>The answer of <c>project.buildScript</c>.</summary>
+/// <param name="ProjectFile">The project file.</param>
+/// <param name="Outcome">How the build ended.</param>
+/// <param name="DurationSeconds">How long it ran.</param>
+/// <param name="Errors">The number of errors.</param>
+/// <param name="Warnings">The number of warnings.</param>
+/// <param name="Problems">The problems.</param>
+/// <param name="IsTruncated">Whether problems were left out.</param>
+internal sealed record ScriptBuildResult(
+	[property: Description("The full path of the .trproj file of the project whose script was built.")] string ProjectFile,
+	[property: Description("How the build ended: Succeeded or Failed.")] string Outcome,
+	[property: Description("How long the compiler ran, in seconds.")] double DurationSeconds,
+	[property: Description("The number of errors that the build found.")] int Errors,
+	[property: Description("The number of warnings that the build found.")] int Warnings,
+	[property: Description("The problems that the build found, as the Problems list of the Scripting Studio shows them, errors first.")] IReadOnlyList<ScriptBuildProblemEntry> Problems,
+	[property: Description("Whether problems were left out because there are more than the answer holds; Errors and Warnings count them all.")] bool IsTruncated);
+
 /// <summary>The answer of <c>game.start</c>.</summary>
 /// <param name="Started">Whether the game was started.</param>
 /// <param name="Status">What the launch gate said.</param>

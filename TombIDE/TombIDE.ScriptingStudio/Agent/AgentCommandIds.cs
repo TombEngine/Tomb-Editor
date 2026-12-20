@@ -88,6 +88,9 @@ public static class AgentCommandIds
 	/// <summary>Builds one level, or every level, with Tomb Editor.</summary>
 	public const string BuildLevels = "levels.build";
 
+	/// <summary>Builds the script of a project through its Scripting Studio.</summary>
+	public const string BuildProjectScript = "project.buildScript";
+
 	/// <summary>Lists the plugins of an open project.</summary>
 	public const string ListPlugins = "plugins.list";
 

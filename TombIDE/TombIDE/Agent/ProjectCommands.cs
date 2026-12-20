@@ -97,13 +97,23 @@ internal sealed class ProjectCommands(
 	}
 
 	/// <summary>
-	/// Describes an open project in full.
+	/// Describes an open project in full: the state of the session is read on the calling thread (the UI thread), the files of the project on a pool thread.
 	/// </summary>
 	/// <param name="session">The project.</param>
+	/// <param name="cancellationToken">A token that cancels the reading.</param>
 	/// <returns>The description.</returns>
-	public static ProjectInfo Describe(ProjectSessionViewModel session)
+	public static Task<ProjectInfo> DescribeAsync(ProjectSessionViewModel session, CancellationToken cancellationToken)
 	{
 		Project project = session.Session.Project;
+		bool isInFront = session.IsActive;
+		bool isLocked = session.Session.IsLocked;
+
+		// The installed version, the launcher, the main script and the levels are read from the disk.
+		return Task.Run(() => Describe(project, isInFront, isLocked), cancellationToken);
+	}
+
+	private static ProjectInfo Describe(Project project, bool isInFront, bool isLocked)
+	{
 		EngineDefinition engine = project.Engine;
 
 		return new ProjectInfo(
@@ -125,8 +135,8 @@ internal sealed class ProjectCommands(
 			engine.Levels.ScriptTarget.ToString(),
 			engine.Levels.AmbientSoundId,
 			engine.Features.HorizonSetting,
-			session.IsActive,
-			session.Session.IsLocked,
+			isInFront,
+			isLocked,
 			project.FindProblem()?.ToString(),
 			AgentProjects.Fingerprint(project));
 	}
@@ -281,7 +291,7 @@ internal sealed class ProjectCommands(
 
 		await AgentProjects.WhenStartedAsync(session, cancellationToken).ConfigureAwait(true);
 
-		return Describe(session);
+		return await DescribeAsync(session, cancellationToken).ConfigureAwait(true);
 	}
 
 	private static string DescribeFailure(ShellOpenOutcome outcome, string projectFile)
@@ -320,8 +330,7 @@ internal sealed class ProjectCommands(
 	{
 		ProjectSessionViewModel session = AgentProjects.Find(shell, arguments.Project);
 
-		// The installed version and the launcher are read from the disk.
-		return await Task.Run(() => Describe(session), cancellationToken).ConfigureAwait(true);
+		return await DescribeAsync(session, cancellationToken).ConfigureAwait(true);
 	}
 
 	private async Task<RenameProjectResult> RenameAsync(RenameProjectArguments arguments, CommandContext context, CancellationToken cancellationToken)
@@ -367,6 +376,6 @@ internal sealed class ProjectCommands(
 
 		s_logger.Info("An agent renamed the project {0} to {1}.", oldFile, result.Project.Name);
 
-		return new RenameProjectResult(Describe(session), result.FolderRenamed, result.OldFileLeftBehind);
+		return new RenameProjectResult(await DescribeAsync(session, cancellationToken).ConfigureAwait(true), result.FolderRenamed, result.OldFileLeftBehind);
 	}
 }

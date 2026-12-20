@@ -10,7 +10,9 @@ using TombIDE.Core;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
+using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Pages;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.Commands;
 
@@ -21,9 +23,9 @@ namespace TombIDE.Agent;
 /// level.
 /// </summary>
 /// <remarks>
-/// They do what the New Level and Import Level pages do, through the same services, and refuse what the Level Manager refuses (a change while the levels are built). The list of the Level Manager
-/// reads the project again by itself when its project file changes, so the user sees a new level at once. The level files and the project file are written at once and have no undo step; the
-/// script entry is one change of the Scripting Studio, which the studio can undo in an open document.
+/// They do what the New Level and Import Level pages do, through the same services, and refuse what the Level Manager refuses (a change while the levels are built). A new level is in the
+/// list of the Level Manager before the command answers, as after the pages. The level files and the project file are written at once and have no undo step; the script entry is one change of
+/// the Scripting Studio, which the studio can undo in an open document.
 /// </remarks>
 internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator, ILevelImporter importer) : ICommandContributor
 {
@@ -145,7 +147,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			Name = arguments.Name ?? string.Empty,
 			DataFileName = DataFileNameOf(arguments.DataFileName, arguments.Name),
 			GenerateScript = arguments.AddToScript,
-			AmbientSoundId = arguments.AmbientSoundId ?? section.DefaultAmbientSoundId,
+			AmbientSoundId = AmbientSoundOf(arguments.AmbientSoundId, section),
 			EnableHorizon = arguments.Horizon
 		};
 
@@ -166,7 +168,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		s_logger.Info("An agent created the level {0} in {1}.", result.Level.Name, session.Name);
 
-		return await FinishAsync(session, result.Level, result.Registration, [], cancellationToken).ConfigureAwait(true);
+		return await FinishAsync(session, result.Project, result.Level, result.Registration, [], cancellationToken).ConfigureAwait(true);
 	}
 
 	private async Task<LevelChangeResult> ImportAsync(ImportLevelArguments arguments, CommandContext context, CancellationToken cancellationToken)
@@ -187,7 +189,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			SelectedFiles = [.. (arguments.SelectedFiles ?? []).Select(file => Path.Combine(Path.GetDirectoryName(source) ?? string.Empty, Path.GetFileName(file)))],
 			UpdateGameSettings = arguments.UpdateGameSettings,
 			GenerateScript = arguments.AddToScript,
-			AmbientSoundId = arguments.AmbientSoundId ?? section.DefaultAmbientSoundId,
+			AmbientSoundId = AmbientSoundOf(arguments.AmbientSoundId, section),
 			EnableHorizon = arguments.Horizon
 		};
 
@@ -212,12 +214,16 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		string[] failures = [.. result.Failures.Select(static failure => Path.GetFileName(failure.FilePath) + ": " + failure.Message)];
 
-		return await FinishAsync(session, result.Level, result.Registration, failures, cancellationToken).ConfigureAwait(true);
+		return await FinishAsync(session, result.Project, result.Level, result.Registration, failures, cancellationToken).ConfigureAwait(true);
 	}
 
 	// The level is there whatever the scripts do: a studio that cannot register it is said in the answer, as the page tells the user and keeps the level.
-	private static async Task<LevelChangeResult> FinishAsync(ProjectSessionViewModel session, ProjectLevel level, ScriptRegistration? registration, IReadOnlyList<string> failures, CancellationToken cancellationToken)
+	// The Level Manager lists it before the answer, as after the pages, so that a command that follows (levels.build) finds its row.
+	private static async Task<LevelChangeResult> FinishAsync(ProjectSessionViewModel session, Project project, ProjectLevel level, ScriptRegistration? registration, IReadOnlyList<string> failures, CancellationToken cancellationToken)
 	{
+		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
+			await page.List.ReloadFromAsync(project, level.Directory).ConfigureAwait(true);
+
 		string? problem = null;
 
 		if (registration is not null)
@@ -241,7 +247,6 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			}
 		}
 
-		Project project = session.Session.Project;
 		LevelScriptResult script = await ReadScriptAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
 
 		return new LevelChangeResult(DescribeIn(project, level), script, problem, failures, AgentProjects.Fingerprint(project));
@@ -273,7 +278,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			throw new CommandUnavailableException($"The scripts have the entry or the string of '{level.Name}' already (entry: {before.ScriptEntryDefined}, string: {before.StringDefined}). Change them in the script instead.");
 
 		LevelScriptSection section = LevelScriptSection.For(session.Session.Project.Engine);
-		ScriptRegistration registration = section.Register(level.Name, DataFileNameOf(arguments.DataFileName, level.Name), arguments.AmbientSoundId ?? section.DefaultAmbientSoundId, arguments.Horizon);
+		ScriptRegistration registration = section.Register(level.Name, DataFileNameOf(arguments.DataFileName, level.Name), AmbientSoundOf(arguments.AmbientSoundId, section), arguments.Horizon);
 
 		await session.ScriptRequests.RegisterLevelAsync(registration, cancellationToken).ConfigureAwait(true);
 
@@ -294,8 +299,32 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		return new LevelScriptResult(levelName, target, status.ScriptEntryDefined, status.StringDefined, CanChangeScripts: true);
 	}
 
+	// The same name as the pages give: the derived one follows the level name, a given one is cleaned to a variable-style name, and either must be plain text.
+	// Without a level name there is nothing to derive from; the creator then refuses the empty name itself.
 	private static string DataFileNameOf(string? dataFileName, string? levelName)
-		=> string.IsNullOrWhiteSpace(dataFileName) ? LevelNames.SuggestDataFileName(LevelNames.ValidateName(levelName) ?? levelName ?? string.Empty) : dataFileName.Trim();
+	{
+		string wanted = string.IsNullOrWhiteSpace(dataFileName) ? LevelNames.SuggestDataFileName(LevelNames.ValidateName(levelName) ?? string.Empty) : dataFileName;
+
+		if (wanted.Length == 0)
+			return string.Empty;
+
+		string cleaned = LevelNames.ValidateDataFileName(wanted)
+			?? throw new CommandInvalidArgumentsException($"The data file name '{wanted}' has nothing left once the characters that a script cannot hold are removed.");
+
+		if (!LevelNames.IsPlainText(cleaned))
+			throw new CommandInvalidArgumentsException($"The data file name '{cleaned}' has characters that are not plain English text.");
+
+		return cleaned;
+	}
+
+	// The page takes only a whole number from 0.
+	private static int AmbientSoundOf(int? ambientSoundId, LevelScriptSection section)
+	{
+		if (ambientSoundId is < 0)
+			throw new CommandInvalidArgumentsException($"The argument ambientSoundId is {ambientSoundId}; it must be 0 or more.");
+
+		return ambientSoundId ?? section.DefaultAmbientSoundId;
+	}
 
 	private static CommandUnavailableException Refuse(string what, LevelOperationException exception)
 		=> new($"{what} ({exception.Problem}{(exception.Detail is { } detail ? ": " + detail : string.Empty)}): {exception.Message}", exception);
