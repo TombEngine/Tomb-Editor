@@ -396,6 +396,21 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
   fixed precision, never rounding integer data.
 - `ImportedGeometry` with no device: imported geometry is silently absent from headless compiles today. Keep that
   behavior in the goldens; changing it is an owner decision (it would be a fix).
+- G3 found no nondeterminism: the room geometry and its relight give the same dump on every run and after a rebuild.
+  The geometry is float arithmetic and square roots only; the relight of a spot or sun light also calls `Math.Cos`
+  and `Math.Sin` (C runtime), so the colors of a room with such a light are the part to confirm on Windows. The dump
+  writes negative zero as zero: its sign follows the order of the operations, not the geometry.
+- `RoomGeometry.Build(room, useLegacyCode: true)` throws `ArgumentOutOfRangeException` for a sector without an extra
+  floor split (`LegacyWallGeometry` reads `ExtraFloorSplits[0]`). Only the PRJ import calls it, and a PRJ sector always
+  has one; the G3 legacy golden gives every sector the splits a PRJ import would.
+- G7 found no nondeterminism, but what the decoders read differs. `ImageC.FromStream` throws `NotImplementedException`
+  for a gray TGA (Pfim's 8-bit gray format is not mapped); bzPSD returns before the pixels of a PSD whose image
+  resource section or layer section is empty, so such a file throws `NullReferenceException` (wrapped by
+  `Parallel.For`); no current path reads PCX. Outside Windows `ImageC.FromStream` decodes PNG, BMP, JPEG and GIF with
+  ImageSharp, which ignores `gAMA`; on Windows GDI+ reads them, so those pixels have one golden per platform.
+- `PngWriter` output bytes come from the zlib inside the .NET runtime (level `Fastest`); a runtime with another zlib
+  can change the compressed bytes while the filtered scanlines and the decoded pixels stay equal. The G7 golden
+  records all three.
 
 ### 5.4 Where the tests live
 
