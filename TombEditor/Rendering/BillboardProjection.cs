@@ -32,6 +32,14 @@ internal readonly struct BillboardProjection
         _wOffset = projection.M44;
     }
 
+    // Convert a normalized screen offset to the camera-facing plane without changing depth.
+    public Vector3 OffsetCenter(Vector3 center, Vector2 offset)
+    {
+        float w = Vector3.Dot(center, _forward) + _wOffset;
+        var shift = offset * w / _scale;
+        return center + Right * shift.X + Up * shift.Y;
+    }
+
     public bool TryPickMarker(Ray ray, Vector3 center, out float distance)
     {
         if (!TryIntersect(ray, center, out distance, out var offset, out _))

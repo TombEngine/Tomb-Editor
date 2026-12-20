@@ -81,7 +81,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // One service-object icon. Billboards are collected, depth-sorted
     // farthest-first, then emitted so overlapping alpha-blended icons
     // composite in the correct order.
-    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance Instance, float DistanceSquared);
+    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance Instance, float DistanceSquared, bool HasShadow);
     private readonly List<Marker> _markers = new();
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -280,7 +280,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         // Collect every billboard, then depth-sort farthest-first so the
         // alpha-blended icons composite correctly where they overlap.
         _markers.Clear();
-        CollectMarkers(_markers, visibleRooms, level, camPos, highlighted, selectionTint,
+        int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
                           showVolumes, volumeColor);
         int spriteN = 0;
@@ -289,15 +289,14 @@ internal sealed class ServiceObjectRenderer : IDisposable
         {
             _markers.Sort(static (a, b) => b.DistanceSquared.CompareTo(a.DistanceSquared));
 
-            int required = _markers.Count * 6;
+            int required = (_markers.Count + shadows) * 6;
 
             if (required > _spriteVbCapacity)
                 AllocSpriteVb(Math.Max(required, _spriteVbCapacity * 2));
 
             var span = MemoryMarshal.Cast<byte, SpriteVertex>(_spriteVbCpu.AsSpan());
 
-            foreach (var bb in _markers)
-                EmitBillboard(bb.Center, bb.Icon, bb.Tint, span, ref spriteN);
+            EmitIcons(projection, span, ref spriteN);
         }
 
         int lineN;
@@ -403,12 +402,45 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     // ======================================================== Sprite build
 
-    private static void CollectMarkers(List<Marker> outList, IReadOnlyList<Room> rooms, Level level, Vector3 camera,
+    private void EmitIcons(in BillboardProjection projection, Span<SpriteVertex> span, ref int spriteN)
+    {
+        foreach (var marker in _markers)
+        {
+            const float fadeDistance = 256.0f;
+            float fade = marker.DistanceSquared < fadeDistance * fadeDistance
+                ? MathF.Sqrt(marker.DistanceSquared) / fadeDistance
+                : 1.0f;
+
+            if (marker.HasShadow)
+            {
+                // The editor offsets the shadow by eight units in the scaled icon rectangle.
+                const int iconWidth = (int)(IconSize * 3.5f);
+                float scale = 2.0f * Level.SectorSizeUnit / MathF.Max(1.0f, MathF.Sqrt(marker.DistanceSquared));
+                var offset = new Vector2(8.0f, -8.0f) * (scale / iconWidth);
+                var center = projection.OffsetCenter(marker.Center, offset);
+                EmitBillboard(center, marker.Icon, (uint)(255.0f * fade) << 24, span, ref spriteN);
+            }
+
+            uint tint = fade < 1.0f ? FadeTint(marker.Tint, fade) : marker.Tint;
+            EmitBillboard(marker.Center, marker.Icon, tint, span, ref spriteN);
+        }
+    }
+
+    private static uint FadeTint(uint tint, float fade)
+    {
+        var color = new Vector4(tint & 255, (tint >> 8) & 255, (tint >> 16) & 255, tint >> 24);
+        return PackRgba(color * (fade / 255.0f));
+    }
+
+    private static int CollectMarkers(List<Marker> outList, IReadOnlyList<Room> rooms, Level level, Vector3 camera,
                                           HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
                                           bool showVolumes, Vector4 volumeColor)
     {
+        int shadows = 0;
+        bool supportsShadows = level.Settings.GameVersion == TRVersion.Game.TombEngine;
         uint selRgba = PackRgba(selectionTint);
+
         foreach (var room in rooms)
         {
             if (room?.Objects == null) continue;
@@ -426,9 +458,16 @@ internal sealed class ServiceObjectRenderer : IDisposable
                     ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
                     : sel ? selRgba : ServiceObjectColor(obj);
                 var center = wp + position;
-                outList.Add(new Marker(center, icon, tint, instance, Vector3.DistanceSquared(center, camera)));
+                bool hasShadow = supportsShadows && instance is LightInstance { CanCastDynamicShadows: true };
+
+                if (hasShadow)
+                    shadows++;
+
+                outList.Add(new Marker(center, icon, tint, instance, Vector3.DistanceSquared(center, camera), hasShadow));
             }
         }
+
+        return shadows;
     }
 
     // Per-type sprite tint. Mirrors the legacy DrawPlaceholders / DrawLights /
