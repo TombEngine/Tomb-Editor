@@ -29,6 +29,10 @@ public sealed class SpriteRenderer : IDisposable
     private BufferHandle _vb;
     private int          _vbCapacity;   // in vertices
     private byte[] _vbCpu = [];
+    private readonly List<ProjectedSprite> _sprites = [];
+
+    private readonly record struct ProjectedSprite(
+        Vector4 Bounds, Vector2 UvMin, Vector2 UvMax, uint Tint, uint Layer, float Depth, int Order);
 
     private readonly BufferHandle[]        _scratchCbuf = new BufferHandle[1];
     private readonly TextureHandle[]       _scratchTex  = new TextureHandle[1];
@@ -114,20 +118,25 @@ public sealed class SpriteRenderer : IDisposable
         var selectionTint = scene.SelectionTint;
         uint selRgba = PackRgba(selectionTint);
 
-        // Build the quad stream, growing the VB if a frame needs more room.
-        int n;
-        for (;;)
+        CollectSprites(visibleRooms, sequences, atlas, scene.ViewProjection, viewport, highlighted, selRgba, camera, scene.LightingMode);
+
+        if (_sprites.Count == 0)
+            return;
+
+        int vertexCount = _sprites.Count * 6;
+
+        if (vertexCount > _vbCapacity)
+            AllocVb(Math.Max(vertexCount, _vbCapacity * 2));
+
+        var vertices = MemoryMarshal.Cast<byte, SpriteVertex>(_vbCpu.AsSpan());
+
+        foreach (ref readonly var sprite in CollectionsMarshal.AsSpan(_sprites))
         {
-            var span = MemoryMarshal.Cast<byte, SpriteVertex>(_vbCpu.AsSpan());
-            n = BuildVertices(span, visibleRooms, sequences, atlas, scene.ViewProjection,
-                              viewport, highlighted, selRgba, camera, scene.LightingMode);
-            if (n <= _vbCapacity) break;
-            AllocVb(Math.Max(n, _vbCapacity * 2));
+            EmitQuad(vertices, sprite);
+            vertices = vertices[6..];
         }
-        if (n == 0) return;
 
-        cl.UpdateBuffer(_vb, 0, new ReadOnlySpan<byte>(_vbCpu, 0, n * Stride));
-
+        cl.UpdateBuffer(_vb, 0, _vbCpu.AsSpan(0, vertexCount * Stride));
         var vp = new ViewParams { InvViewport = new Vector4(2f / viewport.Width, 2f / viewport.Height, 0f, 0f) };
         unsafe
         {
@@ -147,7 +156,7 @@ public sealed class SpriteRenderer : IDisposable
         });
         _scratchVbs[0] = new VertexBufferBinding(_vb, 0);
         cl.SetVertexBuffers(_scratchVbs);
-        cl.Draw(n);
+        cl.Draw(vertexCount);
     }
 
     public void Dispose()
@@ -159,13 +168,12 @@ public sealed class SpriteRenderer : IDisposable
 
     // ============================================================ helpers
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static int BuildVertices(Span<SpriteVertex> v, IReadOnlyList<Room> rooms,
-                                     IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence> sequences,
-                                     TextureAtlas atlas, Matrix4x4 vp, Size viewport,
-                                     HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting)
+    private void CollectSprites(IReadOnlyList<Room> rooms, IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence> sequences,
+        TextureAtlas atlas, Matrix4x4 vp, Size viewport, HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting)
     {
-        int n = 0;
+        _sprites.Clear();
+        bool needsSort = false;
+
         for (int r = 0; r < rooms.Count; r++)
         {
             var room = rooms[r];
@@ -191,6 +199,13 @@ public sealed class SpriteRenderer : IDisposable
                 float y0 = anchor.Y + bounds.Y;
                 float x1 = anchor.X + bounds.Z;
                 float y1 = anchor.Y + bounds.W;
+
+                if (MathF.Max(x0, x1) <= 0 || MathF.Min(x0, x1) >= viewport.Width ||
+                    MathF.Max(y0, y1) <= 0 || MathF.Min(y0, y1) >= viewport.Height)
+                {
+                    continue;
+                }
+
                 uint tint = uint.MaxValue;
 
                 if (highlighted is not null && highlighted.Contains(sprite))
@@ -198,10 +213,22 @@ public sealed class SpriteRenderer : IDisposable
                 else if (lighting)
                     tint = PackRgba(new Vector4(new Vector3(sprite.Color.GetLuma()), 1.0f));
 
-                EmitQuad(v, ref n, x0, y0, x1, y1, uvMin.X, uvMin.Y, uvMax.X, uvMax.Y, tint, (uint)layer, depth);
+                if (!needsSort && _sprites.Count > 0 && depth > _sprites[^1].Depth)
+                    needsSort = true;
+
+                _sprites.Add(new ProjectedSprite(new Vector4(x0, y0, x1, y1), uvMin, uvMax, tint, (uint)layer, depth, _sprites.Count));
             }
         }
-        return n;
+
+        // Alpha blending reads depth without writing it. Preserve traversal order for ties.
+        if (needsSort)
+        {
+            _sprites.Sort(static (left, right) =>
+            {
+                int depth = right.Depth.CompareTo(left.Depth);
+                return depth != 0 ? depth : left.Order.CompareTo(right.Order);
+            });
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -219,25 +246,17 @@ public sealed class SpriteRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitQuad(Span<SpriteVertex> v, ref int n,
-                                 float x0, float y0, float x1, float y1,
-                                 float u0, float v0Tex, float u1, float v1Tex, uint color, uint layer, float depth)
+    private static void EmitQuad(Span<SpriteVertex> vertices, in ProjectedSprite sprite)
     {
-        int i = n;
-        if ((uint)(i + 6) > (uint)v.Length) { n = i + 6; return; }
-        ref var p0 = ref Unsafe.Add(ref MemoryMarshal.GetReference(v), i);
-        p0.Pos = new Vector3(x0, y0, depth); p0.Uv = new Vector2(u0, v0Tex); p0.Color = color; p0.Layer = layer;
-        ref var p1 = ref Unsafe.Add(ref p0, 1);
-        p1.Pos = new Vector3(x1, y0, depth); p1.Uv = new Vector2(u1, v0Tex); p1.Color = color; p1.Layer = layer;
-        ref var p2 = ref Unsafe.Add(ref p0, 2);
-        p2.Pos = new Vector3(x1, y1, depth); p2.Uv = new Vector2(u1, v1Tex); p2.Color = color; p2.Layer = layer;
-        ref var p3 = ref Unsafe.Add(ref p0, 3);
-        p3.Pos = new Vector3(x0, y0, depth); p3.Uv = new Vector2(u0, v0Tex); p3.Color = color; p3.Layer = layer;
-        ref var p4 = ref Unsafe.Add(ref p0, 4);
-        p4.Pos = new Vector3(x1, y1, depth); p4.Uv = new Vector2(u1, v1Tex); p4.Color = color; p4.Layer = layer;
-        ref var p5 = ref Unsafe.Add(ref p0, 5);
-        p5.Pos = new Vector3(x0, y1, depth); p5.Uv = new Vector2(u0, v1Tex); p5.Color = color; p5.Layer = layer;
-        n = i + 6;
+        var bounds = sprite.Bounds;
+        var min = sprite.UvMin;
+        var max = sprite.UvMax;
+        vertices[0] = new SpriteVertex { Pos = new(bounds.X, bounds.Y, sprite.Depth), Uv = min, Color = sprite.Tint, Layer = sprite.Layer };
+        vertices[1] = new SpriteVertex { Pos = new(bounds.Z, bounds.Y, sprite.Depth), Uv = new(max.X, min.Y), Color = sprite.Tint, Layer = sprite.Layer };
+        vertices[2] = new SpriteVertex { Pos = new(bounds.Z, bounds.W, sprite.Depth), Uv = max, Color = sprite.Tint, Layer = sprite.Layer };
+        vertices[3] = vertices[0];
+        vertices[4] = vertices[2];
+        vertices[5] = new SpriteVertex { Pos = new(bounds.X, bounds.W, sprite.Depth), Uv = new(min.X, max.Y), Color = sprite.Tint, Layer = sprite.Layer };
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

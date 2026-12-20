@@ -547,6 +547,57 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void OverlappingGameSpritesBlendBackToFrontAndKeepObjectOrderAtEqualDepth()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel(TRVersion.Game.TR2);
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var translucent = ImageC.CreateNew(1, 1);
+        translucent.SetPixel(0, 0, 0, 255, 0, 128);
+        var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
+        var alignment = new RectangleInt2(-128, -128, 128, 128);
+        sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(translucent), Alignment = alignment });
+        sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red), Alignment = alignment });
+        wad.SpriteSequences.Add(sequence.Id, sequence);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var center = room.GetLocalCenter();
+        var first = new SpriteInstance { Sequence = 1, Frame = 0, Position = center };
+        room.AddObject(level, first);
+        room.AddObject(level, new SpriteInstance { Sequence = 1, Frame = 1, Position = center });
+
+        // Force a sort even when the first two sprites are at the same depth.
+        room.AddObject(level, new SpriteInstance { Sequence = 1, Frame = 0, Position = center + Vector3.UnitZ * 256.0f });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center + room.WorldPos, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 700.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+            false, false, false, true, false, false, false, EditorMode.FaceEdit, 10);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Sample(float offset)
+        {
+            first.Position = center + Vector3.UnitZ * offset;
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0x7F8000u, Sample(-128));
+        Assert.AreEqual(0xFF0000u, Sample(128));
+        Assert.AreEqual(0xFF0000u, Sample(0));
+        Assert.AreEqual(0x7F8000u, Sample(-128));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void GameSpritesRespectViewportFilteringWithoutChangingTheirBounds()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
