@@ -87,6 +87,12 @@ public sealed class LegacyUndoBridge
     /// </summary>
     public event EventHandler? StackChanged;
 
+    /// <summary>
+    /// Raised for each step that is recorded, undone, redone or leaves the history, at once and on the thread of the change (the UI thread), so a listener follows each step by its
+    /// <see cref="LegacyStepEventArgs.Step"/>. A step that a play drops from the history is first undone or redone and then removed. A listener must not change the history.
+    /// </summary>
+    public event EventHandler<LegacyStepEventArgs>? StepChanged;
+
     /// <summary>Gets the tracker that holds the history, and the history that has the focus.</summary>
     public UndoTracker Tracker { get; }
 
@@ -116,8 +122,9 @@ public sealed class LegacyUndoBridge
     /// </summary>
     /// <param name="title">The title of the command, which names the step; a trailing ellipsis is dropped.</param>
     /// <param name="author">Who runs the command, which the step records as its author: <see cref="AgentRunOrigin.UserAuthor"/> or <see cref="AgentRunOrigin.AgentAuthor"/>.</param>
+    /// <param name="commandId">The id of the command, which the step records, or <see langword="null"/>.</param>
     /// <returns>The group, which records the step when it is disposed; or <see langword="null"/> while a step plays or when a run is open already (the pushes then join the open run).</returns>
-    public IDisposable? BeginRun(string title, string author = AgentRunOrigin.UserAuthor)
+    public IDisposable? BeginRun(string title, string author = AgentRunOrigin.UserAuthor, string? commandId = null)
     {
         if (_playing > 0)
             return null;
@@ -134,7 +141,7 @@ public sealed class LegacyUndoBridge
             return null;
         }
 
-        _run = new LegacyRun(this, title, author, Environment.CurrentManagedThreadId);
+        _run = new LegacyRun(this, title, author, commandId, Environment.CurrentManagedThreadId);
 
         return _run;
     }
@@ -348,12 +355,16 @@ public sealed class LegacyUndoBridge
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
         (toRedoList ? _redoEntries : _undoEntries).Add(entry);
+
+        RaiseStepChanged(entry, toRedoList ? LegacyStepChange.Undone : LegacyStepChange.Redone);
     }
 
     internal void ForgetEntry(LegacyStepEntry entry)
     {
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
+
+        RaiseStepChanged(entry, LegacyStepChange.Removed);
     }
 
     private UndoHistory CreateHistory()
@@ -383,7 +394,12 @@ public sealed class LegacyUndoBridge
         {
             EndQuiet();
         }
+
+        RaiseStepChanged(entry, LegacyStepChange.Recorded);
     }
+
+    private void RaiseStepChanged(LegacyStepEntry entry, LegacyStepChange change)
+        => StepChanged?.Invoke(this, new LegacyStepEventArgs(entry, change, entry.Description, entry.Author, entry.CommandId, entry.Steps, AgentRunOrigin.UndoAuthor));
 
     private void EndRun(LegacyRun run)
     {
@@ -398,7 +414,7 @@ public sealed class LegacyUndoBridge
 
         string title = run.Title.TrimEnd('.', '\u2026').Trim();
 
-        Record(new LegacyStepEntry(this, title.Length == 0 ? Texts.Get("StepEdit") : title, run.Steps, run.Author));
+        Record(new LegacyStepEntry(this, title.Length == 0 ? Texts.Get("StepEdit") : title, run.Steps, run.Author, run.CommandId));
     }
 
     // An undo with an author checks the author of the newest step under the lock of the history, so it never plays a step of another author.
@@ -496,11 +512,13 @@ public sealed class LegacyUndoBridge
         StackChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, string author, int threadId) : IDisposable
+    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, string author, string? commandId, int threadId) : IDisposable
     {
         public string Title { get; } = title;
 
         public string Author { get; } = author;
+
+        public string? CommandId { get; } = commandId;
 
         public int ThreadId { get; } = threadId;
 

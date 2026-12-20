@@ -96,6 +96,11 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
     }
 
     /// <summary>
+    /// Gets the rooms that the operation changed: the rooms it was given with their flip rooms, and the rooms it created (known once it pushed).
+    /// </summary>
+    internal IEnumerable<Room> ChangedRooms => _snapshot.PrimaryRooms.Concat(_snapshot.CreatedRooms);
+
+    /// <summary>
     /// Ends the operation without an undo entry, because it did not change the level.
     /// </summary>
     public void Discard()

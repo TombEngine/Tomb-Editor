@@ -39,6 +39,16 @@ internal sealed class ObjectDeletionRecord
     public int ObjectCount => _objects.Count(removed => Level.IsTriggerTarget(removed.Instance));
 
     /// <summary>
+    /// Gets the number of recorded objects and triggers.
+    /// </summary>
+    public int Count => _objects.Count + _triggers.Count;
+
+    /// <summary>
+    /// Gets the rooms that the recorded objects and triggers were part of, once for each of them.
+    /// </summary>
+    public IEnumerable<Room> Rooms => _objects.Select(static removed => removed.Room).Concat(_triggers.Select(static removed => removed.Room));
+
+    /// <summary>
     /// Makes this record a member of a group of records that are undone as one step (the ticks of an eraser stroke): the check of an undo accepts
     /// an object or trigger that another record of the group restores, because the undo checks every record before it restores any.
     /// </summary>

@@ -7,6 +7,7 @@ using System.Text.Json;
 using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.AgentSession;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.FlipMaps;
@@ -71,11 +72,12 @@ public class TombEditorAgentRulesTests
         [FlipMapsCommandIds.RemoveRoom] = "the selected flip room is deleted, so the editor selects its base room"
     };
 
-    // The commands of the history and the view, which other tests cover (AgentUndoTests, NavigationCommandTests, LookCommandTests): what they do depends on the history, moves the selection on
-    // purpose or needs a graphics device, so the runs of the fixture and the tests of the selection leave them out.
+    // The commands of the history and the view, which other tests cover (AgentUndoTests, AgentSessionQueryTests, NavigationCommandTests, LookCommandTests): what they do depends on the history,
+    // moves the selection on purpose or needs a graphics device, so the runs of the fixture and the tests of the selection leave them out.
     private static readonly HashSet<string> s_historyAndView = new(StringComparer.Ordinal)
     {
         TombEditorUndoContributor.AgentUndoId,
+        AgentSessionCommandIds.Summary,
         NavigationCommandIds.Focus,
         NavigationCommandIds.Look
     };
@@ -129,7 +131,8 @@ public class TombEditorAgentRulesTests
         LevelSetupCommandIds.Get,
         LightingAssistantCommandIds.Levels,
         LightingAssistantCommandIds.Check,
-        NavigationCommandIds.Look
+        NavigationCommandIds.Look,
+        AgentSessionCommandIds.Summary
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.

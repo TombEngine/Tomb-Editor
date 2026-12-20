@@ -20,7 +20,7 @@ namespace TombEditor.Composition;
 
 /// <summary>
 /// The agent bridge of Tomb Editor in the composition root: the switch of Tomb Editor in the agent settings of the suite, the guard of the runs of an agent, the bridge host, its controller, the
-/// models of the menu switch and of the status indicator, and the session that tells when an agent connects.
+/// models of the menu switch and of the status indicator, the session that tells when an agent connects, and the journal of the steps that agents make in a session.
 /// </summary>
 public static class TombEditorAgentServiceCollectionExtensions
 {
@@ -73,6 +73,13 @@ public static class TombEditorAgentServiceCollectionExtensions
             provider.GetService<ILogger<AgentToolController>>()));
 
         services.AddSingleton(static provider => new TombEditorAgentSession(provider.GetRequiredService<AgentBridgeHost>(), provider.GetRequiredService<IUiDispatcher>()));
+
+        // The journal of the steps of an agent session, which agent.summary reads. The undo contributor attaches the history of the editor the first time it sees it, and the start of the
+        // bridge makes the journal follow the session (the session depends on the command host, so it cannot be a dependency of a contributor).
+        services.AddSingleton(static _ => new AgentSessionJournal<UndoStepChanges>());
+        services.AddSingleton(static provider => new TombEditorAgentSteps(
+            provider.GetRequiredService<AgentSessionJournal<UndoStepChanges>>(),
+            provider.GetRequiredService<EditorAccessor>()));
         services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
             provider.GetRequiredService<TombEditorAgentSession>(),
             provider.GetRequiredService<LevelAgentBackup>(),

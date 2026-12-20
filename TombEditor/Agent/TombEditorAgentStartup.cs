@@ -19,8 +19,8 @@ public static class TombEditorAgentStartup
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Starts the bridge, the session that tells when an agent connects and the backup of the level at the start of a session. A failure is logged and the editor works without the
-    /// bridge.
+    /// Starts the bridge, the session that tells when an agent connects, the backup of the level at the start of a session and the journal of the steps of a session. A failure is
+    /// logged and the editor works without the bridge.
     /// </summary>
     /// <param name="provider">The services.</param>
     /// <param name="window">The main window.</param>
@@ -30,9 +30,12 @@ public static class TombEditorAgentStartup
         {
             var controller = provider.GetRequiredService<AgentToolController>();
 
-            // The backup of the level follows the session from its first start on.
+            // The backup of the level and the journal of the steps of an agent follow the session from its first start on.
+            var session = provider.GetRequiredService<TombEditorAgentSession>();
+
             _ = provider.GetRequiredService<TombEditorAgentSessionBackup>();
-            provider.GetRequiredService<TombEditorAgentSession>().Attach();
+            provider.GetRequiredService<TombEditorAgentSteps>().Follow(session);
+            session.Attach();
 
             // The entry of this window in the list of the running instances names its level from the first write on.
             if (provider.GetRequiredService<EditorAccessor>() is { IsAvailable: true } editor)
