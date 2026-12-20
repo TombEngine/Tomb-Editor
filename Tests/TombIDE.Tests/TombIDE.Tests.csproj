@@ -33,6 +33,9 @@
     <!-- The theme service of the test host: an in-memory store, so no test reads the configuration of an installation. -->
     <Compile Include="..\Shared\ThemingTestHost.cs" Link="Shared\ThemingTestHost.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+    <!-- The play test of the first-level walkthrough of Tomb Editor is a list of calls of the projects server, which the tests of the agent commands of the shell check. -->
+    <Compile Include="..\Shared\AgentWalkthrough.cs" Link="Shared\AgentWalkthrough.cs" />
+    <Compile Include="..\Shared\JsonSchemaCheck.cs" Link="Shared\JsonSchemaCheck.cs" />
   </ItemGroup>
 
   <!-- The check that the committed command reference of the tool is current. -->
