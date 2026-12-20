@@ -62,7 +62,7 @@ namespace TombEditor.Agent;
 /// both facts; the commands of the history and the view have tests of their own.
 /// </para>
 /// <para>
-/// <b>History.</b> Every step of an agent records the agent as its author. <c>agent.undo</c> takes back the newest steps of the agent and stops at the first step of the user, so an agent can
+/// <b>History.</b> Every step of an agent records the agent as its author. <c>edit.undo-own</c> takes back the newest steps of the agent and stops at the first step of the user, so an agent can
 /// correct its own work and never undo the user's. <c>edit.undo</c> and <c>edit.redo</c> play the newest step whoever made it, so only Full control reaches them (<see cref="FullControlOnly"/>):
 /// an agent that undid could take back the work of the user, and its next change would clear the redo list of the user.
 /// </para>

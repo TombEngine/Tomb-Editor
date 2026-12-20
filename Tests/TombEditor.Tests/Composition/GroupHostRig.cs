@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
-using Nickelony.Toolkit.Localization;
 using System.IO;
 using System.Text.Json;
 using TombEditor.Commands.LevelFiles;
@@ -36,19 +35,6 @@ internal sealed class GroupHostRig : IDisposable
     public IServiceProvider Services => _provider;
 
     /// <summary>
-    /// Makes the English texts of the editor, as the language service gives them.
-    /// </summary>
-    /// <returns>The localizer, with the English language loaded.</returns>
-    public static Localizer CreateLocalizer()
-    {
-        Localizer localizer = AppLocalization.CreateLocalizer(AppLocalization.FindFolder());
-
-        Assert.IsTrue(localizer.LoadLanguage("en"), "The English files were not found in " + AppLocalization.FindFolder() + ".");
-
-        return localizer;
-    }
-
-    /// <summary>
     /// Creates a rig.
     /// </summary>
     /// <param name="editor">The editor that the commands run on, or <see langword="null"/> for none.</param>
@@ -62,7 +48,7 @@ internal sealed class GroupHostRig : IDisposable
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
 
         if (localized)
-            services.AddSingleton<ILocalizationService>(new LocalizationService(new AppLocalization(CreateLocalizer())));
+            services.AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish()));
 
         // The commands that the palette runs are kept in a file: a test never writes the file of the user.
         string recents = Path.Combine(Path.GetTempPath(), "te-palette-recents-" + Guid.NewGuid().ToString("N") + ".json");

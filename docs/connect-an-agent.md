@@ -1,0 +1,177 @@
+# Connect an agent
+
+Every tool of the suite (Tomb Editor, WadTool, SoundTool and TombIDE) can serve a local AI agent, an MCP client such as
+Claude Code, Codex, Cursor or Visual Studio Code, through its agent bridge. The agent reads the commands of the tool,
+runs them, and the user sees every change in the tool and can undo it. This guide tells how to turn the bridge on, how
+to set up an agent, and what an agent can and cannot do. The commands of each tool are listed in its reference:
+
+| Tool | Entry of the agent | Reference |
+|---|---|---|
+| Tomb Editor | `tombeditor` | [tombeditor-commands.md](agents/tombeditor-commands.md) |
+| WadTool | `wadtool` | [wadtool-commands.md](agents/wadtool-commands.md) |
+| SoundTool | `soundtool` | [soundtool-commands.md](agents/soundtool-commands.md) |
+| TombIDE, projects, levels, builds and the game | `tombide-projects` | [tombide-projects-commands.md](agents/tombide-projects-commands.md) |
+| TombIDE, the scripts of the open project | `tombide` | none: the studio of an open project makes its commands, so an agent reads them with `list_commands` |
+
+The references are generated from the command catalogs of the tools by `Tools/AgentReference`; see
+[The references](#the-references) below.
+
+## Turn the bridge on
+
+Each tool has the same control: in Tomb Editor on the AI agents page of Tools > Editor options, in WadTool and SoundTool on
+the AI agents page of their Options window, and in TombIDE on its AI agents page, which shows the control once for every
+tool of the suite.
+
+- **Let AI agents work in (tool)** is off by default. While it is off the tool does not listen. When it is on, an agent
+  connects through a named pipe of the Windows account of the user, never through the network.
+- With the switch on, one mode decides what an agent may do without asking:
+  - **Auto (recommended)**, the mode of a switch that was just turned on. Queries run without asking, and so do the edits
+    that are one undo step and the agent undoing its own steps. Saving the work of the user, opening or replacing a
+    document, building, deleting files and exporting ask first. Undo and redo of the user's own steps are out of reach.
+  - **Ask before every edit**. Queries run without asking; every edit asks first. Undo and redo of the user's steps are
+    out of reach.
+  - **Full control**. Nothing asks, saving and building included, and only here can an agent undo and redo any step,
+    the user's included. The status of the agent shows Full control in a warning color.
+- **Advanced**, folded, holds **Customize what Auto allows**: one check box per action of the tool, checked when Auto
+  runs it without asking. Every command starts at its recommendation (the "In Auto" column of the references), and
+  **Use recommended choices** puts them all back. The commands that only Full control reaches are not on the list.
+
+The switch, the mode and the choices are kept for every tool in one settings file of the suite
+(`%AppData%\TombEditor\Shared\AgentSettings.json`), so every window of a tool and the AI agents page of TombIDE show the
+same settings, and a change in one takes effect in all of them at once.
+
+While an agent is connected, the status bar of the tool says so and names the command that runs. Its **Stop** button
+disconnects the agent, cancels the command it runs and sets the tool to Ask before every edit, so the agent asks before
+its next change.
+
+## Set up the agent
+
+**Copy agent setup**, beside the switch, puts the configuration entries of every tool of the suite on the clipboard at
+once, for the common agents:
+
+- Claude Code, Cursor and other clients: the `mcpServers` of a `.mcp.json` of the project or of the client.
+- Visual Studio Code: the `servers` of `.vscode/mcp.json`.
+- Codex: the `[mcp_servers.*]` tables of `~/.codex/config.toml`.
+- Claude Code in a terminal: one `claude mcp add` line per tool.
+
+Paste the part of your agent into its configuration. The formats belong to the agents and can change, so the
+documentation of the agent stays the authority. An entry starts the executable of the tool in the folder of the suite
+with the relay argument; for example, in `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "tombeditor": {
+      "command": "<suite folder>\\TombEditor.exe",
+      "args": [ "--mcp-relay" ]
+    },
+    "tombide-projects": {
+      "command": "<suite folder>\\TombIDE.exe",
+      "args": [ "--mcp-relay", "projects" ]
+    }
+  }
+}
+```
+
+A relay opens no window: it connects the agent to a running window of the tool. The entries work whether the tool runs
+or not, so set them up once. When no window of the tool runs with its switch on, the relay tells the agent so and asks
+it to have the user start the tool and turn the switch on; the agent then connects without a new setup.
+
+TombIDE serves two bridges from one executable: `tombide-projects` serves the projects, the levels, the builds and the
+game with or without an open project, and `tombide` serves the scripts of the open project in its Scripting Studio.
+
+## Several windows
+
+Every running window of a tool serves a bridge of its own (each open project, in TombIDE), and enters itself in a list of
+the running instances of the suite. The relay adds two tools to those of the bridge:
+
+- `list_instances` lists the running tools of the suite with their bridge on: the instance id, the tool, the process,
+  the open file or project folder, and whether this relay can select it (only the windows of its own tool).
+- `select_instance` connects the relay to one window by its instance id. The commands the agent sees after it are those
+  of that window, so it lists them again.
+
+When exactly one window of the tool runs, the relay connects to it by itself and the agent needs neither tool.
+
+## What the agent sees
+
+The bridge tells the agent what the tool is, how it addresses and measures things and how its edits are undone (the
+first section of each reference), and gives it these tools:
+
+- `list_commands` lists the commands the agent can reach, a page at a time, with a filter on any words of their id,
+  kind, title, category or description.
+- `describe_command` gives the whole description of one command or of up to 50, with the JSON Schema of its arguments
+  and of its answer.
+- `run_command` runs a command and answers with its result as JSON. A failure starts with its outcome: `NotFound`,
+  `InvalidArguments`, `Unavailable`, `Canceled`, `Failed`, `Refused` or `TooLarge`.
+- `query_command` runs a query and nothing else, so a client can allow it without allowing `run_command`.
+- `run_batch`, when the bridge of the tool runs batches, runs several commands as one change (below).
+
+A command of kind Query reads and never changes anything; an Action changes something. An agent sees only the commands
+that the tool lists for agents, and the commands that only Full control reaches only in Full control.
+
+## Batches
+
+When a bridge runs batches it lists `run_batch`, which runs up to 100 commands in order as one change:
+
+- All or nothing: when a command does not complete, the commands before it are taken back, and the error names the
+  command that failed, starting with its outcome.
+- One undo step: the user undoes the whole batch in one step, named after the `title` the agent gives (at most 100
+  characters), or after its commands.
+- A query in a batch reads the state that the commands before it left.
+- Every command is checked before any runs, and each needs the approval that it needs in `run_command`.
+- With `preview` set, the batch runs, answers what each command returned and is taken back, so nothing is kept. An
+  effect outside the undo history, such as a saved file, is not taken back.
+
+## Approvals
+
+When the mode asks about a command, the tool shows the user a message box with the command, what it does and its
+arguments, and the name the client gives itself (its own claim, not a proof). The choices are **Allow once**, **Allow
+for this session**, **Allow all listed commands for this session** and **Refuse**. The bridge waits up to a minute for
+the answer. A refusal, or no answer in time, returns `Refused`, and after a refusal the bridge does not ask about that
+command again for 30 seconds. `list_commands` and `describe_command` never ask.
+
+## What an agent can and cannot do
+
+An agent can:
+
+- read the state of the tool with queries, which carry a fingerprint of what they read, and are paged or capped where a
+  list grows with the level, saying how much is left;
+- change it with actions that name what they change by id (rooms by slot, sectors by room and coordinates, objects by
+  id, textures by name and index) and never act on what the user has selected; in Tomb Editor `view.focus` moves the
+  selection and the camera of the user on purpose, so the user can follow, and `view.look` draws the level from a camera
+  of the agent's own without moving the view of the user;
+- undo its own work: an edit of the document of a tool (a level, a wad, a sound catalog, a script) is one undo step of
+  the user, named after its command ("Agent: ..." in Tomb Editor), and in Tomb Editor `edit.undo-own` takes back the
+  agent's own newest steps and stops at the first step of the user. The commands that write files at once (saving,
+  exporting, building, the projects, levels and plugins of TombIDE) are not undone, and Auto asks about them;
+- open, save and build, with full paths and no dialog, where the tool lists such commands; Auto asks first about the
+  ones that write files or replace the open document.
+  In Tomb Editor, a backup copy of the level is saved next to its file when an agent session starts.
+
+An agent cannot:
+
+- open a dialog or run an interactive command (the commands of the menus, the toolbars and the keys that open windows or
+  act on the selection);
+- undo or redo the user's own steps, except in Full control;
+- start, stop or reconfigure the bridge, or change its own permissions: the commands that control the bridge
+  (`agent.*`) are never listed;
+- change anything while the user runs a command or has a dialog open: its change is refused, and it tries again later;
+- reach the tool over the network, or reach a tool whose switch is off.
+
+Several agents can connect to one window, but the bridge runs one action at a time, and the tools are built for one
+agent working at a time: there are no conflict checks between agents yet.
+
+## The references
+
+`Tools/AgentReference` composes the command catalog of each tool without its window and writes the references in
+[`docs/agents`](agents): for every command its id, kind, title, what Auto does with it, its description, and the fields
+of its arguments and of its answer with their types, defaults and descriptions. Run it after a change of the commands,
+on Windows or on Linux:
+
+```sh
+dotnet run --project Tools/AgentReference -p:Platform=x64
+```
+
+`--check` compares instead of writing and fails when a reference is stale. Each tool's test project has a test that
+fails when its committed reference differs from what its catalog gives, and on Windows a test that compares the catalog
+of the reference with the one of the running program.

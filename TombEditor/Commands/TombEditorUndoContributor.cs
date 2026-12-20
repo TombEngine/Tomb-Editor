@@ -32,7 +32,7 @@ namespace TombEditor.Commands;
 /// </para>
 /// <para>
 /// <b>Authors.</b> The step of a run records who ran the command (<see cref="AgentRunOrigin"/>): the user, or an agent, whose step is named with the word Agent in front of the title.
-/// <c>agent.undo</c> takes back the newest steps of an agent and stops at the first step of the user, so an agent can undo its own work and never the user's; <c>edit.undo</c> and
+/// <c>edit.undo-own</c> takes back the newest steps of an agent and stops at the first step of the user, so an agent can undo its own work and never the user's; <c>edit.undo</c> and
 /// <c>edit.redo</c> play any step. The run activity of the user (<see cref="UserRunActivity"/>) is a source of groups of the host beside the steps, so the agent bridge knows while the user runs a command.
 /// </para>
 /// <para>
@@ -52,7 +52,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
     public const string RedoId = "edit.redo";
 
     /// <summary>The id of the command that undoes the newest steps of an agent and no step of the user.</summary>
-    public const string AgentUndoId = "agent.undo";
+    public const string AgentUndoId = "edit.undo-own";
 
     private const int MaxAgentUndoSteps = 100;
 

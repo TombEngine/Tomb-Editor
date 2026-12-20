@@ -140,6 +140,23 @@ public sealed class AppLocalization : INotifyPropertyChanged
 	public static string FindFolder()
 		=> Path.Combine(Path.GetDirectoryName(typeof(AppLocalization).Assembly.Location) ?? string.Empty, "Resources", "Localization");
 
+	/// <summary>
+	/// Makes an adapter of its own over the language files beside TombLib.WPF.dll with the English texts loaded, for a text that is written the same on every machine,
+	/// such as a generated reference. <see cref="Instance"/> follows the language of the user instead.
+	/// </summary>
+	/// <returns>The adapter.</returns>
+	/// <exception cref="InvalidOperationException">The English files were not found.</exception>
+	public static AppLocalization CreateEnglish()
+	{
+		string folder = FindFolder();
+		Localizer localizer = CreateLocalizer(folder);
+
+		if (!localizer.LoadLanguage("en"))
+			throw new InvalidOperationException("The English texts were not found in " + folder + ".");
+
+		return new AppLocalization(localizer);
+	}
+
 	// A missing key is a defect of the strings that the key check of the tests finds, and a view can ask for one on purpose (a command
 	// tool tip without its own text), so it is a debug note; a missing language or an unreadable file is a warning with its exception.
 	private static void Log(LocalizationIssue issue)
