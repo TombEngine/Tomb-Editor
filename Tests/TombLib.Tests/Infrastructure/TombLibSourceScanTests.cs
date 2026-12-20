@@ -75,6 +75,49 @@ public class TombLibSourceScanTests
     }
 
     [TestMethod]
+    public void AMemberReachedThroughAConditionalAccessOrAPropertyPattern_IsNotAType()
+    {
+        const string room = "namespace TombLib.LevelData { public class Room { } }";
+
+        const string holder = """
+            using TombLib.LevelData;
+
+            namespace TombLib.Wad;
+
+            public class Holder
+            {
+                public object Get(Holder? other) => other?.Level;
+
+                public bool IsLoose(Holder other) => other is { Room.Level: null };
+            }
+            """;
+
+        TombLibSourceScan scan = TombLibSourceScan.Parse([("LevelData/Level.cs", LevelSource), ("LevelData/Room.cs", room), ("Wad/Holder.cs", holder)]);
+
+        Assert.AreEqual(0, GetFile(scan, "Wad/Holder.cs").TypeReferences.Count);
+    }
+
+    [TestMethod]
+    public void ANameBehindANamespaceAlias_IsAUse()
+    {
+        const string wad = """
+            using LD = TombLib.LevelData;
+
+            namespace TombLib.Wad;
+
+            public class Wad
+            {
+                public LD.Level? Level;
+                public LD::Level? Other;
+            }
+            """;
+
+        TombLibSourceScan scan = TombLibSourceScan.Parse([("LevelData/Level.cs", LevelSource), ("Wad/Wad.cs", wad)]);
+
+        CollectionAssert.AreEquivalent(new[] { "TombLib.LevelData.Level" }, GetFile(scan, "Wad/Wad.cs").TypeReferences.ToList());
+    }
+
+    [TestMethod]
     public void DebugOnlyCode_IsScanned()
     {
         const string dump = """

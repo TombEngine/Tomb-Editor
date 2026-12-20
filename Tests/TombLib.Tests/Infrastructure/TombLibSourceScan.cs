@@ -12,9 +12,11 @@ namespace TombLib.Tests.Infrastructure;
 /// </summary>
 /// <remarks>
 /// The scan is lexical: a name counts as a use of a TombLib type when the type is declared in a namespace that the name can see (the enclosing
-/// namespaces, the using directives, or the qualifier written before it). Comments and literals never count. Each file is parsed twice, with and
-/// without the <c>DEBUG</c> symbol, so code in either branch of a conditional block is seen. A type that is reached only through <c>var</c> or a
-/// member chain, without its name being written, is not seen; the build of each split library is the final check for those.
+/// namespaces, the using directives, or the qualifier written before it, with a leading alias of a using directive expanded). Comments and
+/// literals never count. Each file is parsed twice, with and without the <c>DEBUG</c> symbol, so code in either branch of a conditional block is
+/// seen. A type that is reached only through <c>var</c> or a member chain, without its name being written, is not seen; the build of each split
+/// library is the final check for those. Only the files under <c>TombLib/TombLib</c> are read: sources the project links from elsewhere, such as
+/// <c>SharedSources/GlobalPaths.cs</c> (through <c>LinkGlobalPaths</c>, with a shell32 import), are outside the scan.
 /// </remarks>
 internal sealed class TombLibSourceScan
 {
@@ -252,14 +254,23 @@ internal sealed class TombLibSourceScan
                 return ResolveQualified(name, GetNameText(access.Expression), identifier);
 
             case AliasQualifiedNameSyntax aliased when aliased.Name == name:
-                return aliased.Alias.Identifier.IsKind(SyntaxKind.GlobalKeyword) ? ResolveQualified(name, string.Empty, identifier) : default;
+                return ResolveQualified(name, aliased.Alias.Identifier.IsKind(SyntaxKind.GlobalKeyword) ? string.Empty : aliased.Alias.Identifier.ValueText,
+                    identifier);
 
             case NameColonSyntax or NameEqualsSyntax:
                 return default;
 
+            // A member of the value before it (holder?.Room), never a type.
+            case MemberBindingExpressionSyntax binding when binding.Name == name:
+                return new NameUse(identifier, null, null);
+
             case AssignmentExpressionSyntax assignment when assignment.Left == name && assignment.Parent is InitializerExpressionSyntax:
                 return default;
         }
+
+        // The first name of an extended property pattern ({ Room.Level: null }) is a member of the value matched, never a type.
+        if (IsPatternMemberPath(name))
+            return new NameUse(identifier, null, null);
 
         // In an expression, a member, parameter or local of the same name hides a type (Model.Meshes where Model is a property).
         if (!SyntaxFacts.IsInTypeOnlyContext(name) && scope.Hides(name, identifier))
@@ -268,12 +279,24 @@ internal sealed class TombLibSourceScan
         return ResolveSimple(name, identifier);
     }
 
-    // A name written after a qualifier: Q.N. The qualifier may be relative to an enclosing namespace (LevelData.Level inside namespace TombLib).
+    private static bool IsPatternMemberPath(SimpleNameSyntax name)
+    {
+        SyntaxNode node = name;
+
+        while (node.Parent is MemberAccessExpressionSyntax access && access.Expression == node)
+            node = access;
+
+        return node.Parent is ExpressionColonSyntax colon && colon.Expression == node;
+    }
+
+    // A name written after a qualifier: Q.N. The qualifier may be relative to an enclosing namespace (LevelData.Level inside namespace TombLib),
+    // or start with an alias of a using directive (LD.Room after using LD = TombLib.LevelData).
     private NameUse ResolveQualified(SimpleNameSyntax name, string? qualifier, string identifier)
     {
         if (qualifier is null)
             return default;
 
+        qualifier = ExpandAlias(name, qualifier);
         string chain = qualifier.Length == 0 ? identifier : qualifier + "." + identifier;
         string? tombLibType = _typeFiles.ContainsKey(chain) ? chain : null;
         tombLibType ??= GetEnclosingNamespaces(name).Select(enclosing => enclosing + "." + chain).FirstOrDefault(_typeFiles.ContainsKey);
@@ -342,17 +365,37 @@ internal sealed class TombLibSourceScan
             yield return name[..dot];
     }
 
-    private static string[] GetUsingNamespaces(SyntaxNode node)
+    // Replaces a leading alias of a using directive in scope by the namespace or type it names.
+    private static string ExpandAlias(SyntaxNode node, string qualifier)
     {
-        IEnumerable<UsingDirectiveSyntax> usings = node.Ancestors()
+        if (qualifier.Length == 0)
+            return qualifier;
+
+        int dot = qualifier.IndexOf('.', StringComparison.Ordinal);
+        string first = dot < 0 ? qualifier : qualifier[..dot];
+
+        string? target = GetUsingDirectives(node)
+            .Where(directive => directive.Alias?.Name.Identifier.ValueText == first && directive.Name is not null)
+            .Select(directive => GetNameText(directive.Name!))
+            .FirstOrDefault(text => text is not null);
+
+        return target is null ? qualifier : target + qualifier[first.Length..];
+    }
+
+    private static IEnumerable<UsingDirectiveSyntax> GetUsingDirectives(SyntaxNode node)
+    {
+        return node.Ancestors()
             .SelectMany(ancestor => ancestor switch
             {
                 BaseNamespaceDeclarationSyntax declaration => declaration.Usings,
                 CompilationUnitSyntax unit => unit.Usings,
                 _ => []
             });
+    }
 
-        return [.. usings
+    private static string[] GetUsingNamespaces(SyntaxNode node)
+    {
+        return [.. GetUsingDirectives(node)
             .Where(directive => directive.Alias is null && directive.StaticKeyword.IsKind(SyntaxKind.None))
             .Select(directive => directive.Name)
             .OfType<NameSyntax>()
@@ -368,6 +411,7 @@ internal sealed class TombLibSourceScan
             SimpleNameSyntax simple => simple.Identifier.ValueText,
             QualifiedNameSyntax qualified => Join(GetNameText(qualified.Left), qualified.Right.Identifier.ValueText),
             AliasQualifiedNameSyntax aliased when aliased.Alias.Identifier.IsKind(SyntaxKind.GlobalKeyword) => aliased.Name.Identifier.ValueText,
+            AliasQualifiedNameSyntax aliased => aliased.Alias.Identifier.ValueText + "." + aliased.Name.Identifier.ValueText,
             MemberAccessExpressionSyntax access when access.IsKind(SyntaxKind.SimpleMemberAccessExpression)
                 => Join(GetNameText(access.Expression), access.Name.Identifier.ValueText),
             _ => null

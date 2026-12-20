@@ -17,14 +17,17 @@ public class TombLibLayeringTests
         ("DirectXTexture", "LevelData/ImportedGeometry.cs", "SharpDX.Toolkit.Graphics.Texture2D"),
     ];
 
-    // Folders where new code of a known kind goes, with the rules that keep it reusable.
+    // Folders where new code of a known kind goes, with the rules that keep it reusable (section 7 of docs/tomblib-architecture.md). The
+    // forbidden folders are checked by where a type is declared, not by the library it maps to: the cameras, Spline and Material of Graphics/
+    // map to TombLib.Core, so the layer test alone lets them through, and Spline is not even in the TombLib.Graphics namespace.
     private static readonly PlacementRule[] s_placementRules =
     [
         new("LevelData/Analysis/", TargetLibrary.LevelData, ["System.Drawing.Color", "System.Drawing.Point"], AllowsNLog: false,
-            "Analysis over the level model returns plain records that the editor and the agent answers share: use System.Numerics, Color and Point "
-            + "at most, and put problems into the result instead of logging them."),
-        new("LevelData/Compilers/Pathfinding/", TargetLibrary.Compilers, [], AllowsNLog: true,
-            "The pathfinding generators work on compiled room data only: no image or drawing types."),
+            ["Graphics/", "LevelData/Compilers/"],
+            "Analysis over the level model returns plain records that the editor and the agent answers share: use the level and wad model, "
+            + "System.Numerics, Color and Point at most, no renderer or compiler types, and put problems into the result instead of logging them."),
+        new("LevelData/Compilers/Pathfinding/", TargetLibrary.Compilers, [], AllowsNLog: true, ["Graphics/"],
+            "The pathfinding generators work on compiled room data only: no renderer, image or drawing types."),
     ];
 
     private static TombLibSourceScan Scan
@@ -135,27 +138,77 @@ public class TombLibLayeringTests
     [TestMethod]
     public void AnalysisAndPathfindingCode_StaysPure()
     {
-        List<string> violations = [];
+        foreach (PlacementRule rule in s_placementRules)
+            Assert.AreEqual(rule.Library, TombLibLayerMap.Find(rule.Folder + "File.cs"), $"TombLibLayerMap must place {rule.Folder} in {rule.Library.Name}.");
 
+        string[] violations = [.. FindPlacementViolations(Scan)];
+
+        Assert.AreEqual(0, violations.Length, "Code in these folders must stay reusable outside the editor:" + FormatList(violations));
+    }
+
+    [TestMethod]
+    public void PlacementRules_CatchRendererAndCompilerTypes_WhateverLibraryTheyMapTo()
+    {
+        const string spline = "namespace TombLib { public class Spline { } }";
+        const string material = "namespace TombLib.Graphics { public class Material { } }";
+        const string compiler = "namespace TombLib.LevelData.Compilers { public class LevelCompilerClassicTR { } }";
+        const string level = "namespace TombLib.LevelData { public class Level { } }";
+
+        const string analysis = """
+            using TombLib.Graphics;
+            using TombLib.LevelData.Compilers;
+
+            namespace TombLib.LevelData.Analysis;
+
+            public record Reach(Level Level, Spline Path, Material Tint, LevelCompilerClassicTR Compiler);
+            """;
+
+        const string pathfinding = """
+            namespace TombLib.LevelData.Compilers.Pathfinding;
+
+            public record Box(LevelCompilerClassicTR Compiler, Graphics.Material Tint);
+            """;
+
+        TombLibSourceScan scan = TombLibSourceScan.Parse(
+        [
+            ("Graphics/Spline.cs", spline), ("Graphics/Material.cs", material), ("LevelData/Compilers/LevelCompilerClassicTR.cs", compiler),
+            ("LevelData/Level.cs", level), ("LevelData/Analysis/Reach.cs", analysis), ("LevelData/Compilers/Pathfinding/Box.cs", pathfinding)
+        ]);
+
+        string[] violations = [.. FindPlacementViolations(scan)];
+
+        Assert.AreEqual(2, violations.Length, FormatList(violations));
+        StringAssert.StartsWith(violations[0], "LevelData/Analysis/Reach.cs uses TombLib.Graphics.Material, "
+            + "TombLib.LevelData.Compilers.LevelCompilerClassicTR, TombLib.Spline, declared in Graphics/ or LevelData/Compilers/.");
+        StringAssert.StartsWith(violations[1],
+            "LevelData/Compilers/Pathfinding/Box.cs uses TombLib.Graphics.Material, declared in Graphics/.");
+    }
+
+    private static IEnumerable<string> FindPlacementViolations(TombLibSourceScan scan)
+    {
         foreach (PlacementRule rule in s_placementRules)
         {
-            TargetLibrary? library = TombLibLayerMap.Find(rule.Folder + "File.cs");
-
-            Assert.AreEqual(rule.Library, library, $"TombLibLayerMap must place {rule.Folder} in {rule.Library.Name}.");
-
-            foreach (ScannedSourceFile file in Scan.Files.Where(file => file.Path.StartsWith(rule.Folder, StringComparison.Ordinal)))
+            foreach (ScannedSourceFile file in scan.Files.Where(file => file.Path.StartsWith(rule.Folder, StringComparison.Ordinal)))
             {
+                string[] forbidden = [.. file.TypeReferences
+                    .Where(type => scan.GetDeclaringFiles(type).Any(rule.IsForbiddenSource))
+                    .Order(StringComparer.Ordinal)];
+
+                if (forbidden.Length > 0)
+                {
+                    yield return $"{file.Path} uses {string.Join(", ", forbidden)}, declared in {string.Join(" or ", rule.ForbiddenFolders)}. "
+                        + rule.Advice;
+                }
+
                 string[] drawing = [.. file.DrawingTypes.Where(type => !rule.AllowedDrawingTypes.Contains(type)).Order(StringComparer.Ordinal)];
 
                 if (drawing.Length > 0)
-                    violations.Add($"{file.Path} uses {string.Join(", ", drawing)}. {rule.Advice}");
+                    yield return $"{file.Path} uses {string.Join(", ", drawing)}. {rule.Advice}";
 
                 if (!rule.AllowsNLog && file.Names("NLog"))
-                    violations.Add($"{file.Path} uses NLog. {rule.Advice}");
+                    yield return $"{file.Path} uses NLog. {rule.Advice}";
             }
         }
-
-        Assert.AreEqual(0, violations.Count, "Code in these folders must stay reusable outside the editor:" + FormatList(violations));
     }
 
     private static IEnumerable<LayerViolation> FindLayerViolations()
@@ -253,5 +306,10 @@ public class TombLibLayeringTests
 
     private sealed record LayerViolation(string File, TargetLibrary Library, string Type, TargetLibrary TypeLibrary, string Origin);
 
-    private sealed record PlacementRule(string Folder, TargetLibrary Library, string[] AllowedDrawingTypes, bool AllowsNLog, string Advice);
+    private sealed record PlacementRule(
+        string Folder, TargetLibrary Library, string[] AllowedDrawingTypes, bool AllowsNLog, string[] ForbiddenFolders, string Advice)
+    {
+        public bool IsForbiddenSource(string path)
+            => ForbiddenFolders.Any(folder => path.StartsWith(folder, StringComparison.Ordinal));
+    }
 }

@@ -6,11 +6,14 @@ Item TL-00 of `docs/tomblib-architecture.md`. Tests only; no production code cha
 
 - `Tests/TombLib.Tests/Infrastructure/TombLibSourceScan.cs`: a Roslyn syntax scan (no compilation) of every `.cs` file under
   `TombLib/TombLib`. Per file it records the TombLib types it names (resolved through the enclosing namespaces, the using
-  directives and written qualifiers, so `LevelData.Level` inside `namespace TombLib` counts), the System.Drawing types it names,
+  directives and written qualifiers, so `LevelData.Level` inside `namespace TombLib` counts, with a leading alias of a using
+  directive expanded, so `LD.Room` after `using LD = TombLib.LevelData` counts), the System.Drawing types it names,
   the dotted names it writes (for `SharpDX`, `DirectXTexNet`, `Microsoft.Win32`, `NLog`), the identifiers it uses, and whether it
   declares native interop (`DllImport`, `LibraryImport`, `extern`, `ComImport`). Comments and literals never count. Each file is
   parsed with and without `DEBUG`. A member, parameter or local with the name of a type hides the type in an expression (as C#
   does), but not in a type-only position, which removed the one false edge the scan found (`RoomGeometryExporter.Model`).
+  The member name of a conditional access (`holder?.Level`) and the first name of an extended property pattern
+  (`{ Room.Level: null }`) are members of a value, never types.
   The GDI+ type list comes from the `System.Drawing.Common` assembly by reflection; the primitives are the types of
   `System.Drawing.Primitives`.
 - `Tests/TombLib.Tests/Architecture/TombLibLayerMap.cs`: folders and single files mapped to the five target libraries of
@@ -21,7 +24,7 @@ Item TL-00 of `docs/tomblib-architecture.md`. Tests only; no production code cha
 - `Tests/TombLib.Tests/Architecture/TombLibLayerExceptions.cs`: the named exceptions, one entry per file with a reason and the
   exact higher types it may still use (so a new use of another higher type in the same file still fails), the platform
   allow-list per API with a reason, and the list of files `Utils/` already holds.
-- `Tests/TombLib.Tests/Architecture/TombLibLayeringTests.cs` (9 tests):
+- `Tests/TombLib.Tests/Architecture/TombLibLayeringTests.cs` (10 tests):
   - `EverySourceFile_BelongsToALibrary`, `EveryMapEntry_NamesAnExistingFolderOrFile`, `NoTombLibType_IsSplitAcrossLibraries`.
   - `NoFile_UsesAHigherLibrary` and `LayerExceptions_AreStillNeeded` (a stale entry fails: the list only shrinks).
     Reads of `ImportedGeometry.DirectXModel` / `DirectXTexture` count as uses of the renderer types they hand out, even without
@@ -29,13 +32,18 @@ Item TL-00 of `docs/tomblib-architecture.md`. Tests only; no production code cha
   - `PlatformApis_StayInTheFilesThatAlreadyUseThem` and `PlatformExceptions_AreStillNeeded`: System.Drawing beyond the
     primitives, SharpDX, DirectXTexNet, `Microsoft.Win32`, native interop.
   - `NewUtilsFiles_UseNoOtherTombLibCode`: a file new in `Utils/` may name no other TombLib type (section 7).
-  - `AnalysisAndPathfindingCode_StaysPure`: `LevelData/Analysis/` may use only `Color` and `Point` of System.Drawing and no
-    NLog; `LevelData/Compilers/Pathfinding/` no System.Drawing at all. Graphics and compiler references from analysis code
-    are caught by the layer test, since `LevelData/Analysis/` maps to TombLib.LevelData and
-    `LevelData/Compilers/Pathfinding/` to TombLib.LevelData.Compilers through their parent folders.
+  - `AnalysisAndPathfindingCode_StaysPure`: `LevelData/Analysis/` may use only `Color` and `Point` of System.Drawing, no
+    NLog, and no type declared in `Graphics/` or `LevelData/Compilers/`; `LevelData/Compilers/Pathfinding/` no
+    System.Drawing at all and no type declared in `Graphics/`. The forbidden folders are checked by where a type is
+    declared, not by its library or namespace: the cameras, `Spline`, `Material` and `IRenderableObject` of `Graphics/`
+    map to TombLib.Core, so the layer test alone lets them through, and `Spline` is in namespace `TombLib`, not
+    `TombLib.Graphics` (which is why the review's suggested namespace prefix was not used).
+    `PlacementRules_CatchRendererAndCompilerTypes_WhateverLibraryTheyMapTo` runs the same rules on probe sources.
   Each failure message names the rule, the file, the type or API, and the library and folders where the code should go.
-- `Tests/TombLib.Tests/Infrastructure/TombLibSourceScanTests.cs` (4 tests): relative qualified names count and comments do
-  not; member names hide types in expressions only; `#if DEBUG` code is seen; usings, attributes and Win32 names are found.
+- `Tests/TombLib.Tests/Infrastructure/TombLibSourceScanTests.cs` (6 tests): relative qualified names count and comments do
+  not; member names hide types in expressions only; a conditional access or property pattern member is not a type; a name
+  behind a namespace alias (`LD.Level`, `LD::Level`) is a use; `#if DEBUG` code is seen; usings, attributes and Win32 names
+  are found.
 - `Tests/TombLib.Tests/TombLib.Tests.csproj`: `Microsoft.CodeAnalysis.CSharp` package (same version property as
   TombLib.Scripting.Tests).
 
@@ -55,8 +63,8 @@ The scan reproduces the cycles of section 2.1 with these differences:
 ## Tests run on Linux
 
 - `Tools/CloudSession/run-tests-linux.sh TombLib.Tests -- --filter "FullyQualifiedName~TombLibLayering|FullyQualifiedName~TombLibSourceScan"`:
-  13 of 13 pass.
-- Full `TombLib.Tests` run: 295 pass, 95 fail; the 87 distinct failing names are all in
+  16 of 16 pass (after the review fixes).
+- Full `TombLib.Tests` run (after the review fixes): 298 pass, 95 fail; the 87 distinct failing names are all in
   `Tools/CloudSession/linux-test-baseline.txt` (WPF). `RepositoryHygieneTests` pass with the new files committed.
 - Checked by hand that the tests fail with the intended messages: probe files with a renderer type, a `DirectXModel` read, a
   `Bitmap`, NLog and `Size` in `LevelData/Analysis/`, a `Point` in `LevelData/Compilers/Pathfinding/`, a new `Utils/` file
@@ -71,6 +79,10 @@ The scan reproduces the cycles of section 2.1 with these differences:
   the type list is the cause.
 
 ## Not done, and how to update
+
+- Only files under `TombLib/TombLib` are scanned. Sources the project links from elsewhere are outside the scan:
+  `SharedSources/GlobalPaths.cs`, compiled in through `LinkGlobalPaths`, holds a shell32 `DllImport`
+  (`DefaultPaths.SystemDirectory`) that the platform rule neither lists nor guards.
 
 - No mapping for `LevelData/TRVersion.cs` (section 4.4, S1): the file does not exist yet, and the map rejects entries for
   missing paths. The change that splits `TRVersion` out adds `("LevelData/TRVersion.cs", TargetLibrary.Core)` and deletes the
