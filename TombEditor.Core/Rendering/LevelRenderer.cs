@@ -489,12 +489,6 @@ public sealed class LevelRenderer : IDisposable
         _objects?.InvalidateAll();
     }
 
-    // Editor-look tints applied on top of the SectorTextureDefault.Color
-    // classification. Match the legacy "selection red / highlight yellow"
-    // visual reasonably closely without being pixel-perfect.
-    private static readonly Vector3 _selectionTint   = new(1.0f, 0.15f, 0.15f);
-    private static readonly Vector3 _highlightTint   = new(1.0f, 0.95f, 0.30f);
-
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet,
                                     RenderScene.RoomDrawKind kind, bool whiteOnly)
     {
@@ -565,18 +559,13 @@ public sealed class LevelRenderer : IDisposable
                 //   - File missing   tile texture_unavailable.png pattern across the sector quad
                 //   - UVs out of bounds   tile texture_coord_out_of_bounds.png
                 //   - (Invisible faces were already filtered out above.)
-                Vector3 tint = res.Dimmed ? new Vector3(0.5f) : Vector3.One;
-                if (res.Highlighted) tint = Vector3.Lerp(tint, _highlightTint, 0.30f);
-                if (res.Selected)    tint = Vector3.Lerp(tint, _selectionTint, 0.45f);
-
-                if (ta.TextureIsUnavailable)
+                c0 = c1 = c2 = Vector3.One;                if (ta.TextureIsUnavailable)
                 {
                     (int ul, Vector2 u0) = _atlas.GetUnavailableUv(eu0);
                     (_,     Vector2 u1) = _atlas.GetUnavailableUv(eu1);
                     (_,     Vector2 u2) = _atlas.GetUnavailableUv(eu2);
                     uv0 = u0; uv1 = u1; uv2 = u2;
                     layer = (uint)ul;
-                    c0 = c1 = c2 = tint;
                 }
                 else if (ta.AreTriangleCoordsOutOfBounds(maxTexCoordSpan))
                 {
@@ -585,7 +574,6 @@ public sealed class LevelRenderer : IDisposable
                     (_,     Vector2 o2) = _atlas.GetOutOfBoundsUv(eu2);
                     uv0 = o0; uv1 = o1; uv2 = o2;
                     layer = (uint)ol;
-                    c0 = c1 = c2 = tint;
                 }
                 else
                 {
@@ -594,7 +582,6 @@ public sealed class LevelRenderer : IDisposable
                     uv1 = mapper.Map(ta.TexCoord1);
                     uv2 = mapper.Map(ta.TexCoord2);
                     layer = (uint)mapper.Layer;
-                    c0 = c1 = c2 = tint;
                 }
             }
             else if (lighting)
@@ -636,32 +623,11 @@ public sealed class LevelRenderer : IDisposable
                 c0 = geom.VertexColors[i * 3 + 0];
                 c1 = geom.VertexColors[i * 3 + 1];
                 c2 = geom.VertexColors[i * 3 + 2];
-
-                // Keep the selection / highlight cue visible so the user
-                // doesn't lose track of which sectors they have selected.
-                if (res.Highlighted)
-                {
-                    c0 = Vector3.Lerp(c0, _highlightTint, 0.30f);
-                    c1 = Vector3.Lerp(c1, _highlightTint, 0.30f);
-                    c2 = Vector3.Lerp(c2, _highlightTint, 0.30f);
-                }
-                if (res.Selected)
-                {
-                    c0 = Vector3.Lerp(c0, _selectionTint, 0.45f);
-                    c1 = Vector3.Lerp(c1, _selectionTint, 0.45f);
-                    c2 = Vector3.Lerp(c2, _selectionTint, 0.45f);
-                }
             }
             else
             {
-                // Geometry / ObjectPlacement modes (handled here): sector
-                // classification colour + sector overlay sprite (slope
-                // arrows, slide markers, ...).
-                Vector3 baseColor = new(res.Color.X, res.Color.Y, res.Color.Z);
-                if (res.Dimmed)      baseColor *= 0.5f;
-                if (res.Highlighted) baseColor = Vector3.Lerp(baseColor, _highlightTint, 0.55f);
-                if (res.Selected)    baseColor = Vector3.Lerp(baseColor, _selectionTint, 0.70f);
-                c0 = c1 = c2 = baseColor;
+                var color = res.SectorTexture == SectorTexture.None ? res.Color : res.Overlay;
+                c0 = c1 = c2 = new Vector3(color.X, color.Y, color.Z) * (res.Dimmed ? 0.7f : 1.0f);
 
                 if (res.SectorTexture != SectorTexture.None)
                 {
@@ -693,6 +659,17 @@ public sealed class LevelRenderer : IDisposable
             {
                 alphaByte   = overlay ? 255u : 0u;
                 transparent = false;
+            }
+
+            // RoomGeometry.hlsl reads the layer from the low six bits, then two
+            // sector flags and the selection outline RGB from the upper bytes.
+            if (res.Highlighted)
+                layer |= 0x40u;
+
+            if (textured && res.Selected && ta.Texture is not null)
+            {
+                var outline = new Vector3(res.Overlay.X, res.Overlay.Y, res.Overlay.Z);
+                layer |= 0x80u | (PackColor(outline, 0, 255.0f) << 8);
             }
 
             var dst = transparent ? transparentVerts : opaqueVerts;

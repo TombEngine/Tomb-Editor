@@ -265,13 +265,8 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
-    [TestMethod]
-    [TestCategory("Vulkan")]
-    public void LightingTracksGamePrecisionAndOverbrightColorsOnCachedRoomMeshes()
+    private static (Level Level, ArcBallCamera Camera, Matrix4x4 Projection) CreateRedFloor()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
@@ -283,13 +278,59 @@ public sealed class LevelRendererTests
         });
         room.BuildGeometry();
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = new Vector3(0.58f, 0.0f, 1.5f);
-
         var target = room.WorldPos + new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
         var camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
         var projection = Matrix4x4.CreateLookAtLeftHanded(target + Vector3.UnitY * 512, target, Vector3.UnitZ) *
-            Matrix4x4.CreateOrthographicLeftHanded(768, 768, 1, 1024);
+            Matrix4x4.CreateOrthographicLeftHanded(1024, 1024, 1, 1024);
+
+        return (level, camera, projection);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void TexturedSelectionUsesSchemeOutlineAndHighlightBrightensTheFace()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        var colors = new SectorColoringInfo(new ColorScheme { ColorSelection = new Vector4(0, 0.8f, 0, 1) });
+        var sector = new RectangleInt2(3, 3, 3, 3);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Sample(bool selected, bool highlighted, int x)
+        {
+            renderer.InvalidateRoomMesh(room);
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                selected ? sector : default, highlighted ? sector : default, default, colors, false, false,
+                false, false, false, false, false, false, false, false, false, EditorMode.FaceEdit, 1.5f / 1024.0f);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + x) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0x00CC00u, Sample(true, false, 0));
+        Assert.AreEqual(0xFF1400u, Sample(true, false, 12));
+        Assert.AreEqual(0xFF3333u, Sample(false, true, 12));
+        Assert.AreEqual(0xFF0000u, Sample(false, false, 32));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void LightingTracksGamePrecisionAndOverbrightColorsOnCachedRoomMeshes()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+
+        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
+            room.RoomGeometry.VertexColors[i] = new Vector3(0.58f, 0.0f, 1.5f);
+
         using var device = new VkDevice(WindowSystem.Headless);
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, 65, 65);

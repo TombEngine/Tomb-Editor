@@ -93,7 +93,7 @@ VsOut vs_main(VsIn input)
 
 float4 ps_main(VsOut input) : SV_Target
 {
-    float4 sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)input.Layer));
+    float4 sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)(input.Layer & 63u)));
     float4 outColor;
 
     // GridEnabled is a uniform (cbuffer value), so this split is NOT a
@@ -149,19 +149,31 @@ float4 ps_main(VsOut input) : SV_Target
         // ---- Geometry mode: sector classification colour + overlay sprites + grid.
         // Branchless overlay/regular composite — an if/else here becomes a
         // divergent SPIR-V branch that breaks the grid pass' derivatives.
-        float  bright     = dot(input.Color.rgb, float3(0.299, 0.587, 0.114));
+        float  bright     = dot(input.Color.rgb * input.Color.rgb, float3(0.299, 0.587, 0.114));
         float3 addRgb     = saturate(input.Color.rgb + sampled.rgb);
         float3 subRgb     = saturate(input.Color.rgb - sampled.rgb);
-        float3 overlayRgb = lerp(addRgb, subRgb, step(0.8, bright));
+        float3 overlayRgb = bright > 0.64 ? subRgb : addRgb;
         float3 regularRgb = sampled.rgb * input.Color.rgb;
 
         float  ovMask   = step(0.5, input.Color.a);
         float3 finalRgb = lerp(regularRgb, overlayRgb, ovMask);
         float  finalA   = lerp(sampled.a,  1.0,        ovMask);
-        float4 result   = float4(finalRgb, finalA);
+        outColor = float4(finalRgb, finalA);
+    }
 
-        // Sector outline — direct port of legacy RoomShaderPS.hlsl.
-        float2 absUV = abs(input.GridUv);
+    bool selected = (input.Layer & 128u) != 0;
+    float3 outline = 0.0;
+    if (selected)
+    {
+        outline = float3((input.Layer >> 8) & 255u, (input.Layer >> 16) & 255u, input.Layer >> 24) / 255.0;
+        outColor.rgb = saturate(outColor.rgb + outline * 0.1 * outColor.a);
+    }
+
+    if ((input.Layer & 64u) != 0)
+        outColor.rgb = saturate(outColor.rgb + 0.2);
+
+    if (GridEnabled >= 0.5 || selected)
+    {        float2 absUV = abs(input.GridUv);
 
         // Perspective-corrected width: 10 (default) * 1024 / clip-w - 0.5.
         float lineWidth = (GridLineWidth * 1024.0) / input.PositionCS.w - 0.5;
@@ -182,11 +194,9 @@ float4 ps_main(VsOut input) : SV_Target
 
         float sectorAreaStrength = clamp(min(min(lineX, lineY), lineDiagonal), 0.0, 1.0);
 
-        result.xyz *= sectorAreaStrength;
-        result.w    = 1.0 - (1.0 - result.w) * sectorAreaStrength;
-        outColor = result;
+        outColor.rgb = lerp(outline, outColor.rgb, sectorAreaStrength);
+        outColor.a = 1.0 - (1.0 - outColor.a) * sectorAreaStrength;
     }
-
     ApplyBrushOverlay(outColor.rgb, outColor.a, true, input.PositionCS, input.WorldPosition, GridLineWidth);
     outColor.rgb = ApplyDof(outColor.rgb, input.WorldPosition);
 
