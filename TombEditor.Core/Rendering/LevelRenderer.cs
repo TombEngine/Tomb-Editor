@@ -164,7 +164,7 @@ public sealed class LevelRenderer : IDisposable
                 DebugName              = name,
             });
 
-        _roomPipeline            = MakeRoomPipeline(BlendState.Opaque,
+        _roomPipeline            = MakeRoomPipeline(BlendState.PremultipliedAlpha,
                                                     DepthStencilState.Default,
                                                     "RoomGeometryPipeline");
         _roomTransparentPipeline = MakeRoomPipeline(BlendState.PremultipliedAlpha,

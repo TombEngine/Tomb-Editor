@@ -267,7 +267,10 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
-    public void PaintingAnUnusedRegionUpdatesTheNextFrameAndPreservesPreviousUvs()
+    [DataRow(BlendMode.Normal, 255, 0xFF0000u)]
+    [DataRow(BlendMode.Normal, 0, 0x0000FFu)]
+    [DataRow(BlendMode.AlphaTest, 64, 0x4000BFu)]
+    public void PaintingAnUnusedRegionPreservesPreviousUvsAndAlpha(BlendMode mode, int alpha, uint expected)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
@@ -279,12 +282,13 @@ public sealed class LevelRendererTests
         for (int y = 0; y < image.Height; y++)
         {
             for (int x = 0; x < image.Width; x++)
-                image.SetPixel(x, y, (byte)(x < 64 ? 255 : 0), (byte)(x < 64 ? 0 : 255), 0);
+                image.SetPixel(x, y, (byte)(x < 64 ? 255 : 0), (byte)(x < 64 ? 0 : 255), 0, (byte)(x < 64 ? alpha : 255));
         }
 
         var texture = new WadTexture(image);
         TextureArea Tile(float u) => new()
         {
+            BlendMode = mode,
             Texture = texture,
             TexCoord0 = new Vector2(u, 0),
             TexCoord1 = new Vector2(u + 64, 0),
@@ -311,17 +315,17 @@ public sealed class LevelRendererTests
 
             uint Sample()
             {
-                var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+                var pixels = surface.Draw(Vector4.UnitZ, commands => renderer.RenderFrame(commands, scene, [room]));
                 return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
             }
 
-            Assert.AreEqual(0xFF0000u, Sample());
+            Assert.AreEqual(expected, Sample());
             room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(64), false);
             renderer.InvalidateRoom(room);
             Assert.AreEqual(0x00FF00u, Sample());
             room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(0), false);
             renderer.InvalidateRoom(room);
-            Assert.AreEqual(0xFF0000u, Sample());
+            Assert.AreEqual(expected, Sample());
         }
 
         Assert.AreEqual(0, device.ValidationErrorCount);

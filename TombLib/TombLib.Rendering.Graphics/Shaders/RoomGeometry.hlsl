@@ -95,16 +95,11 @@ float4 ps_main(VsOut input) : SV_Target
         float3 rgb       = sampled.rgb * input.Color.rgb;
         float  texA      = sampled.a;
 
-        // AlphaTest (1): hard cutout — discard see-through texels.
-        if (blendMode == 1u)
-            clip(texA - 0.5);
-
-        outColor = float4(rgb, 1.0);
-
+        outColor = float4(rgb * texA, texA);
         if (blendMode >= 2u)
         {
             // Zero alpha with premultiplied blending adds the source to the destination.
-            outColor = float4(rgb * texA, 0.0);
+            outColor.a = 0.0;
 
             if (ShowExtraBlendingModes > 0.5 && blendMode != 2u)
             {
@@ -184,5 +179,7 @@ float4 ps_main(VsOut input) : SV_Target
 
     // RoomAlpha < 1 fades the whole room (hidden-room rendering). Scaling a
     // premultiplied-alpha colour by a scalar keeps it premultiplied.
-    return outColor * RoomAlpha;
+    outColor *= RoomAlpha;
+    clip(dot(outColor, float4(1, 1, 1, 1)) - 0.02);
+    return outColor;
 }
