@@ -9,7 +9,7 @@ namespace TombLib.LevelData.Building;
 /// The new floors of an area of a room that a building block planned: every sector of the area with the heights of its four floor corners, and the flags that the
 /// block adds to them. A plan is checked when it is made; <see cref="ApplyTo"/> only writes it.
 /// </summary>
-/// <param name="Area">The sectors of the plan, in the room.</param>
+/// <param name="Area">The sectors that the plan changes, in the room.</param>
 /// <param name="Floors">The new floor of every sector of the area.</param>
 /// <param name="AddedFlags">The flags that every sector of the area gets, or <see cref="SectorFlags.None"/>.</param>
 public sealed record FloorPlan(RectangleInt2 Area, IReadOnlyList<PlannedFloor> Floors, SectorFlags AddedFlags = SectorFlags.None)

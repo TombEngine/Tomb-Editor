@@ -50,10 +50,10 @@ public sealed record CorridorPlan(
     IReadOnlyList<string> Notes)
 {
     /// <summary>
-    /// Gives every sector of the corridor room, its border walls included, the flat floor and ceiling of the plan, relative to the height of the room. The
+    /// Gives every sector of the corridor room, its border walls included, the planned flat floor and ceiling, relative to the height of the room. The
     /// geometry of the room is not rebuilt: the caller rebuilds it and records the undo step.
     /// </summary>
-    /// <param name="corridor">The corridor room, at the position of the plan.</param>
+    /// <param name="corridor">The corridor room, at the planned position.</param>
     public void ShapeCorridor(Room corridor)
     {
         int floor = Floor - corridor.Position.Y;

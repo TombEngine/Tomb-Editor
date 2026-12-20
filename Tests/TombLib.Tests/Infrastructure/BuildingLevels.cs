@@ -6,7 +6,7 @@ namespace TombLib.Tests.Infrastructure;
 
 /// <summary>
 /// Small levels for the tests of the building blocks, and the spatial analysis that judges what a block built: a block is planned on a level, written into it,
-/// and then walked with the route finder, so a test checks what Lara can do and not the numbers of the plan.
+/// and then walked with the route finder, so a test checks what Lara can do and not the planned numbers.
 /// </summary>
 internal static class BuildingLevels
 {
