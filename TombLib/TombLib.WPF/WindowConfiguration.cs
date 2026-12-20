@@ -16,6 +16,8 @@ namespace TombLib.WPF;
 /// <see cref="ConfigurationBase"/> properties named <c>Window_&lt;key&gt;_Size / _Position / _Maximized</c>.
 /// A position of (-1,-1) (the config default) means "never moved": the window keeps the placement
 /// from its <see cref="Window.WindowStartupLocation"/>, mirroring the previous behavior.
+/// The position is in the pixels of the virtual desktop. It is kept on the work area of a monitor, and an
+/// owned window only takes it when it lies on the monitor of the owner (see <see cref="RememberedWindowPosition"/>).
 /// </summary>
 public static class WindowConfiguration
 {
@@ -68,18 +70,9 @@ public static class WindowConfiguration
             RecenterOnOwner(window);
         }
 
-        // Restore the last position like the legacy ConfigureWindow; (-1,-1) means the user never
-        // moved the window, so the WindowStartupLocation placement stays in effect.
+        // (-1,-1) means the user never moved the window, so the WindowStartupLocation placement stays in effect.
         if (pos is Point p && (p.X != -1 || p.Y != -1))
-        {
-            // For SizeToContent windows WPF applies CenterOwner/CenterScreen only once the final
-            // size is known after Loaded, which would override the position restored here.
-            // Neutralize it, like the previous code set StartPosition.Manual.
-            window.WindowStartupLocation = WindowStartupLocation.Manual;
-            window.Left = p.X;
-            window.Top = p.Y;
-            ClampToVirtualScreen(window);
-        }
+            RestorePosition(window, p);
 
         if (max is bool m && m)
             window.WindowState = WindowState.Maximized;
@@ -110,18 +103,18 @@ public static class WindowConfiguration
         window.Top = ownerOrigin.Y + (owner.ActualHeight - window.Height) / 2.0;
     }
 
-    private static void ClampToVirtualScreen(Window window)
+    // The position is kept in the pixels of the virtual desktop, which mean the same on every monitor whatever its scale.
+    private static void RestorePosition(Window window, Point position)
     {
-        double width = double.IsNaN(window.Width) ? window.ActualWidth : window.Width;
-        double height = double.IsNaN(window.Height) ? window.ActualHeight : window.Height;
+        var remembered = window.GetBounds() with { X = position.X, Y = position.Y };
 
-        double minLeft = SystemParameters.VirtualScreenLeft;
-        double minTop = SystemParameters.VirtualScreenTop;
-        double maxLeft = Math.Max(minLeft, minLeft + SystemParameters.VirtualScreenWidth - width);
-        double maxTop = Math.Max(minTop, minTop + SystemParameters.VirtualScreenHeight - height);
+        if (RememberedWindowPosition.Plan(remembered, window.GetOwnerBounds(), MonitorWorkAreas.Read()) is not { } bounds)
+            return;
 
-        window.Left = Math.Min(Math.Max(window.Left, minLeft), maxLeft);
-        window.Top = Math.Min(Math.Max(window.Top, minTop), maxTop);
+        // For SizeToContent windows WPF applies CenterOwner/CenterScreen only once the final
+        // size is known after Loaded, which would override the position restored here.
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.FitToScreens(bounds);
     }
 
     private static void SaveWindowProperties(Window window, ConfigurationBase config, string key)
@@ -138,7 +131,8 @@ public static class WindowConfiguration
             if (window.SizeToContent == SizeToContent.Manual)
                 config.GetType().GetProperty(prefix + "_Size")?.SetValue(config, new Size((int)window.Width, (int)window.Height));
 
-            config.GetType().GetProperty(prefix + "_Position")?.SetValue(config, new Point((int)window.Left, (int)window.Top));
+            var bounds = window.GetBounds();
+            config.GetType().GetProperty(prefix + "_Position")?.SetValue(config, new Point(bounds.X, bounds.Y));
         }
     }
 }
