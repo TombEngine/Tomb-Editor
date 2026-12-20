@@ -8,7 +8,7 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// <param name="OldText">The text to find.</param>
 /// <param name="NewText">The text that takes its place.</param>
 internal sealed record AppliedEdit(
-	[property: Description("The file to change: a path relative to the script folder, or a full path inside it. The file may be open or not.")] string Path,
+	[property: Description("The file to change: a path relative to the script folder, or a full path inside it. The file may be open or not. Entries whose name starts with a dot are not written.")] string Path,
 	[property: Description("The exact text to find, with enough of its surroundings to occur exactly once in the file at that point. It must not be empty.")] string OldText,
 	[property: Description("The text that takes its place. Empty deletes the old text.")] string NewText);
 
@@ -22,14 +22,14 @@ internal sealed record ApplyChangeArguments(
 /// <param name="Path">The file.</param>
 /// <param name="Text">The whole new text.</param>
 internal sealed record WriteFileArguments(
-	[property: Description("The file to write: a path relative to the script folder, or a full path inside it. It must exist; create a new one with files.create.")] string Path,
+	[property: Description("The file to write: a path relative to the script folder, or a full path inside it. It must exist; create a new one with files.create. Entries whose name starts with a dot are not written.")] string Path,
 	[property: Description("The whole new text of the file. Its line terminators become those the file has now.")] string Text);
 
 /// <summary>The arguments of <c>files.create</c>.</summary>
 /// <param name="Path">The new file.</param>
 /// <param name="Text">The text of the new file.</param>
 internal sealed record CreateFileArguments(
-	[property: Description("The new file: a path relative to the script folder, such as Levels/Moss_Garden.lua. Missing folders are created. The file must not exist yet.")] string Path,
+	[property: Description("The new file: a path relative to the script folder, such as Levels/Moss_Garden.lua. Missing folders are created. The file must not exist yet, and no name in the path may start with a dot.")] string Path,
 	[property: Description("The text of the new file. Empty by default. Its line terminators become CRLF, as for a new file of the studio.")] string? Text = null);
 
 /// <summary>The arguments of <c>files.rename</c>.</summary>
@@ -37,7 +37,7 @@ internal sealed record CreateFileArguments(
 /// <param name="NewPath">The new path.</param>
 internal sealed record RenameFileArguments(
 	[property: Description("The file to rename or move: a path relative to the script folder, or a full path inside it.")] string Path,
-	[property: Description("The new path, relative to the script folder (not to the folder of the file), such as Levels/Old_Mill.lua. Missing folders are created. It must not exist yet.")] string NewPath);
+	[property: Description("The new path, relative to the script folder (not to the folder of the file), such as Levels/Old_Mill.lua. Missing folders are created. It must not exist yet, and no name in either path may start with a dot.")] string NewPath);
 
 /// <summary>The arguments of <c>files.list</c>.</summary>
 /// <param name="Include">The globs of the files to list.</param>
@@ -67,7 +67,7 @@ internal sealed record WrittenFile(
 	[property: Description("The path of the file, relative to the script folder.")] string Path,
 	[property: Description("Whether the write changed the text; a write that gives the file the text it has changes nothing.")] bool Changed,
 	[property: Description("Whether the file on the disk holds the text. False when the user had unsaved text in the file: the change joined it and stays unsaved until the user saves.")] bool IsSaved,
-	[property: Description("The version of the text in the editor, or nothing when no tab shows the file. script.check and editor.getDiagnostics name the version their problems were computed for.")] long? Version,
+	[property: Description("The version of the text in the editor, or nothing when no tab shows the file. script.check answers Analysis Current for a file once its problems describe this version.")] long? Version,
 	[property: Description("A fingerprint of the whole text after the write (16 hexadecimal digits); it changes with any change of the text.")] string Fingerprint,
 	[property: Description("The number of lines of the text after the write.")] int LineCount,
 	[property: Description("The regions that changed, in the order of the file.")] IReadOnlyList<WrittenHunk> Hunks);

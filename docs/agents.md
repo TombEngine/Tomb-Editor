@@ -58,8 +58,9 @@ of the current user (no network port), off by default, with an explicit allow-li
     listen.
   - When on, one mode, and no other choice is needed:
     - **Auto** (recommended, the default once the switch is on): queries and the recommended edits run without a
-      prompt: every edit the user reviews or can undo, and the agent undoing its own steps. Destructive or
-      file-writing commands, and anything that touches the user's steps, still ask.
+      prompt: every edit the user reviews or can undo, file writes that are one undo step included, and the agent
+      undoing its own steps. Saving the user's work, building, deleting and anything that touches the user's steps
+      still ask.
     - **Ask before every edit**: queries run; every edit asks, with "Allow once", "Allow for this session" and
       "Allow all listed commands for this session".
     - **Full control**: nothing asks, including undo and redo of the user's steps, saving and deleting.

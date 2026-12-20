@@ -102,6 +102,48 @@ public class AgentFileCommandsTests
 	});
 
 	[TestMethod]
+	public void TypingBetweenTheReadAndTheApply_RefusesTheWrite_AndKeepsTheTyping() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var writer = studio.Services.GetRequiredService<AgentDocumentWriter>();
+		string path = Path.Combine(studio.ScriptFolder, "Level.txt");
+		ScriptEditorView view = DocumentSession.GetView(await documents.OpenAsync(path))!;
+
+		// The new text is made from the text that was read; the user types right after that read, before the edit is applied.
+		var write = new DocumentWrite(path, current =>
+		{
+			view.Editor.Document.Insert(0, "typed ");
+
+			return current.Replace("c", "C", StringComparison.Ordinal);
+		});
+
+		CommandUnavailableException refused = await Assert.ThrowsExceptionAsync<CommandUnavailableException>(() => writer.WriteAsync([write], "Agent: Write", CancellationToken.None));
+
+		StringAssert.Contains(refused.Message, "again and retry");
+		Assert.AreEqual("typed " + Level, view.Editor.Text, "The edit made for the older text does not land inside the typing.");
+		Assert.AreEqual(Level, File.ReadAllText(path), "Nothing was written.");
+	});
+
+	[TestMethod]
+	public void EntriesWhoseNameStartsWithADot_AreNotWritten() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		string settings = Path.Combine(studio.ScriptFolder, ".luarc.json");
+
+		File.WriteAllText(settings, "{}\n");
+
+		Assert.AreEqual(CommandRunOutcome.Unavailable, (await RunAsync(studio, AgentCommandIds.WriteFile, new { path = ".luarc.json", text = "{ \"workspace.library\": [] }" })).Outcome);
+		Assert.AreEqual(CommandRunOutcome.Unavailable, (await RunAsync(studio, AgentCommandIds.CreateFile, new { path = ".tide/state.json", text = "{}" })).Outcome);
+		Assert.AreEqual(CommandRunOutcome.Unavailable, (await RunAsync(studio, AgentCommandIds.RenameFile, new { path = "Level.txt", newPath = ".hidden/Level.txt" })).Outcome);
+		Assert.AreEqual("{}\n", File.ReadAllText(settings));
+		Assert.IsFalse(Directory.Exists(Path.Combine(studio.ScriptFolder, ".hidden")));
+		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "Level.txt")));
+	});
+
+	[TestMethod]
 	public void ANewFile_IsCreatedWithItsFolders_AndOneUndoStepTakesItBack() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();

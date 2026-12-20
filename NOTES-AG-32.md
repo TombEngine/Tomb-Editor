@@ -21,11 +21,15 @@ starts off.
 
 How a write behaves (`TombIDE.ScriptingStudio/Agent/AgentDocumentWriter.cs`): every path is resolved below the script folder
 with `ScriptFolderPaths` (a path outside, or through a link out of it, is refused before anything changes); library files
-are read-only. The written documents are opened in tabs without the focus, so the user sees what the agent wrote and the
+are read-only, and no write reaches an entry whose name starts with a dot or anything below one (the state folder `.tide`,
+`.luarc.json`, which decides the read-only library folders, and `.API`), the same entries that `files.list` leaves out. The written documents are opened in tabs without the focus, so the user sees what the agent wrote and the
 language server analyzes the new text; the edit goes through `DocumentSession.ApplyEditAsync` with the minimal hunks of the
 line diff the review already uses (`AgentDocumentChange`) and `saveOpenCleanDocuments: true`: the file is saved in the same
 step, except a document that had unsaved text of the user, where the change joins it unsaved (an automation never writes the
-user's text). Create and rename are `CreateFile`/`RenameFile` workspace edits, so they are recorded in the same undo history.
+user's text). The text and its store version are read together after the editors publish their typing; before the
+apply the version is read again, and a document the user typed into meanwhile refuses the whole write ("read the file
+again and retry"). Each `TextDocumentEdit` also states that version, so the applier (`CheckDocumentVersions`) refuses a
+document that changes after this check too. Create and rename are `CreateFile`/`RenameFile` workspace edits, so they are recorded in the same undo history.
 
 Other changes:
 
@@ -78,7 +82,8 @@ Run on Linux:
 Need Windows (WPF):
 
 - `Tests/TombIDE.ScriptingStudio.Tests/Agent/AgentFileCommandsTests` (new, not run): a change is written and saved as one
-  undo step; a change that cannot be placed writes no file; the user's unsaved text is never written; create with folders,
+  undo step; a change that cannot be placed writes no file; the user's unsaved text is never written; typing between the
+  read and the apply refuses the write and keeps the typing; dot entries are not written; create with folders,
   and undo deletes the file; a required file keeps its name and another is moved; a path outside the script folder is
   refused; the API reference is the `.API` library of a TEN project; a TR4 project has none.
 - `Agent/AgentBridgeTests` (the recommended list is every command but `build.start`, which still holds) and the rest of
@@ -118,3 +123,20 @@ Need Windows (WPF):
   through the Explorer's prompt today.
 - Creating, renaming or deleting folders on their own (missing folders are created for a new file or a move).
 - The compiler as a check without output: the builders have no such mode; `build.start` stays the compiler run.
+
+## Review fixes
+
+- (should) `files.write` and `editor.applyChange` could place their edits into text that the user typed after it was
+  read, because the edits stated no version. Fixed in `AgentDocumentWriter.WriteAsync` as above: the version is read
+  with the text, checked again before the apply, and stated on each edit. Test:
+  `TypingBetweenTheReadAndTheApply_RefusesTheWrite_AndKeepsTheTyping` (WPF, not run here).
+- (nit) The doc comment of `StudioAgentDefinition.OffByDefault` now says why only the build starts off.
+- (nit) `WrittenFile.Version` no longer claims that `script.check` reports the diagnostics version; it says that
+  `script.check` answers `Analysis` Current once the problems describe that version, as `CheckedFile` does.
+- (nit) Writes refuse dot entries (`AgentDocumentWriter.RefuseIfHidden`); the path argument descriptions say so. Test:
+  `EntriesWhoseNameStartsWithADot_AreNotWritten` (WPF, not run here). The rule is by name rather than
+  `ProjectStateFolder.IsInStateFolder`, because `.luarc.json` and `.API` are not in the state folder but must not be
+  written either.
+- (nit) The Auto bullet of "Turning it on" in `docs/agents.md` now says that file writes of one undo step run in Auto,
+  and that saving the user's work, building and deleting still ask.
+- After the fixes: full solution build 0 errors; `TombLib.Tests` `RepositoryHygieneTests` pass on Linux.

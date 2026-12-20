@@ -65,7 +65,10 @@ public static class StudioAgentDefinition
 		AgentCommandIds.Build
 	];
 
-	/// <summary>Gets the ids of the listed actions that write files, so they start off: the build saves every modified file first.</summary>
+	/// <summary>
+	/// Gets the ids of the listed actions that start off: the build, because it first saves every modified file of the user at once, which is no undo step. The other writes are
+	/// on, because each is one undo step of the studio.
+	/// </summary>
 	public static IReadOnlyList<string> OffByDefault { get; } = [AgentCommandIds.Build];
 
 	/// <summary>

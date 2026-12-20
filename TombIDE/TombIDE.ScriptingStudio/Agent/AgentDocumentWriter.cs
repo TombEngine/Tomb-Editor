@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.Commands;
@@ -96,12 +97,13 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 		try
 		{
-			List<(DocumentUri Uri, AgentDocumentChange? Change)> changes = [];
+			List<(DocumentUri Uri, long Version, AgentDocumentChange? Change)> changes = [];
 
 			foreach (DocumentWrite write in writes)
 			{
 				DocumentUri uri = await OpenAsync(write.FilePath, opened, cancellationToken).ConfigureAwait(true);
-				string current = await ReadOpenTextAsync(uri, cancellationToken).ConfigureAwait(true);
+				DocumentSnapshot snapshot = await ReadOpenSnapshotAsync(uri, cancellationToken).ConfigureAwait(true);
+				string current = snapshot.Content;
 				string next = write.MakeText(current);
 
 				if (next.Length > MaxCharactersPerDocument)
@@ -111,23 +113,32 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 					? null
 					: await Task.Run(() => AgentDocumentChange.Create(uri, Relative(write.FilePath), current, next, static (_, _, _) => string.Empty), cancellationToken).ConfigureAwait(true);
 
-				changes.Add((uri, change));
+				changes.Add((uri, snapshot.Version, change));
 			}
 
+			// The diffs and the opening of the other files let the UI run, so the user may have typed into a document since its text was read: the edits would land at the wrong places.
+			// Such a document refuses the whole write here, and each edit states the version it was made for, so the applier refuses a document that changes after this check too.
 			List<WorkspaceChange> edits = [];
 
-			foreach ((DocumentUri uri, AgentDocumentChange? change) in changes)
+			foreach ((DocumentUri uri, long version, AgentDocumentChange? change) in changes)
 			{
-				if (change is not null)
-					edits.Add(new TextDocumentEdit(uri, [.. change.GetAcceptedEdits()]));
+				if (change is null)
+					continue;
+
+				DocumentSnapshot now = await ReadOpenSnapshotAsync(uri, cancellationToken).ConfigureAwait(true);
+
+				if (now.Version != version)
+					throw new CommandUnavailableException($"{Relative(uri.LocalPath ?? string.Empty)} changed while the write was prepared (the user typed in it), so nothing was written. Read the file again and retry.");
+
+				edits.Add(new TextDocumentEdit(uri, [.. change.GetAcceptedEdits()]) { Version = version });
 			}
 
 			if (edits.Count > 0)
-				await ApplyAsync(new WorkspaceEdit(edits), undoName, saveOpenCleanDocuments: true, cancellationToken).ConfigureAwait(true);
+				await ApplyAsync(new WorkspaceEdit(edits), undoName, saveOpenCleanDocuments: true, cancellationToken, "If a file changed meanwhile, read it again and retry.").ConfigureAwait(true);
 
 			List<WrittenFile> written = [];
 
-			foreach ((DocumentUri uri, AgentDocumentChange? change) in changes)
+			foreach ((DocumentUri uri, _, AgentDocumentChange? change) in changes)
 				written.Add(await DescribeAsync(uri, change, cancellationToken).ConfigureAwait(true));
 
 			return written;
@@ -151,6 +162,8 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	/// <exception cref="CommandUnavailableException">The file exists, is read-only or too large, or the edit failed.</exception>
 	public async Task<WrittenFile> CreateAsync(string filePath, string text, string undoName, CancellationToken cancellationToken)
 	{
+		RefuseIfHidden(filePath);
+
 		if (File.Exists(filePath) || Directory.Exists(filePath))
 			throw new CommandUnavailableException($"{Relative(filePath)} exists already. Change it with files.write or editor.applyChange.");
 
@@ -192,6 +205,9 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	/// </exception>
 	public async Task RenameAsync(string filePath, string newFilePath, string undoName, CancellationToken cancellationToken)
 	{
+		RefuseIfHidden(filePath);
+		RefuseIfHidden(newFilePath);
+
 		if (!File.Exists(filePath))
 			throw new CommandUnavailableException($"{Relative(filePath)} is not a file. List the files with files.list.");
 
@@ -225,11 +241,21 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 	private void RefuseUnlessWritable(string filePath)
 	{
+		RefuseIfHidden(filePath);
+
 		if (!File.Exists(filePath))
 			throw new CommandUnavailableException($"{Relative(filePath)} does not exist. Create it with files.create.");
 
 		if (documents.IsReadOnlyPath(filePath))
 			throw new CommandUnavailableException($"{Relative(filePath)} is in a library folder of the language, which is read-only.");
+	}
+
+	// An entry whose name starts with a dot, or anything below one, belongs to the studio or the tools rather than to the script: the state folder (.tide), the language settings
+	// (.luarc.json, which say which folders are the read-only library) and the API stubs (.API). files.list leaves them out, and no write reaches them.
+	private void RefuseIfHidden(string filePath)
+	{
+		if (Relative(filePath).Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).Any(static segment => segment.StartsWith('.')))
+			throw new CommandUnavailableException($"{Relative(filePath)} is, or is in, an entry whose name starts with a dot, which holds files of the studio and not of the script. An agent does not write it.");
 	}
 
 	// The folder of a new path is below the script folder: the resolver checked the folders of the path that exist, and the ones that do not exist hold no link.
@@ -263,6 +289,14 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 		return uri;
 	}
 
+	// The text and the version of an open document after its editors handed their typing over, read together, so the version names exactly that text.
+	private async Task<DocumentSnapshot> ReadOpenSnapshotAsync(DocumentUri uri, CancellationToken cancellationToken)
+	{
+		DocumentViewCoordinatorPublicationResult published = await documents.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
+
+		return published.Snapshot ?? throw new CommandUnavailableException($"The text of {Relative(uri.LocalPath ?? string.Empty)} could not be read, so nothing was written.");
+	}
+
 	private async Task<string> ReadOpenTextAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
 		_ = await documents.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
@@ -270,7 +304,8 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 		return await access.TryGetOpenTextAsync(uri).ConfigureAwait(true) ?? throw new CommandUnavailableException($"The text of {uri.LocalPath} could not be read, so nothing was written.");
 	}
 
-	private async Task ApplyAsync(WorkspaceEdit edit, string undoName, bool saveOpenCleanDocuments, CancellationToken cancellationToken)
+	// The hint follows the failure in the refusal, to tell the agent what to do about it.
+	private async Task ApplyAsync(WorkspaceEdit edit, string undoName, bool saveOpenCleanDocuments, CancellationToken cancellationToken, string? failureHint = null)
 	{
 		DocumentEditResult result = await documents.ApplyEditAsync(edit, undoName, saveOpenCleanDocuments, cancellationToken).ConfigureAwait(true);
 
@@ -279,7 +314,9 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 		logger.LogWarning("A write of an agent failed: {Failure}", result.Failure);
 
-		throw new CommandUnavailableException(result.Failure ?? "The files could not be written.");
+		string failure = result.Failure ?? "The files could not be written.";
+
+		throw new CommandUnavailableException(failureHint is null ? failure : $"{failure} {failureHint}");
 	}
 
 	private async Task<WrittenFile> DescribeAsync(DocumentUri uri, AgentDocumentChange? change, CancellationToken cancellationToken)
