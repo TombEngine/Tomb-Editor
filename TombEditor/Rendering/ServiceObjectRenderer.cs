@@ -22,6 +22,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 {
     private readonly IRhiDevice    _device;
     private readonly PipelineHandle _spritePipeline;
+    private readonly PipelineHandle _selectedIconPipeline;
     private readonly PipelineHandle _linePipeline;
     private readonly PipelineHandle _markerPipeline;
     // Separate view-params cbuffers for the sprite and line passes. They must
@@ -81,7 +82,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // One service-object icon. Billboards are collected, depth-sorted
     // farthest-first, then emitted so overlapping alpha-blended icons
     // composite in the correct order.
-    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance Instance, float DistanceSquared, bool HasShadow);
+    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance Instance, float DistanceSquared, bool HasShadow, bool Selected);
     private readonly List<Marker> _markers = new();
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -111,7 +112,10 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
         // ----- Sprite pipeline -----
         var (svs, sps) = ShaderLibrary.Load("ServiceSprite");
-        _spritePipeline = device.CreatePipeline(new PipelineDesc
+        _spritePipeline = CreateIconPipeline(DepthStencilState.DepthReadOnly, "ServiceSpritePipeline");
+        _selectedIconPipeline = CreateIconPipeline(DepthStencilState.Disabled, "SelectedServiceSpritePipeline");
+
+        PipelineHandle CreateIconPipeline(DepthStencilState depth, string name) => device.CreatePipeline(new PipelineDesc
         {
             VertexShader   = svs,
             FragmentShader = sps,
@@ -125,14 +129,11 @@ internal sealed class ServiceObjectRenderer : IDisposable
             VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: SpriteStride) },
             Topology               = PrimitiveTopology.TriangleList,
             Rasterizer             = new RasterizerState(CullMode.None),
-            // Depth-tested (hidden behind walls) but no depth write - the
-            // alpha-blended billboards must not clip each other with their
-            // transparent quad corners; draw order is the depth-sort instead.
-            DepthStencil           = DepthStencilState.DepthReadOnly,
+            DepthStencil           = depth,
             BlendStates            = new[] { BlendState.AlphaBlend },
             ColorAttachmentFormats = new[] { Format.B8G8R8A8_UNorm },
             DepthAttachmentFormat  = Format.D24_UNorm_S8_UInt,
-            DebugName              = "ServiceSpritePipeline",
+            DebugName              = name,
         });
 
         // ----- Line pipeline (reuses the Gizmo shader: Position + Color) -----
@@ -265,14 +266,36 @@ internal sealed class ServiceObjectRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    public void Render(ICommandList cl, IReadOnlyList<Room> visibleRooms, Level level,
+    /// <summary>Draw the selected icons after the gizmo and before labels in the same frame.</summary>
+    public readonly struct SelectionOverlay
+    {
+        private readonly ServiceObjectRenderer? _owner;
+        private readonly int _first;
+        private readonly int _count;
+
+        internal SelectionOverlay(ServiceObjectRenderer owner, int first, int count)
+        {
+            _owner = owner;
+            _first = first;
+            _count = count;
+        }
+
+        public void Draw(ICommandList commands)
+        {
+            if (_owner is not null && _count > 0)
+                _owner.DrawIcons(commands, _owner._selectedIconPipeline, _first, _count);
+        }
+    }
+
+    public SelectionOverlay Render(ICommandList cl, IReadOnlyList<Room> visibleRooms, Level level,
                         Matrix4x4 viewProjection, Vector3 camPos,
                         HighlightedObjects? highlighted, Vector4 selectionTint,
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
                         bool showVolumes, Vector4 volumeColor)
     {
-        if (level == null || visibleRooms == null || visibleRooms.Count == 0) return;
+        if (visibleRooms.Count == 0)
+            return default;
 
         var projection = new BillboardProjection(viewProjection);
 
@@ -284,10 +307,16 @@ internal sealed class ServiceObjectRenderer : IDisposable
                           showMoveables, showStatics, showImportedGeometry,
                           showVolumes, volumeColor);
         int spriteN = 0;
+        int selectedVertices = 0;
 
         if (useSprites)
         {
-            _markers.Sort(static (a, b) => b.DistanceSquared.CompareTo(a.DistanceSquared));
+            _markers.Sort(static (a, b) => a.Selected == b.Selected
+                ? b.DistanceSquared.CompareTo(a.DistanceSquared)
+                : a.Selected.CompareTo(b.Selected));
+
+            for (int i = _markers.Count - 1; i >= 0 && _markers[i].Selected; i--)
+                selectedVertices += _markers[i].HasShadow ? 12 : 6;
 
             int required = (_markers.Count + shadows) * 6;
 
@@ -341,19 +370,8 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 cl.UpdateBuffer(_spriteViewCb, 0, vpSpan);
             }
 
-            cl.SetPipeline(_spritePipeline);
-            _scratchCbuf[0] = _spriteViewCb;
-            _scratchTex[0]  = _iconAtlas;
-            _scratchSamp[0] = _iconSampler;
-            cl.SetBindings(new Bindings
-            {
-                ConstantBuffers = _scratchCbuf,
-                Textures        = _scratchTex,
-                Samplers        = _scratchSamp,
-            });
-            _scratchVbs[0] = new VertexBufferBinding(_spriteVb, 0);
-            cl.SetVertexBuffers(_scratchVbs);
-            cl.Draw(spriteN);
+            if (spriteN > selectedVertices)
+                DrawIcons(cl, _spritePipeline, 0, spriteN - selectedVertices);
         }
 
         // ---- Line pass (light / flyby volumes) ----
@@ -385,6 +403,25 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 cl.Draw(lineN);
             }
         }
+
+        return new SelectionOverlay(this, spriteN - selectedVertices, selectedVertices);
+    }
+
+    private void DrawIcons(ICommandList cl, PipelineHandle pipeline, int first, int count)
+    {
+        cl.SetPipeline(pipeline);
+        _scratchCbuf[0] = _spriteViewCb;
+        _scratchTex[0]  = _iconAtlas;
+        _scratchSamp[0] = _iconSampler;
+        cl.SetBindings(new Bindings
+        {
+            ConstantBuffers = _scratchCbuf,
+            Textures        = _scratchTex,
+            Samplers        = _scratchSamp,
+        });
+        _scratchVbs[0] = new VertexBufferBinding(_spriteVb, 0);
+        cl.SetVertexBuffers(_scratchVbs);
+        cl.Draw(count, firstVertex: first);
     }
 
     public void Dispose()
@@ -395,6 +432,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
         if (_lineViewCb.IsValid)     _device.Destroy(_lineViewCb);
         if (_iconAtlas.IsValid)      _device.Destroy(_iconAtlas);
         if (_iconSampler.IsValid)    _device.Destroy(_iconSampler);
+        if (_selectedIconPipeline.IsValid)
+            _device.Destroy(_selectedIconPipeline);
+
         if (_spritePipeline.IsValid) _device.Destroy(_spritePipeline);
         if (_markerPipeline.IsValid) _device.Destroy(_markerPipeline);
         if (_linePipeline.IsValid)   _device.Destroy(_linePipeline);
@@ -463,7 +503,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 if (hasShadow)
                     shadows++;
 
-                outList.Add(new Marker(center, icon, tint, instance, Vector3.DistanceSquared(center, camera), hasShadow));
+                outList.Add(new Marker(center, icon, tint, instance, Vector3.DistanceSquared(center, camera), hasShadow, sel));
             }
         }
 

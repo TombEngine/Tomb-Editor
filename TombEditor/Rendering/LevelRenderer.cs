@@ -328,8 +328,10 @@ public sealed class LevelRenderer : IDisposable
             // Billboards are alpha-blended + depth-tested so they read on top of
             // room floors but still hide behind walls. Volume lines for the
             // selected light / flyby use the same Z buffer.
-            if (_services != null && scene.ShowServiceObjects)
-                _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
+            ServiceObjectRenderer.SelectionOverlay selectedIcons = default;
+
+            if (_services is not null && scene.ShowServiceObjects)
+                selectedIcons = _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
                                  scene.Camera.GetPosition(),
                                  scene.Highlighted, scene.SelectionTint,
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
@@ -378,6 +380,8 @@ public sealed class LevelRenderer : IDisposable
             // visible over the selected object.
             if (_gizmo != null && scene.GizmoState.HasValue)
                 _gizmo.Render(cl, scene.GizmoState.Value, scene.ViewProjection);
+
+            selectedIcons.Draw(cl);
 
             // Text overlay - room names, coordinates, selected-object info,
             // cardinal directions, FPS. Drawn after the gizmo so labels read

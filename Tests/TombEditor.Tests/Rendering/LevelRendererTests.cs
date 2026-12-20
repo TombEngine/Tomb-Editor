@@ -316,6 +316,68 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void OnlySelectedServiceIconsShowThroughGeometry()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = CreateMesh() };
+        wad.Statics.Add(item.Id, item);
+        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        var center = room.GetLocalCenter();
+        var left = new CameraInstance { Position = center - Vector3.UnitX * 512.0f };
+        var right = new CameraInstance { Position = center + Vector3.UnitX * 512.0f };
+
+        foreach (var marker in new[] { left, right })
+        {
+            room.AddObject(level, marker);
+            room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = marker.Position - Vector3.UnitZ * 128.0f });
+        }
+
+        room.BuildGeometry();
+        var camera = new ArcBallCamera(center + room.WorldPos, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 1024.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 257, 257);
+
+        (bool Left, bool Right) Visible(CameraInstance selected)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 257), projection, room,
+                default, default, default, colors, false, false, false, false, false, true, false, true,
+                false, false, false, EditorMode.FaceEdit, 10, highlighted: HighlightedObjects.Create(selected),
+                selectionTint: new Vector4(0.0f, 1.0f, 0.0f, 1.0f));
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+
+            bool HasGreen(int centerX)
+            {
+                for (int y = 116; y <= 140; y++)
+                {
+                    for (int x = centerX - 12; x <= centerX + 12; x++)
+                    {
+                        if (pixels[(y * 257 + x) * 4 + 1] > 0)
+                            return true;
+                    }
+                }
+
+                return false;
+            }
+
+            return (HasGreen(64), HasGreen(192));
+        }
+
+        Assert.AreEqual((true, false), Visible(left));
+        Assert.AreEqual((false, true), Visible(right));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
     private static void AssertRedIntensity(int expected, uint rgb)
     {
         Assert.AreEqual(0u, rgb & 0xFFFF);
