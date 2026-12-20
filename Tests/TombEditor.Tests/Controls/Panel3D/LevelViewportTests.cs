@@ -306,6 +306,32 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void FlightIgnoresOrbitZoomAndDoubleClickReset()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            nint point = (100 << 16) | 100;
+            SendMessage(panel.Handle, 0x0204, 2, point);
+            Assert.IsTrue(panel.Capture);
+            panel.ToggleFlyMode(true);
+            var flight = panel.Camera;
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0205, 0, point);
+
+            SendMessage(panel.Handle, 0x020A, 120 << 16, point);
+            Assert.IsTrue(float.IsFinite(flight.Distance));
+
+            SendMessage(panel.Handle, 0x0206, 2, point);
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0205, 0, point);
+            Assert.IsTrue(rig.Editor.FlyMode);
+            Assert.AreSame(flight, panel.Camera);
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void FlyModeRestoresTheLastViewWithoutResumingAnInterruptedCameraReset()
     {
         WithViewport((rig, panel, _) =>

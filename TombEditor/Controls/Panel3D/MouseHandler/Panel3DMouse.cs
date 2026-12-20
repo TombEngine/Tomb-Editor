@@ -72,18 +72,17 @@ namespace TombEditor.Controls.Panel3D
         }
         private void OnMouseButtonDown(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode)
-                return;
-
-            _lastMousePosition = location;
-
-            // End camera preview on any mouse click
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
             {
                 CancelPointer();
-                ToggleCameraPreview(false);
+
+                if (_editor.CameraPreviewMode != CameraPreviewType.None)
+                    ToggleCameraPreview(false);
+
                 return;
             }
+
+            _lastMousePosition = location;
 
             _doSectorSelection = false;
             _objectPlaced = false;
@@ -166,7 +165,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseWheelScroll(int delta, Point location)
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
                 return;
 
             if (_movementTimer.Animating)

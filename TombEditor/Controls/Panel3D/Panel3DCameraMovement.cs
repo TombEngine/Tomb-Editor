@@ -125,6 +125,7 @@ namespace TombEditor.Controls.Panel3D
                 return;
 
             _movementTimer.Stop(force: true);
+            CancelPointer();
             _lastWindow = GetForegroundWindow();
             _oldCamera = Camera;
             Camera = new FreeCamera(_oldCamera.GetPosition(), _oldCamera.RotationX, _oldCamera.RotationY - MathF.PI,
