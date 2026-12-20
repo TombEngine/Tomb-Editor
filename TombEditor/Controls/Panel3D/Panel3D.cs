@@ -390,8 +390,7 @@ namespace TombEditor.Controls.Panel3D
         {
             base.OnKeyUp(e);
 
-            if (_movementTimer.MoveKey == e.KeyCode)
-                _movementTimer.Stop();
+            _movementTimer.Release(e.KeyCode);
 
             if (_editor.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;

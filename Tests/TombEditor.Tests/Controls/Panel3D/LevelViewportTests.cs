@@ -103,6 +103,33 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void ReleasingTheFirstDirectionContinuesWithTheHeldZoomKey()
+    {
+        WithViewport((_, panel, _) =>
+        {
+            SampleCamera(panel);
+            float Distance() => Vector3.Distance(panel.Camera.GetPosition(), panel.Camera.GetTarget());
+
+            float initial = Distance();
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Left, 0);
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.PageDown, 0);
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.PageDown, 0x40000001);
+            PumpViewport(panel);
+            Assert.AreEqual(initial, Distance(), 0.1f);
+
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.Left, 0);
+            PumpViewport(panel);
+            float zoomed = Distance();
+            Assert.IsTrue(zoomed > initial);
+
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.PageDown, 0);
+            SampleCamera(panel);
+            Assert.AreEqual(zoomed, Distance());
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SplitHighlightEndsOnTheBoundKeyOrFocusLoss()
     {
         WithViewport((rig, panel, _) =>
