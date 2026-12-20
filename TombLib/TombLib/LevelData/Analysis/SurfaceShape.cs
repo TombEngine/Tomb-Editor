@@ -84,20 +84,35 @@ public readonly record struct SurfaceShape(int XnZp, int XpZp, int XpZn, int XnZ
     };
 
     /// <summary>
-    /// Gets the height of the surface at a point of the sector: on the plane of the triangle that holds the point. The flat triangle of a diagonal step has
-    /// the height of the corner opposite the step.
+    /// Gets the height of the flat triangle of a diagonal step or wall: the height of the corner opposite the named one. On a diagonal wall it is the floor or the ceiling
+    /// that is left beside the wall. A surface without a diagonal split gives the height of the corner of the lower X and Z.
     /// </summary>
+    public int FlatPartHeight
+        => DiagonalSplit == DiagonalSplit.None ? XnZn : HeightOf(Opposite(CornerOf(DiagonalSplit)));
+
+    /// <summary>
+    /// Gets the height of the surface at a point of the sector: on the plane of the triangle that holds the point. The flat triangle of a diagonal step has
+    /// the height of the corner opposite the step (<see cref="FlatPartHeight"/>).
+    /// </summary>
+    /// <remarks>
+    /// The diagonal of a diagonal step is a vertical face between the step and the flat triangle, so a point exactly on it has two heights. By default it is read on the
+    /// triangle that <see cref="IsOnSideOf"/> gives it, the triangle of the higher Z (<c>v &gt;= u</c>) or of the higher X and Z (<c>u + v &gt;= 1</c>): that is the step
+    /// at the corners of the higher Z and the flat triangle at the other two. With <paramref name="diagonalOnStep"/> it is read on the step at every corner.
+    /// </remarks>
     /// <param name="u">The fraction on X, 0 to 1.</param>
     /// <param name="v">The fraction on Z, 0 to 1.</param>
+    /// <param name="diagonalOnStep">Whether a point on the diagonal of a diagonal step or wall is read on the step, whichever corner it is at.</param>
     /// <returns>The height.</returns>
-    public float HeightAt(float u, float v)
+    public float HeightAt(float u, float v, bool diagonalOnStep = false)
     {
         if (DiagonalSplit != DiagonalSplit.None)
         {
             SectorEdge corner = CornerOf(DiagonalSplit);
+            bool isOnDiagonal = corner is SectorEdge.XnZp or SectorEdge.XpZn ? v == u : u + v == 1.0f;
 
-            if (!IsOnSideOf(corner, u, v))
-                return HeightOf(Opposite(corner));
+            // The two planes below meet on the diagonal of the split, so a point on it gets the height of the step from either.
+            if (!IsOnSideOf(corner, u, v) && !(diagonalOnStep && isOnDiagonal))
+                return FlatPartHeight;
         }
 
         if (SplitXEqualsZ)

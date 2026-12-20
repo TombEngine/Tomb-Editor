@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.TextViews;
@@ -214,9 +213,9 @@ public static class RoomTextMap
                 if ((floor ? FloorOpening(sector, x, z) : CeilingOpening(sector, x, z)) is { } portal)
                     return _letters.Of(portal).ToString();
 
-                SectorSurface shape = floor ? sector.Floor : sector.Ceiling;
+                SurfaceShape shape = SurfaceShape.Of(floor ? sector.Floor : sector.Ceiling);
 
-                return sector.Type == SectorType.Wall ? ClickText.Format(SurfaceShape.FlatPartHeight(shape)) : SurfaceShape.Cell(shape);
+                return sector.Type == SectorType.Wall ? ClickText.Format(shape.FlatPartHeight) : ClickText.HeightCell(shape);
             }, HeightPattern);
 
             List<LegendEntry> legend = Legend(used,
