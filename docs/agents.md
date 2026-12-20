@@ -155,6 +155,17 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   slope and step rules of the classic and TombEngine generators with the engine sources (TRX, TombEngine) and write
   down the differences (for example, which slopes enemies of each class cannot cross). A drawn viewport layer waits
   for the renderer rewrite.
+- **AG-29. One pathfinding generator.** The classic and TombEngine pathfinding generators
+  (`LevelData/Compilers/Pathfinding*.cs` and `Compilers/TombEngine/Pathfinding*.cs`) are mostly copies of each other.
+  The code is fragile and its output is right as far as anyone knows, so the order is strict. First, golden tests from
+  the unchanged code: a set of small levels built in code (steps and slopes of each height and direction, diagonal
+  splits, water, monkey swings, portals, flipped rooms, ghost blocks, the no-pathfinding flags) run through the
+  generator of every game version, with the boxes, overlaps and zones written to golden files; these tests need no WPF
+  and run on Linux. Then move the code that is the same for both into one shared class, keep each real difference as a
+  named per-engine point, and leave the goldens byte for byte the same. Finally, compare the generators with the engine
+  sources (TRX for the classic engines, TombEngine) and list every disagreement in `docs/pathfinding.md` with file and
+  line on both sides; fix none of them in this item, because each fix changes enemy behavior and is the owner's call.
+  Other copied code noticed in the compilers goes on the same list as follow-ups.
 
 ### TombIDE
 
@@ -197,8 +208,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 ## Order
 
 AG-00 and AG-01 first, then in parallel by tool, because the tools touch separate folders: AG-10 to AG-19 (Tomb
-Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-28) follow the Tomb
-Editor queries and commands they build on: AG-24 needs AG-23, AG-25 needs AG-13, AG-26 needs AG-12 and AG-16, AG-28 needs AG-13. AG-50
+Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-29) follow the Tomb
+Editor queries and commands they build on: AG-24 needs AG-23, AG-25 needs AG-13, AG-26 needs AG-12 and AG-16, AG-28 needs AG-13 and AG-29. AG-50
 to AG-52 close each tool's work, and the foundation items come last.
 
 The waves, the session prompt and the rules for cloud sessions are in [work-plan.md](work-plan.md).
