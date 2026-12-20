@@ -239,38 +239,41 @@ namespace TombEditor.Controls.Panel3D
                 _toolHandler?.Disengage();
             }
 
-            if (obj is Editor.RoomListChangedEvent)
-                _visibility.Clear();
-            else if (obj is Editor.RoomSectorPropertiesChangedEvent or Editor.ObjectChangedEvent { Object: PortalInstance })
+            if (obj is Editor.RoomSectorPropertiesChangedEvent or Editor.ObjectChangedEvent { Object: PortalInstance })
                 _visibility.InvalidatePortals();
 
-            // Update rooms
-            if (obj is IEditorRoomEvent)
+            if (obj is IEditorRoomEvent roomEvent)
             {
-                var room = ((IEditorRoomEvent)obj).Room;
+                var room = roomEvent.Room;
 
-                InvalidateRoom(room);
-                if (obj is Editor.RoomGeometryChangedEvent || obj is Editor.RoomPositionChangedEvent)
+                if (obj is Editor.RoomLightingChangedEvent)
+                    _levelRenderer?.InvalidateRoomMesh(room);
+                else
+                    InvalidateRoom(room);
+
+                if (obj is Editor.RoomGeometryChangedEvent or Editor.RoomPositionChangedEvent)
+                {
                     foreach (var portal in room.Portals)
                         InvalidateRoom(portal.AdjoiningRoom);
+                }
             }
 
-            if (obj is Editor.ObjectChangedEvent)
+            if (obj is Editor.ObjectChangedEvent { ChangeType: not ObjectChangeType.Remove, Object: LightInstance light })
+                _levelRenderer?.InvalidateRoomMesh(light.Room);
+
+            if (obj is Editor.SelectedSectorsChangedEvent or Editor.HighlightedSectorChangedEvent)
+                _levelRenderer?.InvalidateRoomMesh(_editor.SelectedRoom);
+
+            if (obj is Editor.SelectedRoomChangedEvent selection)
             {
-                var value = (Editor.ObjectChangedEvent)obj;
-                if (value.ChangeType != ObjectChangeType.Remove && value.Object is LightInstance)
-                    InvalidateRoom(value.Object.Room);
+                if (selection.Previous is { } previous)
+                    _levelRenderer?.InvalidateRoomMesh(previous);
+
+                _levelRenderer?.InvalidateRoomMesh(_editor.SelectedRoom);
             }
 
-            // Reset rooms render cache
-            if (obj is Editor.SelectedSectorsChangedEvent ||
-                obj is Editor.HighlightedSectorChangedEvent)
-                InvalidateRoom(_editor.SelectedRoom);
-            if (obj is Editor.SelectedRoomChangedEvent)
-                InvalidateRoom(((Editor.SelectedRoomChangedEvent)obj).Previous);
-            if (obj is Editor.RoomSectorPropertiesChangedEvent)
-                InvalidateRoom(((Editor.RoomSectorPropertiesChangedEvent)obj).Room);
-            if (obj is Editor.LoadedWadsChangedEvent ||
+            if (obj is Editor.RoomListChangedEvent ||
+                obj is Editor.LoadedWadsChangedEvent ||
                 obj is Editor.LoadedTexturesChangedEvent ||
                 obj is Editor.LoadedImportedGeometriesChangedEvent ||
                 obj is Editor.LevelChangedEvent ||

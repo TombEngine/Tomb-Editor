@@ -64,6 +64,8 @@ public sealed class TextureAtlas : IDisposable
     public const int MaxLayers = 16;
 
     private readonly IRhiDevice _device;
+    private readonly RectPackerSimpleStack[] _packers;
+    private readonly HashSet<Room> _mappedRooms = [];
     private readonly Dictionary<TexRegion, (int Layer, VectorInt2 Origin, Vector2 Scale)> _regions = new();
     private readonly Dictionary<SectorTexture, (int Layer, VectorInt2 Origin, VectorInt2 Size)> _sectorOverlays = new();
     private readonly (int Layer, VectorInt2 Origin) _whitePixel;
@@ -184,6 +186,12 @@ public sealed class TextureAtlas : IDisposable
                 else
                     CollectFace(objectRegions, ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2, ta.TexCoord3);
             }
+        }
+
+        foreach (var room in level.Rooms)
+        {
+            if (room?.RoomGeometry is not null)
+                _mappedRooms.Add(room);
         }
 
         Parallel.ForEach(level.Rooms,
@@ -360,6 +368,7 @@ public sealed class TextureAtlas : IDisposable
 
         // The shader samples a texture array even when the level fits in one layer.
         LayerCount = usedLayers;
+        _packers = packers[..usedLayers];
         if (usedLayers > 1)
             _logger.Info("Level atlas pool: {0}/{1} layers populated.", usedLayers, MaxLayers);
 
@@ -380,6 +389,60 @@ public sealed class TextureAtlas : IDisposable
         PointSampler = device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Mirror));
         Sampler = device.CreateSampler(new SamplerDesc(
             FilterMode.Anisotropic, AddressMode.Mirror, maxAnisotropy: 4));
+    }
+
+    internal void InvalidateRoom(Room room) => _mappedRooms.Remove(room);
+
+    /// <summary>Appends newly painted regions without moving existing UVs. A full pool requires repacking.</summary>
+    internal bool TryIncludeRooms(ReadOnlySpan<Room> rooms)
+    {
+        Span<Vector2> coordinates = stackalloc Vector2[3];
+
+        foreach (var room in rooms)
+        {
+            if (room.RoomGeometry is not { } geometry || _mappedRooms.Contains(room))
+                continue;
+
+            foreach (var area in geometry.TriangleTextureAreas)
+            {
+                coordinates[0] = area.TexCoord0;
+                coordinates[1] = area.TexCoord1;
+                coordinates[2] = area.TexCoord2;
+
+                if (!TryComputeRegion(area.Texture, coordinates, out var region) || _regions.ContainsKey(region))
+                    continue;
+
+                if (!TryAppendRegion(region))
+                    return false;
+            }
+
+            _mappedRooms.Add(room);
+        }
+
+        return true;
+    }
+
+    private bool TryAppendRegion(TexRegion region)
+    {
+        for (int layer = 0; layer < _packers.Length; layer++)
+        {
+            if (!TryPack(_packers[layer], region.W, region.H, out var origin))
+                continue;
+
+            var source = region.Texture.Image;
+            var bytes = _layerBytes[layer] ?? throw new InvalidOperationException("Missing atlas layer.");
+            BlitAndPad(bytes, Size.X, origin, source.ToByteArray(), source.Width * 4, region.X, region.Y, region.W, region.H);
+
+            int x = origin.X - Gutter;
+            int y = origin.Y - Gutter;
+            int offset = (y * Size.X + x) * 4;
+            _device.UpdateTexture(Texture, layer, x, y, region.W + 2 * Gutter, region.H + 2 * Gutter,
+                Size.X * 4, bytes.AsSpan(offset));
+            _regions.Add(region, (layer, origin, Vector2.One));
+            return true;
+        }
+
+        return false;
     }
 
     // ===================================================== Region collection

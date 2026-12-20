@@ -3,6 +3,7 @@ using TombEditor.Rendering;
 using TombEditor.Tests.Undo;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
@@ -197,6 +198,68 @@ public sealed class LevelRendererTests
             var low = Sample(ObjectTextureQuality.Low);
             Assert.IsTrue(low.All(value => Math.Abs(value - 110) <= 1));
             CollectionAssert.AreEqual(high, Sample(ObjectTextureQuality.High));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void PaintingAnUnusedRegionUpdatesTheNextFrameAndPreservesPreviousUvs()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var image = ImageC.CreateNew(128, 64);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, (byte)(x < 64 ? 255 : 0), (byte)(x < 64 ? 0 : 255), 0);
+        }
+
+        var texture = new WadTexture(image);
+        TextureArea Tile(float u) => new()
+        {
+            Texture = texture,
+            TexCoord0 = new Vector2(u, 0),
+            TexCoord1 = new Vector2(u + 64, 0),
+            TexCoord2 = new Vector2(u + 64, 64),
+            TexCoord3 = new Vector2(u, 64)
+        };
+
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, Tile(0));
+        room.BuildGeometry();
+        var target = room.WorldPos + new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
+        var camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateLookAtLeftHanded(target + Vector3.UnitY * 512, target, Vector3.UnitZ) *
+            Matrix4x4.CreateOrthographicLeftHanded(768, 768, 1, 1024);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+            false, false, false, false, false, false, false, EditorMode.FaceEdit, 10);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+            using var surface = new OffscreenSurface(device, 65, 65);
+
+            uint Sample()
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+            }
+
+            Assert.AreEqual(0xFF0000u, Sample());
+            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(64), false);
+            renderer.InvalidateRoom(room);
+            Assert.AreEqual(0x00FF00u, Sample());
+            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(0), false);
+            renderer.InvalidateRoom(room);
+            Assert.AreEqual(0xFF0000u, Sample());
         }
 
         Assert.AreEqual(0, device.ValidationErrorCount);

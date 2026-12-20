@@ -235,7 +235,7 @@ public sealed class LevelRenderer : IDisposable
 
         if (scene.Level != null)
         {
-            EnsureAtlas(scene.Level, scene.ObjectQuality);
+            EnsureAtlas(scene.Level, scene.ObjectQuality, visibleRooms);
 
             // Bindings are persistent across pipeline switches in this RHI,
             // so we set them once up front: the room / object / skybox
@@ -392,9 +392,10 @@ public sealed class LevelRenderer : IDisposable
 
     }
 
-    private void EnsureAtlas(Level level, ObjectTextureQuality quality)
+    private void EnsureAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)
     {
-        if (_atlas is not null && ReferenceEquals(_atlasLevel, level) && _atlasQuality == quality)
+        if (_atlas is not null && ReferenceEquals(_atlasLevel, level) && _atlasQuality == quality &&
+            _atlas.TryIncludeRooms(visibleRooms))
             return;
 
         if (_atlas is not null)
@@ -438,6 +439,13 @@ public sealed class LevelRenderer : IDisposable
     /// (RoomGeometryChanged / selection-rect changes touch every kind).
     /// </summary>
     public void InvalidateRoom(Room room)
+    {
+        _atlas?.InvalidateRoom(room);
+        InvalidateRoomMesh(room);
+    }
+
+    /// <summary>Refreshes baked colors and highlights without rescanning the texture regions.</summary>
+    internal void InvalidateRoomMesh(Room room)
     {
         Remove(RenderScene.RoomDrawKind.Geometry);
         Remove(RenderScene.RoomDrawKind.Texturing);
