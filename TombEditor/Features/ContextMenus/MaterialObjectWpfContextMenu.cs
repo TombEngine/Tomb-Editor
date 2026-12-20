@@ -157,10 +157,10 @@ internal static class MaterialObjectWpfContextMenu
         }
 
         // ----- Scale reset --------------------------------------------
-        var size  = (targetObject as ISizeable)?.Size.Length();
-        var scale = (targetObject as IScaleable)?.Scale;
-        if (targetObject is PositionBasedObjectInstance posS
-            && ((scale.HasValue && scale != 1.0f) || (size.HasValue && size != Math.Sqrt(3))))
+        bool scaled = (targetObject is IScaleable scaleable && scaleable.Scale != scaleable.DefaultScale)
+            || (targetObject is ISizeable sizeable && sizeable.Size != sizeable.DefaultSize);
+
+        if (targetObject is PositionBasedObjectInstance posS && scaled)
         {
             menu.Items.Add(Item("Reset scale", null,
                 () => EditorActions.ResetObjectScale(posS)));

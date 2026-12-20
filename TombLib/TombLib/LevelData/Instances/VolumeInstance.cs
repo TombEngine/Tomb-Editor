@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Numerics;
 
 namespace TombLib.LevelData
@@ -33,7 +35,7 @@ namespace TombLib.LevelData
 
         public float Size => Scale * _minSize;
 
-        public float DefaultScale => Level.SectorSizeUnit;
+        public float DefaultScale => _defaultScale;
         public float Scale
         {
             get { return _scale; }
@@ -117,7 +119,7 @@ namespace TombLib.LevelData
         public bool Enabled { get; set; } = true;
         public bool DetectInAdjacentRooms { get; set; } = false;
 
-        public EventSet EventSet { get; set; }
+        public EventSet? EventSet { get; set; }
 
         public override void CopyDependentLevelSettings(Room.CopyDependentLevelSettingsArgs args)
         {

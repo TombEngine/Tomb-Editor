@@ -420,13 +420,10 @@ namespace TombEditor
 
             _editor.UndoManager.PushObjectTransformed(obj);
 
-            if (obj is IScaleable)
-                (obj as IScaleable).Scale = 1;
-            else if (obj is ISizeable)
-            {
-                var o = (ISizeable)obj;
-                o.Size = o.DefaultSize;
-            }
+            if (obj is IScaleable scaleable)
+                scaleable.Scale = scaleable.DefaultScale;
+            else if (obj is ISizeable sizeable)
+                sizeable.Size = sizeable.DefaultSize;
 
             _editor.ObjectChange(obj, ObjectChangeType.Change);
         }
