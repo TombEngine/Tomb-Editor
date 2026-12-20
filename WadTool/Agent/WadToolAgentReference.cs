@@ -1,7 +1,6 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.Toolkit.Undo;
 using System;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Reference;
@@ -10,10 +9,7 @@ using TombLib.Workbench.DependencyInjection;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using WadTool.Commands;
-using WadTool.Features.Main;
-using WadTool.History;
-using WadTool.Operations;
+using WadTool.Composition;
 using WadTool.Services;
 using WadTool.Settings;
 
@@ -24,7 +20,7 @@ namespace WadTool.Agent;
 /// composed without the window, so it is made wherever .NET runs.
 /// </summary>
 /// <remarks>
-/// The catalog holds the two contributors of <see cref="Composition.WadToolServiceCollectionExtensions.AddWadTool"/> that declare every command that
+/// The catalog holds the two contributors of <see cref="WadToolServiceCollectionExtensions.AddWadToolCommandContributors"/> that declare every command that
 /// <see cref="WadToolAgentRules"/> lists, over a tool object with no wad and settings in memory; the undo commands, which no agent reaches, are left out. No command of it
 /// runs: the dialogs refuse every call (<see cref="DescribeOnlyService"/>). A listed command that the catalog lacks fails <see cref="Create"/>.
 /// </remarks>
@@ -45,27 +41,18 @@ public static class WadToolAgentReference
             .RequireEvery(WadToolAgentRules.CommandIds);
     }
 
-    // The container of the catalog: the tool object and the operations that the commands run, the command host and the two contributors.
+    // The container of the catalog: the settings in memory, the dialogs that refuse every call, the command host and the contributors with the tool object and the
+    // operations that the commands run.
     private static ServiceCollection CreateServices()
     {
         var services = new ServiceCollection();
 
         services.AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish()));
         services.AddSingleton(WadToolSettingsSession.CreateDetached(new Configuration()));
-        services.AddSingleton(static provider => new WadToolClass(provider.GetRequiredService<WadToolSettingsSession>()));
-        services.AddSingleton<IWadDocument>(static provider => provider.GetRequiredService<WadToolClass>());
-        services.AddSingleton<IWadSelection>(static provider => provider.GetRequiredService<WadToolClass>());
         services.AddSingleton(DescribeOnlyService.For<IWadToolDialogs>());
         services.AddSingleton<UserRunActivity>();
-        services.AddSingleton(new WadHistoryOptions());
-        services.AddSingleton(new UndoTracker());
-        services.AddSingleton<WadHistory>();
-        services.AddSingleton<WadToolShell>();
-        services.AddSingleton<WadFileService>();
-        services.AddSingleton<WadContentService>();
         services.AddWorkbenchCommands();
-        services.AddCommandContributor<WadToolCommandContributor>();
-        services.AddCommandContributor<WadContentCommandContributor>();
+        services.AddWadToolCommandContributors();
 
         return services;
     }

@@ -250,7 +250,18 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 
 - **AG-50. End-to-end tests** per tool over the real pipe: list the commands, run a query, run an edit, undo it.
 - **AG-51. Generated reference.** A command reference per tool generated from the catalog (ids, descriptions,
-  arguments, answers) and a "Connect an agent" guide in `docs/`.
+  arguments, answers) and a "Connect an agent" guide in `docs/`. Tomb Editor, WadTool, SoundTool and the projects
+  bridge of TombIDE have theirs; what remains:
+  - The Scripting Studio bridge (`tombide`) has no reference. Its commands are registered by the studio of an open
+    project, over the document session, the Problems list, the build service and the dispatcher of the window, and its
+    editor commands come from CodeKit's `EditorCommandFactory`, which needs an `EditorContextService`. Its reference
+    needs each studio contributor to make its descriptors without a running studio, and the editor commands to be
+    described without a context.
+  - The Tomb Editor reference shows answer fields with no description (`rooms`, `room`, `triggersRemoved` and others),
+    against the "Described for the model" rule: describe them in the answer records of the commands and regenerate.
+  - `ProjectAgentReference` passes no shell to the TombIDE project contributors, which take the concrete
+    `ShellViewModel` and read it only when a command runs; a narrow interface of the shell would let a describe-only
+    stand-in take its place.
 - **AG-52. A first-level walkthrough.** A scripted run that builds, textures, lights, compiles and play-tests a small
   level only through the agent commands; it proves coverage and is the example in the guide.
 

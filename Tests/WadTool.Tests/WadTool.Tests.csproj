@@ -7,7 +7,6 @@
   </ItemGroup>
   <!-- The view tests run on one UI thread that gives the application the DarkUI.WPF templates, metrics and palette (shared with the other test projects). -->
   <ItemGroup>
-    <Compile Include="..\Shared\AgentReferenceFiles.cs" Link="Shared\AgentReferenceFiles.cs" />
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\Characterization\Invariant.cs" Link="Shared\Characterization\Invariant.cs" />
@@ -20,6 +19,11 @@
     <Compile Include="..\Shared\StaUiThread.cs" Link="Shared\StaUiThread.cs" />
     <Compile Include="..\Shared\ThemingTestHost.cs" Link="Shared\ThemingTestHost.cs" />
     <Compile Include="..\Shared\XamlLocalizationKeys.cs" Link="Shared\XamlLocalizationKeys.cs" />
+  </ItemGroup>
+
+  <!-- The check that the committed command reference of the tool is current. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\AgentReferenceFiles.cs" Link="Shared\AgentReferenceFiles.cs" />
   </ItemGroup>
   <!-- The conversion to Tomb Engine reads the reference wad from the Assets folder next to the assemblies. -->
   <ItemGroup>

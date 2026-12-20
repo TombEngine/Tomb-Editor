@@ -204,7 +204,8 @@ mention the fallback when it materially limits repository context.
     so it cannot handle a move.
 - Build the tools that the solution does not cover: `Tools/ViewRender`,
     `Tools/ViewRender/StudioViews`, `Tools/DarkUiAbRender`,
-    `Tools/DependencyAudit`, and `TombLib/TombLib.Icons/Tools/IconPipeline`.
+    `Tools/DependencyAudit`, `Tools/AgentReference`, and
+    `TombLib/TombLib.Icons/Tools/IconPipeline`.
     Search `Tests/`, `Tools/`, `.github/`, and `Installer/` for the old path and
     namespace, and compile to catch name shadowing (CS0118) when a namespace
     gains a new sibling.

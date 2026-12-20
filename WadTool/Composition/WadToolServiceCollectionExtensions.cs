@@ -69,15 +69,9 @@ public static class WadToolServiceCollectionExtensions
         services.AddLogging(static builder => builder.AddNLog());
 
         services.AddSingleton(settings);
-        services.AddSingleton(static provider => new WadToolClass(provider.GetRequiredService<WadToolSettingsSession>()));
-        services.AddSingleton<IWadDocument>(static provider => provider.GetRequiredService<WadToolClass>());
-        services.AddSingleton<IWadSelection>(static provider => provider.GetRequiredService<WadToolClass>());
         services.AddSingleton<WadToolWindowSlot>();
         services.TryAddSingleton<IWadToolDialogs, WadToolDialogs>();
         services.TryAddSingleton<IPreviewPanelFactory, PreviewPanelFactory>();
-        services.AddSingleton<WadToolShell>();
-        services.AddSingleton<WadFileService>();
-        services.AddSingleton<WadContentService>();
         AddUndo(services);
         AddAgent(services, agentBridgeName ?? AgentInstance.CreateBridgeName(AgentTools.WadToolId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
 
@@ -86,12 +80,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddWorkbenchKeyBindings(keyBindingsFile);
-
-        // One contributor serves the commands and the keys: two registrations would subscribe to the tool object twice.
-        services.AddSingleton<WadToolCommandContributor>();
-        services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
-        services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
-        services.AddSingleton<ICommandContributor, WadContentCommandContributor>();
+        services.AddWadToolCommandContributors();
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<HostCommands>();
         services.AddSingleton<WadToolCommandBindings>();
@@ -120,10 +109,23 @@ public static class WadToolServiceCollectionExtensions
         return services;
     }
 
-    // One history holds the destination wad, and it is the active history of the tracker, which the undo commands follow. The history has no dispatcher: every change of the wad is made
-    // on the UI thread, where the commands and the bindings of the views run. The options are registered with TryAdd, so a test sets a small budget.
-    private static void AddUndo(IServiceCollection services)
+    /// <summary>
+    /// Registers the tool object with its narrow views, the history of the wad, the operations that the commands run and the two contributors of the wad commands.
+    /// </summary>
+    /// <param name="services">The service collection, which holds the settings session, the dialogs, the run activity of the user and the language service.</param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// <see cref="AddWadTool"/> registers them with the rest of the program, and the command reference for agents (<see cref="WadToolAgentReference"/>) registers them
+    /// alone to describe their commands. One history holds the destination wad, and it is the active history of the tracker, which the undo commands follow. The history has
+    /// no dispatcher: every change of the wad is made on the UI thread, where the commands and the bindings of the views run. The options of the history are registered
+    /// with TryAdd, so a test sets a small budget.
+    /// </remarks>
+    public static IServiceCollection AddWadToolCommandContributors(this IServiceCollection services)
     {
+        services.AddSingleton(static provider => new WadToolClass(provider.GetRequiredService<WadToolSettingsSession>()));
+        services.AddSingleton<IWadDocument>(static provider => provider.GetRequiredService<WadToolClass>());
+        services.AddSingleton<IWadSelection>(static provider => provider.GetRequiredService<WadToolClass>());
+
         services.TryAddSingleton(new WadHistoryOptions());
         services.AddSingleton(static _ => new UndoTracker(reportFault: static exception => s_logger.Error(exception, "An undo step failed.")));
         services.AddSingleton(static provider => new WadHistory(
@@ -132,6 +134,22 @@ public static class WadToolServiceCollectionExtensions
             provider.GetRequiredService<WadHistoryOptions>(),
             provider.GetRequiredService<ILocalizationService>()));
 
+        services.AddSingleton<WadToolShell>();
+        services.AddSingleton<WadFileService>();
+        services.AddSingleton<WadContentService>();
+
+        // One contributor serves the commands and the keys: two registrations would subscribe to the tool object twice.
+        services.AddSingleton<WadToolCommandContributor>();
+        services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
+        services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
+        services.AddSingleton<ICommandContributor, WadContentCommandContributor>();
+
+        return services;
+    }
+
+    // The undo commands of the workbench, over the history of the wad (AddWadToolCommandContributors).
+    private static void AddUndo(IServiceCollection services)
+    {
         services.AddSingleton(static provider => new UndoCommandSet(
             provider.GetRequiredService<UndoTracker>(),
             CreateUndoOptions(provider)));

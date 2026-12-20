@@ -113,9 +113,62 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandContributor<LegacyCommandContributor>();
         services.AddCommandContributor<TombEditorUndoContributor>();
 
-        // The command groups that moved to the suite architecture. A group declares the legacy ids of its commands itself and the legacy contributor leaves those ids out
-        // (services.AddCommandGroup<TGroup>()).
+        services.AddTombEditorCommandGroups();
 
+        // The backup of the level when an agent session starts.
+        services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
+
+        // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
+        services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
+        services.AddSingleton<LegacyCommandStates>();
+        services.AddSingleton(static provider => new HostCommands(provider.GetRequiredService<CommandHost>()));
+        services.AddSingleton(static provider => new CommandStateRelay(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<LegacyCommandStates>(), provider.GetService<IUiDispatcher>()));
+        services.AddSingleton<EditorSurfaceBindings>();
+
+        // The command palette: the legacy commands in a popup of the main window, opened by the command ShowCommandPalette. Only the palette host is registered, not the palette commands of the workbench,
+        // whose default keys (Ctrl+T among them) belong to commands of the editor.
+        services.AddSingleton<CommandPaletteRows>();
+        services.AddPaletteHost(provider => CreatePaletteOptions(provider, paletteRecentsFile ?? TombEditorUserData.PaletteRecentsFile));
+        services.AddSingleton(static provider =>
+        {
+            // The palette shows the key that each command has now, which follows a rebinding.
+            var host = provider.GetRequiredService<PaletteHost>();
+            var shortcuts = provider.GetRequiredService<ShortcutTexts>();
+
+            host.GetShortcutText = id => shortcuts[id];
+
+            return new CommandPaletteLauncher(host);
+        });
+
+        // Tomb Editor can run several instances on one configuration: the store takes the turn on the file for a save and merges with what the file holds then, so a rebinding in one
+        // instance is not taken back by another. It is registered by itself because the start of the shortcuts reads why a file was refused from it.
+        string overridesFile = keyBindingsFile ?? TombEditorUserData.KeyBindingsFile;
+
+        services.AddSingleton<SharedKeyBindingOverrideStore>(provider => new TombEditorKeyBindingOverrideStore(overridesFile, provider.GetService<ILoggerFactory>()?.CreateLogger("TombEditor.KeyBindings")));
+        services.AddWorkbenchKeyBindings(overridesFile, static provider => provider.GetRequiredService<SharedKeyBindingOverrideStore>());
+        services.AddKeyBindingContributor<TombEditorKeyContributor>();
+        services.AddSingleton<ShortcutTexts>();
+        services.AddSingleton<SplitHighlightKeys>();
+        services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
+
+        services.AddTombEditorAgent(AgentInstance.CreateBridgeName(AgentTools.TombEditorId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the command groups that moved to the suite architecture, each with the services that its commands run on.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// A group declares the legacy ids of its commands itself, and the legacy contributor leaves those ids out. <see cref="AddTombEditor"/> registers the groups with
+    /// the rest of the program, and the command reference for agents (<see cref="TombEditorAgentReference"/>) registers them alone to describe their commands. The
+    /// services that reach past the level, the graphics device of the view (<see cref="IGraphicsDeviceSource"/>) and the recent files of the user
+    /// (<see cref="IRecentLevelFiles"/>), are registered only when the caller has not registered its own.
+    /// </remarks>
+    public static IServiceCollection AddTombEditorCommandGroups(this IServiceCollection services)
+    {
         // Geometry and Sectors.
         services.AddSingleton<ISectorServices, SectorServices>();
         services.AddCommandGroup<GeometryCommandContributor>();
@@ -133,17 +186,17 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
 
-        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, and the look that draws the level offscreen for an agent.
+        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, and the look that draws the level offscreen for an agent. A
+        // caller that has no view registers a graphics device source of its own first.
         services.AddSingleton<INavigationServices, NavigationServices>();
-        services.AddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
+        services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
         services.AddSingleton<ILookServices, LookServices>();
         services.AddCommandGroup<NavigationCommandContributor>();
 
-        // Level files: new, open and save of the level without a dialog, and the backup of the level when an agent session starts. A test registers recent files of its own, so it never writes the list of the user.
+        // Level files: new, open and save of the level without a dialog. A test registers recent files of its own, so it never writes the list of the user.
         services.TryAddSingleton<IRecentLevelFiles>(static _ => RecentLevelFiles.User);
         services.AddSingleton<ILevelFileServices, LevelFileServices>();
         services.AddCommandGroup<LevelFilesCommandContributor>();
-        services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
 
         // Level build: the compile of the level without a window, its log, and the level checks.
         services.AddSingleton<ILevelBuildServices, LevelBuildServices>();
@@ -216,41 +269,6 @@ public static class TombEditorServiceCollectionExtensions
         // Building blocks: corridors, portals between rooms, doors with their triggers, stairs, slopes, pits and ledges, each one undo step.
         services.AddSingleton<IBuildingServices, BuildingServices>();
         services.AddCommandGroup<BuildingCommandContributor>();
-
-        // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
-        services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
-        services.AddSingleton<LegacyCommandStates>();
-        services.AddSingleton(static provider => new HostCommands(provider.GetRequiredService<CommandHost>()));
-        services.AddSingleton(static provider => new CommandStateRelay(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<LegacyCommandStates>(), provider.GetService<IUiDispatcher>()));
-        services.AddSingleton<EditorSurfaceBindings>();
-
-        // The command palette: the legacy commands in a popup of the main window, opened by the command ShowCommandPalette. Only the palette host is registered, not the palette commands of the workbench,
-        // whose default keys (Ctrl+T among them) belong to commands of the editor.
-        services.AddSingleton<CommandPaletteRows>();
-        services.AddPaletteHost(provider => CreatePaletteOptions(provider, paletteRecentsFile ?? TombEditorUserData.PaletteRecentsFile));
-        services.AddSingleton(static provider =>
-        {
-            // The palette shows the key that each command has now, which follows a rebinding.
-            var host = provider.GetRequiredService<PaletteHost>();
-            var shortcuts = provider.GetRequiredService<ShortcutTexts>();
-
-            host.GetShortcutText = id => shortcuts[id];
-
-            return new CommandPaletteLauncher(host);
-        });
-
-        // Tomb Editor can run several instances on one configuration: the store takes the turn on the file for a save and merges with what the file holds then, so a rebinding in one
-        // instance is not taken back by another. It is registered by itself because the start of the shortcuts reads why a file was refused from it.
-        string overridesFile = keyBindingsFile ?? TombEditorUserData.KeyBindingsFile;
-
-        services.AddSingleton<SharedKeyBindingOverrideStore>(provider => new TombEditorKeyBindingOverrideStore(overridesFile, provider.GetService<ILoggerFactory>()?.CreateLogger("TombEditor.KeyBindings")));
-        services.AddWorkbenchKeyBindings(overridesFile, static provider => provider.GetRequiredService<SharedKeyBindingOverrideStore>());
-        services.AddKeyBindingContributor<TombEditorKeyContributor>();
-        services.AddSingleton<ShortcutTexts>();
-        services.AddSingleton<SplitHighlightKeys>();
-        services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
-
-        services.AddTombEditorAgent(AgentInstance.CreateBridgeName(AgentTools.TombEditorId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
 
         return services;
     }

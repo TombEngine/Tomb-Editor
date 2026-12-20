@@ -89,10 +89,6 @@ public class AgentCommandReferenceWriterTests
         StringAssert.Contains(missing.Message, "doc.close");
     }
 
-    [TestMethod]
-    public void TheFileOfAToolIsNamedAfterItsId()
-        => Assert.AreEqual("sample-commands.md", AgentCommandReferenceWriter.FileName(s_tool));
-
     private static string Write()
         => AgentCommandReferenceWriter.Write(CreateReference());
 

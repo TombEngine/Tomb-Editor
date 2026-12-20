@@ -26,9 +26,11 @@ touches has a warning. The tool and the tests that need no WPF ran on Linux (bel
     every call throws.
 - Each program composes its catalog for the reference without its window, its dialogs or a graphics device, in its
   `Agent` folder: `TombEditorAgentReference`, `WadToolAgentReference`, `SoundToolAgentReference`,
-  `ProjectAgentReference` (TombIDE). Tomb Editor registers the command groups of `AddTombEditor` and the history over an
-  editor that does not exist; WadTool the two contributors over a tool object with no wad; SoundTool the contributor
-  over a view model with default settings; TombIDE the four agent contributors.
+  `ProjectAgentReference` (TombIDE). Tomb Editor registers the history and `AddTombEditorCommandGroups` (the command
+  groups, which `AddTombEditor` registers through the same method) over an editor that does not exist; WadTool
+  `AddWadToolCommandContributors` (the tool object, history, operations and the two contributors, shared with
+  `AddWadTool`) over settings in memory; SoundTool the contributor over a view model with default settings; TombIDE the
+  four agent contributors.
 - `AppLocalization.CreateEnglish()` (TombLib.WPF): an adapter of its own with the English texts, so a generated text is
   the same on every machine.
 - `Tools/AgentReference` (with README): writes the references, `--check` exits 1 when one is stale. It references the
@@ -52,7 +54,7 @@ wave-4 branch renamed it differently, keep one and regenerate the references.
 ## Tests
 
 - New, run on Linux, pass:
-  - `TombLib.Workbench.Tests/AgentBridge/Reference/JsonSchemaOutlineTests` (8) and `AgentCommandReferenceWriterTests` (7).
+  - `TombLib.Workbench.Tests/AgentBridge/Reference/JsonSchemaOutlineTests` (8) and `AgentCommandReferenceWriterTests` (6).
   - `TheCommittedReferenceIsCurrent` in `TombEditor.Tests/Agent/TombEditorAgentReferenceTests`,
     `WadTool.Tests/Agent/WadToolAgentReferenceTests`, `SoundTool.Tests/Agent/SoundToolAgentReferenceTests` and
     `TombIDE.Tests/Agent/ProjectAgentReferenceTests`: the stale check, through `Tests/Shared/AgentReferenceFiles.cs`.
@@ -78,12 +80,30 @@ wave-4 branch renamed it differently, keep one and regenerate the references.
 ## When merging
 
 - Every branch that adds, removes or rewords an agent command makes the references stale: after merging, run the tool
-  and commit `docs/agents`. A new Tomb Editor command group must also be registered in
-  `TombEditorAgentReference.CreateServices` (one or two lines, as in `AddTombEditor`); a listed id that the reference
-  catalog lacks makes `Create()` throw with the id, and the Windows comparison test catches a group that only adds
-  unlisted commands. The same holds for a new contributor of WadTool, SoundTool or the TombIDE projects bridge.
+  and commit `docs/agents`. A branch that adds a Tomb Editor command group in `AddTombEditor` conflicts with this one:
+  the groups now sit in `AddTombEditorCommandGroups`, so put the new group there and the reference gets it. The same
+  holds for a new WadTool contributor (`AddWadToolCommandContributors`). A new contributor of SoundTool or of the TombIDE
+  projects bridge is still registered in its reference by hand; a listed id that a reference catalog lacks makes
+  `Create()` throw with the id.
 - `run_batch` is described in the guide as offered "when the bridge of the tool runs batches": the packed Toolkit of
   this base (83.12) has no batches; the AG-03 suite wiring brings them.
+
+## Review fixes
+
+- The command groups of Tomb Editor are registered once, in `AddTombEditorCommandGroups`, which `AddTombEditor` and
+  `TombEditorAgentReference` both call; the graphics device source is registered there with `TryAdd`, as the recent
+  files already were, so the reference registers its describe-only stand-ins first. The level backup of an agent
+  session stays in `AddTombEditor`. WadTool shares `AddWadToolCommandContributors` the same way; the contributors keep
+  their order after the undo contributor. `--check` reports all four references current, so the catalogs are unchanged.
+- Deleted `TheFileOfAToolIsNamedAfterItsId`, which pinned one value.
+- `docs/agents.md` (AG-51) records what remains: the Scripting Studio reference, the answer fields of Tomb Editor with
+  no description (88 rows of the generated reference), and the missing shell of `ProjectAgentReference`.
+- Nits: `GroupHostRig` and `GroupCommandRow` use `AppLocalization.CreateEnglish()`; the linked
+  `AgentReferenceFiles.cs` has an item group and comment of its own in the four test projects; the tool project no
+  longer restates the target framework; `AGENTS.md` lists `Tools/AgentReference` among the tools a move must build.
+- After the fixes, on Linux: full solution build 0 errors; `Tools/AgentReference --check` all current; full runs of
+  TombLib.Workbench.Tests, TombEditor.Tests, WadTool.Tests, SoundTool.Tests and TombIDE.Tests have no failure outside the
+  baseline except the same data rows named above; the hygiene tests of TombLib.Tests pass.
 
 ## Not done
 
@@ -92,8 +112,9 @@ wave-4 branch renamed it differently, keep one and regenerate the references.
   which need the document session, the problems, the build service and the dispatcher of a running studio, and the
   editor commands come from CodeKit's `EditorCommandFactory` over an `EditorContextService`. Composing them without the
   window means giving each of those classes a static factory of its descriptors; that reshapes the studio's agent code
-  and was left for a change of its own. The guide says the agent reads those commands with `list_commands`.
-- `ProjectAgentReference` passes a missing shell (`null!`): the four TombIDE contributors take the concrete
+  and was left for a change of its own, recorded under AG-51 in `docs/agents.md`. A partial reference of the suite-owned
+  studio contributors was not made: each takes services of the running studio, so it needs the same reshaping. The guide says the agent reads those commands with `list_commands`.
+- `ProjectAgentReference` passes a missing shell (`null!`), recorded in `docs/agents.md`: the four TombIDE contributors take the concrete
   `ShellViewModel`, which cannot be made without the window, and read nothing of it while they make their descriptors
   (the existing `ProjectAgentBridgeTests` builds them the same way). Giving the contributors an interface of the shell
   would remove it.
@@ -110,3 +131,10 @@ wave-4 branch renamed it differently, keep one and regenerate the references.
   line per command (the suite would add its Auto availability there). The suite would then keep only
   `AgentToolReference` and the agent-specific parts of the writer (instructions, modes) and call the library for the
   rest; `JsonSchemaOutline` and `SchemaField` would go.
+- **Editor command descriptors without a live context.** `EditorCommandFactory.CreateCommands` of
+  `Nickelony.CodeKit.Editor.Commands` needs an `EditorContextService` (with a UI dispatcher) and the host hooks, though
+  the ids, texts and schemas of the editor commands depend on neither. Any host of the CodeKit editor that publishes a
+  reference or a help page of its commands, or lists them before a document is open, needs them without a context.
+  Proposed API: `EditorCommandFactory.Describe(EditorCommandOptions?) -> IReadOnlyList<CommandDescriptor>` whose
+  handlers refuse to run, or a split of `CreateCommands` into a descriptor table and a binding of handlers to a context
+  (reshaping the existing factory). The studio reference of TombIDE would call it for the `editor.*` commands.
