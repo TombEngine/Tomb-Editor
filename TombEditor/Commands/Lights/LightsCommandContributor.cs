@@ -1,0 +1,45 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using TombEditor.Composition;
+using TombLib.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Commands.Lights;
+
+/// <summary>
+/// The Lights command group: the Actions <c>lights.*</c> that add, move and edit lights, set the ambient light and the sun light of rooms, and relight rooms (<see cref="ILightServices"/>). The group
+/// claims no legacy command: the Add light commands of the menu start the placement of the mouse, and the lighting panel edits the selected light, so they stay with <see cref="LegacyCommandContributor"/>.
+/// </summary>
+/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="states">Tells which commands are toggles and whether they are on.</param>
+/// <param name="services">The cores.</param>
+/// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+public sealed class LightsCommandContributor(
+    EditorAccessor editor,
+    LegacyCommandStates states,
+    ILightServices services,
+    ILocalizationService? text = null,
+    Func<IWindowOwner?>? getWindowOwner = null)
+    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+{
+    /// <inheritdoc />
+    public override string Contributor => "lights";
+
+    /// <inheritdoc />
+    protected override string CategoryKey => "Lights.Category";
+
+    /// <inheritdoc />
+    protected override IEnumerable<CommandDescriptor> CreateCores()
+    {
+        yield return Core<AddLightArguments, LightResult>(LightsCommandIds.Add, "Lights.Add", services.Add);
+        yield return Core<MoveLightArguments, LightResult>(LightsCommandIds.Move, "Lights.Move", services.Move);
+        yield return Core<EditLightArguments, LightResult>(LightsCommandIds.Edit, "Lights.Edit", services.Edit);
+        yield return Core<SetRoomAmbientArguments, RoomAmbientResult>(LightsCommandIds.SetRoomAmbient, "Lights.SetRoomAmbient", services.SetRoomAmbient);
+        yield return Core<SetRoomSunArguments, RoomSunResult>(LightsCommandIds.SetRoomSun, "Lights.SetRoomSun", services.SetRoomSun);
+        yield return Core<RelightArguments, RelightResult>(LightsCommandIds.Relight, "Lights.Relight", services.Relight);
+    }
+}

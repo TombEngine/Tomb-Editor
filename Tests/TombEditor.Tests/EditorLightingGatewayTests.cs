@@ -85,6 +85,30 @@ public class EditorLightingGatewayTests
     }
 
     [TestMethod]
+    public void RelightBakesOutsideTheLightingMode_OnceARoom_WithoutUnsavedChanges()
+    {
+        using var editor = CreateEditor();
+        var room = editor.Level.Rooms[0];
+
+        room.InvalidateLighting();
+
+        var lightingEventCount = 0;
+
+        editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.RoomLightingChangedEvent)
+                lightingEventCount++;
+        };
+
+        editor.RelightRooms([room, room]);
+
+        Assert.AreNotEqual(EditorMode.Lighting, editor.Mode);
+        Assert.IsFalse(room.PendingRelight);
+        Assert.AreEqual(1, lightingEventCount);
+        Assert.IsFalse(editor.HasUnsavedChanges);
+    }
+
+    [TestMethod]
     public void SameRoomLightTransformUndoRelightsOneRoom()
     {
         using var editor = CreateEditor();

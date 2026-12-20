@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.Lights;
 using TombEditor.Commands.Objects;
 using TombLib.Workbench.AgentBridge;
 
@@ -15,7 +16,7 @@ namespace TombEditor.Agent;
 /// <para>
 /// The list holds the cores of the command groups and nothing else: the Queries that read the level back (<c>level.summary</c>, <c>rooms.list</c>, <c>rooms.get</c>, <c>sectors.get</c>,
 /// <c>objects.list</c>, <c>objects.get</c>, and the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>, <c>eventSets.list</c> and <c>textures.list</c>) and the
-/// Actions that change the rooms, the sectors, the geometry and the objects. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected. A Query
+/// Actions that change the rooms, the sectors, the geometry, the objects and the lights. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
 /// </para>
 /// <para>
@@ -40,6 +41,9 @@ namespace TombEditor.Agent;
 /// Every other core changes level data. A core whose size of a step can depend on the toolbar (<c>geometry.randomize</c>, <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and
 /// <c>geometry.average</c>) takes an optional step height and uses 256 units, one click, without it; the commands of the user pass the step height of the toolbar. A run of <c>geometry.randomize</c>
 /// without a seed cannot be repeated.
+/// </para>
+/// <para>
+/// <c>lights.relight</c> is the one listed Action that changes no level data: it bakes the lighting of rooms that the editor shows, as the Lighting mode does, and makes no undo step.
 /// </para>
 /// </remarks>
 public static class TombEditorAgentRules
@@ -108,7 +112,15 @@ public static class TombEditorAgentRules
         ObjectsCommandIds.GenerateLuaNames,
         ObjectsCommandIds.SplitSectorObject,
         ObjectsCommandIds.Delete,
-        ObjectsCommandIds.ColorStaticMeshes
+        ObjectsCommandIds.ColorStaticMeshes,
+
+        // Lights.
+        LightsCommandIds.Add,
+        LightsCommandIds.Move,
+        LightsCommandIds.Edit,
+        LightsCommandIds.SetRoomAmbient,
+        LightsCommandIds.SetRoomSun,
+        LightsCommandIds.Relight
     ];
 
     /// <summary>Creates the rule.</summary>
