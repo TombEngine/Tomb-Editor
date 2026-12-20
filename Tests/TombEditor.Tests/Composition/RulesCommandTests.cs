@@ -84,7 +84,11 @@ public class RulesCommandTests
             Assert.AreEqual(768, set.Movement.Headroom);
             Assert.IsFalse(set.MovementIsDefault);
             Assert.AreEqual(steps + 1, rig.UndoSteps);
-            Assert.IsFalse(rig.Read<RulesAnswer>(RulesCommandIds.Get).MovementIsDefault);
+
+            RulesAnswer after = rig.Read<RulesAnswer>(RulesCommandIds.Get);
+
+            Assert.IsFalse(after.MovementIsDefault);
+            Assert.AreEqual(after.Fingerprint, set.Fingerprint, "The edit answers the fingerprint that rules.get gives after it.");
 
             rig.RunUi("edit.undo").AssertCompleted();
 
@@ -120,6 +124,7 @@ public class RulesCommandTests
 
             CollectionAssert.AreEqual(new[] { "climbHeight", "landingGap" }, reset.Changed.ToArray());
             Assert.IsTrue(reset.MovementIsDefault);
+            Assert.AreEqual(rig.Read<RulesAnswer>(RulesCommandIds.Get).Fingerprint, reset.Fingerprint);
             Assert.AreEqual(MovementProfile.Default, rig.Editor.Level.Settings.MovementProfile);
             Assert.AreEqual(steps + 1, rig.UndoSteps);
         });
@@ -143,6 +148,26 @@ public class RulesCommandTests
             Assert.AreEqual(0.75f, after.Limits.GrabGap);
             StringAssert.Contains(after.Basis, "movement setting of the level");
         });
+    }
+
+    [TestMethod]
+    public void AGameWithoutCrawlingIgnoresTheStoredCrawlHeight_SoAHeadroomBelowItIsSet()
+    {
+        WithRig(rig =>
+        {
+            int stored = rig.Editor.Level.Settings.MovementProfile.CrawlHeight;
+
+            Assert.IsTrue(stored > 384, "The fixture keeps the default crawl height, which is above the new headroom.");
+
+            int steps = rig.UndoSteps;
+            MovementResult set = rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"headroom\": 384}");
+
+            CollectionAssert.AreEqual(new[] { "headroom" }, set.Changed.ToArray());
+            Assert.AreEqual(384, set.Movement.Headroom);
+            Assert.IsNull(set.Movement.CrawlHeight, "TR2 has no crawling.");
+            Assert.AreEqual(384, rig.Editor.Level.Settings.MovementProfile.Headroom);
+            Assert.AreEqual(steps + 1, rig.UndoSteps);
+        }, FixtureKind.Tr2);
     }
 
     [TestMethod]
@@ -174,6 +199,7 @@ public class RulesCommandTests
         yield return ("a climb below the step", Ten, Invalid, "{\"climbHeight\": 256}");
         yield return ("a height out of range", Ten, Invalid, "{\"safeDropHeight\": -1}");
         yield return ("a crawl height in TR2", FixtureKind.Tr2, CommandRunOutcome.Unavailable, "{\"crawlHeight\": 512}");
+        yield return ("a crawl height above the headroom", Ten, Invalid, "{\"headroom\": 384}");
     }
 
     private static void WithRig(Action<RulesRig> body, FixtureKind kind = FixtureKind.TombEngine)

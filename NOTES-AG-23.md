@@ -26,8 +26,13 @@
 | Id | Kind | What it does |
 | --- | --- | --- |
 | `rules.get` | Query | movement limits of the level (as `MovementLimits`, crawl null without crawling), whether they are the defaults, the engine defaults, the moves of the engine (crawl, climbable walls, monkey swing) and the engine limits; fingerprint |
-| `rules.set-movement` | Action | changes the given limits (all arguments optional, at least one); one undo step of the level settings, none when nothing changes; refuses values that do not fit (invalid arguments) and a crawl height for TR1/TR2 (unavailable); answers `changed`, the limits after and `movementIsDefault` |
-| `rules.reset-movement` | Action | puts the defaults back; one undo step, none when the level has the defaults |
+| `rules.set-movement` | Action | changes the given limits (all arguments optional, at least one); one undo step of the level settings, none when nothing changes; refuses values that do not fit (invalid arguments) and a crawl height for TR1/TR2 (unavailable); answers `changed`, the limits after, `movementIsDefault` and the `fingerprint` that `rules.get` gives after the change |
+| `rules.reset-movement` | Action | puts the defaults back; one undo step, none when the level has the defaults; same answer |
+
+The values are judged as the engine uses them (`profile.ForGame(game).FindProblems()`): on TR1/TR2 (and TR1X,
+TR2X) the stored crawl height is ignored, so a headroom below it is accepted there. The Gameplay page judges the same
+way, and its warning follows a change of the game version. The edit answer is built from `Get()`, so its fingerprint
+is the one `rules.get` answers next.
 
 All three are on the allow-list as recommended (`TombEditorAgentRules`): one query and two single undo steps.
 
@@ -82,7 +87,8 @@ for TR1/TR2. It edits the clone the window edits, so Apply and OK store it as on
 
 Run on Linux, passing:
 
-- `Tests/TombLib.Tests/LevelData/MovementProfileTests.cs` (problems, crawling per game).
+- `Tests/TombLib.Tests/LevelData/MovementProfileTests.cs` (problems, crawling per game, a crawl height above the
+  headroom being a problem only for games that crawl).
 - `Tests/TombLib.Tests/LevelData/IO/Prj2MovementProfileTests.cs` (round trip with a fractional grab gap, no chunk
   for the defaults and the same bytes for an equal profile, settings-only load).
 - `Tests/TombLib.Tests/LevelData/Analysis/Limits/EngineLimitsTests.cs` (catalog values per game, TEN no limits,
@@ -94,7 +100,8 @@ Run on Linux, passing:
 Need Windows (WPF):
 
 - `Tests/TombEditor.Tests/Composition/RulesCommandTests.cs` (texts, `rules.get` for TEN and TR2, one undo step with
-  undo and redo, reset, `space.jump` following the setting, refusals without a change).
+  undo and redo, the edit fingerprint equal to the next `rules.get`, reset, a headroom below the stored crawl height
+  set on TR2 and refused on TEN, `space.jump` following the setting, refusals without a change).
 - `TombEditorAgentRulesTests` (the three ids, sample runs, the `AgentCommands.txt` golden),
   `LocalizationKeyTests`, `SpatialQueryTests`, and the fixture goldens `TheFixtureLevelIsWhatTheGoldenSays` and
   `TheLegacyFixtureLevelIsWhatTheGoldenSays`.
@@ -106,7 +113,9 @@ Need Windows (WPF):
     from the goldens only in that line and in path separators).
   - `AgentCommands.txt`: three new blocks after `space.line-of-sight`, and the new landing and grab gap descriptions in
     `space.sector`, `space.route` and `space.jump`; all six blocks were written by calling `CommandDescriptor.Create` on
-    the built types on Linux (the code path of the golden test) and compared. If the golden test fails, regenerate.
+    the built types on Linux (the code path of the golden test) and compared. The `fingerprint` added to the answer of
+    `rules.set-movement` and `rules.reset-movement` in the review round was checked the same way (a throwaway test
+    dumped the result schema of `MovementResult`; both golden lines match it). If the golden test fails, regenerate.
 - Open Level Settings > Gameplay: rows, units, the crawl row off for a TR2 level, the warning for a landing gap above
   the grab gap, Reset, Apply then undo/redo, save and reopen the level with a changed profile.
 - Through the bridge: `rules.get`, `rules.set-movement {"grabGap": 3.2}`, `space.jump` across 3 sectors, undo.
@@ -119,6 +128,16 @@ Need Windows (WPF):
   offers".
 - Nullable: `LevelSettings.cs`, `Prj2Writer.cs` and `Prj2Loader.cs` got one or a few lines each and no
   `#nullable enable`: the directive would surface hundreds of warnings in these legacy files. `Prj2Chunks.cs` got it.
+
+## Known limits (review nits, not changed)
+
+- The warning bar of the Gameplay page shows the English sentences of `MovementProfile.FindProblems` inside the
+  localized `MovementProblems` text, so the details stay English in other languages. Structured problems (a kind and
+  the values) localized per surface would fix it; left for a later pass.
+- OK and Apply still store a profile with problems (the page only warns). A later `rules.set-movement` is then refused
+  until the call also fixes the clashing values (the refusal names them) or `rules.reset-movement` runs.
+- The nullable directive is not added to `LevelSettings.cs`, `Prj2Writer.cs` and `Prj2Loader.cs` (see Not verified);
+  this note is the record for the merge notes.
 
 ## Left out
 

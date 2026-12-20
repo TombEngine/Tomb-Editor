@@ -48,8 +48,9 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
         if (arguments.CrawlHeight is not null && !MovementProfile.Default.ForGame(settings.GameVersion).CanCrawl)
             throw new CommandRefusedException($"The engine of {settings.GameVersion} has no crawling, so the level has no crawl height. Leave crawlHeight out.", PopupType.Info);
 
+        // The values are judged as the engine uses them, so the crawl height that a game without crawling ignores does not count.
         MovementProfile profile = Apply(settings.MovementProfile, arguments);
-        IReadOnlyList<string> problems = profile.FindProblems();
+        IReadOnlyList<string> problems = profile.ForGame(settings.GameVersion).FindProblems();
 
         if (problems.Count > 0)
             throw new CommandInvalidArgumentsException(string.Join(" ", problems));
@@ -96,9 +97,10 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
             current.UpdateLevelSettingsWithUndo(replacement);
         }
 
-        MovementProfile stored = current.Level.Settings.MovementProfile;
+        // The answer of rules.get after the change, so the fingerprint is the one that rules.get gives now.
+        RulesAnswer rules = Get();
 
-        return new MovementResult(changed, MovementLimits.Of(stored.ForGame(current.Level.Settings.GameVersion)), stored == MovementProfile.Default);
+        return new MovementResult(changed, rules.Movement, rules.MovementIsDefault, rules.Fingerprint);
     }
 
     private static List<string> Differences(MovementProfile before, MovementProfile after)

@@ -128,14 +128,14 @@ public partial class PlayerMovementViewModel : ObservableObject
 
     /// <summary>Gets whether the values do not fit together, which <see cref="Problems"/> explains.</summary>
     public bool HasProblems
-        => Profile.FindProblems().Count > 0;
+        => FindProblems().Count > 0;
 
     /// <summary>Gets what keeps the values from fitting together, or an empty text.</summary>
     public string Problems
     {
         get
         {
-            IReadOnlyList<string> problems = Profile.FindProblems();
+            IReadOnlyList<string> problems = FindProblems();
 
             return problems.Count == 0 ? string.Empty : _text.Format("MovementProblems", string.Join(" ", problems));
         }
@@ -148,9 +148,17 @@ public partial class PlayerMovementViewModel : ObservableObject
     private MovementProfile Profile
         => _settings.MovementProfile;
 
-    /// <summary>Tells the rows that the game version changed, which turns the crawl row on or off.</summary>
+    /// <summary>Tells the rows that the game version changed, which turns the crawl row on or off and the crawl height into a problem or not.</summary>
     public void NotifyGameVersionChanged()
-        => OnPropertyChanged(nameof(CanCrawl));
+    {
+        OnPropertyChanged(nameof(CanCrawl));
+        OnPropertyChanged(nameof(HasProblems));
+        OnPropertyChanged(nameof(Problems));
+    }
+
+    // The values as the engine uses them, like rules.set-movement judges them: a game without crawling ignores the crawl height, so it is no problem there.
+    private IReadOnlyList<string> FindProblems()
+        => Profile.ForGame(_settings.GameVersion).FindProblems();
 
     [RelayCommand]
     private void Reset()

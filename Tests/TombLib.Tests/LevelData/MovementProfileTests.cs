@@ -61,4 +61,22 @@ public class MovementProfileTests
         Assert.AreEqual(2.5f, used.GrabGap, "The setting of the level is kept.");
         Assert.AreEqual(crawls ? used.CrawlHeight : used.Headroom, used.LeastHeight);
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 0)]
+    [DataRow(TRVersion.Game.TR2, 0)]
+    [DataRow(TRVersion.Game.TR2X, 0)]
+    [DataRow(TRVersion.Game.TR3, 1)]
+    [DataRow(TRVersion.Game.TombEngine, 1)]
+    public void ACrawlHeightAboveTheHeadroom_IsAProblemOnlyForAGameThatCrawls(TRVersion.Game game, int count)
+    {
+        MovementProfile level = MovementProfile.Default with { Headroom = 384 };
+
+        IReadOnlyList<string> problems = level.ForGame(game).FindProblems();
+
+        Assert.AreEqual(count, problems.Count, string.Join(Environment.NewLine, problems));
+
+        if (count > 0)
+            StringAssert.Contains(problems[0], "crawl height");
+    }
 }
