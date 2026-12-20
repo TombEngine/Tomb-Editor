@@ -1,4 +1,4 @@
-﻿using TombLib;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
@@ -45,7 +45,7 @@ namespace TombEditor
             return first.Tool != second.Tool || first.TextureUVFixer != second.TextureUVFixer;
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (!(obj is EditorTool))
                 return false;
@@ -76,7 +76,7 @@ namespace TombEditor
             return first.Start != second.Start || first.End != second.End || first.Arrow != second.Arrow;
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (!(obj is SectorSelection))
                 return false;
@@ -119,15 +119,15 @@ namespace TombEditor
         public SectorSelection? ClampToRoom(Room r, Direction? excludeBorderWallsDirection = Direction.None)
         {
             int[] c = new int[2] { 0, 0 }; // How many sectors to cut from compared area zone perimeter
-            bool excludeAll = !excludeBorderWallsDirection.HasValue;
 
-            if(excludeAll || excludeBorderWallsDirection.Value == Direction.NegativeX || excludeBorderWallsDirection.Value == Direction.PositiveX)
+            if (excludeBorderWallsDirection is null or Direction.NegativeX or Direction.PositiveX)
             {
                 if ((Start.Y == 0 || Start.Y == r.NumZSectors - 1) && Area.Size.Y == 0)
                     return null;
                 c[0] = 1;
             }
-            if (excludeAll || excludeBorderWallsDirection.Value == Direction.NegativeZ || excludeBorderWallsDirection.Value == Direction.PositiveZ)
+
+            if (excludeBorderWallsDirection is null or Direction.NegativeZ or Direction.PositiveZ)
             {
                 if ((Start.X == 0 || Start.X == r.NumXSectors - 1) && Area.Size.X == 0)
                     return null;
@@ -164,7 +164,7 @@ namespace TombEditor
                 first.Invisible != second.Invisible || first.DoubleSided != second.DoubleSided || first.Transparent != second.Transparent;
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (!(obj is TextureSelection))
                 return false;

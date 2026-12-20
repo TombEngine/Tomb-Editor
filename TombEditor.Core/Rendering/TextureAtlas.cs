@@ -1,5 +1,3 @@
-#nullable enable
-
 using NLog;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
