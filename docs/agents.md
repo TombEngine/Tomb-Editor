@@ -89,7 +89,11 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   (level textures and animated sets), `objects.get` (one object in full: OCB, Lua name, color, flags).
 - **AG-12. Spatial queries.** What is at a world point (room, sector, floor and ceiling height), headroom and step height
   at a sector, whether two rooms connect and through which portals, a walkable route between two sectors (Lara's step,
-  jump and climb limits), and a line-of-sight check.
+  jump and climb limits), and a line-of-sight check. The movement limits come from one movement profile (step,
+  climb and crawl heights, headroom, the longest gap Lara clears landing on her feet and the longest she clears with a
+  grab), with defaults from the engine and the builders' rules of thumb (a 2-sector gap lands, a 3-sector gap needs a
+  grab); AG-23 makes it a level setting. A jump query answers, for a take-off sector and a target sector, whether
+  Lara lands, needs a grab or cannot reach it, and by what margin.
 - **AG-13. Text views.** A top-down text map of a room (heights, walls, portals, objects as characters) and a side
   section, so an agent sees the shape of a room without an image.
 - **AG-14. Texturing commands.** Apply a texture to faces or an area, by rule (floors, walls, ceilings, slopes), with
@@ -117,7 +121,10 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   a door with its trigger, add stairs or a slope of a given rise, add a pit or a ledge, connect two rooms with a portal.
   Each is one undo step built from the low-level commands.
 - **AG-23. Level rules as data.** The movement limits (step, jump, climb, headroom) and the engine limits (room size,
-  object counts) as a query, so the agent does not guess them.
+  object counts) as a query, so the agent does not guess them. The movement profile of AG-12 becomes a level setting, saved with
+  the project, with one page in the level settings window and commands to read and change it, so a builder who wants
+  shorter jumps (or the exact distance measured from Lara's animations) sets it once and every check, the route
+  queries and the guide follow it.
 - **AG-24. Level-building guide.** A guide for agents on building spaces the player can use: corridor, crawlspace and
   doorway heights, step, climb and jump limits, slopes that slide, ladders, monkey swings, water, doors with their
   triggers, and which building-block commands make each. Every number comes from AG-23 with the engine source it was
@@ -135,7 +142,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   compiler writes): a vertex that lies inside another face's edge instead of on one of its corners, within a room and
   across portals. With vertex lighting these show as a jump in the light and can show as a crack. Each finding names
   the room, sector and face and suggests a fix (match the neighbouring heights, add a subdivision); the check is pure
-  geometry in `TombLib`, tested, and a later editor overlay can reuse it.
+  geometry in `TombLib`, tested, and its findings join the level checks of AG-17. A drawn overlay in the viewport
+  waits for the renderer rewrite (see "Not now").
 
 ### TombIDE
 
