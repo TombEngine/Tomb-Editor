@@ -190,9 +190,10 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
                 }),
             null);
 
-        // The commands that read and change one sound or the sounds of the catalog by id, for agents: none of them asks the user or moves the selection (sound.assignId
-        // keeps a selected sound selected under its new id), and each answers with the state that it made. sound.remove is the form of Delete that asks nothing,
-        // and sound.setSamples replaces Add, Browse and Delete of the samples, which work on the selection or ask for files.
+        // The commands that read and change one sound or the sounds of the catalog by id, for agents: none of them asks the user, and each answers with the state
+        // that it made. They leave the selection alone, except that sound.assignId keeps a selected sound selected under its new id and sound.remove moves the
+        // selection to the first sound when it removes the selected one. sound.remove is the form of Delete that asks nothing, and sound.setSamples replaces Add,
+        // Browse and Delete of the samples, which work on the selection or ask for files.
         yield return new(
             AgentCommand<SoundArguments, SoundDetails>(
                 SoundToolCommandIds.SoundGet,

@@ -13,7 +13,7 @@ Scope for now is **one agent at a time** per tool. Several agents editing one le
 | Tool | Bridge | What an agent can do today |
 |---|---|---|
 | TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window |
-| SoundTool | starts from the options | open and save files, add, create, select and delete sounds, add and delete samples, play, build TR2 and TR3 sound files, unpack; no command edits the properties of a sound |
+| SoundTool | starts from the options | open and save files, add, create, select and delete sounds, add and delete samples, play, build TR2 and TR3 sound files, unpack; by id: sound.get, sound.edit, sound.setSamples, sound.assignId, sound.remove and sound.setIncluded, with a fingerprint in their answers; saving, opening and building still ask the user for files (Interactive) |
 | WadTool | starts from the options | wad info, list objects, remove an object, assign an id, two lighting and two UV conversions, consolidate textures |
 | Tomb Editor | **not started anywhere** | about 50 commands are written and tested (rooms, sectors, objects; queries `rooms.list`, `sectors.get`, `objects.list`), with an allow-list in `TombEditor/Agent/TombEditorAgentRules.cs`, but no code starts the bridge |
 

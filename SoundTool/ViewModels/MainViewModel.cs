@@ -96,10 +96,15 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Lists the catalog for an agent: the file, whether it has unsaved changes and each sound with its sample count.</summary>
     /// <returns>The summary, with the sounds in the order of their ids.</returns>
     public CatalogSummary GetCatalogSummary()
-        => new(
+    {
+        var sounds = Sounds.OrderBy(sound => sound.Id).ToArray();
+
+        return new(
             _currentArchive,
             IsDirty,
-            [.. Sounds.OrderBy(sound => sound.Id).Select(SoundSummary.From)]);
+            [.. sounds.Select(SoundSummary.From)],
+            SoundFingerprint.Of([.. sounds.Select(sound => sound.ToState())]));
+    }
 
     public void New()
     {
@@ -679,10 +684,12 @@ public partial class MainViewModel : ObservableObject
 /// <param name="File">The path of the XML catalog that is open, or <see langword="null"/> for a new or imported catalog that has no XML file yet.</param>
 /// <param name="HasUnsavedChanges">Whether the catalog changed since it was opened or saved.</param>
 /// <param name="Sounds">The sounds in the order of their ids.</param>
+/// <param name="Fingerprint">The fingerprint of the sounds as they were read.</param>
 public sealed record CatalogSummary(
     [property: Description("The path of the XML catalog that is open, or null for a new or imported catalog that has no XML file yet.")] string? File,
     [property: Description("Whether the catalog changed since it was opened or saved.")] bool HasUnsavedChanges,
-    [property: Description("The sounds of the catalog, in the order of their ids.")] IReadOnlyList<SoundSummary> Sounds);
+    [property: Description("The sounds of the catalog, in the order of their ids.")] IReadOnlyList<SoundSummary> Sounds,
+    [property: Description("The fingerprint of the sounds as this answer read them: sixteen hexadecimal digits that change whenever a sound is added, removed, renumbered or changed in any property or sample.")] string Fingerprint);
 
 /// <summary>One sound in <see cref="CatalogSummary"/>.</summary>
 /// <param name="Id">The id of the sound.</param>

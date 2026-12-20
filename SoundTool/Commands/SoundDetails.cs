@@ -23,6 +23,7 @@ namespace SoundTool.Commands;
 /// <param name="Included">Whether the sound is included in a MAIN.SFX file.</param>
 /// <param name="Mode">What the sound does when the game plays it again while it is playing.</param>
 /// <param name="Samples">The file names of the samples, in order.</param>
+/// <param name="Fingerprint">The fingerprint of the sound as it was read.</param>
 public sealed record SoundDetails(
     [property: Description("The id of the sound: the number that the level and the scripts play it by.")] int Id,
     [property: Description("The name of the sound.")] string Name,
@@ -36,7 +37,8 @@ public sealed record SoundDetails(
     [property: Description("Whether every level that uses the catalog gets the sound, even when no object of the level plays it.")] bool Global,
     [property: Description("Whether the sound is included in a MAIN.SFX file built for TR2 or TR3.")] bool Included,
     [property: Description("What the sound does when the game plays it again while it is playing: none, oneShotWait, oneShotRewound or looped.")] WadSoundLoopBehaviour Mode,
-    [property: Description("The file names of the samples, in order. The game picks one of them at random each time the sound plays.")] IReadOnlyList<string> Samples)
+    [property: Description("The file names of the samples, in order. The game picks one of them at random each time the sound plays.")] IReadOnlyList<string> Samples,
+    [property: Description("The fingerprint of the sound as this answer read it: sixteen hexadecimal digits that change whenever a property or a sample of the sound changes.")] string Fingerprint)
 {
     /// <summary>Describes a sound from its state.</summary>
     /// <param name="state">The state of the sound.</param>
@@ -55,5 +57,6 @@ public sealed record SoundDetails(
             state.Global,
             state.Indexed,
             state.LoopBehaviour,
-            state.Samples);
+            state.Samples,
+            SoundFingerprint.Of(state));
 }

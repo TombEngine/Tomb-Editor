@@ -18,6 +18,11 @@ Each edit is one undo step named after the command title, and answers the state 
 Refusals (unknown id, taken id, out-of-range value, blank name, bad sample name, empty id list) are
 `InvalidArguments` runs and change nothing.
 
+Every `SoundDetails` and `CatalogSummary` answer carries a `Fingerprint`: sixteen hexadecimal digits of a SHA-256 over
+the content of the sound (or of all sounds, in id order), computed by `SoundTool/Undo/SoundFingerprint.cs` from
+`SoundState`. It changes whenever a property, a sample, an id or the set of sounds changes. No command takes a
+fingerprint yet; refusing a stale one is the conflict check that builds on it.
+
 Also:
 
 - Every argument and answer field of the SoundTool agent commands has a `[Description]` (including the existing
@@ -40,6 +45,8 @@ Also:
   `TheCommandsThatEditSoundsChangeOnlyWhatTheyAreGiven_AndAnswerTheNewState`,
   `TheCommandsThatEditSoundsRefuseAValueTheyCannotUse_AndChangeNothing`,
   `EveryCommandThatAnAgentCanReachSaysWhatItDoes`.
+- The edit test also checks that the fingerprints of the sound and of the catalog change after `sound.edit` and that
+  `sound.get` gives the same fingerprint as the last edit when nothing changed since.
 - `SoundToolUndoTests.EveryCommandThatChangesTheCatalogUndoesAndRedoesThroughTheHost`: the five new Actions are in
   its table (apply, undo, redo, one step each).
 - `SoundToolAgentBridgeTests`: the rule test checks the new ids are in reach.
@@ -71,3 +78,12 @@ Also:
   with a path) is a separate decision about destructive commands and the permission defaults.
 - No `sample.move`: `sound.setSamples` sets the order in one step.
 - The approval prompt, settings, options UI and agent switch were not touched.
+- `SoundSummary` (the answer of `sound.create` and `sound.select`) has no fingerprint of its own; `sound.get` gives one.
+
+## Review fixes
+
+- Added the fingerprint above to `SoundDetails` and `CatalogSummary` (the "Read back what changed" rule).
+- `sound.setIncluded` is titled "Set MAIN.SFX inclusion of sounds", so the undo step reads right when it excludes.
+- The contributor comment says that `sound.remove` moves the selection to the first sound when it removes the
+  selected one.
+- The SoundTool row of "Where it stands" in `docs/agents.md` lists the new commands.

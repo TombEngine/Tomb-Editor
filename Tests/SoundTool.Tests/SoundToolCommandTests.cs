@@ -190,6 +190,9 @@ public class SoundToolCommandTests
             Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(4, "DOOR"));
             Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(9, "WIND"));
 
+            var original = ReadDetails(Run(host, SoundToolCommandIds.SoundGet, new SoundArguments(4)));
+            var catalogBefore = host.ViewModel.GetCatalogSummary();
+
             var edited = Run(host, SoundToolCommandIds.SoundEdit, new SoundEditArguments(4, Volume: 60, Pitch: -20, Range: 12, Global: true, Mode: WadSoundLoopBehaviour.OneShotWait));
             var details = ReadDetails(edited);
 
@@ -197,6 +200,8 @@ public class SoundToolCommandTests
             Assert.AreEqual((60, -20, 12, true, WadSoundLoopBehaviour.OneShotWait), (details.Volume, details.Pitch, details.Range, details.Global, details.Mode));
             Assert.AreEqual(("DOOR", 100, false), (details.Name, details.Chance, details.Included), "The properties that were not given keep their value.");
             Assert.AreEqual(9, host.ViewModel.SelectedSound?.Id, "A change of a sound by id does not move the selection.");
+            Assert.AreNotEqual(original.Fingerprint, details.Fingerprint, "The fingerprint of a sound changes when the sound changes.");
+            Assert.AreNotEqual(catalogBefore.Fingerprint, host.ViewModel.GetCatalogSummary().Fingerprint, "The fingerprint of the catalog changes when a sound changes.");
 
             var samples = ReadDetails(Run(host, SoundToolCommandIds.SoundSetSamples, new SoundSamplesArguments(4, ["door_b", "door_a.wav", "door_b.wav"])));
 
@@ -205,6 +210,7 @@ public class SoundToolCommandTests
             var read = ReadDetails(Run(host, SoundToolCommandIds.SoundGet, new SoundArguments(4)));
 
             Assert.AreEqual(60, read.Volume);
+            Assert.AreEqual(samples.Fingerprint, read.Fingerprint, "Reading a sound that did not change gives the fingerprint of the last edit.");
             CollectionAssert.AreEqual(samples.Samples.ToArray(), read.Samples.ToArray());
 
             var assigned = ReadDetails(Run(host, SoundToolCommandIds.SoundAssignId, new SoundAssignIdArguments(4, 20)));
