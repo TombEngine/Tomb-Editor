@@ -41,6 +41,8 @@ public sealed class LevelRenderer : IDisposable
     // cost is bounded: 3 kinds x 2 white-flags x N rooms x ~24 KB / room,
     // well under a megabyte on typical levels.
     private readonly Dictionary<RoomMeshKey, RoomMesh> _roomMeshes = new();
+    private readonly SectorTextureDefault _sectorTextures = new() { HideHiddenRooms = false };
+    private readonly SectorTextureGetDelegate _getSectorTexture;
 
     private readonly record struct RoomMeshKey(Room Room, RenderScene.RoomDrawKind Kind, bool WhiteOnly);
     // Moveables / statics / imported geometry pass.
@@ -128,6 +130,7 @@ public sealed class LevelRenderer : IDisposable
     public LevelRenderer(IRhiDevice device, WadSceneGeometry geometry)
     {
         _device = device;
+        _getSectorTexture = _sectorTextures.Get;
         InitRoomPipeline(geometry);
     }
 
@@ -245,7 +248,7 @@ public sealed class LevelRenderer : IDisposable
 
         // Same params with a reduced RoomAlpha - bound for the hidden-room pass.
         var vpHidden = vp;
-        vpHidden.Scene.RoomAlpha = 0.45f;
+        vpHidden.Scene.RoomAlpha = 0.4f;
         unsafe
         {
             cl.UpdateBuffer(_viewCb,       0, new ReadOnlySpan<byte>(&vp,       sizeof(ViewParams)));
@@ -282,22 +285,7 @@ public sealed class LevelRenderer : IDisposable
                 cl.SetPipeline(_roomPipeline);
             }
 
-            // One SectorTextureDefault per frame, mutated per room: only the
-            // selected room gets a populated SelectionArea / HighlightArea
-            // (matches the legacy CacheRoom behavior).
-            var st = new SectorTextureDefault
-            {
-                ColoringInfo                  = scene.ColoringInfo,
-                DrawIllegalSlopes             = scene.ShowIllegalSlopes,
-                DrawSlideDirections           = scene.ShowSlideDirections,
-                ProbeAttributesThroughPortals = scene.ProbeAttributesThroughPortals,
-                // Always false - hidden rooms keep full meshes and are faded
-                // in a dedicated pass instead of having their faces stripped.
-                HideHiddenRooms               = false,
-            };
-
             _transparentRooms.Clear();
-            SectorTextureGetDelegate getTexture = st.Get;
 
             // Opaque room pass - Normal / AlphaTest faces, depth write on.
             foreach (Room room in visibleRooms)
@@ -305,20 +293,7 @@ public sealed class LevelRenderer : IDisposable
                 // Hidden rooms are drawn faded in a dedicated pass below.
                 if (scene.HideHiddenRooms && room.Properties.Hidden) continue;
 
-                if (ReferenceEquals(room, scene.SelectedRoom))
-                {
-                    st.SelectionArea  = scene.SelectionArea;
-                    st.HighlightArea  = scene.HighlightArea;
-                    st.SelectionArrow = scene.SelectionArrow;
-                }
-                else
-                {
-                    st.SelectionArea  = new RectangleInt2(-1, -1, -1, -1);
-                    st.HighlightArea  = new RectangleInt2(-1, -1, -1, -1);
-                    st.SelectionArrow = ArrowType.EntireFace;
-                }
-
-                var mesh = GetOrCreateRoomMesh(room, getTexture, scene.DrawKind, scene.ShowLightingWhiteTextureOnly);
+                var mesh = GetOrCreateRoomMesh(room, scene);
                 if (mesh.VertexCount > mesh.OpaqueVertexCount)
                     _transparentRooms.Add(mesh);
 
@@ -372,13 +347,10 @@ public sealed class LevelRenderer : IDisposable
                     Textures        = _scratchTex,
                     Samplers        = _scratchSamp,
                 });
-                st.SelectionArea  = new RectangleInt2(-1, -1, -1, -1);
-                st.HighlightArea  = new RectangleInt2(-1, -1, -1, -1);
-                st.SelectionArrow = ArrowType.EntireFace;
                 foreach (Room room in visibleRooms)
                 {
                     if (!room.Properties.Hidden) continue;
-                    var mesh = GetOrCreateRoomMesh(room, getTexture, scene.DrawKind, scene.ShowLightingWhiteTextureOnly);
+                    var mesh = GetOrCreateRoomMesh(room, scene);
                     if (mesh.VertexCount == 0) continue;
                     _scratchVb[0] = new VertexBufferBinding(mesh.Vb, 0);
                     cl.SetVertexBuffers(_scratchVb);
@@ -433,17 +405,25 @@ public sealed class LevelRenderer : IDisposable
         DropRoomMeshes();
     }
 
-    private RoomMesh GetOrCreateRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet,
-                                          RenderScene.RoomDrawKind kind, bool whiteOnly)
+    private RoomMesh GetOrCreateRoomMesh(Room room, in RenderScene scene)
     {
-        // whiteOnly is only meaningful in Lighting mode - collapse the key
-        // for other modes so we don't waste cache slots.
-        bool keyWhite = kind == RenderScene.RoomDrawKind.Lighting && whiteOnly;
-        var key = new RoomMeshKey(room, kind, keyWhite);
+        bool whiteOnly = scene.LightingMode && scene.ShowLightingWhiteTextureOnly;
+        var key = new RoomMeshKey(room, scene.DrawKind, whiteOnly);
+
         if (_roomMeshes.TryGetValue(key, out var existing))
             return existing;
-        var mesh = BuildRoomMesh(room, sectorTextureGet, kind, keyWhite);
-        _roomMeshes[key] = mesh;
+
+        bool selected = ReferenceEquals(room, scene.SelectedRoom);
+        var empty = new RectangleInt2(-1, -1, -1, -1);
+        _sectorTextures.SelectionArea = selected ? scene.SelectionArea : empty;
+        _sectorTextures.HighlightArea = selected ? scene.HighlightArea : empty;
+        _sectorTextures.SelectionArrow = selected ? scene.SelectionArrow : ArrowType.EntireFace;
+        _sectorTextures.ColoringInfo = scene.ColoringInfo;
+        _sectorTextures.DrawIllegalSlopes = scene.ShowIllegalSlopes;
+        _sectorTextures.DrawSlideDirections = scene.ShowSlideDirections;
+        _sectorTextures.ProbeAttributesThroughPortals = scene.ProbeAttributesThroughPortals;
+
+        var mesh = BuildRoomMesh(room, _getSectorTexture, scene.DrawKind, whiteOnly);        _roomMeshes[key] = mesh;
         return mesh;
     }
 

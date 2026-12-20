@@ -197,12 +197,9 @@ float4 ps_main(VsOut input) : SV_Target
         outColor.rgb = lerp(outline, outColor.rgb, sectorAreaStrength);
         outColor.a = 1.0 - (1.0 - outColor.a) * sectorAreaStrength;
     }
-    ApplyBrushOverlay(outColor.rgb, outColor.a, true, input.PositionCS, input.WorldPosition, GridLineWidth);
-    outColor.rgb = ApplyDof(outColor.rgb, input.WorldPosition);
 
-    // RoomAlpha < 1 fades the whole room (hidden-room rendering). Scaling a
-    // premultiplied-alpha colour by a scalar keeps it premultiplied.
     outColor *= RoomAlpha;
-    clip(dot(outColor, float4(1, 1, 1, 1)) - 0.02);
+    outColor.rgb = ApplyDof(outColor.rgb, input.WorldPosition);
+    ApplyBrushOverlay(outColor.rgb, outColor.a, true, input.PositionCS, input.WorldPosition, GridLineWidth);    clip(dot(outColor, float4(1, 1, 1, 1)) - 0.02);
     return outColor;
 }

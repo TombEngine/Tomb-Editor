@@ -245,7 +245,7 @@ public sealed class LevelRendererTests
         uint Sample(int shape = 0, float x = 0, float z = 0, float rotation = -1, int focus = 0)
         {
             var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
-                default, default, default, colors, false, false, false, false, false, showObject, false, false,
+                default, default, default, colors, false, false, false, true, false, showObject, false, false,
                 false, false, false, EditorMode.ObjectPlacement, 1.0f / 2048.0f,
                 brush: shape == 0 ? null : (shape, new Vector4(target + new Vector3(x, 0, z), 256), new Vector4(Vector3.One, 0.25f), rotation),
                 dof: focus == 0 ? null : (new Vector4(target, 128), new Vector4(Vector3.UnitY, 64), new Vector4(0, 0, 0, focus)));
@@ -262,6 +262,14 @@ public sealed class LevelRendererTests
         AssertRedIntensity(showObject ? 255 : 128, Sample(focus: 2));
         AssertRedIntensity(showObject ? 128 : 255, Sample(focus: 3));
         Assert.AreEqual(0xFF0000u, Sample());
+
+        if (!showObject)
+        {
+            room.Properties.Hidden = true;
+            Assert.AreEqual(0x660000u, Sample());
+            Assert.AreEqual(0xFFFFFFu, Sample(1, 256, 0, focus: 1));
+        }
+
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
@@ -301,12 +309,14 @@ public sealed class LevelRendererTests
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, 65, 65);
 
-        uint Sample(bool selected, bool highlighted, int x)
+        uint Sample(bool selected, bool highlighted, int x, bool fade = false, bool rebuild = true)
         {
-            renderer.InvalidateRoomMesh(room);
+            if (rebuild)
+                renderer.InvalidateRoomMesh(room);
+
             var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
                 selected ? sector : default, highlighted ? sector : default, default, colors, false, false,
-                false, false, false, false, false, false, false, false, false, EditorMode.FaceEdit, 1.5f / 1024.0f);
+                false, fade, false, false, false, false, false, false, false, EditorMode.FaceEdit, 1.5f / 1024.0f);
             var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
             return BitConverter.ToUInt32(pixels, (32 * 65 + x) * 4) & 0xFFFFFF;
         }
@@ -315,6 +325,11 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0xFF1400u, Sample(true, false, 12));
         Assert.AreEqual(0xFF3333u, Sample(false, true, 12));
         Assert.AreEqual(0xFF0000u, Sample(false, false, 32));
+
+        room.Properties.Hidden = true;
+        Assert.AreEqual(0x005200u, Sample(true, false, 0, fade: true));
+        Assert.AreEqual(0x00CC00u, Sample(true, false, 0, rebuild: false));
+        Assert.AreEqual(0x660800u, Sample(true, false, 12, fade: true, rebuild: false));
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
