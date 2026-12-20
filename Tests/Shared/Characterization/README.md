@@ -16,6 +16,7 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 | `FixtureLevel.cs` | The fixture level of the editor tests (TombEngine and TR2), built with `LevelBuilder`. |
 | `PathfindingLevels.cs` | Small levels for the enemy pathfinding goldens: steps, slopes, diagonal splits, jumps, water, monkey swings, portals, flip rooms, ghost blocks and the no-pathfinding flags. |
 | `CompiledPathfinding.cs` | Runs the level compiler of a level's engine up to its pathfinding data (by reflection, no wads or game folder needed) and dumps the boxes, overlaps, zones and sector boxes as text. |
+| `CollectingProgressReporter.cs` | A progress reporter that keeps the warnings a level compiler reports, for the pathfinding dump and the compiler tests. |
 | `WadFixture.cs` | The fixture wads of the WadTool tests, built in code. |
 
 ## Building a level

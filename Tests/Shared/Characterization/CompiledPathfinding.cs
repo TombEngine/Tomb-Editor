@@ -10,7 +10,6 @@ using System.Threading;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.TombEngine;
-using TombLib.Utils;
 
 namespace TestSupport;
 
@@ -28,7 +27,7 @@ public static class CompiledPathfinding
     /// <param name="level">The level, built for the game version to compile.</param>
     public static string Dump(Level level)
     {
-        var reporter = new RecordingReporter();
+        var reporter = new CollectingProgressReporter();
         var text = new StringBuilder();
 
         if (level.IsTombEngine)
@@ -39,7 +38,7 @@ public static class CompiledPathfinding
         return text.ToString();
     }
 
-    private static void DumpClassic(Level level, RecordingReporter reporter, StringBuilder text)
+    private static void DumpClassic(Level level, CollectingProgressReporter reporter, StringBuilder text)
     {
         using var compiler = new LevelCompilerClassicTR(level, Path.Combine(Path.GetTempPath(), "pathfinding.tr4"), reporter);
         var sortedRooms = level.GetRearrangedRooms(reporter);
@@ -68,7 +67,7 @@ public static class CompiledPathfinding
         });
     }
 
-    private static void DumpTombEngine(Level level, RecordingReporter reporter, StringBuilder text)
+    private static void DumpTombEngine(Level level, CollectingProgressReporter reporter, StringBuilder text)
     {
         using var compiler = new LevelCompilerTombEngine(level, Path.Combine(Path.GetTempPath(), "pathfinding.ten"), reporter);
 
@@ -125,7 +124,7 @@ public static class CompiledPathfinding
         text.AppendLine("rooms in compiler order: " + string.Join(", ", entries));
     }
 
-    private static void WriteWarnings(StringBuilder text, RecordingReporter reporter)
+    private static void WriteWarnings(StringBuilder text, CollectingProgressReporter reporter)
     {
         text.AppendLine("warnings: " + Invariant.I(reporter.Warnings.Count));
 
@@ -199,19 +198,5 @@ public static class CompiledPathfinding
         {
             ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
         }
-    }
-
-    private sealed class RecordingReporter : IProgressReporter
-    {
-        public List<string> Warnings { get; } = [];
-
-        public void ReportWarn(string message)
-            => Warnings.Add(message);
-
-        public void ReportInfo(string message) { }
-
-        public void ReportProgress(float progress, string message) { }
-
-        public void RaiseDialog(IDialogDescription description) { }
     }
 }
