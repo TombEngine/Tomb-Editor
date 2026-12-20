@@ -331,7 +331,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         for (;;)
         {
             var span = MemoryMarshal.Cast<byte, LineVertex>(_lineVbCpu.AsSpan());
-            lineN = BuildLines(span, visibleRooms, highlighted, showLightMeshes);
+            lineN = BuildLines(span, level, highlighted, showLightMeshes);
             vertexCount = lineN;
 
             if (!useSprites)
@@ -372,7 +372,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 DrawIcons(cl, _spritePipeline, 0, spriteN - selectedVertices);
         }
 
-        // ---- Line pass (light / flyby volumes) ----
+        // Depth-tested light, sound and camera guides.
         if (vertexCount > 0)
         {
             cl.UpdateBuffer(_lineVb, 0, new ReadOnlySpan<byte>(_lineVbCpu, 0, vertexCount * LineStride));
@@ -661,36 +661,62 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private const uint LineCone  = 0xFF_00_FF_00u; // green for spot inner & sun
     // Light range units: legacy assumes a 1024-diameter base sphere, so
     // OuterRange / InnerRange scale linearly by 1024 to get world units.
-    private const float LightRangeToWorld = 1024f;
+    private const float LightRangeToWorld = Level.SectorSizeUnit;
 
-    private static int BuildLines(Span<LineVertex> v, IReadOnlyList<Room> rooms,
-                                   HighlightedObjects? highlighted, bool showLightMeshes)
+    private int BuildLines(Span<LineVertex> vertices, Level level, HighlightedObjects? highlighted, bool showLightMeshes)
     {
-        if (highlighted == null) return 0;
-        int n = 0;
-        foreach (var room in rooms)
+        if (highlighted is null)
+            return 0;
+
+        int count = 0;
+
+        foreach (var marker in _markers)
         {
-            if (room?.Objects == null) continue;
-            Vector3 wp = room.WorldPos;
-            foreach (var obj in room.Objects)
+            if (!marker.Selected)
+                continue;
+
+            switch (marker.Instance)
             {
-                if (highlighted?.Contains(obj) != true)
-                    continue;
+                case SoundSourceInstance source when highlighted.SingleSelection == source:
+                    int sectors = SoundRange(level, source.SoundId);
 
-                switch (obj)
-                {
-                    case LightInstance light when showLightMeshes:
-                        EmitLightVolume(wp + light.Position, light, v, ref n);
-                        break;
+                    if (sectors > 0)
+                        EmitWireSphere(marker.Center, sectors * Level.SectorSizeUnit, marker.Tint, vertices, ref count);
 
-                    case FlybyCameraInstance flyby:
-                        // Cone pointing along ObjectMatrix.Forward, length scaled to FOV.
-                        EmitFlybyCone(flyby, v, ref n);
-                        break;
-                }
+                    break;
+
+                case LightInstance light when showLightMeshes && highlighted.SingleSelection == light:
+                    EmitLightVolume(marker.Center, light, vertices, ref count);
+                    break;
+
+                case FlybyCameraInstance flyby:
+                    EmitFlybyCone(flyby, vertices, ref count);
+                    break;
             }
         }
-        return n;
+
+        return count;
+    }
+
+    private static int SoundRange(Level level, int id)
+    {
+        if (id < 0)
+            return 0;
+
+        // Preserve catalog priority without constructing the sorted global sound map every frame.
+        foreach (var catalog in level.Settings.SoundCatalogs)
+        {
+            if (catalog.LoadException is not null || catalog.Sounds is null)
+                continue;
+
+            foreach (var sound in catalog.Sounds.SoundInfos)
+            {
+                if (sound.Id == id)
+                    return sound.RangeInSectors;
+            }
+        }
+
+        return 0;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -702,7 +728,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
             case LightType.Point:
             case LightType.Shadow:
             case LightType.FogBulb:
-                if (light.InnerRange > 0f)
+                if (light.Type != LightType.FogBulb && light.InnerRange > 0.0f)
                     EmitWireSphere(centre, light.InnerRange * LightRangeToWorld, LineInner, v, ref n);
                 EmitWireSphere(centre, light.OuterRange * LightRangeToWorld, LineOuter, v, ref n);
                 break;
@@ -753,33 +779,58 @@ internal sealed class ServiceObjectRenderer : IDisposable
         return r.LengthSquared() > 1e-6f ? Vector3.Normalize(r) : -Vector3.UnitZ;
     }
 
-    // 3 great circles around X / Y / Z axes - enough to read as a sphere
-    // without flooding the line buffer.
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitWireSphere(Vector3 centre, float radius, uint color,
-                                        Span<LineVertex> v, ref int n)
-    {
-        int needed = VolumeRingSegments * 2 * 3;
-        if (n + needed > v.Length) { n += needed; return; }
+    private static readonly Vector3[] s_sphereEdges = CreateSphereEdges();
 
-        EmitCircle(centre, Vector3.UnitX, Vector3.UnitY, radius, color, v, ref n); // XY
-        EmitCircle(centre, Vector3.UnitX, Vector3.UnitZ, radius, color, v, ref n); // XZ
-        EmitCircle(centre, Vector3.UnitY, Vector3.UnitZ, radius, color, v, ref n); // YZ
+    // Emit each edge of the tessellated wireframe once, including the diagonals between rings.
+    private static Vector3[] CreateSphereEdges()
+    {
+        const int LatitudeBands = 6;
+        const int Segments = LatitudeBands * 2;
+        var edges = new List<Vector3>();
+
+        static Vector3 Point(int band, int segment)
+        {
+            if (band == 0)
+                return -Vector3.UnitY;
+
+            if (band == LatitudeBands)
+                return Vector3.UnitY;
+
+            float latitude = MathF.PI * (band / (float)LatitudeBands - 0.5f);
+            float longitude = MathF.Tau * (segment % Segments) / Segments;
+            float radius = MathF.Cos(latitude);
+            return new Vector3(radius * MathF.Sin(longitude), MathF.Sin(latitude), radius * MathF.Cos(longitude));
+        }
+
+        for (int band = 0; band < LatitudeBands; band++)
+        {
+            for (int segment = 0; segment < Segments; segment++)
+            {
+                var point = Point(band, segment);
+                edges.Add(point);
+                edges.Add(Point(band + 1, segment));
+
+                if (band == 0)
+                    continue;
+
+                edges.Add(point);
+                edges.Add(Point(band, segment + 1));
+
+                if (band < LatitudeBands - 1)
+                {
+                    edges.Add(point);
+                    edges.Add(Point(band + 1, segment + 1));
+                }
+            }
+        }
+
+        return edges.ToArray();
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitCircle(Vector3 centre, Vector3 a, Vector3 b, float radius, uint color,
-                                    Span<LineVertex> v, ref int n)
+    private static void EmitWireSphere(Vector3 centre, float radius, uint color, Span<LineVertex> vertices, ref int count)
     {
-        for (int i = 0; i < VolumeRingSegments; i++)
-        {
-            float t0 = (float)(i       * (Math.PI * 2.0) / VolumeRingSegments);
-            float t1 = (float)((i + 1) * (Math.PI * 2.0) / VolumeRingSegments);
-            Vector3 p0 = centre + (a * (float)Math.Cos(t0) + b * (float)Math.Sin(t0)) * radius;
-            Vector3 p1 = centre + (a * (float)Math.Cos(t1) + b * (float)Math.Sin(t1)) * radius;
-            Push(p0, color, v, ref n);
-            Push(p1, color, v, ref n);
-        }
+        foreach (var point in s_sphereEdges)
+            Push(centre + point * radius, color, vertices, ref count);
     }
 
     // Wire cone: N spokes from the apex to the base + a base circle.

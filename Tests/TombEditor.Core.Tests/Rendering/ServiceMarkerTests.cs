@@ -4,12 +4,135 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.Rendering;
 
 [TestClass]
 public sealed class ServiceMarkerTests
 {
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SelectedSoundRangeTracksCatalogChangesInSectorUnits()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var source = new SoundSourceInstance { Position = room.GetLocalCenter(), SoundId = 42 };
+        room.AddObject(level, source);
+        var directory = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var path = Path.Combine(directory.FullName, "sounds.xml");
+            WadSounds.SaveToXml(path, new WadSounds([new WadSoundInfo(42) { RangeInSectors = 1 }]));
+            level.Settings.SoundCatalogs.Add(new ReferencedSoundCatalog(level.Settings, path));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+
+        const int Size = 257;
+        var eye = source.WorldPosition - Vector3.UnitZ * 4096.0f;
+        var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new ServiceObjectRenderer(device);
+            using var surface = new OffscreenSurface(device, Size, Size);
+
+            int Radius(bool selected)
+            {
+                var selection = selected ? HighlightedObjects.Create(source) : null;
+                var pixels = surface.Draw(Vector4.Zero, commands =>
+                {
+                    var overlay = renderer.Render(commands, [room], level, projection, eye, selection,
+                        new Vector4(0, 1, 0, 1), true, true, true, false, true, false, Vector4.One);
+                    overlay.Draw(commands);
+                });
+                int radius = 0;
+
+                for (int y = 0; y < Size; y++)
+                {
+                    for (int x = Size / 2 + 10; x < Size; x++)
+                    {
+                        if (pixels[(y * Size + x) * 4 + 1] > 0)
+                            radius = Math.Max(radius, x - Size / 2);
+                    }
+                }
+
+                return radius;
+            }
+
+            Assert.AreEqual(0, Radius(false));
+            Assert.AreEqual(32.0, Radius(true), 1.0);
+            var info = level.Settings.SoundCatalogs[0].Sounds.SoundInfos.Single();
+            info.RangeInSectors = 2;
+            Assert.AreEqual(64.0, Radius(true), 1.0);
+            info.RangeInSectors = 0;
+            Assert.AreEqual(0, Radius(true));
+            source.SoundId = 99;
+            Assert.AreEqual(0, Radius(true));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void FogBulbsShowOnlyTheOuterRangeWhilePointLightsShowBoth()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var light = new LightInstance(LightType.Point) { Position = room.GetLocalCenter(), InnerRange = 1, OuterRange = 2 };
+        room.AddObject(level, light);
+        var eye = light.WorldPosition - Vector3.UnitZ * 4096.0f;
+        var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new ServiceObjectRenderer(device);
+            using var surface = new OffscreenSurface(device, 257, 257);
+
+            (bool Inner, bool Outer) Ranges(bool enabled)
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands =>
+                {
+                    var overlay = renderer.Render(commands, [room], level, projection, eye, HighlightedObjects.Create(light),
+                        new Vector4(1, 0, 0, 1), true, true, true, enabled, true, false, Vector4.One);
+                    overlay.Draw(commands);
+                });
+                bool green = false;
+                bool blue = false;
+
+                for (int i = 0; i < pixels.Length; i += 4)
+                {
+                    green |= pixels[i + 1] > 0;
+                    blue |= pixels[i] > 0;
+                }
+
+                return (green, blue);
+            }
+
+            Assert.AreEqual((true, true), Ranges(true));
+            light.Type = LightType.FogBulb;
+            Assert.AreEqual((false, true), Ranges(true));
+            Assert.AreEqual((false, false), Ranges(false));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
     [TestMethod]
     [TestCategory("Vulkan")]
     public void IconsFadeAsCameraApproaches()

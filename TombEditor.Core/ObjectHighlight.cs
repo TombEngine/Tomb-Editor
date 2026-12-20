@@ -1,4 +1,4 @@
-﻿using TombLib.LevelData;
+using TombLib.LevelData;
 
 namespace TombEditor
 {
@@ -6,10 +6,11 @@ namespace TombEditor
     {
         public abstract bool Contains(ObjectInstance obj);
 
-        public static HighlightedObjects Create(ObjectInstance obj)
+        internal virtual ObjectInstance? SingleSelection => null;
+
+        public static HighlightedObjects Create(ObjectInstance? obj)
         {
-            var objectGroup = obj as ObjectGroup;
-            if (objectGroup != null)
+            if (obj is ObjectGroup objectGroup)
                 return new MultiHighlightedObjects(objectGroup);
 
             return new SingleHighlightedObject(obj);
@@ -17,16 +18,13 @@ namespace TombEditor
 
         private class SingleHighlightedObject : HighlightedObjects
         {
-            private readonly ObjectInstance _selectedObject;
+            internal override ObjectInstance? SingleSelection { get; }
 
-            public SingleHighlightedObject(ObjectInstance selectedObject)
-            {
-                _selectedObject = selectedObject;
-            }
+            public SingleHighlightedObject(ObjectInstance? selectedObject) => SingleSelection = selectedObject;
 
             public override bool Contains(ObjectInstance obj)
             {
-                return obj == _selectedObject;
+                return obj == SingleSelection;
             }
         }
 
@@ -41,8 +39,7 @@ namespace TombEditor
 
             public override bool Contains(ObjectInstance obj)
             {
-                var positionBased = obj as PositionBasedObjectInstance;
-                return positionBased != null && _selectedGroup.Contains(positionBased);
+                return obj is PositionBasedObjectInstance positionBased && _selectedGroup.Contains(positionBased);
             }
         }
     }
