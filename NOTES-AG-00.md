@@ -4,10 +4,9 @@
 
 - `Directory.Build.props`: off Windows (`$(OS)` is not `Windows_NT`), `EnableWindowsTargeting` defaults to `true`, so
   the WPF projects restore the Windows Desktop reference packs on Linux.
-- `TombLib/TombLib.Rendering/HlslShaderCompile.targets`: off Windows and with no `FxcPath` given, `HlslStubShaders`
-  defaults to `true`. The new `StubHlslShaders` target writes each `.cso` as an empty placeholder (with a build
-  warning) instead of calling `fxc.exe`; `ResolveFxcPath` and the `fxc` call are skipped. Passing `FxcPath` or
-  `HlslStubShaders=false` restores the normal path.
+- AG-00 also let `TombLib/TombLib.Rendering/HlslShaderCompile.targets` write empty placeholder shaders off Windows,
+  because `fxc.exe` is Windows-only. The new renderer (`wpf_new_renderer`, merged into the agent work after wave 1)
+  ships its shaders precompiled as SPIR-V and deleted that file, so the switch is gone and nothing else is needed.
 
 ## How a cloud session builds
 
@@ -18,15 +17,14 @@ Checked on Ubuntu 24.04 with SDK 10.0.116: the whole solution, test projects inc
 
 ## What is not verified
 
-- Tests do not run on Linux: every test project needs the `Microsoft.WindowsDesktop.App` runtime, which exists only on
-  Windows. Linux sessions are compile checks only.
-- A Linux build has empty shaders and cannot render. It is never a build to ship.
+- The test projects need the `Microsoft.WindowsDesktop.App` runtime, which exists only on Windows; the runner below
+  runs the tests that do not touch WPF. Tests that need WPF or Windows are checked on Windows only.
+- A Linux build is a compile check. It is never a build to ship.
 
 ## Check on Windows
 
-- `dotnet build "Tomb Editor.slnx" -c Release -p:Platform=x64` still finds `fxc.exe` and embeds real shaders (the
-  "Using fxc.exe" message appears and no placeholder warning).
-- Both changes are temporary scaffolding for the cloud work and can be reverted once the agent work is merged.
+- The `EnableWindowsTargeting` default is temporary scaffolding for the cloud work and can be reverted once the agent
+  work is merged.
 
 ## Running tests on Linux
 
