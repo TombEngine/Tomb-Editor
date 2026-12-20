@@ -118,6 +118,8 @@ view models use `IUiDispatcher`, the neutral editor layout and the command catal
   into the same or another container, without losing a document, cursor or undo step. A studio runs from start to stop and is shown only while mounted;
 - **answers** `RequestCloseAsync` before closing (the studio asks about unsaved work with its own prompts, never with a nested message pump);
 - **sends requests** through `IScriptingStudioRequests`; a request waits for the studio to start and starts it when nobody did;
+- **builds the script** with `BuildScriptAsync`, which runs the studio's Build command (saves, compiles, fills the Problems list) and returns a
+  `ScriptBuildReport`, for a host that builds without the user (the agent bridge of the shell);
 - **shares** its quick pick and navigation history with `AttachShell`, so the studio adds its modes (files, commands, symbols, go to line, open editors,
   Script Catalog, tab size) to the host's palette and shows no palette of its own, and its back and forward use the host's history;
 - listens to `ExitRequested` and `ExternalContentChanged`.

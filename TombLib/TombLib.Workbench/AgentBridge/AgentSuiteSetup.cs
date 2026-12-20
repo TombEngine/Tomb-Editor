@@ -9,7 +9,7 @@ namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
 /// Writes the configuration entries of the common AI agents (MCP clients) for every tool of the suite at once: one server entry for each tool, which starts the executable of
-/// the tool with the relay argument, so the agent reaches the running tool through its bridge.
+/// the tool with the arguments of its relay, so the agent reaches the running tool through its bridge.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,20 +27,20 @@ public static class AgentSuiteSetup
     /// Writes the setup text for the tools of a folder.
     /// </summary>
     /// <param name="programFolder">The folder that holds the executables of the suite.</param>
-    /// <param name="tools">The tools to set up; the ones that are not available are left out.</param>
-    /// <param name="relayArgument">The argument that starts an executable as a relay.</param>
+    /// <param name="tools">The tools to set up, each with the arguments of its relay; the ones that are not available are left out.</param>
     /// <returns>The text: a section for each agent, with where the text goes and the text itself.</returns>
-    public static string Create(string programFolder, IEnumerable<AgentTool> tools, string relayArgument = AgentBridgeOptions.DefaultRelayArgument)
+    public static string Create(string programFolder, IEnumerable<AgentTool> tools)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(programFolder);
 
-        (string Name, string Executable)[] servers = [.. tools.Where(static tool => tool.IsAvailable).Select(tool => (tool.Id, Path.Combine(programFolder, tool.ExecutableName)))];
+        (string Name, string Executable, IReadOnlyList<string> Arguments)[] servers =
+            [.. tools.Where(static tool => tool.IsAvailable).Select(tool => (tool.Id, Path.Combine(programFolder, tool.ExecutableName), tool.RelayArguments))];
         var text = new StringBuilder();
 
-        AppendSection(text, "Claude Code, Cursor and other clients - .mcp.json of the project, or the mcpServers of the client", WriteJson(servers, relayArgument, "mcpServers", withType: false));
-        AppendSection(text, "Visual Studio Code - .vscode/mcp.json", WriteJson(servers, relayArgument, "servers", withType: true));
-        AppendSection(text, "Codex - ~/.codex/config.toml", WriteToml(servers, relayArgument));
-        AppendSection(text, "Claude Code - run in a terminal", WriteCommandLines(servers, relayArgument));
+        AppendSection(text, "Claude Code, Cursor and other clients - .mcp.json of the project, or the mcpServers of the client", WriteJson(servers, "mcpServers", withType: false));
+        AppendSection(text, "Visual Studio Code - .vscode/mcp.json", WriteJson(servers, "servers", withType: true));
+        AppendSection(text, "Codex - ~/.codex/config.toml", WriteToml(servers));
+        AppendSection(text, "Claude Code - run in a terminal", WriteCommandLines(servers));
 
         return text.ToString().TrimEnd() + Environment.NewLine;
     }
@@ -48,7 +48,7 @@ public static class AgentSuiteSetup
     private static void AppendSection(StringBuilder text, string title, string body)
         => text.Append("# ").AppendLine(title).AppendLine(body.TrimEnd()).AppendLine();
 
-    private static string WriteJson((string Name, string Executable)[] servers, string relayArgument, string rootName, bool withType)
+    private static string WriteJson((string Name, string Executable, IReadOnlyList<string> Arguments)[] servers, string rootName, bool withType)
     {
         using var stream = new MemoryStream();
 
@@ -57,7 +57,7 @@ public static class AgentSuiteSetup
             writer.WriteStartObject();
             writer.WriteStartObject(rootName);
 
-            foreach ((string name, string executable) in servers)
+            foreach ((string name, string executable, IReadOnlyList<string> arguments) in servers)
             {
                 writer.WriteStartObject(name);
 
@@ -66,7 +66,10 @@ public static class AgentSuiteSetup
 
                 writer.WriteString("command", executable);
                 writer.WriteStartArray("args");
-                writer.WriteStringValue(relayArgument);
+
+                foreach (string argument in arguments)
+                    writer.WriteStringValue(argument);
+
                 writer.WriteEndArray();
                 writer.WriteEndObject();
             }
@@ -78,15 +81,15 @@ public static class AgentSuiteSetup
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    private static string WriteToml((string Name, string Executable)[] servers, string relayArgument)
+    private static string WriteToml((string Name, string Executable, IReadOnlyList<string> Arguments)[] servers)
     {
         var text = new StringBuilder();
 
-        foreach ((string name, string executable) in servers)
+        foreach ((string name, string executable, IReadOnlyList<string> arguments) in servers)
         {
             text.Append("[mcp_servers.").Append(name).AppendLine("]");
             text.Append("command = ").AppendLine(TomlString(executable));
-            text.Append("args = [").Append(TomlString(relayArgument)).AppendLine("]");
+            text.Append("args = [").Append(string.Join(", ", arguments.Select(TomlString))).AppendLine("]");
             text.AppendLine();
         }
 
@@ -117,12 +120,12 @@ public static class AgentSuiteSetup
         return text.Append('"').ToString();
     }
 
-    private static string WriteCommandLines((string Name, string Executable)[] servers, string relayArgument)
+    private static string WriteCommandLines((string Name, string Executable, IReadOnlyList<string> Arguments)[] servers)
     {
         var text = new StringBuilder();
 
-        foreach ((string name, string executable) in servers)
-            text.Append("claude mcp add ").Append(name).Append(" -- ").Append(QuoteArgument(executable)).Append(' ').AppendLine(relayArgument);
+        foreach ((string name, string executable, IReadOnlyList<string> arguments) in servers)
+            text.Append("claude mcp add ").Append(name).Append(" -- ").Append(QuoteArgument(executable)).Append(' ').AppendLine(string.Join(' ', arguments.Select(QuoteArgument)));
 
         return text.ToString();
     }

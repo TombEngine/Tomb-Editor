@@ -15,7 +15,14 @@ namespace TombLib.Workbench.AgentBridge;
 /// Whether the tool starts its bridge from the switch yet. The switch of a tool that does not is shown and kept, but cannot be turned on, and the tool is left out of the
 /// setup of the agents, because its executable would open a window instead of relaying.
 /// </param>
-public sealed record AgentTool(string Id, string DisplayName, string ExecutableName, bool IsAvailable);
+public sealed record AgentTool(string Id, string DisplayName, string ExecutableName, bool IsAvailable)
+{
+    /// <summary>
+    /// Gets the arguments that start the executable as the relay of this bridge, which the setup of the agents names. A program with two bridges tells them apart by an
+    /// argument after the relay switch.
+    /// </summary>
+    public IReadOnlyList<string> RelayArguments { get; init; } = [AgentBridgeOptions.DefaultRelayArgument];
+}
 
 /// <summary>
 /// The tools of the suite that have an agent bridge, in the order the AI agents page lists them.
@@ -31,8 +38,14 @@ public static class AgentTools
     /// <summary>The id of SoundTool.</summary>
     public const string SoundToolId = "soundtool";
 
-    /// <summary>The id of TombIDE.</summary>
+    /// <summary>The id of TombIDE: the bridge of its Scripting Studio, which serves the scripts of the open project.</summary>
     public const string TombIdeId = AgentBridgeOptions.DefaultName;
+
+    /// <summary>The id of the projects of TombIDE: the bridge of its shell, which serves the projects, levels, plugins, builds and game, with or without an open project.</summary>
+    public const string TombIdeProjectsId = "tombide-projects";
+
+    /// <summary>The argument after the relay switch that selects the bridge of the projects of TombIDE.</summary>
+    public const string TombIdeProjectsRelayArgument = "projects";
 
     /// <summary>Gets Tomb Editor, which has its switch but does not start a bridge yet.</summary>
     public static AgentTool TombEditor { get; } = new(TombEditorId, "Tomb Editor", "TombEditor.exe", IsAvailable: false);
@@ -43,9 +56,15 @@ public static class AgentTools
     /// <summary>Gets SoundTool.</summary>
     public static AgentTool SoundTool { get; } = new(SoundToolId, "SoundTool", "SoundTool.exe", IsAvailable: true);
 
-    /// <summary>Gets TombIDE.</summary>
+    /// <summary>Gets TombIDE, the bridge of its Scripting Studio.</summary>
     public static AgentTool TombIde { get; } = new(TombIdeId, "TombIDE", "TombIDE.exe", IsAvailable: true);
 
+    /// <summary>Gets the projects of TombIDE, the second bridge of the same executable, which its relay reaches with an argument of its own.</summary>
+    public static AgentTool TombIdeProjects { get; } = new(TombIdeProjectsId, "TombIDE projects", "TombIDE.exe", IsAvailable: true)
+    {
+        RelayArguments = [AgentBridgeOptions.DefaultRelayArgument, TombIdeProjectsRelayArgument]
+    };
+
     /// <summary>Gets every tool of the suite.</summary>
-    public static IReadOnlyList<AgentTool> All { get; } = [TombEditor, WadTool, SoundTool, TombIde];
+    public static IReadOnlyList<AgentTool> All { get; } = [TombEditor, WadTool, SoundTool, TombIde, TombIdeProjects];
 }

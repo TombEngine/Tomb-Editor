@@ -5,7 +5,14 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// from another editor finds the same names; the build and the search are the studio's own.
 /// </summary>
 /// <remarks>
+/// <para>
+/// Two bridges serve them. The bridge of the studio serves the commands of the scripts of a project; the bridge of the shell of TombIDE serves the commands of the projects (the projects,
+/// levels, plugins, the build of the levels and the game), which work with no project open as well. Both read one list of permissions (<see cref="AgentSettings"/>), so their ids are kept here
+/// together.
+/// </para>
+/// <para>
 /// The commands that control the bridge itself start with <c>agent.</c> (<see cref="TombLib.Workbench.AgentBridge.AgentAllowRule.ReservedPrefix"/>) and no rule can allow them.
+/// </para>
 /// </remarks>
 public static class AgentCommandIds
 {
@@ -44,4 +51,64 @@ public static class AgentCommandIds
 
 	/// <summary>Turns the agent bridge of TombIDE on or off in the agent settings of the suite (a command of the user, never of an agent).</summary>
 	public const string Toggle = "agent.toggle";
+
+	/// <summary>Lists the open projects and the projects of the start page.</summary>
+	public const string ListProjects = "projects.list";
+
+	/// <summary>Lists the engines that a new project can be created with.</summary>
+	public const string ListProjectTemplates = "projects.listTemplates";
+
+	/// <summary>Creates a project from the package of an engine and opens it.</summary>
+	public const string CreateProject = "projects.create";
+
+	/// <summary>Opens a project file.</summary>
+	public const string OpenProject = "projects.open";
+
+	/// <summary>Closes an open project.</summary>
+	public const string CloseProject = "projects.close";
+
+	/// <summary>Reads the settings of an open project.</summary>
+	public const string GetProject = "project.get";
+
+	/// <summary>Renames an open project.</summary>
+	public const string RenameProject = "project.rename";
+
+	/// <summary>Lists the levels of an open project.</summary>
+	public const string ListLevels = "levels.list";
+
+	/// <summary>Creates a level from the template of the engine.</summary>
+	public const string CreateLevel = "levels.create";
+
+	/// <summary>Imports a level from a <c>.prj2</c> file.</summary>
+	public const string ImportLevel = "levels.import";
+
+	/// <summary>Reads whether the scripts have the entry and the string of a level.</summary>
+	public const string GetLevelScript = "levels.getScript";
+
+	/// <summary>Adds the script entry and the string of a level.</summary>
+	public const string AddLevelScript = "levels.addScript";
+
+	/// <summary>Builds one level, or every level, with Tomb Editor.</summary>
+	public const string BuildLevels = "levels.build";
+
+	/// <summary>Builds the script of a project through its Scripting Studio.</summary>
+	public const string BuildProjectScript = "project.buildScript";
+
+	/// <summary>Lists the plugins of an open project.</summary>
+	public const string ListPlugins = "plugins.list";
+
+	/// <summary>Installs a plugin from a zip file or a folder.</summary>
+	public const string InstallPlugin = "plugins.install";
+
+	/// <summary>Removes a plugin from a project.</summary>
+	public const string UninstallPlugin = "plugins.uninstall";
+
+	/// <summary>Starts the game of a project.</summary>
+	public const string StartGame = "game.start";
+
+	/// <summary>Stops the game of a project.</summary>
+	public const string StopGame = "game.stop";
+
+	/// <summary>Reads the log of the game.</summary>
+	public const string ReadGameLog = "game.readLog";
 }

@@ -90,7 +90,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   Studio keys are kept separately in `ScriptingStudioKeyBindings.json`.
 - **Closing.** The first close is canceled; the shell asks (a Close Projects review, then the studio of each project) and closes again once everyone agrees.
 
-**Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, which creates no window and loads no UI type), then resolves the
+**Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, followed by `projects` for the bridge of the shell; it creates no window and loads no UI type), then resolves the
 configuration folder, takes the single-instance lock (a later start hands its command line over and exits), builds the services and shows the window.
 The command line takes a project file to open, `--config-dir` and `--wait-for-exit` (a relaunch waits for the old process). The configuration folder is,
 in order, `--config-dir`, the `TOMBIDE_CONFIG_DIR` environment variable (its earlier name `TOMBIDE_WPF_CONFIG_DIR` is still read), and the TombIDE folder in the
@@ -130,6 +130,14 @@ the two comes last (`DeferredStudioMount`).
 - **Game page.** One scrolling page with four sections (Project, Launcher icon, Splash screen, In-game images) and a jump bar that counts the problems of each.
   The sections and image slots come from engine data. The page cannot be left while it writes something, reads project files again when shown, and steps through
   problems with F8.
+- **Agent bridge of the shell.** A second agent bridge (`tombide-projects`, relayed by `TombIDE.exe --mcp-relay projects`) serves the commands of the
+  projects, levels, plugins, builds and game (`TombIDE/Agent`) over the command host of the shell, with or without an open project. It is a tool of its own in
+  the agent settings of the suite (`AgentTools.TombIdeProjects`, read through the store that `StudioContainers.AgentSettings` shares), with its own switch,
+  auto mode and command list (`ProjectAgentDefinition`), and is off until the user turns it on.
+  A command names a project by its `.trproj` path or open name (the project in front by default). A command that acts on an open project does not bring it to the
+  front; `projects.open` and `projects.create` bring the project they open to the front, as opening one in the UI does. A command refuses while the project has
+  unsaved work or a page is busy instead of asking. Levels are built through the Output pane of the Level Manager, queued with the user's builds; the script
+  is built by the project's own studio (`project.buildScript`), so a named project can be built whichever studio serves the scripts bridge.
 
 ## The studio in TombIDE
 

@@ -547,6 +547,9 @@ public class ScriptingSessionStudioTests
 		public Task<IStudioTextEditor> CreateTextEditorAsync(CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException("The recording host makes no editor.");
 
+		public Task<ScriptBuildReport> BuildScriptAsync(CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException("The recording host builds nothing.");
+
 		public ValueTask DisposeAsync()
 			=> ValueTask.CompletedTask;
 
