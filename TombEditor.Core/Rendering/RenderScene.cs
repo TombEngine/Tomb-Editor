@@ -80,6 +80,7 @@ public readonly struct RenderScene
     public readonly bool ShowVolumeGeometry;
     public readonly bool ShowBoundingBoxes;
     public readonly bool ShowRoomBounds;
+    public readonly IReadOnlyList<Room>? SelectedRooms;
     // Selected object's vertical line down to the floor under it (world space).
     public readonly (Vector3 From, Vector3 To)? ObjectHeightLine;
     // Brush center stores the world position and radius. Negative rotation hides the direction line.
@@ -147,13 +148,15 @@ public readonly struct RenderScene
         OverlayFont labelFont = default,
         ObjectTextureQuality objectQuality = ObjectTextureQuality.High,
         bool cameraPreview = false,
-        float ghostBlockUnfold = 1.0f)
+        float ghostBlockUnfold = 1.0f,
+        IReadOnlyList<Room>? selectedRooms = null)
     {
         Level                         = level;
         Camera                        = camera;
         ViewportSize                  = viewportSize;
         ViewProjection                = viewProjection;
         SelectedRoom                  = selectedRoom;
+        SelectedRooms                 = selectedRooms;
         SelectionArea                 = selectionArea;
         HighlightArea                 = highlightArea;
         SelectionArrow                = selectionArrow;

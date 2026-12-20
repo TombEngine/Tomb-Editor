@@ -817,6 +817,46 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void RoomBoundsFollowTheWholeSelectionIndependentlyOfPortalVisibility()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var primary = new Room(level, 4, 4, Vector3.One);
+        var secondary = new Room(level, 4, 4, Vector3.One) { Position = new VectorInt3(6, 0, 0) };
+        var camera = new ArcBallCamera(primary.GetLocalCenter(), 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-5 * Level.SectorSizeUnit, -primary.GetLocalCenter().Y, 0) *
+            Matrix4x4.CreateScale(1.0f / (6 * Level.SectorSizeUnit), 1.0f / 4096, 1.0f / 16384) *
+            Matrix4x4.CreateTranslation(0, 0, 0.25f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new EditorGeometryRenderer(device);
+        using var surface = new OffscreenSurface(device, 192, 128, antialias: false);
+
+        int[] Edges(bool enabled, IReadOnlyList<Room>? selection)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(192, 128), projection, primary,
+                default, default, default, colors, false, false, false, false, false, false, false, false,
+                false, false, false, EditorMode.FaceEdit, 10, showRoomBounds: enabled, selectedRooms: selection);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [primary], level, projection, scene));
+            return Enumerable.Range(0, 192).Where(x => BitConverter.ToUInt32(pixels, (64 * 192 + x) * 4) == uint.MaxValue).ToArray();
+        }
+
+        var both = Edges(true, [primary, secondary]);
+        Assert.AreEqual(4, both.Length);
+        Assert.AreEqual(16.0, both[0], 1.0);
+        Assert.AreEqual(80.0, both[1], 1.0);
+        Assert.AreEqual(112.0, both[2], 1.0);
+        Assert.AreEqual(176.0, both[3], 1.0);
+        CollectionAssert.AreEqual(both[..2], Edges(true, null));
+        CollectionAssert.AreEqual(both[..2], Edges(true, [primary]));
+        Assert.AreEqual(0, Edges(false, [primary, secondary]).Length);
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void StaticCollisionOverlayTracksScaleRotationAndSelectionWhenTheModelIsHidden()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

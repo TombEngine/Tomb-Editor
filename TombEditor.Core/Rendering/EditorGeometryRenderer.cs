@@ -66,7 +66,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     }
 
     // Colour palette (RGBA8). Matches the legacy renderer's at-a-glance hues.
-    private const uint RoomBoundsColor = 0xFF_C8_C8_C8u; // light grey
+    private const uint RoomBoundsColor = 0xFF_FF_FF_FFu; // white
     private const uint BBoxColor       = 0xFF_00_FF_00u;  // green
     private const uint HeightColor     = 0xFF_FF_FF_FFu;  // white
     private const uint SplitColor      = 0xFF_00_A0_FFu;  // orange
@@ -284,8 +284,18 @@ internal sealed class EditorGeometryRenderer : IDisposable
         var highlighted = scene.Highlighted;
         uint selRgba = PackRgba(scene.SelectionTint);
 
-        if (scene.ShowRoomBounds && scene.SelectedRoom != null)
-            EmitRoomBox(v, ref n, scene.SelectedRoom, RoomBoundsColor);
+        if (scene.ShowRoomBounds)
+        {
+            if (scene.SelectedRooms is { Count: > 0 } selectedRooms)
+            {
+                for (int i = 0; i < selectedRooms.Count; i++)
+                    EmitRoomBox(v, ref n, selectedRooms[i], RoomBoundsColor);
+            }
+            else if (scene.SelectedRoom is { } room)
+            {
+                EmitRoomBox(v, ref n, room, RoomBoundsColor);
+            }
+        }
 
         // ---- Object height line (selected object   floor) ----
         if (scene.ObjectHeightLine is var hl && hl.HasValue)

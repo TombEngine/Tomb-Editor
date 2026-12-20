@@ -294,6 +294,7 @@ namespace TombEditor.Controls.Panel3D
                     obj is Editor.SelectedSectorsChangedEvent ||
                     obj is Editor.HighlightedSectorChangedEvent ||
                     obj is Editor.SelectedRoomChangedEvent ||
+                    obj is Editor.SelectedRoomsChangedEvent ||
                     obj is Editor.ModeChangedEvent ||
                     obj is Editor.ToolChangedEvent ||
                     obj is Editor.LoadedWadsChangedEvent ||

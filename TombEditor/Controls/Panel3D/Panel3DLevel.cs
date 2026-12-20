@@ -32,6 +32,7 @@ public partial class Panel3D
             viewportSize: size,
             viewProjection: _viewProjection,
             selectedRoom: _editor.SelectedRoom,
+            selectedRooms: _editor.SelectedRooms,
             selectionArea: _editor.SelectedSectors.Area,
             highlightArea: _editor.HighlightedSectors.Area,
             selectionArrow: _editor.SelectedSectors.Arrow,
