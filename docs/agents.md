@@ -144,6 +144,15 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   the room, sector and face and suggests a fix (match the neighbouring heights, add a subdivision); the check is pure
   geometry in `TombLib`, tested, and its findings join the level checks of AG-17. A drawn overlay in the viewport
   waits for the renderer rewrite (see "Not now").
+- **AG-28. Enemy pathfinding preview.** Run the pathfinding data generator the level compiler already has (boxes,
+  overlaps and zones, per engine: `LevelData/Compilers/Pathfinding*.cs` and its TombEngine version) on demand,
+  without a full compile, cached until the level changes, and answer: where each enemy class (the zone types: skeleton,
+  basic, water, human, flyer) can walk, as sectors and as a layer of the AG-13 text map, and whether an enemy at one
+  place can reach Lara or another place. The generator's output must not change; reuse it as it is, and if it has to be
+  separated from the compiler, compare the compiled boxes of a test level before and after on Windows. Compare the
+  slope and step rules of the classic and TombEngine generators with the engine sources (TRX, TombEngine) and write
+  down the differences (for example, which slopes enemies of each class cannot cross). A drawn viewport layer waits
+  for the renderer rewrite.
 
 ### TombIDE
 
@@ -186,8 +195,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 ## Order
 
 AG-00 and AG-01 first, then in parallel by tool, because the tools touch separate folders: AG-10 to AG-19 (Tomb
-Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-27) follow the Tomb
-Editor queries and commands they build on: AG-24 needs AG-23, AG-25 needs AG-13, AG-26 needs AG-12 and AG-16. AG-50
+Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-28) follow the Tomb
+Editor queries and commands they build on: AG-24 needs AG-23, AG-25 needs AG-13, AG-26 needs AG-12 and AG-16, AG-28 needs AG-13. AG-50
 to AG-52 close each tool's work, and the foundation items come last.
 
 The waves, the session prompt and the rules for cloud sessions are in [work-plan.md](work-plan.md).
