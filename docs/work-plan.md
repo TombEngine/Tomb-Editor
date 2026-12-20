@@ -49,6 +49,11 @@ split of TombLib into a platform-neutral `TombLib.Data` and the Windows parts ar
 TL-17) add only tests and run alongside the agent waves; the moves wait for the waves. Section 7 of that file says where
 the agent waves put new TombLib code.
 
+Priority (owner, 2026-12-20): the agent work of [agents.md](agents.md) comes first. The TombLib lanes are second: they run
+only when they do not slow an agent wave, apart from TL-00 and TL-10, which the waves use. Tidying that an agent item
+does anyway (AG-29's shared pathfinding code, new code placed per section 7) is welcome; the moves wait until the agent
+work is done.
+
 ## Planned tooling: formatters
 
 The repository will format code with XAML Styler, dotnet format, Stanza and CSharpier. Once their configurations are in
