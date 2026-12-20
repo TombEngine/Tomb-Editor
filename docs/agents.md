@@ -264,6 +264,9 @@ their command. No conflict checks, claims or per-agent undo are built now.
   and belongs in the Toolkit undo library (IDEKit), not in the suite.
 - **Detail geometry** (subdivision, sculpting, texture painting): a design sketch for after the agent work, in
   [detail-geometry.md](detail-geometry.md).
+- **Independent diagonal halves** (6 heights per split surface, smart raise of connected halves) and **non-rectangular
+  selection** (cell masks, Ctrl+Shift add/remove, half-sector cells): design proposals in
+  [diagonal-halves.md](diagonal-halves.md) and [selection-mask.md](selection-mask.md).
 
 ## Order
 
