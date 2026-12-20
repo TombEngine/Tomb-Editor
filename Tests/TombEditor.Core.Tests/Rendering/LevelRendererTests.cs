@@ -368,7 +368,7 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
-    public void OnlyDoubleSidedRoomFacesAreVisibleFromBelowAfterPainting()
+    public void OnlyDoubleSidedRoomFacesAreVisibleFromBelowAfterPainting_AndNeverInTheGeometryView()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
@@ -407,13 +407,11 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0x0000FFu, Sample(EditorMode.FaceEdit));
         Paint(true, BlendMode.Normal);
         Assert.AreEqual(0xFF0000u, Sample(EditorMode.FaceEdit));
-        Assert.AreEqual(0x00FF00u, Sample(EditorMode.Geometry));
-        colors.SectorColorScheme.ColorSelection = new Vector4(1, 1, 0, 1);
-        renderer.InvalidateSectorColors();
-        Assert.AreEqual(0xFFFF00u, Sample(EditorMode.Geometry));
+        Assert.AreEqual(0x0000FFu, Sample(EditorMode.Geometry));
 
         Paint(true, BlendMode.Additive);
         Assert.AreEqual(0xFF00FFu, Sample(EditorMode.FaceEdit));
+        Assert.AreEqual(0x0000FFu, Sample(EditorMode.Geometry));
         Paint(false, BlendMode.Additive);
         Assert.AreEqual(0x0000FFu, Sample(EditorMode.FaceEdit));
         Assert.AreEqual(0x0000FFu, Sample(EditorMode.Geometry));

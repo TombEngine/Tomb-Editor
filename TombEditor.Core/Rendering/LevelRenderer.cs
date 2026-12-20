@@ -620,7 +620,7 @@ public sealed class LevelRenderer : IDisposable
             if (textured && texture.TextureIsInvisible)
                 continue;
 
-            int count = texture.DoubleSided ? 6 : 3;
+            int count = DrawsBackFace(texture, textured) ? 6 : 3;
 
             if (textured && texture.BlendMode >= BlendMode.Additive)
                 transparentCount += count;
@@ -655,6 +655,10 @@ public sealed class LevelRenderer : IDisposable
             ArrayPool<RoomVertex>.Shared.Return(buffer);
         }
     }
+
+    // Double-sided is a texture attribute, so the untextured geometry view shows only the front of every face.
+    private static bool DrawsBackFace(in TextureArea texture, bool textured)
+        => textured && texture.DoubleSided;
 
     private void FillRoomVertices(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind,
         TextureAtlas atlas, Span<RoomVertex> verts, int opaqueCount)
@@ -798,7 +802,7 @@ public sealed class LevelRenderer : IDisposable
             };
 
             // Reverse the winding without changing the UVs or switching culling pipelines.
-            if (ta.DoubleSided)
+            if (DrawsBackFace(ta, textured))
             {
                 verts[next] = verts[next - 1];
                 verts[next + 1] = verts[next - 2];
