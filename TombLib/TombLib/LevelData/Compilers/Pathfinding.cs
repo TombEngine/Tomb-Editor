@@ -1,12 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
+﻿#nullable enable
+
 using System.Linq;
+using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Compilers
 {
     public sealed partial class LevelCompilerClassicTR
     {
+        private PathfindingData? _pathfinding;
+
         private void BuildPathFindingData()
         {
             ReportProgress(48, "Building pathfinding data");
@@ -30,190 +33,44 @@ namespace TombLib.LevelData.Compilers
                 }
             }
 
-            // Use decompiled code for generation of boxes and overlaps
-            Dec_BuildBoxesAndOverlaps();
+            var rules = PathfindingRules.ForGame(_level.Settings.GameVersion);
+            PathfindingData pathfinding = PathfindingGenerator.Generate(_sortedRooms, rules, _progressReporter);
+            _pathfinding = pathfinding;
 
-            // Convert ovelaps to TR format
-            _overlaps = new ushort[dec_numOverlaps];
-            if (dec_numOverlaps != 0)
-                Array.Copy(dec_overlaps, _overlaps, dec_numOverlaps);
+            WriteSectorBoxes(pathfinding);
 
-            // Convert boxes to TR format
-            _boxes = new tr_box[dec_numBoxes];
-            _zones = new tr_zone[dec_numBoxes];
-            for (var i = 0; i < dec_numBoxes; i++)
+            // The bits of an overlap as TRX reads them (BOX_END_BIT, BOX_OVERLAP_JUMP and BOX_OVERLAP_MONKEY in pathing/box.c): the engines
+            // read the jump and monkey bits from TR4 on, where they leave eleven bits for the box number.
+            bool overlapFlags = _level.Settings.GameVersion.Native() >= TRVersion.Game.TR4;
+            _overlaps = pathfinding.Overlaps.Select(overlap => (ushort)(overlap.Box
+                | (overlapFlags && overlap.Jump ? 0x0800 : 0)
+                | (overlapFlags && overlap.Monkey ? 0x2000 : 0)
+                | (overlap.End ? 0x8000 : 0))).ToArray();
+
+            // The top bit of the overlap index marks a blockable box (M_BLOCKABLE in level/sections/pathing.c of TRX).
+            _boxes = pathfinding.Boxes.Select(box => new tr_box
             {
-                _boxes[i] = new tr_box()
-                {
-                    Xmin = (byte)dec_boxes[i].Xmin,
-                    Xmax = (byte)dec_boxes[i].Xmax,
-                    Zmin = (byte)dec_boxes[i].Zmin,
-                    Zmax = (byte)dec_boxes[i].Zmax,
-                    TrueFloor = (short)-Clicks.ToWorld(dec_boxes[i].TrueFloor),
-                    OverlapIndex = (ushort)((dec_boxes[i].OverlapIndex & _legacyOverlapIndexMask) | (dec_boxes[i].IsolatedBox ? 0x8000 : 0))
-                };
-                _zones[i] = new tr_zone()
-                {
-                    GroundZone1_Normal = 0x7ff,
-                    GroundZone2_Normal = 0x7ff,
-                    GroundZone3_Normal = 0x7ff,
-                    GroundZone4_Normal = 0x7ff,
-                    FlyZone_Normal = 0x7ff,
-                    GroundZone1_Alternate = 0x7ff,
-                    GroundZone2_Alternate = 0x7ff,
-                    GroundZone3_Alternate = 0x7ff,
-                    GroundZone4_Alternate = 0x7ff,
-                    FlyZone_Alternate = 0x7ff
-                };
-            }
+                Xmin = (byte)box.Xmin,
+                Xmax = (byte)box.Xmax,
+                Zmin = (byte)box.Zmin,
+                Zmax = (byte)box.Zmax,
+                TrueFloor = (short)-Clicks.ToWorld(box.Height),
+                OverlapIndex = (ushort)((CompiledOverlapIndex(box) & _legacyOverlapIndexMask) | (box.Blockable ? 0x8000 : 0))
+            }).ToArray();
 
-            // Create zones
-            ushort groundZone1 = 1;
-            ushort groundZone2 = 1;
-            ushort groundZone3 = 1;
-            ushort groundZone4 = 1;
-            ushort flyZone = 1;
-            for (var i = 0; i < _zones.Length; i++)
+            _zones = Enumerable.Range(0, _boxes.Length).Select(i => new tr_zone
             {
-                // Skeleton like enemis: in the future implement also jump
-                if (_zones[i].GroundZone1_Normal == 0x7ff)
-                {
-                    _zones[i].GroundZone1_Normal = groundZone1;
-
-                    foreach (var box in GetAllReachableBoxes(i, 1, false))
-                    {
-                        if (_zones[box].GroundZone1_Normal == 0x7ff) _zones[box].GroundZone1_Normal = groundZone1;
-                    }
-
-                    groundZone1++;
-                }
-
-                // Mummy like enemis: the simplest case
-                if (_zones[i].GroundZone2_Normal == 0x7ff)
-                {
-                    _zones[i].GroundZone2_Normal = groundZone2;
-
-                    foreach (var box in GetAllReachableBoxes(i, 2, false))
-                    {
-                        if (_zones[box].GroundZone2_Normal == 0x7ff) _zones[box].GroundZone2_Normal = groundZone2;
-                    }
-
-                    groundZone2++;
-                }
-
-                // Crocodile like enemis: like 1 & 2 but they can go inside water and swim
-                if (_zones[i].GroundZone3_Normal == 0x7ff)
-                {
-                    _zones[i].GroundZone3_Normal = groundZone3;
-
-                    foreach (var box in GetAllReachableBoxes(i, 3, false))
-                    {
-                        if (_zones[box].GroundZone3_Normal == 0x7ff) _zones[box].GroundZone3_Normal = groundZone3;
-                    }
-
-                    groundZone3++;
-                }
-
-                // Baddy like enemis: they can jump, grab and monkey
-                if (_zones[i].GroundZone4_Normal == 0x7ff)
-                {
-                    _zones[i].GroundZone4_Normal = groundZone4;
-
-                    foreach (var box in GetAllReachableBoxes(i, 4, false))
-                    {
-                        if (_zones[box].GroundZone4_Normal == 0x7ff) _zones[box].GroundZone4_Normal = groundZone4;
-                    }
-
-                    groundZone4++;
-                }
-
-                // Bat like enemis: they can fly everywhere, except into the water
-                if (_zones[i].FlyZone_Normal == 0x7ff)
-                {
-                    _zones[i].FlyZone_Normal = flyZone;
-
-                    foreach (var box in GetAllReachableBoxes(i, 5, false))
-                    {
-                        if (_zones[box].FlyZone_Normal == 0x7ff) _zones[box].FlyZone_Normal = flyZone;
-                    }
-
-                    flyZone++;
-                }
-            }
-
-            // Flipped rooms------------------------------------------
-            ushort aGroundZone1 = 1;
-            ushort aGroundZone2 = 1;
-            ushort aGroundZone3 = 1;
-            ushort aGroundZone4 = 1;
-            ushort aFlyZone = 1;
-            for (var i = 0; i < _zones.Length; i++)
-            {
-                // Skeleton like enemis: in the future implement also jump
-                if (_zones[i].GroundZone1_Alternate == 0x7ff)
-                {
-                    _zones[i].GroundZone1_Alternate = aGroundZone1;
-
-                    foreach (var box in GetAllReachableBoxes(i, 1, true))
-                    {
-                        if (_zones[box].GroundZone1_Alternate == 0x7ff) _zones[box].GroundZone1_Alternate = aGroundZone1;
-                    }
-
-                    aGroundZone1++;
-                }
-
-                // Mummy like enemis: the simplest case
-                if (_zones[i].GroundZone2_Alternate == 0x7ff)
-                {
-                    _zones[i].GroundZone2_Alternate = aGroundZone2;
-
-                    foreach (var box in GetAllReachableBoxes(i, 2, true))
-                    {
-                        if (_zones[box].GroundZone2_Alternate == 0x7ff) _zones[box].GroundZone2_Alternate = aGroundZone2;
-                    }
-
-                    aGroundZone2++;
-                }
-
-                // Crocodile like enemis: like 1 & 2 but they can go inside water and swim
-                if (_zones[i].GroundZone3_Alternate == 0x7ff)
-                {
-                    _zones[i].GroundZone3_Alternate = aGroundZone3;
-
-                    foreach (var box in GetAllReachableBoxes(i, 3, true))
-                    {
-                        if (_zones[box].GroundZone3_Alternate == 0x7ff) _zones[box].GroundZone3_Alternate = aGroundZone3;
-                    }
-
-                    aGroundZone3++;
-                }
-
-                // Baddy like enemis: they can jump, grab and monkey
-                if (_zones[i].GroundZone4_Alternate == 0x7ff)
-                {
-                    _zones[i].GroundZone4_Alternate = aGroundZone4;
-
-                    foreach (var box in GetAllReachableBoxes(i, 4, true))
-                    {
-                        if (_zones[box].GroundZone4_Alternate == 0x7ff) _zones[box].GroundZone4_Alternate = aGroundZone4;
-                    }
-
-                    aGroundZone4++;
-                }
-
-                // Bat like enemis: they can fly everywhere, except into the water
-                if (_zones[i].FlyZone_Alternate == 0x7ff)
-                {
-                    _zones[i].FlyZone_Alternate = aFlyZone;
-
-                    foreach (var box in GetAllReachableBoxes(i, 5, true))
-                    {
-                        if (_zones[box].FlyZone_Alternate == 0x7ff) _zones[box].FlyZone_Alternate = aFlyZone;
-                    }
-
-                    aFlyZone++;
-                }
-            }
+                GroundZone1_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Skeleton, false, i),
+                GroundZone2_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Basic, false, i),
+                GroundZone3_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Crocodile, false, i),
+                GroundZone4_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Human, false, i),
+                FlyZone_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Flyer, false, i),
+                GroundZone1_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Skeleton, true, i),
+                GroundZone2_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Basic, true, i),
+                GroundZone3_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Crocodile, true, i),
+                GroundZone4_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Human, true, i),
+                FlyZone_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Flyer, true, i)
+            }).ToArray();
 
             ReportProgress(52, "    Number of boxes/zones: " + _boxes.Length);
             ReportProgress(52, "    Number of overlaps: " + _overlaps.Length);
@@ -221,118 +78,40 @@ namespace TombLib.LevelData.Compilers
             if (_boxes.Length < _limits[Limit.BoxMinCount])
                 _progressReporter.ReportWarn("Level has too few boxes. Add some room geometry or game may crash.");
 
-            var boxLimit = _limits[Limit.BoxLimit];
-            if (_boxes.Length >= boxLimit)
-                _progressReporter.ReportWarn("Box limit is reached, maximum is " + boxLimit + ". Game may crash. Reduce level size or split it.");
+            if (_boxes.Length >= rules.BoxLimit)
+                _progressReporter.ReportWarn("Box limit is reached, maximum is " + rules.BoxLimit + ". Game may crash. Reduce level size or split it.");
 
-            var overlapLimit = _limits[Limit.OverlapLimit] - 2;
-            if (_overlaps.Length >= overlapLimit)
-                _progressReporter.ReportWarn("Overlap limit is reached, maximum is " + overlapLimit + ". Game may crash. Reduce level size or split it.");
+            if (_overlaps.Length >= rules.OverlapLimit)
+                _progressReporter.ReportWarn("Overlap limit is reached, maximum is " + rules.OverlapLimit + ". Game may crash. Reduce level size or split it.");
         }
 
-        private IEnumerable<int> GetAllReachableBoxes(int box, int zoneType, bool flipped)
+        // The box of a sector shares its word with the footstep sound from TR3 on, and 0x7FF (TR3 on) or 0xFFFF stand for no box. TRX reads the box
+        // from bits 4 to 14 and takes 0x7FF as no box (Level_Section_ReadRooms in level/sections/rooms.c).
+        private void WriteSectorBoxes(PathfindingData pathfinding)
         {
-            var boxes = new List<int>();
+            bool withSound = _level.Settings.GameVersion.Native() >= TRVersion.Game.TR3;
+            int noBox = withSound ? 0x7FF : 0xFFFF;
 
-            // This is a non-recursive version of the algorithm for finding all reachable boxes.
-            // Avoid recursion all the times you can!
-            var stack = new Stack<int>();
-            stack.Push(box);
-
-            // All reachable boxes must have the same water flag and same flipped flag
-            var isWater = (_tempRooms[dec_boxes[box].Room].Flags & 0x01) != 0;
-
-            // TR4 keeps the jump and monkey flags above the 11-bit box number.
-            var boxNumberMask = _level.Settings.GameVersion.Native() >= TRVersion.Game.TR4 ? 0x7ff : 0x7fff;
-
-            while (stack.Count > 0)
+            foreach (Room room in pathfinding.Rooms)
             {
-                var next = stack.Pop();
-                var last = false;
+                tr_room tempRoom = _tempRooms[room];
 
-                for (int i = dec_boxes[next].OverlapIndex; i < _overlaps.Length && !last; i++)
+                for (int x = 0; x < room.NumXSectors; x++)
                 {
-                    int overlapIndex = i;
-                    last = (_overlaps[overlapIndex] & 0x8000) != 0;
-
-                    var boxIndex = _overlaps[overlapIndex] & boxNumberMask;
-
-                    var add = false;
-
-                    // Enemies like skeletons. They can go only on land, and climb 1 click step. They can also jump 2 sectors.
-                    if (zoneType == 1)
+                    for (int z = 0; z < room.NumZSectors; z++)
                     {
-                        var water = (_tempRooms[dec_boxes[boxIndex].Room].Flags & 0x01) != 0;
-                        var step = Math.Abs(_boxes[next].TrueFloor - _boxes[boxIndex].TrueFloor);
-                        var canJump = dec_boxes[boxIndex].Jump;
+                        int box = pathfinding.SectorBox(room, x, z);
+                        int value = box == PathfindingData.NoBox ? noBox : box;
+                        ref tr_room_sector sector = ref tempRoom.Sectors[tempRoom.NumZSectors * x + z];
 
-                        if (!dec_boxes[boxIndex].Slope && water == isWater && (canJump || step <= Clicks.ToWorld(1)) &&
-                            (!flipped && dec_boxes[boxIndex].Flag0x04 ||
-                            flipped && dec_boxes[boxIndex].Flag0x02))
-                            add = true;
+                        sector.BoxIndex = withSound ? (ushort)((sector.BoxIndex & 0x0F) | (value << 4)) : (ushort)value;
                     }
-
-                    // Enemies like scorpions, mummies, dogs, wild boars. They can go only on land, and climb 1 click step
-                    if (zoneType == 2)
-                    {
-                        var water = (_tempRooms[dec_boxes[boxIndex].Room].Flags & 0x01) != 0;
-                        var step = Math.Abs(_boxes[next].TrueFloor - _boxes[boxIndex].TrueFloor);
-
-                        if (!dec_boxes[boxIndex].Slope && water == isWater && step <= Clicks.ToWorld(1) &&
-                            (!flipped && dec_boxes[boxIndex].Flag0x04 ||
-                            flipped && dec_boxes[boxIndex].Flag0x02))
-                            add = true;
-                    }
-
-                    // Enemies like crocodiles. They can go on land and inside water, and climb 1 click step.
-                    // In water they act like flying enemies. Guide seems to belong to this zone.
-                    if (zoneType == 3)
-                    {
-                        var water = (_tempRooms[dec_boxes[boxIndex].Room].Flags & 0x01) != 0;
-                        var step = Math.Abs(_boxes[next].TrueFloor - _boxes[boxIndex].TrueFloor);
-
-                        if (!dec_boxes[boxIndex].Slope && (water == isWater && step <= Clicks.ToWorld(1) || water) &&
-                            (!flipped && dec_boxes[boxIndex].Flag0x04 ||
-                            flipped && dec_boxes[boxIndex].Flag0x02))
-                            add = true;
-                    }
-
-                    // Enemies like baddy 1 & 2. They can go only on land, and climb 4 clicks step. They can also jump 2 sectors and monkey.
-                    if (zoneType == 4)
-                    {
-                        var water = (_tempRooms[dec_boxes[boxIndex].Room].Flags & 0x01) != 0;
-                        var step = Math.Abs(_boxes[boxIndex].TrueFloor - _boxes[next].TrueFloor);
-
-                        // Check all possibilities
-                        var canJump = dec_boxes[boxIndex].Jump;
-                        var canMonkey = dec_boxes[boxIndex].Monkey;
-
-                        if (!dec_boxes[boxIndex].Slope && water == isWater && (canJump || step <= (int)Level.SectorSizeUnit || canMonkey) &&
-                            (!flipped && dec_boxes[boxIndex].Flag0x04 ||
-                            flipped && dec_boxes[boxIndex].Flag0x02))
-                            add = true;
-                    }
-
-                    // Flying enemies. Here we just check if the water flag is the same.
-                    if (zoneType == 5)
-                    {
-                        var water = (_tempRooms[dec_boxes[boxIndex].Room].Flags & 0x01) != 0;
-                        if ((!flipped && dec_boxes[boxIndex].Flag0x04 ||
-                            flipped && dec_boxes[boxIndex].Flag0x02))
-                            add = true;
-                    }
-
-                    if (stack.Contains(boxIndex) || !add)
-                        continue;
-
-                    if (!boxes.Contains(boxIndex))
-                        stack.Push(boxIndex);
-
-                    boxes.Add(boxIndex);
                 }
             }
-
-            return boxes;
         }
+
+        // The level marks a box without overlaps with the last overlap index the engine can hold.
+        private int CompiledOverlapIndex(PathfindingBox box)
+            => box.OverlapIndex == PathfindingBox.NoOverlaps ? _limits[Limit.OverlapLimit] - 1 : box.OverlapIndex;
     }
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -556,7 +557,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             foreach (int flipped in new[] { 0, 1 })
             {
-                Zones[flipped] = new int[Enum.GetValues(typeof(LevelCompilerTombEngine.ZoneType)).Length];
+                Zones[flipped] = new int[Enum.GetValues(typeof(TombEngineZone)).Length];
                 Array.Fill(Zones[flipped], int.MaxValue);
             }
         }

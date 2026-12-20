@@ -14,6 +14,8 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 | `CatalogSetup.cs` | Loads the engine catalogs once per test process, as the editors do at start-up. |
 | `LevelBuilder.cs`, `RoomBuilder.cs` | Build a level in code: rooms, sector shapes, portals, flip rooms, ghost blocks and objects. |
 | `FixtureLevel.cs` | The fixture level of the editor tests (TombEngine and TR2), built with `LevelBuilder`. |
+| `PathfindingLevels.cs` | Small levels for the enemy pathfinding goldens: steps, slopes, diagonal splits, jumps, water, monkey swings, portals, flip rooms, ghost blocks and the no-pathfinding flags. |
+| `CompiledPathfinding.cs` | Runs the level compiler of a level's engine up to its pathfinding data (by reflection, no wads or game folder needed) and dumps the boxes, overlaps, zones and sector boxes as text. |
 | `WadFixture.cs` | The fixture wads of the WadTool tests, built in code. |
 
 ## Building a level
