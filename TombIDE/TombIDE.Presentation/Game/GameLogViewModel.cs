@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using TombIDE.Core.Launching;
@@ -13,11 +12,12 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The log of the game in the Project section: the log that the game wrote last, with Open Log, which opens it in the program that the shell associates with it. While the game
-/// has written no log, Open Log cannot run and the row says why.
+/// The log of the game in the Project section: the text log that the game wrote last, with Open Log, which opens it in the program that the shell associates with it. While the
+/// game has written no log, the row says so.
 /// </summary>
 /// <remarks>
-/// The logs are read when the page reads the project, and again when Open Log runs, so it opens the log of the last run even when the game wrote it after the page was read.
+/// The logs are read when the page reads the project, and again when Open Log runs, so it opens the log of the last run even when the game wrote it after the page was read. For the
+/// same reason Open Log can always run: when it finds no log, it says so in the status bar.
 /// </remarks>
 public sealed class GameLogViewModel : ObservableObject
 {
@@ -39,25 +39,25 @@ public sealed class GameLogViewModel : ObservableObject
 		_services = services;
 		_text = services.Text;
 
-		OpenCommand = new AsyncRelayCommand(OpenAsync, () => _newest is not null);
+		OpenCommand = new AsyncRelayCommand(OpenAsync);
 	}
 
 	/// <summary>Gets a value indicating whether the game has written a log.</summary>
 	public bool HasLog => _newest is not null;
 
-	/// <summary>Gets the full path of the log that the game wrote last, or an empty text when it wrote none.</summary>
+	/// <summary>Gets the full path of the text log that the game wrote last, or an empty text when it wrote none.</summary>
 	public string FullPath => _newest?.Path ?? string.Empty;
 
-	/// <summary>Gets the one line that says why Open Log cannot run, or an empty text when the game has written a log.</summary>
+	/// <summary>Gets the one line that says that the game has written no log, or an empty text when it has written one.</summary>
 	public string NoLogText => HasLog ? string.Empty : _text["TombIDE.Shell.Game.Log.None"];
 
-	/// <summary>Opens the log that the game wrote last.</summary>
+	/// <summary>Opens the text log that the game wrote last, or says in the status bar that there is none.</summary>
 	public IAsyncRelayCommand OpenCommand { get; }
 
 	/// <summary>
 	/// Reads the logs of the project again.
 	/// </summary>
-	/// <returns>A task that is complete when the row shows the log that the game wrote last.</returns>
+	/// <returns>A task that is complete when the row shows the text log that the game wrote last.</returns>
 	public async Task RefreshAsync()
 		=> Show(await FindNewestAsync());
 
@@ -101,19 +101,13 @@ public sealed class GameLogViewModel : ObservableObject
 		}
 	}
 
-	// The reader lists the log that was written last first.
 	private async Task<GameLogFile?> FindNewestAsync()
-	{
-		IReadOnlyList<GameLogFile> logs = await _services.Logs.ListAsync(_session.Session.Project);
-
-		return logs.Count > 0 ? logs[0] : null;
-	}
+		=> GameLogChoice.FindNewestText(await _services.Logs.ListAsync(_session.Session.Project));
 
 	private void Show(GameLogFile? newest)
 	{
 		_newest = newest;
 
 		OnPropertyChanged(string.Empty);
-		OpenCommand.NotifyCanExecuteChanged();
 	}
 }

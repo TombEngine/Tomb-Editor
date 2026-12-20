@@ -208,7 +208,7 @@
 			</Grid>
 		</Border>
 
-		<!--  The log that the game wrote last, with Open Log; while there is none, the line says why Open Log cannot run.  -->
+		<!--  The text log that the game wrote last, with Open Log; while there is none, the line says so.  -->
 		<Border Style="{StaticResource SettingsRow}">
 			<Grid ColumnDefinitions="272,24,*">
 				<StackPanel>

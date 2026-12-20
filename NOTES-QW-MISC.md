@@ -50,25 +50,34 @@ Three unrelated fixes, one commit each. The issue numbers are those of TombEngin
   `GameCommandIds.Fixed`, so it is in the Command Center and the Shortcuts dialog, where the user can bind a key. It has no
   default key (the owner may pick one in `ShellShortcuts.Defaults`). Like the other Game commands it runs from any page and
   brings the Project section into view. The Project section has a new **Game log** row (`GameLogViewModel`): the full path of
-  the newest log with **Open Log**, or, when the game has written no log, a muted line that says why
-  ("The game has written no log yet. It writes one in the engine folder when it runs.") and the command is disabled.
-  Open Log lists the logs again when it runs, so it opens the log of the last run even if the game wrote it after the page was
-  read, and when the logs were deleted meanwhile it opens nothing and says so in the status bar. The file opens through
+  the newest text log with **Open Log**, or, when the game has written no log, a muted line that says so
+  ("The game has written no log yet. It writes one in the engine folder when it runs.").
+  Open Log can always run while the project is open: it lists the logs again when it runs, so it opens the log of the last
+  run even if the game wrote it after the page was read (also the very first log of a project, so a key pressed right after
+  a crash in the Level Manager works), and when there is no log it opens nothing and says so in the status bar.
+- **Which log.** The engine's `LogLayout` also lists crash dumps and lists (TRLE/TRNG: `Last_Crash_*.mem`,
+  `db_patches_crash.bin`, `LastExtraction.lst`). A new pure rule, `TombIDE.Core.Launching.GameLogChoice.FindNewestText`,
+  takes the first `.log` or `.txt` file of the reader's list (newest first), so a dump written with or after its
+  `Last_Crash_N.txt` report is passed over. The agent command `game.readLog` is unchanged: it lists every file and reads the
+  newest one by default, as before (it could use the same rule; not part of this item). The file opens through
   the shell starter the IDE uses: new `IProgramStarter.OpenFile(path)` (`ShellLauncher.Open`, the associated program). A failure
   shows an error that names the file; the reason goes to the log.
 - `IGameLogReader` is now registered in `AddTombIdeCore` (`TombIdeServiceCollectionExtensions`) instead of `AddTombIdeAgent`,
   because `GameServices` (the Game page) needs it whether or not the agent is set up. That is the only change to an agent file.
-- **Limit.** Whether the command is available follows what the page last read (when the session starts, when the page is shown
-  again, after a change of the project folder). After the very first run of a project's game, the command stays disabled until
-  the Game page is shown once. Later runs only replace or add logs, and the command then always opens the newest.
-- **Tests (Windows only).** `ProjectSectionTests.OpenLogOpensTheLogThatTheGameWroteLast_AndCannotRunWhileTheGameHasWrittenNone`
-  and `ALogThatCannotBeOpenedIsToldByItsPath_AndLogsDeletedSinceThePageReadThemAreNotOpened`. They use the Game page harness,
-  which needs the native SkiaSharp library, so they fail on Linux like every other `ProjectSectionTests` test in
-  `Tools/CloudSession/linux-test-baseline.txt`. They are not added to that list (it lists failures at the base commit).
+- **Tests (Linux).** `Tests/TombIDE.Core.Tests/Launching/GameLogChoiceTests.cs`: a `.mem` dump and a `.bin` newer than
+  their `.txt` report are passed over (extension case ignored); a folder with only dumps has no log to open.
+- **Tests (Windows only).** `ProjectSectionTests.OpenLogOpensTheLogThatTheGameWroteLast_EvenWhenThePageHasNotReadItYet`
+  (with no log the command can run, opens nothing and says so in the status bar; the first log written after the page read
+  the logs is opened), `OpenLogOpensTheReportOfACrash_NotTheMemoryDumpWrittenWithIt` (TRNG: a newer `Last_Crash_1.mem`
+  next to `Last_Crash_1.txt`) and `ALogThatCannotBeOpenedIsToldByItsPath_AndLogsDeletedSinceThePageReadThemAreNotOpened`.
+  They use the Game page harness, which needs the native SkiaSharp library, so they fail on Linux like every other
+  `ProjectSectionTests` test in `Tools/CloudSession/linux-test-baseline.txt`. They are not added to that list (it lists
+  failures at the base commit).
 - **Manual check on Windows.** Open a TombEngine project that has never run: the Game page's Project section shows the
-  "no log yet" line, Open Log and the Command Center entry "Open Game Log" are disabled. Launch the game, close it, show the
-  Game page: the row shows the log path and Open Log opens it in the default text editor. Bind a key to "Open Game Log" in the
-  Shortcuts dialog and press it from the Level Manager: the Game page comes to front and the log opens. Also check a TRNG and a
+  "no log yet" line; Open Log and the Command Center entry "Open Game Log" run and the status bar says there is no log. Bind
+  a key to "Open Game Log" in the Shortcuts dialog, launch the game from the Level Manager, close it and press the key there:
+  the Game page comes to front, the row shows the log path and the log opens in the default text editor. On a TRNG project
+  after a crash, the `Last_Crash_N.txt` report opens, never the `.mem` dump. Also check a TRNG and a
   TR1X project (their logs are under the engine folder per their `LogLayout`).
 
 ## Tests run on Linux
@@ -88,5 +97,6 @@ Three unrelated fixes, one commit each. The issue numbers are those of TombEngin
 
 ## Not done
 
-- No default shortcut for `game.openLog` (an owner choice; any free chord in `ShellShortcuts.Defaults`).
+- No default shortcut for `game.openLog`; the coordinator or owner picks one in `ShellShortcuts.Defaults`. Shift+F4, next
+  to F4 Launch Game, is not free: Scripting Studio uses F4 and Shift+F4 for the next and previous search result.
 - The SoundTool context menu holds only Change ID...; the other sound commands were not added to it.
