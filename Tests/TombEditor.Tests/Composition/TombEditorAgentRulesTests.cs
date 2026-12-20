@@ -9,6 +9,7 @@ using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
@@ -102,7 +103,9 @@ public class TombEditorAgentRulesTests
         TextViewCommandIds.Section,
         TexturingCommandIds.Preview,
         TexturingCommandIds.Sheet,
-        PlaceablesCommandIds.List
+        PlaceablesCommandIds.List,
+        LightingAssistantCommandIds.Levels,
+        LightingAssistantCommandIds.Check
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
@@ -549,6 +552,8 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(TextViewCommandIds.Map, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(TextViewCommandIds.Section, (Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
         runs.TryAdd(PlaceablesCommandIds.List, (Selection.InRoom, (_, _) => "{\"category\": \"enemy\"}"));
+        runs.TryAdd(LightingAssistantCommandIds.Levels, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(LightingAssistantCommandIds.Check, (Selection.InRoom, (_, _) => "{\"all\": true}"));
         runs.TryAdd(SectorCommandIds.Get, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
         runs.TryAdd(SectorCommandIds.Randomize, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
         runs.TryAdd(SectorCommandIds.AddPortal, (CommandCases.Find("AddPortal").Selection, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}"));

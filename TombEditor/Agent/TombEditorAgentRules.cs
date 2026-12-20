@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -24,6 +25,7 @@ namespace TombEditor.Agent;
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
 /// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, and the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>.
+/// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture and editing an animated set are undo steps of the level settings, like the other edits), and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
 /// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>). Every one of them takes its rooms, sectors and objects as arguments and never
@@ -174,7 +176,11 @@ public static class TombEditorAgentRules
         LightsCommandIds.Edit,
         LightsCommandIds.SetRoomAmbient,
         LightsCommandIds.SetRoomSun,
-        LightsCommandIds.Relight
+        LightsCommandIds.Relight,
+
+        // Lighting assistant.
+        LightingAssistantCommandIds.Levels,
+        LightingAssistantCommandIds.Check
     ];
 
     /// <summary>

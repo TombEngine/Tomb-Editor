@@ -12,6 +12,7 @@ using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -143,6 +144,10 @@ public static class TombEditorServiceCollectionExtensions
         // Lights: the edits of lights, of the ambient light and the sun of rooms, and the relight.
         services.AddSingleton<ILightServices, LightServices>();
         services.AddCommandGroup<LightsCommandContributor>();
+
+        // Lighting assistant: the estimated light of rooms and the rooms that are too dark or flat.
+        services.AddSingleton<ILightingAssistantServices, LightingAssistantServices>();
+        services.AddCommandGroup<LightingAssistantCommandContributor>();
 
         // Placeables: what the loaded wads offer to place, with the categories of the catalogs.
         services.AddSingleton<IPlaceablesServices, PlaceablesServices>();
