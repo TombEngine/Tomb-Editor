@@ -1609,7 +1609,9 @@
         "Navigation": {
             "Category": "View",
             "Focus": "Focus view",
-            "FocusDescription": "Shows the user what you work on: selects a room (room), an area of its sectors (room and area) or an object (object), and moves the camera of the 3D view to it, keeping the angle of the camera. It changes the selection of the user on purpose and nothing in the level, and makes no undo step. Use it before or after an edit so the user can follow you. Answers the selected room, area and object and where the camera looks, in world units."
+            "FocusDescription": "Shows the user what you work on: selects a room (room), an area of its sectors (room and area) or an object (object), and moves the camera of the 3D view to it, keeping the angle of the camera. It changes the selection of the user on purpose and nothing in the level, and makes no undo step. Use it before or after an edit so the user can follow you. Answers the selected room, area and object and where the camera looks, in world units.",
+            "Look": "Look at the level",
+            "LookDescription": "Draws a picture of the level and attaches it to the answer as a PNG image, so you can see what you built: the shape of the rooms, the textures, the lighting, the objects. The camera is your own: frame a room, an area of its sectors or an object as view.focus does (room, area, object), turn around a point (target with heading, pitch and distance), or stand at a point and look at another (position and target). The picture is drawn offscreen: the view, the camera and the selection of the user do not move, and nothing in the level changes. Pick the size (at most 1024 by 1024 pixels, 768 by 512 by default), the shading (textured, lit or geometry) and what is drawn (rooms through portals or all rooms, objects, markers of lights and cameras, room labels). Use pitch 90 for a floor plan from above. Answers where the camera stood and looked, in world units and degrees, the rooms drawn and a fingerprint of the picture."
         },
         "LevelFiles": {
             "Category": "Level files",

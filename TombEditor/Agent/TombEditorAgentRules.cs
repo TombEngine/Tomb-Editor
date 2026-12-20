@@ -67,6 +67,7 @@ namespace TombEditor.Agent;
 /// </para>
 /// <para>
 /// <b>View.</b> <c>view.focus</c> moves the selection and the camera of the user to a room, an area or an object on purpose, so the user can follow what the agent does; it changes no level data.
+/// <c>view.look</c> is a Query: it draws a picture of the level offscreen with a camera of its own, so it moves neither the view nor the selection of the user.
 /// </para>
 /// <para>
 /// Left out, with the reason:
@@ -186,6 +187,7 @@ public static class TombEditorAgentRules
         // History and view.
         TombEditorUndoContributor.AgentUndoId,
         NavigationCommandIds.Focus,
+        NavigationCommandIds.Look,
 
         // Text views.
         TextViewCommandIds.Map,

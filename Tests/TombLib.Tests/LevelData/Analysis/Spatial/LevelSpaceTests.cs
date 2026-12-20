@@ -54,6 +54,23 @@ public class LevelSpaceTests
     }
 
     [TestMethod]
+    public void WhereTwoRoomsJoinedByAWallPortalOverlap_APointIsInTheRoomWhoseOpenSpaceHoldsIt_NotInTheRoomOfTheEarlierSlot()
+    {
+        // Both rooms cover world sectors 6 and 7: sector 6 is open in the west room and the portal wall of the east room, sector 7 the other way round.
+        // view.look starts a camera given by points from this room, so a box over the sectors of each room would wrongly find the west room in sector 7.
+        (MovementRules rules, Room west, Room east) = SpatialLevels.TwoRooms();
+        LevelSpace space = rules.Space;
+
+        Assert.IsTrue(Array.IndexOf(space.Level.Rooms, west) < Array.IndexOf(space.Level.Rooms, east), "The west room comes first in slot order.");
+
+        PointProbe inEast = space.Probe(SpatialLevels.Middle(west, 7, 2, 1024.0f));
+        PointProbe inWest = space.Probe(SpatialLevels.Middle(west, 6, 2, 1024.0f));
+
+        Assert.AreEqual((PointPlace.Open, east), (inEast.Place, inEast.Cell?.Room));
+        Assert.AreEqual((PointPlace.Open, west), (inWest.Place, inWest.Cell?.Room));
+    }
+
+    [TestMethod]
     public void AStepThroughAWallPortalLandsInTheSectorOfTheNextRoom()
     {
         (MovementRules rules, Room west, Room east) = SpatialLevels.TwoRooms();
