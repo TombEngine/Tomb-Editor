@@ -76,9 +76,33 @@ it uses the project in front. A command that acts on an open project does not br
   on its own beside `GameProcessProbe`, `ProjectAgentController` still repeats parts of the studio's `AgentBridgeController`,
   and `project.rename` repeats the recents follow-up of `ProjectRenameFlow`.
 
-## Not verified (Linux session: nothing was run)
+## Merged with AG-01
 
-- None of the tests ran. The new and changed tests only compile.
+AG-01 moved the agent switches and permissions out of the studio settings into the agent settings of the suite
+(`%AppData%\TombEditor\Shared\AgentSettings.json`). At the wave 1 integration the projects bridge became a tool of its own
+there: `AgentTools.TombIdeProjects` (id `tombide-projects`, relay arguments `--mcp-relay projects`), with its own switch, auto
+mode and command list (`TombIDE/TombIDE/Agent/ProjectAgentDefinition.cs`). The queries, `projects.open` and `projects.close`
+are recommended; the commands that write or remove files, build, or start and stop the game start off. The shell runs it
+with `AgentToolController` over the store that `StudioContainers.AgentSettings` shares; the AI agents page of every studio
+lists its commands beside the studio's (`HostAgentTools`), and Copy Agent Setup names it. `AgentSettings`,
+`AgentApprovalWording` and `StudioContainers.UserSettings` of this branch are gone; the approval question uses the shared
+texts of AG-01, and a start that fails is logged (no status bar text any more).
+
+## Tests
+
+Run on Linux at the wave 1 integration (`Tools/CloudSession/run-tests-linux.sh TombIDE.Tests TombIDE.Core.Tests`):
+
+- Pass on Linux: `Hosting/ProjectAgentBridgeTests` (rewritten at the merge for the tool of the suite: the relay argument,
+  the command list against the catalog of the shell, the recommendations, the setup entry), `Hosting/AgentRelaySwitchTests`,
+  two of three `Hosting/MessengerCompositionTests`, and the `Architecture/*` tests of TombIDE.Core.Tests (the engine rules
+  over the new `Agent` folder) apart from two data rows with Windows paths that already failed before.
+- Need Windows: `Launching/GameLogReaderTests` and the two new cases of `LevelManagerPages/LevelBuildTests` (the fixture
+  projects stamp version resources through `kernel32.dll`), `Studio/ScriptingSessionStudioTests` and the third messenger
+  test (WPF). They are listed in `Tools/CloudSession/linux-test-baseline.txt`.
+
+## Not verified (Linux session)
+
+- Only the tests named above as passing ran.
 - Nothing was run in TombIDE: the bridge starting, the relay connecting, the approval prompt, and every command against real
   projects, Tomb Editor batch builds and real games.
 - `ValidateOnBuild` of the full composition with `AddTombIdeAgent` was not checked at run time (it compiles, and every
@@ -91,12 +115,12 @@ Tests to run:
   the old ones for the changed queue code), `Architecture/*` (engine-branching and engine-id rules over the new `Agent` folder).
 - `Tests/TombIDE.Tests`: `Hosting/ProjectAgentBridgeTests` (new), `Hosting/MessengerCompositionTests`, `Hosting/AgentRelaySwitchTests`,
   `Studio/ScriptingSessionStudioTests` (its recording host implements the new `BuildScriptAsync`).
-- `Tests/TombIDE.ScriptingStudio.Tests`: `Agent/AgentBridgeTests`, the settings and localization key tests (`LiteralKeysTests`
-  and the settings slice tests), because `AgentSettings` and `TombIDE.json` changed.
+- `Tests/TombIDE.ScriptingStudio.Tests` (not run on Linux: memory): `Agent/AgentBridgeTests` (the AI agents page now takes the
+  commands of every tool the program serves) and `Localization/LiteralKeysTests`, because `TombIDE.json` changed.
 
 By hand:
-1. Start TombIDE and open a studio's Options. On the Agent bridge page, turn the bridge on and allow the new permissions.
-   Check that the log says "The agent bridge of the projects is on".
+1. Start TombIDE and open a studio's Options. On the AI agents page, turn on "TombIDE projects" and allow the commands that
+   start off. Check that the log says that the agent bridge of `tombide-projects` is on.
 2. Connect an agent with `TombIDE.exe --mcp-relay projects` and check that `list_commands` lists only the allowed commands.
    Answer the approval prompts: are the texts readable, and does "Allow for this session" work?
 3. With no project open: `projects.listTemplates`, `projects.create` (TEN), `projects.open`, `project.get`.
@@ -109,14 +133,15 @@ By hand:
    starts).
 7. `plugins.install`/`plugins.uninstall` on a TRNG project, with the Plugin Manager page open and with it closed.
 8. `projects.close` with unsaved script text (it must refuse) and without.
-9. Start a second TombIDE with the bridge on: the status bar should say the name is in use.
+9. Start a second TombIDE with the bridge on: the log says the name is in use, and the bridge starts when the first TombIDE
+   has closed and the second window is activated.
 
 ## Left out
 
 - Changing the project folders (levels, script, plugins) and the launcher name or icon: these are Game page actions, and
   the item asks for settings to be read; only `project.rename` changes anything. Removing, renaming and reordering levels
   are left out too.
-- Copy Agent Setup still copies only the studio bridge's setup. A setup entry for the projects bridge and any options page
-  text about the two bridges belong to AG-01, which runs in parallel and owns the options UI.
+- The status indicator of a connected agent in the TombIDE status bar follows the studio bridge only; an agent of the
+  projects bridge shows no status there yet.
 - Undo: these commands change files and projects; the Level Manager and the shell have no undo for those, so there is
   nothing to group.

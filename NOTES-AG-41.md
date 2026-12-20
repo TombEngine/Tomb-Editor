@@ -37,7 +37,13 @@ Also:
 - The allow-list (`SoundToolAgentRules`) is by kind, so the new Query and Actions are in reach without a list change;
   only its remark was updated.
 
-## Tests (compile on Linux, not run)
+## Tests
+
+Run on Linux at the wave 1 integration (`Tools/CloudSession/run-tests-linux.sh SoundTool.Tests`): `SoundFingerprintTests`
+(three tests of the pure fingerprint logic, added at the integration when `SoundFingerprint` moved to
+`SoundTool/Commands`) pass. The tests below start the view model on a WPF thread and fail on Linux for want of
+`WindowsBase`; they need Windows and are listed in `Tools/CloudSession/linux-test-baseline.txt`.
+
 
 `Tests/SoundTool.Tests`:
 
@@ -53,7 +59,7 @@ Also:
 
 ## Not verified (Linux session)
 
-- No test ran: they need the Windows Desktop runtime. Run on Windows:
+- Apart from `SoundFingerprintTests`, the tests need the Windows Desktop runtime. Run on Windows:
   `dotnet test Tests/SoundTool.Tests -c Debug -p:Platform=x64`.
 - The JSON schema the MCP client sees for the new records (descriptions, enum names, required `id`) was not looked at.
 - `sound.assignId` replaces the item in `Sounds`; with the real window the DataGrid selection should follow the

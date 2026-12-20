@@ -28,7 +28,15 @@ Supporting changes:
 - Descriptions added to `ObjectSummary`, `ObjectPosition`, `SectorArea` and `ColorValue`, which the new answers embed.
 - English texts in `TombLib/TombLib.WPF/Resources/Localization/EN/TombEditor.json` (new `LevelInfo` block, `Rooms.Get`, `Objects.Get`, updated `Sectors.GetDescription`).
 
-## Tests (compile only, not run)
+## Tests
+
+Run on Linux at the wave 1 integration (`Tools/CloudSession/run-tests-linux.sh TombEditor.Tests`, after the merge of wave 1
+and the new renderer): none of the tests below can run there. `LevelInfoQueryTests`, `AgentQueryTests`,
+`TombEditorAgentRulesTests`, `ObjectsCommandTests` and `RoomGroupTests` build the editor on a WPF thread and fail before
+their checks for want of `WindowsBase`, and so does the golden test of `AgentCommands.txt`; they are listed in
+`Tools/CloudSession/linux-test-baseline.txt`. Only four unrelated tests of the filtered classes pass on Linux. Every test
+of this item needs Windows:
+
 
 - `Tests/TombEditor.Tests/Composition/LevelInfoQueryTests.cs` (new): the group table, the summary counts, trigger targets resolving through `objects.get`, a stale address refused, the state fingerprint following an OCB change, portals from both sides, lights and volumes in their units, event sets, textures and animated frames.
 - `AgentQueryTests.cs`: extra splits, diagonals and face textures from `sectors.get`, the sector fingerprint, `rooms.get` values and refusal.
