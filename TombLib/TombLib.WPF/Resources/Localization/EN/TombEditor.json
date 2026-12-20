@@ -1643,6 +1643,13 @@
             "RemoveAnimatedSet": "Remove animated texture set",
             "RemoveAnimatedSetDescription": "Removes an animated texture set by its index, checked with the fingerprint of textures.list. The faces keep their textures and stop being animated; the sets after it move down by one index. One undo step. Answers the removed set and the new fingerprint of textures.list."
         },
+        "TexturingAssistant": {
+            "Category": "Texturing",
+            "Tiles": "Analyze texture tiles",
+            "TilesDescription": "Finds the tiles of a level texture and how their edges join, for choosing tiles that run on without seams. Without a tile size it finds the size in the picture (64, 128 or an odd size such as 48; the answer says whether it was detected, taken as the whole texture or assumed). For each asked tile: whether it is blank, whether copies repeat seamlessly across and down, the orientations (quarter turns and mirror, as textures.apply takes them) in which a copy joins it on the right or below, and the other tiles that join it on the right or below in an orientation, best first, with the color jump across the join and the typical color step next to it (0 to 255). Pages through the tiles with first and count, or answers a list of tiles. The analysis of a texture is kept until the texture is reloaded. Reads only. Answers the fingerprint of textures.list.",
+            "Check": "Check texturing",
+            "CheckDescription": "Checks the texturing of rooms (every room, a list of rooms, or an area of one room) and reports what looks wrong: stretched faces (a face that squeezes its texture), faces that show their texture much larger or smaller than most faces with it, and edges where a texture that should run on (grass along a path, a trim around a corner) breaks because one face has it turned, mirrored or shifted. Faces are compared where they meet and a texture could run on: floors with floors, ceilings with ceilings, wall faces of one side, walls at a corner, within a room and across portals. An edge that breaks is a finding only when a change of one face makes it join: each finding names the face, its neighbors, the color jump now and with the fix, and the fix as a texture for textures.apply-faces (uvMode raw) when one exists. Seams can be part of the design, so the check only reports and suggests: it never changes the texturing, and the agent decides which fixes to apply. Bounded: answers at most 100 findings at a time (first and count) with the counts of each kind and of the seams it leaves alone. Answers a fingerprint of the face textures of the checked rooms."
+        },
         "Lights": {
             "Category": "Lights",
             "Add": "Add light",
