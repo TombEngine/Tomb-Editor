@@ -80,6 +80,7 @@ public sealed class ShellCommandCatalog
 		AddGame(GameCommandIds.OpenEngineFolder, "GameOpenEngineFolder", "General/folder");
 		AddGame(GameCommandIds.OpenScriptFolder, "GameOpenScriptFolder", "General/folder");
 		AddGame(GameCommandIds.OpenLevelsFolder, "GameOpenLevelsFolder", "General/folder");
+		AddGame(GameCommandIds.OpenLog, "GameOpenLog", "Misc/file");
 		AddGame(GameCommandIds.NextProblem, "GameNextProblem", "General/ArrowDown");
 		AddGame(GameCommandIds.PreviousProblem, "GamePreviousProblem", "General/ArrowUp");
 

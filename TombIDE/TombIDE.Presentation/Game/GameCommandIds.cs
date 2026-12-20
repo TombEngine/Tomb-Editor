@@ -47,6 +47,9 @@ public static class GameCommandIds
 	/// <summary>Shows the levels folder in the file explorer.</summary>
 	public const string OpenLevelsFolder = "game.openLevelsFolder";
 
+	/// <summary>Opens the log that the game wrote last, in the program that the shell associates with it (Open Game Log).</summary>
+	public const string OpenLog = "game.openLog";
+
 	/// <summary>Goes to the next problem of the Game page (F8).</summary>
 	public const string NextProblem = "game.nextProblem";
 
@@ -112,6 +115,7 @@ public static class GameCommandIds
 		OpenEngineFolder,
 		OpenScriptFolder,
 		OpenLevelsFolder,
+		OpenLog,
 		NextProblem,
 		PreviousProblem
 	];

@@ -140,6 +140,7 @@ internal sealed class ShellParts : IDisposable
 		new LauncherRenamer(),
 		new SplashSettingsStore(),
 		Launcher,
+		new GameLogReader(new LogCleaner(Recycler)),
 		new ProjectFolderService(Documents),
 		Starter,
 		Dialogs,

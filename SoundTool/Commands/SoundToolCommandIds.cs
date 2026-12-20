@@ -30,6 +30,7 @@ public static class SoundToolCommandIds
     public const string SoundEdit = "sound.edit";
     public const string SoundSetSamples = "sound.setSamples";
     public const string SoundAssignId = "sound.assignId";
+    public const string SoundChangeId = "sound.changeId";
     public const string SoundRemove = "sound.remove";
     public const string SoundSetIncluded = "sound.setIncluded";
     public const string SoundDelete = "sound.delete";

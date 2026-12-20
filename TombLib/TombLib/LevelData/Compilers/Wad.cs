@@ -889,8 +889,7 @@ namespace TombLib.LevelData.Compilers
                     {
                         var soundDetail = _finalSoundInfosList[i];
                         
-                        if (soundDetail.Samples.Count > 0x0F)
-                            throw new Exception("Too many sound effects for sound info '" + soundDetail.Name + "'.");
+                        SoundInfoSampleLimit.Check(soundDetail);
 
                         if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
                         {

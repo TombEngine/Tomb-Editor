@@ -140,6 +140,7 @@ public static class TombIdeServiceCollectionExtensions
 			provider.GetRequiredService<IInstalledVersionSource>()));
 		services.AddSingleton<IPublishService, PublishService>();
 		services.AddSingleton<ILogCleaner, LogCleaner>();
+		services.AddSingleton<IGameLogReader, GameLogReader>();
 
 		// The Game page: the picture files of the game and the slots that name them. The store serializes its own changes, so one is enough.
 		services.AddSingleton<IImageDecoder, ImageDecoder>();

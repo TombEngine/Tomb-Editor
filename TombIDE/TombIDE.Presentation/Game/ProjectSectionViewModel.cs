@@ -18,8 +18,9 @@ using TombIDE.Presentation.Shell;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Project section of the Game page: the name of the project with Rename Project..., the launcher with Rename Launcher..., and the folders of the project as
-/// read-only rows with Open and, where the engine allows it, Change.... A project of the legacy structure has no launcher, and the section says so in one line.
+/// The Project section of the Game page: the name of the project with Rename Project..., the launcher with Rename Launcher..., the folders of the project as
+/// read-only rows with Open and, where the engine allows it, Change..., and the log of the game with Open Log. A project of the legacy structure has no launcher, and the
+/// section says so in one line.
 /// </summary>
 public sealed class ProjectSectionViewModel : GameSectionViewModel
 {
@@ -47,6 +48,7 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 
 		RenameProjectCommand = new AsyncRelayCommand(RenameProjectAsync, () => _busy.IsIdle && _session.RenameProjectRequest is not null);
 		RenameLauncherCommand = new AsyncRelayCommand(RenameLauncherAsync, () => _busy.IsIdle && HasLauncher);
+		Log = new GameLogViewModel(session, services);
 
 		busy.Changed += (_, _) =>
 		{
@@ -74,6 +76,9 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 
 	/// <summary>Gets the folders of the project.</summary>
 	public IReadOnlyList<LocationRowViewModel> Locations => _locations;
+
+	/// <summary>Gets the log that the game wrote last, with Open Log.</summary>
+	public GameLogViewModel Log { get; }
 
 	/// <summary>Renames the project through the dialog of the shell.</summary>
 	public IAsyncRelayCommand RenameProjectCommand { get; }

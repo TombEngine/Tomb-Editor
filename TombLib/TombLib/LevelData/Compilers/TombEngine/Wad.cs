@@ -699,8 +699,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     {
                         var soundDetail = _finalSoundInfosList[i];
 
-                        if (soundDetail.Samples.Count > 0x0F)
-                            throw new Exception("Too many sound effects for sound info '" + soundDetail.Name + "'.");
+                        SoundInfoSampleLimit.Check(soundDetail);
 
                         ushort characteristics = (ushort)(3 & (int)soundDetail.LoopBehaviour);
                         characteristics |= (ushort)(soundDetail.Samples.Count << 2);
