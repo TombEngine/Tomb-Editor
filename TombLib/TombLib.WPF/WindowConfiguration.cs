@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.Windowing;
 using Nickelony.Toolkit.Windowing.Wpf;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -15,9 +16,10 @@ namespace TombLib.WPF;
 /// Persists a <see cref="Window"/>'s size, position and maximized flag into
 /// <see cref="ConfigurationBase"/> properties named <c>Window_&lt;key&gt;_Size / _Position / _Maximized</c>.
 /// A position of (-1,-1) (the config default) means "never moved": the window keeps the placement
-/// from its <see cref="Window.WindowStartupLocation"/>, mirroring the previous behavior.
-/// The position is in the pixels of the virtual desktop. It is kept on the work area of a monitor, and an
-/// owned window only takes it when it lies on the monitor of the owner (see <see cref="RememberedWindowPosition"/>).
+/// from its <see cref="Window.WindowStartupLocation"/>, mirroring the previous behavior; an owned window
+/// that was closed exactly at that offset from its owner opens at its start location too.
+/// The position is in the pixels of the virtual desktop, relative to the frame of the owner for an owned window
+/// (see <see cref="RememberedWindowPosition"/>), and the restored window is kept on the monitors that exist now.
 /// </summary>
 public static class WindowConfiguration
 {
@@ -70,11 +72,12 @@ public static class WindowConfiguration
             RecenterOnOwner(window);
         }
 
-        // (-1,-1) means the user never moved the window, so the WindowStartupLocation placement stays in effect.
-        if (pos is Point p && (p.X != -1 || p.Y != -1))
-            RestorePosition(window, p);
+        bool isMaximized = max is true;
 
-        if (max is bool m && m)
+        // (-1,-1) means the user never moved the window, so the WindowStartupLocation placement stays in effect.
+        if (pos is Point position && (position.X != -1 || position.Y != -1))
+            RestorePlacementOnceCreated(window, position, isMaximized);
+        else if (isMaximized)
             window.WindowState = WindowState.Maximized;
     }
 
@@ -103,18 +106,48 @@ public static class WindowConfiguration
         window.Top = ownerOrigin.Y + (owner.ActualHeight - window.Height) / 2.0;
     }
 
-    // The position is kept in the pixels of the virtual desktop, which mean the same on every monitor whatever its scale.
-    private static void RestorePosition(Window window, Point position)
+    private static void RestorePlacementOnceCreated(Window window, Point position, bool isMaximized)
     {
-        var remembered = window.GetBounds() with { X = position.X, Y = position.Y };
-
-        if (RememberedWindowPosition.Plan(remembered, window.GetOwnerBounds(), MonitorWorkAreas.Read()) is not { } bounds)
+        if (new WindowInteropHelper(window).Handle != IntPtr.Zero)
+        {
+            RestorePlacement(window, position, isMaximized);
             return;
+        }
 
-        // For SizeToContent windows WPF applies CenterOwner/CenterScreen only once the final
-        // size is known after Loaded, which would override the position restored here.
-        window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.FitToScreens(bounds);
+        // Moving the window needs its native handle. Creating it now would run ahead of the start-up of the window, such as the
+        // viewports a main window builds after it is configured, so the placement waits until Show creates the handle, which is
+        // still before the window appears.
+        void RestoreWhenCreated(object? sender, EventArgs e)
+        {
+            window.SourceInitialized -= RestoreWhenCreated;
+            RestorePlacement(window, position, isMaximized);
+        }
+
+        window.SourceInitialized += RestoreWhenCreated;
+    }
+
+    // The position is kept in the pixels of the virtual desktop, which mean the same on every monitor whatever its scale.
+    private static void RestorePlacement(Window window, Point position, bool isMaximized)
+    {
+        if (TryGetOwnerFrame(window, out var ownerFrame))
+        {
+            // For SizeToContent windows WPF applies CenterOwner/CenterScreen only once the final
+            // size is known after Loaded, which would override the position restored here.
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.FitToScreens(RememberedWindowPosition.Restore(position, window.GetBounds(), ownerFrame));
+        }
+
+        // A maximized window is maximized on the monitor it was moved to.
+        if (isMaximized)
+            window.WindowState = WindowState.Maximized;
+    }
+
+    // The frame of the owner that the position of an owned window is relative to, or null for a window without a visible owner.
+    // A minimized owner has no frame on screen, so a position cannot be taken from it or given to it.
+    private static bool TryGetOwnerFrame(Window window, out WindowBounds? ownerFrame)
+    {
+        ownerFrame = window.GetOwnerBounds();
+        return ownerFrame is not null || window.GetVisibleOwner() is null;
     }
 
     private static void SaveWindowProperties(Window window, ConfigurationBase config, string key)
@@ -131,8 +164,8 @@ public static class WindowConfiguration
             if (window.SizeToContent == SizeToContent.Manual)
                 config.GetType().GetProperty(prefix + "_Size")?.SetValue(config, new Size((int)window.Width, (int)window.Height));
 
-            var bounds = window.GetBounds();
-            config.GetType().GetProperty(prefix + "_Position")?.SetValue(config, new Point(bounds.X, bounds.Y));
+            if (TryGetOwnerFrame(window, out var ownerFrame))
+                config.GetType().GetProperty(prefix + "_Position")?.SetValue(config, RememberedWindowPosition.Remember(window.GetBounds(), ownerFrame));
         }
     }
 }

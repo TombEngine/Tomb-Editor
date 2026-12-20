@@ -7,71 +7,47 @@ namespace TombLib.Tests;
 public class RememberedWindowPositionTests
 {
     // A primary monitor with a taskbar at the bottom and a second monitor of a higher resolution on its right.
-    private static readonly WindowBounds Primary = new(0, 0, 1920, 1040);
-    private static readonly WindowBounds Secondary = new(1920, 0, 2560, 1400);
-    private static readonly WindowBounds[] WorkAreas = [Primary, Secondary];
+    private static readonly ScreenDescriptor Primary = new(new WindowBounds(0, 0, 1920, 1040), IsPrimary: true);
+    private static readonly ScreenDescriptor Secondary = new(new WindowBounds(1920, 0, 2560, 1400));
+    private static readonly ScreenDescriptor[] Screens = [Primary, Secondary];
 
     private static readonly WindowBounds OwnerOnPrimary = new(100, 100, 1600, 900);
     private static readonly WindowBounds OwnerOnSecondary = new(2000, 50, 2400, 1300);
 
     [TestMethod]
-    public void AWindowRememberedOnTheMonitorOfItsOwner_OpensThere()
+    public void ADialogClosedByAnInstanceOnOneMonitor_OpensBesideTheOwnerOfAnInstanceOnTheOtherMonitor()
     {
-        var remembered = new WindowBounds(2600, 400, 500, 300);
+        var closed = new WindowBounds(600, 400, 500, 300);
+        var remembered = RememberedWindowPosition.Remember(closed, OwnerOnPrimary);
 
-        Assert.AreEqual(remembered, RememberedWindowPosition.Plan(remembered, OwnerOnSecondary, WorkAreas));
+        WindowFitPlan plan = Open(remembered, closed, OwnerOnSecondary);
+
+        Assert.AreEqual(Array.IndexOf(Screens, Secondary), plan.ScreenIndex);
+        Assert.AreEqual(new WindowBounds(2500, 350, 500, 300), plan.Bounds, "The dialog keeps its place beside its own owner.");
     }
 
     [TestMethod]
-    public void AWindowRememberedOnAnotherMonitorThanItsOwner_KeepsItsStartLocation()
+    public void ADialogKeptOnTheMonitorNextToItsOwner_OpensThereAgain()
     {
-        // Another instance on the primary monitor closed the dialog there last.
-        var remembered = new WindowBounds(600, 400, 500, 300);
+        var closed = new WindowBounds(2200, 300, 500, 300);
+        var remembered = RememberedWindowPosition.Remember(closed, OwnerOnPrimary);
 
-        Assert.IsNull(RememberedWindowPosition.Plan(remembered, OwnerOnSecondary, WorkAreas));
+        WindowFitPlan plan = Open(remembered, closed, OwnerOnPrimary);
+
+        Assert.AreEqual(Array.IndexOf(Screens, Secondary), plan.ScreenIndex);
+        Assert.AreEqual(closed, plan.Bounds);
     }
 
     [TestMethod]
-    public void AWindowRememberedOffEveryMonitor_KeepsTheStartLocationOfItsOwner()
+    public void AWindowWithoutOwner_OpensWhereItWasClosedOnTheDesktop()
     {
-        var remembered = new WindowBounds(-3000, 400, 500, 300);
+        var closed = new WindowBounds(2200, 300, 1200, 800);
+        var remembered = RememberedWindowPosition.Remember(closed, null);
 
-        Assert.IsNull(RememberedWindowPosition.Plan(remembered, OwnerOnPrimary, WorkAreas));
+        Assert.AreEqual(closed, Open(remembered, closed, null).Bounds);
     }
 
-    [TestMethod]
-    public void AWindowThatReachesUnderTheTaskbar_IsMovedOntoTheWorkAreaOfItsMonitor()
-    {
-        var remembered = new WindowBounds(1300, 900, 500, 300);
-
-        Assert.AreEqual(new WindowBounds(1300, 740, 500, 300), RememberedWindowPosition.Plan(remembered, OwnerOnPrimary, WorkAreas));
-    }
-
-    [TestMethod]
-    public void AWindowThatMostlyCoversTheSecondMonitor_IsMovedOntoIt()
-    {
-        var remembered = new WindowBounds(1800, 1200, 500, 300);
-
-        Assert.AreEqual(new WindowBounds(1920, 1100, 500, 300), RememberedWindowPosition.Plan(remembered, OwnerOnSecondary, WorkAreas));
-    }
-
-    [TestMethod]
-    public void AWindowWithoutOwnerOffEveryMonitor_IsMovedOntoTheNearestOne()
-    {
-        var remembered = new WindowBounds(5000, 200, 500, 300);
-
-        Assert.AreEqual(new WindowBounds(3980, 200, 500, 300), RememberedWindowPosition.Plan(remembered, null, WorkAreas));
-    }
-
-    [TestMethod]
-    public void AWindowLargerThanTheWorkArea_StartsAtItsTopLeftCorner()
-    {
-        var remembered = new WindowBounds(300, 200, 2500, 1200);
-
-        Assert.AreEqual(new WindowBounds(0, 0, 2500, 1200), RememberedWindowPosition.Plan(remembered, OwnerOnPrimary, [Primary]));
-    }
-
-    [TestMethod]
-    public void WithoutAKnownMonitor_TheWindowKeepsItsStartLocation()
-        => Assert.IsNull(RememberedWindowPosition.Plan(new WindowBounds(100, 100, 500, 300), null, []));
+    // As WindowConfiguration opens the window: at the remembered position, then fitted to the monitors by the toolkit.
+    private static WindowFitPlan Open(System.Drawing.Point remembered, WindowBounds window, WindowBounds? owner)
+        => WindowFitPlanner.Plan(new WindowFitRequest { Bounds = RememberedWindowPosition.Restore(remembered, window, owner), Screens = Screens });
 }
