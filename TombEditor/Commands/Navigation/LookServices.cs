@@ -13,7 +13,6 @@ using TombEditor.Navigation;
 using TombEditor.Rendering;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.Analysis.Spatial;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
 
@@ -168,18 +167,7 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
                 arguments.FieldOfView);
         }
 
-        var space = new LevelSpace(level);
-        Room? start = OpenRoomAt(space, camera.Position) ?? OpenRoomAt(space, camera.Target);
-
-        return new Framing(camera, start, null, null);
-    }
-
-    // The room whose open space holds a point (as spatial.at finds it), or null when the point is in a wall, under a floor, over a ceiling or over no room.
-    private static Room? OpenRoomAt(LevelSpace space, Vector3 point)
-    {
-        PointProbe probe = space.Probe(point);
-
-        return probe.Place == PointPlace.Open ? probe.Cell?.Room : null;
+        return new Framing(camera, camera.FindStartRoom(level), null, null);
     }
 
     private static LookCamera Orbit(ViewFocus focus, LookArguments arguments)

@@ -97,6 +97,25 @@ public sealed class LookCameraTests
         Assert.AreEqual(350.0f, LookCamera.Create(target, -10.0f, 0.0f, 1000.0f, 50.0f).HeadingDegrees, 1e-3f, "A heading turns into 0 up to 360 degrees.");
     }
 
+    [TestMethod]
+    public void ALookStartsInTheRoomThatHoldsTheCamera_ElseInTheRoomThatHoldsTheTarget()
+    {
+        var level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0] ?? throw new InvalidOperationException("The level has a room.");
+        Vector3 inside = Middle(5, 5, 512.0f);
+        Vector3 alsoInside = Middle(8, 8, 512.0f);
+        Vector3 inWall = Middle(0, 5, 512.0f);
+        Vector3 overCeiling = Middle(5, 5, room.GetHighestCorner() + 1024.0f);
+
+        Assert.AreSame(room, LookCamera.FromPoints(inside, alsoInside, 50.0f).FindStartRoom(level), "The camera is in the room.");
+        Assert.AreSame(room, LookCamera.FromPoints(inWall, inside, 50.0f).FindStartRoom(level), "The camera is in a border wall, so the target's room counts.");
+        Assert.IsNull(LookCamera.FromPoints(overCeiling, overCeiling + new Vector3(1024.0f, 0.0f, 0.0f), 50.0f).FindStartRoom(level), "Neither point is in the open space of a room.");
+    }
+
+    // The middle of a sector of the room at the origin, at a height in world units.
+    private static Vector3 Middle(int x, int z, float height)
+        => new((x + 0.5f) * Level.SectorSizeUnit, height, (z + 0.5f) * Level.SectorSizeUnit);
+
     private static void AssertNear(Vector3 expected, Vector3 actual)
         => Assert.IsTrue(Vector3.Distance(expected, actual) < 0.5f, $"Expected {expected}, got {actual}.");
 }

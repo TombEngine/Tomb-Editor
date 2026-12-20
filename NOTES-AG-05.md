@@ -45,8 +45,8 @@ engine numbers; no engine source was involved.
     draws it with a fresh `LevelRenderer` on a fresh `OffscreenSurface` of the given device, reads it back into an
     opaque `ImageC`, and disposes both. A look keeps no meshes or atlas between looks, so it never draws stale
     geometry and needs no editor events; the cost is building the atlas for each look.
-- Start room of a camera given by points: the room whose open space holds the camera, else the target, found by the
-  existing level analysis `LevelSpace.Probe` (`TombLib.LevelData.Analysis.Spatial`, the same answer as `spatial.at`:
+- Start room of a camera given by points (`LookCamera.FindStartRoom`): the room whose open space holds the camera, else
+  the target, found by the existing level analysis `LevelSpace.Probe` (`TombLib.LevelData.Analysis.Spatial`, the same answer as `space.at`:
   walls, diagonal halves and wall portals handled, flip rooms left out). Only a probe whose place is `Open` counts.
 - Command layer, in `TombEditor/Commands/Navigation/`: `LookArguments.cs` (arguments, answer, `LookAnswer`),
   `ILookServices` / `LookServices` (argument checks, framing, start room, request, PNG and fingerprint),
@@ -145,9 +145,12 @@ layer.
   portal it named the room of the earlier slot even where the point was in the open space of the other. `LookRooms`
   and its test are deleted; `LookServices` asks `LevelSpace.Probe` and takes the room only when the place is `Open`.
   The descriptions of `rooms` and of the answer's `room` now say "the room whose open space holds the camera (else the
-  target)"; the `AgentCommands` golden is updated to match. The guard is the new `LevelSpaceTests` case above (runs on
-  Linux); the composition in `LookServices` is a few lines and is covered on Windows only by the Vulkan
-  `LookCommandTests` path.
+  target)"; the `AgentCommands` golden is updated to match. The guard of the probe is the new `LevelSpaceTests` case
+  above (runs on Linux). The choice of the start room (camera first, then target) was not tested: `LookCommandTests`
+  runs no successful look with `position` and `target`. At the wave 3 merge it moved to `LookCamera.FindStartRoom`
+  (`TombEditor.Core/Navigation`), which `LookServices` calls, and `LookCameraTests` (TombEditor.Core.Tests, runs on
+  Linux) covers a camera in the room, a camera in a border wall that falls back to the target's room, and neither
+  point in a room.
 - Nit, fixed: a look now takes `Rendering3D_UseSpritesForServiceObjects` (`LookRequest.UseServiceSprites`, passed to
   `RenderScene`), as the 3D view does.
 - Nit, fixed: `LevelLookRenderer.Render` uses `using var` declarations.

@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombEditor.Navigation;
 
@@ -138,9 +139,30 @@ public readonly record struct LookCamera(Vector3 Target, float HeadingDegrees, f
     public Matrix4x4 GetViewProjection(int width, int height)
         => ToCamera().GetViewProjectionMatrix(width, height);
 
+    /// <summary>
+    /// Finds the room that a look from this camera starts from: the room whose open space holds the camera, else the room whose open space holds the target, as
+    /// <c>space.at</c> finds it (walls, diagonal halves and wall portals taken into account, flip rooms left out).
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <returns>The room, or <see langword="null"/> when neither point is in the open space of a room.</returns>
+    public Room? FindStartRoom(Level level)
+    {
+        var space = new LevelSpace(level);
+
+        return OpenRoomAt(space, Position) ?? OpenRoomAt(space, Target);
+    }
+
     /// <summary>Gets the distance that a look at a bare point is taken from by default: the distance of a focus on an object, in world units.</summary>
     public static float PointDistance
         => ViewFocus.ObjectDistanceInSectors * Level.SectorSizeUnit;
+
+    // The room whose open space holds a point, or null when the point is in a wall, under a floor, over a ceiling or over no room.
+    private static Room? OpenRoomAt(LevelSpace space, Vector3 point)
+    {
+        PointProbe probe = space.Probe(point);
+
+        return probe.Place == PointPlace.Open ? probe.Cell?.Room : null;
+    }
 
     private static float ToRadians(float degrees)
         => degrees * (MathF.PI / 180.0f);
