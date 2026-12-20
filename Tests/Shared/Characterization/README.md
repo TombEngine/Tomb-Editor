@@ -13,7 +13,7 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 | `ChunkTreeDump.cs` | The chunk tree of a PRJ2 or WAD2 file: one line per chunk with its size, and a checksum of every leaf. |
 | `CatalogSetup.cs` | Loads the engine catalogs once per test process, as the editors do at start-up. |
 | `LevelBuilder.cs`, `RoomBuilder.cs` | Build a level in code: rooms, sector shapes, portals, flip rooms, ghost blocks and objects. |
-| `FixtureLevel.cs` | The five-room fixture level of the editor tests (TombEngine and TR2), built with `LevelBuilder`. |
+| `FixtureLevel.cs` | The fixture level of the editor tests (TombEngine and TR2), built with `LevelBuilder`. |
 | `WadFixture.cs` | The fixture wads of the WadTool tests, built in code. |
 
 ## Building a level
@@ -36,7 +36,7 @@ chain:
 | `FloorSlope`, `CeilingSlope` | One even slope that rises by a height per sector toward a direction. |
 | `FloorCorners`, `CeilingCorners` | The four corners of one sector, with a diagonal split and the split direction. |
 | `FloorSplit`, `CeilingSplit` | An extra floor or ceiling split of one sector. |
-| `Walls`, `DiagonalWall` | Wall sectors, and a diagonal wall as the editor stores one. |
+| `Walls`, `DiagonalWall` | Wall sectors and diagonal walls as the editor makes them: border walls stay as they are. |
 | `Flags` | Sector flags: monkey swing, the box and not-walkable flags that keep enemies out, death, climbing. |
 | `Portal` | A wall, floor or ceiling portal to another room; the opposite portal is added too. |
 | `GhostBlock` | A ghost block on one sector, with corner offsets for its floor and ceiling. |

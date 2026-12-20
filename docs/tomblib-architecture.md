@@ -323,11 +323,15 @@ seams S1 to S9, S12, S13; the folder layout below makes that a pure `git mv` plu
 - `Tests/Shared/Characterization/Golden.cs` (`TE_UPDATE_GOLDENS=1` rewrites and fails on purpose; diffs are written to a
   temp folder), `LevelTextDump.cs` (deterministic text form of a `Level`, TombLib types only), `TextChecksum.cs` (FNV-1a),
   `LineDiff.cs`, `Invariant.cs`.
-- `Tests/TombEditor.Tests/Characterization/FixtureLevel.cs`: a five-room level built in code for TombEngine and TR2
-  (portals, splits, ghost block, triggers, Lua properties, event sets, imported geometry that never loads), goldens
-  `FixtureLevel.txt` and `FixtureLevelTr2.txt`.
-- `Tests/WadTool.Tests/Characterization/WadFixture.cs` and `WadTextDump.cs`: a wad built in code and a text dump; save
-  and reload round trips (`WadSaveReloadCharacterizationTests`).
+- `Tests/Shared/Characterization/FixtureLevel.cs`: a level built in code for TombEngine and TR2 (portals, splits, ghost
+  block, triggers, Lua properties, event sets, imported geometry that never loads), goldens `FixtureLevel.txt` and
+  `FixtureLevelTr2.txt` in TombEditor.Tests. It is built with `LevelBuilder.cs` and `RoomBuilder.cs`, the one level
+  builder for new synthetic levels (rooms, slopes, steps, splits, walls, flags, portals, flip rooms, ghost blocks,
+  objects). The editor part is `FixtureEditor.Create` in `Tests/TombEditor.Tests/Characterization/`.
+- `Tests/Shared/Characterization/WadFixture.cs` and `WadTextDump.cs`: a wad built in code and a text dump; save and
+  reload round trips (`WadSaveReloadCharacterizationTests` in WadTool.Tests).
+- `Tests/Shared/Characterization/ChunkTreeDump.cs`: the chunk tree of a PRJ2 or WAD2 file with a checksum per leaf;
+  `CatalogSetup.cs` loads the engine catalogs once. TombLib.Tests links the whole kit (see its `README.md`).
 - `Tests/Shared/ClassicFloorData.cs`: reaches the classic compiler's floor data builder by reflection.
 - `TombEditor/Resources/assets/Wads/TombEngine.wad2`: the only real WAD2 in the repository. There is no `.prj2`, `.prj`,
   `.tr4`, `.wad` or `.tr2` fixture.

@@ -16,7 +16,8 @@ Tests only; no product code changed and no golden file changed.
     the catalogs loaded; `AddRoom` (size, position, slot, ceiling), `AddFlipRoom` (the editor's steps, returns a builder
     for the flip room so its shape can differ), `Build`. `RoomBuilder`: `Floor`/`Ceiling` (flat), `FloorSteps`/
     `CeilingSteps` and `FloorSlope`/`CeilingSlope` toward any of the four directions with any height, `FloorCorners`/
-    `CeilingCorners` (with diagonal split and split direction), `FloorSplit`/`CeilingSplit`, `Walls`, `DiagonalWall`,
+    `CeilingCorners` (with diagonal split and split direction), `FloorSplit`/`CeilingSplit`, `Walls` (like the editor's
+    `SetWall`: border walls are skipped and diagonal splits removed), `DiagonalWall` (rejects a border wall),
     `Flags` (monkey, box, not walkable, ...), `Portal` (wall, floor, ceiling; opposite portal and flip rooms included),
     `GhostBlock`, `Add` (any object or trigger). Water and the room's no-pathfinding flag are room properties set
     directly. This covers every shape AG-29 lists (steps and slopes of each height and direction, diagonal splits,
@@ -30,9 +31,17 @@ Tests only; no product code changed and no golden file changed.
 - `Tests/TombLib.Tests/TombLib.Tests.csproj` links the whole kit (fixtures, builder, dumps, `Golden`, `LevelTextDump`,
   `LineDiff`, `Invariant`, `TextChecksum`). TombEditor.Tests links `CatalogSetup`, `FixtureLevel`, `LevelBuilder`,
   `RoomBuilder`; WadTool.Tests links `CatalogSetup`, `WadFixture`, `WadTextDump`.
-- `Tests/TombLib.Tests/IO/ChunkTreeDumpTests.cs`: three tests (a changed byte changes only the line of its chunk, a
+- `Tests/TombLib.Tests/Characterization/ChunkTreeDumpTests.cs`: a changed byte changes only the line of its chunk, a
   compressed file has the same tree, a parent with a head shows its children while look-alike bytes of an unknown id
-  stay a leaf).
+  stay a leaf, and the saved fixture level dumps with no unknown chunk, no trailing bytes, and rooms, room and sectors
+  as nested parents.
+- `Tests/TombLib.Tests/Characterization/RoomBuilderTests.cs`: slopes and steps of floor and ceiling toward each of the
+  four directions (neighbouring sectors share edge heights; heights rise from the base toward the direction; steps
+  are flat rows), `Walls` leaves border walls and removes splits, `DiagonalWall` rejects a border wall, and a portal
+  added after `AddFlipRoom` is copied to the flip room with the opposite portal in the other room. A deliberately
+  wrong direction mapping and a missing split reset were each caught by these tests (checked by hand, not committed).
+
+- `docs/tomblib-architecture.md` section 5.1 points at the new fixture paths, the builder and `ChunkTreeDump`.
 
 Commits: split the editor part out (content), the move (`git mv`, namespace and usings only), the builder and the
 catalog setup (content), the chunk dump and the TombLib.Tests links (content).
@@ -43,6 +52,10 @@ catalog setup (content), the chunk dump and the TombLib.Tests links (content).
   up one line because an unused using was removed).
 - `run-tests-linux.sh TombLib.Tests WadTool.Tests TombEditor.Tests` before and after: the same failing tests
   (TombLib.Tests 285 pass now, 282 before plus the 3 new ones; WadTool.Tests 73; TombEditor.Tests 199).
+- After the review fixes: `run-tests-linux.sh TombLib.Tests -- --filter FullyQualifiedName~Characterization` passes
+  all 21 tests (4 `ChunkTreeDumpTests`, 17 `RoomBuilderTests`); the whole TombLib.Tests run passes 303 and fails
+  only tests in `linux-test-baseline.txt`. Full solution build: 0 errors. The fixture level only calls `Walls` on an interior
+  sector with no split, so the `Walls` fix leaves its dump and PRJ2 bytes as they were.
 - Goldens byte-equal, checked on Linux with a temporary test (not committed): the `LevelTextDump` of the fixture level
   (TombEngine and TR2) and the bytes of its PRJ2 save are identical before and after the builder rewrite; PRJ2 saving
   of the fixture is deterministic over two runs. On Linux the dump differs from `FixtureLevel.txt` only in path
@@ -59,7 +72,7 @@ catalog setup (content), the chunk dump and the TombLib.Tests links (content).
   `Surfaces` tests, `RoomStructureUndoTests`, `EraserBrushUndoTests`, `EditorLevelBuilderTests`. All without
   `TE_UPDATE_GOLDENS`; no golden may change.
 - WadTool.Tests: the `Characterization` tests and the tests in the project root that use `WadFixture`.
-- TombLib.Tests: `ChunkTreeDumpTests`.
+- TombLib.Tests: `ChunkTreeDumpTests`, `RoomBuilderTests` (both also pass on Linux).
 
 ## For other branches
 
@@ -84,8 +97,6 @@ catalog setup (content), the chunk dump and the TombLib.Tests links (content).
 ## Left out
 
 - The AG-29 levels themselves: AG-29 writes them with the builder.
-- `docs/tomblib-architecture.md` section 5.1 still names the old paths of the fixtures (plan document; this lane
-  touched tests only).
 
 ## Library candidates (IDEKit)
 

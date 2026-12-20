@@ -2,9 +2,11 @@ using System.IO;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombLib.IO;
+using TombLib.LevelData;
+using TombLib.LevelData.IO;
 using TombLib.Utils;
 
-namespace TombLib.Tests.IO;
+namespace TombLib.Tests.Characterization;
 
 /// <summary>
 /// The chunk tree dump that the goldens of the chunk file formats are made of. It must account for every byte of a file in the line of the chunk that
@@ -57,6 +59,31 @@ public class ChunkTreeDumpTests
         StringAssert.Contains(lines[4], " data=", "A blob whose bytes end like a chunk stream of an unknown id is a leaf.");
         StringAssert.Contains(lines[^1], "end at=", "The walk ends at the end mark of the file.");
         Assert.IsFalse(lines[^1].Contains("trailing", StringComparison.Ordinal), "No byte is left after the end mark.");
+    }
+
+    [TestMethod]
+    public void TheSavedFixtureLevelDumpsAsAFullTreeOfKnownChunks()
+    {
+        (Level level, _) = FixtureLevel.CreateLevel(FixtureKind.TombEngine);
+        using var stream = new MemoryStream();
+
+        Prj2Writer.SaveToPrj2(stream, level);
+
+        string[] lines = ChunkTreeDump.Create(stream.ToArray(), Prj2Chunks.MagicNumber, Prj2Chunks.ChunkList)
+            .TrimEnd('\n', '\r').Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
+        string dump = string.Join(Environment.NewLine, lines);
+
+        Assert.IsFalse(lines.Any(line => line.Contains(" unknown", StringComparison.Ordinal)), "Every chunk of a saved level is one PRJ2 declares:" + Environment.NewLine + dump);
+        StringAssert.StartsWith(lines[^1], "end at=", "The walk ends at the end mark of the file.");
+        Assert.IsFalse(lines[^1].Contains("trailing", StringComparison.Ordinal), "No byte is left after the end mark.");
+
+        // The rooms, each room and its sectors are parents, so a changed sector shows below the room that holds it.
+        int rooms = Array.FindIndex(lines, line => line.StartsWith("TeRooms size=", StringComparison.Ordinal));
+        int room = Array.FindIndex(lines, line => line.StartsWith("  TeRoom size=", StringComparison.Ordinal));
+        int sectors = Array.FindIndex(lines, line => line.StartsWith("    TeSecs size=", StringComparison.Ordinal));
+
+        Assert.IsTrue(rooms >= 0 && room > rooms && sectors > room, "The rooms, a room and its sectors nest in that order:" + Environment.NewLine + dump);
+        Assert.IsTrue(lines[sectors + 1].StartsWith("      ", StringComparison.Ordinal), "The sectors chunk has children:" + Environment.NewLine + dump);
     }
 
     private static string[] Dump(byte[] file)

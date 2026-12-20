@@ -122,12 +122,22 @@ public sealed class RoomBuilder
         return this;
     }
 
-    /// <summary>Makes every sector of an area a full wall.</summary>
+    /// <summary>
+    /// Makes every sector of an area a full wall, the way the editor does: border walls stay as they are, and the diagonal splits of the floor and the
+    /// ceiling are removed, so a sector that had one does not become a diagonal wall.
+    /// </summary>
     /// <param name="area">The sectors.</param>
     public RoomBuilder Walls(RectangleInt2 area)
     {
         foreach (Sector sector in SectorsIn(area))
+        {
+            if (sector.Type == SectorType.BorderWall)
+                continue;
+
             sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = DiagonalSplit.None;
+            sector.Ceiling.DiagonalSplit = DiagonalSplit.None;
+        }
 
         return this;
     }
@@ -139,12 +149,16 @@ public sealed class RoomBuilder
     /// <param name="x">The sector on X.</param>
     /// <param name="z">The sector on Z.</param>
     /// <param name="split">The corner of the diagonal split.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The split is <see cref="DiagonalSplit.None"/>, or the sector is a border wall, which the editor never makes a diagonal wall.</exception>
     public RoomBuilder DiagonalWall(int x, int z, DiagonalSplit split)
     {
         if (split == DiagonalSplit.None)
             throw new ArgumentOutOfRangeException(nameof(split), split, "A diagonal wall needs a diagonal split.");
 
         Sector sector = SectorAt(x, z);
+
+        if (sector.Type == SectorType.BorderWall)
+            throw new ArgumentOutOfRangeException(nameof(x), new VectorInt2(x, z), $"The sector is a border wall of the room {Room.Name}; the editor never makes one a diagonal wall.");
 
         sector.Type = SectorType.Wall;
         sector.Floor.DiagonalSplit = split;
