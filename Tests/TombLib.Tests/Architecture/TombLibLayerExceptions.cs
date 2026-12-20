@@ -49,17 +49,10 @@ internal static class TombLibLayerExceptions
 
         // The level model reaching into the compilers and the renderer.
         new("LevelData/Room.cs",
-            "GetGeometryStatistics counts compiled vertices and reads the GPU model of imported geometry; it moves next to the classic compiler.",
-            "TombLib.Graphics.Model", "TombLib.LevelData.Compilers.LevelCompilerClassicTR", "TombLib.LevelData.Compilers.tr_room_vertex",
-            "TombLib.LevelData.Compilers.tr_vertex"),
-        new("LevelData/ImportedGeometry.cs", "Imported geometry holds its SharpDX model and texture; the GPU half moves to the renderer behind an interface.",
-            "TombLib.Graphics.IVertex", "TombLib.Graphics.Mesh", "TombLib.Graphics.Model", "TombLib.Graphics.ModelType", "TombLib.Graphics.Submesh",
-            "TombLib.Graphics.TextureLoad"),
-        new("LevelData/Instances/ImportedGeometryInstance.cs", "Reads the GPU model of imported geometry.", "TombLib.Graphics.Model"),
-
-        // The compilers read imported geometry from its GPU model.
-        new("LevelData/Compilers/Rooms.cs", "Reads the meshes of imported geometry from its GPU model.", "TombLib.Graphics.Model"),
-        new("LevelData/Compilers/TombEngine/Rooms.cs", "Reads the meshes of imported geometry from its GPU model.", "TombLib.Graphics.Model"),
+            "GetGeometryStatistics counts compiled vertices; it moves next to the classic compiler.",
+            "TombLib.LevelData.Compilers.LevelCompilerClassicTR", "TombLib.LevelData.Compilers.tr_room_vertex", "TombLib.LevelData.Compilers.tr_vertex"),
+        new("LevelData/ImportedGeometry.cs", "Imported geometry groups its triangles by material in the Submesh of the renderer folder; that grouping moves below the renderer.",
+            "TombLib.Graphics.Submesh"),
     ];
 
     /// <summary>The files that already use a platform-bound API.</summary>
@@ -72,18 +65,6 @@ internal static class TombLibLayerExceptions
         new(PlatformApi.SystemDrawing, "Animated UV textures are resampled with GDI+ bicubic filtering, which compiled levels depend on byte for byte.",
             "LevelData/Compilers/Util/TexInfoManager.cs"),
         new(PlatformApi.SystemDrawing, "A debug build draws the texture atlas to an image.", "LevelData/Compilers/TombEngine/Textures.cs"),
-
-        new(PlatformApi.SharpDX, "The Direct3D 11 renderer.",
-            "Graphics/AnimatedModel.cs", "Graphics/BaseGizmo.cs", "Graphics/Frustum.cs", "Graphics/Mesh.cs", "Graphics/Model.cs", "Graphics/ObjectMesh.cs",
-            "Graphics/ObjectVertex.cs", "Graphics/SharpDxConversions.cs", "Graphics/SolidVertex.cs", "Graphics/StaticModel.cs", "Graphics/TextureLoad.cs",
-            "Graphics/WadRenderer.cs", "Graphics/Primitives/GeometricPrimitive.cs", "Graphics/Primitives/GeometricPrimitive.Circle.cs",
-            "Graphics/Primitives/GeometricPrimitive.Cone.cs", "Graphics/Primitives/GeometricPrimitive.Cube.cs",
-            "Graphics/Primitives/GeometricPrimitive.Cylinder.cs",
-            "Graphics/Primitives/GeometricPrimitive.GridPlane.cs", "Graphics/Primitives/GeometricPrimitive.LinesCube.cs",
-            "Graphics/Primitives/GeometricPrimitive.Sphere.cs", "Graphics/Primitives/GeometricPrimitive.Torus.cs"),
-        new(PlatformApi.SharpDX, "SetStates applies the material to a device; it becomes an extension method in the renderer, the data stays.",
-            "Graphics/Material.cs"),
-        new(PlatformApi.SharpDX, "Imported geometry holds its SharpDX model and texture.", "LevelData/ImportedGeometry.cs"),
 
         new(PlatformApi.DirectXTexNet, "TombEngine textures are compressed to BCn formats.", "LevelData/Compilers/TombEngine/Textures.cs"),
 

@@ -60,6 +60,22 @@ The scan reproduces the cycles of section 2.1 with these differences:
 - Edges that the target map already resolves need no exception: `Ray -> ArcBallCamera`, `WadMesh -> Material`,
   `WadTexture : IRenderableObject`, `Wad2 -> AnimatedTextureSet`, `TrLevel -> NgEncryption`, compilers -> `Spline`.
 
+## After the new renderer was merged
+
+The new renderer (`wpf_new_renderer`, merged into the agent work after wave 1) removed SharpDX and the Direct3D model types
+from `TombLib/TombLib`, so the lists shrank to match (`LayerExceptions_AreStillNeeded` and `PlatformExceptions_AreStillNeeded`
+named every stale entry):
+
+- `Platform`: the three SharpDX entries are gone (the Direct3D 11 renderer files of `Graphics/`, `Graphics/Material.cs` and
+  `LevelData/ImportedGeometry.cs`). The SharpDX rule stays, so a new use still fails.
+- `Layering`: `LevelData/ImportedGeometry.cs` keeps only `TombLib.Graphics.Submesh`; `Room.cs` keeps only its compiler types;
+  the entries of `ImportedGeometryInstance.cs`, `Compilers/Rooms.cs` and `Compilers/TombEngine/Rooms.cs` are gone.
+- `ImportedGeometry.DirectXModel` now hands out `ImportedGeometry.Model`, a type of the level model, and `DirectXTexture` no
+  longer exists, so the list of members that hand out a higher type (`s_exposingMembers`) is empty. The hidden edges of the
+  imported-geometry seam listed above are therefore gone too.
+
+After the change all 16 layering and source-scan tests pass on Linux.
+
 ## Tests run on Linux
 
 - `Tools/CloudSession/run-tests-linux.sh TombLib.Tests -- --filter "FullyQualifiedName~TombLibLayering|FullyQualifiedName~TombLibSourceScan"`:

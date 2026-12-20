@@ -10,12 +10,9 @@ namespace TombLib.Tests.Architecture;
 [TestClass]
 public class TombLibLayeringTests
 {
-    // Members of lower-layer types that hand out a type of a higher layer: reading one uses that type even when its name is never written.
-    private static readonly (string Member, string DeclaringFile, string ExposedType)[] s_exposingMembers =
-    [
-        ("DirectXModel", "LevelData/ImportedGeometry.cs", "TombLib.Graphics.Model"),
-        ("DirectXTexture", "LevelData/ImportedGeometry.cs", "SharpDX.Toolkit.Graphics.Texture2D"),
-    ];
+    // Members of lower-layer types that hand out a type of a higher layer: reading one uses that type even when its name is never written. None
+    // today: ImportedGeometry.DirectXModel, the last one, hands out the model of ImportedGeometry itself since the new renderer.
+    private static readonly (string Member, string DeclaringFile, string ExposedType)[] s_exposingMembers = [];
 
     // Folders where new code of a known kind goes, with the rules that keep it reusable (section 7 of docs/tomblib-architecture.md). The
     // forbidden folders are checked by where a type is declared, not by the library it maps to: the cameras, Spline and Material of Graphics/
