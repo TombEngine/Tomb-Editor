@@ -332,6 +332,41 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void ClosingCameraPreviewConsumesTheDragUntilTheNextPress()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var orbit = panel.Camera;
+            float rotation = orbit.RotationY;
+            panel.ToggleCameraPreview(true);
+            var preview = panel.Camera;
+            Assert.AreNotSame(orbit, preview);
+            panel.ToggleFlyMode(true);
+            Assert.AreSame(preview, panel.Camera);
+            Assert.IsFalse(rig.Editor.FlyMode);
+
+            nint start = (100 << 16) | 100;
+            nint end = start + 24;
+
+            void Drag()
+            {
+                SendMessage(panel.Handle, 0x0204, 2, start);
+                SendMessage(panel.Handle, 0x0200, 2, end);
+                SendMessage(panel.Handle, 0x0205, 0, end);
+            }
+
+            Drag();
+            Assert.AreSame(orbit, panel.Camera);
+            Assert.AreEqual(rotation, orbit.RotationY);
+            Assert.IsFalse(panel.Capture);
+
+            Drag();
+            Assert.AreNotEqual(rotation, orbit.RotationY);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SplitHighlightEndsOnTheBoundKeyOrFocusLoss()
     {
         WithViewport((rig, panel, _) =>

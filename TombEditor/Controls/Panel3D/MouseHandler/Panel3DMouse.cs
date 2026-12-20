@@ -80,6 +80,7 @@ namespace TombEditor.Controls.Panel3D
             // End camera preview on any mouse click
             if (_editor.CameraPreviewMode != CameraPreviewType.None)
             {
+                CancelPointer();
                 ToggleCameraPreview(false);
                 return;
             }
