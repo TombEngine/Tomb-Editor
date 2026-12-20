@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
-using System.Linq;
 using System.Numerics;
+using System.Windows;
 using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.Input;
@@ -28,7 +28,6 @@ public abstract class PanelItemPreview : RenderingPanel
     private int _currentFrame;
     private readonly Stopwatch _tickClock = Stopwatch.StartNew();
     private TimeSpan _lastTick;
-    private TimeSpan _frameElapsed;
     private float _rotationFactor;
     private float _lastX;
     private float _lastY;
@@ -39,11 +38,14 @@ public abstract class PanelItemPreview : RenderingPanel
         get => _currentObject;
         set
         {
-            if (_currentObject != value)
+            if (!ReferenceEquals(_currentObject, value))
+            {
+                _animationTimer.Stop();
                 _currentFrame = 0;
+            }
 
             _currentObject = value;
-            _animationTimer.IsEnabled = value is WadSpriteSequence { Sprites.Count: > 0 } || (ValidObject(value) && AnimatePreview);
+            UpdateAnimation();
             Invalidate();
         }
     }
@@ -61,9 +63,12 @@ public abstract class PanelItemPreview : RenderingPanel
         get => _animatePreview;
         set
         {
+            if (_animatePreview == value)
+                return;
+
             _animatePreview = value;
-            _animationTimer.IsEnabled = CurrentObject is WadSpriteSequence || (value && ValidObject(CurrentObject));
             _rotationFactor = 0.0f;
+            UpdateAnimation();
         }
     }
 
@@ -77,6 +82,7 @@ public abstract class PanelItemPreview : RenderingPanel
     protected PanelItemPreview()
     {
         _animationTimer.Tick += OnAnimationTick;
+        IsVisibleChanged += OnPreviewVisibilityChanged;
     }
 
     /// <summary>Uses the shared graphics device of the owning dispatcher.</summary>
@@ -129,43 +135,53 @@ public abstract class PanelItemPreview : RenderingPanel
 
     private static bool ValidObject(IWadObject? value) => value switch
     {
-        WadMoveable moveable => moveable.Meshes.Any(mesh => mesh.VertexPositions.Count > 0),
-        WadStatic staticObject => staticObject.Mesh.VertexPositions.Count > 0,
+        WadMoveable moveable => moveable.Skin is { VertexPositions.Count: > 0 } ||
+            moveable.Bones.Exists(static bone => bone.Mesh is { VertexPositions.Count: > 0 }),
+        WadStatic staticObject => staticObject.Mesh is { VertexPositions.Count: > 0 },
         WadSpriteSequence sequence => sequence.Sprites.Count > 0,
         ImportedGeometry => true,
         _ => false
     };
 
+    private void OnPreviewVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args) => UpdateAnimation();
+
+    private void UpdateAnimation()
+    {
+        bool sprite = CurrentObject is WadSpriteSequence;
+        bool navigating = (PressedButtons & (PointerButtons.Right | PointerButtons.Middle)) != 0;
+
+        if (!IsVisible || !ValidObject(CurrentObject) || (!sprite && (!AnimatePreview || navigating)))
+        {
+            _animationTimer.Stop();
+            return;
+        }
+
+        if (_animationTimer.IsEnabled)
+            return;
+
+        _lastTick = _tickClock.Elapsed;
+        _animationTimer.Interval = TimeSpan.FromSeconds(sprite ? SpriteFrameSeconds : TickSeconds);
+        _animationTimer.Start();
+    }
+
     private void OnAnimationTick(object? sender, EventArgs e)
     {
-        // Motion follows the wall clock, expressed in ticks of 15 ms, so a slow or irregular tick rate does not slow it down.
         var now = _tickClock.Elapsed;
         var elapsedSeconds = Math.Min((now - _lastTick).TotalSeconds, MaxTickSeconds);
         _lastTick = now;
 
-        if (!IsOwnerActive)
+        if (!IsOwnerActive || !AllowRendering)
             return;
-
-        var ticks = (float)(elapsedSeconds / TickSeconds);
 
         if (CurrentObject is WadSpriteSequence sequence)
         {
-            _frameElapsed += TimeSpan.FromSeconds(elapsedSeconds);
-
-            if (_frameElapsed.TotalSeconds < SpriteFrameSeconds)
-                return;
-
-            _frameElapsed = TimeSpan.Zero;
             _currentFrame = sequence.Sprites.Count > 0 ? (_currentFrame + 1) % sequence.Sprites.Count : 0;
-        }
-        else if (AnimatePreview && CurrentObject is not null)
-        {
-            _rotationFactor = Math.Min(RotationSpeed, _rotationFactor + RotationStep * ticks);
-            Camera.Rotate(_rotationFactor * ticks, 0.0f);
         }
         else
         {
-            return;
+            var ticks = (float)(elapsedSeconds / TickSeconds);
+            _rotationFactor = Math.Min(RotationSpeed, _rotationFactor + RotationStep * ticks);
+            Camera.Rotate(_rotationFactor * ticks, 0.0f);
         }
 
         Invalidate();
@@ -200,16 +216,10 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseUp(PointerEventArgs e)
     {
         base.OnMouseUp(e);
-        ResumeAnimation();
+        UpdateAnimation();
     }
 
-    protected override void OnPointerCanceled() => ResumeAnimation();
-
-    private void ResumeAnimation()
-    {
-        if (CurrentObject is not WadSpriteSequence && (PressedButtons & (PointerButtons.Right | PointerButtons.Middle)) == 0)
-            _animationTimer.IsEnabled = AnimatePreview && ValidObject(CurrentObject);
-    }
+    protected override void OnPointerCanceled() => UpdateAnimation();
 
     protected override void OnMouseMove(PointerEventArgs e)
     {
@@ -243,6 +253,7 @@ public abstract class PanelItemPreview : RenderingPanel
             _preview = null;
             _animationTimer.Stop();
             _animationTimer.Tick -= OnAnimationTick;
+            IsVisibleChanged -= OnPreviewVisibilityChanged;
         }
 
         base.Dispose(disposing);
