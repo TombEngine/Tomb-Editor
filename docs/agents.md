@@ -52,15 +52,20 @@ of the current user (no network port), off by default, with an explicit allow-li
 
 ### Turning it on
 
-- **One master switch per tool**, in its options and in a menu, like Roblox Studio. The switches live in one suite
-  settings file in `TombLib`, so TombIDE can show an **AI agents** page that lists every tool with its switch and one
-  **Copy agent setup** that writes the MCP client entries for all tools at once.
-- **Recommended permissions on by default**, effective only under the master switch: every query, and every edit the
-  user reviews or can undo. Destructive or file-writing commands start off and are one click away.
-- **Auto mode**, an opt-in per tool, off by default: the agent's allowed edits run without a prompt. A status indicator
-  shows that an agent is working, with a Stop button. Without auto mode, the prompt offers "Allow all listed commands
-  for this session" next to "Allow once" and "Allow for this session".
-- Queries never prompt once the master switch is on.
+- **One mode per tool**, one selector in its options and in a menu, like Roblox Studio's one switch. The modes live in
+  one suite settings file, so TombIDE can show an **AI agents** page that lists every tool with its mode and one
+  **Copy agent setup** that writes the MCP client entries for all tools at once. Four modes, no other choices needed:
+  - **Off** (the default): the tool does not listen.
+  - **Ask**: queries run; every edit asks, with "Allow once", "Allow for this session" and "Allow all listed commands
+    for this session".
+  - **Auto**: queries and the recommended edits run without a prompt: every edit the user reviews or can undo, and
+    the agent undoing its own steps. Destructive or file-writing commands, and anything that touches the user's
+    steps, still ask.
+  - **Full control**: nothing asks, including undo and redo of the user's steps, saving and deleting.
+- **The permission list stays, folded away** under "Customize what Auto allows", with the recommended choices and a
+  reset; most users only ever touch the mode.
+- A status indicator shows that an agent is working, with a Stop button; in Full control it says so in a stronger
+  color.
 
 ## Work items
 
@@ -89,10 +94,15 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   checks for unsaved work as WadTool's `file.*` commands: refuse to replace unsaved work unless told, and the
   description tells the agent to ask the user first). When an agent session starts, the editor saves a backup copy
   of the level next to it, so no agent session can lose the user's work.
+- **AG-04. Agent modes.** Turn AG-01's master switch, auto mode check box and the prompt's allow-all choice into
+  the four modes of "Turning it on" (Off, Ask, Auto, Full control) in the suite settings file and every tool's
+  options, with the permission list folded under "Customize what Auto allows". Earlier settings move in: off is Off,
+  on is Ask, on with auto mode is Auto.
 - **AG-10. Start the bridge** (`TombEditor/Agent`). Controller, setting, approval prompt and relay, copied from WadTool
   and SoundTool; the existing allow-list goes live. Depends on AG-01. Two more commands come with it: an agent may undo its own newest steps,
-  and only while no step of the user's came after them (`edit.undo` stays off the allow-list, so an agent never takes
-  back the user's work); and a focus command moves the editor's view and selection to a room, sector or object, so
+  and only while no step of the user's came after them, using the author of each undo step that the Toolkit undo
+  library records (`edit.undo` stays off the allow-list, so an agent never takes back the user's work, except in Full
+  control, where it may undo and redo any step); and a focus command moves the editor's view and selection to a room, sector or object, so
   the user can follow what the agent is doing.
 - **AG-11. Level queries.** `level.summary` (rooms, counts, settings, engine), `rooms.get` (one room with its portals,
   flip and alternate rooms, ambient light, flags), `portals.list`, `sectors.get` extended with diagonal and extra split
