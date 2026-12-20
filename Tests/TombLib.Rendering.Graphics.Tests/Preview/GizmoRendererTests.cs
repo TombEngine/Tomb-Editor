@@ -87,6 +87,39 @@ public sealed class GizmoRendererTests
         Assert.AreEqual(1.0f, gizmo.WidthFactor, 0.00001f);
     }
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void RotationSectorAndSpokeFollowThePointerOnBothSidesOfTheZRing()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        Assert.IsTrue(device.ValidationEnabled);
+        using var renderer = new GizmoRenderer(device);
+        using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
+        var gizmo = new AxisGizmo();
+        var projection = Matrix4x4.CreateScale(0.005f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var hit = gizmo.DoPicking(new Ray(new Vector3(-128, 0, -100), Vector3.UnitZ));
+        Assert.IsNotNull(hit);
+        gizmo.ActivateGizmo(hit);
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            gizmo.MouseMoved(projection, new Ray(new Vector3(0, side * 160, -100), Vector3.UnitZ));
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, gizmo.GetPublicState(), projection));
+
+            uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, ((200 - y) * 401 + 200 + x) * 4);
+
+            Assert.AreEqual(0xFFFFFFFFu, Pixel(0, side * 145));
+            Assert.AreEqual(0u, Pixel(0, -side * 145));
+            Assert.IsTrue((Pixel(-50, side * 60) & 0xFF) > 0);
+            Assert.AreEqual(0u, Pixel(-50, -side * 60));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
     private sealed class AxisGizmo : BaseGizmo
     {
         public Vector3 Location { get; private set; }
@@ -109,7 +142,7 @@ public sealed class GizmoRendererTests
         protected override bool SupportScale => true;
         protected override bool SupportRotationX => false;
         protected override bool SupportRotationY => false;
-        protected override bool SupportRotationZ => false;
+        protected override bool SupportRotationZ => true;
 
         protected override void GizmoMove(Vector3 newPos) => Location = newPos;
         protected override void GizmoMoveDelta(Vector3 delta) { }

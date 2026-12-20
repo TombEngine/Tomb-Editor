@@ -268,7 +268,8 @@ public sealed class GizmoRenderer : IDisposable
                                 -(float)Math.PI * 0.5f - s.RotationLastMouseAngle, PieX, v, ref n);
                 break;
             case GizmoMode.RotateZ:
-                EmitRotationPie(s, Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY,
+                // The XZ sector rotated by +90 degrees about X maps local Z to -Y.
+                EmitRotationPie(s, Vector3.UnitZ, Vector3.UnitX, -Vector3.UnitY,
                                 s.FrozenRotateMatrixZ,
                                 (float)Math.PI + s.RotationPickAngle,
                                 (float)Math.PI + s.RotationLastMouseAngle, PieZ, v, ref n);
@@ -446,6 +447,7 @@ public sealed class GizmoRenderer : IDisposable
     {
         // Take the shorter arc (so a quick wrap-around doesn't fill 350 deg
         // instead of 10 deg) and order start < end.
+        float mouseAngle = endAngle;
         float shortest = endAngle - startAngle;
         shortest = (float)(shortest - Math.Round(shortest / (Math.PI * 2)) * (Math.PI * 2));
         endAngle = startAngle + shortest;
@@ -470,11 +472,6 @@ public sealed class GizmoRenderer : IDisposable
         // Thin radial spoke from origin to the current mouse position.
         // Drawn as a flat triangle pair around the ideal line, since this
         // pipeline only supports triangles.
-        float mouseAngle = (float)((s.ActiveMode == GizmoMode.RotateY)
-                                    ? s.RotationLastMouseAngle
-                                    : (s.ActiveMode == GizmoMode.RotateX)
-                                        ? -(Math.PI * 0.5) - s.RotationLastMouseAngle
-                                        : Math.PI + s.RotationLastMouseAngle);
         Vector3 spokeDir   = pa * (float)Math.Cos(mouseAngle) + pb * (float)-Math.Sin(mouseAngle);
         Vector3 spokeTip   = s.Position + spokeDir * s.RotationLastMouseRadius;
         Vector3 spokeSide  = Vector3.Cross(spokeDir, Vector3.TransformNormal(axisLocal, frozenRot));
