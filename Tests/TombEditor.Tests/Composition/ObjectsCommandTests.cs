@@ -27,6 +27,7 @@ public class ObjectsCommandTests
     private static readonly GroupCommandRow[] s_rows =
     [
         new(ObjectsCommandIds.List, CommandKind.Query, "Objects.List"),
+        new(ObjectsCommandIds.Get, CommandKind.Query, "Objects.Get"),
         new(ObjectsCommandIds.Rotate, CommandKind.Action, "Objects.Rotate"),
         new(ObjectsCommandIds.Move, CommandKind.Action, "Objects.Move"),
         new(ObjectsCommandIds.MoveToRoom, CommandKind.Action, "Objects.MoveToRoom"),

@@ -11,6 +11,9 @@ public static class ObjectsCommandIds
     /// <summary>The Query that lists the objects of a room with their addresses and the fingerprint of the list.</summary>
     public const string List = "objects.list";
 
+    /// <summary>The Query that reads one object in full: its address and every value of its kind.</summary>
+    public const string Get = "objects.get";
+
     /// <summary>Rotates an object by an angle around an axis.</summary>
     public const string Rotate = "objects.rotate";
 

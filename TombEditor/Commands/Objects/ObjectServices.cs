@@ -55,7 +55,7 @@ public sealed class ObjectServices : IObjectServices
         Room found = ResolveRoom(room);
         IReadOnlyList<ObjectInstance> objects = ObjectList.Of(found);
 
-        return new ObjectListResult(room, ObjectList.Fingerprint(objects), [.. objects.Select((instance, index) => Summarize(instance, room, index))]);
+        return new ObjectListResult(room, ObjectList.Fingerprint(objects), [.. objects.Select((instance, index) => ObjectList.Summarize(instance, room, index, Level.Settings))]);
     }
 
     /// <inheritdoc />
@@ -116,7 +116,16 @@ public sealed class ObjectServices : IObjectServices
                 index = position;
         }
 
-        return new ObjectResult(Summarize(instance, slot, index), ObjectList.Fingerprint(objects));
+        return new ObjectResult(ObjectList.Summarize(instance, slot, index, Level.Settings), ObjectList.Fingerprint(objects));
+    }
+
+    /// <inheritdoc />
+    public ObjectDetailsResult Get(ObjectInstance instance)
+    {
+        var book = new ObjectAddressBook(Level);
+        ObjectAddressBook.Entry entry = book.Find(instance) ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+
+        return ObjectDetailsReader.Read(Level, book, entry);
     }
 
     /// <inheritdoc />
@@ -533,15 +542,6 @@ public sealed class ObjectServices : IObjectServices
         };
     }
 
-    private bool IsMissing(ObjectInstance instance)
-        => instance switch
-        {
-            ImportedGeometryInstance geometry => geometry.Model is null,
-            MoveableInstance moveable => Level.Settings.WadTryGetMoveable(moveable.WadObjectId) is null,
-            StaticInstance staticMesh => Level.Settings.WadTryGetStatic(staticMesh.WadObjectId) is null,
-            _ => false
-        };
-
     private static RotationAxis ToLegacy(ObjectRotationAxis axis)
         => axis switch
         {
@@ -591,33 +591,5 @@ public sealed class ObjectServices : IObjectServices
         return kind == AddableObjectKind.Moveable
             ? new ItemType(new WadMoveableId((uint)id), Level.Settings)
             : new ItemType(new WadStaticId((uint)id), Level.Settings);
-    }
-
-    private ObjectSummary Summarize(ObjectInstance instance, int slot, int index)
-    {
-        ObjectPosition? position = null;
-        SectorArea? area = null;
-
-        switch (instance)
-        {
-            case PositionBasedObjectInstance positioned:
-                position = new ObjectPosition(positioned.Position.X, positioned.Position.Y, positioned.Position.Z);
-                break;
-
-            case SectorBasedObjectInstance sectored:
-                area = new SectorArea(sectored.Area.X0, sectored.Area.Y0, sectored.Area.X1, sectored.Area.Y1);
-                break;
-        }
-
-        return new ObjectSummary(
-            slot,
-            index,
-            ObjectList.KindOf(instance),
-            instance.ToString() ?? string.Empty,
-            position,
-            area,
-            (instance as IHasScriptID)?.ScriptId,
-            instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
-            IsMissing(instance));
     }
 }

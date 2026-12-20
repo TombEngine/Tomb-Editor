@@ -22,7 +22,7 @@ namespace TombEditor.Commands.Objects;
 /// <remarks>
 /// <para>
 /// The legacy ids are Interactive wrappers over the current selection (<see cref="ObjectLegacyCommands"/>, or the static helpers of <see cref="EditorActions"/> that delegate to <see cref="IObjectServices"/>); they
-/// keep their menus, keys and toasts. The cores are Actions with explicit arguments, and one Query, <c>objects.list</c>. An object is addressed by <c>(room slot, index, fingerprint)</c> or by its script id or Lua
+/// keep their menus, keys and toasts. The cores are Actions with explicit arguments, and two Queries, <c>objects.list</c> and <c>objects.get</c>. An object is addressed by <c>(room slot, index, fingerprint)</c> or by its script id or Lua
 /// name: the fingerprint of the object list of the room is computed on demand, and a command that takes a stale one refuses before it changes anything.
 /// </para>
 /// <para>
@@ -58,6 +58,7 @@ public sealed class ObjectsCommandContributor(
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return Query<ListObjectsArguments, ObjectListResult>(ObjectsCommandIds.List, "Objects.List", arguments => objects.List(arguments.Room));
+        yield return Query<GetObjectArguments, ObjectDetailsResult>(ObjectsCommandIds.Get, "Objects.Get", arguments => objects.Get(objects.Resolve(arguments.Target)));
 
         yield return Core<RotateObjectArguments, ObjectResult>(ObjectsCommandIds.Rotate, "Objects.Rotate", Rotate);
         yield return Core<MoveObjectArguments, ObjectResult>(ObjectsCommandIds.Move, "Objects.Move", Move);

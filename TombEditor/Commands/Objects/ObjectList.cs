@@ -46,6 +46,53 @@ internal static class ObjectList
         return char.ToLowerInvariant(name[0]) + name[1..];
     }
 
+    /// <summary>Describes an object as <c>objects.list</c> shows it.</summary>
+    /// <param name="instance">The object.</param>
+    /// <param name="slot">The slot of its room.</param>
+    /// <param name="index">Its index in the object list of the room.</param>
+    /// <param name="settings">The settings of the level, whose wads tell whether the object is missing.</param>
+    /// <returns>The summary.</returns>
+    public static ObjectSummary Summarize(ObjectInstance instance, int slot, int index, LevelSettings settings)
+    {
+        ObjectPosition? position = null;
+        SectorArea? area = null;
+
+        switch (instance)
+        {
+            case PositionBasedObjectInstance positioned:
+                position = new ObjectPosition(positioned.Position.X, positioned.Position.Y, positioned.Position.Z);
+                break;
+
+            case SectorBasedObjectInstance sectored:
+                area = new SectorArea(sectored.Area.X0, sectored.Area.Y0, sectored.Area.X1, sectored.Area.Y1);
+                break;
+        }
+
+        return new ObjectSummary(
+            slot,
+            index,
+            KindOf(instance),
+            instance.ToString() ?? string.Empty,
+            position,
+            area,
+            (instance as IHasScriptID)?.ScriptId,
+            instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
+            IsMissing(instance, settings));
+    }
+
+    /// <summary>Tells whether an object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.</summary>
+    /// <param name="instance">The object.</param>
+    /// <param name="settings">The settings of the level.</param>
+    /// <returns><see langword="true"/> when the object is missing.</returns>
+    public static bool IsMissing(ObjectInstance instance, LevelSettings settings)
+        => instance switch
+        {
+            ImportedGeometryInstance geometry => geometry.Model is null,
+            MoveableInstance moveable => settings.WadTryGetMoveable(moveable.WadObjectId) is null,
+            StaticInstance staticMesh => settings.WadTryGetStatic(staticMesh.WadObjectId) is null,
+            _ => false
+        };
+
     /// <summary>Computes the fingerprint of an object list.</summary>
     /// <param name="objects">The list.</param>
     /// <returns>Sixteen hexadecimal digits.</returns>

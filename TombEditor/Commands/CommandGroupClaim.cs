@@ -18,6 +18,9 @@ namespace TombEditor.Commands;
 /// <param name="ExcludeIds">The names of single commands that are not claimed, although their type is.</param>
 public sealed record CommandGroupClaim(IReadOnlyCollection<CommandType> Types, IReadOnlyCollection<string> IncludeIds, IReadOnlyCollection<string> ExcludeIds)
 {
+    /// <summary>Gets the claim of no legacy command, for a group that has cores only.</summary>
+    public static CommandGroupClaim None { get; } = new([], [], []);
+
     /// <summary>Makes a claim of every command of some types.</summary>
     /// <param name="types">The types.</param>
     /// <returns>The claim.</returns>

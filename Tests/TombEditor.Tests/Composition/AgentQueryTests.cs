@@ -1,15 +1,18 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Nickelony.Toolkit.Commands;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The two read-back queries of the agent, <c>rooms.list</c> and <c>sectors.get</c>: the values that they answer on the fixture level, the way that they follow a change, and the refusals of
-/// a room that does not exist, an area that is empty or outside the room, and an area over the cap.
+/// The read-back queries of the agent for rooms and sectors, <c>rooms.list</c>, <c>rooms.get</c> and <c>sectors.get</c>: the values that they answer on the fixture level, the way that they follow a
+/// change, and the refusals of a room that does not exist, an area that is empty or outside the room, and an area over the cap.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -93,8 +96,8 @@ public class AgentQueryTests
             Sector sector = hall.Sectors[info.X, info.Z];
 
             Assert.AreEqual(sector.Type, info.Kind);
-            Assert.AreEqual(new SurfaceHeights(sector.Floor.XnZn, sector.Floor.XpZn, sector.Floor.XpZp, sector.Floor.XnZp, sector.Floor.DiagonalSplit), info.Floor);
-            Assert.AreEqual(new SurfaceHeights(sector.Ceiling.XnZn, sector.Ceiling.XpZn, sector.Ceiling.XpZp, sector.Ceiling.XnZp, sector.Ceiling.DiagonalSplit), info.Ceiling);
+            Assert.AreEqual((sector.Floor.XnZn, sector.Floor.XpZn, sector.Floor.XpZp, sector.Floor.XnZp, sector.Floor.DiagonalSplit), (info.Floor.XnZn, info.Floor.XpZn, info.Floor.XpZp, info.Floor.XnZp, info.Floor.Split));
+            Assert.AreEqual((sector.Ceiling.XnZn, sector.Ceiling.XpZn, sector.Ceiling.XpZp, sector.Ceiling.XnZp, sector.Ceiling.DiagonalSplit), (info.Ceiling.XnZn, info.Ceiling.XpZn, info.Ceiling.XpZp, info.Ceiling.XnZp, info.Ceiling.Split));
             Assert.AreEqual(sector.ForceFloorSolid, info.ForceFloorSolid);
         }
 
@@ -144,6 +147,120 @@ public class AgentQueryTests
         Assert.IsFalse(before.ForceFloorSolid);
         Assert.IsTrue(solid.ForceFloorSolid);
         Assert.AreEqual(SectorType.BorderWall, border.Kind, "The sector at the corner of a room is a border wall.");
+    }
+
+    [TestMethod]
+    public void TheSectorQueryAnswersTheExtraSplitsAndTheDiagonals_AndWithFacesTheTextureOfEachFaceByItsIndexInTextureList()
+    {
+        const string Area = Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 3}";
+
+        (SectorsResult plain, SectorsResult withFaces, TextureListResult textures) = WithFixture(static editor => (
+            HostRuns.Run(editor, SectorCommandIds.Get, "{" + Area + "}", asAgent: true).ReadValue<SectorsResult>()!,
+            HostRuns.Run(editor, SectorCommandIds.Get, "{" + Area + ", \"faces\": true}", asAgent: true).ReadValue<SectorsResult>()!,
+            HostRuns.Run(editor, LevelInfoCommandIds.ListTextures, null, asAgent: true).ReadValue<TextureListResult>()!));
+
+        // The fixture splits the sector (4, 2) once on the floor and once on the ceiling.
+        SectorInfo split = At(plain, 4, 2);
+
+        CollectionAssert.AreEqual(new[] { new SplitHeights(1024, 1024, 768, 768) }, split.ExtraFloorSplits.ToArray());
+        CollectionAssert.AreEqual(new[] { new SplitHeights(2560, 2560, 2560, 2560) }, split.ExtraCeilingSplits.ToArray());
+        Assert.AreEqual(0, At(plain, 2, 3).ExtraFloorSplits.Count);
+
+        // A diagonal step that cuts off the corner of the lower X and the higher Z leaves the diagonal from the lower X and Z to the higher X and Z.
+        Assert.AreEqual(DiagonalSplit.XnZp, At(plain, 3, 2).Floor.Split);
+        Assert.AreEqual(SurfaceDiagonal.XnZnToXpZp, At(plain, 3, 2).Floor.Diagonal);
+
+        Assert.IsTrue(plain.Sectors.All(static sector => sector.Faces is null), "Without faces the textures are left out.");
+        Assert.AreEqual(plain.Sectors.Count, withFaces.Sectors.Count);
+
+        FaceTexture floor = At(withFaces, 2, 2).Faces!.Single(static face => face.Face == SectorFace.Floor);
+        FaceTexture wall = At(withFaces, 2, 2).Faces!.Single(static face => face.Face == SectorFace.Wall_PositiveX_QA);
+        FaceTexture invisible = At(withFaces, 5, 3).Faces!.Single(static face => face.Face == SectorFace.Floor);
+
+        Assert.AreEqual(0, floor.Texture);
+        Assert.AreEqual("fixture", textures.Textures[floor.Texture!.Value].Name, "The texture id of a face is the index of the texture in textures.list.");
+        Assert.AreEqual(new TextureRect(0.0f, 0.0f, 64.0f, 64.0f), floor.Area);
+        Assert.AreEqual((BlendMode.Normal, false), (floor.BlendMode, floor.DoubleSided));
+        Assert.AreEqual(new TextureRect(64.0f, 64.0f, 128.0f, 128.0f), wall.Area);
+        Assert.AreEqual((BlendMode.Additive, true), (wall.BlendMode, wall.DoubleSided));
+        Assert.IsTrue(invisible.Invisible);
+        Assert.IsNull(invisible.Texture);
+        Assert.IsNull(invisible.Area);
+        CollectionAssert.Contains(At(withFaces, 3, 2).Faces!.Select(static face => face.Face).ToArray(), SectorFace.Floor_Triangle2);
+        Assert.AreEqual(0, At(withFaces, 2, 3).Faces!.Count, "A sector without a textured face has none.");
+    }
+
+    [TestMethod]
+    public void TheSectorFingerprintStaysForTheSameSectors_AndChangesWithTheSplitDirection()
+    {
+        (string first, string second, SectorInfo before, SectorsResult after, string other) = WithFixture(static editor =>
+        {
+            const string Area = "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 3, \"x1\": 2, \"z1\": 3}}";
+
+            SectorsResult read = HostRuns.Run(editor, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!;
+            string again = HostRuns.Run(editor, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!.Fingerprint;
+            string elsewhere = HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 6, \"x1\": 6, \"z1\": 6}}", asAgent: true).ReadValue<SectorsResult>()!.Fingerprint;
+
+            HostRuns.RunToCompletion(editor, SectorCommandIds.FlipSplit, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 3, \"x1\": 2, \"z1\": 3}, \"surface\": \"floor\"}");
+
+            return (read.Fingerprint, again, read.Sectors.Single(), HostRuns.Run(editor, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!, elsewhere);
+        });
+
+        Assert.AreEqual(16, first.Length);
+        Assert.AreEqual(first, second, "Two reads of unchanged sectors give one fingerprint.");
+        Assert.AreNotEqual(first, other, "Other sectors give another fingerprint.");
+        Assert.AreNotEqual(before.Floor.Diagonal, after.Sectors.Single().Floor.Diagonal, "Flipping the split of a flat floor turns its diagonal.");
+        Assert.AreNotEqual(first, after.Fingerprint, "The fingerprint follows the change.");
+    }
+
+    [TestMethod]
+    public void TheRoomQueryAnswersTheEnvironmentAndThePortalsOfARoom_WithTheAddressesOfTheObjectsCommands()
+    {
+        (RoomDetailsResult hall, RoomDetailsResult upper, ObjectListResult hallObjects, RoomDetailsResult flagged) = WithFixture(static editor =>
+        {
+            RoomDetailsResult Read(int slot)
+                => HostRuns.Run(editor, RoomCommandIds.Get, "{\"room\": " + slot + "}", asAgent: true).ReadValue<RoomDetailsResult>()!;
+
+            (RoomDetailsResult, RoomDetailsResult, ObjectListResult) first = (
+                Read(FixtureLevel.HallSlot),
+                Read(FixtureLevel.UpperSlot),
+                HostRuns.Run(editor, ObjectsCommandIds.List, "{" + Hall + "}", asAgent: true).ReadValue<ObjectListResult>()!);
+
+            HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{" + Hall + ", \"flag\": \"outside\"}");
+
+            return (first.Item1, first.Item2, first.Item3, Read(FixtureLevel.HallSlot));
+        });
+
+        Assert.AreEqual("Hall", hall.Room.Name);
+        Assert.AreEqual(FixtureLevel.FlippedSlot, hall.Room.Flip?.Partner);
+        Assert.AreEqual(RoomType.Normal, hall.Type);
+        Assert.AreEqual(RoomType.Water, upper.Type);
+        Assert.AreEqual(new ColorValue(0.25f, 0.25f, 0.25f), hall.AmbientLight);
+        Assert.IsTrue(hall.LowestFloor <= 0 && hall.HighestCeiling >= 2816, "The height range spans the corners of the floor and the ceiling.");
+
+        CollectionAssert.AreEquivalent(new int?[] { FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot }, hall.Portals.Select(static portal => portal.Portal.Destination).ToArray());
+
+        PortalEntry ceiling = hall.Portals.Single(static portal => portal.Portal.Direction == PortalDirection.Ceiling);
+
+        Assert.AreEqual(PortalOpacity.TraversableFaces, ceiling.Portal.Opacity);
+        Assert.IsTrue(ceiling.Portal.Traversable);
+        Assert.AreEqual("portal", hallObjects.Objects[ceiling.Object.Index].Kind, "The index of a portal is its index in objects.list.");
+        Assert.AreEqual(hallObjects.Fingerprint, ceiling.Fingerprint);
+        Assert.AreEqual(hallObjects.Fingerprint, hall.ObjectsFingerprint);
+        Assert.AreEqual(hallObjects.Objects.Count, hall.ObjectCount);
+
+        CollectionAssert.Contains(flagged.Room.Flags.ToArray(), RoomFlag.Outside);
+        Assert.AreNotEqual(hall.Fingerprint, flagged.Fingerprint, "The fingerprint follows a change of the room.");
+        Assert.AreEqual(hall.ObjectsFingerprint, flagged.ObjectsFingerprint, "A flag is no change of the object list.");
+    }
+
+    [TestMethod]
+    public void TheRoomQueryRefusesARoomThatDoesNotExist()
+    {
+        CommandRunResult run = WithFixture(static editor => HostRuns.Run(editor, RoomCommandIds.Get, "{\"room\": 42}", asAgent: true));
+
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, run.Outcome);
+        StringAssert.Contains(run.Message, "Room 42 does not exist");
     }
 
     [TestMethod]
@@ -274,6 +391,9 @@ public class AgentQueryTests
         StringAssert.Contains(over.Message, "17 by 16 = 272 sectors");
         StringAssert.Contains(over.Message, "at most 256 sectors");
     }
+
+    private static SectorInfo At(SectorsResult result, int x, int z)
+        => result.Sectors.Single(sector => sector.X == x && sector.Z == z);
 
     private static T WithFixture<T>(Func<Editor, T> body)
     {

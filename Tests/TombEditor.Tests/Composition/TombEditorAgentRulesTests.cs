@@ -6,6 +6,7 @@ using System.Text;
 using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
@@ -50,6 +51,23 @@ public class TombEditorAgentRulesTests
         [RoomCommandIds.Transform] = "the transformed rooms are replaced by new rooms, so a selected one is replaced in the selection (the camera stays; the previous-room memory resets, as on the menu path)",
         [ObjectsCommandIds.Delete] = "the selected object is deleted, so it leaves the selection",
         [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection"
+    };
+
+    // The Queries of the list: they read the level and change nothing, so the tests of the selection leave them out.
+    private static readonly HashSet<string> s_queries = new(StringComparer.Ordinal)
+    {
+        LevelInfoCommandIds.Summary,
+        LevelInfoCommandIds.ListPortals,
+        LevelInfoCommandIds.ListTriggers,
+        LevelInfoCommandIds.ListLights,
+        LevelInfoCommandIds.ListVolumes,
+        LevelInfoCommandIds.ListEventSets,
+        LevelInfoCommandIds.ListTextures,
+        RoomCommandIds.List,
+        RoomCommandIds.Get,
+        SectorCommandIds.Get,
+        ObjectsCommandIds.List,
+        ObjectsCommandIds.Get
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
@@ -110,6 +128,7 @@ public class TombEditorAgentRulesTests
                 Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id + " is registered once.");
                 Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
                 Assert.IsTrue(descriptor.Kind is CommandKind.Action or CommandKind.Query, id + " is an Action or a Query, not " + descriptor.Kind + ".");
+                Assert.AreEqual(s_queries.Contains(id), descriptor.Kind == CommandKind.Query, id + " is a Query exactly when the tests count it as one.");
             }
         });
     }
@@ -296,9 +315,9 @@ public class TombEditorAgentRulesTests
 
     private static string[] Actions()
     {
-        string[] actions = [.. TombEditorAgentRules.CommandIds.Where(static id => id is not (RoomCommandIds.List or SectorCommandIds.Get or ObjectsCommandIds.List))];
+        string[] actions = [.. TombEditorAgentRules.CommandIds.Where(static id => !s_queries.Contains(id))];
 
-        Assert.AreEqual(TombEditorAgentRules.CommandIds.Count - 3, actions.Length, "The three queries are the commands that are not Actions.");
+        Assert.AreEqual(TombEditorAgentRules.CommandIds.Count - s_queries.Count, actions.Length, "The queries are the commands of the list that are not Actions.");
 
         return actions;
     }
@@ -423,6 +442,15 @@ public class TombEditorAgentRulesTests
         }
 
         runs.TryAdd(RoomCommandIds.List, (Selection.InRoom, (_, _) => null));
+        runs.TryAdd(RoomCommandIds.Get, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(ObjectsCommandIds.Get, (Selection.InRoom, (_, _) => "{\"target\": {\"luaName\": \"door_main\"}}"));
+        runs.TryAdd(LevelInfoCommandIds.Summary, (Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelInfoCommandIds.ListPortals, (Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(LevelInfoCommandIds.ListTriggers, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(LevelInfoCommandIds.ListLights, (Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(LevelInfoCommandIds.ListVolumes, (Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(LevelInfoCommandIds.ListEventSets, (Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelInfoCommandIds.ListTextures, (Selection.InRoom, (_, _) => null));
         runs.TryAdd(SectorCommandIds.Get, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
         runs.TryAdd(SectorCommandIds.Randomize, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
         runs.TryAdd(SectorCommandIds.AddPortal, (CommandCases.Find("AddPortal").Selection, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}"));

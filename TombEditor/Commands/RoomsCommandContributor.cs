@@ -52,6 +52,7 @@ public sealed class RoomsCommandContributor : CommandGroupContributor
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return Query<RoomListResult>(RoomCommandIds.List, "Rooms.List", _services.List);
+        yield return Query<RoomArguments, RoomDetailsResult>(RoomCommandIds.Get, "Rooms.Get", _services.Get);
         yield return Core<AddRoomArguments, RoomResult>(RoomCommandIds.Add, "Rooms.Add", _services.Add);
         yield return Core<DeleteRoomsArguments, DeleteRoomsResult>(RoomCommandIds.Delete, "Rooms.Delete", _services.Delete);
         yield return Core<RoomArguments, RoomResult>(RoomCommandIds.Duplicate, "Rooms.Duplicate", _services.Duplicate);
