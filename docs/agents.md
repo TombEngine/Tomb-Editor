@@ -74,6 +74,10 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   move into it on first run.
 - **AG-02. Instances.** A tool that runs twice gets two pipes; an agent can list the running tools of the suite (tool,
   open file or project, process) and pick one, like Roblox Studio's instance list.
+- **AG-03. Batches and preview.** One command that runs a list of edits as one undo step, all or nothing: if one
+  edit fails, none is applied and the answer names the failing edit. A preview flag on the batch (and on single
+  edits) answers what would change without applying it. Batching is general to the command framework, so check first
+  whether it belongs in the IDEKit command library (as a general-purpose feature) rather than in the suite.
 
 ### Tomb Editor
 
@@ -98,6 +102,9 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-17. Compile and validate.** Run the level compile, answer the log, the warnings and the errors as data, and the
   existing level checks (unreachable rooms, bad portals, missing Lara) as a list with room and sector.
 - **AG-18. Play test.** Through TombIDE (AG-31): start the game on the compiled level, collect its log, stop it.
+- **AG-19. What can be placed.** A query of the moveables, statics and sprites the loaded wads offer (slot, name,
+  category such as enemy, pickup, key item, puzzle item, switch, door, trap), so an agent knows what it can place and
+  not only what is placed.
 
 ### Helpers that make an agent good at levels
 
@@ -111,6 +118,24 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   Each is one undo step built from the low-level commands.
 - **AG-23. Level rules as data.** The movement limits (step, jump, climb, headroom) and the engine limits (room size,
   object counts) as a query, so the agent does not guess them.
+- **AG-24. Level-building guide.** A guide for agents on building spaces the player can use: corridor, crawlspace and
+  doorway heights, step, climb and jump limits, slopes that slide, ladders, monkey swings, water, doors with their
+  triggers, and which building-block commands make each. Every number comes from AG-23 with the engine source it was
+  read from (TombEngine for TEN, the TRX project for the classic engines). The server of Tomb Editor serves it (an MCP
+  resource or prompt), so every MCP client gets it, not only one vendor's skill format; the text lives in `docs/`.
+- **AG-25. Rooms from a text blueprint.** The reverse of the text views (AG-13): the agent writes a room as a
+  character grid with floor and ceiling heights, walls, portals and slopes, and one command builds or reshapes the
+  room from it as one undo step. The blueprint format is the same one the text map answers, so an agent can read a
+  room, edit the text and write it back.
+- **AG-26. Playability check.** From Lara's start, which rooms, sectors, pickups, key items and secrets she can
+  reach (AG-12's route rules), and whether every locked door, puzzle hole and switch-operated door has its key, puzzle
+  item or switch reachable before it. Answered as a list with rooms and sectors, so an agent can fix a level that
+  cannot be finished.
+- **AG-27. Seam and crack check.** Find T-junctions in the room geometry the editor generates (the same geometry the
+  compiler writes): a vertex that lies inside another face's edge instead of on one of its corners, within a room and
+  across portals. With vertex lighting these show as a jump in the light and can show as a crack. Each finding names
+  the room, sector and face and suggests a fix (match the neighbouring heights, add a subdivision); the check is pure
+  geometry in `TombLib`, tested, and a later editor overlay can reuse it.
 
 ### TombIDE
 
@@ -140,7 +165,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 
 - **AG-60. Conflict checks.** Edits accept the fingerprint they were based on and refuse a stale one.
 - **AG-61. Claims and per-agent undo.** An agent can claim rooms; undo groups carry the agent that made them.
-- **AG-62. Change feed.** A query for the changes since a revision, so an agent sees edits made by others.
+- **AG-62. Change feed.** A query for the changes since a revision, so an agent sees edits made by others. The same
+  feed answers a summary of an agent session (its edits, grouped by undo step) for the user to review.
 
 ## Not now
 
@@ -151,8 +177,9 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 
 ## Order
 
-AG-00 and AG-01 first, then in parallel by tool, because the tools touch separate folders: AG-10 to AG-17 (Tomb
-Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-23) follow the Tomb
-Editor queries and commands they build on. AG-50 to AG-52 close each tool's work, and the foundation items come last.
+AG-00 and AG-01 first, then in parallel by tool, because the tools touch separate folders: AG-10 to AG-19 (Tomb
+Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-27) follow the Tomb
+Editor queries and commands they build on: AG-24 needs AG-23, AG-25 needs AG-13, AG-26 needs AG-12 and AG-16. AG-50
+to AG-52 close each tool's work, and the foundation items come last.
 
 The waves, the session prompt and the rules for cloud sessions are in [work-plan.md](work-plan.md).
