@@ -17,6 +17,23 @@ the remaining cleanup lanes. Repository rules are in `AGENTS.md`.
 - Each branch carries `NOTES-<item>.md` at its root: what was built, what was checked, what is not verified, and what to
   check by hand on Windows. The notes file is removed when the branch is merged.
 
+## Priorities
+
+Scope of this push (owner, 2026-12-20), in this order:
+
+| Priority | Work | Plan |
+|---|---|---|
+| P1 | The MCP agent work: the waves below | [agents.md](agents.md) |
+| P1.5 | Quick wins: small GitHub bug fixes that the WPF port would otherwise carry over | [P1.5: quick wins](#p15-quick-wins) below |
+| P2 | The TombLib cleanup and split, with the shared compiler code | [tomblib-architecture.md](tomblib-architecture.md) |
+| P3 | If there is time: the selection rework, with diagonal halves, the smart raise and the selection arrows on split sectors | [selection-mask.md](selection-mask.md), [diagonal-halves.md](diagonal-halves.md) |
+
+P3 moves only the selection slice out of `Editor` ([editor-state.md](editor-state.md), section 3), because the rework
+changes that state; the other slices stay where they are. Out of scope for this push:
+
+- P3.5: the rest of the `Editor` god-object work, the other slices of [editor-state.md](editor-state.md).
+- P4: the `Sector` rework and free-form geometry of [detail-geometry.md](detail-geometry.md).
+
 ## Agent work: waves
 
 The items of [agents.md](agents.md), one session per item, on branches `agents/<item>` cut from `agents/integration`
@@ -41,6 +58,30 @@ Prompt for an item session:
 > (no pull request), and write `NOTES-AG-nn.md` at the branch root: what was built, what is not verified, and what to
 > check on Windows. Never push to `Nickelony/Cleanup`, `master`, `develop` or `agents/integration`.
 
+## P1.5: quick wins
+
+Small bug fixes from the GitHub issues of `TombEngine/Tomb-Editor`. The WPF port carries the code over unchanged, and
+the cleanups of P2 would carry the bugs over with it, so they are fixed before P2. One session per item, on branches
+`agents/QW-<item>` cut from the agent integration branch like the agent items; they touch separate files and run at
+the same time.
+
+| Item | Issues |
+|---|---|
+| QW-TE1 | Tomb Editor: Delete in the 2D map deletes the room instead of the selected object (#821); Reset scale of a sphere volume gives a 128-unit sphere (#858); wall portals are offered to rooms they cannot join (#484); a trigger on a TR1 or TR2 key or puzzle hole does not default to the Key or Puzzle type (#1214, classified by the catalogs; PR #1286 is a reference only) |
+| QW-TE2 | Tomb Editor: double-sided faces drawn double-sided in Geometry mode (#1272); event set nodes saved outside the grid in old levels (#882); dialogs open on the wrong monitor with two instances (#932); the flyby undo drops the depth of field fields (the `Undo.cs` hunk of PR #1308, credited to its author) |
+| QW-WT | WadTool and wad IO: the scroll grid drifts on looping animations (#1307); the safe vertex remap limit above 256 vertices (#1244); adding a texture that is already in the mesh editor's list does nothing (#906); an external texture path is lost when the file is not found (#1324) |
+| QW-MISC | The "too many sound effects" compiler error names the sound info, the count and the limit (#968); SoundTool can change the id of a sound info (#462); TombIDE opens the game log (#755) |
+
+Rules for these items:
+
+- Read each issue and its comments in full first, and confirm the cause in the code; the suggested change is a lead.
+  A fix that rests on an engine fact that the engine sources (TombEngine, TRX) cannot confirm is left out and explained
+  in the notes.
+- One commit per issue, with the issue number in the subject and no closing keyword; a regression test that runs on
+  Linux wherever the logic allows, with the fix in testable code rather than in code-behind.
+- `NOTES-QW-<item>.md` gives, per issue, the cause, the fix, the test and the check on Windows after which the owner
+  closes the issue. Sessions never write to GitHub.
+
 ## TombLib cleanup and split
 
 The dependency map, the cleanup of code that IDEKit or the framework already covers, the golden safety net and the
@@ -49,8 +90,8 @@ split of TombLib into a platform-neutral `TombLib.Data` and the Windows parts ar
 TL-17) add only tests and run alongside the agent waves; the moves wait for the waves. Section 7 of that file says where
 the agent waves put new TombLib code.
 
-Priority (owner, 2026-12-20): the agent work of [agents.md](agents.md) comes first. The TombLib lanes are second: they run
-only when they do not slow an agent wave, apart from TL-00 and TL-10, which the waves use. Tidying that an agent item
+Priority (owner, 2026-12-20): the agent work of [agents.md](agents.md) comes first (P1), then the quick wins (P1.5). The
+TombLib lanes are P2: they run only when they do not slow an agent wave, apart from TL-00 and TL-10, which the waves use. Tidying that an agent item
 does anyway (AG-29's shared pathfinding code, new code placed per section 7) is welcome; the moves wait until the agent
 work is done.
 
