@@ -13,6 +13,7 @@ using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.LightingAssistant;
@@ -109,6 +110,7 @@ public class TombEditorAgentRulesTests
         SpatialCommandIds.Jump,
         SpatialCommandIds.LineOfSight,
         RulesCommandIds.Get,
+        LevelGuideCommandIds.Read,
         RoomCommandIds.List,
         RoomCommandIds.Get,
         SectorCommandIds.Get,
@@ -584,6 +586,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(RulesCommandIds.Get, (Selection.InRoom, (_, _) => null));
         runs.TryAdd(RulesCommandIds.SetMovement, (Selection.InRoom, (_, _) => "{\"grabGap\": 3.2}"));
         runs.TryAdd(RulesCommandIds.ResetMovement, (Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelGuideCommandIds.Read, (Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
         runs.TryAdd(TextViewCommandIds.Map, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(TextViewCommandIds.Section, (Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
         runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Selection.InRoom, (_, _) => "{\"texture\": 0}"));
