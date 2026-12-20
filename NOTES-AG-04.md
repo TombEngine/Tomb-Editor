@@ -1,0 +1,95 @@
+# AG-04 Agent modes: notes
+
+## What was built
+
+The "Turning it on" control of docs/agents.md, built once in the shared agent code and hosted by every tool.
+
+Model (TombLib.Workbench/AgentBridge):
+
+- `AgentMode` (new): `Auto` (default once the switch is on), `AskBeforeEveryEdit`, `FullControl`.
+- `AgentToolSettings` is now `Enabled`, `Mode` and `AutoChoices` (the per-command choices of
+  "Customize what Auto allows"). The old per-command allow list is gone.
+- `AgentPermissionSet` builds one `Rule` holding every listed command; an agent reaches every
+  listed command while the switch is on. `RunsWithoutAsking(settings, commandId)` decides
+  which calls ask: queries never ask, Full control asks about nothing (off-by-default commands
+  included), Ask before every edit asks about every action, Auto runs the actions it allows
+  (recommendation or the user's choice) and asks about the rest.
+- `AgentToolSwitch` now owns the lazy permission set (its constructor takes the factory) and
+  has `RunsWithoutAsking(CommandDescriptor)`, which needs both the cached settings and a fresh
+  read of the file to agree (fails closed, as `IsAllowed` does).
+- `AgentBridgeOptions.IsAutoMode` is replaced by `RunsWithoutAsking`
+  (`Func<CommandDescriptor, bool>`); `AgentBridgeHost` reads it at every call.
+- `SuiteAgentSettingsStore` writes `"mode": "auto" | "askBeforeEveryEdit" | "fullControl"` and
+  `"autoChoices"`. A missing mode reads as Auto; an unknown mode reads as Ask before every edit
+  (the safe side). All migration of earlier settings files was removed (no users yet), together
+  with `ReadEarlierAgentSwitch` of WadTool and SoundTool and the earlier-file code of the Studio.
+
+UI (TombLib.Workbench.Wpf.Hosting/AgentBridge):
+
+- `AgentToolOptionsView` / `AgentToolOptionsViewModel` rewritten: switch "Let AI agents work in
+  <tool>" (off by default), then the three radio choices with a one-line hint each, disabled
+  while the switch is off; then a collapsed "Advanced" disclosure holding
+  `AgentPermissionsView` ("Customize what Auto allows": one check box per action with
+  Recommended / Asks by default, and "Use recommended").
+- `AgentSetupView` (new): the one "Copy agent setup" button with its message.
+- `AgentSuiteView` (TombIDE AI agents page): one `AgentToolOptionsView` per tool and one
+  Copy agent setup. The old column table is gone.
+- `AgentStatusIndicator` / `AgentStatusViewModel`: text names the mode, tooltip explains it,
+  Full control is SemiBold in `Brush_Text_Warning`. Stop is unchanged in place; Stop now sets
+  the mode to Ask before every edit (it used to turn auto mode off).
+- `AgentToolController` sets `bridge.AllowRule = Permissions.Rule` once at start; its
+  constructor no longer takes the permission factory.
+- WadTool and SoundTool Options host `AgentToolOptionsView` + `AgentSetupView`. Approval
+  prompts are unchanged message boxes.
+- Texts in TombLib.json (sections AgentToolOptions, AgentPermissions, AgentSetup, AgentSuite,
+  AgentStatus). Every key the XAML and view models ask for was checked by script to resolve.
+- Agent instructions of every tool now say that, depending on the mode, an edit may ask first.
+
+Composition of WadTool, SoundTool, the Scripting Studio and TombIDE follow the new constructors
+and pass `RunsWithoutAsking = agentSwitch.RunsWithoutAsking`.
+
+## Tests
+
+Run on Linux (Tools/CloudSession/run-tests-linux.sh), all pass:
+
+- TombLib.Workbench.Tests: SuiteAgentSettingsTests (mode by name, mode decides, switch reads
+  fresh), AgentBridgeHostTests mode test, AgentToolOptionsViewModelTests (new, 2 tests).
+  Whole project: the 160 failures are exactly the baseline (WPF / Windows-only tests).
+- WadTool.Tests, SoundTool.Tests, TombIDE.Tests: no failure outside the baseline.
+
+Need Windows (WPF):
+
+- WadTool.Tests WadToolAgentSwitchTests (renamed Stop test:
+  TheStopOfTheStatusAsksBeforeEveryEditFromNowOnAndListensAgain_...) and WadToolAgentBridgeTests.
+- SoundTool.Tests SoundToolAgentBridgeTests.
+- TombIDE.ScriptingStudio.Tests Agent/AgentBridgeTests (reworked: mode tests, reset to Auto,
+  rule lists every command). Not in the Linux baseline; all fail on Linux for WindowsBase.
+- TombLib.Workbench.Tests approval prompt and palette tests (baseline failures on Linux).
+- DarkUI.WPF.Tests spacing ratchet / host scans and the localization key tests over the
+  changed XAML (AgentToolOptionsView, AgentPermissionsView, AgentSetupView, AgentSuiteView,
+  AgentStatusIndicator, both Options windows).
+
+Tools/CloudSession/linux-test-baseline.txt: the renamed Stop test and the removed
+earlier-version test of WadTool were updated.
+
+## What to check on Windows (UI)
+
+- WadTool and SoundTool Options, AI agents page: switch off by default; turning it on picks
+  Auto; radio choices disabled while off; Advanced collapsed, opens to the Auto list; Use
+  recommended; Copy agent setup; Apply / Cancel / Reset.
+- TombIDE Settings, AI agents page: one block per tool, one Copy agent setup, search finds the
+  page by "auto", "full control" etc.
+- Status indicator in each tool: text per mode, Full control in the warning color, Stop moves
+  to Ask before every edit and the Options page shows it.
+- With an agent connected: Auto runs undoable edits without a box and asks about save/delete;
+  Ask before every edit asks about every edit; Full control asks about nothing.
+
+## Left out
+
+- The tool-specific extras slot under Advanced: no tool has extras yet. Add a content slot
+  in AgentToolOptionsView when the first tool needs one.
+- docs/agents.md was not edited.
+- Tomb Editor's bridge (AG-10, built in parallel) must adapt to the new API: construct
+  `AgentToolSwitch(store, tool, permissionsFactory)`, the controller without the permission
+  argument, `RunsWithoutAsking = agentSwitch.RunsWithoutAsking` in the bridge options; its
+  off-by-default ids (for example undo/redo) ask in Auto and run in Full control.
