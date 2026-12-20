@@ -5,5 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics/TombLib.Rendering.Graphics.csproj" />
+    <ProjectReference Include="../../TombLib/TombLib.Rendering/TombLib.Rendering.csproj" />
+    <None Include="../../TombEditor/Resources/assets/Wads/TombEngine.wad2" Link="Assets/Wads/TombEngine.wad2" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

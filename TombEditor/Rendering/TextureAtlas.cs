@@ -4,11 +4,9 @@ using NLog;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
@@ -79,7 +77,15 @@ public sealed class TextureAtlas : IDisposable
     // never pays the (MaxLayers - 1) * 64 MB CPU pressure.
     private readonly byte[]?[] _layerBytes;
 
-    private static readonly Assembly RenderingAssembly = typeof(SectorTexture).Assembly;
+    private static readonly Lazy<(SectorTexture, ImageC)[]> s_sectorOverlays = new(LoadSectorOverlays);
+
+    private static (SectorTexture, ImageC)[] LoadSectorOverlays()
+    {
+        var textures = Array.FindAll(Enum.GetValues<SectorTexture>(), texture => texture != SectorTexture.None);
+        var images = new (SectorTexture, ImageC)[textures.Length];
+        Parallel.For(0, textures.Length, i => images[i] = (textures[i], ViewportTextures.Load(textures[i])));
+        return images;
+    }
 
     // Edge-replicated gutter around every packed entry. The legacy allocator
     // used 1 px and never showed seams; 4 px is a generous margin for the
@@ -134,42 +140,7 @@ public sealed class TextureAtlas : IDisposable
             firstLayer[idx + 3] = 255;
         }
 
-        // --- 2) Load the sector-overlay sprites from embedded resources, in
-        // parallel -- each is an independent PNG decode.
-        var overlayBag = new ConcurrentBag<(SectorTexture St, ImageC Img)>();
-        Parallel.ForEach((SectorTexture[])Enum.GetValues(typeof(SectorTexture)), st =>
-        {
-            if (st == SectorTexture.None) return;
-
-            string resourceName = "TombLib.Rendering.SectorTextures." + st + ".png";
-            using Stream? stream = RenderingAssembly.GetManifestResourceStream(resourceName);
-            if (stream == null) return;
-
-            ImageC image;
-            try { image = ImageC.FromStream(stream); }
-            catch { return; }
-            if (image.Width > 0 && image.Height > 0)
-                overlayBag.Add((st, image));
-        });
-        var overlayImages = new List<(SectorTexture St, ImageC Img)>(overlayBag);
-
-        // --- 2b) Load the two legacy fallback patterns alongside the sector
-        // overlays. They live in the same SectorTextures resource folder but
-        // are not part of the SectorTexture enum -- they are sampled
-        // explicitly by the room renderer for IsUnavailable / out-of-bounds
-        // faces (see GetUnavailableUv / GetOutOfBoundsUv below). ImageC is a
-        // struct, so we use a bool + by-ref out for the "could load" flag.
-        static bool TryLoadPattern(string fileName, out ImageC image)
-        {
-            image = default;
-            string resourceName = "TombLib.Rendering.SectorTextures." + fileName;
-            using Stream? stream = RenderingAssembly.GetManifestResourceStream(resourceName);
-            if (stream == null) return false;
-            try { image = ImageC.FromStream(stream); return image.Width > 0 && image.Height > 0; }
-            catch { return false; }
-        }
-        bool hasUnavailable = TryLoadPattern("texture_unavailable.png", out ImageC unavailableImage);
-        bool hasOutOfBounds = TryLoadPattern("texture_coord_out_of_bounds.png", out ImageC outOfBoundsImage);
+        var overlayImages = s_sectorOverlays.Value;
 
         // --- 3) Collect the texture regions every face / polygon samples.
         var regionSet = new HashSet<TexRegion>();
@@ -320,29 +291,8 @@ public sealed class TextureAtlas : IDisposable
                                      0, 0, image.Width, image.Height));
         }
 
-        // Pack the two fallback patterns. If either can't fit (extremely
-        // unlikely -- they are small PNGs), the consumer falls back to the
-        // white pixel via the default-constructed tuple's Size == 0 check.
-        if (hasUnavailable
-            && TryPackPool(packers, unavailableImage.Width, unavailableImage.Height,
-                           ref usedLayers, out int unavLayer, out var unavInner))
-        {
-            _unavailablePattern = (unavLayer, unavInner,
-                                   new VectorInt2(unavailableImage.Width, unavailableImage.Height));
-            packJobs.Add(new PackJob(unavLayer, unavInner, unavailableImage.ToByteArray(),
-                                     unavailableImage.Width * 4,
-                                     0, 0, unavailableImage.Width, unavailableImage.Height));
-        }
-        if (hasOutOfBounds
-            && TryPackPool(packers, outOfBoundsImage.Width, outOfBoundsImage.Height,
-                           ref usedLayers, out int oobLayer, out var oobInner))
-        {
-            _outOfBoundsPattern = (oobLayer, oobInner,
-                                   new VectorInt2(outOfBoundsImage.Width, outOfBoundsImage.Height));
-            packJobs.Add(new PackJob(oobLayer, oobInner, outOfBoundsImage.ToByteArray(),
-                                     outOfBoundsImage.Width * 4,
-                                     0, 0, outOfBoundsImage.Width, outOfBoundsImage.Height));
-        }
+        _sectorOverlays.TryGetValue(SectorTexture.texture_unavailable, out _unavailablePattern);
+        _sectorOverlays.TryGetValue(SectorTexture.texture_coord_out_of_bounds, out _outOfBoundsPattern);
 
         // --- 6) Pre-allocate the byte mirrors for every layer we actually
         // packed into. The parallel blit relies on the destination buffer

@@ -200,7 +200,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         var icons = Enum.GetValues<ServiceObjectTexture>();
         for (int i = 0; i < icons.Length && i < AtlasCols * AtlasRows; i++)
         {
-            var img = ServiceObjectTextures.Load(icons[i]);
+            var img = ViewportTextures.Load(icons[i]);
             if (img.Width != IconSize || img.Height != IconSize) continue;
             byte[] src = img.ToByteArray();
 
