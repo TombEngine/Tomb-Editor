@@ -118,7 +118,7 @@ Not engine disagreements, but places where the generator does not do what the le
 goldens pin the output; each is a candidate fix.
 
 1. **Ghost blocks are read as heights, not offsets.** The floor data adds a ghost block's corners to the sector's floor
-   and only for a valid ghost block (`FloorData.cs:838-846`, `TombEngine/FloorData.cs:401-407`). The generator takes the
+   and only for a valid ghost block (`FloorData.cs:845-851`, `TombEngine/FloorData.cs:413-419`). The generator takes the
    ghost block's corners as the floor and its ceiling as the ceiling, valid or not
    (`Pathfinding/PathfindingGenerator.cs:413` and `:421`). The goldens do not show it because their ghost blocks stand
    on a floor at height 0.
