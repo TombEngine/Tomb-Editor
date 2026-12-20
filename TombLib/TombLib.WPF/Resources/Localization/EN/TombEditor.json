@@ -1573,6 +1573,15 @@
             "ListEventSetsDescription": "Lists the volume event sets and the global event sets of the level (Tomb Engine) by index: each with its name, folder, what sets off a volume set, the events that do something (the Lua function and argument of a level script event, or the number of node chains of a node editor event, with the call count) and the number of volumes that run it. The answer has a fingerprint of its values. Changes nothing.",
             "ListTextures": "List textures",
             "ListTexturesDescription": "Lists the level textures by index (the texture ids that sectors.get gives for the faces), with name, path, load state and size in pixels, and the animated texture sets with their kind, speed and frames (the texture index and rectangle in pixels of each frame). The answer has a fingerprint of its values. Changes nothing."
+        },
+        "LevelFiles": {
+            "Category": "Level files",
+            "New": "New level",
+            "NewDescription": "Replaces the level with a new level of one empty room, of the given game version or the default one of the options, without a file until level.save gives it one. It ends the undo history of the old level and cannot be undone. It is refused while the level has unsaved changes, unless discardUnsavedChanges is given: ask the user first. Answers the new level as level.summary does.",
+            "Open": "Open level",
+            "OpenDescription": "Opens a Tomb Editor level file (.prj2) by its full path in place of the level, and adds it to the recent files. It ends the undo history of the old level and cannot be undone. It is refused while the level has unsaved changes, unless discardUnsavedChanges is given: ask the user first. A level of a newer version of Tomb Editor opens read-only and the answer warns of it. Answers the opened level as level.summary does.",
+            "Save": "Save level",
+            "SaveDescription": "Saves the level to its own file, or with a full path to another .prj2 file, which becomes the file of the level (save as) and joins the recent files. A level that was never saved needs a path, and an existing other file is replaced only with overwrite. The file is written at once and is not undone. A level of a newer version of Tomb Editor is read-only and refuses. Answers the level as level.summary does, with the path of its file."
         }
     }
 }

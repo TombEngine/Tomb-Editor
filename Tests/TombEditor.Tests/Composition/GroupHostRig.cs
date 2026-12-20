@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Localization;
 using System.IO;
 using System.Text.Json;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
@@ -66,6 +67,8 @@ internal sealed class GroupHostRig : IDisposable
         // The commands that the palette runs are kept in a file: a test never writes the file of the user.
         string recents = Path.Combine(Path.GetTempPath(), "te-palette-recents-" + Guid.NewGuid().ToString("N") + ".json");
 
+        // A command that opens or saves a level never writes the recent files of the user.
+        services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
         services.AddTombEditor(() => editor, paletteRecentsFile: recents);
         configure?.Invoke(services);
 

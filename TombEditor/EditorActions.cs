@@ -19,6 +19,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TextDataFormat = System.Windows.TextDataFormat;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.ChooseRoom;
@@ -5518,12 +5519,11 @@ namespace TombEditor
 
         public static bool SaveLevel(IWindowOwner owner, bool askForPath)
         {
+            var levelFiles = LevelFileServices.For(_editor);
+
             // Disable saving if level has unknown data (i.e. new prj2 version opened in old editor version)
-            if (_editor.Level.Settings.HasUnknownData)
-            {
-                _editor.SendMessage("Project is in read-only mode because it was created in newer version of Tomb Editor.\nUse newest Tomb Editor version to edit and save this project.", PopupType.Warning);
+            if (CommandRefusedException.ReportOn(_editor, levelFiles.RequireSavable))
                 return false;
-            }
 
             string fileName = _editor.Level.Settings.LevelFilePath;
 
@@ -5533,11 +5533,10 @@ namespace TombEditor
             if (string.IsNullOrEmpty(fileName))
                 return false;
 
-            // Save level
+            // Save level and update state
             try
             {
-                Prj2Writer.SaveToPrj2(fileName, _editor.Level);
-                GC.Collect();
+                levelFiles.WriteTo(fileName);
             }
             catch (Exception exc)
             {
@@ -5545,15 +5544,6 @@ namespace TombEditor
                 _editor.SendMessage("There was an error while saving project file.\nException: " + exc.Message, PopupType.Error);
                 return false;
             }
-
-            // Update state
-            if (_editor.Level.Settings.LevelFilePath != fileName)
-            {
-                AddProjectToRecent(fileName);
-                _editor.Level.Settings.LevelFilePath = fileName;
-                _editor.LevelFileNameChange();
-            }
-            _editor.HasUnsavedChanges = false;
 
             return true;
         }
@@ -5840,27 +5830,19 @@ namespace TombEditor
                     if (operationVm.DialogResult != true || newLevel == null)
                         return false;
 
-                    bool hasUnsavedChanges = false;
-
                     // Check if the level has legacy sound system and should be loaded in early versions of TE
-                    if (newLevel.Settings.SoundSystem != SoundSystem.Xml)
+                    if (LevelFileServices.GetIncompatibility(newLevel) is string incompatibility)
                     {
-                        UserDialogs.Show(owner, "This project is not compatible with this Tomb Editor version.\nUse version 1.3.15 or earlier and re-save this project in it.", "Error", DialogButtons.OK, DialogIcon.Error);
+                        UserDialogs.Show(owner, incompatibility, "Error", DialogButtons.OK, DialogIcon.Error);
                         newLevel = null;
                         return false;
                     }
 
-                    foreach (Room r in newLevel.ExistingRooms)
-                        r.RebuildLighting(_editor.Configuration.Rendering3D_HighQualityLightPreview);
-                    AddProjectToRecent(fileName);
-
-                    _editor.Level = newLevel;
+                    IReadOnlyList<string> warnings = LevelFileServices.For(_editor).Install(newLevel, fileName);
                     newLevel = null;
-                    GC.Collect(); // Clean up memory
-                    _editor.HasUnsavedChanges = hasUnsavedChanges;
 
-                    if (_editor.Level.Settings.HasUnknownData)
-                        _editor.SendMessage("This project was created in newer version of Tomb Editor.\nSome data was lost. Project is in read-only mode.", PopupType.Warning);
+                    foreach (string warning in warnings)
+                        _editor.SendMessage(warning, PopupType.Warning);
                     return true;
                 }
             }
@@ -5870,7 +5852,7 @@ namespace TombEditor
 
                 if (exc is FileNotFoundException)
                 {
-                    RemoveProjectFromRecent(fileName);
+                    RecentLevelFiles.User.Remove(fileName);
                     _editor.SendMessage("Project file not found!", PopupType.Warning);
                     _editor.LevelFileNameChange();  // Updates recent files on the main form
                 }
@@ -5878,26 +5860,6 @@ namespace TombEditor
                     _editor.SendMessage("There was an error while opening project file. File may be in use or may be corrupted. \nException: " + exc.Message, PopupType.Error);
                 return false;
             }
-        }
-
-        private static void AddProjectToRecent(string fileName)
-        {
-            if (Properties.Settings.Default.RecentProjects == null)
-                Properties.Settings.Default.RecentProjects = new List<string>();
-
-            Properties.Settings.Default.RecentProjects.RemoveAll(s => s == fileName);
-            Properties.Settings.Default.RecentProjects.Insert(0, fileName);
-
-            if (Properties.Settings.Default.RecentProjects.Count > 10)
-                Properties.Settings.Default.RecentProjects.RemoveRange(10, Properties.Settings.Default.RecentProjects.Count - 10);
-
-            Properties.Settings.Default.Save();
-        }
-
-        private static void RemoveProjectFromRecent(string fileName)
-        {
-            Properties.Settings.Default.RecentProjects.RemoveAll(s => s == fileName);
-            Properties.Settings.Default.Save();
         }
 
         public static void OpenLevelPrj(IWindowOwner owner, string fileName = null)

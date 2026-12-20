@@ -8,7 +8,9 @@ using Nickelony.Toolkit.QuickPick.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
+using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.CommandPalette;
@@ -98,6 +100,12 @@ public static class TombEditorServiceCollectionExtensions
         // Level info: the queries that read the level as a whole and its lists of portals, triggers, lights, volumes, event sets and textures.
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
+
+        // Level files: new, open and save of the level without a dialog, and the backup of the level when an agent session starts. A test registers recent files of its own, so it never writes the list of the user.
+        services.TryAddSingleton<IRecentLevelFiles>(static _ => RecentLevelFiles.User);
+        services.AddSingleton<ILevelFileServices, LevelFileServices>();
+        services.AddCommandGroup<LevelFilesCommandContributor>();
+        services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();

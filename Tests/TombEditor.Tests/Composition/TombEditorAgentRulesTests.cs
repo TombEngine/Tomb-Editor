@@ -3,15 +3,18 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.IO;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
@@ -53,6 +56,16 @@ public class TombEditorAgentRulesTests
         [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection"
     };
 
+    // The cores that replace the whole level: the selection, the tool action and the view of the old level go with it, so the tests of the selection leave them out.
+    private static readonly Dictionary<string, string> s_replaceTheLevel = new(StringComparer.Ordinal)
+    {
+        [LevelFileCommandIds.New] = "the new level replaces the level of the user",
+        [LevelFileCommandIds.Open] = "the opened level replaces the level of the user"
+    };
+
+    // The files that the runs of the level file cores write and read.
+    private static readonly string s_files = Path.Combine(Path.GetTempPath(), "te-agent-rules-" + Guid.NewGuid().ToString("N"));
+
     // The Queries of the list: they read the level and change nothing, so the tests of the selection leave them out.
     private static readonly HashSet<string> s_queries = new(StringComparer.Ordinal)
     {
@@ -72,6 +85,13 @@ public class TombEditorAgentRulesTests
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
     private static readonly HashSet<string> s_touchesIsland = new(StringComparer.Ordinal) { RoomCommandIds.Delete, RoomCommandIds.Move, RoomCommandIds.Crop };
+
+    [ClassCleanup]
+    public static void DeleteFiles()
+    {
+        if (Directory.Exists(s_files))
+            Directory.Delete(s_files, recursive: true);
+    }
 
     [TestMethod]
     public void TheListOfTheCommandsOfAnAgentIsPinned_WithTheKindsAndTheShapesOfTheirArgumentsAndAnswers()
@@ -313,11 +333,12 @@ public class TombEditorAgentRulesTests
             _ => false
         };
 
+    // The Actions of the list that leave the level in place, which the tests of the selection run.
     private static string[] Actions()
     {
-        string[] actions = [.. TombEditorAgentRules.CommandIds.Where(static id => !s_queries.Contains(id))];
+        string[] actions = [.. TombEditorAgentRules.CommandIds.Where(static id => !s_queries.Contains(id) && !s_replaceTheLevel.ContainsKey(id))];
 
-        Assert.AreEqual(TombEditorAgentRules.CommandIds.Count - s_queries.Count, actions.Length, "The queries are the commands of the list that are not Actions.");
+        Assert.AreEqual(TombEditorAgentRules.CommandIds.Count - s_queries.Count - s_replaceTheLevel.Count, actions.Length, "The commands of the list that the tests of the selection leave out are the queries and the cores that replace the level.");
 
         return actions;
     }
@@ -454,7 +475,28 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(SectorCommandIds.Get, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
         runs.TryAdd(SectorCommandIds.Randomize, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
         runs.TryAdd(SectorCommandIds.AddPortal, (CommandCases.Find("AddPortal").Selection, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}"));
+        runs.TryAdd(LevelFileCommandIds.New, (Selection.InRoom, (_, _) => "{\"discardUnsavedChanges\": true}"));
+        runs.TryAdd(LevelFileCommandIds.Open, (Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
+        runs.TryAdd(LevelFileCommandIds.Save, (Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
 
         return runs;
+    }
+
+    // A path in the folder of the files of the runs where no file is yet.
+    private static string NewLevelFilePath()
+    {
+        Directory.CreateDirectory(s_files);
+
+        return Path.Combine(s_files, Guid.NewGuid().ToString("N") + ".prj2");
+    }
+
+    // A level file of one room for the runs of level.open.
+    private static string WriteLevelFile()
+    {
+        string path = NewLevelFilePath();
+
+        Prj2Writer.SaveToPrj2(path, Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+
+        return path;
     }
 }
