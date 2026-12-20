@@ -1,4 +1,6 @@
-﻿using TombLib;
+#nullable enable
+
+using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Features.FlybyTimeline;
@@ -16,7 +18,7 @@ public static class FlybyConstants
 
     // Native camera flags.
 
-    public const int FlagCameraCut = 1 << 7;
+    public const int FlagCameraCut = FlybyPath.FlagCameraCut;
     public const int FlagFreezeCamera = 1 << 8;
 
     // Spline constants.

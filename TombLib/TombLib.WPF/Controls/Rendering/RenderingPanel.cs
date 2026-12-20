@@ -1,5 +1,3 @@
-#nullable enable
-
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 using System;
@@ -12,35 +10,27 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib.Input;
-using TombLib.Rendering;
+using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Services;
 using TombLib.WPF.Input;
 
 namespace TombLib.WPF.Controls.Rendering;
 
 /// <summary>
-/// Owns a native Direct3D child window within WPF, including swap-chain lifetime and input.
+/// Owns a native rendering child window within WPF, including swap-chain lifetime and input.
 /// </summary>
 public partial class RenderingPanel : HwndHost
 {
     private const int ChildWindowStyle = 0x56000100;
     private IntPtr _windowHandle;
-    private RenderingDevice? _device;
-    private RenderingSwapChain? _swapChain;
-    private bool _antialias;
+    private IRhiDevice? _graphicsDevice;
+    private RenderSurface? _surface;
+    private int _surfaceSamples;
+    private Action<ICommandList>? _drawCommands;
     private bool _renderPending;
     private readonly Stopwatch _frameClock = Stopwatch.StartNew();
     private TimeSpan _lastFrame;
     private bool _disposing;
-
-    /// <summary>Raised when the render surface draws a frame.</summary>
-    public event EventHandler? Draw;
-
-    /// <summary>Gets the device assigned to this surface.</summary>
-    public RenderingDevice Device => _device ?? throw new InvalidOperationException("Rendering has not been initialized.");
-
-    /// <summary>Gets the swap chain after WPF has created the native surface.</summary>
-    public RenderingSwapChain SwapChain => _swapChain ?? throw new InvalidOperationException("The rendering surface has not been created.");
 
     /// <summary>Gets or sets whether pending frames may be rendered.</summary>
     public bool AllowRendering { get; set; } = true;
@@ -79,31 +69,43 @@ public partial class RenderingPanel : HwndHost
         Loaded += (_, _) => Invalidate();
     }
 
-    /// <summary>Assigns the rendering device and creates its swap chain when the HWND is ready.</summary>
-    public virtual void InitializeRendering(RenderingDevice device, bool antialias = false,
-        ObjectRenderingQuality objectQuality = ObjectRenderingQuality.Undefined)
+    protected IRhiDevice SharedGraphicsDevice => ViewportDevice.Get(Dispatcher);
+
+    /// <summary>Uses the shared graphics device and records the viewport inside its render pass.</summary>
+    public void InitializeSurface(IRhiDevice device, Action<ICommandList> draw)
     {
-        _swapChain?.Dispose();
-        _swapChain = null;
-        _device = device;
+        ReleaseSurface();
+        _graphicsDevice = device;
+        _drawCommands = draw;
         ClearRenderingError();
-        _antialias = antialias;
         CreateSwapChain();
         Invalidate();
     }
 
+    private void ReleaseSurface()
+    {
+        _surface?.Dispose();
+        _surface = null;
+    }
+
+    protected virtual bool Antialias => true;
+
+    private int RequestedSamples => Antialias ? _graphicsDevice?.SampleCount ?? 1 : 1;
+
     private void CreateSwapChain()
     {
-        if (_windowHandle == IntPtr.Zero || _device is null || _swapChain is not null)
+        if (_windowHandle == IntPtr.Zero || _surface is not null || _graphicsDevice is null)
             return;
 
-        _swapChain = _device.CreateSwapChain(new RenderingSwapChain.Description
-        {
-            Size = new VectorInt2(Width, Height),
-            WindowHandle = _windowHandle,
-            Antialias = _antialias
-        });
+        var size = ClientSize;
+        _surfaceSamples = RequestedSamples;
+        var description = new SwapchainDesc(_windowHandle, GetModuleHandle(null), size.Width, size.Height,
+            Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt, samples: _surfaceSamples);
+        _surface = new RenderSurface(_graphicsDevice, description);
     }
+
+    [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode)]
+    private static extern IntPtr GetModuleHandle(string? name);
 
     protected override HandleRef BuildWindowCore(HandleRef hwndParent)
     {
@@ -121,6 +123,7 @@ public partial class RenderingPanel : HwndHost
         }
         catch
         {
+            ReleaseSurface();
             RevokeDropTarget();
             DestroyWindow(_windowHandle);
             _windowHandle = IntPtr.Zero;
@@ -130,9 +133,10 @@ public partial class RenderingPanel : HwndHost
 
     protected override void DestroyWindowCore(HandleRef hwnd)
     {
+        CancelPointer();
+        _mouseInside = false;
         RevokeDropTarget();
-        _swapChain?.Dispose();
-        _swapChain = null;
+        ReleaseSurface();
         DestroyWindow(hwnd.Handle);
         _windowHandle = IntPtr.Zero;
     }
@@ -172,22 +176,19 @@ public partial class RenderingPanel : HwndHost
 
     private void RenderFrame()
     {
-        if (_disposing || !AllowRendering || !IsVisible || _device is null || _swapChain is null || RenderingError is not null)
+        if (_disposing || !AllowRendering || !IsVisible || RenderingError is not null)
             return;
-
-        if (_swapChain.RenderException is { } previousFailure)
-        {
-            ReportRenderingError(previousFailure);
-            return;
-        }
 
         try
         {
-            _swapChain.Clear(ClearColor);
-            OnDraw();
-            _swapChain.Present();
-            if (_swapChain.RenderException is { } failure)
-                ReportRenderingError(failure);
+            if (_surface is not null && _surfaceSamples != RequestedSamples)
+            {
+                ReleaseSurface();
+                CreateSwapChain();
+            }
+
+            if (_surface is not null && _drawCommands is not null)
+                _surface.Draw(ClearColor, _drawCommands);
         }
         catch (Exception exception)
         {
@@ -195,20 +196,18 @@ public partial class RenderingPanel : HwndHost
         }
     }
 
-    protected virtual void OnDraw() => Draw?.Invoke(this, EventArgs.Empty);
-
     protected virtual void OnResize(EventArgs e)
     {
-        if (_swapChain is null || _swapChain.RenderException is not null)
+        if (_surface is null || RenderingError is not null)
             return;
 
         try
         {
             var size = ClientSize;
 
-            if (_swapChain.Size.X != size.Width || _swapChain.Size.Y != size.Height)
+            if (_surface.Width != size.Width || _surface.Height != size.Height)
             {
-                _swapChain.Resize(new VectorInt2(size.Width, size.Height));
+                _surface.Resize(size.Width, size.Height);
 
                 // Draw the new size synchronously, so the resized area never shows stale or cleared content for a frame.
                 RenderFrame();
@@ -272,8 +271,7 @@ public partial class RenderingPanel : HwndHost
         _renderPending = false;
         if (disposing)
         {
-            _swapChain?.Dispose();
-            _swapChain = null;
+            ReleaseSurface();
         }
 
         base.Dispose(disposing);

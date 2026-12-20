@@ -264,27 +264,49 @@ public partial class ContentBrowserView
             _bridgeRenderer ??= new OffscreenItemRenderer();
 
             int end = Math.Min(_bridgeThumbnailQueueIndex + ThumbnailBatchSize, _bridgeThumbnailQueue.Count);
+            var pending = new List<AssetItemViewModel>(ThumbnailBatchSize);
+            var objects = new List<IWadObject>(ThumbnailBatchSize);
+
             for (int i = _bridgeThumbnailQueueIndex; i < end; i++)
             {
                 var item = _bridgeThumbnailQueue[i];
 
+                if (item.Thumbnail is not null)
+                    continue;
+
                 try
                 {
-                    if (item.Thumbnail is not null)
-                        continue;
-
-                    var renderObject = WadObjectRenderHelper.GetRenderObject(item.WadObject, settings);
-                    var image = _bridgeRenderer.RenderThumbnail(
-                        renderObject,
-                        settings.GameVersion,
-                        _bridgeEditor.Configuration.UI_ColorScheme.Color3DBackground);
-
-                    var bitmapSource = ImageSourceFactory.FromImage(image);
-                    _bridgeViewModel.SetThumbnail(item, bitmapSource);
+                    objects.Add(WadObjectRenderHelper.GetRenderObject(item.WadObject, settings));
+                    pending.Add(item);
                 }
                 catch (Exception ex)
                 {
-                    _bridgeLogger.Warn(ex, "Failed to render thumbnail for {0}.", item.Name);
+                    _bridgeLogger.Warn(ex, "Failed to prepare thumbnail for {0}.", item.Name);
+                }
+            }
+
+            var background = _bridgeEditor.Configuration.UI_ColorScheme.Color3DBackground;
+            ImageC[]? images = null;
+
+            try
+            {
+                images = _bridgeRenderer.RenderThumbnails(objects, background);
+            }
+            catch (Exception ex)
+            {
+                _bridgeLogger.Warn(ex, "Retrying thumbnails individually to isolate the failed asset.");
+            }
+
+            for (int i = 0; i < pending.Count; i++)
+            {
+                try
+                {
+                    var image = images is null ? _bridgeRenderer.RenderThumbnail(objects[i], background) : images[i];
+                    _bridgeViewModel.SetThumbnail(pending[i], ImageSourceFactory.FromImage(image));
+                }
+                catch (Exception ex)
+                {
+                    _bridgeLogger.Warn(ex, "Failed to render thumbnail for {0}.", pending[i].Name);
                 }
             }
 

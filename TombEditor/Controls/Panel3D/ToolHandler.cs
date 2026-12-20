@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Drawing;
 using System.Linq;
 using TombLib.LevelData;
@@ -314,7 +316,7 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            public void Engage(int refX, int refY, PickingResultSector refPicking, bool relocatePicking = true, Room refRoom = null)
+            public void Engage(int refX, int refY, PickingResultSector refPicking, bool relocatePicking = true, Room? refRoom = null)
             {
                 if (!Engaged)
                 {
@@ -349,7 +351,7 @@ namespace TombEditor.Controls.Panel3D
                     Engaged = false;
                     Dragged = false;
                     _parent._editor.HighlightedSectors = SectorSelection.None;
-                    _parent._renderingCachedRooms.Remove(ReferenceRoom); // To update highlight state
+                    _parent.InvalidateRoom(ReferenceRoom);
                 }
             }
 
@@ -379,7 +381,7 @@ namespace TombEditor.Controls.Panel3D
                     Dragged = true;
                     if (highlightSelection)
                         _parent._editor.HighlightedSectors = _parent._editor.SelectedSectors;
-                    _parent._renderingCachedRooms.Remove(ReferenceRoom); // To update highlight state
+                    _parent.InvalidateRoom(ReferenceRoom);
                     return delta;
                 }
                 else

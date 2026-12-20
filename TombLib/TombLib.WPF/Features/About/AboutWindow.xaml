@@ -101,7 +101,7 @@
                     <TextBlock Style="{StaticResource LicenseText}" Text="NCalc is used under MIT license." />
                     <TextBlock Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/sklose/NCalc2">github.com/sklose/NCalc2</Hyperlink></TextBlock>
 
-                    <TextBlock Grid.Row="1" Style="{StaticResource LicenseText}" Text="SharpDX is used under MIT license." />
+                    <TextBlock Grid.Row="1" Style="{StaticResource LicenseText}" Text="Silk.NET is used under the MIT license." />
                     <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="sharpdx.org">sharpdx.org</Hyperlink></TextBlock>
 
                     <TextBlock Grid.Row="2" Style="{StaticResource LicenseText}" Text="DarkUI is used under MIT license." />

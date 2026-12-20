@@ -143,6 +143,100 @@ public class NativeRenderingPanelTests
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsWindowVisible(IntPtr window);
 
+    [TestMethod]
+    public void CaptureLastsUntilAllButtonsAreReleasedAndIncludesTheSecondClick()
+    {
+        StaTest.Run(() =>
+        {
+            using var source = CreateSource();
+            using var panel = new GesturePanel();
+            source.RootVisual = panel;
+            SendMessage(panel.Handle, 0x0201, new IntPtr(1), IntPtr.Zero);
+            SendMessage(panel.Handle, 0x0204, new IntPtr(3), IntPtr.Zero);
+            SendMessage(panel.Handle, 0x0205, new IntPtr(1), IntPtr.Zero);
+            Assert.IsTrue(panel.Capture);
+
+            SendMessage(panel.Handle, 0x0200, new IntPtr(1), new IntPtr(-1));
+            Assert.AreEqual(PointerButtons.Left, panel.LastMove?.Button);
+            Assert.AreEqual(new DrawingPoint(-1, -1), panel.LastMove?.Location);
+
+            SendMessage(panel.Handle, 0x0202, IntPtr.Zero, IntPtr.Zero);
+            Assert.IsFalse(panel.Capture);
+
+            SendMessage(panel.Handle, 0x0203, new IntPtr(1), IntPtr.Zero);
+            Assert.IsTrue(panel.Capture);
+            SendMessage(panel.Handle, 0x0202, IntPtr.Zero, IntPtr.Zero);
+            Assert.IsFalse(panel.Capture);
+            Assert.AreEqual(0, panel.Cancellations);
+        });
+    }
+
+    [TestMethod]
+    public void CaptureTransferCancelsTheOldGestureAndIgnoresItsLateRelease()
+    {
+        StaTest.Run(() =>
+        {
+            using var source = CreateSource();
+            using var other = CreateSource();
+            using var first = new GesturePanel();
+            using var second = new GesturePanel();
+            Assert.IsFalse(first.Capture);
+            Assert.IsFalse(first.Focused);
+            source.RootVisual = first;
+            other.RootVisual = second;
+            int releases = 0;
+            first.MouseUp += (_, _) => releases++;
+
+            SendMessage(first.Handle, 0x0201, new IntPtr(1), IntPtr.Zero);
+            second.Capture = true;
+            Assert.AreEqual(1, first.Cancellations);
+            first.Capture = false;
+            SendMessage(first.Handle, 0x0200, new IntPtr(1), IntPtr.Zero);
+            SendMessage(first.Handle, 0x0202, IntPtr.Zero, IntPtr.Zero);
+
+            Assert.IsTrue(second.Capture);
+            Assert.AreEqual(0, releases);
+            Assert.AreEqual(PointerButtons.None, first.LastMove?.Button);
+            second.Capture = false;
+        });
+    }
+
+    [TestMethod]
+    public void InterruptedGestureDoesNotCommitOrLeakIntoTheNextPress()
+    {
+        StaTest.Run(() =>
+        {
+            using var source = CreateSource();
+            using var panel = new GesturePanel();
+            source.RootVisual = panel;
+            int releases = 0;
+            panel.MouseUp += (_, _) => releases++;
+
+            foreach (int interruption in new[] { 0x0008, 0x001F })
+            {
+                SendMessage(panel.Handle, 0x0201, new IntPtr(1), IntPtr.Zero);
+                SendMessage(panel.Handle, interruption, IntPtr.Zero, IntPtr.Zero);
+                Assert.IsFalse(panel.Capture);
+                SendMessage(panel.Handle, 0x0202, IntPtr.Zero, IntPtr.Zero);
+            }
+
+            Assert.AreEqual(2, panel.Cancellations);
+            Assert.AreEqual(0, releases);
+            SendMessage(panel.Handle, 0x0201, new IntPtr(1), IntPtr.Zero);
+            SendMessage(panel.Handle, 0x0202, IntPtr.Zero, IntPtr.Zero);
+            Assert.AreEqual(1, releases);
+        });
+    }
+
+    private sealed class GesturePanel : RenderingPanel
+    {
+        public int Cancellations { get; private set; }
+        public PointerEventArgs? LastMove { get; private set; }
+
+        protected override void OnPointerCanceled() => Cancellations++;
+        protected override void OnMouseMove(PointerEventArgs e) => LastMove = e;
+    }
+
     private static HwndSource CreateSource() => new(new HwndSourceParameters("Native rendering surface regression test")
     {
         PositionX = -10000,

@@ -1,0 +1,194 @@
+using System.Diagnostics;
+using System.Numerics;
+using System.Windows.Interop;
+using TombLib.Rendering.Graphics.Backends.Vulkan;
+using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Preview;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace TombLib.Test.Rendering.Graphics.Rhi;
+
+[TestClass]
+public class RenderSurfaceTests
+{
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void InterruptedDrawDoesNotBlockAnotherSurfaceOrReuseItsAcquireSemaphore()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
+
+        StaTest.Run(() =>
+        {
+            using var first = CreateWindow();
+            using var second = CreateWindow();
+            using var process = Process.GetCurrentProcess();
+            var module = process.MainModule ?? throw new InvalidOperationException("Missing executable module.");
+            var device = new VkDevice(WindowSystem.Win32);
+            int draws = 0;
+
+            using (device)
+            {
+                Assert.IsTrue(device.ValidationEnabled);
+                using var a = CreateSurface(device, first.Handle, module.BaseAddress);
+                using var b = CreateSurface(device, second.Handle, module.BaseAddress);
+
+                for (int i = 0; i < 4; i++)
+                {
+                    Assert.ThrowsException<OperationCanceledException>(() =>
+                        a.Draw(Vector4.Zero, _ => throw new OperationCanceledException()));
+
+                    b.Draw(Vector4.One, _ => draws++);
+
+                    if (i % 2 == 0)
+                        a.Resize(160 + i + 1, 120);
+
+                    a.Draw(Vector4.One, _ => draws++);
+                    b.Resize(0, 0);
+                    b.Draw(Vector4.Zero, _ => Assert.Fail("A minimized viewport must skip drawing."));
+                    b.Resize(160, 120);
+                    b.Draw(Vector4.One, _ => draws++);
+                }
+            }
+
+            Assert.AreEqual(12, draws);
+            Assert.AreEqual(0, device.ValidationErrorCount);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void OffscreenReadbackPreservesColorChannelsAndClearsPreviousGeometry()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
+
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var surface = new OffscreenSurface(device, 65, 33);
+            using var triangles = new TrianglePrimitiveRenderer(device);
+            const uint Red = 0xFF0000FF;
+            var blue = new Vector4(0.0f, 0.0f, 1.0f, 1.0f);
+            var pixels = surface.Draw(blue, commands =>
+            {
+                triangles.Begin();
+                triangles.AddTriangle(new(-0.9f, -0.9f, 0.5f), new(0.9f, -0.9f, 0.5f), new(0.0f, 0.9f, 0.5f), Red, Red, Red);
+                triangles.Flush(commands, Matrix4x4.Identity);
+            });
+
+            int center = (16 * surface.Width + 32) * 4;
+            Assert.AreEqual(0xFFFF0000u, BitConverter.ToUInt32(pixels, center));
+            Assert.AreEqual(0xFF0000FFu, BitConverter.ToUInt32(pixels, 0));
+            var cleared = surface.Draw(blue, _ => { });
+            Assert.AreEqual(0xFF0000FFu, BitConverter.ToUInt32(cleared, center));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SharedPipelineResolvesOnlyMultisampledEdges()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var single = new OffscreenSurface(device, 64, 64, antialias: false);
+            using var smooth = new OffscreenSurface(device, 64, 64, antialias: true);
+            using var triangles = new TrianglePrimitiveRenderer(device);
+
+            void Draw(ICommandList commands)
+            {
+                triangles.Begin();
+                const uint white = 0xFFFFFFFF;
+                triangles.AddTriangle(new(-1, -1, 0.5f), new(1, -1, 0.5f), new(-1, 1, 0.5f), white, white, white);
+                triangles.Flush(commands, Matrix4x4.Identity);
+            }
+
+            var sharp = single.Draw(Vector4.Zero, Draw);
+            var resolved = smooth.Draw(Vector4.Zero, Draw);
+            Assert.IsTrue(sharp.Contains((byte)255));
+            Assert.IsFalse(sharp.Any(value => value is > 0 and < 255));
+            Assert.AreEqual(device.SampleCount > 1, resolved.Any(value => value is > 0 and < 255));
+            CollectionAssert.AreEqual(sharp, single.Draw(Vector4.Zero, Draw));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void WadPreviewSwitchesBetweenOpaqueAndTranslucentFacesWithoutRebuildingTheObject()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
+
+        var image = ImageC.CreateNew(4, 4);
+
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 4; x++)
+                image.SetPixel(x, y, 255, 0, 0, 64);
+        }
+
+        var mesh = new WadMesh();
+        mesh.VertexPositions.AddRange([new(-0.9f, -0.9f, 0.5f), new(0.9f, -0.9f, 0.5f), new(0.0f, 0.9f, 0.5f)]);
+        mesh.Polys.Add(new WadPolygon
+        {
+            Shape = WadPolygonShape.Triangle,
+            Index1 = 1,
+            Index2 = 2,
+            Texture = new TextureArea
+            {
+                Texture = new WadTexture(image),
+                DoubleSided = true,
+                TexCoord1 = new Vector2(4, 0),
+                TexCoord2 = new Vector2(0, 4)
+            }
+        });
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var surface = new OffscreenSurface(device, 33, 33);
+            using var preview = new WadObjectPreviewRenderer(device);
+            var background = new Vector4(0.0f, 0.0f, 1.0f, 1.0f);
+
+            uint CenterPixel(bool transparent)
+            {
+                preview.AlphaTest = transparent;
+                var pixels = surface.Draw(background, commands => preview.Render(commands, item, Matrix4x4.Identity));
+                return BitConverter.ToUInt32(pixels, (16 * surface.Width + 16) * 4) & 0xFFFFFF;
+            }
+
+            Assert.AreEqual(0xFF0000u, CenterPixel(false));
+            Assert.AreEqual(0x4000BFu, CenterPixel(true));
+            Assert.AreEqual(0xFF0000u, CenterPixel(false));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    private static HwndSource CreateWindow() => new(new HwndSourceParameters("Vulkan surface test")
+    {
+        PositionX = -10000,
+        PositionY = -10000,
+        Width = 160,
+        Height = 120,
+        WindowStyle = unchecked((int)0x80000000)
+    });
+
+    private static RenderSurface CreateSurface(VkDevice device, IntPtr window, IntPtr module)
+        => new(device, new SwapchainDesc(window, module, 160, 120, Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt));
+}

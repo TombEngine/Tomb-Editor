@@ -6,11 +6,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <SharpDXAssembly Include="SharpDX;SharpDX.Direct3D11;SharpDX.Direct3D11.Effects;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Graphics" />
-  </ItemGroup>
-  <Import Project="..\..\Libs\SharpDX.targets" />
-
-  <ItemGroup>
     <InternalsVisibleTo Include="TombLib.Tests" />
   </ItemGroup>
 
@@ -40,6 +35,7 @@
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib.Rendering\TombLib.Rendering.csproj" />
+    <ProjectReference Include="..\TombLib.Rendering.Graphics\TombLib.Rendering.Graphics.csproj" />
     <ProjectReference Include="..\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
     <ProjectReference Include="..\TombLib.Updates\TombLib.Updates.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.csproj" />

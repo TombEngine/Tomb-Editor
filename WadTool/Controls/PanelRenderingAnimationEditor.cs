@@ -1,17 +1,18 @@
-﻿#nullable enable
+#nullable enable
 
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
-using SharpDX.Toolkit.Graphics;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Numerics;
 using TombLib;
 using TombLib.Graphics;
-using TombLib.Graphics.Primitives;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Rendering;
+using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
+using TombLib.Rendering.Graphics.Text;
+using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
@@ -21,16 +22,16 @@ namespace WadTool.Controls;
 public class PanelRenderingAnimationEditor : RenderingPanel
 {
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public Configuration Configuration { get; set; }
+    public Configuration Configuration { get; set; } = new();
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public ArcBallCamera Camera { get; set; }
+    public ArcBallCamera Camera { get; set; } = CreateCamera();
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public AnimatedModel Model { get { return _model; } }
+    public AnimationPose Model => _model ?? throw new InvalidOperationException("The animation model has not been initialized.");
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public AnimatedModel Skin { get { return _skinModel; } }
+    public AnimationPose Skin => _skinModel ?? Model;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public Level Level { get; set; }
+    public Level? Level { get; set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Room? Room { get; set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -48,296 +49,158 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     private Vector3 _gridPosition;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public List<WadMeshBoneNode> Skeleton { get; set; }
+    public List<WadMeshBoneNode> Skeleton { get; set; } = [];
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public ObjectMesh? SelectedMesh
+    public AnimationMesh? SelectedMesh
     {
         get { return _selectedMesh; }
         set { _selectedMesh = value; Invalidate(); }
     }
-    private ObjectMesh _selectedMesh;
+    private AnimationMesh? _selectedMesh;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool DisablePicking { get; set; }
 
     // General state
-    private AnimationEditor _editor;
+    private AnimationEditor? _editor;
+    private WadMoveable? _display;
+    private readonly WadMeshPicker _picker = new();
 
     // Interaction state
     private float _lastX;
     private float _lastY;
 
     // Rendering state
-    private RenderingTextureAllocator _fontTexture;
-    private RenderingFont _fontDefault;
+    private WadViewportRenderer? _viewport;
+    private GizmoAnimationEditor? _gizmo;
+    private AnimationPose? _model;
+    private AnimationPose? _skinModel;
 
-    // Legacy rendering state
-    private GraphicsDevice _device;
-    private DeviceManager _deviceManager;
-    private WadRenderer _wadRenderer;
-    private GizmoAnimationEditor _gizmo;
-    private GeometricPrimitive _plane;
-    private AnimatedModel _model;
-    private AnimatedModel _skinModel;
-    private RasterizerState _rasterizerWireframe;
-    private Buffer<SolidVertex> _vertexBufferVisibility;
-
-    public void InitializeRendering(AnimationEditor editor, DeviceManager deviceManager, WadMoveable skin)
+    public void InitializeRendering(AnimationEditor editor, WadMoveable? skin)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
-        base.InitializeRendering(deviceManager.Device, Configuration.RenderingItem_Antialias);
         ResetCamera();
 
         _editor = editor;
-        _wadRenderer = new WadRenderer(deviceManager.___LegacyDevice, false, true, 4096, 2048, true);
-        _model = _wadRenderer.GetMoveable(editor.Moveable);
+        Configuration = editor.Tool.Configuration;
+        var display = skin is null ? editor.Moveable : editor.Moveable.ReplaceDummyMeshes(skin);
+        _display = display;
+        _picker.Clear();
 
-        Configuration = _editor.Tool.Configuration;
-
-        if (skin is not null)
-            _skinModel = _wadRenderer.GetMoveable(editor.Moveable.ReplaceDummyMeshes(skin));
-
-        // Actual "InitializeRendering"
-        _fontTexture = deviceManager.Device.CreateTextureAllocator(new RenderingTextureAllocator.Description { Size = new VectorInt3(512, 512, 2) });
-        _fontDefault = deviceManager.Device.CreateFont(new RenderingFont.Description
+        try
         {
-            FontName = _editor.Tool.Configuration.Rendering3D_FontName,
-            FontSize = (int)System.Math.Round(_editor.Tool.Configuration.Rendering3D_FontSize * TombLib.WPF.Controls.Rendering.RenderingDpi.FontScale),
-            FontIsBold = _editor.Tool.Configuration.Rendering3D_FontIsBold,
-            TextureAllocator = _fontTexture
-        });
+            var device = SharedGraphicsDevice;
+            _model = new AnimationPose(editor.Moveable);
 
-        // Legacy rendering
+            if (!ReferenceEquals(display, editor.Moveable))
+                _skinModel = new AnimationPose(display);
+
+            var viewport = new WadViewportRenderer(device);
+            _viewport = viewport;
+            _gizmo = new GizmoAnimationEditor(editor, this);
+            InitializeSurface(device, commands => DrawAnimation(commands, display, viewport));
+        }
+        catch
         {
-            _device = deviceManager.___LegacyDevice;
-            _deviceManager = deviceManager;
-            new BasicEffect(_device); // This effect is used for editor special meshes like sinks, cameras, light meshes, etc
-            SharpDX.Direct3D11.RasterizerStateDescription renderStateDesc =
-                new SharpDX.Direct3D11.RasterizerStateDescription
-                {
-                    CullMode = SharpDX.Direct3D11.CullMode.None,
-                    DepthBias = 0,
-                    DepthBiasClamp = 0,
-                    FillMode = SharpDX.Direct3D11.FillMode.Wireframe,
-                    IsAntialiasedLineEnabled = true,
-                    IsDepthClipEnabled = true,
-                    IsFrontCounterClockwise = false,
-                    IsMultisampleEnabled = true,
-                    IsScissorEnabled = false,
-                    SlopeScaledDepthBias = 0
-                };
-
-            _rasterizerWireframe = RasterizerState.New(deviceManager.___LegacyDevice, renderStateDesc);
-
-            _gizmo = new GizmoAnimationEditor(editor, _device, _deviceManager.___LegacyEffects["Solid"], this);
-            _plane = GeometricPrimitive.GridPlane.New(_device, 8, 4);
+            _viewport?.Dispose();
+            _viewport = null;
+            _gizmo = null;
+            _skinModel = null;
+            throw;
         }
     }
 
 
+    private static ArcBallCamera CreateCamera()
+    {
+        return new ArcBallCamera(new Vector3(0.0f, 256.0f, 0.0f), 0.0f, 0.0f,
+            -MathF.PI / 2.0f, MathF.PI / 2.0f, 2048.0f, 100.0f, 1000000.0f, MathF.PI / 4.0f);
+    }
+
     /// <summary>Resets the camera to its default position.</summary>
     public void ResetCamera()
     {
-        Camera = new ArcBallCamera(new Vector3(0.0f, 256.0f, 0.0f), 0, 0, -(float)Math.PI / 2, (float)Math.PI / 2, 2048.0f, 100, 1000000, (float)Math.PI / 4.0f);
+        Camera = CreateCamera();
         Invalidate();
     }
 
     protected override void Dispose(bool disposing)
     {
         if (disposing)
-        {
-            _fontDefault?.Dispose();
-            _gizmo?.Dispose();
-            _plane?.Dispose();
-            _model?.Dispose();
-            _skinModel?.Dispose();
-            _wadRenderer?.Dispose();
-            _vertexBufferVisibility?.Dispose();
-        }
+            _viewport?.Dispose();
+
         base.Dispose(disposing);
     }
 
+    protected override bool Antialias => Configuration.RenderingItem_Antialias;
+
     protected override Vector4 ClearColor => Configuration.RenderingItem_BackgroundColor;
 
-    protected override void OnDraw()
+    private void DrawAnimation(ICommandList commands, WadMoveable display, WadViewportRenderer viewport)
     {
-        // To make sure things are in a defined state for legacy rendering...
-        ((TombLib.Rendering.DirectX11.Dx11RenderingSwapChain)SwapChain).BindForce();
-        ((TombLib.Rendering.DirectX11.Dx11RenderingDevice)Device).ResetState();
+        if (_editor is null)
+            return;
 
-        _device.SetDepthStencilState(_device.DepthStencilStates.Default);
-        _device.SetRasterizerState(_device.RasterizerStates.CullBack);
-        _device.SetBlendState(_device.BlendStates.Opaque);
+        var size = ClientSize;
+        var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
+        bool animated = _editor.ValidAnimationAndFrames;
+        int selected = animated && SelectedMesh is not null ? Model.Meshes.IndexOf(SelectedMesh) : -1;
+        bool showSkin = _editor.Wad.GameVersion == TRVersion.Game.TombEngine && Configuration.AnimationEditor_ShowSkin && display.Skin is not null;
+        viewport.Begin();
 
-        var viewProjection = Camera.GetViewProjectionMatrix(ClientSize.Width, ClientSize.Height);
-        var solidEffect = _deviceManager.___LegacyEffects["Solid"];
-
-        if (_model is not null)
+        for (int i = 0; i < display.Bones.Count; i++)
         {
-            var skin = (_skinModel is not null ? _skinModel : _model);
-            var effect = _deviceManager.___LegacyEffects["Model"];
+            var mesh = display.Bones[i].Mesh;
 
-            effect.Parameters["Texture"].SetResource(_wadRenderer.Texture);
-            effect.Parameters["TextureSampler"].SetResource(_device.SamplerStates.Default);
-            effect.Parameters["StaticLighting"].SetValue(false);
-            effect.Parameters["ColoredVertices"].SetValue(false);
+            if (mesh is null || mesh.Polys.Count == 0 || (showSkin && mesh.Hidden))
+                continue;
 
-            // Build animation transforms
-            var matrices = new List<Matrix4x4>();
-            if (_editor.ValidAnimationAndFrames)
-            {
-                for (var b = 0; b < _model.Meshes.Count; b++)
-                    matrices.Add(_model.AnimationTransforms[b]);
-            }
-            else
-            {
-                foreach (var bone in _model.Bones)
-                    matrices.Add(bone.GlobalTransform);
-            }
-
-            bool showSkin = _editor.Wad.GameVersion == TRVersion.Game.TombEngine && Configuration.AnimationEditor_ShowSkin && skin.Skin is not null;
-
-            for (int i = 0; i < skin.Meshes.Count; i++)
-            {
-                var mesh = skin.Meshes[i];
-                if (mesh.Vertices.Count == 0)
-                    continue;
-
-                if (showSkin && skin.Meshes[i].Hidden)
-                    continue;
-
-                mesh.UpdateBuffers(Camera.GetPosition());
-
-                _device.SetVertexBuffer(0, mesh.VertexBuffer);
-                _device.SetIndexBuffer(mesh.IndexBuffer, true);
-                _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, mesh.VertexBuffer));
-
-                if (SelectedMesh == _model.Meshes[i] && _editor.ValidAnimationAndFrames)
-                    effect.Parameters["Color"].SetValue(new Vector4(1.0f, 0.0f, 0.0f, 1.0f));
-                else
-                    effect.Parameters["Color"].SetValue(Vector4.One);
-
-                effect.Parameters["ModelViewProjection"].SetValue((matrices[i] * viewProjection).ToSharpDX());
-
-                effect.Techniques[0].Passes[0].Apply();
-
-                foreach (var submesh in mesh.Submeshes)
-                {
-                    if (submesh.Value.Material.AdditiveBlending)
-                        _device.SetBlendState(_device.BlendStates.Additive);
-                    else
-                        _device.SetBlendState(_device.BlendStates.Opaque);
-
-                    if (submesh.Value.Material.DoubleSided)
-                        _device.SetRasterizerState(_device.RasterizerStates.CullNone);
-                    else
-                        _device.SetRasterizerState(_device.RasterizerStates.CullBack);
-
-                    _device.DrawIndexed(PrimitiveType.TriangleList, submesh.Value.NumIndices, submesh.Value.BaseIndex);
-                }
-            }
-
-            if (showSkin)
-            {
-                effect.Parameters["AlphaTest"].SetValue(true);
-                effect.Parameters["Color"].SetValue(Vector4.One);
-
-                Skin.Skin.UpdateBuffers(Camera.GetPosition());
-                Skin.RenderSkin(_device, effect, viewProjection.ToSharpDX(), _model);
-            }
-
-            _device.SetRasterizerState(_device.RasterizerStates.CullBack);
-            _device.SetBlendState(_device.BlendStates.Opaque);
-
-            if (_editor.ValidAnimationAndFrames)
-            {
-                _device.SetRasterizerState(_rasterizerWireframe);
-
-                // Draw selection box
-                if (SelectedMesh is not null)
-                {
-                    if (_vertexBufferVisibility is not null)
-                        _vertexBufferVisibility.Dispose();
-                    int meshIndex = _model.Meshes.IndexOf(SelectedMesh);
-                    _vertexBufferVisibility = Skin.Meshes[meshIndex].BoundingBox.GetVertexBuffer(_device);
-
-                    _device.SetVertexBuffer(_vertexBufferVisibility);
-                    _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, _vertexBufferVisibility));
-                    _device.SetIndexBuffer(null, false);
-
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((_model.AnimationTransforms[meshIndex] * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(new Vector4(1.0f, 0.0f, 0.0f, 1.0f));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-
-                    _device.Draw(PrimitiveType.LineList, _vertexBufferVisibility.ElementCount);
-                }
-
-                // Draw collision box
-                if (Configuration.AnimationEditor_ShowCollisionBox)
-                {
-                    if (_vertexBufferVisibility is not null)
-                        _vertexBufferVisibility.Dispose();
-                    _vertexBufferVisibility = _editor.CurrentKeyFrame.BoundingBox.GetVertexBuffer(_device);
-
-                    _device.SetVertexBuffer(_vertexBufferVisibility);
-                    _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, _vertexBufferVisibility));
-                    _device.SetIndexBuffer(null, false);
-
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(new Vector4(0.0f, 1.0f, 0.0f, 1.0f));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-
-                    _device.Draw(PrimitiveType.LineList, _vertexBufferVisibility.ElementCount);
-                }
-            }
+            var transform = animated ? Model.AnimationTransforms[i] : Model.Bones[i].GlobalTransform;
+            var tint = i == selected ? new Vector4(1.0f, 0.0f, 0.0f, 1.0f) : new Vector4(Vector3.One, 0.0f);
+            viewport.Objects.QueueMesh(mesh, transform, tint);
         }
+
+        viewport.Objects.FlushMeshBatch(commands, viewProjection);
+
+        if (showSkin && display.Skin is { } skin)
+            viewport.DrawSkin(commands, skin, Model, viewProjection);
+
+        if (selected >= 0)
+            viewport.Lines.AddBox(Skin.Meshes[selected].BoundingBox, Model.AnimationTransforms[selected], 0xFF0000FF);
+
+        if (animated && Configuration.AnimationEditor_ShowCollisionBox)
+            viewport.Lines.AddBox(_editor.CurrentKeyFrame.BoundingBox, Matrix4x4.Identity, 0xFF00FF00);
 
         if (Configuration.AnimationEditor_ShowGrid)
+            viewport.Lines.AddGrid(new Vector3(-GridPosition.X, GridPosition.Y, -GridPosition.Z), 8);
+
+        if (_editor.CurrentAnim is not null && Configuration.RenderingItem_ShowDebugInfo)
         {
-            // Draw the grid
-            _device.SetVertexBuffer(0, _plane.VertexBuffer);
-            _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, _plane.VertexBuffer));
-            _device.SetIndexBuffer(_plane.IndexBuffer, true);
-            _device.SetRasterizerState(_rasterizerWireframe);
-
-            var shift = Matrix4x4.CreateTranslation(new Vector3(-GridPosition.X, GridPosition.Y, -GridPosition.Z));
-            solidEffect.Parameters["ModelViewProjection"].SetValue((shift * viewProjection).ToSharpDX());
-            solidEffect.Parameters["Color"].SetValue(Vector4.One);
-            solidEffect.Techniques[0].Passes[0].Apply();
-
-            _device.Draw(PrimitiveType.LineList, _plane.VertexBuffer.ElementCount);
+            string message = GetDebugMessage(selected);
+            viewport.AddLabel(TextLabel.Screen(message, new Vector2(10.0f), Vector4.One, true, Vector2.Zero));
         }
 
-        if (Configuration.AnimationEditor_ShowGizmo &&
-            SelectedMesh is not null && _editor.ValidAnimationAndFrames)
+        var gizmo = selected >= 0 && Configuration.AnimationEditor_ShowGizmo ? _gizmo : null;
+        viewport.LabelFont = RenderingDpi.GetOverlayFont(this, Configuration.Rendering3D_FontName, Configuration.Rendering3D_FontSize, Configuration.Rendering3D_FontIsBold);
+        viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
+    }
+
+    private string GetDebugMessage(int selected)
+    {
+        if (_editor?.CurrentAnim is null)
+            return string.Empty;
+
+        string message = $"Frame: {_editor.CurrentFrameIndex + 1}/{_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count}";
+
+        if (selected >= 0 && _editor.ValidAnimationAndFrames)
         {
-            // Draw the gizmo
-            SwapChain.ClearDepth();
-            _gizmo.Draw(viewProjection);
+            message += $"\nMesh: {Model.Meshes[selected].Name}\nBone: {Model.Bones[selected].Name}";
+            message += $"\nRotation: {_editor.CurrentKeyFrame.Rotations[selected]}";
         }
 
-        if (_editor.CurrentAnim is not null &&
-            Configuration.RenderingItem_ShowDebugInfo)
-        {
-            ((TombLib.Rendering.DirectX11.Dx11RenderingDevice)Device).ResetState(); // To make sure SharpDx.Toolkit didn't change settings.
-            string debugMessage = "Frame: " + (_editor.CurrentFrameIndex + 1) + "/" + _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
-            if (SelectedMesh is not null)
-            {
-                debugMessage += "\nMesh: " + SelectedMesh.Name;
-                debugMessage += "\nBone: " + _model.Bones[_model.Meshes.IndexOf(SelectedMesh)].Name;
-                debugMessage += "\nRotation: " + _editor.CurrentKeyFrame.Rotations[Model.Meshes.IndexOf(SelectedMesh)];
-            }
-            SwapChain.RenderText(new Text
-            {
-                Font = _fontDefault,
-                Overlay = true,
-                PixelPos = new Vector2(10, -10),
-                Alignment = new Vector2(0, 0),
-                String = debugMessage
-            });
-        }
+        return message;
     }
 
     /// <summary>Raised when the pointer enters the viewport.</summary>
@@ -376,6 +239,9 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     {
         base.OnMouseDown(e);
 
+        if (_editor is null || _model is null || _gizmo is null || _display is null)
+            return;
+
         if (e.Button == PointerButtons.Left)
         {
             if (_editor.ValidAnimationAndFrames && !DisablePicking)
@@ -396,19 +262,13 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                 }
 
                 // Try to do node picking
-                ObjectMesh foundMesh = null;
-                for (int i = 0; i < _model.Meshes.Count; i++)
+                AnimationMesh? foundMesh = null;
+                float minDistance = float.PositiveInfinity;
+
+                for (int i = 0; i < _display.Bones.Count; i++)
                 {
-                    float distance = 0;
-                    float minDistance = float.PositiveInfinity;
-                    if (DoMeshPicking(ray, i, out distance))
-                    {
-                        if (distance < minDistance)
-                        {
-                            distance = minDistance;
-                            foundMesh = _model.Meshes[i];
-                        }
-                    }
+                    if (_picker.TryPick(_display.Bones[i].Mesh, _model.AnimationTransforms[i], ray, ref minDistance))
+                        foundMesh = _model.Meshes[i];
                 }
 
                 if (SelectedMesh != foundMesh)
@@ -430,11 +290,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         _lastY = e.Y;
     }
 
-    protected override void OnKeyDown(EditorKeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-    }
-
     protected override void OnMouseMove(PointerEventArgs e)
     {
         base.OnMouseMove(e);
@@ -445,7 +300,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         var isNavigating = e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle;
 
         // Gizmo hover and dragging are irrelevant while the camera is being orbited or panned.
-        if (!isNavigating)
+        if (!isNavigating && _gizmo is not null && Configuration.AnimationEditor_ShowGizmo)
         {
             var clientSize = ClientSize;
             var ray = Ray.GetPickRay(Camera, clientSize, e.X, e.Y);
@@ -485,48 +340,15 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     {
         base.OnMouseUp(e);
 
-        if (_gizmo.MouseUp())
-            Invalidate();
+        if (e.Button == PointerButtons.Left)
+            EndGizmoDrag();
     }
 
-    private bool DoMeshPicking(Ray ray, int meshIndex, out float meshDistance)
+    protected override void OnPointerCanceled() => EndGizmoDrag();
+
+    private void EndGizmoDrag()
     {
-        meshDistance = 0;
-
-        // Transform view ray to object space space
-        Matrix4x4 inverseObjectMatrix;
-        if (!Matrix4x4.Invert((_editor.CurrentAnim is not null ? _model.AnimationTransforms[meshIndex] : _model.BindPoseTransforms[meshIndex]), out inverseObjectMatrix))
-            return false;
-        Vector3 transformedRayPos = MathC.HomogenousTransform(ray.Position, inverseObjectMatrix);
-        Vector3 transformedRayDestination = MathC.HomogenousTransform(ray.Position + ray.Direction, inverseObjectMatrix);
-        Ray transformedRay = new Ray(transformedRayPos, transformedRayDestination - transformedRayPos);
-        transformedRay.Direction = Vector3.Normalize(transformedRay.Direction);
-
-        // Now do a ray - triangle intersection test
-        bool hit = false;
-        float minDistance = float.PositiveInfinity;
-        var mesh = _skinModel.Meshes[meshIndex];
-        foreach (var submesh in mesh.Submeshes)
-            for (int k = 0; k < submesh.Value.Indices.Count; k += 3)
-            {
-                Vector3 p1 = mesh.Vertices[submesh.Value.Indices[k]].Position;
-                Vector3 p2 = mesh.Vertices[submesh.Value.Indices[k + 1]].Position;
-                Vector3 p3 = mesh.Vertices[submesh.Value.Indices[k + 2]].Position;
-
-                float distance;
-                if (Collision.RayIntersectsTriangle(transformedRay, p1, p2, p3, true, out distance) && distance < minDistance)
-                {
-                    minDistance = distance;
-                    hit = true;
-                }
-            }
-
-        if (hit)
-        {
-            meshDistance = minDistance;
-            return true;
-        }
-        else
-            return false;
+        if (_gizmo?.MouseUp() == true)
+            Invalidate();
     }
 }

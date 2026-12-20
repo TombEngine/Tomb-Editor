@@ -38,9 +38,9 @@ public partial class ItemBrowserView : UserControl
             ActivationRequested?.Invoke(this, System.EventArgs.Empty);
     }
 
-    public void InitializeRendering(RenderingDevice device)
+    public void InitializeRendering()
     {
-        _panelItem.InitializeRendering(device, Editor.Instance.Configuration.RenderingItem_Antialias);
+        _panelItem.InitializePreview();
         _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
     }
 

@@ -1,7 +1,6 @@
 #nullable enable
 
 using Keys = TombLib.Input.EditorKey;
-using SharpDX.Toolkit.Graphics;
 using System;
 using System.Drawing;
 using System.Numerics;
@@ -360,20 +359,16 @@ namespace TombEditor.Controls.Panel3D
             public float Rotation;
         }
 
-        // Compute brush overlay parameters. Returns null if brush is inactive.
-        private BrushOverlayState ComputeBrushOverlay(bool reset = false)
+        private BrushOverlayState ComputeBrushOverlay()
         {
             const float MinBrushTransparency = 0.1f;
             const float MaxBrushTransparency = 0.4f;
 
-            if (_editor.Mode != EditorMode.ObjectPlacement ||
+            bool reset = _editor.Mode != EditorMode.ObjectPlacement ||
                 _editor.Tool.Tool == EditorToolType.Selection ||
                 _editor.CameraPreviewMode != CameraPreviewType.None ||
                 !_brushCursorPosition.HasValue ||
-                _brushCursorRoom == null)
-            {
-                reset = true;
-            }
+                _brushCursorRoom is null;
 
             int shape   = 0;
             var center  = Vector4.Zero;
@@ -423,22 +418,6 @@ namespace TombEditor.Controls.Panel3D
             }
 
             return new BrushOverlayState { Shape = shape, Center = center, Color = color, Rotation = rot };
-        }
-
-        // Apply brush overlay parameters to a model effect shader.
-        internal void ApplyBrushToModelEffect(Effect effect, bool reset = false)
-        {
-            var overlay = ComputeBrushOverlay(reset);
-            bool drawFlybyDof = TryGetFlybyDofOverlayState(out FlybyDofOverlayState flybyDofState);
-
-            effect.Parameters["BrushShape"].SetValue(overlay.Shape);
-            effect.Parameters["BrushCenter"].SetValue(overlay.Center);
-            effect.Parameters["BrushColor"].SetValue(overlay.Color);
-            effect.Parameters["BrushRotation"].SetValue(overlay.Rotation);
-            effect.Parameters["BrushLineWidth"].SetValue(_editor.Configuration.Rendering3D_LineWidth);
-            effect.Parameters["DofCenterRange"].SetValue(drawFlybyDof ? flybyDofState.CenterRange : Vector4.Zero);
-            effect.Parameters["DofDirectionDistance"].SetValue(drawFlybyDof ? flybyDofState.DirectionDistance : Vector4.Zero);
-            effect.Parameters["DofColorStrength"].SetValue(drawFlybyDof ? flybyDofState.ColorStrength : Vector4.Zero);
         }
 
         #endregion

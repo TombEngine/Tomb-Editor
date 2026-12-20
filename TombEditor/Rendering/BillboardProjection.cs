@@ -1,0 +1,72 @@
+#nullable enable
+
+using System;
+using System.Drawing;
+using System.Numerics;
+using TombLib;
+
+namespace TombEditor.Rendering;
+
+/// <summary>Camera-facing axes and hit tests for a perspective viewport, including flyby roll.</summary>
+internal readonly struct BillboardProjection
+{
+    private readonly Vector3 _forward;
+    private readonly Vector2 _scale;
+    private readonly float _depthOffset;
+    private readonly Vector3 _depth;
+    private readonly float _wOffset;
+
+    public Vector3 Right { get; }
+    public Vector3 Up { get; }
+
+    public BillboardProjection(in Matrix4x4 projection)
+    {
+        var horizontal = new Vector3(projection.M11, projection.M21, projection.M31);
+        var vertical = new Vector3(projection.M12, projection.M22, projection.M32);
+        _scale = new Vector2(horizontal.Length(), vertical.Length());
+        Right = horizontal / _scale.X;
+        Up = vertical / _scale.Y;
+        _forward = new Vector3(projection.M14, projection.M24, projection.M34);
+        _depth = new Vector3(projection.M13, projection.M23, projection.M33);
+        _depthOffset = projection.M43;
+        _wOffset = projection.M44;
+    }
+
+    public bool TryPickMarker(Ray ray, Vector3 center, out float distance)
+    {
+        if (!TryIntersect(ray, center, out distance, out var offset, out _))
+            return false;
+
+        return MathF.Abs(offset.X) <= ServiceObjectRenderer.MarkerHalfExtent &&
+               MathF.Abs(offset.Y) <= ServiceObjectRenderer.MarkerHalfExtent;
+    }
+
+    public bool TryPickSprite(Ray ray, Vector3 center, RectangleInt2 alignment, Size viewport, out float distance)
+    {
+        if (!TryIntersect(ray, center, out distance, out var offset, out float w))
+            return false;
+
+        // Sprite alignment is measured in pixels from the projected anchor, with Y pointing down.
+        var pixels = offset * _scale * new Vector2(viewport.Width, -viewport.Height) / (2.0f * w);
+        return pixels.X >= alignment.X0 && pixels.X <= alignment.X1 &&
+               pixels.Y >= alignment.Y0 && pixels.Y <= alignment.Y1;
+    }
+
+    private bool TryIntersect(Ray ray, Vector3 center, out float distance, out Vector2 offset, out float w)
+    {
+        distance = 0.0f;
+        offset = default;
+        w = Vector3.Dot(center, _forward) + _wOffset;
+        float z = Vector3.Dot(center, _depth) + _depthOffset;
+        float denominator = Vector3.Dot(ray.Direction, _forward);
+
+        if (w <= 0.0f || z < 0.0f || z >= w || denominator <= 0.0f)
+            return false;
+
+        var delta = center - ray.Position;
+        distance = Vector3.Dot(delta, _forward) / denominator;
+        var hit = distance * ray.Direction - delta;
+        offset = new Vector2(Vector3.Dot(hit, Right), Vector3.Dot(hit, Up));
+        return distance >= 0.0f;
+    }
+}

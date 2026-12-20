@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Wad;
 using TombLib.WPF;
@@ -138,7 +137,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
         if (_tool.DestinationWad is null)
             return;
 
-        var viewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad, focusObjectId: focusObjectId);
+        var viewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad, focusObjectId: focusObjectId);
 
         DialogHost.Show(viewModel, _slot.Window?.Window);
     }

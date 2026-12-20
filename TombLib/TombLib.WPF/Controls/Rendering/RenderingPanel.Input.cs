@@ -8,12 +8,13 @@ using System.Windows.Interop;
 using TombLib.Input;
 using TombLib.Services;
 using TombLib.WPF.Input;
-using WpfModifierKeys = System.Windows.Input.ModifierKeys;
 
 namespace TombLib.WPF.Controls.Rendering;
 
 public partial class RenderingPanel
 {
+    protected PointerButtons PressedButtons { get; private set; }
+    private bool _manualCapture;
     private bool _mouseInside;
     private bool _eatCharMessages;
     /// <summary>Raised after the renderer processes a native mouse press.</summary>
@@ -36,6 +37,9 @@ public partial class RenderingPanel
 
         return true;
     }
+
+    /// <summary>Ends a gesture without treating an interrupted drag as a click or a drop.</summary>
+    protected virtual void OnPointerCanceled() { }
 
     protected virtual void OnMouseEnter(EventArgs e) { }
     protected virtual void OnMouseLeave(EventArgs e) { }
@@ -67,7 +71,16 @@ public partial class RenderingPanel
                 handled = true;
                 return new IntPtr(1);
             case 0x0008:
+                _eatCharMessages = false;
+                CancelPointer();
                 OnLostFocus(EventArgs.Empty);
+                break;
+            case 0x001F: // WM_CANCELMODE
+                CancelPointer();
+                break;
+            case 0x0215: // WM_CAPTURECHANGED
+                _manualCapture = false;
+                CancelPressedButtons();
                 break;
             case 0x0100:
             case 0x0104:
@@ -103,22 +116,19 @@ public partial class RenderingPanel
             case 0x0201:
             case 0x0204:
             case 0x0207:
-                Focus();
-                SetCapture(hwnd);
-                OnMouseDown(CreateMouseArgs(wParam, lParam, ButtonForMessage(message)));
+                BeginPress(hwnd, ButtonForMessage(message), wParam, lParam, false);
                 handled = true;
                 break;
             case 0x0202:
             case 0x0205:
             case 0x0208:
-                ReleaseCapture();
-                OnMouseUp(CreateMouseArgs(wParam, lParam, ButtonForMessage(message - 1)));
+                EndPress(ButtonForMessage(message - 1), wParam, lParam);
                 handled = true;
                 break;
             case 0x0203:
             case 0x0206:
             case 0x0209:
-                OnMouseDoubleClick(CreateMouseArgs(wParam, lParam, ButtonForMessage(message - 2), 2));
+                BeginPress(hwnd, ButtonForMessage(message - 2), wParam, lParam, true);
                 handled = true;
                 break;
             case 0x020A:
@@ -135,6 +145,64 @@ public partial class RenderingPanel
         }
 
         return base.WndProc(hwnd, message, wParam, lParam, ref handled);
+    }
+
+    private void BeginPress(IntPtr hwnd, PointerButtons button, IntPtr state, IntPtr point, bool doubleClick)
+    {
+        // Focusing the WPF host again redirects focus through the parent HWND
+        // and can send WM_KILLFOCUS halfway through a multi-button drag.
+        if (PressedButtons == PointerButtons.None && !Focused)
+            Focus();
+
+        if (_windowHandle != hwnd || _disposing)
+            return;
+
+        if (!Capture)
+            SetCapture(hwnd);
+
+        PressedButtons |= button;
+        var args = CreateMouseArgs(state, point, button, doubleClick ? 2 : 1);
+
+        if (doubleClick)
+            OnMouseDoubleClick(args);
+        else
+            OnMouseDown(args);
+    }
+
+    private void EndPress(PointerButtons button, IntPtr state, IntPtr point)
+    {
+        // A release can arrive after focus or capture has already moved to another window.
+        if ((PressedButtons & button) == 0)
+            return;
+
+        PressedButtons &= ~button;
+
+        // ReleaseCapture synchronously sends WM_CAPTURECHANGED.
+        if (PressedButtons == PointerButtons.None && !_manualCapture && Capture)
+            ReleaseCapture();
+
+        OnMouseUp(CreateMouseArgs(state, point, button));
+    }
+
+    private void CancelPointer()
+    {
+        _manualCapture = false;
+
+        if (Capture)
+            ReleaseCapture();
+
+        CancelPressedButtons();
+    }
+
+    private void CancelPressedButtons()
+    {
+        if (PressedButtons == PointerButtons.None)
+            return;
+
+        PressedButtons = PointerButtons.None;
+
+        if (!_disposing)
+            OnPointerCanceled();
     }
 
     private void EnterMouse(IntPtr hwnd)
@@ -193,7 +261,7 @@ public partial class RenderingPanel
         return args.Handled;
     }
 
-    private static PointerEventArgs CreateMouseArgs(IntPtr wParam, IntPtr lParam,
+    private PointerEventArgs CreateMouseArgs(IntPtr wParam, IntPtr lParam,
         PointerButtons? button = null, int clicks = 1)
     {
         var buttons = PointerButtons.None;
@@ -204,7 +272,7 @@ public partial class RenderingPanel
         if (((long)wParam & 16) != 0)
             buttons |= PointerButtons.Middle;
 
-        return new PointerEventArgs(button ?? buttons, clicks, (short)(long)lParam, (short)((long)lParam >> 16), 0);
+        return new PointerEventArgs(button ?? (buttons & PressedButtons), clicks, (short)(long)lParam, (short)((long)lParam >> 16), 0);
     }
 
     private static PointerButtons ButtonForMessage(int message) => message switch

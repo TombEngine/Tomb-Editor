@@ -18,7 +18,6 @@ using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
 using TombEditor.Settings;
-using TombLib.Graphics;
 using TombLib.NG;
 using TombLib.Services;
 using TombLib.Services.Abstract;
@@ -107,8 +106,6 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            // Imported geometry needs the device even when batch mode has no viewport.
-            _ = DeviceManager.DefaultDeviceManager;
             using var editor = new Editor(synchronizationContext, configuration);
 
             if (batchFile is not null && batchReport is not null)

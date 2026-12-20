@@ -25,7 +25,6 @@ using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
 using TombLib.Input;
 using TombLib.LevelData;
-using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
@@ -81,18 +80,16 @@ public partial class MainWindow : Window
     /// </summary>
     /// <param name="editor">The editor that the window shows.</param>
     public MainWindow(Editor editor)
-        : this(editor, static editor => editor.RenderingDevice) { }
+        : this(editor, initializeViewports: true) { }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindow"/> class.
     /// </summary>
     /// <param name="editor">The editor that the window shows.</param>
-    /// <param name="getRenderingDevice">
-    /// Gives the device that the 3D view and the previews of the browsers draw with, or <see langword="null"/> to leave them without one, which a test that builds the window without a graphics
-    /// device passes. The panels exist and keep their state; they draw nothing. The 3D view has no camera until it has a device (<c>InitializeRendering</c> resets it), so a window that is built without one
-    /// needs <c>ResetCamera</c> on the view before the configuration changes, because the handler of the view reads the camera.
+    /// <param name="initializeViewports">
+    /// Set to <see langword="false"/> to construct the window without allocating graphics resources.
     /// </param>
-    internal MainWindow(Editor editor, Func<Editor, RenderingDevice?> getRenderingDevice)
+    internal MainWindow(Editor editor, bool initializeViewports)
     {
         _editor = editor;
         _messageService = ServiceLocator.ResolveService<IMessageService>();
@@ -149,24 +146,17 @@ public partial class MainWindow : Window
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
         WindowConfiguration.ConfigureWindow(this, _editor.Configuration, "FormMain");
 
-        // The native WPF viewport owns the Direct3D swap chain and input.
         _panel3D = new Panel3D();
-        var renderingDevice = getRenderingDevice(_editor);
 
-        if (renderingDevice is not null)
-        {
-            _panel3D.InitializeRendering(
-                renderingDevice,
-                _editor.Configuration.Rendering3D_Antialias,
-                (ObjectRenderingQuality)_editor.Configuration.Rendering3D_ObjectQuality);
-        }
+        if (initializeViewports)
+            _panel3D.InitializeRendering();
 
         panel3DHost.Child = _panel3D;
 
-        if (renderingDevice is not null)
+        if (initializeViewports)
         {
-            importedGeometryBrowserView.InitializeRendering(renderingDevice);
-            itemBrowserView.InitializeRendering(renderingDevice);
+            importedGeometryBrowserView.InitializeRendering();
+            itemBrowserView.InitializeRendering();
         }
 
         contentBrowserView.AttachToEditor(_editor, data => _panel3D.DoDragDrop(data, TransferEffects.Copy));

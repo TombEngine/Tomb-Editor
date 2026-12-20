@@ -9,7 +9,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using TombLib.GeometryIO;
-using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
@@ -31,7 +30,6 @@ namespace WadTool.Features.Dialogs.SkeletonEditor;
 public partial class SkeletonEditorWindowViewModel : DialogViewModel
 {
     private readonly WadToolClass _tool;
-    private readonly DeviceManager _deviceManager;
     private readonly Wad2 _wad;
     private readonly WadMoveable _moveable;
 
@@ -60,10 +58,9 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event System.Action<string, PopupType>? MessageRaised;
 
-    public SkeletonEditorWindowViewModel(WadToolClass tool, DeviceManager deviceManager, Wad2 wad, WadMoveableId moveableId)
+    public SkeletonEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadMoveableId moveableId)
     {
         _tool = tool;
-        _deviceManager = deviceManager;
         _wad = wad;
         _moveable = _wad.Moveables[moveableId].Clone();
 
@@ -75,7 +72,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     {
         _panel = panel;
         panel.Configuration = _tool.Configuration;
-        panel.InitializeRendering(_tool, _deviceManager);
+        panel.InitializeRendering(_tool);
 
         _tool.EditorEventRaised += OnEditorEventRaised;
 
@@ -522,7 +519,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad) { ShowEditingTools = false };
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -549,7 +546,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad) { ShowEditingTools = false };
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad) { ShowEditingTools = false };
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -564,7 +561,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             return;
 
         var theNode = SelectedBone;
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, static () => DeviceManager.DefaultDeviceManager, _tool.DestinationWad, theNode.Mesh.Clone());
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad, theNode.Mesh.Clone());
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;

@@ -1,6 +1,5 @@
 #nullable enable
 
-using TombLib.Graphics;
 using WadTool.Controls;
 
 namespace WadTool.Services;
@@ -23,7 +22,7 @@ public sealed class PreviewPanelFactory : IPreviewPanelFactory
         // The device is initialized before the native WPF viewport draws its first frame.
         var panel = new PanelRenderingMainPreview { Configuration = configuration };
 
-        panel.InitializeRendering(DeviceManager.DefaultDeviceManager.Device, configuration.RenderingItem_Antialias);
+        panel.InitializePreview();
 
         return panel;
     }

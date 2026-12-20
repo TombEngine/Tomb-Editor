@@ -15,7 +15,6 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
-using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -1698,7 +1697,6 @@ namespace TombEditor
 
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
-        public RenderingDevice RenderingDevice => TombLib.Graphics.DeviceManager.DefaultDeviceManager.Device;
 
         public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level)
         {

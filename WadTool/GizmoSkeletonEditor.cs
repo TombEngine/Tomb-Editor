@@ -1,4 +1,5 @@
-﻿using SharpDX.Toolkit.Graphics;
+#nullable enable
+
 using System.Numerics;
 using TombLib;
 using TombLib.Graphics;
@@ -12,11 +13,9 @@ namespace WadTool
         private readonly PanelRenderingSkeleton _control;
         private readonly WadToolClass _tool;
 
-        public GizmoSkeletonEditor(WadToolClass tool, Configuration configuration, GraphicsDevice device,
-                                   Effect effect, PanelRenderingSkeleton control)
-            : base(device, effect)
+        internal GizmoSkeletonEditor(WadToolClass tool, PanelRenderingSkeleton control)
         {
-            _configuration = configuration;
+            _configuration = tool.Configuration;
             _control = control;
             _tool = tool;
         }
@@ -31,7 +30,7 @@ namespace WadTool
         protected override void GizmoMove(Vector3 newPos) { }
         protected override void GizmoMoveDelta(Vector3 delta)
         {
-            if (_control != null && _control.SelectedNode != null)
+            if (_control.SelectedNode is not null)
             {
                 // Move the bone offset
                 _control.SelectedNode.Bone.Translation += delta;
@@ -43,7 +42,7 @@ namespace WadTool
 
         }
 
-        protected override Vector3 Position => _control != null && _control.SelectedNode != null ? _control.SelectedNode.Center : Vector3.Zero;
+        protected override Vector3 Position => _control.SelectedNode is not null ? _control.SelectedNode.Center : Vector3.Zero;
         protected override float RotationY => 0;
         protected override float RotationX => 0;
         protected override float RotationZ => 0;

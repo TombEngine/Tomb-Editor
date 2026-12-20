@@ -1,201 +1,117 @@
-#nullable enable
-
-using NLog;
-using SharpDX.DXGI;
-using SharpDX.Direct3D11;
-using SharpDX.Toolkit.Graphics;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
-using Texture2D = SharpDX.Direct3D11.Texture2D;
-using TombLib.Graphics;
-using TombLib.LevelData;
-using TombLib.Rendering;
-using TombLib.Rendering.DirectX11;
+using System.Windows.Threading;
+using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombLib.WPF.Controls.Rendering;
 
-public class OffscreenItemRenderer : IDisposable
+/// <summary>Renders browser thumbnails on the same graphics queue as the interactive previews.</summary>
+public sealed class OffscreenItemRenderer : IDisposable
 {
-    private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+    private readonly IRhiDevice _device;
+    private readonly WadObjectPreviewRenderer _preview;
+    private OffscreenSurface? _surface;
+    private byte[] _pixels = [];
 
-    private readonly Dx11RenderingDevice _device;
-    private readonly GraphicsDevice _legacyDevice;
-    private readonly WadRenderer _wadRenderer;
+    public OffscreenItemRenderer() : this(ViewportDevice.Get(Dispatcher.CurrentDispatcher)) { }
 
-    private Texture2D? _renderTarget;
-    private RenderTargetView? _renderTargetView;
-    private Texture2D? _depthBuffer;
-    private DepthStencilView? _depthBufferView;
-    private Texture2D? _stagingTexture;
-    private int _currentSize;
-
-    public OffscreenItemRenderer()
+    internal OffscreenItemRenderer(IRhiDevice device)
     {
-        _device = (Dx11RenderingDevice)DeviceManager.DefaultDeviceManager.Device;
-        _legacyDevice = DeviceManager.DefaultDeviceManager.___LegacyDevice;
-        _wadRenderer = new WadRenderer(_legacyDevice, true, true, 1024, 512, false);
+        _device = device;
+        _preview = new WadObjectPreviewRenderer(device) { AlphaTest = false };
     }
 
-    public ImageC RenderThumbnail(IWadObject wadObject, TRVersion.Game version, Vector4 backColor, int size = 128)
+    /// <summary>Renders an object or the first sprite of a sequence into an independent image.</summary>
+    public ImageC RenderThumbnail(IWadObject wadObject, Vector4 backColor, int size = 128)
     {
-        const int FieldOfView = 50;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
+        var image = ImageC.CreateNew(size, size);
 
-        if (wadObject is null)
-            return ImageC.CreateNew(size, size);
-
-        try
+        if (wadObject is WadSpriteSequence sequence)
         {
-            EnsureRenderTarget(size);
-
-            // Set up camera using shared helper.
-            var camera = WadObjectRenderHelper.CreateCameraForObject(wadObject, _wadRenderer, FieldOfView);
-            if (camera is null)
-                return ImageC.CreateNew(size, size);
-
-            // Bind our offscreen render target.
-            BindRenderTarget(size);
-
-            // Clear
-            _device.Context.ClearRenderTargetView(_renderTargetView, new SharpDX.Color4(backColor.X, backColor.Y, backColor.Z, backColor.W));
-            _device.Context.ClearDepthStencilView(_depthBufferView, DepthStencilClearFlags.Depth, 1.0f, 0);
-
-            // Reset device state.
-            _device.ResetState();
-
-            // Get view-projection matrix.
+            if (sequence.Sprites.Count > 0)
+            {
+                var texture = sequence.Sprites[0].Texture;
+                GetSurface(size).Draw(backColor, commands => _preview.RenderSprite(commands, texture, size, size), image.ToByteArray());
+            }
+        }
+        else if (_preview.CreateCamera(wadObject, 50.0f) is { } camera)
+        {
             var viewProjection = camera.GetViewProjectionMatrix(size, size);
-
-            // Render the object using shared helper.
-            WadObjectRenderHelper.RenderObject(wadObject, _wadRenderer, _legacyDevice, viewProjection, camera.GetPosition(), false);
-
-            // Read back pixels.
-            return ReadPixels(size);
+            GetSurface(size).Draw(backColor, commands => _preview.Render(commands, wadObject, viewProjection), image.ToByteArray());
         }
-        catch
+
+        return image;
+    }
+
+    /// <summary>Reads a batch of mesh previews in one transfer. Sprite previews use their own shader.</summary>
+    public ImageC[] RenderThumbnails(IReadOnlyList<IWadObject> items, Vector4 backColor, int size = 128)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
+        var images = new ImageC[items.Count];
+
+        if (items.Count == 0)
+            return images;
+
+        var meshes = new List<(int Index, Matrix4x4 Projection)>(items.Count);
+
+        for (int i = 0; i < items.Count; i++)
         {
-            logger.Error("Error while rendering thumbnail for object " + wadObject.ToString(version));
-            return Dx11RenderingDevice.TextureUnavailable;
+            if (items[i] is WadSpriteSequence)
+                images[i] = RenderThumbnail(items[i], backColor, size);
+            else if (_preview.CreateCamera(items[i], 50.0f) is { } camera)
+                meshes.Add((i, camera.GetViewProjectionMatrix(size, size)));
+            else
+                images[i] = ImageC.CreateNew(size, size);
         }
-    }
 
-    private void EnsureRenderTarget(int size)
-    {
-        if (_renderTarget is not null && _currentSize == size)
-            return;
+        if (meshes.Count == 0)
+            return images;
 
-        DisposeRenderTargets();
-        _currentSize = size;
+        int bytes = checked(size * size * 4);
+        int total = checked(bytes * meshes.Count);
 
-        // Create color render target.
-        _renderTarget = new Texture2D(_device.Device, new Texture2DDescription
+        if (_pixels.Length < total)
+            _pixels = new byte[total];
+
+        GetSurface(size).DrawBatch(backColor, meshes.Count, (commands, index) =>
         {
-            Format = Format.B8G8R8A8_UNorm,
-            Width = size,
-            Height = size,
-            ArraySize = 1,
-            MipLevels = 1,
-            SampleDescription = new SampleDescription(1, 0),
-            Usage = ResourceUsage.Default,
-            BindFlags = BindFlags.RenderTarget,
-            CpuAccessFlags = CpuAccessFlags.None,
-            OptionFlags = ResourceOptionFlags.None
-        });
-        _renderTargetView = new RenderTargetView(_device.Device, _renderTarget);
+            var mesh = meshes[index];
+            _preview.Render(commands, items[mesh.Index], mesh.Projection, index);
+        }, _pixels.AsSpan(0, total));
 
-        // Create depth buffer.
-        _depthBuffer = new Texture2D(_device.Device, new Texture2DDescription
+        for (int i = 0; i < meshes.Count; i++)
         {
-            Format = Format.D32_Float,
-            Width = size,
-            Height = size,
-            ArraySize = 1,
-            MipLevels = 1,
-            SampleDescription = new SampleDescription(1, 0),
-            Usage = ResourceUsage.Default,
-            BindFlags = BindFlags.DepthStencil,
-            CpuAccessFlags = CpuAccessFlags.None,
-            OptionFlags = ResourceOptionFlags.None
-        });
-        _depthBufferView = new DepthStencilView(_device.Device, _depthBuffer);
-
-        // Create staging texture for CPU readback.
-        _stagingTexture = new Texture2D(_device.Device, new Texture2DDescription
-        {
-            Format = Format.B8G8R8A8_UNorm,
-            Width = size,
-            Height = size,
-            ArraySize = 1,
-            MipLevels = 1,
-            SampleDescription = new SampleDescription(1, 0),
-            Usage = ResourceUsage.Staging,
-            BindFlags = BindFlags.None,
-            CpuAccessFlags = CpuAccessFlags.Read,
-            OptionFlags = ResourceOptionFlags.None
-        });
-    }
-
-    private void BindRenderTarget(int size)
-    {
-        _device.Context.Rasterizer.SetViewport(0, 0, size, size, 0.0f, 1.0f);
-        _device.Context.OutputMerger.SetTargets(_depthBufferView, _renderTargetView);
-        _device.CurrentRenderTarget = null;
-    }
-
-    private ImageC ReadPixels(int size)
-    {
-        // Copy render target to staging texture.
-        _device.Context.CopyResource(_renderTarget, _stagingTexture);
-
-        // Map and read pixels.
-        var dataBox = _device.Context.MapSubresource(_stagingTexture, 0, MapMode.Read, SharpDX.Direct3D11.MapFlags.None);
-        try
-        {
-            int bytesPerPixel = 4;
-            int rowPitch = dataBox.RowPitch;
-            byte[] pixels = new byte[size * size * bytesPerPixel];
-
-            // Copy row by row (rowPitch may differ from size * bytesPerPixel due to alignment).
-            for (int y = 0; y < size; y++)
-                Marshal.Copy(dataBox.DataPointer + y * rowPitch, pixels, y * size * bytesPerPixel, size * bytesPerPixel);
-
-            return ImageC.FromByteArray(pixels, size, size);
+            var image = ImageC.CreateNew(size, size);
+            _pixels.AsSpan(i * bytes, bytes).CopyTo(image.ToByteArray());
+            images[meshes[i].Index] = image;
         }
-        catch
-        {
-            logger.Error("Error while reading pixels from offscreen render target.");
-            return Dx11RenderingDevice.TextureUnavailable;
-        }
-        finally
-        {
-            _device.Context.UnmapSubresource(_stagingTexture, 0);
-        }
+
+        return images;
     }
 
-    private void DisposeRenderTargets()
+    private OffscreenSurface GetSurface(int size)
     {
-        _stagingTexture?.Dispose();
-        _stagingTexture = null;
-        _depthBufferView?.Dispose();
-        _depthBufferView = null;
-        _depthBuffer?.Dispose();
-        _depthBuffer = null;
-        _renderTargetView?.Dispose();
-        _renderTargetView = null;
-        _renderTarget?.Dispose();
-        _renderTarget = null;
+        if (_surface is null || _surface.Width != size)
+        {
+            var next = new OffscreenSurface(_device, size, size);
+            _surface?.Dispose();
+            _surface = next;
+        }
+
+        return _surface;
     }
 
-    public void GarbageCollect()
-    {
-        _wadRenderer?.GarbageCollect();
-    }
+    public void GarbageCollect() => _preview.InvalidateAll();
 
     public void Dispose()
     {
-        DisposeRenderTargets();
-        _wadRenderer?.Dispose();
+        _surface?.Dispose();
+        _pixels = [];
+        _preview.Dispose();
     }
 }

@@ -1,31 +1,13 @@
-﻿using System;
-using System.Numerics;
-using TombLib.LevelData;
+#nullable enable
+
+using System;
 using TombLib;
-using TombLib.Rendering;
+using TombLib.LevelData;
 
 namespace TombEditor.Controls.Panel3D
 {
     public partial class Panel3D
     {
-        private Text CreateTextTagForObject(Matrix4x4 matrix, string message)
-        {
-            if (matrix.TransformPerspectively(new Vector3()).Z > 1.0f)
-                return null; // Discard text on the back
-
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
-                return null;
-
-            return new Text
-            {
-                Font = _fontDefault,
-                TextAlignment = new Vector2(0.0f, 0.0f),
-                PixelPos = new VectorInt2(10, -10),
-                Pos = matrix.TransformPerspectively(new Vector3()).To2(),
-                Overlay = _editor.Configuration.Rendering3D_DrawFontOverlays,
-                String = message
-            };
-        }
 
         private string GetObjectTriggerString(ObjectInstance instance)
         {
@@ -37,18 +19,18 @@ namespace TombEditor.Controls.Panel3D
             return message;
         }
 
-        private static string GetObjectRotationString(Room room, PositionBasedObjectInstance instance)
+        private static string GetObjectRotationString(PositionBasedObjectInstance instance)
         {
             string message = string.Empty;
 
-            if (instance is IRotateableY)
-                message += "Rotation Y: " + Math.Round((instance as IRotateableY).RotationY);
+            if (instance is IRotateableY yaw)
+                message += "Rotation Y: " + Math.Round(yaw.RotationY);
 
-            if (instance is IRotateableYX && (instance as IRotateableYX).RotationX != 0.0f)
-                message += " Rotation X: " + Math.Round((instance as IRotateableYX).RotationX);
+            if (instance is IRotateableYX pitch && pitch.RotationX != 0.0f)
+                message += " Rotation X: " + Math.Round(pitch.RotationX);
 
-            if (instance is IRotateableYXRoll && (instance as IRotateableYXRoll).Roll != 0.0f)
-                message += " Roll: " + Math.Round((instance as IRotateableYXRoll).Roll);
+            if (instance is IRotateableYXRoll roll && roll.Roll != 0.0f)
+                message += " Roll: " + Math.Round(roll.Roll);
 
             return message;
         }

@@ -81,7 +81,7 @@ public partial class LevelSettingsWindow : DialogView
     private void ShowWadPreview_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: WadRow { Wad.Wad: { } wad } })
-            ShowPreview(sender, new WadPreviewWindow(Editor.Instance.RenderingDevice, Editor.Instance) { DataContext = new WadPreviewWindowViewModel(wad) });
+            ShowPreview(sender, new WadPreviewWindow(Editor.Instance) { DataContext = new WadPreviewWindowViewModel(wad) });
     }
 
     /// <summary>Shows a preview next to the clicked cell; it closes when it loses focus and replaces any previous one.</summary>

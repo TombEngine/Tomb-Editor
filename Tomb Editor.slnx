@@ -20,7 +20,6 @@
     <File Path="dotnet-tools.json" />
     <File Path="global.json" />
     <File Path="Libs/IrisScript.Pack.targets" />
-    <File Path="Libs/SharpDX.targets" />
     <File Path="NuGet.config" />
     <File Path="StrictLibrary.targets" />
     <File Path="Tests/Directory.Build.props" />
@@ -48,6 +47,10 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="Tests/TombIDE.Tests/TombIDE.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tests/TombLib.Rendering.Graphics.Tests/TombLib.Rendering.Graphics.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
@@ -160,6 +163,10 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="TombLib/TombLib.WPF/TombLib.WPF.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="TombLib/TombLib.Rendering.Graphics/TombLib.Rendering.Graphics.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>

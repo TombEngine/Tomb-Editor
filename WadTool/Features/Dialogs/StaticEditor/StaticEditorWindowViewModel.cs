@@ -8,7 +8,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using TombLib;
-using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
@@ -32,7 +31,6 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
     private readonly WadToolClass _tool;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
-    private readonly Func<DeviceManager> _getDeviceManager;
     private readonly Wad2 _wad;
     private readonly WadStatic _static;
 
@@ -85,10 +83,9 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event Action<string, PopupType>? MessageRaised;
 
-    public StaticEditorWindowViewModel(WadToolClass tool, Func<DeviceManager> getDeviceManager, Wad2 wad, WadStatic staticMesh)
+    public StaticEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadStatic staticMesh)
     {
         _tool = tool;
-        _getDeviceManager = getDeviceManager;
         _wad = wad;
         _static = staticMesh.Clone();
 
@@ -108,7 +105,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     {
         _panel = panel;
 
-        panel.InitializeRendering(_tool, _getDeviceManager());
+        panel.InitializeRendering(_tool);
         panel.Configuration = _tool.Configuration;
         panel.Static = _static;
         panel.DrawGrid = true;
@@ -615,7 +612,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel?.Static?.Mesh is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _getDeviceManager, _tool.DestinationWad, _static.Mesh.Clone());
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad, _static.Mesh.Clone());
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;

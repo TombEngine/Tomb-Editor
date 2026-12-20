@@ -56,6 +56,8 @@ public sealed class EditorItemPreview : PanelItemPreview
         base.Dispose(disposing);
     }
 
+    protected override bool Antialias => _editor.Configuration.RenderingItem_Antialias;
+
     protected override Vector4 ClearColor => _editor.Configuration.UI_ColorScheme.Color3DBackground;
     public override float FieldOfView => _editor.Configuration.RenderingItem_FieldOfView;
     public override float NavigationSpeedMouseWheelZoom => _editor.Configuration.RenderingItem_NavigationSpeedMouseWheelZoom;

@@ -30,7 +30,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private static string L(string key, params object[] args) => string.Format(L(key), args);
 
-    private readonly DeviceManager _deviceManager;
     private readonly WadMoveableId _moveableId;
     private readonly AnimationEditor _editor;
 
@@ -131,9 +130,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
     public WadTool.Configuration Configuration => _editor.Tool.Configuration;
 
-    public AnimationEditorWindowViewModel(WadToolClass tool, DeviceManager deviceManager, Wad2 wad, WadMoveableId id)
+    public AnimationEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadMoveableId id)
     {
-        _deviceManager = deviceManager;
         _moveableId = id;
         _editor = new AnimationEditor(tool, wad, id);
         Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
@@ -163,7 +161,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         WadMoveable skin;
         var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_editor.Wad.GameVersion, _moveableId.TypeId));
         skin = _editor.Wad.Moveables.ContainsKey(skinId) ? _editor.Wad.Moveables[skinId] : _editor.Wad.Moveables[_moveableId];
-        panel.InitializeRendering(_editor, _deviceManager, skin);
+        panel.InitializeRendering(_editor, skin);
 
         _playTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = PlayStep };
         _playTimer.Tick += (_, _) => OnPlayTimerTick();

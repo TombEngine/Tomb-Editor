@@ -1,8 +1,4 @@
-#nullable enable
-
-using SharpDX.Toolkit.Graphics;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
@@ -10,8 +6,8 @@ using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
-using TombLib.Rendering;
-using TombLib.Rendering.DirectX11;
+using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Preview;
 using TombLib.Wad;
 using TombLib.WPF.Input;
 
@@ -26,9 +22,7 @@ public abstract class PanelItemPreview : RenderingPanel
     private const double SpriteFrameSeconds = 0.3;
     private const double MaxTickSeconds = 0.1;
     private readonly DispatcherTimer _animationTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
-    private RenderingTextureAllocator? _textureAllocator;
-    private GraphicsDevice? _legacyDevice;
-    private WadRenderer? _wadRenderer;
+    private WadObjectPreviewRenderer? _preview;
     private IWadObject? _currentObject;
     private bool _animatePreview = true;
     private int _currentFrame;
@@ -85,23 +79,42 @@ public abstract class PanelItemPreview : RenderingPanel
         _animationTimer.Tick += OnAnimationTick;
     }
 
-    public override void InitializeRendering(RenderingDevice device, bool antialias = false,
-        ObjectRenderingQuality objectQuality = ObjectRenderingQuality.Undefined)
+    /// <summary>Uses the shared graphics device of the owning dispatcher.</summary>
+    public void InitializePreview() => InitializePreview(SharedGraphicsDevice);
+
+    /// <summary>Initializes an interactive preview on the supplied shared graphics device.</summary>
+    public void InitializePreview(IRhiDevice device)
     {
-        base.InitializeRendering(device, antialias, objectQuality);
-        _textureAllocator?.Dispose();
-        _wadRenderer?.Dispose();
-        _textureAllocator = device.CreateTextureAllocator(new RenderingTextureAllocator.Description { Size = new VectorInt3(1024, 1024, 1) });
-        _legacyDevice = DeviceManager.DefaultDeviceManager.___LegacyDevice;
-        _wadRenderer = new WadRenderer(_legacyDevice, true, true, 1024, 512, false);
+        _preview?.Dispose();
+        _preview = new WadObjectPreviewRenderer(device);
+        InitializeSurface(device, DrawPreview);
         ResetCamera();
+    }
+
+    private void DrawPreview(ICommandList commands)
+    {
+        if (_preview is null || CurrentObject is not { } current || !ValidObject(current))
+            return;
+
+        var size = ClientSize;
+
+        if (current is WadSpriteSequence sequence)
+        {
+            if (_currentFrame < sequence.Sprites.Count)
+                _preview.RenderSprite(commands, sequence.Sprites[_currentFrame].Texture, size.Width, size.Height);
+
+            return;
+        }
+
+        _preview.AlphaTest = DrawTransparency;
+        _preview.Render(commands, current, Camera.GetViewProjectionMatrix(size.Width, size.Height));
     }
 
     /// <summary>Fits the camera to the current object.</summary>
     public void ResetCamera()
     {
-        Camera = _wadRenderer is not null && CurrentObject is not null
-            ? WadObjectRenderHelper.CreateCameraForObject(CurrentObject, _wadRenderer, FieldOfView) ?? CreateDefaultCamera()
+        Camera = _preview is not null && CurrentObject is { } current && current is not WadSpriteSequence
+            ? _preview.CreateCamera(current, FieldOfView) ?? CreateDefaultCamera()
             : CreateDefaultCamera();
     }
 
@@ -109,7 +122,10 @@ public abstract class PanelItemPreview : RenderingPanel
         -(float)Math.PI / 2.0f, (float)Math.PI / 2.0f, 2048.0f, 100.0f, 1000000.0f, FieldOfView * (float)Math.PI / 180.0f);
 
     /// <summary>Releases render caches for objects no longer used by the preview.</summary>
-    public void GarbageCollect() => _wadRenderer?.GarbageCollect();
+    public void GarbageCollect()
+    {
+        _preview?.InvalidateAll();
+    }
 
     private static bool ValidObject(IWadObject? value) => value switch
     {
@@ -155,36 +171,6 @@ public abstract class PanelItemPreview : RenderingPanel
         Invalidate();
     }
 
-    protected override void OnDraw()
-    {
-        var currentObject = CurrentObject;
-        if (!ValidObject(currentObject) || currentObject is null || _wadRenderer is null || _legacyDevice is null || _textureAllocator is null)
-            return;
-
-        ((Dx11RenderingSwapChain)SwapChain).BindForce();
-        ((Dx11RenderingDevice)Device).ResetState();
-        var viewProjection = Camera.GetViewProjectionMatrix(Width, Height);
-        if (currentObject is WadSpriteSequence sequence)
-        {
-            if (_currentFrame >= sequence.Sprites.Count)
-                return;
-
-            var sprite = sequence.Sprites[_currentFrame];
-            float aspectAdjustment = ((float)Width / Height) / ((float)sprite.Texture.Image.Width / sprite.Texture.Image.Height);
-            var factor = Vector2.Min(new Vector2(1.0f / aspectAdjustment, aspectAdjustment), Vector2.One);
-            SwapChain.RenderSprites(_textureAllocator, false, true, new List<Sprite> { new()
-            {
-                Texture = sprite.Texture.Image,
-                PosStart = -0.9f * factor,
-                PosEnd = 0.9f * factor
-            } });
-        }
-        else
-        {
-            WadObjectRenderHelper.RenderObject(currentObject, _wadRenderer, _legacyDevice, viewProjection, Camera.GetPosition(), DrawTransparency);
-        }
-    }
-
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
@@ -214,7 +200,14 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseUp(PointerEventArgs e)
     {
         base.OnMouseUp(e);
-        if (CurrentObject is not WadSpriteSequence)
+        ResumeAnimation();
+    }
+
+    protected override void OnPointerCanceled() => ResumeAnimation();
+
+    private void ResumeAnimation()
+    {
+        if (CurrentObject is not WadSpriteSequence && (PressedButtons & (PointerButtons.Right | PointerButtons.Middle)) == 0)
             _animationTimer.IsEnabled = AnimatePreview && ValidObject(CurrentObject);
     }
 
@@ -246,10 +239,10 @@ public abstract class PanelItemPreview : RenderingPanel
     {
         if (disposing)
         {
+            _preview?.Dispose();
+            _preview = null;
             _animationTimer.Stop();
             _animationTimer.Tick -= OnAnimationTick;
-            _wadRenderer?.Dispose();
-            _textureAllocator?.Dispose();
         }
 
         base.Dispose(disposing);

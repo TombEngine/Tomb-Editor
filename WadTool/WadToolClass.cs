@@ -250,15 +250,15 @@ namespace WadTool
 
         public class AnimationEditorMeshSelectedEvent : IEditorEvent
         {
-            public ObjectMesh Mesh { get; set; }
-            public AnimatedModel Model { get; set; }
-            public AnimationEditorMeshSelectedEvent(AnimatedModel model, ObjectMesh mesh)
+            public AnimationMesh? Mesh { get; set; }
+            public AnimationPose Model { get; set; }
+            public AnimationEditorMeshSelectedEvent(AnimationPose model, AnimationMesh? mesh)
             {
                 Model = model;
                 Mesh = mesh;
             }
         }
-        public void AnimationEditorMeshSelected(AnimatedModel model, ObjectMesh mesh)
+        public void AnimationEditorMeshSelected(AnimationPose model, AnimationMesh? mesh)
         {
             RaiseEvent(new AnimationEditorMeshSelectedEvent(model, mesh));
         }

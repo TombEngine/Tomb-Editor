@@ -1,0 +1,163 @@
+using System.Numerics;
+using TombEditor.Rendering;
+using TombEditor.Tests.Undo;
+using TombLib.Graphics;
+using TombLib.LevelData;
+using TombLib.Rendering;
+using TombLib.Rendering.Graphics.Backends.Vulkan;
+using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.Rendering;
+
+[TestClass]
+public sealed class LevelRendererTests
+{
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void StaticFacesRespectLightingAndMaterialChanges()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
+
+        var level = Level.CreateSimpleLevel();
+        level.Settings.GameVersion = TRVersion.Game.TombEngine;
+        var room = level.Rooms[0];
+        room.Properties.AmbientLight = new Vector3(0.5f);
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = CreateMesh() };
+        wad.Statics.Add(item.Id, item);
+        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center, Color = new Vector3(0.5f) });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+            using var surface = new OffscreenSurface(device, 65, 65);
+
+            var background = Vector4.Zero;
+
+            uint CenterPixel(bool showStatics, bool hideTransparentFaces, EditorMode mode = EditorMode.FaceEdit, bool realTint = false)
+            {
+                var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                    default, default, default, colors, false, false, false, false, false, showStatics, false, false,
+                    false, false, false, mode, 10, hideTransparentFaces: hideTransparentFaces, showRealTintForObjects: realTint);
+                var pixels = surface.Draw(background, commands => renderer.RenderFrame(commands, scene, [room]));
+                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+            }
+
+            Assert.AreEqual(0u, CenterPixel(false, true));
+            Assert.AreEqual(0xFF0000u, CenterPixel(true, true));
+            Assert.AreEqual(0xFF0000u, CenterPixel(true, false));
+            AssertRedIntensity(128, CenterPixel(true, true, EditorMode.Lighting));
+            AssertRedIntensity(64, CenterPixel(true, true, EditorMode.Lighting, true));
+            Assert.AreEqual(0xFF0000u, CenterPixel(true, true, EditorMode.FaceEdit, true));
+
+            projection *= Matrix4x4.CreateScale(-1.0f, 1.0f, 1.0f);
+            Assert.AreEqual(0xFF0000u, CenterPixel(true, true));
+
+            var face = item.Mesh.Polys[0];
+            face.Texture.BlendMode = BlendMode.Additive;
+            item.Mesh.Polys[0] = face;
+            renderer.InvalidateAllRooms();
+            background = new Vector4(0.0f, 0.0f, 1.0f, 1.0f);
+            Assert.AreEqual(0xFF00FFu, CenterPixel(true, true));
+            Assert.AreEqual(0xFF0000u, CenterPixel(true, false));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void PosedSkinReplacesHiddenBoneGeometry()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var level = Level.CreateSimpleLevel();
+        level.Settings.GameVersion = TRVersion.Game.TombEngine;
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var skin = CreateMesh();
+        var hidden = CreateMesh();
+        hidden.Hidden = true;
+        var item = new WadMoveable(new WadMoveableId(1)) { Skin = skin };
+        item.Bones.Add(new WadBone { Mesh = hidden });
+        var animation = new WadAnimation();
+        animation.KeyFrames.Add(new WadKeyFrame { Offset = new Vector3(256, 0, 0) });
+        item.Animations.Add(animation);
+
+        for (int i = 0; i < hidden.VertexPositions.Count; i++)
+            hidden.VertexPositions[i] -= Vector3.UnitX * 512.0f;
+
+        wad.Moveables.Add(item.Id, item);
+        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new MoveableInstance { WadObjectId = item.Id, Position = center });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+            true, false, false, false, false, false, false, EditorMode.FaceEdit, 10);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+            using var surface = new OffscreenSurface(device, 65, 65);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(0xFF0000u, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
+            Assert.AreEqual(0u, BitConverter.ToUInt32(pixels, (32 * 65 + 16) * 4) & 0xFFFFFF);
+
+            animation.KeyFrames[0].Offset = new Vector3(-256, 0, 0);
+            renderer.InvalidateAllRooms();
+            pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(0u, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
+            Assert.AreEqual(0xFF0000u, BitConverter.ToUInt32(pixels, (32 * 65 + 16) * 4) & 0xFFFFFF);
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    private static void AssertRedIntensity(int expected, uint rgb)
+    {
+        Assert.AreEqual(0u, rgb & 0xFFFF);
+        Assert.AreEqual((double)expected, rgb >> 16, 1.0);
+    }
+
+    private static WadMesh CreateMesh()
+    {
+        var mesh = new WadMesh { LightingType = WadMeshLightingType.Normals };
+        mesh.VertexPositions.AddRange([new(-400, -400, 0), new(400, -400, 0), new(0, 400, 0)]);
+        var triangle = new WadPolygon
+        {
+            Shape = WadPolygonShape.Triangle,
+            Index1 = 1,
+            Index2 = 2,
+            Texture = new TextureArea
+            {
+                DoubleSided = true,
+                Texture = new WadTexture(ImageC.Red),
+                TexCoord1 = Vector2.UnitX,
+                TexCoord2 = Vector2.UnitY
+            }
+        };
+        mesh.Polys.Add(triangle);
+        return mesh;
+    }
+}

@@ -8,9 +8,7 @@
     <Reference Include="bzPSD">
       <HintPath>..\..\Libs\bzPSD.dll</HintPath>
     </Reference>
-    <SharpDXAssembly Include="SharpDX;SharpDX.D3DCompiler;SharpDX.Direct3D11;SharpDX.Direct3D11.Effects;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Compiler;SharpDX.Toolkit.Graphics" />
   </ItemGroup>
-  <Import Project="..\..\Libs\SharpDX.targets" />
   <ItemGroup>
     <InternalsVisibleTo Include="TombLib.Tests" />
   </ItemGroup>

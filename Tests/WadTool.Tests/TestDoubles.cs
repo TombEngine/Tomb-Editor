@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
@@ -210,14 +209,4 @@ internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
 
         return Task.FromResult(Decision);
     }
-}
-
-/// <summary>
-/// The device of a view model that a test builds without its viewport. A view model resolves its device only when a panel attaches, and a test that
-/// never attaches one must not create a Direct3D device: CI runners have no shader compiler, so the device fails there.
-/// </summary>
-internal static class NoRenderingDevice
-{
-    /// <summary>Gets a device source that fails the test when it is called.</summary>
-    public static Func<DeviceManager> Source { get; } = static () => throw new AssertFailedException("The test attached a 3D panel, which needs a Direct3D device.");
 }

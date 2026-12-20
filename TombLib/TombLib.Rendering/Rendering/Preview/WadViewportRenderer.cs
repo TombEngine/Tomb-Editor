@@ -1,0 +1,106 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using TombLib.Graphics;
+using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Graphics.Text;
+using TombLib.Wad;
+
+namespace TombLib.Rendering.Preview;
+
+/// <summary>Draws WAD mesh batches and editor overlays on a shared graphics device.</summary>
+public sealed class WadViewportRenderer : IDisposable
+{
+    private readonly IRhiDevice _device;
+    private readonly List<TextLabel> _labels = [];
+    private GizmoRenderer? _gizmo;
+    private GizmoRenderer? _secondaryGizmo;
+    private TextRenderer? _text;
+    private Matrix4x4[] _palette = [];
+    private Matrix4x4[] _inverseBind = [];
+    private AnimationPose? _source;
+
+    public WadObjectPreviewRenderer Objects { get; }
+    private TrianglePrimitiveRenderer? _triangles;
+    public TrianglePrimitiveRenderer Triangles => _triangles ??= new(_device);
+    public LinePrimitiveRenderer Lines { get; }
+
+    public WadViewportRenderer(IRhiDevice device)
+    {
+        _device = device;
+        Objects = new WadObjectPreviewRenderer(device);
+        Lines = new LinePrimitiveRenderer(device);
+    }
+
+    public void Begin()
+    {
+        Objects.BeginMeshBatch();
+        Lines.Begin();
+        _triangles?.Begin();
+        _labels.Clear();
+    }
+
+    /// <summary>Uses the pose shown by the animation controls, including interpolated frames.</summary>
+    public void DrawSkin(ICommandList commands, WadMesh skin, AnimationPose source, Matrix4x4 viewProjection)
+    {
+        if (_source != source || _palette.Length != source.BindPoseTransforms.Count)
+        {
+            _source = source;
+            _palette = new Matrix4x4[source.BindPoseTransforms.Count];
+            _inverseBind = new Matrix4x4[_palette.Length];
+
+            for (int i = 0; i < _palette.Length; i++)
+            {
+                if (!Matrix4x4.Invert(source.BindPoseTransforms[i], out _inverseBind[i]))
+                    _inverseBind[i] = Matrix4x4.Identity;
+            }
+        }
+
+        for (int i = 0; i < _palette.Length; i++)
+            _palette[i] = _inverseBind[i] * source.AnimationTransforms[i];
+
+        Objects.RenderSkin(commands, skin, viewProjection, _palette);
+    }
+
+    public OverlayFont LabelFont { get; set; }
+
+    public void AddLabel(TextLabel label) => _labels.Add(label);
+
+    public void DrawOverlays(ICommandList commands, Matrix4x4 viewProjection, int width, int height, BaseGizmo? gizmo, BaseGizmo? secondaryGizmo = null)
+    {
+        _triangles?.Flush(commands, viewProjection);
+        Lines.Flush(commands, viewProjection);
+
+        if (gizmo is not null)
+        {
+            _gizmo ??= new GizmoRenderer(_device);
+            _gizmo.Render(commands, gizmo.GetPublicState(), viewProjection);
+        }
+
+        if (secondaryGizmo is not null)
+        {
+            // Each gizmo needs its own dynamic buffer until the command list is submitted.
+            _secondaryGizmo ??= new GizmoRenderer(_device);
+            _secondaryGizmo.Render(commands, secondaryGizmo.GetPublicState(), viewProjection);
+        }
+
+        if (_labels.Count > 0)
+        {
+            _text ??= new TextRenderer(_device);
+            _text.Prepare(_labels, LabelFont);
+            _text.Render(commands, _labels, viewProjection, width, height);
+        }
+    }
+
+    public void Dispose()
+    {
+        _text?.Dispose();
+        _secondaryGizmo?.Dispose();
+        _gizmo?.Dispose();
+        _triangles?.Dispose();
+        Lines.Dispose();
+        Objects.Dispose();
+    }
+}
