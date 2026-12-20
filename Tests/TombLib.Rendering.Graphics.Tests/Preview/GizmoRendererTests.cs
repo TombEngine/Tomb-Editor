@@ -120,16 +120,43 @@ public sealed class GizmoRendererTests
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
+    [TestMethod]
+    public void TiltedRingUsesItsLocalAxesAndKeepsTheLastAngleAtThePivot()
+    {
+        var gizmo = new AxisGizmo { Tilt = MathF.PI / 2.0f };
+        var rotation = Matrix4x4.CreateRotationX(gizmo.Tilt);
+        var normal = Vector3.TransformNormal(Vector3.UnitZ, rotation);
+
+        Ray PointAt(Vector3 local) => new(Vector3.Transform(local, rotation) - normal * 200, normal);
+
+        var hit = gizmo.DoPicking(PointAt(-Vector3.UnitX * 128));
+        Assert.IsNotNull(hit);
+        gizmo.ActivateGizmo(hit);
+        Assert.AreEqual(GizmoMode.RotateZ, gizmo.GetPublicState().ActiveMode);
+        Assert.AreEqual(128.0f, gizmo.GetPublicState().RotationLastMouseRadius, 0.0001f);
+
+        gizmo.MouseMoved(Matrix4x4.Identity, PointAt(Vector3.UnitY * 128));
+        Assert.AreEqual(-MathF.PI / 2.0f, gizmo.Roll, 0.0001f);
+
+        gizmo.MouseMoved(Matrix4x4.Identity, PointAt(Vector3.Zero));
+        Assert.AreEqual(-MathF.PI / 2.0f, gizmo.Roll, 0.0001f);
+
+        gizmo.MouseMoved(Matrix4x4.Identity, PointAt(-Vector3.UnitX * 128));
+        Assert.AreEqual(0.0f, gizmo.Roll, 0.0001f);
+    }
+
     private sealed class AxisGizmo : BaseGizmo
     {
         public Vector3 Location { get; private set; }
+        public float Tilt { get; init; }
+        public float Roll { get; private set; }
         public float WidthFactor { get; private set; } = 1.0f;
 
         protected override Vector3 Position => Location;
         protected override Vector3 Scale => new(WidthFactor, 1, 1);
-        protected override float RotationX => 0.0f;
+        protected override float RotationX => Tilt;
         protected override float RotationY => 0.0f;
-        protected override float RotationZ => 0.0f;
+        protected override float RotationZ => Roll;
         protected override float Size => 128.0f;
         protected override float CenterCubeSize => 8.0f;
         protected override float TranslationConeSize => 20.0f;
@@ -140,7 +167,7 @@ public sealed class GizmoRendererTests
         protected override bool SupportTranslateY => false;
         protected override bool SupportTranslateZ => false;
         protected override bool SupportScale => true;
-        protected override bool SupportRotationX => false;
+        protected override bool SupportRotationX => true;
         protected override bool SupportRotationY => false;
         protected override bool SupportRotationZ => true;
 
@@ -151,6 +178,6 @@ public sealed class GizmoRendererTests
         protected override void GizmoScaleZ(float newScale) { }
         protected override void GizmoRotateX(float newAngle) { }
         protected override void GizmoRotateY(float newAngle) { }
-        protected override void GizmoRotateZ(float newAngle) { }
+        protected override void GizmoRotateZ(float newAngle) => Roll = newAngle;
     }
 }

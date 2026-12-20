@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using TombLib.Utils;
 
@@ -177,59 +178,74 @@ namespace TombLib.Graphics
                     }
                     break;
                 case GizmoMode.RotateY:
-                    {
-                        Plane rotationPlane = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitY, _frozenRotateMatrixY));
-                        Vector3 rotationIntersection;
-                        if (Collision.RayIntersectsPlane(ray, rotationPlane, out rotationIntersection))
-                        {
-                            Vector3 direction = rotationIntersection - Position;
-                            _rotationLastMouseRadius = direction.Length();
-                            direction = Vector3.Normalize(direction);
-
-                            float sin = Vector3.Dot(Vector3.UnitZ, direction);
-                            float cos = Vector3.Dot(rotationPlane.Normal, Vector3.Cross(Vector3.UnitZ, direction));
-                            _rotationLastMouseAngle = (float)Math.Atan2(-sin, cos);
-                            GizmoRotateY(SimplifyAngle(_rotationPickAngleOffset + _rotationLastMouseAngle));
-                        }
-                    }
-                    break;
                 case GizmoMode.RotateX:
-                    {
-                        Plane rotationPlane = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitX, _frozenRotateMatrixX));
-                        Vector3 rotationIntersection;
-                        if (Collision.RayIntersectsPlane(ray, rotationPlane, out rotationIntersection))
-                        {
-                            Vector3 direction = rotationIntersection - Position;
-                            _rotationLastMouseRadius = direction.Length();
-                            direction = Vector3.Normalize(direction);
-
-                            float sin = Vector3.Dot(Vector3.UnitY, direction);
-                            float cos = Vector3.Dot(rotationPlane.Normal, Vector3.Cross(Vector3.UnitY, direction));
-                            _rotationLastMouseAngle = (float)Math.Atan2(-sin, cos);
-                            GizmoRotateX(SimplifyAngle(_rotationPickAngleOffset + _rotationLastMouseAngle));
-                        }
-                    }
-                    break;
                 case GizmoMode.RotateZ:
-                    {
-                        Plane rotationPlane = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitZ, _frozenRotateMatrixZ));
-                        Vector3 rotationIntersection;
-                        if (Collision.RayIntersectsPlane(ray, rotationPlane, out rotationIntersection))
-                        {
-
-                            Vector3 direction = rotationIntersection - Position;
-                            _rotationLastMouseRadius = direction.Length();
-                            direction = Vector3.Normalize(direction);
-
-                            float sin = Vector3.Dot(Vector3.UnitY, direction);
-                            float cos = Vector3.Dot(rotationPlane.Normal, Vector3.Cross(Vector3.UnitY, direction));
-                            _rotationLastMouseAngle = (float)Math.Atan2(-sin, cos);
-                            GizmoRotateZ(SimplifyAngle(_rotationPickAngleOffset + _rotationLastMouseAngle));
-                        }
-                    }
+                    DragRotation(ray);
                     break;
             }
 
+            return true;
+        }
+
+        private void DragRotation(Ray ray)
+        {
+            var rotation = _mode switch
+            {
+                GizmoMode.RotateX => _frozenRotateMatrixX,
+                GizmoMode.RotateY => _frozenRotateMatrixY,
+                _ => _frozenRotateMatrixZ
+            };
+
+            if (!TryGetRingAngle(ray, _mode, rotation, out float angle, out float radius))
+                return;
+
+            _rotationLastMouseRadius = radius;
+            _rotationLastMouseAngle = angle;
+            float target = SimplifyAngle(_rotationPickAngleOffset + angle);
+
+            switch (_mode)
+            {
+                case GizmoMode.RotateX:
+                    GizmoRotateX(target);
+                    break;
+                case GizmoMode.RotateY:
+                    GizmoRotateY(target);
+                    break;
+                case GizmoMode.RotateZ:
+                    GizmoRotateZ(target);
+                    break;
+            }
+        }
+
+        private bool TryGetRingAngle(Ray ray, GizmoMode mode, Matrix4x4 rotation, out float angle, out float radius)
+        {
+            angle = radius = 0.0f;
+            var axis = mode switch
+            {
+                GizmoMode.RotateX => Vector3.UnitX,
+                GizmoMode.RotateY => Vector3.UnitY,
+                _ => Vector3.UnitZ
+            };
+            Vector3 center = Position;
+            var plane = MathC.CreatePlaneAtPoint(center, Vector3.TransformNormal(axis, rotation));
+
+            if (!Collision.RayIntersectsPlane(ray, plane, out Vector3 intersection))
+                return false;
+
+            // Measure in the same local frame as the rendered ring, even when it is vertical.
+            Vector3 local = Vector3.TransformNormal(intersection - center, Matrix4x4.Transpose(rotation));
+            radius = local.Length();
+
+            // The pivot has no defined angle. Keep the last valid rotation until the pointer leaves it.
+            if (radius <= 0.00001f)
+                return false;
+
+            angle = mode switch
+            {
+                GizmoMode.RotateX => MathF.Atan2(-local.Y, local.Z),
+                GizmoMode.RotateY => MathF.Atan2(-local.Z, local.X),
+                _ => MathF.Atan2(-local.Y, -local.X)
+            };
             return true;
         }
 
@@ -322,64 +338,29 @@ namespace TombLib.Graphics
                 }
             }
 
-            // Check for rotation
             float pickRadius = LineThickness / 2 + (Size * 0.045f);
 
-            if (SupportRotationZ)
-            {
-                Plane planeZ = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitZ, RotateMatrixZ));
-                Vector3 intersectionPoint;
-                if (Collision.RayIntersectsPlane(ray, planeZ, out intersectionPoint))
-                {
-                    var distance = (intersectionPoint - Position).Length();
-                    if (distance >= Size - pickRadius && distance <= Size + pickRadius)
-                    {
-                        Vector3 startDirection = Vector3.Normalize(intersectionPoint - Position);
+            if (SupportRotationZ && TryPickRing(ray, GizmoMode.RotateZ, RotateMatrixZ, pickRadius, out var z))
+                return z;
 
-                        float sin = Vector3.Dot(Vector3.UnitY, startDirection);
-                        float cos = Vector3.Dot(planeZ.Normal, Vector3.Cross(Vector3.UnitY, startDirection));
-                        return new PickingResultGizmo(GizmoMode.RotateZ, (float)Math.Atan2(-sin, cos), distance);
-                    }
-                }
-            }
+            if (SupportRotationX && TryPickRing(ray, GizmoMode.RotateX, RotateMatrixX, pickRadius, out var x))
+                return x;
 
-            if (SupportRotationX)
-            {
-                Plane planeX = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitX, RotateMatrixX));
-                Vector3 intersectionPoint;
-                if (Collision.RayIntersectsPlane(ray, planeX, out intersectionPoint))
-                {
-                    var distance = (intersectionPoint - Position).Length();
-                    if (distance >= Size - pickRadius && distance <= Size + pickRadius)
-                    {
-                        Vector3 startDirection = Vector3.Normalize(intersectionPoint - Position);
-
-                        float sin = Vector3.Dot(Vector3.UnitY, startDirection);
-                        float cos = Vector3.Dot(planeX.Normal, Vector3.Cross(Vector3.UnitY, startDirection));
-                        return new PickingResultGizmo(GizmoMode.RotateX, (float)Math.Atan2(-sin, cos), distance);
-                    }
-                }
-            }
-
-            if (SupportRotationY)
-            {
-                Plane planeY = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitY, RotateMatrixY));
-                Vector3 intersectionPoint;
-                if (Collision.RayIntersectsPlane(ray, planeY, out intersectionPoint))
-                {
-                    var distance = (intersectionPoint - Position).Length();
-                    if (distance >= Size - pickRadius && distance <= Size + pickRadius)
-                    {
-                        Vector3 startDirection = Vector3.Normalize(intersectionPoint - Position);
-
-                        float sin = Vector3.Dot(Vector3.UnitZ, startDirection);
-                        float cos = Vector3.Dot(planeY.Normal, Vector3.Cross(Vector3.UnitZ, startDirection));
-                        return new PickingResultGizmo(GizmoMode.RotateY, (float)Math.Atan2(-sin, cos), distance);
-                    }
-                }
-            }
+            if (SupportRotationY && TryPickRing(ray, GizmoMode.RotateY, RotateMatrixY, pickRadius, out var y))
+                return y;
 
             return null;
+        }
+
+        private bool TryPickRing(Ray ray, GizmoMode mode, Matrix4x4 rotation, float tolerance, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        {
+            hit = null;
+
+            if (!TryGetRingAngle(ray, mode, rotation, out float angle, out float radius) || Math.Abs(radius - Size) > tolerance)
+                return false;
+
+            hit = new PickingResultGizmo(mode, angle, radius);
+            return true;
         }
 
         public void ActivateGizmo(PickingResultGizmo pickingResult)
@@ -393,7 +374,7 @@ namespace TombLib.Graphics
                  pickingResult.Mode == GizmoMode.RotateX ? RotationX :
                  pickingResult.Mode == GizmoMode.RotateZ ? RotationZ : 0.0f) - pickingResult.RotationPickAngle);
             _rotationLastMouseAngle = SimplifyAngle(pickingResult.RotationPickAngle);
-            _rotationLastMouseRadius = pickingResult.Distance;
+            _rotationLastMouseRadius = pickingResult.RotationPickDistance;
 
             _frozenRotateMatrixY = RotateMatrixY;
             _frozenRotateMatrixX = RotateMatrixX;
