@@ -14,8 +14,10 @@ namespace TombLib.Tests.LevelData.Compilers.TombEngine;
 /// The sections of the compiler's intermediate lists and the decoded pixels of the texture atlases are the same on every platform and are compared
 /// everywhere. The checksums of the whole file and of its blocks hold the sky page decoded through GDI+ and exact float bits, and the textures compressed
 /// by DirectXTex exist on Windows only; they are compared on Windows only and are written there.
+/// Until a Windows golden is committed, its test ends inconclusive on Windows too.
 /// </remarks>
 [TestClass]
+[DoNotParallelize]
 public class TombEngineCompiledOutputGoldenTests
 {
     private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "LevelData", "Compilers", "TombEngine", "Goldens");
@@ -37,7 +39,7 @@ public class TombEngineCompiledOutputGoldenTests
         if (!OperatingSystem.IsWindows())
             Assert.Inconclusive("The whole level file holds the sky page decoded through GDI+; its goldens are written and compared on Windows.");
 
-        Golden.Verify(s_goldenFolder, levelName + ".tombengine", Compile(levelName).WindowsOnly, ".windows.txt");
+        Golden.VerifyOnceWritten(s_goldenFolder, levelName + ".tombengine", Compile(levelName).WindowsOnly, ".windows.txt", "on Windows");
     }
 
     [TestMethod]
@@ -47,7 +49,8 @@ public class TombEngineCompiledOutputGoldenTests
         if (!OperatingSystem.IsWindows())
             Assert.Inconclusive("DirectXTex compresses the textures on Windows only.");
 
-        Golden.Verify(s_goldenFolder, "Objects.tombengine.compressed", Compile("Objects", compressTextures: true).WindowsOnly, ".windows.txt");
+        Golden.VerifyOnceWritten(s_goldenFolder, "Objects.tombengine.compressed", Compile("Objects", compressTextures: true).WindowsOnly, ".windows.txt",
+            "on Windows");
     }
 
     private static CompiledOutput Compile(string levelName)

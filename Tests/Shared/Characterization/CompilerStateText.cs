@@ -9,6 +9,7 @@ using System.Runtime.ExceptionServices;
 using System.Text;
 using TombLib.IO;
 using TombLib.LevelData;
+using TombLib.Types;
 
 namespace TestSupport;
 
@@ -35,6 +36,24 @@ public static class CompilerStateText
             ?? throw new InvalidOperationException($"The field {name} of {owner.GetType().Name} was not found; the test has to follow the change.");
 
         return field.GetValue(owner);
+    }
+
+    /// <summary>Gets a private or public field of a compiler object that must hold a value.</summary>
+    /// <param name="owner">The object.</param>
+    /// <param name="name">The name of the field.</param>
+    public static object RequiredField(object owner, string name)
+        => Field(owner, name) ?? throw new InvalidOperationException($"The field {name} of {owner.GetType().Name} is empty.");
+
+    /// <summary>Sets a private or public field of a compiler object, for a test that runs single steps of a compile.</summary>
+    /// <param name="owner">The object.</param>
+    /// <param name="name">The name of the field.</param>
+    /// <param name="value">The value.</param>
+    public static void SetField(object owner, string name, object? value)
+    {
+        FieldInfo field = FindField(owner.GetType(), name)
+            ?? throw new InvalidOperationException($"The field {name} of {owner.GetType().Name} was not found; the test has to follow the change.");
+
+        field.SetValue(owner, value);
     }
 
     /// <summary>Gets a public property of a compiler object.</summary>
@@ -109,8 +128,8 @@ public static class CompilerStateText
 
     /// <summary>
     /// Writes a value as one line: numbers, flags and enums as they are, floats with four decimals, a room by its name, a sequence in brackets, and a
-    /// structure as its fields in the order of their declaration (auto-properties by their names). Types of the level model other than a room are
-    /// written by their type name only, because their state is not part of the compiled output.
+    /// structure as its fields in the order of their declaration (auto-properties by their names). Types of the level model other than a room and a
+    /// blend curve (which TombEngine writes as its points) are written by their type name only, because their state is not part of the compiled output.
     /// </summary>
     /// <param name="value">The value.</param>
     /// <param name="skip">Names of fields of the top value to leave out (helper data that the compiler does not write).</param>
@@ -145,6 +164,18 @@ public static class CompilerStateText
                 return;
             case Room room:
                 text.Append("room ").Append(room.Name);
+                return;
+            case BezierCurve2 curve:
+                // A blend curve of the level model that TombEngine writes as its four points, in the order of the file.
+                text.Append("{Start=");
+                Append(text, curve.Start, depth + 1, path, []);
+                text.Append(" End=");
+                Append(text, curve.End, depth + 1, path, []);
+                text.Append(" StartHandle=");
+                Append(text, curve.StartHandle, depth + 1, path, []);
+                text.Append(" EndHandle=");
+                Append(text, curve.EndHandle, depth + 1, path, []);
+                text.Append('}');
                 return;
             case IConvertible convertible when value.GetType().IsPrimitive || value is decimal:
                 text.Append(convertible.ToString(CultureInfo.InvariantCulture));

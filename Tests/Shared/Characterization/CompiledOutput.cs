@@ -35,7 +35,8 @@ public sealed class CompiledOutput
         ("zones", "_zones"), ("items", "_items"), ("ai items", "_aiItems")
     ];
 
-    // The extra data that the TRX engines read from the end of the level file.
+    // The extra data that the TRX engines read from the end of the level file. The texture pages stay empty because the levels keep the default
+    // TrxTextureBitDepth; an 8-bit depth would pack the pages through GDI+ (PackTextureMap32To8Bit) and belong in the Windows part.
     private static readonly (string Title, string Method)[] s_trxData =
     [
         ("trx flyby cameras", "GenerateFlybyCameras"), ("trx sector edits", "GenerateTrxSectorEdits"), ("trx texture pages", "GenerateTrxTexPages"),
@@ -96,14 +97,15 @@ public sealed class CompiledOutput
     private static string DescribeClassic(Level level, LevelCompiler compiler)
     {
         var text = new StringBuilder();
-        var rooms = (Room?[])Required(compiler, "_sortedRooms");
-        var tempRooms = (IDictionary)Required(compiler, "_tempRooms");
-        object textures = Required(compiler, "_textureInfoManager");
-        var texturePages = (byte[])Required(compiler, "_texture32Data");
+        var rooms = (Room?[])CompilerStateText.RequiredField(compiler, "_sortedRooms");
+        var tempRooms = (IDictionary)CompilerStateText.RequiredField(compiler, "_tempRooms");
+        object textures = CompilerStateText.RequiredField(compiler, "_textureInfoManager");
+        var texturePages = (byte[])CompilerStateText.RequiredField(compiler, "_texture32Data");
 
         WriteRooms(text, rooms.OfType<Room>(), tempRooms);
-        WriteFloorData(text, (IList)Required(compiler, "_floorData"));
-        text.AppendLine("plugin floor data: " + CompilerStateText.Summary(CompilerStateText.Entries(Required(compiler, "_pluginFloorData")).Cast<byte>().ToArray()));
+        WriteFloorData(text, (IList)CompilerStateText.RequiredField(compiler, "_floorData"));
+        byte[] pluginFloorData = CompilerStateText.Entries(CompilerStateText.RequiredField(compiler, "_pluginFloorData")).Cast<byte>().ToArray();
+        text.AppendLine("plugin floor data: " + CompilerStateText.Summary(pluginFloorData));
         text.AppendLine("object textures: " + CompilerStateText.Summary(CompilerStateText.Written(writer => CompilerStateText.Call(textures, "WriteTextureInfos", writer, level))));
         text.AppendLine("animated textures: " + CompilerStateText.Summary(CompilerStateText.Written(writer => CompilerStateText.Call(textures, "WriteAnimatedTextures", writer))));
         text.AppendLine("uv rotate sets: " + Invariant.I((int)(CompilerStateText.Property(textures, "UvRotateCount") ?? 0)));
@@ -126,13 +128,13 @@ public sealed class CompiledOutput
     private static string DescribeTombEngine(Level level, LevelCompiler compiler)
     {
         var text = new StringBuilder();
-        var tempRooms = (IDictionary)Required(compiler, "_tempRooms");
-        object textures = Required(compiler, "_textureInfoManager");
-        var materials = (IDictionary)Required(compiler, "_materialDictionary");
-        var script = (KeyValuePair<int, string>)Required(compiler, "_luaPropertyScriptBlob");
+        var tempRooms = (IDictionary)CompilerStateText.RequiredField(compiler, "_tempRooms");
+        object textures = CompilerStateText.RequiredField(compiler, "_textureInfoManager");
+        var materials = (IDictionary)CompilerStateText.RequiredField(compiler, "_materialDictionary");
+        var script = (KeyValuePair<int, string>)CompilerStateText.RequiredField(compiler, "_luaPropertyScriptBlob");
 
         WriteRooms(text, level.ExistingRooms, tempRooms);
-        WriteFloorData(text, (IList)Required(compiler, "_floorData"));
+        WriteFloorData(text, (IList)CompilerStateText.RequiredField(compiler, "_floorData"));
         text.AppendLine("animated textures: " + CompilerStateText.Summary(CompilerStateText.Written(writer => CompilerStateText.Call(textures, "WriteAnimatedTextures", writer))));
 
         foreach ((string title, string field) in s_tombEngineLists)
@@ -201,7 +203,7 @@ public sealed class CompiledOutput
     // The sound map (which sound id plays which sound info) as its used entries, and the ids of the sound infos.
     private static void WriteSoundMap(StringBuilder text, LevelCompiler compiler)
     {
-        var map = (short[])Required(compiler, "_finalSoundMap");
+        var map = (short[])CompilerStateText.RequiredField(compiler, "_finalSoundMap");
         var infos = CompilerStateText.Entries(CompilerStateText.Field(compiler, "_finalSoundInfosList")).Cast<WadSoundInfo>();
         var used = Enumerable.Range(0, map.Length).Where(id => map[id] >= 0).Select(id => Invariant.I(id) + "=" + Invariant.I(map[id]));
 
@@ -359,7 +361,4 @@ public sealed class CompiledOutput
 
         return result.ToArray();
     }
-
-    private static object Required(object owner, string name)
-        => CompilerStateText.Field(owner, name) ?? throw new InvalidOperationException($"The field {name} of {owner.GetType().Name} is empty after the compile.");
 }

@@ -20,6 +20,11 @@ namespace TestSupport;
 /// (empty paths: the textures embedded in TombLib). The TombEngine compiler reads the version of the game executable (without it, it warns) and copies
 /// the node scripts of the editor catalogs into <c>Scripts/Engine/NodeCatalogs</c> of the game folder. Both look for sound samples in the sound paths of
 /// the level settings (here only <c>Sound/Samples</c> of the game folder). The folder is deleted after the compile.
+/// <para>
+/// A compile sets the working folder of the whole process to the temporary folder (a Debug build of the compilers writes diagnostic files there), so
+/// tests that compile must not run in parallel with each other or with tests that use the working folder; their classes are marked
+/// <c>[DoNotParallelize]</c>.
+/// </para>
 /// </remarks>
 public sealed class CompiledLevel
 {
@@ -51,16 +56,16 @@ public sealed class CompiledLevel
         string previousDirectory = Directory.GetCurrentDirectory();
         var reporter = new CollectingProgressReporter();
 
-        Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? game);
-
         level.Settings.LevelFilePath = Path.Combine(root, "Project", "level.prj2");
         level.Settings.GameDirectory = game;
         level.Settings.GameExecutableFilePath = Path.Combine(game, "game.exe");
         level.Settings.WadSoundPaths = [new WadSoundPath(Path.Combine(game, "Sound", "Samples"))];
-        fillGameFolder?.Invoke(game);
 
         try
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? game);
+            fillGameFolder?.Invoke(game);
+
             // A Debug build of the compilers writes diagnostic files (Portals.txt, OutputDebug) to the working folder; keep them in the game folder.
             Directory.SetCurrentDirectory(root);
 
@@ -80,7 +85,9 @@ public sealed class CompiledLevel
         finally
         {
             Directory.SetCurrentDirectory(previousDirectory);
-            Directory.Delete(root, recursive: true);
+
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
         }
     }
 }

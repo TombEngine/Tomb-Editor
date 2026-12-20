@@ -14,8 +14,10 @@ namespace TombLib.Tests.LevelData.Compilers;
 /// <remarks>
 /// The sections of the compiler's intermediate lists are the same on every platform and are compared everywhere. The checksums of the whole file and of
 /// its blocks hold pages decoded through GDI+ and exact float bits; they are compared on Windows only and are written there.
+/// Until a Windows golden is committed, its test ends inconclusive on Windows too.
 /// </remarks>
 [TestClass]
+[DoNotParallelize]
 public class ClassicCompiledOutputGoldenTests
 {
     private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "LevelData", "Compilers", "Goldens");
@@ -40,7 +42,7 @@ public class ClassicCompiledOutputGoldenTests
         if (!OperatingSystem.IsWindows())
             Assert.Inconclusive("The whole level files hold pages decoded through GDI+; their goldens are written and compared on Windows.");
 
-        Golden.Verify(s_goldenFolder, levelName + ".classic", Describe(levelName, output => output.WindowsOnly), ".windows.txt");
+        Golden.VerifyOnceWritten(s_goldenFolder, levelName + ".classic", Describe(levelName, output => output.WindowsOnly), ".windows.txt", "on Windows");
     }
 
     private static string Describe(string levelName, Func<CompiledOutput, string> part)

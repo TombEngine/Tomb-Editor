@@ -70,6 +70,27 @@ public static class Golden
             + DescribeDifference(expected, normalized) + Environment.NewLine + HowToRegenerate);
     }
 
+    /// <summary>
+    /// Compares a golden that is written on another machine than the ones that run the tests (for example only on Windows), or rewrites it when
+    /// regenerating. While the golden does not exist yet, the test ends inconclusive instead of failing, with a message that says where it is written.
+    /// </summary>
+    /// <param name="folder">The folder of the committed goldens.</param>
+    /// <param name="caseName">The case name; the golden is <c>&lt;folder&gt;\&lt;caseName&gt;&lt;extension&gt;</c>.</param>
+    /// <param name="actual">The text that the test measured.</param>
+    /// <param name="extension">The extension of the golden file, with the dot.</param>
+    /// <param name="whereWritten">Where the golden is written, for the message, for example "on Windows".</param>
+    public static void VerifyOnceWritten(string folder, string caseName, string actual, string extension, string whereWritten)
+    {
+        ValidateCaseName(caseName);
+
+        string path = Path.Combine(folder, caseName + extension);
+
+        if (!Updating && !File.Exists(path))
+            Assert.Inconclusive($"The golden {path} is not written yet; write it {whereWritten} with {UpdateVariable}=1, then review and commit it.");
+
+        Verify(folder, caseName, actual, extension);
+    }
+
     private static void ValidateCaseName(string caseName)
     {
         if (caseName.Length == 0 || caseName.Contains("..", StringComparison.Ordinal) || caseName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)

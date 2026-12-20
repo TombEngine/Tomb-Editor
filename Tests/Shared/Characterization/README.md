@@ -19,7 +19,7 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 | `CompileLevels.cs` | Levels for full compiles: the floor and portal levels of `PathfindingLevels`, ceilings, shading and objects, every face textured, a wad with Lara, and the sound catalog and sample the objects level needs in the game folder. |
 | `CompiledLevel.cs` | Compiles a level with the compiler of its engine into a temporary game folder and keeps the file and the warnings. |
 | `CompiledOutput.cs` | The compiled output as golden text: the sections of the compiler's lists (and the decoded atlases of TombEngine) for every platform, the checksums of the whole file and its blocks for Windows. |
-| `CompilerStateText.cs` | Reads the private lists of a compiler by reflection and writes them as lines and checksums. |
+| `CompilerStateText.cs` | Reads, sets and calls private members of a compiler by reflection (also for `CompiledPathfinding`) and writes its lists as lines and checksums. |
 | `CollectingProgressReporter.cs` | A progress reporter that keeps the warnings a level compiler reports, for the pathfinding dump and the compiler tests. |
 | `WadFixture.cs` | The fixture wads of the WadTool tests, built in code. |
 
@@ -86,4 +86,6 @@ Some output goes through GDI+, DirectXTex or the Windows audio codecs, or carrie
 Windows and Linux can compute differently. A test keeps that part in its own golden, named `<case>.windows.txt`, marks
 the test with `[TestCategory("WindowsGolden")]` and ends as inconclusive on other platforms. Those goldens are written
 on Windows with `TE_UPDATE_GOLDENS=1`; the other goldens of the same test are compared on every platform. The compiled
-output goldens (`CompiledOutput`) are split this way.
+output goldens (`CompiledOutput`) are split this way. Such a test compares through `Golden.VerifyOnceWritten`: until
+its golden is committed, it ends as inconclusive on Windows too (and the CI test job stays green), with a message that
+says how to write it.

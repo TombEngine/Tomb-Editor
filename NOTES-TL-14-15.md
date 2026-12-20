@@ -93,28 +93,53 @@ null material that `EnsureUniqueMaterialNames` dereferences).
   and hold no GDI+ output, so they should match on Windows, but a value on a rounding edge of the fourth decimal
   could differ (the C runtime's sine and power can differ in the last bit). If a portable golden fails on Windows, the
   Windows result is authoritative: regenerate there and say so in the commit.
-- The `.windows.txt` goldens do not exist yet, so the 27 `WindowsGolden` tests fail on Windows until they are written
-  there (see below). They are inconclusive on Linux.
+- The `.windows.txt` goldens do not exist yet. The 27 `WindowsGolden` tests compare through `Golden.VerifyOnceWritten`:
+  while their golden is missing (and `TE_UPDATE_GOLDENS` is not set) they end inconclusive on Windows too, so the CI
+  test job (`job_build.yml` runs TombLib.Tests on windows-latest with no filter) stays green until someone writes them
+  there (see below). They are inconclusive on Linux in any case. Once a Windows golden is committed, a difference fails
+  on Windows as usual.
 - DirectXTex compression (`CompressTextures`) only runs on Windows; its golden is one of the missing ones.
 - Imported geometry is not in these levels (it is G8 and needs a device).
 
 ## To do on Windows
 
 1. Build, then run `dotnet test Tests/TombLib.Tests/TombLib.Tests.csproj --filter "FullyQualifiedName~CompiledOutputGoldenTests"`
-   with `TE_UPDATE_GOLDENS=1` once (the run fails on purpose), review that only `*.windows.txt` files were added and
+   with `TE_UPDATE_GOLDENS=1` once (the run fails on purpose; before that run the 27 Windows tests are inconclusive),
+   review that only `*.windows.txt` files were added and
    that the portable goldens did not change, commit them, and run again without the variable: 53 tests pass.
 2. Run the same filter twice more to see that the Windows goldens are stable (the TombEngine machine hash is excluded;
    anything else that moves is a new trap for section 5.3).
 3. No UI changed; nothing to open.
 
+## Review fixes
+
+- CI: the Windows-only goldens use the new `Golden.VerifyOnceWritten` (inconclusive while the golden is not written,
+  with a message that says to write it on Windows with `TE_UPDATE_GOLDENS=1`), so the 27 tests no longer fail the
+  Windows CI job before the goldens exist.
+- `CompilerStateText` printed `BezierCurve2` (a `TombLib.Types` class) by its type name, so the blend curves of the
+  TombEngine animations and state changes, which `TombEngineMoveable.Write` writes, were missing from the portable
+  `moveables` checksum. It now prints a curve as its four points in the order of the file (Start, End, StartHandle,
+  EndHandle). The 13 `.tombengine.txt` goldens were regenerated; only their `moveables` line changed (the fixture wad
+  has a non-linear blend curve on Lara's walk).
+- `CompiledPathfinding` (AG-29) now uses the reflection access of `CompilerStateText` (`Call`, `RequiredField`, and
+  `SetField`, moved there) instead of its own copies; `CompiledOutput` uses `RequiredField` too. The AG-29 pathfinding
+  goldens are byte-equal (`PathfindingGoldenTests` pass unchanged).
+- The `trx texture pages` finding is not a GDI+ leak today: the levels keep the default `TrxTextureBitDepth`, so
+  `GenerateTrxTexPages` yields nothing and `PackTextureMap32To8Bit` never runs (every golden holds `n=0`). A comment in
+  `CompiledOutput` says so and that an 8-bit depth would belong in the Windows part.
+- `CompiledLevel` creates and fills the temporary folder inside the `try`, so it is deleted when filling fails, and
+  says that a compile changes the working folder of the process; both test classes are `[DoNotParallelize]`.
+- Section 5.2 of `docs/tomblib-architecture.md`: the G4 row points to the answer in section 10 instead of the unsure note.
+
 ## Tests run on Linux
 
 - `Tools/CloudSession/run-tests-linux.sh TombLib.Tests -- --filter "FullyQualifiedName~CompiledOutputGoldenTests"`:
-  26 passed, 27 skipped (inconclusive: the Windows goldens), five runs in a row, no flicker.
+  26 passed, 27 skipped (inconclusive: the Windows goldens), five runs in a row, no flicker. After the review fixes,
+  the same filter plus `PathfindingGoldenTests`, `RepositoryHygiene` and the layering tests: 58 passed, 27 skipped.
 - `Tools/CloudSession/run-tests-linux.sh TombLib.Tests` (whole project): 717 passed, 35 skipped, 99 failed; the
   failures are 91 test names, exactly the TombLib.Tests entries of `Tools/CloudSession/linux-test-baseline.txt` (WPF
-  and Windows-only tests). No new failure and none fixed by the System.Drawing change. `RepositoryHygieneTests`,
-  `TombLibLayeringTests` and `DependencyLayeringTests` pass.
+  and Windows-only tests). No new failure and none fixed by the System.Drawing change. The same after the review
+  fixes. `RepositoryHygieneTests`, `TombLibLayeringTests` and `DependencyLayeringTests` pass.
 - Full solution build (`dotnet build "Tomb Editor.slnx" -c Debug -p:Platform=x64`): 0 errors, no warning in a touched
   file (the ImageSharp advisories on TombLib.Tests come from the package that TombLib references).
 

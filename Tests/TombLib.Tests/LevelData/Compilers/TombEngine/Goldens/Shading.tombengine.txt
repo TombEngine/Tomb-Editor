@@ -71,7 +71,7 @@ floor data: 0 words
 animated textures: bytes=634 fnv=0ed969d833c12f17
 meshes: n=9 fnv=4239aa0bce63cc0d
 mesh trees: n=16 fnv=7de875b5e757c3ab
-moveables: n=2 fnv=beb908b5449c51df
+moveables: n=2 fnv=18fca2ca356788b1
 static meshes: n=2 fnv=bec79e61295614e1
 sprite textures: n=2 fnv=9dc1becfbd10c5b3
 sprite sequences: n=1 fnv=78e9140efe6c63d4

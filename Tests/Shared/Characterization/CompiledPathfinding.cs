@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using TombLib.LevelData;
@@ -15,14 +14,12 @@ namespace TestSupport;
 
 /// <summary>
 /// Runs the level compiler of a level's engine up to its enemy pathfinding data and writes that data as text: the boxes, the overlaps, the zones, the box
-/// of every sector, and the warnings that the pathfinding step reported. The compiler has no entry point for this and a full build needs wads and a game
-/// folder, so this calls its private steps by reflection (prepare the textures, build the rooms, find the reachable rooms, build the pathfinding data),
-/// in the order of a full build; a rename fails with a message that says so.
+/// of every sector, and the warnings that the pathfinding step reported. The compiler has no entry point for this, so this calls its private steps
+/// through <see cref="CompilerStateText"/> (prepare the textures, build the rooms, find the reachable rooms, build the pathfinding data), in the order of
+/// a full build; a rename fails with a message that says so.
 /// </summary>
 public static class CompiledPathfinding
 {
-    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-
     /// <summary>Compiles the pathfinding data of a level with the compiler of its game version and returns it as text.</summary>
     /// <param name="level">The level, built for the game version to compile.</param>
     public static string Dump(Level level)
@@ -43,26 +40,26 @@ public static class CompiledPathfinding
         using var compiler = new LevelCompilerClassicTR(level, Path.Combine(Path.GetTempPath(), "pathfinding.tr4"), reporter);
         var sortedRooms = level.GetRearrangedRooms(reporter);
 
-        Set(compiler, "_textureInfoManager", new TombLib.LevelData.Compilers.Util.TexInfoManager(level, reporter, 256));
-        Set(compiler, "_sortedRooms", sortedRooms);
-        Call(compiler, "BuildRooms");
-        Call(compiler, "GetAllReachableRooms");
+        CompilerStateText.SetField(compiler, "_textureInfoManager", new TombLib.LevelData.Compilers.Util.TexInfoManager(level, reporter, 256));
+        CompilerStateText.SetField(compiler, "_sortedRooms", sortedRooms);
+        CompilerStateText.Call(compiler, "BuildRooms");
+        CompilerStateText.Call(compiler, "GetAllReachableRooms");
 
         reporter.Warnings.Clear();
-        Call(compiler, "BuildPathFindingData");
+        CompilerStateText.Call(compiler, "BuildPathFindingData");
 
         bool packed = level.Settings.GameVersion.Native() >= TRVersion.Game.TR3;
-        var tempRooms = (IDictionary)Get(compiler, "_tempRooms");
+        var tempRooms = (IDictionary)CompilerStateText.RequiredField(compiler, "_tempRooms");
 
         WriteRooms(text, sortedRooms);
         WriteWarnings(text, reporter);
-        WriteList(text, "boxes", (IList)Get(compiler, "_boxes"), Fields);
-        WriteList(text, "overlaps", (IList)Get(compiler, "_overlaps"), value => "0x" + ((ushort)value).ToString("X4"));
-        WriteList(text, "zones", (IList)Get(compiler, "_zones"), Fields);
+        WriteList(text, "boxes", (IList)CompilerStateText.RequiredField(compiler, "_boxes"), Fields);
+        WriteList(text, "overlaps", (IList)CompilerStateText.RequiredField(compiler, "_overlaps"), value => "0x" + ((ushort)value).ToString("X4"));
+        WriteList(text, "zones", (IList)CompilerStateText.RequiredField(compiler, "_zones"), Fields);
         WriteSectors(text, level, room =>
         {
             object tempRoom = tempRooms[room] ?? throw new InvalidOperationException("The compiler has no data of the room " + room.Name + ".");
-            var sectors = (IList)Get(tempRoom, "Sectors", BindingFlags.Instance | BindingFlags.Public);
+            var sectors = (IList)CompilerStateText.RequiredField(tempRoom, "Sectors");
             return index => ClassicBox((ushort)BoxIndex(room, sectors, index), packed);
         });
     }
@@ -71,28 +68,28 @@ public static class CompiledPathfinding
     {
         using var compiler = new LevelCompilerTombEngine(level, Path.Combine(Path.GetTempPath(), "pathfinding.ten"), reporter);
 
-        Set(compiler, "_textureInfoManager", new TombEngineTexInfoManager(level, reporter, 256));
-        Call(compiler, "BuildRooms", CancellationToken.None);
-        Call(compiler, "GetAllReachableRooms");
+        CompilerStateText.SetField(compiler, "_textureInfoManager", new TombEngineTexInfoManager(level, reporter, 256));
+        CompilerStateText.Call(compiler, "BuildRooms", CancellationToken.None);
+        CompilerStateText.Call(compiler, "GetAllReachableRooms");
 
         reporter.Warnings.Clear();
-        Call(compiler, "BuildPathFindingData");
+        CompilerStateText.Call(compiler, "BuildPathFindingData");
 
-        var tempRooms = (IDictionary)Get(compiler, "_tempRooms");
+        var tempRooms = (IDictionary)CompilerStateText.RequiredField(compiler, "_tempRooms");
 
         WriteRooms(text, level.Rooms);
         WriteWarnings(text, reporter);
-        WriteList(text, "boxes", (IList)Get(compiler, "_boxes"), Fields);
-        WriteList(text, "overlaps", (IList)Get(compiler, "_overlaps"), Fields);
-        WriteList(text, "zones", (IList)Get(compiler, "_zones"), zone =>
+        WriteList(text, "boxes", (IList)CompilerStateText.RequiredField(compiler, "_boxes"), Fields);
+        WriteList(text, "overlaps", (IList)CompilerStateText.RequiredField(compiler, "_overlaps"), Fields);
+        WriteList(text, "zones", (IList)CompilerStateText.RequiredField(compiler, "_zones"), zone =>
         {
-            var groups = (int[][])Get(zone, "Zones", BindingFlags.Instance | BindingFlags.Public);
+            var groups = (int[][])CompilerStateText.RequiredField(zone, "Zones");
             return string.Join(" | ", groups.Select(group => string.Join(" ", group.Select(value => Invariant.I(value)))));
         });
         WriteSectors(text, level, room =>
         {
             object tempRoom = tempRooms[room] ?? throw new InvalidOperationException("The compiler has no data of the room " + room.Name + ".");
-            var sectors = (IList)Get(tempRoom, "Sectors", BindingFlags.Instance | BindingFlags.Public);
+            var sectors = (IList)CompilerStateText.RequiredField(tempRoom, "Sectors");
             return index =>
             {
                 int box = (int)BoxIndex(room, sectors, index);
@@ -105,7 +102,7 @@ public static class CompiledPathfinding
     private static object BoxIndex(Room room, IList sectors, int index)
     {
         object sector = sectors[index] ?? throw new InvalidOperationException("The room " + room.Name + " has an empty sector.");
-        return Get(sector, "BoxIndex", BindingFlags.Instance | BindingFlags.Public);
+        return CompilerStateText.RequiredField(sector, "BoxIndex");
     }
 
     // The classic compilers keep the box of a sector above four bits of footstep sound from TR3 on, and give 0x7FF (TR3 on) or 0xFFFF for no box.
@@ -167,36 +164,5 @@ public static class CompiledPathfinding
     {
         var fields = value.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public).OrderBy(field => field.MetadataToken);
         return string.Join(" ", fields.Select(field => field.Name + "=" + Convert.ToString(field.GetValue(value), System.Globalization.CultureInfo.InvariantCulture)));
-    }
-
-    private static object Get(object owner, string name, BindingFlags flags = Private)
-    {
-        FieldInfo field = owner.GetType().GetField(name, flags)
-            ?? throw new InvalidOperationException($"The field {name} of {owner.GetType().Name} was not found; the test has to follow the change.");
-
-        return field.GetValue(owner) ?? throw new InvalidOperationException($"The field {name} of {owner.GetType().Name} is empty.");
-    }
-
-    private static void Set(object owner, string name, object value)
-    {
-        FieldInfo field = owner.GetType().GetField(name, Private)
-            ?? throw new InvalidOperationException($"The field {name} of {owner.GetType().Name} was not found; the test has to follow the change.");
-
-        field.SetValue(owner, value);
-    }
-
-    private static void Call(object owner, string name, params object[] arguments)
-    {
-        MethodInfo method = owner.GetType().GetMethod(name, Private)
-            ?? throw new InvalidOperationException($"The method {name} of {owner.GetType().Name} was not found; the test has to follow the change.");
-
-        try
-        {
-            method.Invoke(owner, arguments);
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
-        {
-            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
-        }
     }
 }
