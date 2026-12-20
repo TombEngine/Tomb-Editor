@@ -616,6 +616,7 @@ public sealed class LevelRenderer : IDisposable
         var verts = GC.AllocateUninitializedArray<RoomVertex>(opaqueCount + transparentCount);
         int nextOpaque = 0;
         int nextTransparent = opaqueCount;
+        SectorTextureResult faceTexture = default;
         Vector3 wp = room.WorldPos;
 
         for (int i = 0; i < triCount; i++)
@@ -678,7 +679,11 @@ public sealed class LevelRenderer : IDisposable
             }
             else
             {
-                var res = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
+                // A quad contributes two adjacent triangles with identical sector attributes.
+                if (i == 0 || !faceId.Equals(geom.TriangleSectorInfo[i - 1]))
+                    faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
+
+                var res = faceTexture;
                 var direction = faceId.Face.GetDirection();
                 var type = direction == Direction.None ? default : faceId.Face.GetFaceType();
                 var split = room.Sectors[faceId.Position.X, faceId.Position.Y].Floor.DiagonalSplit;

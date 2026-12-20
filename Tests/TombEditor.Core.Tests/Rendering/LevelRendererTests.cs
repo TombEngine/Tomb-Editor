@@ -404,6 +404,45 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void GeometryAndSectorTilesSharePriorityTransitionColors()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        room.Sectors[3, 3].Flags = SectorFlags.NotWalkableFloor | SectorFlags.Box;
+        var scheme = new ColorScheme { ColorNotWalkable = new Vector4(1, 0, 0, 1), ColorBox = new Vector4(0, 0, 1, 1) };
+        var colors = new SectorColoringInfo(scheme);
+        colors.SetPriority(SectorColoringType.Box, fast: false);
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        void Check(float progress, Vector4 expected, uint rgb)
+        {
+            colors.TransitionValue = progress;
+            var tiles = colors.GetColors(scheme, room, 3, 3, false);
+            Assert.IsNotNull(tiles);
+            Assert.AreEqual(expected, tiles.Single(tile => tile.Shape == SectorColoringShape.Rectangle).Color);
+
+            renderer.InvalidateSectorColors();
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false,
+                false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(rgb, BitConverter.ToUInt32(pixels, (32 * 65 + 12) * 4) & 0xFFFFFF);
+        }
+
+        Check(0.0f, scheme.ColorNotWalkable, 0xFF0000u);
+        Check(0.25f, new Vector4(0.75f, 0, 0.25f, 1), 0xBF0040u);
+        Check(1.0f, scheme.ColorBox, 0x0000FFu);
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void GeometrySelectionChangesArrowsAndRoomsWithoutRebuildingTheFloor()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

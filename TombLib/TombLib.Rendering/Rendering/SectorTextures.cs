@@ -101,11 +101,6 @@ namespace TombLib.Rendering
             SectorColoringType.TriggerTriggerer
         };
 
-        public static readonly List<SectorColoringShape> UsedShapes = new List<SectorColoringShape>
-        {
-            SectorColoringShape.Rectangle
-        };
-
         public SectorTextureResult Get(Room room, int x, int z, SectorFace face)
         {
             SectorTexture SectorTexture = SectorTexture.None;
@@ -137,13 +132,7 @@ namespace TombLib.Rendering
             }
             else if (face.IsFloor())
             {
-                // For now, we only render rectangular solid highlights, so use single rectangle solid shape in UsedShapes list, and use first and only entry in returned highlight list.
-                var currentHighlights = ColoringInfo.GetColors(ColoringInfo.SectorColorScheme, room, x, z, ProbeAttributesThroughPortals, IgnoredHighlightsForFloor, UsedShapes);
-
-                if (currentHighlights != null)
-                    Color = currentHighlights[0].Color;
-                else
-                    Color = ColoringInfo.SectorColorScheme.ColorFloor;
+                Color = ColoringInfo.GetFaceColor(room, x, z, ProbeAttributesThroughPortals, IgnoredHighlightsForFloor);
 
                 if (room.Sectors[x, z].Floor.DiagonalSplit != DiagonalSplit.None)
                 {
@@ -154,13 +143,7 @@ namespace TombLib.Rendering
             }
             else if (face.IsCeiling())
             {
-                // For now, we only render rectangular solid highlights, so use single rectangle solid shape in UsedShapes list, and use first and only entry in returned highlight list.
-                var currentHighlights2 = ColoringInfo.GetColors(ColoringInfo.SectorColorScheme, room, x, z, ProbeAttributesThroughPortals, IgnoredHighlightsForCeiling, UsedShapes);
-
-                if (currentHighlights2 != null)
-                    Color = currentHighlights2[0].Color;
-                else
-                    Color = ColoringInfo.SectorColorScheme.ColorFloor;
+                Color = ColoringInfo.GetFaceColor(room, x, z, ProbeAttributesThroughPortals, IgnoredHighlightsForCeiling);
 
                 if (room.Sectors[x, z].Ceiling.DiagonalSplit != DiagonalSplit.None)
                 {
@@ -201,31 +184,30 @@ namespace TombLib.Rendering
             }
 
             // Draw slopes
-            if (DrawSlideDirections)
-                if (face == SectorFace.Floor || face == SectorFace.Floor_Triangle2)
+            if (DrawSlideDirections && face.IsFloor() && room.Sectors[x, z].Floor.HasSlope())
+            {
+                var method = room.Level.IsTombEngine ? Sector.SlopeCalculationMode.TombEngine : Sector.SlopeCalculationMode.Legacy;
+                var slopeDirection = room.Sectors[x, z].GetFloorTriangleSlopeDirections(method)[face == SectorFace.Floor ? 0 : 1];
+                bool flipped = room.Sectors[x, z].Floor.SplitDirectionIsXEqualsZ;
+                switch (slopeDirection)
                 {
-                    var method = room.Level.IsTombEngine ? Sector.SlopeCalculationMode.TombEngine : Sector.SlopeCalculationMode.Legacy;
-                    var slopeDirection = room.Sectors[x, z].GetFloorTriangleSlopeDirections(method)[face == SectorFace.Floor ? 0 : 1];
-                    bool flipped = room.Sectors[x, z].Floor.SplitDirectionIsXEqualsZ;
-                    switch (slopeDirection)
-                    {
-                        case Direction.PositiveX:
-                            SectorTexture = flipped ? SectorTexture.slide_east_flip : SectorTexture.slide_east;
-                            break;
-                        case Direction.NegativeX:
-                            SectorTexture = flipped ? SectorTexture.slide_west_flip : SectorTexture.slide_west;
-                            break;
-                        case Direction.PositiveZ:
-                            SectorTexture = flipped ? SectorTexture.slide_north_flip : SectorTexture.slide_north;
-                            break;
-                        case Direction.NegativeZ:
-                            SectorTexture = flipped ? SectorTexture.slide_south_flip : SectorTexture.slide_south;
-                            break;
-                    }
-
-                    if(slopeDirection != Direction.None)
-                        Overlay = ColoringInfo.SectorColorScheme.ColorSlideDirection;
+                    case Direction.PositiveX:
+                        SectorTexture = flipped ? SectorTexture.slide_east_flip : SectorTexture.slide_east;
+                        break;
+                    case Direction.NegativeX:
+                        SectorTexture = flipped ? SectorTexture.slide_west_flip : SectorTexture.slide_west;
+                        break;
+                    case Direction.PositiveZ:
+                        SectorTexture = flipped ? SectorTexture.slide_north_flip : SectorTexture.slide_north;
+                        break;
+                    case Direction.NegativeZ:
+                        SectorTexture = flipped ? SectorTexture.slide_south_flip : SectorTexture.slide_south;
+                        break;
                 }
+
+                if (slopeDirection != Direction.None)
+                    Overlay = ColoringInfo.SectorColorScheme.ColorSlideDirection;
+            }
 
             // Draw illegal slopes
             if (DrawIllegalSlopes)

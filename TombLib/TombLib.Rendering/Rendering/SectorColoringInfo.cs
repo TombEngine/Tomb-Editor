@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -216,18 +218,12 @@ namespace TombLib.Rendering
             SectorColorScheme = colorScheme;
         }
 
-        private Vector4? GetSectorColoringInfoColor(ColorScheme colorScheme, List<SectorColoringType> priorityList, Room room, int x, int z, bool probeThroughPortals, SectorColoringShape shape, HashSet<SectorColoringType> typesToIgnore = null)
+        private static Vector4? ResolveColor(ColorScheme colorScheme, List<SectorColoringType> priorityList,
+            Room room, int x, int z, Sector sector, Sector bottomSector, SectorColoringShape shape, HashSet<SectorColoringType>? typesToIgnore)
         {
-            Sector sector = room.GetSectorTry(x, z);
-            if (sector == null)
-                return null;
-
-            bool checkIgnored = typesToIgnore != null;
-
-            Sector bottomSector = room.ProbeLowestSector(x, z, probeThroughPortals).Sector ?? Sector.Empty;
             for (int i = 0; i < priorityList.Count; i++)
             {
-                if (checkIgnored && typesToIgnore.Contains(priorityList[i]))
+                if (typesToIgnore is not null && typesToIgnore.Contains(priorityList[i]))
                     continue;
 
                 switch (shape)
@@ -431,22 +427,50 @@ namespace TombLib.Rendering
             return null;
         }
 
-        public List<SectorColoringInfoColor> GetColors(ColorScheme colorScheme, Room room, int x, int z, bool probeThroughPortals, HashSet<SectorColoringType> typesToIgnore = null, List<SectorColoringShape> shapesToList = null)
+        private Vector4? GetColor(ColorScheme scheme, Room room, int x, int z, Sector sector, Sector bottom,
+            SectorColoringShape shape, HashSet<SectorColoringType>? ignored)
         {
-            List<SectorColoringInfoColor> colors = null;
-            if (shapesToList == null)
-                shapesToList = _allShapes;
-            for (int i = 0; i < shapesToList.Count; i++)
+            // Only a transition needs both priority orders. Both contain the same coloring types.
+            if (TransitionValue == 1.0f)
+                return ResolveColor(scheme, CurrentPriority, room, x, z, sector, bottom, shape, ignored);
+
+            var previous = ResolveColor(scheme, PreviousPriority, room, x, z, sector, bottom, shape, ignored);
+
+            if (TransitionValue == 0.0f || previous is null)
+                return previous;
+
+            var current = ResolveColor(scheme, CurrentPriority, room, x, z, sector, bottom, shape, ignored);
+            return current is null ? null : Vector4.Lerp(previous.Value, current.Value, TransitionValue);
+        }
+
+        internal Vector4 GetFaceColor(Room room, int x, int z, bool probeThroughPortals, HashSet<SectorColoringType> ignored)
+        {
+            var sector = room.Sectors[x, z];
+            var bottom = room.ProbeLowestSector(x, z, probeThroughPortals).Sector ?? Sector.Empty;
+            return GetColor(SectorColorScheme, room, x, z, sector, bottom, SectorColoringShape.Rectangle, ignored) ?? SectorColorScheme.ColorFloor;
+        }
+
+        /// <summary>Returns the active overlays in drawing order, or <see langword="null"/> for a sector without overlays.</summary>
+        public List<SectorColoringInfoColor>? GetColors(ColorScheme colorScheme, Room room, int x, int z, bool probeThroughPortals,
+            HashSet<SectorColoringType>? typesToIgnore = null, List<SectorColoringShape>? shapesToList = null)
+        {
+            var sector = room.GetSectorTry(x, z);
+
+            if (sector is null)
+                return null;
+
+            var bottom = room.ProbeLowestSector(x, z, probeThroughPortals).Sector ?? Sector.Empty;
+            List<SectorColoringInfoColor>? colors = null;
+
+            foreach (var shape in shapesToList ?? _allShapes)
             {
-                Vector4? currColor = GetSectorColoringInfoColor(colorScheme, CurrentPriority, room, x, z, probeThroughPortals, shapesToList[i], typesToIgnore);
-                Vector4? prevColor = GetSectorColoringInfoColor(colorScheme, PreviousPriority, room, x, z, probeThroughPortals, shapesToList[i], typesToIgnore);
-                if (!prevColor.HasValue || !currColor.HasValue)
+                if (GetColor(colorScheme, room, x, z, sector, bottom, shape, typesToIgnore) is not { } color)
                     continue;
 
-                if (colors == null)
-                    colors = new List<SectorColoringInfoColor>();
-                colors.Add(new SectorColoringInfoColor() { Color = Vector4.Lerp(prevColor.Value, currColor.Value, TransitionValue), Shape = shapesToList[i] });
+                colors ??= [];
+                colors.Add(new SectorColoringInfoColor { Color = color, Shape = shape });
             }
+
             return colors;
         }
 
