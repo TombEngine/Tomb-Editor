@@ -388,19 +388,30 @@ public class PanelRenderingMesh : RenderingPanel
 
     private void DrawFaces(WadViewportRenderer viewport, WadMesh mesh, bool weights, bool faces)
     {
-        uint wire = Pack(new Vector3(1.0f - ClearColor.To3().GetLuma()));
+        bool showShine = faces && DrawExtraInfo;
+        bool highlightOnly = !WireframeMode && !weights && !showShine;
+        int highlighted = faces && _highlightFace && !showShine ? _currentElement : -1;
+
+        if (highlightOnly && (uint)highlighted >= mesh.Polys.Count)
+            return;
+
+        int start = highlightOnly ? highlighted : 0;
+        int end = highlightOnly ? highlighted + 1 : mesh.Polys.Count;
+        uint wire = WireframeMode ? Pack(new Vector3(1.0f - ClearColor.To3().GetLuma())) : 0;
         var positions = mesh.VertexPositions;
 
-        for (int i = 0; i < mesh.Polys.Count; i++)
+        for (int i = start; i < end; i++)
         {
             var poly = mesh.Polys[i];
-            bool highlight = faces && _highlightFace && i == _currentElement && !DrawExtraInfo;
+            bool highlight = i == highlighted;
+            uint face = 0;
 
-            if (!WireframeMode && !highlight && !weights && !DrawExtraInfo)
-                continue;
+            if (showShine)
+            {
+                float strength = poly.ShineStrength == 0 ? 0.0f : (poly.ShineStrength + 32.0f) / 95.0f;
+                face = Pack(new Vector3(1.0f, 1.0f - strength, 1.0f - strength));
+            }
 
-            float strength = poly.ShineStrength == 0 ? 0.0f : (poly.ShineStrength + 32.0f) / 95.0f;
-            uint face = Pack(new Vector3(1.0f, 1.0f - strength, 1.0f - strength));
             DrawTriangle(poly.Index0, poly.Index1, poly.Index2);
 
             if (!poly.IsTriangle)
@@ -416,7 +427,7 @@ public class PanelRenderingMesh : RenderingPanel
 
             void DrawTriangle(int a, int b, int c)
             {
-                if (weights || (faces && DrawExtraInfo))
+                if (weights || showShine)
                     viewport.Triangles.AddTriangle(positions[a], positions[b], positions[c], ColorAt(a), ColorAt(b), ColorAt(c));
 
                 if (!WireframeMode && !highlight)
