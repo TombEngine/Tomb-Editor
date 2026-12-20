@@ -19,6 +19,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TextDataFormat = System.Windows.TextDataFormat;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Texturing;
@@ -4472,30 +4473,9 @@ namespace TombEditor
         {
             Level level = _editor.Level;
 
-            if (!level.Settings.Wads.All(wad => wad.Wad != null))
+            if (LevelBuildServices.GetBuildRefusal(level, out string fileName) is { } refusal)
             {
-                _editor.SendMessage("Wads are missing. Can't compile level without wads.", PopupType.Error);
-                return false;
-            }
-
-            if (!level.Settings.Textures.All(texture => texture.IsAvailable))
-            {
-                _editor.SendMessage("Textures are missing. Can't compile level without textures.", PopupType.Error);
-                return false;
-            }
-
-            string fileName = level.Settings.MakeAbsolute(level.Settings.GameLevelFilePath);
-            string directory = PathC.GetDirectoryNameTry(fileName);
-
-            if (!Directory.Exists(directory))
-            {
-                _editor.SendMessage("Specified folder for level file does not exist.\nPlease specify different folder in level settings.", PopupType.Error);
-                return false;
-            }
-
-            if (string.IsNullOrEmpty(Path.GetExtension(fileName)))
-            {
-                _editor.SendMessage("Specified level file name is incorrect.\nPlease add an extension.", PopupType.Error);
+                _editor.SendMessage(refusal, PopupType.Error);
                 return false;
             }
 
@@ -4511,13 +4491,7 @@ namespace TombEditor
                         var statistics = CompileLevel(level, fileName, progressReporter, cancelToken);
 
                         // Raise an event for statistics update
-                        _editor.RaiseEvent(new Editor.LevelCompilationCompletedEvent
-                        {
-                            BoxCount = statistics.BoxCount,
-                            OverlapCount = statistics.OverlapCount,
-                            TextureCount = statistics.ObjectTextureCount,
-                            InfoString = statistics.ToString()
-                        });
+                        LevelBuildServices.RaiseCompleted(_editor, statistics);
 
                         // Force garbage collector to compact memory
                         GC.Collect();

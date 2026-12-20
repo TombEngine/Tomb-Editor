@@ -1,0 +1,159 @@
+using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
+using System.IO;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.LevelBuild;
+using TombEditor.Tests.Characterization;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Checks;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// The commands of the Level build group (<c>level.compile</c>, <c>level.compile-log</c> and <c>level.check</c>) on the fixture level: a compile that cannot start answers the reason of
+/// Build level of the menu as data and writes nothing, its log is kept for the log query of the same editor, and the level checks answer their findings with room and sector, filtered and
+/// paged. The checks themselves are tested in <c>TombLib.Tests</c>.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class LevelBuildCommandTests
+{
+    private static readonly GroupCommandRow[] s_rows =
+    [
+        new(LevelBuildCommandIds.Compile, CommandKind.Action, "LevelBuild.Compile"),
+        new(LevelBuildCommandIds.CompileLog, CommandKind.Query, "LevelBuild.CompileLog"),
+        new(LevelBuildCommandIds.Check, CommandKind.Query, "LevelBuild.Check")
+    ];
+
+    [TestMethod]
+    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null, localized: true);
+
+            GroupCommandRow.Verify(rig.Host, s_rows);
+            Assert.AreEqual(0, rig.Services.GetServices<ICommandGroup>().OfType<LevelBuildCommandContributor>().Single().ClaimedIds.Count);
+        });
+    }
+
+    [TestMethod]
+    public void ACompileThatCannotStartAnswersTheReasonOfTheMenu_WritesNothing_AndTheLogQueryOfTheSameEditorReadsIt()
+    {
+        string missingFolder = Path.Combine(Path.GetTempPath(), "te-level-build-" + Guid.NewGuid().ToString("N"));
+
+        var (before, compile, errors, nothing, reason, steps) = WithFixture(editor =>
+        {
+            editor.Level.Settings.GameLevelFilePath = Path.Combine(missingFolder, "fixture.ten");
+            string? expected = LevelBuildServices.GetBuildRefusal(editor.Level, out _);
+            int history = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+            using var rig = GroupHostRig.Create(editor);
+
+            return (
+                Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{}"),
+                Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}"),
+                Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{\"kinds\": [\"error\"]}"),
+                Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{\"contains\": \"no line has this text\"}"),
+                expected,
+                editor.UndoManager.Bridge.History.UndoDescriptions.Count - history);
+        });
+
+        Assert.IsNull(before.Compile, "No compile ran in this editor yet.");
+        Assert.AreEqual(0, before.Total);
+
+        Assert.IsNotNull(reason);
+        Assert.AreEqual(CompileOutcome.NotStarted, compile.Outcome);
+        Assert.AreEqual(reason.Replace('\n', ' '), compile.Errors.Single(), "The reason is the one that Build level of the menu shows, its lines joined.");
+        Assert.AreEqual(1, compile.LogLines);
+        Assert.AreEqual(Path.Combine(missingFolder, "fixture.ten"), compile.OutputFile);
+        Assert.IsNull(compile.Statistics);
+        Assert.AreEqual(0, compile.WarningCount);
+        Assert.AreEqual(0, compile.Prepared.Count, "Nothing is filled in when the compile does not start.");
+        Assert.IsFalse(Directory.Exists(missingFolder), "Nothing was written.");
+        Assert.AreEqual(1, compile.Checks.Single(static check => check.Id == LaraCheck.CheckId).Errors, "The fixture has no Lara.");
+        Assert.AreEqual(0, steps, "A compile makes no undo step.");
+
+        Assert.AreEqual(compile.Compile, errors.Compile);
+        Assert.AreEqual(CompileOutcome.NotStarted, errors.Outcome);
+        Assert.AreEqual((CompileLogKind.Error, compile.Errors[0]), (errors.Lines.Single().Kind, errors.Lines[0].Message));
+        Assert.AreEqual(0, nothing.Total);
+    }
+
+    [TestMethod]
+    public void TheChecksFindTheMissingLara_ThenLaraMissingFromTheWadsAndTheIslandThatNoPortalJoins_FilteredAndPaged()
+    {
+        var (noLara, withLara, island, errorsOnly, portalsOnly, firstPage, unknown) = WithFixture(static editor =>
+        {
+            LevelCheckResult noLaraResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}");
+
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
+            hall.AddObject(editor.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
+
+            return (
+                noLaraResult,
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"room\": " + FixtureLevel.IslandSlot + "}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"severity\": \"error\"}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"portals\"]}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"limit\": 1}"),
+                HostRuns.Run(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"nothing\"]}", asAgent: true));
+        });
+
+        LevelFindingEntry start = noLara.Findings.Single();
+        Assert.AreEqual((LaraCheck.CheckId, LevelFindingSeverity.Error, (int?)null), (start.Check, start.Severity, start.Room), "No Lara concerns the level as a whole.");
+        CollectionAssert.AreEqual(LevelChecks.All.Select(static check => check.Id).ToArray(), noLara.Checks.Select(static check => check.Id).ToArray(), "Every check ran.");
+
+        Assert.AreEqual(2, withLara.Total);
+        LevelFindingEntry lara = withLara.Findings[0];
+        Assert.AreEqual((LaraCheck.CheckId, (int?)FixtureLevel.HallSlot, (int?)7, (int?)7), (lara.Check, lara.Room, lara.X, lara.Z), "The fixture has no wad, so Lara is left out: named at her sector.");
+        LevelFindingEntry cutOff = withLara.Findings[1];
+        Assert.AreEqual((ReachabilityCheck.CheckId, LevelFindingSeverity.Warning, (int?)FixtureLevel.IslandSlot), (cutOff.Check, cutOff.Severity, cutOff.Room), "The island has no portals; the flip room of the hall goes with the hall.");
+        Assert.IsNull(cutOff.X);
+        Assert.IsFalse(string.IsNullOrEmpty(cutOff.RoomName));
+
+        Assert.AreEqual(cutOff, island.Findings.Single());
+        Assert.AreEqual(lara, errorsOnly.Findings.Single());
+        Assert.AreEqual(PortalCheck.CheckId, portalsOnly.Checks.Single().Id);
+        Assert.AreEqual(0, portalsOnly.Total, "The portals of the fixture were made the way the editor makes them.");
+
+        Assert.AreEqual(lara, firstPage.Findings.Single());
+        Assert.AreEqual((2, 1), (firstPage.Total, firstPage.Remaining));
+        Assert.AreNotEqual(noLara.Fingerprint, withLara.Fingerprint);
+
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, unknown.Outcome);
+        StringAssert.Contains(unknown.Message, LevelChecks.All[0].Id, "The refusal lists the checks.");
+    }
+
+    private static T Run<T>(GroupHostRig rig, string id, string? argumentsJson)
+    {
+        CommandRunResult run = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
+
+        return run.ReadValue<T>()!;
+    }
+
+    private static T Run<T>(Editor editor, string id, string? argumentsJson)
+    {
+        CommandRunResult run = HostRuns.Run(editor, id, argumentsJson, asAgent: true);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
+
+        return run.ReadValue<T>()!;
+    }
+
+    private static T WithFixture<T>(Func<Editor, T> body)
+    {
+        T? value = default;
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) => value = body(editor));
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+
+        return value!;
+    }
+}

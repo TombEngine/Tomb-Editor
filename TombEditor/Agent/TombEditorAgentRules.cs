@@ -5,6 +5,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
+using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
@@ -30,11 +31,13 @@ namespace TombEditor.Agent;
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
 /// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, what a trigger
-/// can be (<c>triggers.options</c>), and the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>.
+/// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>, the level checks
+/// <c>level.check</c> and the log of the last compile <c>level.compile-log</c>.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture and editing an animated set are undo steps of the level settings, like the other edits), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
-/// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs, and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
-/// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>). Every one of them takes its rooms, sectors and objects as arguments and never
+/// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs, the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
+/// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>), and the compile of the level into the game files (<c>level.compile</c>, which Auto asks about too).
+/// Every one of them takes its rooms, sectors and objects as arguments and never
 /// reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
 /// </para>
@@ -94,6 +97,11 @@ public static class TombEditorAgentRules
         LevelFileCommandIds.New,
         LevelFileCommandIds.Open,
         LevelFileCommandIds.Save,
+
+        // Level build.
+        LevelBuildCommandIds.Compile,
+        LevelBuildCommandIds.CompileLog,
+        LevelBuildCommandIds.Check,
 
         // Space.
         SpatialCommandIds.At,
@@ -231,8 +239,8 @@ public static class TombEditorAgentRules
     /// </summary>
     /// <remarks>
     /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
-    /// writes the files of the user. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo steps, but they reload the objects or the sounds of the
-    /// level, and a wad can switch the game version.
+    /// writes the files of the user, and <c>level.compile</c> writes the game files. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo
+    /// steps, but they reload the objects or the sounds of the level, and a wad can switch the game version.
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [
@@ -242,7 +250,8 @@ public static class TombEditorAgentRules
         LevelSetupCommandIds.AddWads,
         LevelSetupCommandIds.RemoveWad,
         LevelSetupCommandIds.AddSoundCatalog,
-        LevelSetupCommandIds.RemoveSoundCatalog
+        LevelSetupCommandIds.RemoveSoundCatalog,
+        LevelBuildCommandIds.Compile
     ];
 
     /// <summary>

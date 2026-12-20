@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Composition;
 using TombLib.Services;
@@ -75,7 +76,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     /// <summary>
     /// Creates the descriptors of the cores of the group.
     /// </summary>
-    /// <returns>The descriptors, each made with <see cref="Core{TArguments, TResult}"/>, <see cref="Core{TResult}"/> or <see cref="Query{TArguments, TResult}"/>.</returns>
+    /// <returns>The descriptors, each made with <see cref="Core{TArguments, TResult}"/>, <see cref="CancellableCore{TArguments, TResult}"/>, <see cref="Core{TResult}"/> or <see cref="Query{TArguments, TResult}"/>.</returns>
     protected abstract IEnumerable<CommandDescriptor> CreateCores();
 
     /// <summary>
@@ -98,6 +99,27 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
                 id,
                 CommandKind.Action,
                 (arguments, _, _) => Task.FromResult(Invoke(arguments, run)))
+            .WithTitle(Text(textKey))
+            .WithCategory(Text(CategoryKey))
+            .WithDescription(Text(textKey + "Description"));
+    }
+
+    /// <summary>
+    /// Creates the descriptor of the core of a long command that can be cancelled: an Action that takes an arguments record and the token of the run, and answers with data. It runs on the
+    /// thread of the call, as the other cores do, and stops when the token of the run is cancelled.
+    /// </summary>
+    /// <typeparam name="TArguments">The arguments record.</typeparam>
+    /// <typeparam name="TResult">The answer.</typeparam>
+    /// <param name="id">The id of the core, <c>area.action</c>.</param>
+    /// <param name="textKey">The key of the title below <c>TombEditor.Commands</c>, as for <see cref="Core{TArguments, TResult}"/>.</param>
+    /// <param name="run">Runs the core, with the same rules as for <see cref="Core{TArguments, TResult}"/>.</param>
+    /// <returns>The descriptor.</returns>
+    protected CommandDescriptor CancellableCore<TArguments, TResult>(string id, string textKey, Func<TArguments, CancellationToken, TResult> run)
+    {
+        return CommandDescriptor.Create<TArguments, TResult>(
+                id,
+                CommandKind.Action,
+                (arguments, _, cancellationToken) => Task.FromResult(Invoke(() => run(arguments, cancellationToken))))
             .WithTitle(Text(textKey))
             .WithCategory(Text(CategoryKey))
             .WithDescription(Text(textKey + "Description"));

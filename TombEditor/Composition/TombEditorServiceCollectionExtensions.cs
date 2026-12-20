@@ -13,6 +13,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
+using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
@@ -133,6 +134,10 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILevelFileServices, LevelFileServices>();
         services.AddCommandGroup<LevelFilesCommandContributor>();
         services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
+
+        // Level build: the compile of the level without a window, its log, and the level checks.
+        services.AddSingleton<ILevelBuildServices, LevelBuildServices>();
+        services.AddCommandGroup<LevelBuildCommandContributor>();
 
         // Space: the queries that read the level as space for Lara (a point, a sector, room connections, routes, jumps and lines of sight).
         services.AddSingleton<ISpatialServices, SpatialServices>();

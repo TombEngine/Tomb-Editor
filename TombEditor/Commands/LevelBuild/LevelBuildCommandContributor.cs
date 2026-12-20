@@ -1,0 +1,48 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using TombEditor.Composition;
+using TombLib.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Commands.LevelBuild;
+
+/// <summary>
+/// The Level build command group: the Action <c>level.compile</c>, which compiles the level into its game level file without a window and answers its log as data, and the Queries
+/// <c>level.compile-log</c> (a page of that log) and <c>level.check</c> (the findings of the level checks with room and sector) (<see cref="ILevelBuildServices"/>). The group claims no
+/// legacy command: Build level and the build-and-play commands of the menu open their window and stay with <see cref="LegacyCommandContributor"/>, and they run the same checks and
+/// the same compile (<see cref="LevelBuildServices"/>).
+/// </summary>
+/// <remarks>
+/// <c>level.compile</c> is no undo step: it writes the game files, and what it fills in that the level did not have (the default sound catalog, the sounds) changes the level settings
+/// as Build level of the menu does, without an undo step.
+/// </remarks>
+/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="states">Tells which commands are toggles and whether they are on.</param>
+/// <param name="services">The cores.</param>
+/// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+public sealed class LevelBuildCommandContributor(
+    EditorAccessor editor,
+    LegacyCommandStates states,
+    ILevelBuildServices services,
+    ILocalizationService? text = null,
+    Func<IWindowOwner?>? getWindowOwner = null)
+    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+{
+    /// <inheritdoc />
+    public override string Contributor => "level-build";
+
+    /// <inheritdoc />
+    protected override string CategoryKey => "LevelBuild.Category";
+
+    /// <inheritdoc />
+    protected override IEnumerable<CommandDescriptor> CreateCores()
+    {
+        yield return CancellableCore<CompileLevelArguments, CompileLevelResult>(LevelBuildCommandIds.Compile, "LevelBuild.Compile", services.Compile);
+        yield return Query<CompileLogArguments, CompileLogResult>(LevelBuildCommandIds.CompileLog, "LevelBuild.CompileLog", services.ReadLog);
+        yield return Query<LevelCheckArguments, LevelCheckResult>(LevelBuildCommandIds.Check, "LevelBuild.Check", services.Check);
+    }
+}
