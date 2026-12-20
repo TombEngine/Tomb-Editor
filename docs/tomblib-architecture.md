@@ -5,6 +5,20 @@ rest of the suite depends on it. Everything below was measured from the code on 
 over `using` directives and identifiers, spot-checked by reading; a trial build of a copy of TombLib retargeted to plain
 `net10.0`). Items marked **(unsure)** were not verified and need a check before they are relied on.
 
+## Decisions (owner, 2026-12-20)
+
+- **C7 is lifted for TombLib core.** The split and the cleanup may move TombLib files; conflicts with later fixes on
+  `develop` are resolved by hand when it is merged (see C7 in `work-plan.md`).
+- **Phase 0, the goldens and the lean split (`TombLib.Data`) are approved.** The full split (TL-30 to TL-34) stays
+  optional.
+- **Replacements by the Toolkit (TL-04) are wanted where the Toolkit is truly better.** The image and PNG code goes
+  first: G7 (TL-17) compares the TombLib and Toolkit codecs on the same corpus, and the replacement is taken where the
+  Toolkit is equal or better, with every difference (gamma, formats the Toolkit does not decode) written down. The
+  other candidates are one lane each, taken only when clearly better, with the behavior change stated in the lane's
+  notes and existing user files still readable; doubtful ones stay listed for the owner.
+- **AG-23 writes its PRJ2 chunk only when the movement profile differs from the default**, so existing files stay
+  byte-identical (G1).
+
 ## 0. Recommendation in one page
 
 1. **Phase 0 first (about 3 sessions).** Delete dead code, replace the few true drop-in duplicates (framework and IDEKit),

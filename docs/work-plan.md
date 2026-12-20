@@ -256,6 +256,11 @@ lane L10. Everything under */Features and every project born on the rework branc
 reshape. Reason: develop is still active, and moves of its files create merge work for little
 gain.
 
+Exception (owner decision, 2026-12-20): TombLib core (`TombLib/TombLib`) may be moved, split and cleaned up by the
+lanes of [tomblib-architecture.md](tomblib-architecture.md). Moves still follow the move protocol (`git mv`, moves
+in commits of their own) so rename detection keeps working; conflicts with later fixes on `develop` are resolved by
+hand when it is merged.
+
 ### Phase 4: moves and namespace changes (move protocol, one lane at a time)
 
 #### L39. TombLib core, Rendering and the icon tool
