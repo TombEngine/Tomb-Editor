@@ -23,7 +23,7 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>editor.proposeChange</c> shows a change for the user to review; these commands write at once, so they are what an agent uses when the user lets it work alone (auto mode).
+/// <c>editor.proposeChange</c> shows a change for the user to review; these commands write at once, so they are what an agent uses when the user lets it work alone (Auto or Full control).
 /// Every write is one undo step of the studio, so the user takes any of them back with Undo. The writing itself is <see cref="AgentDocumentWriter"/>.
 /// </para>
 /// </remarks>

@@ -14,8 +14,8 @@ Scope for now is **one agent at a time** per tool. Several agents editing one le
 |---|---|---|
 | TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window, or written at once (each one undo step); create, rename and list files; check the script; read the TombEngine Lua API reference |
 | SoundTool | starts from the options | open and save files, add, create, select and delete sounds, add and delete samples, play, build TR2 and TR3 sound files, unpack; by id: sound.get, sound.edit, sound.setSamples, sound.assignId, sound.remove and sound.setIncluded, with a fingerprint in their answers; saving, opening and building still ask the user for files (Interactive) |
-| WadTool | starts from the options | wad info, list objects, remove an object, assign an id, two lighting and two UV conversions, consolidate textures |
-| Tomb Editor | **not started anywhere** | about 50 commands are written and tested (rooms, sectors, objects; queries `rooms.list`, `sectors.get`, `objects.list`), with an allow-list in `TombEditor/Agent/TombEditorAgentRules.cs`, but no code starts the bridge |
+| WadTool | starts from the options | new, open and save wads; list, read, create, copy and remove objects; import statics and meshes, replace and export textures, the settings of an object; list, add, delete and edit animations, and import them from FBX, DAE, XML or TRW files (a file's animations listed first); two lighting and two UV conversions, consolidate textures |
+| Tomb Editor | starts from the options (same modes) | level files (new, open, save, with a backup of the level when a session starts); level, room, sector and object queries; rooms, sectors, geometry and objects; spatial queries (what is at a point, headroom, room connections, routes, jumps, line of sight); text maps and sections of a room; what the wads offer to place; texturing (faces by rule, copy, level textures, animated sets) with tile pictures; lights, ambient, sun and relight; `view.focus`; `agent.undo` of its own newest steps; `edit.undo` and `edit.redo` only in Full control |
 
 The bridge itself is shared: `TombLib/TombLib.Workbench/AgentBridge` serves the command catalog of a tool over a named pipe
 of the current user (no network port), off by default, with an explicit allow-list and an approval prompt.
@@ -48,7 +48,7 @@ of the current user (no network port), off by default, with an explicit allow-li
 - **Bounded answers.** A list that can grow with the level (sectors, faces, objects) is paged or capped, says how
   much is left, and has a filter, so one answer never floods the agent's context.
 - **Engine support stated.** A command or argument that the level's engine does not support (volumes before
-  TombEngine, sun lights before TR3) refuses with an answer that says so, not a vague failure.
+  TombEngine, fog bulbs before TR4) refuses with an answer that says so, not a vague failure.
 
 ### Turning it on
 
@@ -58,12 +58,14 @@ of the current user (no network port), off by default, with an explicit allow-li
     listen.
   - When on, one mode, and no other choice is needed:
     - **Auto** (recommended, the default once the switch is on): queries and the recommended edits run without a
-      prompt: every edit the user reviews or can undo, file writes that are one undo step included, and the agent
-      undoing its own steps. Saving the user's work, building, deleting and anything that touches the user's steps
-      still ask.
+      prompt: every edit that is one undo step, including file writes that are one undo step (TombIDE's scripts),
+      and the agent undoing its own steps. Saving the user's work, opening or replacing a document, building,
+      deleting files and exporting still ask. Undo and redo of the user's steps are out of reach.
     - **Ask before every edit**: queries run; every edit asks, with "Allow once", "Allow for this session" and
-      "Allow all listed commands for this session".
-    - **Full control**: nothing asks, including undo and redo of the user's steps, saving and deleting.
+      "Allow all listed commands for this session". Undo and redo of the user's steps are out of reach.
+    - **Full control**: nothing asks, saving and building included, and only here can an agent undo and redo the
+      user's steps. A tool lists such commands apart from its other commands; in the other modes an agent does not
+      see them, and the Advanced list does not show them.
   - **Advanced**, collapsed: "Customize what Auto allows" (the per-command list, with the recommended choices and a
     reset) and any extras of one tool. Differences between the tools appear only here; most users never open it.
 - The settings live in one suite settings file, so TombIDE's **AI agents** page shows the same control once per tool,
@@ -173,7 +175,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   read from (TombEngine for TEN, the TRX project for the classic engines). The server of Tomb Editor serves it (an MCP
   resource or prompt), so every MCP client gets it, not only one vendor's skill format; the text lives in `docs/`. It covers lighting craft too: most rooms get a subtle sun light for
   depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be
-  dark get none; TR1 and TR2 have no sun lights (the compiler drops them). Whether an engine limits sun lights per room
+  dark get none; in TR1 and TR2 a sun light is baked into the rooms but lights no moveable (the compiler drops it from
+  their lights). Whether an engine limits sun lights per room
   is unverified: check the engine sources before the guide states a limit.
 - **AG-25. Rooms from a text blueprint.** The reverse of the text views (AG-13): the agent writes a room as a
   character grid with floor and ceiling heights, walls, portals and slopes, and one command builds or reshapes the
