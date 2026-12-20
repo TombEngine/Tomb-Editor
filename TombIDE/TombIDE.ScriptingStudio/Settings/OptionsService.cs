@@ -51,7 +51,8 @@ internal sealed class OptionsService(
 	IStartupPreferences? startup = null,
 	IFileTypesService? fileTypes = null,
 	AgentToolController? agents = null,
-	AgentBridgeUserRequest? agentRequest = null)
+	AgentBridgeUserRequest? agentRequest = null,
+	HostAgentTools? hostAgents = null)
 {
 	private const string TrngProfile = "trng";
 
@@ -215,7 +216,7 @@ internal sealed class OptionsService(
 			pages.Add(new FileTypesOptionsPage(fileTypes, localization));
 
 		if (agents is not null && agentRequest is not null)
-			pages.Add(new AgentsOptionsPage(agents, agentRequest, localization));
+			pages.Add(new AgentsOptionsPage(agents, agentRequest, localization, hostAgents ?? HostAgentTools.None));
 
 		return [.. pages];
 	}

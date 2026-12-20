@@ -13,8 +13,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The page "AI agents" of the Options window: every tool of the suite with its master switch and auto mode, the one Copy Agent Setup of the suite, and the commands of TombIDE that an agent
-/// can reach, each on or off. The values live in the agent settings of the suite, a file of the Windows account that every tool follows, so the page belongs to the user in every project.
+/// The page "AI agents" of the Options window: every tool of the suite with its master switch and auto mode, the one Copy Agent Setup of the suite, and the commands of TombIDE (its studio and its
+/// projects) that an agent can reach, each on or off. The values live in the agent settings of the suite, a file of the Windows account that every tool follows, so the page belongs to the user in every project.
 /// </summary>
 /// <remarks>
 /// The page edits drafts: Apply and OK write them, as the user's request (a start of the bridge that fails is shown), and Cancel drops them. The setup acts at once.
@@ -30,12 +30,18 @@ internal sealed class AgentsOptionsPage : IOptionsResettablePage
 	/// <param name="controller">The controller of the bridge of the studio, which holds the settings file and the commands of TombIDE.</param>
 	/// <param name="request">Marks the writes of Apply as the user's request.</param>
 	/// <param name="localization">The texts of the window.</param>
-	public AgentsOptionsPage(AgentToolController controller, AgentBridgeUserRequest request, ILocalizationService localization)
+	/// <param name="host">The bridges that the host serves beside the studio's own, whose commands the page lists too.</param>
+	public AgentsOptionsPage(AgentToolController controller, AgentBridgeUserRequest request, ILocalizationService localization, HostAgentTools host)
 	{
 		_localization = localization;
 
 		// Each model keys the localization it is given to its own texts, so each gets an instance of its own.
-		_model = new AgentSuiteViewModel(controller.Settings, controller.Tool, controller.Permissions, static () => new LocalizationService(), request);
+		_model = new AgentSuiteViewModel(
+			controller.Settings,
+			controller.Tool,
+			[new AgentToolPermissions(controller.Tool, controller.Permissions), .. host.Tools],
+			static () => new LocalizationService(),
+			request);
 	}
 
 	/// <inheritdoc/>
@@ -65,7 +71,7 @@ internal sealed class AgentsOptionsPage : IOptionsResettablePage
 		=> Title.Contains(text, StringComparison.OrdinalIgnoreCase)
 			|| Keywords.Any(keyword => keyword.Contains(text, StringComparison.OrdinalIgnoreCase))
 			|| _model.Tools.Any(tool => tool.ToolName.Contains(text, StringComparison.OrdinalIgnoreCase))
-			|| _model.HomeTool.Permissions.Any(permission => permission.Title.Contains(text, StringComparison.OrdinalIgnoreCase));
+			|| _model.Tools.SelectMany(static tool => tool.Permissions).Any(permission => permission.Title.Contains(text, StringComparison.OrdinalIgnoreCase));
 
 	/// <inheritdoc/>
 	public Task<string?> ApplyAsync(CancellationToken cancellationToken)

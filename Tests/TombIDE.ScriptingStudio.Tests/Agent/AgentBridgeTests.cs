@@ -228,7 +228,7 @@ public class AgentBridgeTests
 
 		Assert.IsTrue(kit.Agents.Update(AgentTools.WadToolId, static current => current with { Enabled = true, CommandChoices = new Dictionary<string, bool> { ["wad.info"] = false } }).IsSaved);
 
-		var page = new AgentSuiteViewModel(kit.Agents, kit.Controller.Tool, kit.Controller.Permissions, static () => new LocalizationService(), copyText: static _ => true);
+		var page = new AgentSuiteViewModel(kit.Agents, kit.Controller.Tool, [new AgentToolPermissions(kit.Controller.Tool, kit.Controller.Permissions)], static () => new LocalizationService(), copyText: static _ => true);
 
 		page.ResetToDefaults();
 

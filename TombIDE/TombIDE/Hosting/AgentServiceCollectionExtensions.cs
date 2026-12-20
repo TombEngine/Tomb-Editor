@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombIDE.Agent;
 using TombIDE.Core.Launching;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Composition;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
@@ -71,6 +72,14 @@ public static class AgentServiceCollectionExtensions
 			provider.GetRequiredService<IMessageBoxService>(),
 			provider.GetService<ILogger<AgentToolController>>()));
 		services.AddSingleton<ProjectAgentController>();
+
+		// The AI agents page of every studio lists the commands of this bridge beside those of the studio.
+		services.AddSingleton(static provider =>
+		{
+			var controller = provider.GetRequiredService<AgentToolController>();
+
+			return new HostAgentTools(() => [new AgentToolPermissions(controller.Tool, controller.Permissions)]);
+		});
 
 		return services;
 	}

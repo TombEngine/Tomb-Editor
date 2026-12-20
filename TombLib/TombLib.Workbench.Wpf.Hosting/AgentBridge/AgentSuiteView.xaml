@@ -15,7 +15,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
     </UserControl.Resources>
 
-    <!--  The AI agents page: every tool of the suite with its switch and auto mode, the setup of the agents for all of them, and the commands of this tool.  -->
+    <!--  The AI agents page: every tool of the suite with its switch and auto mode, the setup of the agents for all of them, and the commands of the tools of this program.  -->
     <spaced:SpacedStackPanel Spacing="{StaticResource Metric_LargeThicknessWidth}">
         <TextBlock
             Style="{StaticResource MutedText}"
@@ -96,6 +96,23 @@
                 Visibility="{Binding HasSetupMessage, Converter={StaticResource BoolToVisConverter}}" />
         </spaced:SpacedStackPanel>
 
-        <agent:AgentPermissionsView DataContext="{Binding HomeTool}" Visibility="{Binding HasPermissions, Converter={StaticResource BoolToVisConverter}}" />
+        <!--  The commands of each tool that this program serves; the tools of other programs show their switches only.  -->
+        <ItemsControl ItemsSource="{Binding Tools}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_LargeThicknessWidth}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="Visibility" Value="{Binding HasPermissions, Converter={StaticResource BoolToVisConverter}}" />
+                </Style>
+            </ItemsControl.ItemContainerStyle>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type agent:AgentToolOptionsViewModel}">
+                    <agent:AgentPermissionsView />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </spaced:SpacedStackPanel>
 </UserControl>

@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using TombIDE.Core.Hosting;
 using TombIDE.Presentation.Shell.Studio;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
@@ -80,6 +81,8 @@ public static class StudioServiceCollectionExtensions
 			studio.AddSingleton<IStartupPreferences>(_ => provider.GetRequiredService<StartupPreferences>());
 			// The page "File types" of the Options window shows which program opens the file types of the suite, and gives them to this copy.
 			studio.AddSingleton<IFileTypesService>(new SuiteFileTypesService());
+			// The page "AI agents" of the Options window lists the commands of the bridge of the projects too, which the shell serves; it is asked for when a studio opens its Options.
+			studio.AddSingleton(_ => provider.GetService<HostAgentTools>() ?? HostAgentTools.None);
 			_ = studio.AddStudioLogging();
 		}));
 

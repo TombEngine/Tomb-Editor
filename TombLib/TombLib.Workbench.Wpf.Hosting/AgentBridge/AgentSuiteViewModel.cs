@@ -9,12 +9,12 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// The AI agents page: every tool of the suite with its master switch and auto mode, the commands of the tool that shows the page, and the one Copy agent setup that writes
-/// the entries of all tools at once.
+/// The AI agents page: every tool of the suite with its master switch and auto mode, the commands of the tools that the program showing the page serves, and the one Copy
+/// agent setup that writes the entries of all tools at once.
 /// </summary>
 /// <remarks>
 /// Each tool is a draft of its own (<see cref="AgentToolOptionsViewModel"/>), written by Apply as the changes of the user, so a tool that runs while the page is open follows
-/// the switch through the shared settings file. The commands of another tool are set in the options of that tool, because only it knows them.
+/// the switch through the shared settings file. The commands of a tool that another program serves are set in the options of that program, because only it knows them.
 /// </remarks>
 public sealed class AgentSuiteViewModel : ObservableObject
 {
@@ -23,14 +23,14 @@ public sealed class AgentSuiteViewModel : ObservableObject
     /// </summary>
     /// <param name="settings">The suite settings file of the agents.</param>
     /// <param name="homeTool">The tool that shows the page.</param>
-    /// <param name="homePermissions">The commands of that tool.</param>
+    /// <param name="permissions">The tools that the program serves, the home tool among them, each with its commands; the other tools show their switches only.</param>
     /// <param name="createLocalization">Makes an instance of the localization service for each model, which keys it to its own texts.</param>
     /// <param name="request">Marks the writes of Apply as the user's request, or <see langword="null"/>.</param>
     /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="AgentSetupClipboard.TryCopy"/>.</param>
     public AgentSuiteViewModel(
         SuiteAgentSettingsStore settings,
         AgentTool homeTool,
-        AgentPermissionSet homePermissions,
+        IReadOnlyList<AgentToolPermissions> permissions,
         Func<ILocalizationService> createLocalization,
         AgentBridgeUserRequest? request = null,
         Func<string, bool>? copyText = null)
@@ -38,7 +38,7 @@ public sealed class AgentSuiteViewModel : ObservableObject
         Tools = [.. AgentTools.All.Select(tool => new AgentToolOptionsViewModel(
             settings,
             tool,
-            string.Equals(tool.Id, homeTool.Id, StringComparison.Ordinal) ? homePermissions : AgentPermissionSet.Empty,
+            permissions.FirstOrDefault(served => string.Equals(served.Tool.Id, tool.Id, StringComparison.Ordinal))?.Permissions ?? AgentPermissionSet.Empty,
             createLocalization(),
             request,
             copyText))];
