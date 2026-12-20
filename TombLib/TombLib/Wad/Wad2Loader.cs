@@ -1,5 +1,9 @@
-﻿using System;
+﻿#nullable enable
+
+using NLog;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -12,6 +16,8 @@ namespace TombLib.Wad
 {
     public static class Wad2Loader
     {
+        private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
         public static Wad2 LoadFromFile(string fileName, bool withSounds)
         {
             Wad2 result;
@@ -62,8 +68,8 @@ namespace TombLib.Wad
             var wad = new Wad2() { Timestamp = DateTime.MinValue };
             wad.FileName = fileName;
 
-            Dictionary<long, WadTexture> textures = null;
-            Dictionary<long, WadSprite> sprites = null;
+            var textures = new Dictionary<long, WadTexture>();
+            var sprites = new Dictionary<long, WadSprite>();
 
             bool incompatible = true;
 
@@ -231,7 +237,7 @@ namespace TombLib.Wad
                 var name = string.Empty;
                 var relativePath = string.Empty;
 
-                byte[] textureData = null;
+                byte[]? textureData = null;
                 chunkIO.ReadChunks((id2, chunkSize2) =>
                 {
                     if (id2 == Wad2Chunks.TextureIndex)
@@ -252,36 +258,36 @@ namespace TombLib.Wad
                 // an embedded texture.
 
                 var texture = ImageC.Magenta;
-                string absolutePath = null;
+                string? absolutePath = null;
                 bool textureLoaded = false;
 
                 if (!string.IsNullOrEmpty(relativePath))
                 {
-                    bool absPathExists = PathC.IsTrulyAbsolutePath(name) && File.Exists(name);
-                    absolutePath = Path.GetFullPath(absPathExists ? name : Path.Combine(Path.GetDirectoryName(wad.FileName), relativePath));
-
-                    try
+                    if (TryLoadExternalTexture(name, relativePath, wad.FileName, out var externalTexture, out var loadedPath))
                     {
-                        texture = ImageC.FromFile(absolutePath);
+                        texture = externalTexture;
+                        absolutePath = loadedPath;
                         textureLoaded = true;
                     }
-                    catch (Exception ex)
+                    else
                     {
+                        absolutePath = ExternalTextureFile.GetLinkedPath(name, relativePath, wad.FileName);
+                        s_logger.Warn("External texture file '" + absolutePath + "' of wad '" + wad.FileName + "' was not found or could not be loaded. The copy stored in the wad is used, and the wad keeps the link to the file.");
                     }
                 }
 
                 // At this point, if the texture is embedded or if external but an error occurred,
-                // we fallback using the data stored inside the Wad2 file.
+                // we fallback using the data stored inside the Wad2 file. An external texture keeps
+                // its file, so that the next save does not drop the link.
 
                 if (!textureLoaded && textureData is not null)
                 {
                     texture = ImageC.FromByteArray(textureData, width, height);
-                    name = null;
                     textureLoaded = true;
                 }
 
                 texture.ReplaceColor(new ColorC(255, 0, 255, 255), new ColorC(0, 0, 0, 0));
-                texture.FileName = name;
+                texture.FileName = absolutePath;
 
                 var wadTexture = new WadTexture(texture);
                 wadTexture.AbsolutePath = absolutePath;
@@ -292,6 +298,31 @@ namespace TombLib.Wad
 
             outTextures = textures;
             return true;
+        }
+
+        private static bool TryLoadExternalTexture(string absolutePath, string relativePath, string? wadFileName, out ImageC texture,
+            [NotNullWhen(true)] out string? loadedPath)
+        {
+            foreach (var candidate in ExternalTextureFile.GetCandidates(absolutePath, relativePath, wadFileName))
+            {
+                if (!File.Exists(candidate))
+                    continue;
+
+                try
+                {
+                    texture = ImageC.FromFile(candidate);
+                    loadedPath = candidate;
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    s_logger.Warn(ex, "External texture file '" + candidate + "' of wad '" + wadFileName + "' could not be loaded.");
+                }
+            }
+
+            texture = default;
+            loadedPath = null;
+            return false;
         }
 
         private static WadMesh LoadMesh(ChunkReader chunkIO, long chunkSize, Dictionary<long, WadTexture> textures)
@@ -505,7 +536,7 @@ namespace TombLib.Wad
 
                 int width = LEB128.ReadInt(chunkIO.Raw);
                 int height = LEB128.ReadInt(chunkIO.Raw);
-                byte[] imageData = null;
+                byte[]? imageData = null;
                 RectangleInt2 rect = new RectangleInt2();
 
                 chunkIO.ReadChunks((id2, chunkSize2) =>
@@ -524,7 +555,7 @@ namespace TombLib.Wad
                 });
 
                 sprites.Add(obsoleteIndex++, new WadSprite {
-                    Texture = new WadTexture(ImageC.FromByteArray(imageData, width, height)),
+                    Texture = new WadTexture(ImageC.FromByteArray(imageData ?? throw new InvalidDataException("The sprite has no image data."), width, height)),
                     Alignment = rect
                 })
                 ;
@@ -924,8 +955,8 @@ namespace TombLib.Wad
                             if (id3 != Wad2Chunks.LuaProperty)
                                 return false;
 
-                            string name = null;
-                            string value = null;
+                            string? name = null;
+                            string? value = null;
                             chunkIO.ReadChunks((id4, chunkSize4) =>
                             {
                                 if (id4 == Wad2Chunks.LuaPropertyName)
@@ -937,7 +968,7 @@ namespace TombLib.Wad
                                 return true;
                             });
 
-                            if (!string.IsNullOrEmpty(name) && value != null)
+                            if (!string.IsNullOrEmpty(name) && value is not null)
                                 mov.LuaProperties.SetValue(name, value);
 
                             return true;
@@ -1049,8 +1080,8 @@ namespace TombLib.Wad
                             if (id3 != Wad2Chunks.LuaProperty)
                                 return false;
 
-                            string name = null;
-                            string value = null;
+                            string? name = null;
+                            string? value = null;
                             chunkIO.ReadChunks((id4, chunkSize4) =>
                             {
                                 if (id4 == Wad2Chunks.LuaPropertyName)
@@ -1062,7 +1093,7 @@ namespace TombLib.Wad
                                 return true;
                             });
 
-                            if (!string.IsNullOrEmpty(name) && value != null)
+                            if (!string.IsNullOrEmpty(name) && value is not null)
                                 s.LuaProperties.SetValue(name, value);
 
                             return true;
