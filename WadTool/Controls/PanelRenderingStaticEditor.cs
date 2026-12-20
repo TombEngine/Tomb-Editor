@@ -131,15 +131,9 @@ public class PanelRenderingStaticEditor : RenderingPanel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public StaticEditorAction Action { get; set; }
 
-    public Matrix4x4 GizmoTransform
-    {
-        get
-        {
-            return Matrix4x4.CreateScale(StaticScale) *
-                   Matrix4x4.CreateFromYawPitchRoll(StaticRotation.Y, StaticRotation.X, StaticRotation.Z) *
-                   Matrix4x4.CreateTranslation(StaticPosition);
-        }
-    }
+    // Uniform scale changes distances to the lights but only rotation changes normal directions.
+    internal Matrix4x4 NormalTransform => Matrix4x4.CreateFromYawPitchRoll(StaticRotation.Y, StaticRotation.X, StaticRotation.Z);
+    public Matrix4x4 GizmoTransform => Matrix4x4.CreateScale(StaticScale) * NormalTransform * Matrix4x4.CreateTranslation(StaticPosition);
 
     // General state
     private WadToolClass? _tool;
@@ -455,8 +449,8 @@ public class PanelRenderingStaticEditor : RenderingPanel
     {
         var mesh = Static.Mesh;
         mesh.VertexColors.Clear();
-        var world = Matrix4x4.CreateFromYawPitchRoll(StaticRotation.Y, StaticRotation.X, StaticRotation.Z) *
-                    Matrix4x4.CreateTranslation(StaticPosition);
+        var world = GizmoTransform;
+        var rotation = NormalTransform;
         float ambient = Static.AmbientLight / 255.0f;
 
         for (int i = 0; i < mesh.VertexPositions.Count; i++)
@@ -467,7 +461,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
             if (normal.LengthSquared() > 0.0f)
             {
-                normal = Vector3.TransformNormal(Vector3.Normalize(normal), world);
+                normal = Vector3.TransformNormal(Vector3.Normalize(normal), rotation);
 
                 foreach (var light in Static.Lights)
                 {

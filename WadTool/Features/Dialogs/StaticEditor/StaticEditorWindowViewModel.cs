@@ -468,21 +468,24 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        // Bake the gizmo transform into the mesh.
         var transform = _panel.GizmoTransform;
+
         if (transform != Matrix4x4.Identity)
         {
-            for (int i = 0; i < _static.Mesh.VertexPositions.Count; i++)
-            {
-                var position = MathC.HomogenousTransform(_static.Mesh.VertexPositions[i], transform);
-                _static.Mesh.VertexPositions[i] = new Vector3(position.X, position.Y, position.Z);
-            }
+            var mesh = _static.Mesh;
+            var rotation = _panel.NormalTransform;
 
-            for (int i = 0; i < _static.Mesh.VertexNormals.Count; i++)
-            {
-                var normal = MathC.HomogenousTransform(_static.Mesh.VertexNormals[i], transform);
-                _static.Mesh.VertexNormals[i] = new Vector3(normal.X, normal.Y, normal.Z);
-            }
+            for (int i = 0; i < mesh.VertexPositions.Count; i++)
+                mesh.VertexPositions[i] = Vector3.Transform(mesh.VertexPositions[i], transform);
+
+            for (int i = 0; i < mesh.VertexNormals.Count; i++)
+                mesh.VertexNormals[i] = Vector3.TransformNormal(mesh.VertexNormals[i], rotation);
+
+            if (mesh.VertexPositions.Count > 0)
+                mesh.BoundingBox = mesh.CalculateBoundingBox();
+
+            var sphere = mesh.BoundingSphere;
+            mesh.BoundingSphere = new BoundingSphere(Vector3.Transform(sphere.Center, transform), sphere.Radius * _panel.StaticScale);
         }
 
         CommitToWad();
