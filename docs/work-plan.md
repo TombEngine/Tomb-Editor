@@ -29,8 +29,8 @@ author), merges it into `agents/integration` and resolves conflicts (most are ap
 |---|---|
 | 1 | AG-00 (first: the Linux compile check the later waves use), AG-01, AG-11, AG-30 with AG-31, AG-40, AG-41 |
 | 2 | AG-04, AG-09, AG-10, AG-12, AG-13, AG-14, AG-15, AG-19, AG-32, AG-42 |
-| 3 | AG-05, AG-16, AG-17, AG-20, AG-21, AG-22 with AG-23, AG-24, AG-25, AG-27, AG-29, AG-02, AG-03 |
-| 4 | AG-26, AG-28, AG-50, AG-51, AG-52, AG-62 |
+| 3 | AG-05, AG-16, AG-17, AG-20, AG-21, AG-22, AG-23, AG-25, AG-27, AG-29, AG-02, AG-03 (IDEKit first) |
+| 4 | AG-24 (needs AG-22 and AG-23), AG-26, AG-28, AG-50, AG-51, AG-52, AG-62 |
 | 5 | integration review of `agents/integration` and fixes; it stays a branch until it is verified on Windows |
 
 Prompt for an item session:
