@@ -104,6 +104,14 @@ mention the fallback when it materially limits repository context.
     and preserve the existing behavior.
 - Prefer dependency injection seams for new code. Use the temporary
     `TombLib.WPF` service locator only at existing composition boundaries.
+- `Editor` (`TombEditor/Editor.cs`, reached through `Editor.Instance`) is a god
+    object that is being emptied one slice of state at a time into injectable
+    services. Do not add state, events, or members to it, and do not add new
+    uses of `Editor.Instance`. New code takes the services it needs by
+    injection. When a change reworks state that still lives in `Editor`, move
+    that slice into a service as part of the change and leave `Editor`
+    forwarding to it until its last caller has moved. Do not move unrelated
+    slices in the same change.
 - Organize new features as vertical slices when that keeps their models,
     services, views, and tests easy to locate without breaking dependency layers.
 - When the intent of a change shifts while it is being built, or an earlier
