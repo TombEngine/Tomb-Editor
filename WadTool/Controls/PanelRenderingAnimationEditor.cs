@@ -58,7 +58,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         {
             if (_selectedMesh != value)
             {
-                ResetGizmoInteraction();
+                _gizmo?.ResetInteraction();
                 _selectedMesh = value;
             }
 
@@ -92,19 +92,13 @@ public class PanelRenderingAnimationEditor : RenderingPanel
             _disablePicking = value;
 
             if (value)
-                ResetGizmoInteraction();
+                _gizmo?.ResetInteraction();
 
             Invalidate();
         }
     }
 
     private bool _disablePicking;
-
-    private void ResetGizmoInteraction()
-    {
-        _gizmo?.MouseUp();
-        _gizmo?.GizmoUpdateHoverEffect(null);
-    }
 
     // General state
     private AnimationEditor? _editor;

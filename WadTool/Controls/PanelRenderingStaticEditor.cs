@@ -45,6 +45,12 @@ public class PanelRenderingStaticEditor : RenderingPanel
         get => _static ?? throw new InvalidOperationException("The static has not been assigned.");
         set
         {
+            if (!ReferenceEquals(_static, value))
+            {
+                _gizmo?.ResetInteraction();
+                SelectedLight = null;
+            }
+
             _static = value;
             UpdateMesh();
         }
@@ -56,7 +62,19 @@ public class PanelRenderingStaticEditor : RenderingPanel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ArcBallCamera Camera { get; set; } = new ArcBallCamera(new Vector3(0.0f, 256.0f, 0.0f), 0, 0, -(float)Math.PI / 2, (float)Math.PI / 2, 2048.0f, 100, 1000000, (float)Math.PI / 4.0f);
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public WadLight? SelectedLight { get; set; }
+    public WadLight? SelectedLight
+    {
+        get => _selectedLight;
+        set
+        {
+            if (ReferenceEquals(_selectedLight, value))
+                return;
+
+            _gizmoLight?.ResetInteraction();
+            _selectedLight = value;
+            Invalidate();
+        }
+    }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool DrawVisibilityBox { get; set; }
@@ -65,7 +83,20 @@ public class PanelRenderingStaticEditor : RenderingPanel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool DrawGrid { get; set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public bool DrawGizmo { get; set; }
+    public bool DrawGizmo
+    {
+        get => _drawGizmo;
+        set
+        {
+            if (_drawGizmo == value)
+                return;
+
+            _gizmo?.ResetInteraction();
+            _drawGizmo = value;
+            Invalidate();
+        }
+    }
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool DrawLights { get; set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -97,6 +128,8 @@ public class PanelRenderingStaticEditor : RenderingPanel
     // Interaction state
     private float _lastX;
     private float _lastY;
+    private bool _drawGizmo;
+    private WadLight? _selectedLight;
     private GizmoStaticEditor? _gizmo;
     private GizmoStaticEditorLight? _gizmoLight;
 
@@ -282,27 +315,20 @@ public class PanelRenderingStaticEditor : RenderingPanel
                     }
                 }
 
-                // Try to pick lights
+                WadLight? nearest = null;
                 float minDistance = float.MaxValue;
-                SelectedLight = null;
+
                 foreach (var light in Static.Lights)
                 {
-                    float distance = 0;
-                    if (Collision.RayIntersectsSphere(ray, new BoundingSphere(light.Position, 128.0f),
-                                                      out distance))
+                    if (Collision.RayIntersectsSphere(ray, new BoundingSphere(light.Position, 128.0f), out float distance) && distance < minDistance)
                     {
-                        if (distance < minDistance)
-                        {
-                            minDistance = distance;
-                            SelectedLight = light;
-                        }
+                        minDistance = distance;
+                        nearest = light;
                     }
                 }
 
+                SelectedLight = nearest;
                 _tool?.StaticSelectedLightChanged();
-
-                if (SelectedLight is not null)
-                    Invalidate();
             }
             else
             {

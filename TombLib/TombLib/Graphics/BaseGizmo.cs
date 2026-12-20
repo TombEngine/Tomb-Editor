@@ -239,6 +239,13 @@ namespace TombLib.Graphics
             return oldMode != GizmoMode.None;
         }
 
+        /// <summary>Clears the active drag and hover when the handle or its target changes.</summary>
+        public void ResetInteraction()
+        {
+            _mode = GizmoMode.None;
+            _hoveredMode = GizmoMode.None;
+        }
+
         private void CalculateInitialPosition(Vector3 pickPosition)
         { 
             if (_mode == GizmoMode.None) 

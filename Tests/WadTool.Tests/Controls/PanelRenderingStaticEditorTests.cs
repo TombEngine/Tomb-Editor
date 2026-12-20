@@ -1,0 +1,93 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using TestSupport;
+using TombLib.Graphics;
+using TombLib.Wad;
+using WadTool.Controls;
+using WadTool.Tests.Characterization;
+
+namespace WadTool.Tests.Controls;
+
+[TestClass]
+[DoNotParallelize]
+public sealed class PanelRenderingStaticEditorTests
+{
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    [DataRow(true, false)]
+    [DataRow(false, false)]
+    [DataRow(true, true)]
+    [DataRow(false, true)]
+    public void TranslationEndsWhenTheTargetChangesOrTheGizmoIsHidden(bool moveLight, bool replaceStatic)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            var first = new WadLight();
+            var second = new WadLight();
+            using var panel = new PanelRenderingStaticEditor();
+            panel.InitializeRendering(scope.Tool);
+            panel.Static = new WadStatic(new WadStaticId(1)) { Mesh = new WadMesh(), Lights = [first, second] };
+            panel.DrawGizmo = !moveLight;
+            panel.DrawLights = moveLight;
+            panel.SelectedLight = moveLight ? first : null;
+            panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 512, 10, 100000, 1);
+            var window = new Window
+            {
+                Content = panel,
+                Width = 400,
+                Height = 400,
+                Left = -10000,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStyle = WindowStyle.None
+            };
+
+            try
+            {
+                window.Show();
+                var size = panel.ClientSize;
+                float offset = scope.Tool.Configuration.GizmoStatic_Size * panel.GizmoScale * 1.13f;
+                var projected = Vector4.Transform(new Vector4(offset, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+                int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
+                int y = size.Height / 2;
+                SendMessage(panel.Handle, 0x0200, 0, (y << 16) | x);
+                SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
+                SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 20));
+                var translation = moveLight ? first.Position : panel.StaticPosition;
+                Assert.AreNotEqual(Vector3.Zero, translation);
+
+                if (replaceStatic)
+                {
+                    panel.Static = new WadStatic(new WadStaticId(2)) { Mesh = new WadMesh() };
+                    Assert.IsNull(panel.SelectedLight);
+                }
+                else if (moveLight)
+                {
+                    panel.SelectedLight = second;
+                }
+                else
+                {
+                    panel.DrawGizmo = false;
+                    panel.DrawGizmo = true;
+                }
+
+                SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 40));
+                SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 40));
+                Assert.AreEqual(translation, moveLight ? first.Position : panel.StaticPosition);
+                Assert.AreEqual(Vector3.Zero, second.Position);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
+}

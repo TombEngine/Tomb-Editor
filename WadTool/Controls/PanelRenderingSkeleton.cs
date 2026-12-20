@@ -254,8 +254,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
     private void ResetGizmoInteraction()
     {
-        _gizmo?.MouseUp();
-        _gizmo?.GizmoUpdateHoverEffect(null);
+        _gizmo?.ResetInteraction();
         Invalidate();
     }
 
