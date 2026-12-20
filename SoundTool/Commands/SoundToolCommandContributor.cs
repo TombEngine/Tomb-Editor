@@ -38,6 +38,8 @@ namespace SoundTool.Commands;
 /// </remarks>
 public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindingContributor
 {
+    private const string TextPrefix = "~SoundTool.Commands.";
+
     private readonly MainViewModel _viewModel;
     private readonly ILocalizationService _text;
     private readonly List<WeakReference<ICommandStateNotifier>> _notifiers = [];
@@ -157,8 +159,8 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             Command(SoundToolCommandIds.AppExit, CommandKind.Interactive, "AppExit", "CategoryApplication", _viewModel.Exit),
             KeyScope.Global);
 
-        // The query for agents: it reads the catalog and changes nothing. It and the two commands that follow it need arguments or no key, so they have
-        // no key scope.
+        // The query for agents: it reads the catalog and changes nothing. Like the other commands for agents below, which need arguments, it has no key
+        // scope.
         yield return new(CreateCatalogList(), null);
 
         // Add sound prompts for the id, so it is Interactive; it is the wrapper of the same code that sound.create runs with the id given, which an agent may run.
@@ -169,8 +171,80 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             Command(SoundToolCommandIds.SoundAdd, CommandKind.Interactive, "SoundAdd", "CategorySound", _viewModel.AddSound),
             KeyScope.Editor);
 
-        yield return new(CreateSoundCreate(), null);
-        yield return new(CreateSoundSelect(), null);
+        yield return new(
+            AgentCommand<SoundCreateArguments, SoundSummary>(
+                SoundToolCommandIds.SoundCreate,
+                "SoundCreate",
+                arguments => SoundSummary.From(_viewModel.CreateSound(arguments.Id, arguments.Name))),
+            null);
+
+        yield return new(
+            AgentCommand<SoundSelectArguments, SoundSummary>(
+                SoundToolCommandIds.SoundSelect,
+                "SoundSelect",
+                arguments =>
+                {
+                    _viewModel.SelectSound(arguments.Id);
+
+                    return SoundSummary.From(_viewModel.SelectedSound ?? throw new InvalidOperationException("No sound is selected."));
+                }),
+            null);
+
+        // The commands that read and change one sound or the sounds of the catalog by id, for agents: none of them asks the user or moves the selection (sound.assignId
+        // keeps a selected sound selected under its new id), and each answers with the state that it made. sound.remove is the form of Delete that asks nothing,
+        // and sound.setSamples replaces Add, Browse and Delete of the samples, which work on the selection or ask for files.
+        yield return new(
+            AgentCommand<SoundArguments, SoundDetails>(
+                SoundToolCommandIds.SoundGet,
+                "SoundGet",
+                arguments => SoundDetails.From(_viewModel.FindSound(arguments.Id).ToState()),
+                CommandKind.Query),
+            null);
+
+        yield return new(
+            AgentCommand<SoundEditArguments, SoundDetails>(
+                SoundToolCommandIds.SoundEdit,
+                "SoundEdit",
+                arguments => SoundDetails.From(_viewModel.ChangeSound(arguments.Id, arguments.ApplyTo).ToState())),
+            null);
+
+        yield return new(
+            AgentCommand<SoundSamplesArguments, SoundDetails>(
+                SoundToolCommandIds.SoundSetSamples,
+                "SoundSetSamples",
+                arguments => SoundDetails.From(_viewModel.SetSamples(arguments.Id, arguments.Samples).ToState())),
+            null);
+
+        yield return new(
+            AgentCommand<SoundAssignIdArguments, SoundDetails>(
+                SoundToolCommandIds.SoundAssignId,
+                "SoundAssignId",
+                arguments => SoundDetails.From(_viewModel.AssignId(arguments.From, arguments.To).ToState())),
+            null);
+
+        yield return new(
+            AgentCommand<SoundRemoveArguments, CatalogSummary>(
+                SoundToolCommandIds.SoundRemove,
+                "SoundRemove",
+                arguments =>
+                {
+                    _viewModel.RemoveSounds(arguments.Ids);
+
+                    return _viewModel.GetCatalogSummary();
+                }),
+            null);
+
+        yield return new(
+            AgentCommand<SoundSetIncludedArguments, CatalogSummary>(
+                SoundToolCommandIds.SoundSetIncluded,
+                "SoundSetIncluded",
+                arguments =>
+                {
+                    _viewModel.SetIncluded(arguments.Ids, arguments.Included);
+
+                    return _viewModel.GetCatalogSummary();
+                }),
+            null);
 
         yield return new(
             Command(
@@ -271,45 +345,26 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             .WithCategory(Text("CategoryCatalog"))
             .WithDescription(Text("CatalogListDescription"));
 
-    private CommandDescriptor CreateSoundCreate()
-        => CommandDescriptor.Create<SoundCreateArguments, SoundSummary>(
-                SoundToolCommandIds.SoundCreate,
-                CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(CreateSound(arguments)))
-            .WithTitle(Text("SoundCreate"))
-            .WithCategory(Text("CategorySound"))
-            .WithDescription(Text("SoundCreateDescription"));
-
-    private CommandDescriptor CreateSoundSelect()
-        => CommandDescriptor.Create<SoundSelectArguments, SoundSummary>(
-                SoundToolCommandIds.SoundSelect,
-                CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(SelectSound(arguments)))
-            .WithTitle(Text("SoundSelect"))
-            .WithCategory(Text("CategorySound"))
-            .WithDescription(Text("SoundSelectDescription"));
-
-    private SoundSummary CreateSound(SoundCreateArguments arguments)
+    // A command for agents in the category of the sounds: it takes an arguments record, asks nobody and answers with data. An argument that the view model refuses (an id that
+    // names no sound or is taken, a value out of its range) is a run with invalid arguments, which tells the agent what to fix; the view model changes nothing then.
+    private CommandDescriptor AgentCommand<TArguments, TResult>(string id, string titleKey, Func<TArguments, TResult> run, CommandKind kind = CommandKind.Action)
     {
-        try
-        {
-            return SoundSummary.From(_viewModel.CreateSound(arguments.Id, arguments.Name));
-        }
-        catch (Exception exception) when (exception is ArgumentOutOfRangeException or InvalidOperationException)
-        {
-            throw new CommandInvalidArgumentsException(exception.Message, exception);
-        }
+        return CommandDescriptor.Create<TArguments, TResult>(
+                id,
+                kind,
+                (arguments, _, _) => Task.FromResult(RunWithArguments(arguments, run)))
+            .WithTitle(Text(titleKey))
+            .WithCategory(Text("CategorySound"))
+            .WithDescription(Text(titleKey + "Description"));
     }
 
-    private SoundSummary SelectSound(SoundSelectArguments arguments)
+    private static TResult RunWithArguments<TArguments, TResult>(TArguments arguments, Func<TArguments, TResult> run)
     {
         try
         {
-            _viewModel.SelectSound(arguments.Id);
-
-            return SoundSummary.From(_viewModel.SelectedSound ?? throw new InvalidOperationException("No sound is selected."));
+            return run(arguments);
         }
-        catch (InvalidOperationException exception)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             throw new CommandInvalidArgumentsException(exception.Message, exception);
         }
@@ -335,6 +390,10 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             .WithTitle(Text(titleKey))
             .WithCategory(Text(categoryKey));
 
+        // The commands that an agent can run say what they do; the Interactive ones need no description, because only the user runs them.
+        if (_text.TryGet(TextPrefix + titleKey + "Description", out string? description))
+            descriptor = descriptor.WithDescription(description);
+
         return getUnavailableReason is null ? descriptor : descriptor.WithAvailability(getUnavailableReason);
     }
 
@@ -348,7 +407,7 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
         => NeedsReference() ?? NeedsSelection();
 
     private string Text(string key)
-        => _text["~SoundTool.Commands." + key];
+        => _text[TextPrefix + key];
 
     // One command with everything that the surfaces need to know about it.
     private sealed record Entry(CommandDescriptor Descriptor, KeyScope? Scope, Func<PrimaryModifierProfile, KeyStroke[]>? Keys = null);

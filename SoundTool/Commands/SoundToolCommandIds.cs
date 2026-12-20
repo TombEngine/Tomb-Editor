@@ -26,6 +26,12 @@ public static class SoundToolCommandIds
     public const string SoundAdd = "sound.add";
     public const string SoundCreate = "sound.create";
     public const string SoundSelect = "sound.select";
+    public const string SoundGet = "sound.get";
+    public const string SoundEdit = "sound.edit";
+    public const string SoundSetSamples = "sound.setSamples";
+    public const string SoundAssignId = "sound.assignId";
+    public const string SoundRemove = "sound.remove";
+    public const string SoundSetIncluded = "sound.setIncluded";
     public const string SoundDelete = "sound.delete";
     public const string SoundCopy = "sound.copy";
     public const string SoundPaste = "sound.paste";

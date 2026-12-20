@@ -20,7 +20,7 @@ namespace SoundTool.Agent;
 /// </para>
 /// <para>
 /// Four commands are left out. Copy and Paste of a sound use the clipboard of the user, which belongs to the whole desktop and not to the catalog; an agent creates and changes sounds with
-/// <c>sound.create</c> instead. Undo and Redo act on the newest step of the history, which can be a step of the user: an agent that undid it would take back the work of the user, and its next
+/// <c>sound.create</c>, <c>sound.edit</c> and <c>sound.setSamples</c> instead. Undo and Redo act on the newest step of the history, which can be a step of the user: an agent that undid it would take back the work of the user, and its next
 /// change would clear the redo list of the user. The user undoes what an agent did.
 /// </para>
 /// <para>
