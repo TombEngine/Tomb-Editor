@@ -39,6 +39,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private readonly record struct PathCamera(Vector3 Position, ushort Number, ushort Flags, short Timer);
 
     private readonly List<PathCamera> _pathCameras = [];
+    private readonly List<FlybyCameraInstance> _sequenceCameras = [];
+    private readonly List<Vector3> _pathPositions = [];
+    private readonly List<Vector3> _pathPoints = [];
     private int _pathSequence = -1;
     private BufferHandle _pathBuffer;
     private int _pathCapacity;
@@ -870,6 +873,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
                 if (objects[i] is not FlybyCameraInstance camera || camera.Sequence != sequence)
                     continue;
 
+                _sequenceCameras.Add(camera);
                 var state = new PathCamera(camera.WorldPosition, camera.Number, camera.Flags, camera.Timer);
 
                 if (count == _pathCameras.Count)
@@ -898,6 +902,18 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     private int PrepareFlybyPath(ICommandList commands, Level level, int sequence)
     {
+        try
+        {
+            return UpdateFlybyPath(commands, level, sequence);
+        }
+        finally
+        {
+            _sequenceCameras.Clear();
+        }
+    }
+
+    private int UpdateFlybyPath(ICommandList commands, Level level, int sequence)
+    {
         if (!PathChanged(level, sequence))
             return _pathVertexCount;
 
@@ -906,7 +922,23 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
         if (_pathCameras.Count >= 2)
         {
-            var cameras = FlybyPath.GetCameras(level, sequence);
+            var cameras = _sequenceCameras;
+
+            // Stable insertion sort keeps equal camera numbers in room order.
+            for (int i = 1; i < cameras.Count; i++)
+            {
+                var camera = cameras[i];
+                int j = i;
+
+                while (j > 0 && cameras[j - 1].Number > camera.Number)
+                {
+                    cameras[j] = cameras[j - 1];
+                    j--;
+                }
+
+                cameras[j] = camera;
+            }
+
             // Reuse triangle scratch space before the other overlays populate it.
             int maxVertices = checked((cameras.Count - 1) * FlybyPathSmoothness * 18);
             int bytes = checked(maxVertices * Stride);
@@ -937,11 +969,12 @@ internal sealed class EditorGeometryRenderer : IDisposable
         return _pathVertexCount;
     }
 
-    private static int BuildFlybyPath(Span<LineVertex> vertices, IReadOnlyList<FlybyCameraInstance> cameras, int sequence)
+    private int BuildFlybyPath(Span<LineVertex> vertices, IReadOnlyList<FlybyCameraInstance> cameras, int sequence)
     {
         var startColor = MathC.GetRandomColorByIndex(sequence, 32, 0.7f);
         var endColor = MathC.GetRandomColorByIndex(sequence, 32, 0.3f);
-        var positions = new List<Vector3>(cameras.Count);
+        var positions = _pathPositions;
+        positions.Clear();
         int count = 0;
 
         for (int i = 0; i < cameras.Count; i++)
@@ -954,7 +987,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
             if (positions.Count > 1)
             {
-                var points = CatmullRomSpline.EvaluatePositions(positions, FlybyPathSmoothness);
+                var points = CatmullRomSpline.EvaluatePositions(positions, FlybyPathSmoothness, _pathPoints);
 
                 for (int j = 0; j < points.Count - 1; j++)
                 {

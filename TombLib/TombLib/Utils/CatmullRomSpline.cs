@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -23,7 +25,7 @@ namespace TombLib.Utils
         /// </summary>
         public static float Evaluate(float t, float[] knots)
         {
-            if (knots == null || knots.Length < 4)
+            if (knots is null || knots.Length < 4)
                 throw new ArgumentException("Knots array must have at least 4 elements.", nameof(knots));
 
             int segments = knots.Length - 3;
@@ -58,7 +60,7 @@ namespace TombLib.Utils
         /// </summary>
         public static float[] PadKnots(float[] values)
         {
-            if (values == null || values.Length == 0)
+            if (values is null || values.Length == 0)
                 return Array.Empty<float>();
 
             int n = values.Length;
@@ -78,39 +80,54 @@ namespace TombLib.Utils
         /// </summary>
         /// <param name="positions">The ordered control point positions (at least 2).</param>
         /// <param name="subdivisionsPerSegment">How many sample points per segment between control points.</param>
-        /// <returns>A list of interpolated positions along the spline, ending at the last control point.</returns>
-        public static List<Vector3> EvaluatePositions(IList<Vector3> positions, int subdivisionsPerSegment)
+        /// <returns>The interpolated positions, ending at the last control point.</returns>
+        public static List<Vector3> EvaluatePositions(IList<Vector3>? positions, int subdivisionsPerSegment)
+            => EvaluatePositions(positions, subdivisionsPerSegment, null);
+
+        /// <summary>Samples the spline into reusable storage distinct from its control points.</summary>
+        /// <returns>The interpolated positions, ending at the last control point.</returns>
+        public static List<Vector3> EvaluatePositions(IList<Vector3>? positions, int subdivisionsPerSegment, List<Vector3>? destination)
         {
-            if (positions == null || positions.Count < 2)
-                return new List<Vector3>(positions ?? Array.Empty<Vector3>());
+            if (ReferenceEquals(positions, destination) && destination is not null)
+                throw new ArgumentException("Control points and output must be distinct.", nameof(destination));
 
-            if (subdivisionsPerSegment <= 0)
-                throw new ArgumentOutOfRangeException(nameof(subdivisionsPerSegment), "Subdivisions per segment must be greater than zero.");
+            var result = destination ?? [];
+            result.Clear();
 
-            int n = positions.Count;
-            var xKnots = new float[n];
-            var yKnots = new float[n];
-            var zKnots = new float[n];
-
-            for (int i = 0; i < n; i++)
+            if (positions is null || positions.Count < 2)
             {
-                xKnots[i] = positions[i].X;
-                yKnots[i] = positions[i].Y;
-                zKnots[i] = positions[i].Z;
+                if (positions?.Count == 1)
+                    result.Add(positions[0]);
+
+                return result;
             }
 
-            var px = PadKnots(xKnots);
-            var py = PadKnots(yKnots);
-            var pz = PadKnots(zKnots);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(subdivisionsPerSegment);
+            int last = positions.Count - 1;
+            int samples = checked(last * subdivisionsPerSegment);
+            result.EnsureCapacity(checked(samples + 1));
 
-            int numSegments = n - 1;
-            int totalSamples = numSegments * subdivisionsPerSegment;
-            var result = new List<Vector3>(totalSamples + 1);
-
-            for (int i = 0; i <= totalSamples; i++)
+            for (int span = 0; span < last; span++)
             {
-                float t = (float)i / subdivisionsPerSegment;
-                result.Add(new Vector3(Evaluate(t, px), Evaluate(t, py), Evaluate(t, pz)));
+                // Duplicate the endpoints and preserve the scalar evaluator's operation order.
+                var p0 = positions[Math.Max(0, span - 1)];
+                var p1 = positions[span];
+                var p2 = positions[span + 1];
+                var p3 = positions[Math.Min(last, span + 2)];
+                var a = 0.5f * (-p0 + 3.0f * p1 - 3.0f * p2 + p3);
+                var b = 0.5f * (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3);
+                var c = 0.5f * (-p0 + p2);
+
+                int end = (span + 1) * subdivisionsPerSegment;
+
+                if (span == last - 1)
+                    end++;
+
+                for (int i = span * subdivisionsPerSegment; i < end; i++)
+                {
+                    float u = (float)i / subdivisionsPerSegment - span;
+                    result.Add(((a * u + b) * u + c) * u + p1);
+                }
             }
 
             return result;
