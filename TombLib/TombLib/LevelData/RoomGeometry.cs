@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorGeometry;
 using TombLib.LevelData.SectorStructs;
@@ -1298,8 +1299,13 @@ namespace TombLib.LevelData
         }
 
         public void Relight(Room room, bool highQuality = false)
+            => CalculateVertexColors(room, highQuality, CollectionsMarshal.AsSpan(VertexColors));
+
+        /// <summary>
+        /// Gets the lights that the baking of a room uses: the lights of the room whose static switch is on.
+        /// </summary>
+        public static LightInstance[] GetBakedLights(Room room)
         {
-            // Pre-filter to only statically used lights (avoids per-vertex checks)
             var lights = new List<LightInstance>();
 
             foreach (var instance in room.Objects)
@@ -1307,6 +1313,35 @@ namespace TombLib.LevelData
                 if (instance is LightInstance light && light.IsStaticallyUsed)
                     lights.Add(light);
             }
+
+            return lights.ToArray();
+        }
+
+        /// <summary>
+        /// Calculates the color that the baking gives a vertex of a room before the colors of the vertices at one position are averaged: the ambient
+        /// light of the room plus every light, never below zero, where 1 is normal brightness.
+        /// </summary>
+        public static Vector3 CalculateVertexColor(Room room, ReadOnlySpan<LightInstance> lights, Vector3 position, Vector3 normal, bool highQuality)
+        {
+            Vector3 color = room.Properties.AmbientLight * 128;
+
+            foreach (var light in lights)
+                color += CalculateLightForVertex(room, light, position, normal, true, highQuality);
+
+            return Vector3.Max(color, Vector3.Zero) * (1.0f / 128.0f);
+        }
+
+        /// <summary>
+        /// Calculates the baked colors of the vertices of the geometry, as <see cref="Relight"/> stores them, into a span with one color per vertex,
+        /// without changing the geometry when the span is not <see cref="VertexColors"/>.
+        /// </summary>
+        public void CalculateVertexColors(Room room, bool highQuality, Span<Vector3> colors)
+        {
+            if (colors.Length != VertexPositions.Count)
+                throw new ArgumentException($"The span has {colors.Length} colors, and the geometry has {VertexPositions.Count} vertices.", nameof(colors));
+
+            // Pre-filter to only statically used lights (avoids per-vertex checks)
+            LightInstance[] lights = GetBakedLights(room);
 
             // Calculate per-vertex lighting
             for (int i = 0; i < VertexPositions.Count; i += 3)
@@ -1316,15 +1351,7 @@ namespace TombLib.LevelData
                     VertexPositions[i + 2] - VertexPositions[i]));
 
                 for (int j = 0; j < 3; ++j)
-                {
-                    Vector3 position = VertexPositions[i + j];
-                    Vector3 color = room.Properties.AmbientLight * 128;
-
-                    foreach (var light in lights)
-                        color += CalculateLightForVertex(room, light, position, normal, true, highQuality);
-
-                    VertexColors[i + j] = Vector3.Max(color, Vector3.Zero) * (1.0f / 128.0f);
-                }
+                    colors[i + j] = CalculateVertexColor(room, lights, VertexPositions[i + j], normal, highQuality);
             }
 
             // Average colors across shared vertices for smooth lighting
@@ -1333,12 +1360,12 @@ namespace TombLib.LevelData
                 Vector3 averageColor = Vector3.Zero;
 
                 foreach (int vertexIndex in pair.Value)
-                    averageColor += VertexColors[vertexIndex];
+                    averageColor += colors[vertexIndex];
 
                 averageColor /= pair.Value.Count;
 
                 foreach (int vertexIndex in pair.Value)
-                    VertexColors[vertexIndex] = averageColor;
+                    colors[vertexIndex] = averageColor;
             }
         }
 
