@@ -1,0 +1,43 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using TombEditor.Composition;
+using TombLib.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Commands.LevelGuide;
+
+/// <summary>
+/// The level guide command group: the Query <c>rules.guide</c>, which answers the guide for agents on building spaces that Lara can use and on lighting them
+/// (<see cref="ILevelGuideServices"/>). It sits in the Rules category of the palette, beside the movement limits that it fills in. The group claims no legacy command.
+/// </summary>
+/// <remarks>
+/// The guide is served as a command because the MCP layer of the bridge serves tools only; the text lives in <c>docs/level-building-guide.md</c>.
+/// </remarks>
+/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="states">Tells which commands are toggles and whether they are on.</param>
+/// <param name="services">The core.</param>
+/// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+public sealed class LevelGuideCommandContributor(
+    EditorAccessor editor,
+    LegacyCommandStates states,
+    ILevelGuideServices services,
+    ILocalizationService? text = null,
+    Func<IWindowOwner?>? getWindowOwner = null)
+    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+{
+    /// <inheritdoc />
+    public override string Contributor => "level-guide";
+
+    /// <inheritdoc />
+    protected override string CategoryKey => "Rules.Category";
+
+    /// <inheritdoc />
+    protected override IEnumerable<CommandDescriptor> CreateCores()
+    {
+        yield return Query<LevelGuideArguments, LevelGuideAnswer>(LevelGuideCommandIds.Read, "LevelGuide.Read", services.Read);
+    }
+}

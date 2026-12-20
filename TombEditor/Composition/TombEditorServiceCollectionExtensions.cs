@@ -17,6 +17,7 @@ using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.LightingAssistant;
@@ -156,6 +157,10 @@ public static class TombEditorServiceCollectionExtensions
         // Rules: the movement limits of Lara and the limits of the engine that the level is built against, and the edits of the movement limits.
         services.AddSingleton<IRulesServices, RulesServices>();
         services.AddCommandGroup<RulesCommandContributor>();
+
+        // Level guide: the guide for agents on building spaces that Lara can use and on lighting them, with the movement limits of the level filled in.
+        services.AddSingleton<ILevelGuideServices, LevelGuideServices>();
+        services.AddCommandGroup<LevelGuideCommandContributor>();
 
         // Seams: the query that checks the room geometry for T-junctions, where vertex lighting jumps and cracks can show.
         services.AddSingleton<ISeamServices, SeamServices>();
