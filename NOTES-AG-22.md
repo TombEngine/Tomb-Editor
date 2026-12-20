@@ -71,20 +71,27 @@ turn `BuildRefusedException` into `CommandRefusedException`, so a refusal is Una
   extra floor splits of a sector at or below the new floor instead of leaving them above it.
 - `build.door` also refuses a switch or key hole on the sector that the door blocks (in the door's room): the engine
   makes that sector impassable while the door is shut, so Lara could not reach the opener.
+- At the wave 3 merge: under a ceiling portal `BuildSite.Clearance` has no limit, so a ledge, stairs or slope could be
+  planned above the portal plane, and `FixHeights` then clamped it while the answer reported the plan. The planners now
+  refuse a floor corner above the ceiling of a ceiling-portal sector (`BuildSite.RequireBelowCeilingPortal`), so what is
+  answered is what is built. Stairs and slopes with a low `base` run the room-cut check of pits
+  (`BuildSite.RequireNoRoomCut`, moved from `HeightBlockPlanner`), so they cannot lower a floor into a room below.
 
 ## Tests
 
 On Linux (`Tools/CloudSession/run-tests-linux.sh TombLib.Tests -- --filter "FullyQualifiedName~LevelData.Building"`),
-28 tests, all pass; the whole TombLib.Tests run has no failures outside the baseline:
+31 tests, all pass; the whole TombLib.Tests run has no failures outside the baseline:
 
 - `RampPlannerTests`: stairs that the route finder walks without a climb, with the top at the rise and the drop off the
   end noted; stairs that rise west; the base from the floor before them; steps that are climbs refused; a rise that is
   not whole clicks refused in TR4 and taken in TombEngine; a low ceiling refused with the level untouched; a wall in the
-  area refused; walkable against slide slopes.
+  area refused; walkable against slide slopes; stairs under the pool's ceiling portal (`SpatialLevels.BankAndPool`)
+  refused where a step would rise above the portal; stairs from a base that reaches into a room below refused.
 - `HeightBlockPlannerTests`: an escapable pit and the route out; a pit too deep to escape refused, a deadly pit flags
   only its bottom; a pit into a room below refused; a ledge too high refused unless not reachable; a climbable ledge
   climbed on the route; a low ledge top crawled in TR4 and refused in TR2; a pit over a sector with an extra floor
-  split leaves the split at or below its bottom (fails without the `FixHeights` call in `FloorPlan.ApplyTo`).
+  split leaves the split at or below its bottom (fails without the `FixHeights` call in `FloorPlan.ApplyTo`); a ledge
+  under the pool's ceiling portal refused above the portal and built as planned below it.
 - `CorridorPlannerTests`: corridors along X and along -Z with width and `at`, walked by the route finder between the
   rooms; rooms whose border walls lie on one another get a corridor one sector long; touching rooms and rooms that do
   not face each other refused; a room in the way refused unless the corridor

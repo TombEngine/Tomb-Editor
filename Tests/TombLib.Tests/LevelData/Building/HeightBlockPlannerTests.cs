@@ -122,4 +122,25 @@ public class HeightBlockPlannerTests
 
         StringAssert.Contains(refusal.Message, "to stand");
     }
+
+    [TestMethod]
+    public void ALedgeUnderACeilingPortal_IsRefusedAboveThePortal_AndPlannedUpToIt()
+    {
+        // The pool lies eight clicks below the bank: its ceiling portal into the bank is 2048 above its floor.
+        (_, _, Room pool) = SpatialLevels.BankAndPool();
+        var area = new RectangleInt2(2, SpatialLevels.Row, 2, SpatialLevels.Row);
+
+        var refusal = Assert.ThrowsException<BuildRefusedException>(
+            () => HeightBlockPlanner.Ledge(pool, area, 3072, reachable: false, s_profile, Level.FullClickHeight));
+        LedgePlan below = HeightBlockPlanner.Ledge(pool, area, 1024, reachable: false, s_profile, Level.FullClickHeight);
+
+        StringAssert.Contains(refusal.Message, "ceiling portal");
+        StringAssert.Contains(refusal.Message, "1024 units above");
+        Assert.AreEqual(0, pool.Sectors[2, SpatialLevels.Row].Floor.Max, "A refusal changes nothing.");
+        Assert.AreEqual(1024, below.Top);
+
+        below.Floor.ApplyTo(pool);
+
+        Assert.AreEqual(1024, pool.Sectors[2, SpatialLevels.Row].Floor.Max, "A top below the portal is built as planned.");
+    }
 }

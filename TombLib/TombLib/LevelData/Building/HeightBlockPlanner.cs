@@ -35,7 +35,7 @@ public static class HeightBlockPlanner
         int reference = rim?.Min ?? room.GetLowestCorner(area);
         int bottom = reference - depth;
 
-        RequireNoRoomCut(room, area, room.Position.Y + bottom, room.Position.Y + room.GetLowestCorner(area), "pit");
+        BuildSite.RequireNoRoomCut(room, area, bottom, room.GetLowestCorner(area), "pit", "Make it shallower, or move it.");
 
         bool canClimbOut = rim is { } edge && FloorChanges.Of(edge.Min - bottom, profile) is not FloorChange.TooHigh;
         bool fallHurts = rim is { } top && FloorChanges.Of(bottom - top.Min, profile) is FloorChange.HurtingDrop;
@@ -75,7 +75,7 @@ public static class HeightBlockPlanner
     /// <param name="profile">The movement limits of Lara.</param>
     /// <param name="grain">The height unit of the level (<see cref="BuildSite.HeightGrainOf"/>).</param>
     /// <returns>The plan.</returns>
-    /// <exception cref="BuildRefusedException">The area is not open floor, the height is not a whole number of clicks, the room over the top is less than Lara needs, or a ledge that must be reached is too high.</exception>
+    /// <exception cref="BuildRefusedException">The area is not open floor, the height is not a whole number of clicks, the room over the top is less than Lara needs, the top would rise above a ceiling portal, or a ledge that must be reached is too high.</exception>
     public static LedgePlan Ledge(Room room, RectangleInt2 area, int height, bool reachable, MovementProfile profile, int grain)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
@@ -139,23 +139,13 @@ public static class HeightBlockPlanner
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
+            {
+                BuildSite.RequireBelowCeilingPortal(room, x, z, FloorCorners.Flat(height));
                 least = Math.Min(least, BuildSite.Clearance(room.Sectors[x, z], FloorCorners.Flat(height)));
+            }
         }
 
         return least;
-    }
-
-    // A pit goes below the floor of its room, where the space of a room below may be.
-    private static void RequireNoRoomCut(Room room, RectangleInt2 area, int worldBottom, int worldTop, string what)
-    {
-        if (room.Level is not { } level)
-            return;
-
-        var worldArea = new RectangleInt2(room.Position.X + area.X0, room.Position.Z + area.Y0, room.Position.X + area.X1, room.Position.Z + area.Y1);
-        IReadOnlyList<int> cut = BuildSite.RoomsCutBy(level, worldArea, worldBottom, worldTop, [room]);
-
-        if (cut.Count > 0)
-            throw new BuildRefusedException($"The {what} would reach into the space of room {string.Join(", room ", cut)}. Make it shallower, or move it.");
     }
 
     private static void AddObjectNote(List<string> notes, Room room, RectangleInt2 area)

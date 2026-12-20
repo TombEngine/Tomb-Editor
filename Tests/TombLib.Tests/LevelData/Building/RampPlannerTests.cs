@@ -150,4 +150,32 @@ public class RampPlannerTests
         Assert.AreEqual(0, hall.Room.Sectors[5, 1].Floor.XnZn, "And lowest at its south edge.");
         Assert.IsTrue(rules.MovesToward(new RoomCell(hall.Room, 5, 1), Direction.PositiveZ).Any(move => move.Kind == MoveKind.Walk));
     }
+
+    [TestMethod]
+    public void StairsUnderACeilingPortal_AreRefusedWhereAStepWouldRiseIntoTheRoomAbove()
+    {
+        (_, _, Room pool) = SpatialLevels.BankAndPool();
+        var area = new RectangleInt2(1, SpatialLevels.Row, 3, SpatialLevels.Row);
+
+        var refusal = Assert.ThrowsException<BuildRefusedException>(
+            () => RampPlanner.Stairs(pool, area, Direction.PositiveX, 768, 1792, s_profile, Level.FullClickHeight));
+        RampPlan low = RampPlanner.Stairs(pool, area, Direction.PositiveX, 768, 1280, s_profile, Level.FullClickHeight);
+
+        StringAssert.Contains(refusal.Message, "sector (2, 1)", "The first step is at the portal; the second rises above it.");
+        StringAssert.Contains(refusal.Message, "ceiling portal");
+        Assert.AreEqual(2048, low.Top);
+    }
+
+    [TestMethod]
+    public void StairsFromABaseThatWouldReachIntoTheRoomBelow_AreRefused()
+    {
+        (LevelBuilder builder, RoomBuilder hall) = BuildingLevels.Hall();
+
+        builder.AddRoom("Cellar", 6, 5, new VectorInt3(3, -2048, 0), ceiling: 2048);
+
+        var refusal = Assert.ThrowsException<BuildRefusedException>(
+            () => RampPlanner.Stairs(hall.Room, new RectangleInt2(5, 1, 6, 3), Direction.PositiveX, 512, -1024, s_profile, Level.FullClickHeight));
+
+        StringAssert.Contains(refusal.Message, "stairs would reach into the space of room 1");
+    }
 }

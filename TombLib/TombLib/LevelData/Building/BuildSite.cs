@@ -81,8 +81,36 @@ public static class BuildSite
     }
 
     /// <summary>
+    /// Checks that a planned floor stays at or below the ceiling of a sector under a ceiling portal: the ceiling there is the plane of the portal, and a floor cannot rise
+    /// through it into the room above (the editor would clamp it to the plane). Under a solid ceiling the headroom check of the planner refuses such a floor.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="x">The x of the sector.</param>
+    /// <param name="z">The z of the sector.</param>
+    /// <param name="floor">The planned floor, relative to the room.</param>
+    /// <exception cref="BuildRefusedException">A corner of the floor is above the ceiling portal.</exception>
+    public static void RequireBelowCeilingPortal(Room room, int x, int z, FloorCorners floor)
+    {
+        Sector sector = room.Sectors[x, z];
+
+        if (sector.CeilingPortal is null)
+            return;
+
+        int over = Math.Max(
+            Math.Max(floor.XnZp - sector.Ceiling.XnZp, floor.XpZp - sector.Ceiling.XpZp),
+            Math.Max(floor.XpZn - sector.Ceiling.XpZn, floor.XnZn - sector.Ceiling.XnZn));
+
+        if (over > 0)
+        {
+            throw new BuildRefusedException(
+                $"The new floor of {Name(room, x, z)} would rise {over} units above its ceiling portal (at {sector.Ceiling.Min}), into the room above; a floor cannot rise through a portal. "
+                + "Make it lower, or leave the sector out.");
+        }
+    }
+
+    /// <summary>
     /// Gets the room between a floor and the ceiling of a sector: the least of the four corners. A ceiling portal opens the sector upward, so its room has no
-    /// limit here.
+    /// limit here; the planners keep the floor at or below the portal with <see cref="RequireBelowCeilingPortal"/>.
     /// </summary>
     /// <param name="sector">The sector.</param>
     /// <param name="floor">The floor, relative to the room.</param>
@@ -204,6 +232,29 @@ public static class BuildSite
     /// <returns>The world area.</returns>
     public static RectangleInt2 WorldInterior(Room room)
         => new(room.Position.X + 1, room.Position.Z + 1, room.Position.X + room.NumXSectors - 2, room.Position.Z + room.NumZSectors - 2);
+
+    /// <summary>
+    /// Checks that a floor lowered below the current floor of its room does not reach into the space of another room below it, which is how a block that goes down
+    /// would cut into a room under this one.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="area">The sectors of the block, in the room.</param>
+    /// <param name="bottom">The lowest height of the new floor, relative to the room.</param>
+    /// <param name="top">The lowest height of the current floor of the area, relative to the room.</param>
+    /// <param name="what">What the block is, for the message: pit, stairs or slope.</param>
+    /// <param name="advice">What to change, for the message.</param>
+    /// <exception cref="BuildRefusedException">The new floor reaches into the space of another room.</exception>
+    public static void RequireNoRoomCut(Room room, RectangleInt2 area, int bottom, int top, string what, string advice)
+    {
+        if (bottom >= top || room.Level is not { } level)
+            return;
+
+        var worldArea = new RectangleInt2(room.Position.X + area.X0, room.Position.Z + area.Y0, room.Position.X + area.X1, room.Position.Z + area.Y1);
+        IReadOnlyList<int> cut = RoomsCutBy(level, worldArea, room.Position.Y + bottom, room.Position.Y + top, [room]);
+
+        if (cut.Count > 0)
+            throw new BuildRefusedException($"The {what} would reach into the space of room {string.Join(", room ", cut)}. {advice}");
+    }
 
     /// <summary>
     /// Finds the rooms whose open space a box would cut into: rooms whose interior shares world sectors with the box and whose height range overlaps the box.

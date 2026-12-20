@@ -81,7 +81,7 @@ public sealed record StairsArguments(
     [property: Description("The sectors of the stairs, in the room: open floor (no walls, floor portals, ghost blocks or diagonal steps) inside the border walls, at most 256 sectors. Each row across the way up is one step.")] SectorRect Area,
     [property: Description("The direction in which the stairs rise: north (+Z), east (+X), south (-Z) or west (-X).")] Heading Up,
     [property: Description("The height from the base to the top step, in world units (256 per click). It must divide into one equal step per row, each at most Lara's step (384 by default, rules.get gives the level's; one click in the classic engines, whose heights are whole clicks).")] int Rise,
-    [property: Description("The floor height that the stairs start from, in world units relative to the y of the room as sectors.get gives heights; the first step is one step above it. Without it the floor just before the first row.")] int? Base = null);
+    [property: Description("The floor height that the stairs start from, in world units relative to the y of the room as sectors.get gives heights; the first step is one step above it. Without it the floor just before the first row. A base below the floor of the area is refused when the new floor would reach into the space of a room below.")] int? Base = null);
 
 /// <summary>The arguments of <c>build.slope</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
@@ -96,7 +96,7 @@ public sealed record SlopeArguments(
     [property: Description("The direction in which the slope rises: north (+Z), east (+X), south (-Z) or west (-X).")] Heading Up,
     [property: Description("The height from the low edge to the high edge of the area, in world units (256 per click), the same over every sector of the way.")] int Rise,
     [property: Description("Whether the slope is one that Lara slides down: more than two clicks (512) over a sector. Without it the slope must be walkable: two clicks or less over a sector.")] bool Slide = false,
-    [property: Description("The height of the low edge, in world units relative to the y of the room; without it the floor just before the first row.")] int? Base = null);
+    [property: Description("The height of the low edge, in world units relative to the y of the room; without it the floor just before the first row. A base below the floor of the area is refused when the new floor would reach into the space of a room below.")] int? Base = null);
 
 /// <summary>The arguments of <c>build.pit</c>.</summary>
 /// <param name="Room">The slot of the room.</param>

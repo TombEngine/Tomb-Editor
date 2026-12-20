@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
@@ -38,7 +39,7 @@ public static class RampPlanner
     /// <param name="profile">The movement limits of Lara.</param>
     /// <param name="grain">The height unit of the level (<see cref="BuildSite.HeightGrainOf"/>).</param>
     /// <returns>The plan.</returns>
-    /// <exception cref="BuildRefusedException">The area is not open floor, a step would be too high or not a whole number of clicks, or the ceiling is too low.</exception>
+    /// <exception cref="BuildRefusedException">The area is not open floor, a step would be too high or not a whole number of clicks, the ceiling is too low, or the floor would rise above a ceiling portal.</exception>
     public static RampPlan Stairs(Room room, RectangleInt2 area, Direction up, int rise, int? baseHeight, MovementProfile profile, int grain)
         => Plan(room, area, up, rise, baseHeight, profile, grain, RampKind.Stairs);
 
@@ -52,7 +53,7 @@ public static class RampPlanner
     /// <param name="profile">The movement limits of Lara.</param>
     /// <param name="grain">The height unit of the level (<see cref="BuildSite.HeightGrainOf"/>).</param>
     /// <returns>The plan.</returns>
-    /// <exception cref="BuildRefusedException">The area is not open floor, the slope is not of the kind asked for, the rise is not a whole number of clicks per row, or the ceiling is too low.</exception>
+    /// <exception cref="BuildRefusedException">The area is not open floor, the slope is not of the kind asked for, the rise is not a whole number of clicks per row, the ceiling is too low, or the floor would rise above a ceiling portal.</exception>
     public static RampPlan Slope(Room room, RectangleInt2 area, Direction up, int rise, bool slide, int? baseHeight, MovementProfile profile, int grain)
         => Plan(room, area, up, rise, baseHeight, profile, grain, slide ? RampKind.SlideSlope : RampKind.Slope);
 
@@ -82,6 +83,8 @@ public static class RampPlanner
                 int row = RowOf(area, up, x, z);
                 int low = start + row * perRow;
                 FloorCorners corners = kind == RampKind.Stairs ? FloorCorners.Flat(low + perRow) : Rising(up, low, low + perRow);
+                BuildSite.RequireBelowCeilingPortal(room, x, z, corners);
+
                 int clearance = BuildSite.Clearance(room.Sectors[x, z], corners);
 
                 if (clearance < profile.Headroom)
@@ -94,6 +97,9 @@ public static class RampPlanner
                 floors.Add(new PlannedFloor(x, z, corners));
             }
         }
+
+        string what = kind == RampKind.Stairs ? "stairs" : "slope";
+        BuildSite.RequireNoRoomCut(room, area, floors.Min(static floor => floor.Corners.Min), room.GetLowestCorner(area), what, "Raise the base, or move it.");
 
         int top = start + rise;
         int entry = kind == RampKind.Stairs ? start + perRow : start;
