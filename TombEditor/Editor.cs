@@ -665,9 +665,7 @@ namespace TombEditor
 
         public void RelightRooms(IEnumerable<Room> rooms)
         {
-            ArgumentNullException.ThrowIfNull(rooms);
-
-            var distinctRooms = rooms.Where(room => room is not null).Distinct().ToList();
+            var distinctRooms = rooms.Distinct().ToList();
 
             SynchronizationContext.Send(_ => RelightRoomsCore(distinctRooms), null);
         }

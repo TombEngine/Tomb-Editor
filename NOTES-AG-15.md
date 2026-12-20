@@ -21,23 +21,28 @@ fingerprint, or script id / Lua name), shows nothing, leaves the selection of th
 `settings` (`LightSettings`) holds color (0 to 2), intensity (-128 to 128), inner/outer range (sectors, 0 to 256),
 inner/outer angle (degrees, 0 to 180), directionY (heading in degrees, 0 toward +z, 90 toward +x), directionX (tilt,
 -90 straight down to 90 up), enabled, quality, obstructedByGeometry, static, dynamic, importedGeometry and
-castsDynamicShadows; the ranges are the limits of the lighting panel. A setting that the type does not use is refused
+castsDynamicShadows; the ranges (`LightValueRanges`) are what the commands accept, chosen to match the limits of the
+lighting panel (the panel's XAML states its own limits and does not read them). A setting that the type does not use is refused
 with the list of those settings (the same rules the lighting panel uses to enable its fields).
 
 Engine support is stated in every light answer (`support`: bakedIntoRooms, lightsMoveables, notes) and enforced where
 a thing does nothing: a fog bulb before TR4 is refused (the compiler drops it and it is not baked), dynamic shadows
 outside Tomb Engine are refused, and so is the color of a fog bulb in TR4/TRNG (it takes its density from its intensity,
-and the editor's color picker refuses it too).
+and the editor's color picker refuses it too). The refusal of an unavailable type answers the note of
+`LightEngineSupport`, so the reason is written once. A color given to an existing fog bulb in TR1-TR3 (where the bulb does
+nothing at all) is not refused: the answer's `support` notes say that the bulb does nothing in that version.
 
 Supporting changes:
 
 - `TombLib/TombLib/LevelData/Lighting/` (new, namespace `TombLib.LevelData.Lighting`, pure, no UI or editor state):
-  `LightTypeTraits` (which settings a type uses), `LightEngineSupport` (what a type does in a game version, read from
+  `LightTypeTraits` (which settings a type uses, and `NameOf`, the words for a type that every message uses), `LightEngineSupport` (what a type does in a game version, read from
   the compilers), `LightValueRanges` (the panel's limits) and `RoomAmbientLight` (the gray rule of TR1/TR2).
 - `Editor.RelightRooms` and `IEditorChanges.RelightRooms`: bake rooms whatever the mode. `UpdateRoomsLighting` and the
   switch to the Lighting mode now call the same private core (`RelightRoomsCore`); their behavior is unchanged.
 - `LightingViewModel` (lighting panel) uses `LightTypeTraits` instead of its private copies of the same rules, and
   `AmbientLightEditor` uses `RoomAmbientLight`; behavior unchanged.
+- `ObjectDetailsReader.LightEntryOf` builds a light entry with its address; `lights.list` and every lights answer use it,
+  so the answers are the light as `lights.list` gives it.
 - English texts: a `Lights` block in `TombLib/TombLib.WPF/Resources/Localization/EN/TombEditor.json`.
 - Registration in `TombEditorServiceCollectionExtensions` (two lines), the group claims no legacy command
   (`CommandGroupClaim.None`): the Add light menu commands start the mouse placement and stay legacy.
@@ -79,6 +84,11 @@ Need Windows:
   existing `objects.rotate` block byte for byte. If the golden test fails, regenerate with `TE_UPDATE_GOLDENS=1` and
   review the diff.
 - `EditorLightingGatewayTests.RelightBakesOutsideTheLightingMode_OnceARoom_WithoutUnsavedChanges` (new).
+
+After the review fixes (one name helper `LightTypeTraits.NameOf`, the unavailable-type refusal taken from the
+`LightEngineSupport` note, `ObjectDetailsReader.LightEntryOf`, the TR4-only fog bulb color refusal) the full solution
+build ends with 0 errors, and `TombLib.Tests` filtered to `Lighting` passes on Linux (8 tests). The refusal of a fog
+bulb in TR2 in `LightsCommandTests` (Windows) covers the note-based message.
 
 ## Check on Windows
 

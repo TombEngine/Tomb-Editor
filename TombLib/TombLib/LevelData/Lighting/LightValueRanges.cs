@@ -3,7 +3,8 @@
 namespace TombLib.LevelData.Lighting;
 
 /// <summary>
-/// The ranges of the values of a light and of the ambient light of a room that the editor lets the user enter: the limits of the fields of the lighting panel and of the color pickers.
+/// The ranges of the values of a light and of the ambient light of a room that the lighting commands accept. They are chosen to match the limits of the fields of the lighting panel and of the
+/// color pickers, which state their own limits.
 /// </summary>
 public static class LightValueRanges
 {

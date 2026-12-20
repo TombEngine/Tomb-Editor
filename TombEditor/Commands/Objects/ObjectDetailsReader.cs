@@ -113,6 +113,16 @@ internal static class ObjectDetailsReader
     public static PortalEntry[] Portals(ObjectAddressBook book, int? slot, Level level)
         => [.. book.ListOf<PortalInstance>(slot).Select(entry => new PortalEntry(entry.Summary, entry.Fingerprint, Portal((PortalInstance)entry.Instance, level)))];
 
+    /// <summary>Reads a light with its address.</summary>
+    /// <param name="entry">The light with its address.</param>
+    /// <returns>The light as the queries list it.</returns>
+    public static LightEntry LightEntryOf(ObjectAddressBook.Entry entry)
+    {
+        var light = (LightInstance)entry.Instance;
+
+        return new LightEntry(entry.Summary, entry.Fingerprint, RotationYX(light), Light(light));
+    }
+
     /// <summary>Reads a trigger with its address.</summary>
     /// <param name="entry">The trigger with its address.</param>
     /// <param name="level">The level.</param>

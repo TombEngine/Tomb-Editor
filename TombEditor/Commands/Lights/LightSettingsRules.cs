@@ -15,28 +15,16 @@ namespace TombEditor.Commands.Lights;
 /// </summary>
 internal static class LightSettingsRules
 {
-    /// <summary>Gets the words for a type of light.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The words, for example <c>spot light</c>.</returns>
-    public static string NameOf(LightType type)
-        => type switch
-        {
-            LightType.Point => "point light",
-            LightType.Shadow => "shadow light",
-            LightType.Spot => "spot light",
-            LightType.Effect => "effect light",
-            LightType.Sun => "sun light",
-            _ => "fog bulb"
-        };
-
     /// <summary>Refuses a type of light that does nothing in a game version.</summary>
     /// <param name="type">The type.</param>
     /// <param name="version">The game version of the level.</param>
     /// <exception cref="CommandRefusedException">The type does nothing in the game version.</exception>
     public static void EnsureAvailable(LightType type, TRVersion.Game version)
     {
-        if (!LightEngineSupport.For(type, version).Available)
-            throw new CommandRefusedException($"A {NameOf(type)} does nothing in {version}: the level compiler drops it before TR4.", PopupType.Info);
+        LightEngineSupport support = LightEngineSupport.For(type, version);
+
+        if (!support.Available)
+            throw new CommandRefusedException(support.Notes[0], PopupType.Info);
     }
 
     /// <summary>Checks settings against the type of the light and the game version, before anything changes.</summary>
@@ -55,7 +43,7 @@ internal static class LightSettingsRules
         if (settings.CastsDynamicShadows is not null && version != TRVersion.Game.TombEngine)
             throw new CommandRefusedException($"Dynamic shadows are not supported in {version}: only Tomb Engine casts them.", PopupType.Info);
 
-        if (settings.Color is not null && type == LightType.FogBulb && version.Native() <= TRVersion.Game.TR4)
+        if (settings.Color is not null && type == LightType.FogBulb && version.Native() == TRVersion.Game.TR4)
             throw new CommandRefusedException($"A fog bulb in {version} takes its density from its intensity and has no color: give the intensity instead.", PopupType.Info);
 
         var unused = new List<string>();
@@ -73,7 +61,7 @@ internal static class LightSettingsRules
         AddIfUnused(unused, "castsDynamicShadows", settings.CastsDynamicShadows, LightTypeTraits.CanCastDynamicShadows(type, version));
 
         if (unused.Count > 0)
-            throw new CommandInvalidArgumentsException($"A {NameOf(type)} does not use {string.Join(", ", unused)}: leave {(unused.Count == 1 ? "it" : "them")} out.");
+            throw new CommandInvalidArgumentsException($"A {LightTypeTraits.NameOf(type)} does not use {string.Join(", ", unused)}: leave {(unused.Count == 1 ? "it" : "them")} out.");
     }
 
     /// <summary>Applies a type and settings to a light. They must have been checked with <see cref="Check"/>.</summary>

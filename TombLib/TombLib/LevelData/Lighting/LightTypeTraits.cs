@@ -8,6 +8,20 @@ namespace TombLib.LevelData.Lighting;
 /// </summary>
 public static class LightTypeTraits
 {
+    /// <summary>Gets the words for a type of light, as the answers and messages about lights name it.</summary>
+    /// <param name="type">The type of the light.</param>
+    /// <returns>The words, for example <c>spot light</c> or <c>fog bulb</c>.</returns>
+    public static string NameOf(LightType type)
+        => type switch
+        {
+            LightType.Point => "point light",
+            LightType.Shadow => "shadow light",
+            LightType.Spot => "spot light",
+            LightType.Effect => "effect light",
+            LightType.Sun => "sun light",
+            _ => "fog bulb"
+        };
+
     /// <summary>Tells whether the type has an inner range, the distance of full strength (point, shadow, effect and spot lights).</summary>
     /// <param name="type">The type of the light.</param>
     /// <returns><see langword="true"/> when the type uses the inner range.</returns>

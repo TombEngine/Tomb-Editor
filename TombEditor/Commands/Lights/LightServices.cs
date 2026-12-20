@@ -246,7 +246,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
     {
         ObjectAddressBook.Entry entry = book.Find(light) ?? throw new CommandRefusedException("The light is not part of a room.", PopupType.Warning);
 
-        return new LightEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.RotationYX(light), ObjectDetailsReader.Light(light));
+        return ObjectDetailsReader.LightEntryOf(entry);
     }
 
     private static ColorValue ToColor(Vector3 color)

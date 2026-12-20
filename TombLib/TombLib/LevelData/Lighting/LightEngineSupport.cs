@@ -23,7 +23,7 @@ namespace TombLib.LevelData.Lighting;
 /// <param name="Available">Whether the type does anything in the game version; a fog bulb before TR4 does nothing.</param>
 /// <param name="BakedIntoRooms">Whether the light is baked into the vertex colors of the rooms when its static switch is on.</param>
 /// <param name="LightsMoveables">Whether the game gets the light for its moveables when its dynamic switch is on.</param>
-/// <param name="Notes">What the game version ignores or changes, in plain words; empty when nothing.</param>
+/// <param name="Notes">What the game version ignores or changes, in plain words; empty when nothing. When the type is not available, the first note says why.</param>
 public sealed record LightEngineSupport(bool Available, bool BakedIntoRooms, bool LightsMoveables, IReadOnlyList<string> Notes)
 {
     /// <summary>Tells what a light of a type does in a game version.</summary>
@@ -46,9 +46,9 @@ public sealed record LightEngineSupport(bool Available, bool BakedIntoRooms, boo
         var notes = new List<string>();
 
         if (!baked && !lightsMoveables)
-            notes.Add($"A {Name(type)} does nothing in {version}: the compiler drops it before TR4.");
+            notes.Add($"A {LightTypeTraits.NameOf(type)} does nothing in {version}: the compiler drops it before TR4.");
         else if (!lightsMoveables && type is not LightType.Effect)
-            notes.Add($"A {Name(type)} does not light moveables in {version}: it is only baked into the rooms.");
+            notes.Add($"A {LightTypeTraits.NameOf(type)} does not light moveables in {version}: it is only baked into the rooms.");
 
         if (type is LightType.Effect)
             notes.Add("An effect light is only baked into the rooms; it never lights moveables.");
@@ -64,15 +64,4 @@ public sealed record LightEngineSupport(bool Available, bool BakedIntoRooms, boo
 
         return new LightEngineSupport(baked || lightsMoveables, baked, lightsMoveables, notes);
     }
-
-    private static string Name(LightType type)
-        => type switch
-        {
-            LightType.Point => "point light",
-            LightType.Shadow => "shadow light",
-            LightType.Spot => "spot light",
-            LightType.Effect => "effect light",
-            LightType.Sun => "sun light",
-            _ => "fog bulb"
-        };
 }
