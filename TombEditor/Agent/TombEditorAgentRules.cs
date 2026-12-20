@@ -7,6 +7,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
@@ -20,7 +21,7 @@ namespace TombEditor.Agent;
 /// <remarks>
 /// <para>
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
-/// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
+/// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
 /// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, and the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
@@ -132,6 +133,7 @@ public static class TombEditorAgentRules
         // Objects.
         ObjectsCommandIds.List,
         ObjectsCommandIds.Get,
+        PlaceablesCommandIds.List,
         ObjectsCommandIds.Rotate,
         ObjectsCommandIds.Move,
         ObjectsCommandIds.MoveToRoom,

@@ -15,6 +15,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
@@ -142,6 +143,10 @@ public static class TombEditorServiceCollectionExtensions
         // Lights: the edits of lights, of the ambient light and the sun of rooms, and the relight.
         services.AddSingleton<ILightServices, LightServices>();
         services.AddCommandGroup<LightsCommandContributor>();
+
+        // Placeables: what the loaded wads offer to place, with the categories of the catalogs.
+        services.AddSingleton<IPlaceablesServices, PlaceablesServices>();
+        services.AddCommandGroup<PlaceablesCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
