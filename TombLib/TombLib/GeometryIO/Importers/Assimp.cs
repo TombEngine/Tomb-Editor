@@ -77,7 +77,6 @@ namespace TombLib.GeometryIO.Importers
         {
             string path = Path.GetDirectoryName(filename) ?? string.Empty;
 
-            // Use Assimp.NET for importing model
             using var context = AssimpRuntime.CreateContext();
 
             // Disable merging similar materials because we encode double-sided attrib in the material name.
@@ -264,7 +263,7 @@ namespace TombLib.GeometryIO.Importers
                         // Create colors
                         if (hasColors)
                         {
-                            var color = ApplyColorTransform(new Vector4(colors[i].R, colors[i].G, colors[i].B, colors[i].A));
+                            var color = ApplyColorTransform(colors[i]);
                             newMesh.Colors.Add(color);
                         }
 

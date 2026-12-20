@@ -54,7 +54,7 @@
     <EmbeddedResource Include="ResourcesC\pcsky.raw.png" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="AssimpNet" Version="5.0.0-beta1" />
+    <PackageReference Include="AssimpNetter" Version="6.0.5" />
     <PackageReference Include="DirectXTexNet" Version="1.0.7" />
     <PackageReference Include="Blake3" Version="0.6.1" />
     <PackageReference Include="K4os.Compression.LZ4" Version="1.3.8" />

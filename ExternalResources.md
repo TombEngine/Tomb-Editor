@@ -14,8 +14,8 @@ A version that is set by a property is named by that property: it is defined in 
 | NAudio (Core, Wasapi, WinMM) | NuGet                | 2.1.0      | MIT           | https://github.com/naudio/NAudio |
 | NAudio.Vorbis          | NuGet                      | 1.5.0      | MIT           | https://github.com/naudio/Vorbis |
 | NAudio.Flac.Unknown    | NuGet                      | `NAudioFlacVersion` | Unlicense | https://github.com/VPKSoft/NAudio.Flac |
-| Assimp.Net             | NuGet                      | 5.0.0-beta1 | MIT          | https://www.nuget.org/packages/AssimpNet |
-| Assimp                 | NuGet through Assimp.Net   | 5.0.1 (as named by the Assimp.Net package) | BSD 3-clause | http://assimp.org |
+| AssimpNetter           | NuGet                      | 6.0.5       | MIT          | https://www.nuget.org/packages/AssimpNetter |
+| Assimp                 | NuGet through AssimpNetter | 6.0.5       | BSD 3-clause | http://assimp.org |
 | OpenFolderDialog       | Copy, adapted (`TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`) | 2012-02-12 | MIT | https://www.medo64.com/2011/12/openfolderdialog |
 | System.Drawing.PSD     | dll (`Libs/bzPSD.dll`)     | 1.0.0.0 (file version) | BSD 3-clause | https://github.com/bizzehdee/System.Drawing.PSD |
 | Lua Language Server    | Bundled zip (`TombIDE/TombIDE/TIDE/LuaLS.zip`) | 3.18.1     | MIT           | https://github.com/LuaLS/lua-language-server |

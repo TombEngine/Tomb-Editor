@@ -116,8 +116,8 @@
                     <TextBlock Grid.Row="5" Style="{StaticResource LicenseText}" Text="Assimp is used under BSD 3-clause license." />
                     <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/assimp/assimp">github.com/assimp/assimp</Hyperlink></TextBlock>
 
-                    <TextBlock Grid.Row="6" Style="{StaticResource LicenseText}" Text="Assimp.Net is used under MIT license." />
-                    <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="nuget.org/packages/AssimpNet">nuget.org/packages/AssimpNet</Hyperlink></TextBlock>
+                    <TextBlock Grid.Row="6" Style="{StaticResource LicenseText}" Text="AssimpNetter is used under MIT license." />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="nuget.org/packages/AssimpNetter">nuget.org/packages/AssimpNetter</Hyperlink></TextBlock>
 
                     <TextBlock Grid.Row="7" Style="{StaticResource LicenseText}" Text="OpenFolderDialog is used under MIT license." />
                     <TextBlock Grid.Row="7" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="medo64.com/2011/12/openfolderdialog">medo64.com/2011/12/openfolderdialog</Hyperlink></TextBlock>
