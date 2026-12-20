@@ -118,8 +118,10 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
 
-        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on.
+        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, and the look that draws the level offscreen for an agent.
         services.AddSingleton<INavigationServices, NavigationServices>();
+        services.AddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
+        services.AddSingleton<ILookServices, LookServices>();
         services.AddCommandGroup<NavigationCommandContributor>();
 
         // Level files: new, open and save of the level without a dialog, and the backup of the level when an agent session starts. A test registers recent files of its own, so it never writes the list of the user.

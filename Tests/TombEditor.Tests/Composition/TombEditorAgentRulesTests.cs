@@ -59,12 +59,13 @@ public class TombEditorAgentRulesTests
         [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection"
     };
 
-    // The commands of the history and the view, which other tests cover (AgentUndoTests, NavigationCommandTests): what they do depends on the history or moves the selection on purpose, so
-    // the runs of the fixture and the tests of the selection leave them out.
+    // The commands of the history and the view, which other tests cover (AgentUndoTests, NavigationCommandTests, LookCommandTests): what they do depends on the history, moves the selection on
+    // purpose or needs a graphics device, so the runs of the fixture and the tests of the selection leave them out.
     private static readonly HashSet<string> s_historyAndView = new(StringComparer.Ordinal)
     {
         TombEditorUndoContributor.AgentUndoId,
-        NavigationCommandIds.Focus
+        NavigationCommandIds.Focus,
+        NavigationCommandIds.Look
     };
 
     // The cores that replace the whole level: the selection, the tool action and the view of the old level go with it, so the tests of the selection leave them out.
@@ -102,7 +103,8 @@ public class TombEditorAgentRulesTests
         TextViewCommandIds.Section,
         TexturingCommandIds.Preview,
         TexturingCommandIds.Sheet,
-        PlaceablesCommandIds.List
+        PlaceablesCommandIds.List,
+        NavigationCommandIds.Look
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
@@ -395,7 +397,7 @@ public class TombEditorAgentRulesTests
         string[] actions = [.. TombEditorAgentRules.CommandIds.Where(static id => !s_queries.Contains(id) && !s_historyAndView.Contains(id) && !s_replaceTheLevel.ContainsKey(id))];
 
         Assert.AreEqual(
-            TombEditorAgentRules.CommandIds.Count - s_queries.Count - s_historyAndView.Count - s_replaceTheLevel.Count,
+            TombEditorAgentRules.CommandIds.Count - s_queries.Union(s_historyAndView).Count() - s_replaceTheLevel.Count,
             actions.Length,
             "The commands of the list that the tests of the selection leave out are the queries, the commands of the history and the view, and the cores that replace the level.");
 

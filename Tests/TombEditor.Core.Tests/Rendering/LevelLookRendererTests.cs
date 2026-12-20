@@ -1,0 +1,154 @@
+using System.Numerics;
+using TombEditor.Navigation;
+using TombEditor.Rendering;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Rendering;
+using TombLib.Rendering.Graphics.Backends.Vulkan;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.Rendering;
+
+/// <summary>
+/// A look draws the level offscreen from its own camera and reads the picture back: the rooms it starts from, the rooms it reaches, the size it was asked for and an opaque picture.
+/// </summary>
+[TestClass]
+public sealed class LevelLookRendererTests
+{
+    private const uint Red = 0xFF0000u;
+    private const uint Green = 0x00FF00u;
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ALookFromAboveShowsTheFloorsOfTheRoomsItDraws_AtTheSizeAskedFor_AndTheRoomScopeDecidesWhichRoomsAreDrawn()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
+
+        (Level level, Room west, Room east) = CreateTwoRooms();
+        var scheme = new ColorScheme { Color3DBackground = new Vector4(0.0f, 0.0f, 1.0f, 1.0f) };
+        var coloring = new SectorColoringInfo(scheme);
+
+        // Straight down over the gap between the rooms, far enough to see both.
+        var middle = new Vector3(7.0f * Level.SectorSizeUnit, 0.0f, 3.0f * Level.SectorSizeUnit);
+        LookCamera camera = LookCamera.Create(middle, 0.0f, 90.0f, 12000.0f, 50.0f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        var renderer = new LevelLookRenderer(device);
+
+        LookPicture Look(Room? start, LookRoomScope scope, bool labels = false)
+        {
+            var request = new LookRequest(level, camera, 128, 64, new LookOptions(Rooms: scope, Horizon: false, RoomLabels: labels)) { Room = start, Coloring = coloring };
+
+            return renderer.Render(request);
+        }
+
+        uint At(LookPicture picture, Vector3 world)
+        {
+            Vector4 clip = Vector4.Transform(new Vector4(world, 1.0f), camera.GetViewProjection(picture.Image.Width, picture.Image.Height));
+            int x = (int)((clip.X / clip.W * 0.5f + 0.5f) * picture.Image.Width);
+            int y = (int)((0.5f - clip.Y / clip.W * 0.5f) * picture.Image.Height);
+
+            return BitConverter.ToUInt32(picture.Image.ToByteArray(), (y * picture.Image.Width + x) * 4);
+        }
+
+        Vector3 westMiddle = (west.WorldPos + west.GetLocalCenter()) with { Y = 0.0f };
+        Vector3 eastMiddle = (east.WorldPos + east.GetLocalCenter()) with { Y = 0.0f };
+
+        LookPicture both = Look(west, LookRoomScope.All);
+
+        Assert.AreEqual(128, both.Image.Width);
+        Assert.AreEqual(64, both.Image.Height);
+        Assert.AreEqual(0xFF000000u | Red, At(both, westMiddle), "The floor of the west room, opaque.");
+        Assert.AreEqual(0xFF000000u | Green, At(both, eastMiddle), "The floor of the east room.");
+        Assert.AreEqual(0xFF0000FFu, At(both, middle), "The gap between the rooms shows the background of the 3D view.");
+        CollectionAssert.AreEquivalent(new[] { west, east }, both.Rooms.ToArray());
+
+        LookPicture one = Look(west, LookRoomScope.Room);
+
+        Assert.AreEqual(0xFF000000u | Red, At(one, westMiddle));
+        Assert.AreEqual(0xFF0000FFu, At(one, eastMiddle), "Only the room the look starts from is drawn.");
+        CollectionAssert.AreEqual(new[] { west }, one.Rooms.ToArray());
+
+        LookPicture fromEast = Look(east, LookRoomScope.Portals);
+
+        Assert.AreEqual(0xFF0000FFu, At(fromEast, westMiddle), "The rooms are not joined by a portal, so the west room is not reached.");
+        Assert.AreEqual(0xFF000000u | Green, At(fromEast, eastMiddle));
+
+        LookPicture labeled = Look(null, LookRoomScope.Room, labels: true);
+
+        CollectionAssert.AreEquivalent(new[] { west, east }, labeled.Rooms.ToArray(), "Without a start room every room is drawn.");
+        Assert.AreNotEqual(0xFF000000u | Red, At(labeled, westMiddle), "The label of the room covers its middle.");
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void TwoLooksFromDifferentCamerasDrawWhatEachCameraSees_OnOneDevice()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
+
+        (Level level, Room west, Room east) = CreateTwoRooms();
+        using var device = new VkDevice(WindowSystem.Headless);
+        var renderer = new LevelLookRenderer(device);
+
+        uint Middle(Room room)
+        {
+            // Framed as view.focus frames a room, looking straight down.
+            LookCamera camera = LookCamera.Orbit(ViewFocus.OfRoom(room), 0.0f, 90.0f, 50.0f);
+            LookPicture picture = renderer.Render(new LookRequest(level, camera, 96, 64, new LookOptions(Rooms: LookRoomScope.All)) { Room = room });
+
+            return BitConverter.ToUInt32(picture.Image.ToByteArray(), (32 * 96 + 48) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(Red, Middle(west));
+        Assert.AreEqual(Green, Middle(east));
+        Assert.AreEqual(Red, Middle(west), "A look leaves nothing behind that the next look draws.");
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    // Two rooms of 6 by 6 sectors with 2 sectors between them: the west one has a red floor, the east one a green floor.
+    private static (Level Level, Room West, Room East) CreateTwoRooms()
+    {
+        var level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        var west = new Room(level, 6, 6, Vector3.One, "West") { Position = new VectorInt3(0, 0, 0) };
+        var east = new Room(level, 6, 6, Vector3.One, "East") { Position = new VectorInt3(8, 0, 0) };
+
+        level.Rooms[0] = west;
+        level.Rooms[1] = east;
+        PaintFloor(west, ImageC.Red);
+        PaintFloor(east, CreateColor(0, 255, 0));
+
+        return (level, west, east);
+    }
+
+    private static void PaintFloor(Room room, ImageC color)
+    {
+        var texture = new TextureArea
+        {
+            Texture = new WadTexture(color),
+            TexCoord1 = Vector2.UnitX,
+            TexCoord2 = Vector2.One,
+            TexCoord3 = Vector2.UnitY
+        };
+
+        for (int x = 1; x < room.NumXSectors - 1; x++)
+        {
+            for (int z = 1; z < room.NumZSectors - 1; z++)
+                room.Sectors[x, z].SetFaceTexture(SectorFace.Floor, texture);
+        }
+
+        room.BuildGeometry();
+    }
+
+    private static ImageC CreateColor(byte red, byte green, byte blue)
+    {
+        var image = ImageC.CreateNew(1, 1);
+
+        image.SetPixel(0, 0, red, green, blue);
+
+        return image;
+    }
+}
