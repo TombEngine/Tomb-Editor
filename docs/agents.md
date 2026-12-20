@@ -50,7 +50,6 @@ of the current user (no network port), off by default, with an explicit allow-li
 - **Engine support stated.** A command or argument that the level's engine does not support (volumes before
   TombEngine, sun lights before TR3) refuses with an answer that says so, not a vague failure.
 
-
 ### Turning it on
 
 - **One master switch per tool**, in its options and in a menu, like Roblox Studio. The switches live in one suite
