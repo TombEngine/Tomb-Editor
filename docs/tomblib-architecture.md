@@ -17,12 +17,14 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
   Tomb Editor flavor. Each lane states its behavior change in its notes, and existing user files stay readable.
 - **Image decoding leaves TombLib by format:**
   - PNG, BMP, PCX, PSD and TGA: the IDEKit imaging decoders (the `.Tga` and `.Psd` packages get published for this).
-  - DDS: stays on Pfim (MIT, already used).
+  - DDS: stays on Pfim (MIT, already used). Pfim is used for DDS only: its TGA path goes away everywhere.
   - JPEG and GIF: move off GDI+ to SkiaSharp. No JPEG or GIF decoder is written in IDEKit; complex formats stay on
     proven external libraries. SkiaSharp is already a suite dependency (TombIDE.Core, `SkiaSharpVersion` in
     `Directory.Build.props`; only the x64 Windows native library ships, per `Directory.Build.targets`), and an
     Avalonia port would use it anyway. TombLib references it directly, outside the lean data layer, so a PRJ2 or WAD2
     reader needs no native library: decoding sits in the image layer.
+  - TombIDE follows the same split (owner, 2026-12-20): the Game page's BMP decoding moves from SkiaSharp and its TGA
+    decoding from Pfim to the IDEKit decoders, so SkiaSharp there reads only JPEG and WEBP.
   - G7 compares the decoded pixels of the old and new decoders on the same corpus; the GDI+ comparison runs on Windows.
   - Compiled TombEngine levels embed PNGs, so wherever the encoder changes the goldens compare decoded pixels, not bytes.
 - **AG-23 writes its PRJ2 chunk only when the movement profile differs from the default**, so existing files stay
