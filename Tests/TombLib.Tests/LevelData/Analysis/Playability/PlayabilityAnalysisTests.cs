@@ -41,6 +41,47 @@ public class PlayabilityAnalysisTests
     }
 
     [TestMethod]
+    public void WhatLiesRightBehindADoorCountsFromTheStepItOpens_SoADoorWhoseSwitchIsThereOpensAStepLater()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance first = level.Door();
+        level.SwitchFor(first, level.West, 2, 3);
+        level.East.Walls(new RectangleInt2(4, 1, 4, 1)).Walls(new RectangleInt2(4, 3, 4, 3));
+        MoveableInstance second = level.Place("DOOR_TYPE1", level.East, 5, 2, 90.0f);
+        level.SwitchFor(second, level.East, 1, 2);
+        MoveableInstance behindFirst = level.Item("SMALLMEDI_ITEM", level.East, 1, 2);
+        MoveableInstance behindSecond = level.Item("SMALLMEDI_ITEM", level.East, 6, 2);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(1, report.Reached[new RoomCell(level.East.Room, 1, 2)], "The place behind the first door waits for it.");
+        Assert.AreEqual(1, report.Doors.Single(door => door.Door == first).OpenedAt);
+        Assert.AreEqual(1, report.Items.Single(item => item.Item == behindFirst).ReachedAt, "An item on the place behind the door is picked up once the door is open.");
+        Assert.AreEqual(2, report.Doors.Single(door => door.Door == second).OpenedAt, "Its switch is reached in step 1, so it is open for step 2.");
+        Assert.AreEqual(2, report.Items.Single(item => item.Item == behindSecond).ReachedAt);
+        Assert.AreEqual(2, report.Steps);
+    }
+
+    [TestMethod]
+    public void WhenThePlayStopsAtItsLimit_WhatItDependsOnIsNotJudged_AndTheCheckOnlyWarnsOnce()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.SwitchFor(door, level.West, 5, 3);
+        level.Item("KEY_ITEM1", level.East, 4, 2);
+        level.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0) });
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level, maxPlaces: 2);
+
+        Assert.IsTrue(report.Exhausted);
+        Assert.AreEqual(PlayProblem.NotJudged, report.Doors.Single().Problem, "The play stopped before Lara got to the switch.");
+
+        LevelFinding finding = PlayabilityCheck.Findings(report, level.Level).Single();
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        Assert.IsNull(finding.Room, "The warning is about the level, not about the door, the key or the finish.");
+    }
+
+    [TestMethod]
     public void AShutDoorThatNoTriggerOpensKeepsLaraOut_AndTheRoomBehindItIsAWarning()
     {
         Doorway level = Doorway.Build();

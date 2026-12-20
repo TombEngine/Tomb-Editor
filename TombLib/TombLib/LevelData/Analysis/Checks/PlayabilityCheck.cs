@@ -21,6 +21,10 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// Lara's moves follow the movement setting of the level and leave monkey swings, ropes, poles, pushable blocks and flip maps out, so a finding can be wrong where the way depends on
 /// them. Without a placed Lara the check finds nothing; <see cref="LaraCheck"/> reports that.
 /// </para>
+/// <para>
+/// What the play does not judge is no finding: a hole that the catalogs pair with no item, and everything that the play depends on when it stopped at its limit of places. Then the check
+/// warns once for the level and still reports what holds whatever Lara reaches: a door or hole that no trigger names, a hole whose item the level lacks, and shortages.
+/// </para>
 /// </remarks>
 public sealed class PlayabilityCheck : ILevelCheck
 {
@@ -58,7 +62,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         foreach (LockReach hole in report.Locks)
         {
-            if (PlayabilityText.Of(hole, game) is { } text)
+            if (hole.Problem != PlayProblem.NotJudged && PlayabilityText.Of(hole, game) is { } text)
                 yield return At(hole.Problem == PlayProblem.NoTrigger ? LevelFindingSeverity.Warning : LevelFindingSeverity.Error, hole.Hole, text);
         }
 
@@ -67,10 +71,27 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         foreach (DoorReach door in report.Doors)
         {
-            if (PlayabilityText.Of(door, game) is { } text)
+            if (door.Problem != PlayProblem.NotJudged && PlayabilityText.Of(door, game) is { } text)
                 yield return At(door.Problem == PlayProblem.NoTrigger ? LevelFindingSeverity.Warning : LevelFindingSeverity.Error, door.Door, text);
         }
 
+        if (report.Exhausted)
+        {
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, null, null,
+                $"The check stopped after {report.Reached.Count} places, so it did not follow the whole level and did not judge what Lara reaches beyond them.",
+                null);
+
+            yield break;
+        }
+
+        foreach (LevelFinding finding in ReachFindings(report, game))
+            yield return finding;
+    }
+
+    // What Lara does not get to: the finish, keys, puzzle items, secrets, and the rooms that portals join to her room (the rooms that no portal joins are left to the reachability
+    // check).
+    private static IEnumerable<LevelFinding> ReachFindings(PlayabilityReport report, TRVersion.Game game)
+    {
         if (report.Finishes.Count > 0 && report.Finishes.All(static finish => finish.FiredAt is null))
         {
             TriggerReach first = report.Finishes[0];
@@ -88,23 +109,6 @@ public sealed class PlayabilityCheck : ILevelCheck
             if (secret.FiredAt is null)
                 yield return At(LevelFindingSeverity.Warning, secret, PlayabilityText.TriggerNotReached(secret));
         }
-
-        foreach (LevelFinding finding in RoomFindings(report))
-            yield return finding;
-
-        if (report.Exhausted)
-        {
-            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, null, null,
-                $"The check stopped after {report.Reached.Count} places, so it did not follow the whole level and its other findings may be incomplete.",
-                null);
-        }
-    }
-
-    // The rooms that portals join to Lara's room but that she cannot get into; the rooms that no portal joins are left to the reachability check.
-    private static IEnumerable<LevelFinding> RoomFindings(PlayabilityReport report)
-    {
-        if (report.Exhausted)
-            yield break;
 
         foreach (RoomReach room in report.Rooms)
         {

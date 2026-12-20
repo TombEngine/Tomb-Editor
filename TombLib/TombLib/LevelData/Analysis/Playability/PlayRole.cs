@@ -27,9 +27,6 @@ public enum PlayRole
     /// <summary>A puzzle hole, which takes a puzzle item.</summary>
     PuzzleHole,
 
-    /// <summary>A switch.</summary>
-    Switch,
-
     /// <summary>A door that stands closed in the doorway until a trigger opens it.</summary>
     Door,
 
@@ -75,7 +72,6 @@ public static class PlayRoles
             PlaceableCategory.PuzzleItem => PlayRole.PuzzleItem,
             PlaceableCategory.KeyHole => PlayRole.KeyHole,
             PlaceableCategory.PuzzleHole => IsFilledHole(version, id) ? PlayRole.None : PlayRole.PuzzleHole,
-            PlaceableCategory.Switch => PlayRole.Switch,
             PlaceableCategory.Door => DoorRole(SlotName(version, id)),
             _ => PlayRole.None
         };

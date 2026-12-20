@@ -25,7 +25,12 @@ public static class PlayabilityText
         "Nothing is reached: the level has no Lara, or she stands in a wall.",
         "Place Lara (moveable 0) on an open sector where the level starts.");
 
-    /// <summary>Tells why a door stays shut.</summary>
+    /// <summary>Gets the text for what the check does not judge because it stopped at its limit of places before it followed the whole level.</summary>
+    public static PlayText Stopped { get; } = new(
+        "Not judged: the check stopped at its limit of places before it followed the whole level, so it cannot tell whether Lara gets here.",
+        null);
+
+    /// <summary>Tells why a door stays shut, or that the check does not judge it.</summary>
     /// <param name="door">The door, with a problem.</param>
     /// <param name="game">The game version of the level.</param>
     /// <returns>The text, or <see langword="null"/> when the door opens.</returns>
@@ -50,14 +55,15 @@ public static class PlayabilityText
             PlayProblem.CodeBitsMissing => new PlayText(
                 name + " stays shut: the triggers that Lara sets off do not set all five code bits of the door, " + Openers(door.Openers, game) + ".",
                 "Set all five code bits on the triggers that Lara reaches, or make the triggers with the missing bits reachable."),
+            PlayProblem.NotJudged => Stopped,
             _ => null
         };
     }
 
-    /// <summary>Tells why a hole cannot be used.</summary>
+    /// <summary>Tells why a hole cannot be used, or why the check does not judge it.</summary>
     /// <param name="hole">The hole, with a problem.</param>
     /// <param name="game">The game version of the level.</param>
-    /// <returns>The text, or <see langword="null"/> when Lara uses the hole.</returns>
+    /// <returns>The text, or <see langword="null"/> when Lara uses the hole and the check judged it.</returns>
     public static PlayText? Of(LockReach hole, TRVersion.Game game)
     {
         string name = "The hole " + NameOf(hole.Hole, game);
@@ -77,6 +83,10 @@ public static class PlayabilityText
             PlayProblem.ItemNotReached => new PlayText(
                 name + " cannot be used: Lara gets no " + item + " before it; " + Items(hole.Items) + ".",
                 "Move a " + item + " where Lara gets it before the hole, or open a way to one; an item behind the door that the hole opens is never reached. " + Limits),
+            PlayProblem.NotJudged when hole.UsedAt is not null => new PlayText(
+                name + " is not judged: the catalogs pair it with no key or puzzle item, so the check takes it as usable once Lara gets to its key trigger.",
+                "Make sure by hand that Lara gets the item it takes before she reaches it."),
+            PlayProblem.NotJudged => Stopped,
             _ => null
         };
     }

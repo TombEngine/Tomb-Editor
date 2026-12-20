@@ -55,7 +55,7 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
 
         var result = new PlayabilityResult(
             report.Start is { } start ? PlaceInfo.Of(start, reader.Slots) : null,
-            report.Doors.All(static door => door.Problem == PlayProblem.None) && report.Locks.All(static hole => hole.Problem is PlayProblem.None or PlayProblem.NoTrigger),
+            report.Doors.All(static door => door.OpenedAt is not null) && report.Locks.All(static hole => hole.UsedAt is not null || hole.Problem == PlayProblem.NoTrigger),
             report.Finishes.Count == 0 ? null : report.Finishes.Any(static finish => finish.FiredAt is not null),
             report.Steps,
             reader.Counts(),
@@ -155,6 +155,15 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
         private PlayText? Why(Func<PlayText?> text)
             => report.Start is null ? PlayabilityText.NoStart : text();
 
+        // Why Lara does not reach something: when the check stopped at its limit of places, it cannot tell.
+        private (PlayProblem Problem, PlayText? Text) Unreached(Func<PlayText> text)
+        {
+            if (report.Exhausted)
+                return (PlayProblem.NotJudged, PlayabilityText.Stopped);
+
+            return (PlayProblem.NotReached, Why(text));
+        }
+
         private PlayEntry Lock(LockReach hole)
         {
             PlayText? text = Why(() => PlayabilityText.Of(hole, _game));
@@ -179,8 +188,7 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
 
         private PlayEntry Item(ItemReach item)
         {
-            PlayProblem problem = item.ReachedAt is not null ? PlayProblem.None : item.Place is null ? PlayProblem.NotJudged : PlayProblem.NotReached;
-            PlayText? text = item.ReachedAt is null ? Why(() => PlayabilityText.ItemNotReached(item, _game)) : null;
+            (PlayProblem problem, PlayText? text) = item.ReachedAt is null ? Unreached(() => PlayabilityText.ItemNotReached(item, _game)) : (PlayProblem.None, null);
 
             return Object(KindOf(item), item.Item, item.ReachedAt, problem, text) with { Item = item.Quest?.ToString() };
         }
@@ -188,22 +196,22 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
         private PlayEntry Trigger(PlayEntryKind kind, TriggerReach trigger)
         {
             Room room = trigger.Trigger.Room;
-            PlayText? text = trigger.FiredAt is null ? Why(() => PlayabilityText.TriggerNotReached(trigger)) : null;
+            (PlayProblem problem, PlayText? text) = trigger.FiredAt is null ? Unreached(() => PlayabilityText.TriggerNotReached(trigger)) : (PlayProblem.None, null);
             string name = trigger.Number is { } number ? "secret " + number : "finish";
 
             return new PlayEntry(
                 kind, Slots[room], room.Name, trigger.Sector.X, trigger.Sector.Y, name, null, null,
-                trigger.FiredAt is not null, trigger.FiredAt, trigger.FiredAt is null ? PlayProblem.NotReached : PlayProblem.None, null, null, null, null,
+                trigger.FiredAt is not null, trigger.FiredAt, problem, null, null, null, null,
                 text?.Message, text?.Suggestion);
         }
 
         private PlayEntry Room(RoomReach room)
         {
-            PlayText? text = room.Reached == 0 ? Why(() => PlayabilityText.RoomNotReached(room, room.JoinedByPortals)) : null;
+            (PlayProblem problem, PlayText? text) = room.Reached == 0 ? Unreached(() => PlayabilityText.RoomNotReached(room, room.JoinedByPortals)) : (PlayProblem.None, null);
 
             return new PlayEntry(
                 PlayEntryKind.Room, Slots[room.Room], room.Room.Name, null, null, room.Room.Name, null, null,
-                room.Reached > 0, room.FirstReachedAt, room.Reached > 0 ? PlayProblem.None : PlayProblem.NotReached, null, room.Places, room.Reached, null,
+                room.Reached > 0, room.FirstReachedAt, problem, null, room.Places, room.Reached, null,
                 text?.Message, text?.Suggestion);
         }
 
@@ -213,7 +221,7 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
 
             return new PlayEntry(
                 PlayEntryKind.Sector, Slots[place.Room], place.Room.Name, place.X, place.Z, "sector", null, null,
-                reached, reached ? step : null, reached ? PlayProblem.None : PlayProblem.NotReached, null, null, null, null, null, null);
+                reached, reached ? step : null, reached ? PlayProblem.None : report.Exhausted ? PlayProblem.NotJudged : PlayProblem.NotReached, null, null, null, null, null, null);
         }
 
         private PlayEntry Object(PlayEntryKind kind, MoveableInstance moveable, int? step, PlayProblem problem, PlayText? text)

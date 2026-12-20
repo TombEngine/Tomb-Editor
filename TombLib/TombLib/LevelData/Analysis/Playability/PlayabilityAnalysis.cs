@@ -93,7 +93,8 @@ public sealed class PlayabilityAnalysis
             {
                 Flood(step);
 
-                if (_exhausted || !Settle(step) || _queue.Count == 0)
+                // What Lara reached before the limit still fires, so the report judges it; what she did not reach is not judged.
+                if (!Settle(step) || _exhausted || _queue.Count == 0)
                     break;
 
                 step++;
@@ -131,8 +132,8 @@ public sealed class PlayabilityAnalysis
         }
     }
 
-    // Picks up the items and fires the triggers that Lara reaches in a step, over and over, since a trigger can show an item and an item can let a key trigger fire. Answers whether a
-    // door opened, which lets the places that waited at it into the next step.
+    // Picks up the items and fires the triggers that Lara reaches by a step, over and over, since a trigger can show an item and an item can let a key trigger fire. Answers whether a
+    // door opened, which lets the places that waited at it into the next step: those places count from the next step on, so what lies on them waits for that step too.
     private bool Settle(int step)
     {
         bool opened = false;
@@ -144,7 +145,7 @@ public sealed class PlayabilityAnalysis
 
             foreach (ItemState item in _items.Values)
             {
-                if (item.ReachedAt is null && item.Visible && item.Place is { } place && _reached.ContainsKey(place))
+                if (item.ReachedAt is null && item.Visible && item.Place is { } place && ReachedBy(place, step))
                 {
                     item.ReachedAt = step;
                     changed = true;
@@ -156,7 +157,7 @@ public sealed class PlayabilityAnalysis
 
             foreach (Spot spot in _spots)
             {
-                if (spot.FiredAt is not null || !CanFire(spot))
+                if (spot.FiredAt is not null || !CanFire(spot, step))
                     continue;
 
                 spot.FiredAt = step;
@@ -169,9 +170,12 @@ public sealed class PlayabilityAnalysis
         return opened;
     }
 
-    private bool CanFire(Spot spot)
+    private bool ReachedBy(RoomCell place, int step)
+        => _reached.TryGetValue(place, out int at) && at <= step;
+
+    private bool CanFire(Spot spot, int step)
     {
-        if (spot.Place is not { } place || !_reached.ContainsKey(place))
+        if (spot.Place is not { } place || !ReachedBy(place, step))
             return false;
 
         if (spot.Type is TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy)
@@ -217,8 +221,16 @@ public sealed class PlayabilityAnalysis
 
             foreach (RoomCell waiting in door.Waiting)
             {
-                if (_reached.TryAdd(waiting, step + 1))
-                    _queue.Enqueue(waiting);
+                if (!_reached.TryAdd(waiting, step + 1))
+                    continue;
+
+                _queue.Enqueue(waiting);
+
+                if (_reached.Count >= _maxPlaces)
+                {
+                    _exhausted = true;
+                    break;
+                }
             }
         }
 
@@ -480,6 +492,9 @@ public sealed class PlayabilityAnalysis
         if (openers.Count == 0)
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NoTrigger, null);
 
+        if (_exhausted)
+            return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NotJudged, null);
+
         if (openers.Any(static opener => opener.FiredAt is not null))
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.CodeBitsMissing, null);
 
@@ -555,12 +570,17 @@ public sealed class PlayabilityAnalysis
 
         PlayProblem problem;
 
-        if (usedAt is not null)
-            problem = PlayProblem.None;
-        else if (openers.Count == 0)
+        // A hole that the catalogs pair with no item fires once Lara gets to its trigger, which says nothing about whether she holds what it takes.
+        if (openers.Count == 0)
             problem = PlayProblem.NoTrigger;
+        else if (takes is null && usedAt is not null)
+            problem = PlayProblem.NotJudged;
+        else if (usedAt is not null)
+            problem = PlayProblem.None;
         else if (takes is not null && CountOf(takes, taken.Select(static item => item.Quest)) == 0)
             problem = PlayProblem.ItemMissing;
+        else if (_exhausted)
+            problem = PlayProblem.NotJudged;
         else if (openers.All(static opener => opener.ReachedSectors == 0))
             problem = PlayProblem.TriggerNotReached;
         else

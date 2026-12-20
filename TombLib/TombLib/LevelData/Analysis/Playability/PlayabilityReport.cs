@@ -29,7 +29,10 @@ public enum PlayProblem
     /// <summary>Triggers that Lara sets off open the door only in part: together they do not set all five code bits.</summary>
     CodeBitsMissing,
 
-    /// <summary>Not judged: the object stands in a wall or in a flip room, which the check does not follow.</summary>
+    /// <summary>
+    /// Not judged: the check stopped at its limit of places before it followed the whole level, so it cannot tell; or, for a hole that Lara uses, the catalogs pair the hole with no
+    /// item, so the check takes it as usable without knowing what it takes.
+    /// </summary>
     NotJudged
 }
 
@@ -55,10 +58,10 @@ public sealed record DoorReach(MoveableInstance Door, PlayRole Role, bool Starts
 /// <summary>A key hole or puzzle hole, and whether Lara uses it.</summary>
 /// <param name="Hole">The hole.</param>
 /// <param name="Role">A key hole or a puzzle hole.</param>
-/// <param name="Takes">The item the hole takes, or <see langword="null"/> when the catalogs pair it with none (the check then takes it as usable).</param>
+/// <param name="Takes">The item the hole takes, or <see langword="null"/> when the catalogs pair it with none (the check then takes it as usable, and its problem is <see cref="PlayProblem.NotJudged"/>).</param>
 /// <param name="Openers">Its key triggers: the triggers that fire when Lara uses it.</param>
 /// <param name="UsedAt">The step at which Lara uses it, or <see langword="null"/> when she cannot.</param>
-/// <param name="Problem">Why she cannot, or <see cref="PlayProblem.None"/>.</param>
+/// <param name="Problem">Why she cannot, <see cref="PlayProblem.NotJudged"/> when the check cannot tell, or <see cref="PlayProblem.None"/>.</param>
 /// <param name="Items">The items of the level that it takes, placed and made of pieces.</param>
 public sealed record LockReach(MoveableInstance Hole, PlayRole Role, QuestItem? Takes, IReadOnlyList<OpenerReach> Openers, int? UsedAt, PlayProblem Problem, IReadOnlyList<ItemReach> Items);
 
@@ -66,7 +69,7 @@ public sealed record LockReach(MoveableInstance Hole, PlayRole Role, QuestItem? 
 /// <param name="Item">The object.</param>
 /// <param name="Role">A pickup, a key item or a puzzle item.</param>
 /// <param name="Quest">The key or puzzle item it is, or <see langword="null"/> for another pickup.</param>
-/// <param name="Place">The place where it lies, or <see langword="null"/> when it is in a wall or a flip room.</param>
+/// <param name="Place">The place where it lies, or <see langword="null"/> when it is in a wall.</param>
 /// <param name="StartsHidden">Whether it is invisible at the start, so a trigger has to show it before Lara can pick it up.</param>
 /// <param name="ReachedAt">The step at which Lara gets it, or <see langword="null"/> when she does not.</param>
 public sealed record ItemReach(MoveableInstance Item, PlayRole Role, QuestItem? Quest, RoomCell? Place, bool StartsHidden, int? ReachedAt);
@@ -107,14 +110,17 @@ public sealed record ItemShortage(QuestItem Item, int Holes, int Count, Moveable
 /// <param name="Places">Every place of the level: the sectors of the rooms that Lara can stand or swim in, by room and then by sector.</param>
 /// <param name="Reached">The places Lara reaches, each with its step.</param>
 /// <param name="Rooms">The rooms that have places, in the order of the level.</param>
-/// <param name="Items">The pickups, keys and puzzle items.</param>
-/// <param name="Doors">The doors.</param>
-/// <param name="Locks">The key holes and puzzle holes.</param>
+/// <param name="Items">The pickups, keys and puzzle items of the rooms that are no flip rooms.</param>
+/// <param name="Doors">The doors of the rooms that are no flip rooms.</param>
+/// <param name="Locks">The key holes and puzzle holes of the rooms that are no flip rooms.</param>
 /// <param name="Secrets">The triggers that find a secret.</param>
 /// <param name="Finishes">The triggers that finish the level.</param>
 /// <param name="Shortages">The items that more holes take than the level has.</param>
 /// <param name="Steps">The number of the last step.</param>
-/// <param name="Exhausted">Whether the check stopped at its limit of places before it could follow the whole level.</param>
+/// <param name="Exhausted">
+/// Whether the check stopped at its limit of places before it could follow the whole level. What Lara reached by then still fires; the doors and holes that are not open or used
+/// then are <see cref="PlayProblem.NotJudged"/>.
+/// </param>
 public sealed record PlayabilityReport(
     MoveableInstance? Lara,
     RoomCell? Start,

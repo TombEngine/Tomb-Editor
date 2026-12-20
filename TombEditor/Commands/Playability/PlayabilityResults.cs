@@ -25,7 +25,7 @@ namespace TombEditor.Commands.Playability;
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record PlayabilityResult(
     [property: Description("The place where Lara starts, or null when the level has no Lara (place one with objects.add) or she stands in a wall; then nothing is reached.")] PlaceInfo? Start,
-    [property: Description("Whether every door that stands in a doorway opens and every key hole and puzzle hole with a key trigger is used, so nothing stays shut.")] bool AllOpen,
+    [property: Description("Whether every door that stands in a doorway opens and every key hole and puzzle hole with a key trigger is used, so nothing stays shut. A hole that the catalogs pair with no item counts as used; its entry says notJudged.")] bool AllOpen,
     [property: Description("Whether Lara reaches a trigger that finishes the level; null when the level has none (a Tomb Engine level may end from a level script).")] bool? Finishable,
     [property: Description("The number of the last step. Step 0 is what Lara reaches from her start without opening anything; each later step is what she reaches once the doors that opened in the step before are open.")] int Steps,
     [property: Description("For each kind of entry, how many the level has and how many Lara reaches, opens or uses, over the whole level whatever the filters.")] IReadOnlyList<PlayCount> Counts,
@@ -34,7 +34,7 @@ public sealed record PlayabilityResult(
     [property: Description("The number of entries that match the filters, on every page.")] int Total,
     [property: Description("The number of matching entries skipped before this page.")] int Offset,
     [property: Description("The number of matching entries after this page; pass offset plus the listed count to read them.")] int Remaining,
-    [property: Description("Whether the check stopped at its limit of 100000 places before it followed the whole level; the reach is then incomplete.")] bool Exhausted,
+    [property: Description("Whether the check stopped at its limit of 100000 places before it followed the whole level; the reach is then incomplete, and what Lara does not reach, open or use by then is notJudged.")] bool Exhausted,
     [property: Description("The movement limits of the level (rules.get) that Lara's moves were judged by.")] MovementLimits Limits,
     [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);
 
@@ -89,7 +89,7 @@ public sealed record PlayEntry(
     [property: Description("For an object, the fingerprint of the object list of its room, which the objects commands take with the room and the index. Null for the other kinds.")] string? ObjectListFingerprint,
     [property: Description("Whether Lara reaches it (a room: any of its sectors), opens it (a door) or uses it (a hole: she reaches its key trigger holding the item it takes), from her start.")] bool Reached,
     [property: Description("The step at which she does: 0 from her start without opening anything, 1 once the doors that the first round of switches, keys and triggers opens are open, and so on. Null when she does not.")] int? Step,
-    [property: Description("Why she does not: notReached (out of her reach with the doors she can open), noTrigger (no trigger opens the door, or no key trigger names the hole, so it never works), triggerNotReached (she gets to no sector of the switch, hole or trigger that opens it), itemMissing (the level has no item the hole takes), itemNotReached (the item lies where she cannot get, or behind what it opens), codeBitsMissing (the triggers she sets off do not set all five code bits of the door), notJudged (the object stands in a wall). none when she does.")] PlayProblem Problem,
+    [property: Description("Why she does not: notReached (out of her reach with the doors she can open, or an item in a wall), noTrigger (no trigger opens the door, or no key trigger names the hole, so it never works), triggerNotReached (she gets to no sector of the switch, hole or trigger that opens it), itemMissing (the level has no item the hole takes), itemNotReached (the item lies where she cannot get, or behind what it opens), codeBitsMissing (the triggers she sets off do not set all five code bits of the door), notJudged (the check cannot tell: it stopped at its limit of places before it got this far, or the catalogs pair the hole with no item, so it is taken as usable once Lara gets to its key trigger). none when she does.")] PlayProblem Problem,
     [property: Description("The key or puzzle item, as its Tomb Engine slot names it: for a hole the item it takes (KEY_ITEM1 for KEY_HOLE1, PUZZLE_ITEM2 for PUZZLE_HOLE2; two pieces, PUZZLE_ITEM2_COMBO1 and _COMBO2, make one), for an item what it is. Null otherwise, or for a hole that the catalogs pair with no item.")] string? Item,
     [property: Description("For a room, the number of its sectors that Lara can stand or swim in; null for the other kinds.")] int? Sectors,
     [property: Description("For a room, how many of those sectors she reaches; null for the other kinds.")] int? ReachedSectors,
