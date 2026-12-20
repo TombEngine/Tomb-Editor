@@ -1,6 +1,8 @@
 #nullable enable
 
 using NLog;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -8,6 +10,7 @@ using System.IO;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using System.Threading.Tasks;
@@ -61,7 +64,7 @@ public sealed class TextureAtlas : IDisposable
     public const int MaxLayers = 16;
 
     private readonly IRhiDevice _device;
-    private readonly Dictionary<TexRegion, (int Layer, VectorInt2 Origin)> _regions = new();
+    private readonly Dictionary<TexRegion, (int Layer, VectorInt2 Origin, Vector2 Scale)> _regions = new();
     private readonly Dictionary<SectorTexture, (int Layer, VectorInt2 Origin, VectorInt2 Size)> _sectorOverlays = new();
     private readonly (int Layer, VectorInt2 Origin) _whitePixel;
     // Legacy V1 fallback patterns -- packed once into the atlas so the room
@@ -84,9 +87,10 @@ public sealed class TextureAtlas : IDisposable
     private readonly record struct TexRegion(Texture Texture, int X, int Y, int W, int H);
 
     private readonly record struct PackJob(
-        int Layer, VectorInt2 InnerOrigin, byte[] Src, int SrcStride, int SrcX, int SrcY, int W, int H);
+        int Layer, VectorInt2 InnerOrigin, byte[] Src, int SrcStride, int SrcX, int SrcY, int W, int H,
+        int SourceWidth = 0, int SourceHeight = 0);
 
-    public TextureAtlas(IRhiDevice device, Level level, int atlasSize = 4096)
+    public TextureAtlas(IRhiDevice device, Level level, int atlasSize = 4096, ObjectTextureQuality quality = ObjectTextureQuality.High)
     {
         _device = device;
         Size    = new VectorInt2(atlasSize, atlasSize);
@@ -167,6 +171,7 @@ public sealed class TextureAtlas : IDisposable
 
         // --- 3) Collect the texture regions every face / polygon samples.
         var regionSet = new HashSet<TexRegion>();
+        var objectRegions = new HashSet<TexRegion>();
 
         void CollectMesh(WadMesh? mesh)
         {
@@ -175,9 +180,9 @@ public sealed class TextureAtlas : IDisposable
             {
                 var ta = poly.Texture;
                 if (poly.Shape == WadPolygonShape.Triangle)
-                    CollectFace(regionSet, ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2);
+                    CollectFace(objectRegions, ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2);
                 else
-                    CollectFace(regionSet, ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2, ta.TexCoord3);
+                    CollectFace(objectRegions, ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2, ta.TexCoord3);
             }
         }
 
@@ -199,8 +204,13 @@ public sealed class TextureAtlas : IDisposable
                 foreach (var staticMesh in refWad.Wad.Statics.Values)
                     CollectMesh(staticMesh.Mesh);
                 foreach (var moveable in refWad.Wad.Moveables.Values)
+                {
+                    if (level.IsTombEngine)
+                        CollectMesh(moveable.Skin);
+
                     foreach (var bone in moveable.Bones)
                         CollectMesh(bone?.Mesh);
+                }
             }
 
         if (level.Settings != null)
@@ -241,19 +251,15 @@ public sealed class TextureAtlas : IDisposable
             }
         }
 
-        // --- 4) Convert every distinct source page to raw BGRA bytes, in
-        // parallel -- one independent ImageC.ToByteArray per page.
-        var uniquePages = new List<Texture>();
-        var seenPages   = new HashSet<Texture>();
-        foreach (var region in regionSet)
-            if (seenPages.Add(region.Texture)) uniquePages.Add(region.Texture);
-
-        var pageByteArrays = new byte[uniquePages.Count][];
-        Parallel.For(0, uniquePages.Count, i => pageByteArrays[i] = uniquePages[i].Image.ToByteArray());
-
-        var pageBytes = new Dictionary<Texture, byte[]>(uniquePages.Count);
-        for (int i = 0; i < uniquePages.Count; i++)
-            pageBytes[uniquePages[i]] = pageByteArrays[i];
+        // Shared room, imported and sprite regions retain their native resolution.
+        objectRegions.ExceptWith(regionSet);
+        regionSet.UnionWith(objectRegions);
+        int limit = quality switch
+        {
+            ObjectTextureQuality.High => 2048,
+            ObjectTextureQuality.Medium => 256,
+            _ => 128
+        };
 
         // --- 5) Pack regions largest-first across the layer pool. The packer
         // is stateful (sequential), but spilling to the next layer is just a
@@ -266,7 +272,18 @@ public sealed class TextureAtlas : IDisposable
         bool overflowReported = false;
         foreach (var region in sortedRegions)
         {
-            if (!TryPackPool(packers, region.W, region.H, ref usedLayers, out int layer, out var inner))
+            var source = region.Texture.Image;
+            int longest = Math.Max(source.Width, source.Height);
+            int width = region.W;
+            int height = region.H;
+
+            if (longest > limit && objectRegions.Contains(region))
+            {
+                width = Math.Max(1, (int)((long)width * limit / longest));
+                height = Math.Max(1, (int)((long)height * limit / longest));
+            }
+
+            if (!TryPackPool(packers, width, height, ref usedLayers, out int layer, out var inner))
             {
                 if (!overflowReported)
                 {
@@ -277,10 +294,11 @@ public sealed class TextureAtlas : IDisposable
                 }
                 continue;
             }
-            _regions[region] = (layer, inner);
-            packJobs.Add(new PackJob(layer, inner, pageBytes[region.Texture],
-                                     region.Texture.Image.Width * 4,
-                                     region.X, region.Y, region.W, region.H));
+
+            var scale = new Vector2((float)width / region.W, (float)height / region.H);
+            _regions[region] = (layer, inner, scale);
+            packJobs.Add(new PackJob(layer, inner, source.ToByteArray(), source.Width * 4,
+                region.X, region.Y, width, height, region.W, region.H));
         }
 
         foreach (var (st, image) in overlayImages)
@@ -326,8 +344,19 @@ public sealed class TextureAtlas : IDisposable
 
         // --- 7) Blit + replicate gutters in parallel (disjoint atlas rects).
         Parallel.ForEach(packJobs, job =>
-            BlitAndPad(_layerBytes[job.Layer]!, atlasSize, job.InnerOrigin,
-                       job.Src, job.SrcStride, job.SrcX, job.SrcY, job.W, job.H));
+        {
+            var destination = EnsureLayerBytes(job.Layer);
+
+            if (job.SourceWidth > job.W || job.SourceHeight > job.H)
+            {
+                var pixels = ResizeRegion(job);
+                BlitAndPad(destination, atlasSize, job.InnerOrigin, pixels, job.W * 4, 0, 0, job.W, job.H);
+            }
+            else
+            {
+                BlitAndPad(destination, atlasSize, job.InnerOrigin, job.Src, job.SrcStride, job.SrcX, job.SrcY, job.W, job.H);
+            }
+        });
 
         // The shader samples a texture array even when the level fits in one layer.
         LayerCount = usedLayers;
@@ -457,6 +486,29 @@ public sealed class TextureAtlas : IDisposable
         return true;
     }
 
+    private static byte[] ResizeRegion(in PackJob job)
+    {
+        using var image = new SixLabors.ImageSharp.Image<Bgra32>(job.SourceWidth, job.SourceHeight);
+        var source = job.Src;
+        int stride = job.SrcStride;
+        int start = job.SrcY * stride + job.SrcX * 4;
+        image.ProcessPixelRows(rows =>
+        {
+            for (int y = 0; y < rows.Height; y++)
+            {
+                var row = MemoryMarshal.AsBytes(rows.GetRowSpan(y));
+                source.AsSpan(start + y * stride, row.Length).CopyTo(row);
+            }
+        });
+
+        int width = job.W;
+        int height = job.H;
+        image.Mutate(context => context.Resize(width, height, KnownResamplers.Box));
+        var pixels = new byte[width * height * 4];
+        image.CopyPixelDataTo(pixels);
+        return pixels;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static unsafe void BlitAndPad(byte[] atlasBytes, int atlasSize, VectorInt2 origin,
                                           byte[] src, int srcStride, int srcX, int srcY, int w, int h)
@@ -529,7 +581,7 @@ public sealed class TextureAtlas : IDisposable
     {
         if (TryComputeRegion(texture, faceCoords, out var region)
             && _regions.TryGetValue(region, out var entry))
-            return new FaceUvMapper(entry.Origin, new VectorInt2(region.X, region.Y), Size, entry.Layer);
+            return new FaceUvMapper(entry.Origin, new VectorInt2(region.X, region.Y), Size, entry.Layer, entry.Scale);
         return new FaceUvMapper(WhitePixelUv, _whitePixel.Layer);
     }
 
@@ -670,12 +722,14 @@ public sealed class TextureAtlas : IDisposable
         private readonly Vector2 _atlasOrigin;
         private readonly Vector2 _sourceStart;
         private readonly Vector2 _invAtlasSize;
+        private readonly Vector2 _scale;
         private readonly Vector2 _fallbackUv;
         private readonly bool    _valid;
         public  readonly int     Layer;
 
-        internal FaceUvMapper(VectorInt2 atlasOrigin, VectorInt2 sourceStart, VectorInt2 atlasSize, int layer)
+        internal FaceUvMapper(VectorInt2 atlasOrigin, VectorInt2 sourceStart, VectorInt2 atlasSize, int layer, Vector2 scale)
         {
+            _scale = scale;
             _atlasOrigin  = new Vector2(atlasOrigin.X, atlasOrigin.Y);
             _sourceStart  = new Vector2(sourceStart.X, sourceStart.Y);
             _invAtlasSize = new Vector2(1f / atlasSize.X, 1f / atlasSize.Y);
@@ -696,7 +750,7 @@ public sealed class TextureAtlas : IDisposable
 
         public Vector2 Map(Vector2 sourcePixelCoord)
             => _valid
-               ? (_atlasOrigin + (sourcePixelCoord - _sourceStart)) * _invAtlasSize
+               ? (_atlasOrigin + (sourcePixelCoord - _sourceStart) * _scale) * _invAtlasSize
                : _fallbackUv;
     }
 }

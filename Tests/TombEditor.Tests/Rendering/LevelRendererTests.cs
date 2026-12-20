@@ -92,6 +92,11 @@ public sealed class LevelRendererTests
         var skin = CreateMesh();
         var hidden = CreateMesh();
         hidden.Hidden = true;
+        var hiddenFace = hidden.Polys[0];
+        var white = ImageC.CreateNew(1, 1);
+        white.SetPixel(0, 0, 255, 255, 255);
+        hiddenFace.Texture.Texture = new WadTexture(white);
+        hidden.Polys[0] = hiddenFace;
         var item = new WadMoveable(new WadMoveableId(1)) { Skin = skin };
         item.Bones.Add(new WadBone { Mesh = hidden });
         var animation = new WadAnimation();
@@ -129,6 +134,69 @@ public sealed class LevelRendererTests
             pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
             Assert.AreEqual(0u, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
             Assert.AreEqual(0xFF0000u, BitConverter.ToUInt32(pixels, (32 * 65 + 16) * 4) & 0xFFFFFF);
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ObjectQualityRebuildsCachedMeshUvsWithoutChangingTheSourceImage()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var image = ImageC.CreateNew(512, 8);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, (byte)(20 + 60 * (x % 4)), 0, 0);
+        }
+
+        var mesh = CreateMesh();
+        var face = mesh.Polys[0];
+        face.Texture.Texture = new WadTexture(image);
+        face.Texture.TexCoord1 = new Vector2(512, 0);
+        face.Texture.TexCoord2 = new Vector2(0, 8);
+        mesh.Polys[0] = face;
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        wad.Statics.Add(item.Id, item);
+        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+            using var surface = new OffscreenSurface(device, 257, 65, antialias: false);
+
+            byte[] Sample(ObjectTextureQuality quality)
+            {
+                var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 65), projection, room,
+                    default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                    false, true, false, false, false, false, false, EditorMode.FaceEdit, 10,
+                    bilinearFilter: false, objectQuality: quality);
+                var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+                return Enumerable.Range(90, 76).Select(x => pixels[(32 * 257 + x) * 4 + 2]).ToArray();
+            }
+
+            var high = Sample(ObjectTextureQuality.High);
+            Assert.AreEqual(4, high.Distinct().Count());
+            Assert.AreEqual(2, Sample(ObjectTextureQuality.Medium).Distinct().Count());
+            var low = Sample(ObjectTextureQuality.Low);
+            Assert.IsTrue(low.All(value => Math.Abs(value - 110) <= 1));
+            CollectionAssert.AreEqual(high, Sample(ObjectTextureQuality.High));
         }
 
         Assert.AreEqual(0, device.ValidationErrorCount);

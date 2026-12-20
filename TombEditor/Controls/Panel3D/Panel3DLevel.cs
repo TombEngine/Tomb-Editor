@@ -54,6 +54,7 @@ public partial class Panel3D
             highlighted: _highlightedObjects,
             selectionTint: _editor.Configuration.UI_ColorScheme.ColorSelection,
             labels: BuildSceneLabels(rooms),
+            objectQuality: (ObjectTextureQuality)config.Rendering3D_ObjectQuality,
             labelFont: RenderingDpi.GetOverlayFont(this, config.Rendering3D_FontName, config.Rendering3D_FontSize, config.Rendering3D_FontIsBold),
             showGhostBlocks: ShowGhostBlocks,
             showVolumes: ShowVolumes,

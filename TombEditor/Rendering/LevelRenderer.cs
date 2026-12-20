@@ -34,6 +34,7 @@ public sealed class LevelRenderer : IDisposable
     private BufferHandle            _viewCbHidden;
     private TextureAtlas?           _atlas;
     private Level?                  _atlasLevel;
+    private ObjectTextureQuality _atlasQuality;
     // Per-mode mesh cache. Geometry / Texturing / Lighting each bake
     // completely different vertex streams, but a user toggling between two
     // modes does so frequently - keeping a separate slot per (kind, white)
@@ -234,7 +235,7 @@ public sealed class LevelRenderer : IDisposable
 
         if (scene.Level != null)
         {
-            EnsureAtlas(scene.Level);
+            EnsureAtlas(scene.Level, scene.ObjectQuality);
 
             // Bindings are persistent across pipeline switches in this RHI,
             // so we set them once up front: the room / object / skybox
@@ -391,11 +392,20 @@ public sealed class LevelRenderer : IDisposable
 
     }
 
-    private void EnsureAtlas(Level level)
+    private void EnsureAtlas(Level level, ObjectTextureQuality quality)
     {
-        if (_atlas != null && ReferenceEquals(_atlasLevel, level)) return;
-        _atlas?.Dispose();
-        _atlas = new TextureAtlas(_device, level);
+        if (_atlas is not null && ReferenceEquals(_atlasLevel, level) && _atlasQuality == quality)
+            return;
+
+        if (_atlas is not null)
+        {
+            _atlas.Dispose();
+            _atlas = null;
+            _objects?.InvalidateAll();
+        }
+
+        _atlas = new TextureAtlas(_device, level, quality: quality);
+        _atlasQuality = quality;
         _atlasLevel = level;
         // Mesh UVs depend on the atlas layout, so previously cached meshes
         // (built against the OLD atlas) become invalid the moment we swap.

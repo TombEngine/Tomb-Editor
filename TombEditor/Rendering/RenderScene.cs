@@ -12,6 +12,14 @@ using TombEditor;
 
 namespace TombEditor.Rendering;
 
+/// <summary>Texture resolution limits for WAD geometry in the level viewport.</summary>
+public enum ObjectTextureQuality
+{
+    High,
+    Medium,
+    Low
+}
+
 /// <summary>
 /// Immutable per-frame description of what the renderer should draw.
 /// Built by Panel3D right before <see cref="LevelRenderer.RenderFrame"/>;
@@ -58,6 +66,7 @@ public readonly struct RenderScene
     // and draws them. May be null when there is nothing to label.
     public readonly IReadOnlyList<TextLabel>? Labels;
     public readonly OverlayFont LabelFont;
+    public readonly ObjectTextureQuality ObjectQuality;
     // Editor overlay geometry toggles (drawn by EditorGeometryRenderer).
     public readonly bool ShowRealTintForObjects;
     public readonly bool DisablePickingForImportedGeometry;
@@ -133,7 +142,8 @@ public readonly struct RenderScene
         bool disablePickingForImportedGeometry = false,
         bool hideObjectSelection = false,
         bool useServiceSprites = true,
-        OverlayFont labelFont = default)
+        OverlayFont labelFont = default,
+        ObjectTextureQuality objectQuality = ObjectTextureQuality.High)
     {
         Level                         = level;
         Camera                        = camera;
@@ -163,6 +173,7 @@ public readonly struct RenderScene
         SelectionTint                 = selectionTint ?? new Vector4(1f, 0f, 0f, 1f);
         Labels                        = labels;
         LabelFont                     = labelFont;
+        ObjectQuality                 = objectQuality;
         ShowGhostBlocks               = showGhostBlocks;
         ShowVolumes                   = showVolumes;
         ShowBoundingBoxes             = showBoundingBoxes;
