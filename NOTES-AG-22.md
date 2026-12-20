@@ -26,8 +26,10 @@ were checked by, and notes (the step onto and off the block, an uneven approach,
 ### The movement profile
 
 All the blocks read the limits of Lara through one call, `BuildingServices.ProfileOf(Level)`, which is
-`MovementProfile.ForGame(level.Settings.GameVersion)` (AG-12). When the level setting of AG-23 lands, change that one
-line. The planners take the profile as an argument and never read it themselves.
+`level.Settings.MovementProfile.ForGame(level.Settings.GameVersion)`: the movement profile of the level (AG-23), with
+crawling dropped where the engine has none. The planners take the profile as an argument and never read it themselves.
+The numbers in the descriptions (a step of 384, a climb of seven clicks, a headroom of 762) are the defaults; `rules.get`
+answers the limits of the level, and every answer carries the limits it was checked by.
 
 ### Pure planning in TombLib
 

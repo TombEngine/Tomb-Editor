@@ -27,7 +27,7 @@ namespace TombEditor.Commands.Building;
 /// gathers their undo steps into one, named after the command.
 /// </summary>
 /// <remarks>
-/// The movement limits are read in one place, <see cref="ProfileOf"/>. The editor operations still reach the editor through <see cref="Editor.Instance"/>, so the
+/// The movement limits are those of the level (<see cref="LevelSettings.MovementProfile"/>), read in one place, <see cref="ProfileOf"/>. The editor operations still reach the editor through <see cref="Editor.Instance"/>, so the
 /// editor of the accessor must be that instance, as for the other groups.
 /// </remarks>
 /// <param name="editor">Gives the editor whose level the blocks change.</param>
@@ -236,9 +236,9 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             FingerprintOf(arguments.Room, arguments.Area));
     }
 
-    // The movement limits of Lara that every block is checked by: the one place that reads them.
+    // The movement limits of Lara that every block is checked by, as the level sets them for its game: the one place that reads them.
     private static MovementProfile ProfileOf(Level level)
-        => MovementProfile.ForGame(level.Settings.GameVersion);
+        => level.Settings.MovementProfile.ForGame(level.Settings.GameVersion);
 
     private int Grain
         => BuildSite.HeightGrainOf(Level.Settings.GameVersion);

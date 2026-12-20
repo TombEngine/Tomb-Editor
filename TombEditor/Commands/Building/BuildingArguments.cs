@@ -28,7 +28,7 @@ public sealed record CorridorArguments(
     [property: Description("The slot of the first room. Not a flip room: the portals reach the flip rooms by themselves.")] int From,
     [property: Description("The slot of the second room, which must face the first across a gap along X or Z (rooms that touch already take build.connect-rooms). Not a flip room.")] int To,
     [property: Description("The width of the corridor across its way, in sectors; default 1 (two metres).")] int Width = 1,
-    [property: Description("The room between the floor and the ceiling of the corridor, in world units (256 per click); default 1024 (four clicks). Less than Lara's headroom of 762 makes a crawlspace (TR3 and later).")] int Height = 1024,
+    [property: Description("The room between the floor and the ceiling of the corridor, in world units (256 per click); default 1024 (four clicks). Less than Lara's headroom (762 by default, rules.get gives the level's) makes a crawlspace (TR3 and later).")] int Height = 1024,
     [property: Description("The world height of the flat floor of the corridor (Y up, 256 per click); without it the floor of the first room in front of the corridor. At each end the floor may differ from the room's by at most Lara's climb.")] int? Floor = null,
     [property: Description("The first sector of the corridor across its way, in the sector coordinates of the first room: its Z for a corridor along X, its X for one along Z. Without it the corridor is in the middle of where the rooms face each other.")] int? At = null);
 
@@ -80,7 +80,7 @@ public sealed record StairsArguments(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors of the stairs, in the room: open floor (no walls, floor portals, ghost blocks or diagonal steps) inside the border walls, at most 256 sectors. Each row across the way up is one step.")] SectorRect Area,
     [property: Description("The direction in which the stairs rise: north (+Z), east (+X), south (-Z) or west (-X).")] Heading Up,
-    [property: Description("The height from the base to the top step, in world units (256 per click). It must divide into one equal step per row, each at most Lara's step of 384 (one click in the classic engines, whose heights are whole clicks).")] int Rise,
+    [property: Description("The height from the base to the top step, in world units (256 per click). It must divide into one equal step per row, each at most Lara's step (384 by default, rules.get gives the level's; one click in the classic engines, whose heights are whole clicks).")] int Rise,
     [property: Description("The floor height that the stairs start from, in world units relative to the y of the room as sectors.get gives heights; the first step is one step above it. Without it the floor just before the first row.")] int? Base = null);
 
 /// <summary>The arguments of <c>build.slope</c>.</summary>
@@ -109,7 +109,7 @@ public sealed record PitArguments(
     [property: Description("The sectors of the pit, in the room: open floor inside the border walls, at most 256 sectors.")] SectorRect Area,
     [property: Description("How far the flat bottom is below the floor around the pit (its lowest corner), in world units (256 per click).")] int Depth,
     [property: Description("Whether the bottom kills Lara (the death flag of its sectors).")] bool Deadly = false,
-    [property: Description("Whether Lara must be able to climb out (a depth of at most her climb of seven clicks); the pit is refused when she could not.")] bool Escapable = false);
+    [property: Description("Whether Lara must be able to climb out (a depth of at most her climb, seven clicks by default); the pit is refused when she could not.")] bool Escapable = false);
 
 /// <summary>The arguments of <c>build.ledge</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
@@ -120,4 +120,4 @@ public sealed record LedgeArguments(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors of the ledge, in the room: open floor inside the border walls, at most 256 sectors.")] SectorRect Area,
     [property: Description("How far the flat top is above the floor around the ledge (its lowest corner), in world units (256 per click).")] int Height,
-    [property: Description("Whether Lara must be able to climb onto the ledge from the floor around it (at most seven clicks); default true. Pass false for a ledge she reaches from above or by a jump.")] bool Reachable = true);
+    [property: Description("Whether Lara must be able to climb onto the ledge from the floor around it (at most her climb, seven clicks by default); default true. Pass false for a ledge she reaches from above or by a jump.")] bool Reachable = true);

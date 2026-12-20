@@ -79,6 +79,23 @@ public class BuildingCommandTests
     }
 
     [TestMethod]
+    public void TheBlocksFollowTheMovementLimitsOfTheLevel_NotTheDefaults()
+    {
+        WithFixture(static editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+            editor.Level.Settings.MovementProfile = MovementProfile.Default with { StepHeight = 128 };
+
+            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Stairs, StairsJson(512), asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, run.Outcome, "Steps of one click are climbs for a level whose step is half a click.");
+            StringAssert.Contains(run.Message, "128");
+            Assert.AreEqual(0, annex.Sectors[3, 2].Floor.XnZp);
+            return 0;
+        });
+    }
+
+    [TestMethod]
     public void ACorridorIsANewRoomJoinedAtBothEnds_AndOneUndoTakesItAway()
     {
         WithFixture(static editor =>
