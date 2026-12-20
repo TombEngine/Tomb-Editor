@@ -9,6 +9,7 @@ using System.Numerics;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
+using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
@@ -103,11 +104,12 @@ public class PanelRenderingSkeleton : RenderingPanel
         var size = ClientSize;
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
         viewport.Begin();
+        viewport.Objects.UseVertexLuminance = _tool?.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
 
         foreach (var node in Skeleton)
         {
             if (node.Mesh is { Polys.Count: > 0 } mesh)
-                viewport.Objects.QueueMesh(mesh, node.GlobalTransform);
+                viewport.Objects.QueueLitMesh(mesh, node.GlobalTransform);
         }
 
         viewport.Objects.FlushMeshBatch(commands, viewProjection);

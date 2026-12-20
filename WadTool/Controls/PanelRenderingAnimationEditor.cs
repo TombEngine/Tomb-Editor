@@ -158,7 +158,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                 continue;
 
             var transform = animated ? Model.AnimationTransforms[i] : Model.Bones[i].GlobalTransform;
-            var tint = i == selected ? new Vector4(1.0f, 0.0f, 0.0f, 1.0f) : new Vector4(Vector3.One, 0.0f);
+            var tint = i == selected ? new Vector4(1.0f, 0.0f, 0.0f, 1.0f) : Vector4.One;
             viewport.Objects.QueueMesh(mesh, transform, tint);
         }
 

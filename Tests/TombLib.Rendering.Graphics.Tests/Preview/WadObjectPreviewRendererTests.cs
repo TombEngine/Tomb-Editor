@@ -13,6 +13,73 @@ public sealed class WadObjectPreviewRendererTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void EditorLightingSwitchesBetweenClassicLuminanceTenColorsAndUnlitAnimation()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var white = ImageC.CreateNew(4, 4);
+        white.ToByteArray().AsSpan().Fill(byte.MaxValue);
+        var mesh = new WadMesh
+        {
+            LightingType = WadMeshLightingType.VertexColors,
+            VertexPositions = [new(-1, -1, 0.5f), new(1, -1, 0.5f), new(0, 1, 0.5f)],
+            VertexColors = [Vector3.UnitX, Vector3.UnitX, Vector3.UnitX]
+        };
+        mesh.Polys.Add(new WadPolygon
+        {
+            Shape = WadPolygonShape.Triangle,
+            Index1 = 1,
+            Index2 = 2,
+            Texture = new TextureArea
+            {
+                DoubleSided = true,
+                Texture = new WadTexture(white),
+                TexCoord1 = Vector2.UnitX,
+                TexCoord2 = Vector2.UnitY
+            }
+        });
+
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 65, 65);
+
+            uint Center(bool skin = false)
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands =>
+                {
+                    if (skin)
+                    {
+                        renderer.RenderSkin(commands, mesh, Matrix4x4.Identity, [Matrix4x4.Identity]);
+                        return;
+                    }
+
+                    renderer.BeginMeshBatch();
+                    renderer.QueueLitMesh(mesh, Matrix4x4.Identity);
+                    renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+                });
+                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4);
+            }
+
+            Assert.AreEqual(0xFFFF0000u, Center());
+            renderer.UseVertexLuminance = true;
+            Assert.AreEqual(0xFF363636u, Center());
+            renderer.UseVertexLuminance = false;
+            Assert.AreEqual(0xFFFF0000u, Center());
+            Assert.AreEqual(0xFFFFFFFFu, Center(skin: true));
+            mesh.LightingType = WadMeshLightingType.Normals;
+            Assert.AreEqual(0xFFFFFFFFu, Center());
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void WideSpriteRetainsItsAspectAndSamplesBothEndsOfTheOriginal()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

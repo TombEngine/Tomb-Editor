@@ -148,7 +148,8 @@ public class PanelRenderingStaticEditor : RenderingPanel
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
         var world = GizmoTransform;
         viewport.Begin();
-        viewport.Objects.QueueMesh(Static.Mesh, world);
+        viewport.Objects.UseVertexLuminance = _tool?.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
+        viewport.Objects.QueueLitMesh(Static.Mesh, world);
         viewport.Objects.FlushMeshBatch(commands, viewProjection);
 
         if (DrawGrid)

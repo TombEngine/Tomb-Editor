@@ -212,7 +212,7 @@ public class PanelRenderingMesh : RenderingPanel
         get
         {
             int safeIndex = int.MaxValue;
-            if (_tool.DestinationWad.GameVersion != TRVersion.Game.TombEngine)
+            if (_tool.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine))
             {
                 if (_mesh.VertexPositions.Count <= 255)
                     safeIndex = 127;
@@ -347,7 +347,9 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (!WireframeMode && !weights && !(faces && DrawExtraInfo))
         {
+            viewport.Objects.UseVertexLuminance = _tool.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
             bool colors = EditingMode == MeshEditingMode.VertexColorsAndNormals || _previewTimer.IsEnabled;
+
             if (_previewTimer.IsEnabled)
                 viewport.Objects.UpdateDeformation(commands, mesh);
 

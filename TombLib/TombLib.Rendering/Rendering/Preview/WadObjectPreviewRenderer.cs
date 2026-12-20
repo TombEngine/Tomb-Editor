@@ -198,8 +198,23 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private readonly SamplerHandle _sampler;
     private SamplerHandle _pointSampler;
     private bool _bilinear = true;
+    private bool _useVertexLuminance;
 
     public bool AlphaTest { get; set; } = true;
+
+    /// <summary>Classic engines shade vertices by luminance. Set before queuing any meshes.</summary>
+    public bool UseVertexLuminance
+    {
+        get => _useVertexLuminance;
+        set
+        {
+            if (_useVertexLuminance == value)
+                return;
+
+            InvalidateGeometry();
+            _useVertexLuminance = value;
+        }
+    }
 
     public bool Bilinear
     {
@@ -326,7 +341,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    public void InvalidateAll()
+    private void InvalidateGeometry()
     {
         foreach (var per in _cache.Values)
             if (per.Vb.IsValid) _device.Destroy(per.Vb);
@@ -343,7 +358,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         }
 
         _skinCache.Clear();
+    }
 
+    public void InvalidateAll()
+    {
+        InvalidateGeometry();
         _texturePositions.Clear();
         Array.Clear(_packers);
         _capacity = 0;
@@ -501,6 +520,13 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         _pendingInstanceCount = 0;
     }
 
+    /// <summary>Honor the mesh lighting mode when previewing a static or skeleton.</summary>
+    public void QueueLitMesh(WadMesh mesh, Matrix4x4 model)
+    {
+        var tint = mesh.LightingType == WadMeshLightingType.Normals ? Vector4.One : new Vector4(Vector3.One, 0.0f);
+        QueueMesh(mesh, model, tint);
+    }
+
     public void QueueMesh(WadMesh mesh, Matrix4x4 model)
         => QueueMesh(mesh, model, new Vector4(1.0f, 1.0f, 1.0f, 0.0f));
 
@@ -615,7 +641,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             int index = cached.SourceIndices[i];
             var position = mesh.VertexPositions[index];
             vertices[i].Position = position;
-            vertices[i].Color = PackColorRgba8(hasColors ? mesh.VertexColors[index] : Vector3.One);
+            vertices[i].Color = PackVertexColor(hasColors ? mesh.VertexColors[index] : Vector3.One);
             minimum = Vector3.Min(minimum, position);
             maximum = Vector3.Max(maximum, position);
         }
@@ -941,6 +967,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    private uint PackVertexColor(Vector3 color)
+        => PackColorRgba8(UseVertexLuminance ? new Vector3(color.GetLuma()) : color);
+
     private static uint PackColorRgba8(Vector3 c)
     {
         if (Sse2.IsSupported)
@@ -1165,7 +1194,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             verts.Add(new ObjectVertex
             {
                 Position = p,
-                Color    = PackColorRgba8(c),
+                Color    = weights is null ? PackVertexColor(c) : uint.MaxValue,
                 UvU      = PackUNorm16(uv.X),
                 UvV      = PackUNorm16(uv.Y),
                 Layer    = layer,
