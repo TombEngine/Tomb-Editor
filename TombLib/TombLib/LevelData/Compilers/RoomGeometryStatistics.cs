@@ -1,7 +1,10 @@
+#nullable enable
+
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.Compilers;
+using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -21,8 +24,8 @@ public static class RoomGeometryStatistics
         var vertexPositions = room.RoomGeometry.VertexPositions;
         var vertexColors = room.RoomGeometry.VertexColors;
 
-        var roomVerticesDictionary = new Dictionary<int, ushort>();
-        var roomVertices  = new List<tr_room_vertex>();
+        var roomVertices = new List<tr_room_vertex>();
+        var roomVertexMerger = new VertexMerger<tr_room_vertex>(roomVertices, ClassicRoomVertexComparer.Instance);
 
         faces = 0;
         vertices = 0;
@@ -41,7 +44,7 @@ public static class RoomGeometryStatistics
                             continue;
 
                         var texture = room.Sectors[x, z].GetFaceTexture(face);
-                        float maxTexCoordSpan = room.Level?.IsTombEngine == true ? 1024.0f : 256.0f;
+                        float maxTexCoordSpan = GetMaxTexCoordSpan(room.Level);
 
                         if (texture.TextureIsInvisible || texture.TextureIsUnavailable ||
                             (shape == FaceShape.Triangle && texture.AreTriangleCoordsOutOfBounds(maxTexCoordSpan)) || (shape == FaceShape.Quad && texture.AreQuadCoordsOutOfBounds(maxTexCoordSpan)))
@@ -59,17 +62,17 @@ public static class RoomGeometryStatistics
                             {
                                 if (face == SectorFace.Ceiling)
                                 {
-                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 1], vertexColors[i + 1]);
-                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 2], vertexColors[i + 2]);
-                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 0], vertexColors[i + 0]);
-                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 5], vertexColors[i + 5]);
+                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1]);
+                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2]);
+                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0]);
+                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 5], vertexColors[i + 5]);
                                 }
                                 else
                                 {
-                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 3], vertexColors[i + 3]);
-                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 2], vertexColors[i + 2]);
-                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 0], vertexColors[i + 0]);
-                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 1], vertexColors[i + 1]);
+                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 3], vertexColors[i + 3]);
+                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2]);
+                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0]);
+                                    LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1]);
                                 }
 
                                 faces++;
@@ -78,9 +81,9 @@ public static class RoomGeometryStatistics
                             }
                             else
                             {
-                                vertex0Index = LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 0], vertexColors[i + 0]);
-                                vertex1Index = LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 1], vertexColors[i + 1]);
-                                vertex2Index = LevelCompilerClassicTR.GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 2], vertexColors[i + 2]);
+                                vertex0Index = LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0]);
+                                vertex1Index = LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1]);
+                                vertex2Index = LevelCompilerClassicTR.GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2]);
 
                                 faces++;
                             }
@@ -213,4 +216,7 @@ public static class RoomGeometryStatistics
 
         vertices = roomVertices.Count;
     }
+
+    private static float GetMaxTexCoordSpan(Level? level)
+        => level?.IsTombEngine == true ? 1024.0f : 256.0f;
 }

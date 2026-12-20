@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -101,7 +102,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             ReportProgress(25, "    Vertex colors on portals matched.");
         }
 
-        private Vector3 NormalizeColorRange(Vector3 color)
+        private static Vector3 NormalizeColorRange(Vector3 color)
         {
             return color * 0.5f;
         }
@@ -289,8 +290,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 var vertexPositions = room.RoomGeometry.VertexPositions;
                 var vertexColors = room.RoomGeometry.VertexColors;
 
-                var roomVerticesDictionary = new Dictionary<int, int>();
                 var roomVertices = new List<TombEngineVertex>();
+                var roomVertexMerger = new VertexMerger<TombEngineVertex>(roomVertices, TombEngineRoomVertexComparer.Instance);
                 var roomPolygons = new List<TombEnginePolygon>();
 
                 // Add room's own geometry
@@ -342,17 +343,17 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                         if (face == SectorFace.Ceiling)
                                         {
                                             texture.Mirror();
-                                            vertex0Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 1], vertexColors[i + 1], 0);
-                                            vertex1Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 2], vertexColors[i + 2], 1);
-                                            vertex2Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 0], vertexColors[i + 0], 2);
-                                            vertex3Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 5], vertexColors[i + 5], 3);
+                                            vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1], 0);
+                                            vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2], 1);
+                                            vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0], 2);
+                                            vertex3Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 5], vertexColors[i + 5], 3);
                                         }
                                         else
                                         {
-                                            vertex0Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 3], vertexColors[i + 3], 0);
-                                            vertex1Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 2], vertexColors[i + 2], 1);
-                                            vertex2Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 0], vertexColors[i + 0], 2);
-                                            vertex3Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 1], vertexColors[i + 1], 3);
+                                            vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 3], vertexColors[i + 3], 0);
+                                            vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2], 1);
+                                            vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0], 2);
+                                            vertex3Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1], 3);
                                         }
 
                                         var result = _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, false, realBlendMode);
@@ -384,9 +385,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                         if (face == SectorFace.Ceiling || face == SectorFace.Ceiling_Triangle2)
                                             texture.Mirror(true);
 
-                                        vertex0Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 0], vertexColors[i + 0], 0);
-                                        vertex1Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 1], vertexColors[i + 1], 1);
-                                        vertex2Index = GetOrAddVertex(room, roomVerticesDictionary, roomVertices, vertexPositions[i + 2], vertexColors[i + 2], 2);
+                                        vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0], 0);
+                                        vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1], 1);
+                                        vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2], 2);
 
                                         var result = _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, true, realBlendMode);
                                         var poly = result.CreateTombEnginePolygon3(new int[] { vertex0Index, vertex1Index, vertex2Index },
@@ -914,8 +915,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
             return newRoom;
         }
 
-        private int GetOrAddVertex(Room room, Dictionary<int, int> roomVerticesDictionary, List<TombEngineVertex> roomVertices,
-            Vector3 Position, Vector3 color, int index)
+#nullable enable
+        internal static int GetOrAddVertex(Room room, VertexMerger<TombEngineVertex> roomVertexMerger, Vector3 Position, Vector3 color, int index)
         {
             var trVertex = new TombEngineVertex();
 
@@ -924,15 +925,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
             trVertex.IsOnPortal = false;
             trVertex.IndexInPoly = index;
 
-            int vertexIndex;
-            if (roomVerticesDictionary.TryGetValue(trVertex.GetHashCode(), out vertexIndex))
-                return vertexIndex;
-
-            vertexIndex = roomVertices.Count;
-            roomVertices.Add(trVertex);
-            roomVerticesDictionary.Add(trVertex.GetHashCode(), vertexIndex);
-            return vertexIndex;
+            return roomVertexMerger.GetOrAdd(trVertex);
         }
+#nullable restore
 
         private void ConvertLights(Room room, TombEngineRoom newRoom)
         {
