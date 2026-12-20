@@ -12,6 +12,8 @@ public class PanelRenderingMainPreview : PanelItemPreview
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Configuration Configuration { get; set; } = new();
 
+    protected override bool Antialias => Configuration.RenderingItem_Antialias;
+
     protected override Vector4 ClearColor => Configuration.RenderingItem_BackgroundColor;
     public override float FieldOfView => Configuration.RenderingItem_FieldOfView;
     public override float NavigationSpeedMouseRotate => Configuration.RenderingItem_NavigationSpeedMouseRotate;

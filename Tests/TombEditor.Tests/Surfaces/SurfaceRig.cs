@@ -65,7 +65,7 @@ internal sealed class SurfaceRig : IDisposable
         Provider = services.BuildServiceProvider();
         ServiceLocator.Configure(Provider);
 
-        Window = new MainWindow(Editor, static _ => null);
+        Window = new MainWindow(Editor, initializeViewports: false);
 
         // The statistics bar is no subject of these tests, and its list of runs, which no control shows here, goes out of step with the view of its collection when the configuration changes often.
         Window.statisticsBarView.Cleanup();

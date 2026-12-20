@@ -1,7 +1,7 @@
 # The WPF applications
 
 Tomb Editor, WadTool and SoundTool are native WPF applications; TombIDE is WPF too (see `docs/tombide.md`). This file
-describes how the three editors are put together, how they host the Direct3D views and the dock, and how a window is checked
+describes how the three editors are put together, how they host the Vulkan views and the dock, and how a window is checked
 against the WinForms original it replaced. The theme model is in `docs/darkui-wpf.md`.
 
 ## Shape of an application
@@ -49,8 +49,8 @@ are not offered there. When the key is pressed in a floating dock window, the ma
 
 ## Rendering views
 
-The 3D and 2D views draw with Direct3D (SharpDX, unchanged vendor binaries). `TombLib.WPF.Controls.Rendering.RenderingPanel` is an
-`HwndHost` that owns a native child window and its swap chain, and forwards the input:
+The 3D viewports share a Vulkan device per WPF dispatcher through the rendering hardware interface (RHI). `TombLib.WPF.Controls.Rendering.RenderingPanel` is an
+`HwndHost` that owns a native child window, manages the rendering surface and forwards input.
 
 - Input is translated to presentation-neutral types (`TombLib.Input`) so that the editor code does not depend on a UI framework; the
   numeric values and aliases of serialized shortcuts are preserved.
@@ -62,10 +62,9 @@ The 3D and 2D views draw with Direct3D (SharpDX, unchanged vendor binaries). `To
   deterministically when it is disposed.
 - `OffscreenItemRenderer` and `PanelItemPreview` render previews of objects for lists and dialogs.
 
-None of the three editors loads a Windows Forms assembly. `Tools/DependencyAudit` checks that: it reads the generated dependency
-manifest of each executable and follows the managed references of its local assemblies, and it rejects Windows Forms. The only
-exemptions are the vendor binaries `SharpDX.dll` and `SharpDX.Toolkit.Graphics.dll`, whose own references are outside the editors' control
-(run `dotnet run --project Tools/DependencyAudit -- <paths of the three dlls>`; exit code 1 means a forbidden dependency).
+`Tools/DependencyAudit` reads each executable's dependency manifest and follows the managed references of local assemblies.
+It rejects Windows Forms and SharpDX, including indirect references from third-party libraries.
+Run `dotnet run --project Tools/DependencyAudit -- <paths of the three dlls>` to check a build.
 
 ## Docking
 

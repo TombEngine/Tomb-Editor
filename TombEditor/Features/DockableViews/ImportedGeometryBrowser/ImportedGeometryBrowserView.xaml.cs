@@ -3,7 +3,6 @@
 using System.Linq;
 using System.Windows.Controls;
 using TombEditor.Controls;
-using TombLib.Rendering;
 
 namespace TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 
@@ -42,9 +41,9 @@ public partial class ImportedGeometryBrowserView : UserControl
             ActivationRequested?.Invoke(this, System.EventArgs.Empty);
     }
 
-    public void InitializeRendering(RenderingDevice device)
+    public void InitializeRendering()
     {
-        _panelItem.InitializeRendering(device, Editor.Instance.Configuration.RenderingItem_Antialias);
+        _panelItem.InitializePreview();
         _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
     }
 

@@ -1,78 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>TombLib</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>disable</Nullable>
   </PropertyGroup>
-  <ItemGroup>
-    <SharpDXAssembly Include="SharpDX;SharpDX.Direct3D11;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Compiler;SharpDX.Toolkit.Graphics" />
-  </ItemGroup>
-  <Import Project="..\..\Libs\SharpDX.targets" />
-  <ItemGroup>
-    <VertexShader Include="Rendering\DirectX11\RoomShaderVS.hlsl">
-      <ShaderModel>4_0</ShaderModel>
-    </VertexShader>
-    <VertexShader Include="Rendering\DirectX11\TextShaderVS.hlsl">
-      <ShaderModel>4_0</ShaderModel>
-    </VertexShader>
-    <VertexShader Include="Rendering\DirectX11\SpriteShaderVS.hlsl">
-      <ShaderModel>4_0</ShaderModel>
-    </VertexShader>
-  </ItemGroup>
-  <ItemGroup>
-    <PixelShader Include="Rendering\DirectX11\RoomShaderPS.hlsl">
-      <ShaderModel>4_0</ShaderModel>
-    </PixelShader>
-    <PixelShader Include="Rendering\DirectX11\TextShaderPS.hlsl">
-      <ShaderModel>4_0</ShaderModel>
-    </PixelShader>
-    <PixelShader Include="Rendering\DirectX11\SpriteShaderPS.hlsl">
-      <ShaderModel>4_0</ShaderModel>
-    </PixelShader>
-  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Rendering\SectorTextures\*.png" />
     <EmbeddedResource Include="Rendering\ServiceObjectTextures\*.png" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Rendering\Legacy\IndicationOverlay.hlsli">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Rendering\Legacy\Model.fx">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Rendering\Legacy\RoomGeometry.fx">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Rendering\Legacy\Solid.fx">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\TombLib.Rendering.Graphics\TombLib.Rendering.Graphics.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
-  <Target Name="EmbedShaderFilesTarget" AfterTargets="CompileHlslShaders" BeforeTargets="EmbeddedResource">
-    <ItemGroup>
-      <EmbeddedResource Include="$(IntermediateOutputPath)$([System.IO.Path]::ChangeExtension('%(VertexShader.Identity)', '.cso'))" Condition="'%(VertexShader.Identity)'!=''">
-        <LogicalName>DxShaders.$([System.IO.Path]::GetFileNameWithoutExtension('%(Identity)'))</LogicalName>
-        <Visible>false</Visible>
-      </EmbeddedResource>
-      <EmbeddedResource Include="$(IntermediateOutputPath)$([System.IO.Path]::ChangeExtension('%(PixelShader.Identity)', '.cso'))" Condition="'%(PixelShader.Identity)'!=''">
-        <LogicalName>DxShaders.$([System.IO.Path]::GetFileNameWithoutExtension('%(Identity)'))</LogicalName>
-        <Visible>false</Visible>
-      </EmbeddedResource>
-      <EmbeddedResource Include="$(IntermediateOutputPath)$([System.IO.Path]::ChangeExtension('%(GeometryShader.Identity)', '.cso'))" Condition="'%(GeometryShader.Identity)'!=''">
-        <LogicalName>DxShaders.$([System.IO.Path]::GetFileNameWithoutExtension('%(Identity)'))</LogicalName>
-        <Visible>false</Visible>
-      </EmbeddedResource>
-      <EmbeddedResource Include="$(IntermediateOutputPath)$([System.IO.Path]::ChangeExtension('%(ComputeShader.Identity)', '.cso'))" Condition="'%(ComputeShader.Identity)'!=''">
-        <LogicalName>DxShaders.$([System.IO.Path]::GetFileNameWithoutExtension('%(Identity)'))</LogicalName>
-        <Visible>false</Visible>
-      </EmbeddedResource>
-    </ItemGroup>
-  </Target>
-  <Import Project="HlslShaderCompile.targets" />
 </Project>

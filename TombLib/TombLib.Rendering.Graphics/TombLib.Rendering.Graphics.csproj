@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SilkVersion>2.21.0</SilkVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="2.1.6" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="$(SilkVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ShaderSource Include="Shaders/*.hlsl" />
+    <EmbeddedResource Include="@(ShaderSource->'Shaders/%(Filename).vs.spv');@(ShaderSource->'Shaders/%(Filename).ps.spv')">
+      <WithCulture>false</WithCulture>
+      <LogicalName>Shaders.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- Regenerate the embedded binaries with the Vulkan SDK using dotnet build -t:CompileShaders. -->
+  <Target Name="CompileShaders">
+    <PropertyGroup>
+      <ShaderFlags>-nologo -spirv -fspv-target-env=vulkan1.1 -fvk-use-dx-layout -D SPIRV=1</ShaderFlags>
+    </PropertyGroup>
+    <Exec Command="dxc $(ShaderFlags) -fvk-invert-y -T vs_6_0 -E vs_main -Fo Shaders/%(ShaderSource.Filename).vs.spv &quot;%(ShaderSource.Identity)&quot;" />
+    <Exec Command="dxc $(ShaderFlags) -fvk-use-dx-position-w -T ps_6_0 -E ps_main -Fo Shaders/%(ShaderSource.Filename).ps.spv &quot;%(ShaderSource.Identity)&quot;" />
+    <Exec Command="spirv-val --target-env vulkan1.1 Shaders/%(ShaderSource.Filename).vs.spv" />
+    <Exec Command="spirv-val --target-env vulkan1.1 Shaders/%(ShaderSource.Filename).ps.spv" />
+  </Target>
+</Project>

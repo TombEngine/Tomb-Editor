@@ -1,0 +1,82 @@
+name: Vulkan renderer tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renderer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      TOMBEDITOR_VK_VALIDATION: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Lavapipe and validation layers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-validationlayers vulkan-tools libwayland-dev weston xvfb xauth
+          icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          test -f "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+
+      - name: Install MoltenVK and validation layers
+        if: runner.os == 'macOS'
+        run: |
+          brew install vulkan-loader molten-vk vulkan-validationlayers vulkan-tools
+          icd=$(find -L "$(brew --prefix molten-vk)" -name 'MoltenVK_icd.json' -print -quit)
+          layer=$(find -L "$(brew --prefix vulkan-validationlayers)" -name 'VkLayer_khronos_validation.json' -print -quit)
+          test -f "$icd"
+          test -f "$layer"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VK_LAYER_PATH=$(dirname "$layer")" >> "$GITHUB_ENV"
+          echo "DYLD_LIBRARY_PATH=$(brew --prefix vulkan-loader)/lib:$(brew --prefix)/lib" >> "$GITHUB_ENV"
+
+      - name: Report Vulkan adapters and layers
+        run: vulkaninfo --summary
+
+      - name: Test graphics and WAD previews on X11 and Wayland
+        if: runner.os == 'Linux'
+        run: |
+          XDG_RUNTIME_DIR=$(mktemp -d)
+          export XDG_RUNTIME_DIR
+          export WAYLAND_DISPLAY=wayland-test
+          export TOMBEDITOR_TEST_WAYLAND=1
+          cc -Wall -Werror -fPIC -shared Tests/TombLib.Rendering.Graphics.Tests/Infrastructure/WaylandSurface.c \
+            -o "$XDG_RUNTIME_DIR/libte_wayland.so" -lwayland-client
+          export LD_LIBRARY_PATH="$XDG_RUNTIME_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          weston --backend=headless-backend.so --socket="$WAYLAND_DISPLAY" --idle-time=0 &
+          compositor=$!
+          trap 'kill "$compositor" 2>/dev/null || true' EXIT
+          for i in {1..100}; do
+            test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" && break
+            kill -0 "$compositor"
+            sleep 0.1
+          done
+          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+          xvfb-run -a dotnet test Tests/TombLib.Rendering.Graphics.Tests -c Release --logger trx --results-directory TestResults
+
+      - name: Test graphics and WAD previews on Metal
+        if: runner.os == 'macOS'
+        run: dotnet test Tests/TombLib.Rendering.Graphics.Tests -c Release --logger trx --results-directory TestResults
+
+      - name: Test level rendering
+        run: dotnet test Tests/TombEditor.Core.Tests -c Release --logger trx --results-directory TestResults
+
+      - name: Collect rendering test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderer-${{ matrix.os }}
+          path: TestResults/*.trx

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Threading;
 using TombLib.Input;
@@ -22,6 +23,7 @@ public enum AnimationMode
 public class MovementTimer : IDisposable
 {
     private readonly DispatcherTimer _moveTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+    private readonly List<EditorKey> _heldDirections = new(KeyboardInput.DirectionalCameraKeys.Length);
     private readonly float _moveAcceleration;
     private readonly EventHandler _moveEvent;
     private bool _disposed;
@@ -37,7 +39,7 @@ public class MovementTimer : IDisposable
     public float MoveMultiplier { get; private set; }
 
     /// <summary>Gets the current directional movement key.</summary>
-    public EditorKey MoveKey { get; private set; } = EditorKey.None;
+    public EditorKey MoveKey => _heldDirections.Count == 0 ? EditorKey.None : _heldDirections[0];
 
     /// <summary>Gets the active transition mode.</summary>
     public AnimationMode Mode { get; private set; } = AnimationMode.Idle;
@@ -71,28 +73,41 @@ public class MovementTimer : IDisposable
         _moveTimer.Tick -= _moveEvent;
     }
 
-    /// <summary>Starts directional movement if no transition is in progress.</summary>
+    /// <summary>Keeps the first held direction active and ignores keyboard repeats.</summary>
     public bool Engage(EditorKey moveDirection)
     {
-        if (_disposed || Mode != AnimationMode.Idle)
+        if (_disposed || Animating || !KeyboardInput.DirectionalCameraKeys.Contains(moveDirection))
             return false;
 
-        if (KeyboardInput.DirectionalCameraKeys.Contains(moveDirection))
-        {
-            Mode = AnimationMode.Spin;
-            if (!_moveTimer.IsEnabled)
-                _moveTimer.IsEnabled = true;
-            if (MoveKey != moveDirection)
-            {
-                MoveKey = moveDirection;
-                MoveMultiplier = 0.0f;
-            }
-            return true;
-        }
-        else
-        {
+        if (_heldDirections.Contains(moveDirection))
             return false;
+
+        _heldDirections.Add(moveDirection);
+
+        if (_heldDirections.Count == 1)
+        {
+            MoveMultiplier = 0.0f;
+            Mode = AnimationMode.Spin;
+            _moveTimer.Start();
         }
+
+        return true;
+    }
+
+    /// <summary>Continues with the next held direction at its initial speed.</summary>
+    public void Release(EditorKey direction)
+    {
+        int index = _heldDirections.IndexOf(direction);
+
+        if (index < 0)
+            return;
+
+        _heldDirections.RemoveAt(index);
+
+        if (_heldDirections.Count == 0)
+            Stop();
+        else if (index == 0)
+            MoveMultiplier = 0.0f;
     }
 
     /// <summary>Starts an automatic transition with a duration measured in seconds.</summary>
@@ -107,6 +122,7 @@ public class MovementTimer : IDisposable
             return;
         }
 
+        _heldDirections.Clear();
         Mode = mode;
         _autoMoveCurrent = 0.0f;
         _autoMoveStep = (float)_moveTimer.Interval.TotalSeconds / timeInSeconds;
@@ -125,7 +141,7 @@ public class MovementTimer : IDisposable
         _moveTimer.IsEnabled = false;
         Mode = AnimationMode.Idle;
         MoveMultiplier = 0.0f;
-        MoveKey = EditorKey.None;
+        _heldDirections.Clear();
     }
 
     private void UpdateTimer(object? sender, EventArgs e)

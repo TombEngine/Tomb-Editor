@@ -1,0 +1,517 @@
+using Microsoft.Extensions.DependencyInjection;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Threading;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Tests.KeyBindings;
+using TombEditor.Tests.Surfaces;
+using TombLib.Graphics;
+using TombLib.Input;
+using TombLib.LevelData;
+using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
+
+namespace TombEditor.Tests.Controls.Panel3D;
+
+[TestClass]
+public sealed class LevelViewportTests
+{
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void PickingFollowsTheRenderedCameraWhenTheViewportWidens()
+    {
+        WithViewport((rig, panel, window) =>
+        {
+            var narrow = SampleCamera(panel);
+            bool original = rig.Editor.Configuration.Rendering3D_Antialias;
+            rig.Editor.Configuration.Rendering3D_Antialias = !original;
+            Assert.AreEqual(narrow, SampleCamera(panel), 0.0001f);
+            rig.Editor.Configuration.Rendering3D_Antialias = original;
+            window.Width = 640;
+            var wide = SampleCamera(panel);
+            Assert.IsTrue(wide < narrow, "A wider viewport must widen the picking cone.");
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void VolumeSelectionFollowsItsOwnVisibilityToggle(bool useSprites)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = useSprites;
+            var room = editor.SelectedRoom;
+            var volume = new BoxVolumeInstance { Position = room.GetLocalCenter() };
+            room.AddObject(editor.Level, volume);
+            panel.Camera = new ArcBallCamera(volume.WorldPosition, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+            var marker = new CameraInstance { Position = Vector3.Lerp(volume.WorldPosition, panel.Camera.GetPosition(), 0.3f) - room.WorldPos };
+            room.AddObject(editor.Level, marker);
+
+            panel.ShowOtherObjects = false;
+            panel.ShowVolumes = true;
+            editor.SelectedObject = null;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(volume, editor.SelectedObject);
+
+            editor.SelectedObject = null;
+            panel.ShowOtherObjects = true;
+            panel.ShowVolumes = false;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(marker, editor.SelectedObject);
+
+            editor.SelectedObject = null;
+            panel.ShowOtherObjects = false;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.IsNull(editor.SelectedObject);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    [DataRow(768.0f)]
+    [DataRow(2048.0f)]
+    public void GhostPickingUsesTheVisibleMarkerBounds(float distance)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var ghost = rig.Handles.Ghost;
+            panel.ShowGhostBlocks = true;
+            panel.ShowOtherObjects = false;
+            editor.SelectedObject = null;
+
+            // Aim between the edge of the solid cube and the wider billboard.
+            var target = ghost.Center(true) + Vector3.UnitX * 160.0f;
+            panel.Camera = new ArcBallCamera(target, 0.9f, 0, -1.57f, 1.57f, distance, 10, 100000, 1);
+            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = false;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.IsNull(editor.SelectedObject);
+
+            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = true;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(ghost, editor.SelectedObject);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SelectionTagsAndHeightLinesFollowVisibleRoomsAndObjectCategories()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var camera = rig.Handles.Camera;
+            editor.SelectedObject = camera;
+            panel.ShowOtherObjects = true;
+
+            var labels = panel.BuildSceneLabels([camera.Room], out var line);
+            Assert.IsTrue(labels.Any(label => !label.ScreenSpace && label.WorldPosition == camera.WorldPosition));
+            Assert.AreEqual(camera.WorldPosition, line?.From);
+
+            labels = panel.BuildSceneLabels([], out line);
+            Assert.IsFalse(labels.Any(label => !label.ScreenSpace && label.WorldPosition == camera.WorldPosition));
+            Assert.IsNull(line);
+
+            panel.ShowOtherObjects = false;
+            labels = panel.BuildSceneLabels([camera.Room], out line);
+            Assert.IsFalse(labels.Any(label => !label.ScreenSpace && label.WorldPosition == camera.WorldPosition));
+            Assert.IsNull(line);
+
+            var memo = rig.Handles.Memo;
+            editor.SelectedObject = memo;
+            panel.ShowOtherObjects = true;
+            labels = panel.BuildSceneLabels([memo.Room], out line);
+            Assert.AreEqual(1, labels.Count(label => label.Text == memo.Text));
+            Assert.IsNull(line);
+
+            var ghost = rig.Handles.Ghost;
+            editor.SelectedObject = ghost;
+            panel.ShowOtherObjects = false;
+            panel.ShowGhostBlocks = true;
+            labels = panel.BuildSceneLabels([ghost.Room], out line);
+            Assert.IsTrue(labels.Any(label => label.Text == ghost.InfoMessage()));
+            Assert.IsNull(line);
+
+            panel.ShowGhostBlocks = false;
+            labels = panel.BuildSceneLabels([ghost.Room], out line);
+            Assert.IsFalse(labels.Any(label => label.Text == ghost.InfoMessage()));
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void MissingStaticTagRequiresBothTheStaticLayerAndItsPlaceholder()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var statue = rig.Handles.Statue;
+            rig.Editor.SelectedObject = statue;
+            Assert.IsNull(rig.Editor.Level.Settings.WadTryGetStatic(statue.WadObjectId));
+
+            void Check(bool statics, bool services, bool expected)
+            {
+                panel.ShowStatics = statics;
+                panel.ShowOtherObjects = services;
+                var labels = panel.BuildSceneLabels([statue.Room], out var line);
+                Assert.AreEqual(expected, labels.Any(label => !label.ScreenSpace && label.WorldPosition == statue.WorldPosition));
+                Assert.AreEqual(expected, line.HasValue);
+            }
+
+            Check(true, true, true);
+            Check(false, true, false);
+            Check(true, false, false);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ChangingSelectionDuringTranslationCannotMoveTheNextObjectOrCorruptUndo()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var room = editor.SelectedRoom;
+            var origin = room.GetLocalCenter();
+            var first = new CameraInstance { Position = origin };
+            var second = new CameraInstance { Position = origin + Vector3.UnitZ * 256.0f };
+            room.AddObject(editor.Level, first);
+            room.AddObject(editor.Level, second);
+            editor.SelectedObject = first;
+            editor.UndoManager.ClearAll();
+            panel.Camera = new ArcBallCamera(first.WorldPosition, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+            SampleCamera(panel);
+
+            var size = panel.ClientSize;
+            float offset = editor.Configuration.Gizmo_Size * 1.13f;
+            var tip = new Vector4(first.WorldPosition + Vector3.UnitX * offset, 1);
+            var projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+            int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
+            int y = size.Height / 2;
+
+            SendMessage(panel.Handle, 0x0200, 0, (y << 16) | x);
+            SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
+            SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 25));
+            var moved = first.Position;
+            Assert.AreNotEqual(origin, moved);
+
+            var otherPosition = second.Position;
+            Assert.IsTrue(panel.Capture);
+            editor.SelectedObject = second;
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 50));
+            SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 50));
+            Assert.AreSame(second, editor.SelectedObject);
+            Assert.AreEqual(otherPosition, second.Position);
+            Assert.AreEqual(moved, first.Position);
+
+            editor.UndoManager.Undo();
+            Assert.AreEqual(origin, first.Position);
+            Assert.AreEqual(otherPosition, second.Position);
+
+            editor.UndoManager.Redo();
+            Assert.AreEqual(moved, first.Position);
+            Assert.AreEqual(otherPosition, second.Position);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ReleasingAnUnrelatedKeyPreservesNavigationUntilFocusMoves()
+    {
+        WithViewport((_, panel, _) =>
+        {
+            SampleCamera(panel);
+            var initial = panel.Camera.GetPosition();
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Left, 0);
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.ShiftKey, 0);
+            PumpViewport(panel);
+            var moved = panel.Camera.GetPosition();
+            Assert.AreNotEqual(initial, moved);
+
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+            SampleCamera(panel);
+            Assert.AreEqual(moved, panel.Camera.GetPosition());
+
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Right, 0);
+            PumpViewport(panel);
+            var resumed = panel.Camera.GetPosition();
+            Assert.AreNotEqual(moved, resumed);
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.Right, 0);
+            SampleCamera(panel);
+            Assert.AreEqual(resumed, panel.Camera.GetPosition());
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ReleasingTheFirstDirectionContinuesWithTheHeldZoomKey()
+    {
+        WithViewport((_, panel, _) =>
+        {
+            SampleCamera(panel);
+            float Distance() => Vector3.Distance(panel.Camera.GetPosition(), panel.Camera.GetTarget());
+
+            float initial = Distance();
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Left, 0);
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.PageDown, 0);
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.PageDown, 0x40000001);
+            PumpViewport(panel);
+            Assert.AreEqual(initial, Distance(), 0.1f);
+
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.Left, 0);
+            PumpViewport(panel);
+            float zoomed = Distance();
+            Assert.IsTrue(zoomed > initial);
+
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.PageDown, 0);
+            SampleCamera(panel);
+            Assert.AreEqual(zoomed, Distance());
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void FlyModeRestoresTheOrbitCameraWhenFocusOrVisibilityIsLost()
+    {
+        WithViewport((rig, panel, window) =>
+        {
+            var orbit = panel.Camera;
+            panel.ToggleFlyMode(true);
+            var flight = panel.Camera;
+            panel.ToggleFlyMode(true);
+            Assert.AreSame(flight, panel.Camera);
+            Assert.IsTrue(rig.Editor.FlyMode);
+
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+            Assert.IsFalse(rig.Editor.FlyMode);
+            Assert.IsFalse(panel.Capture);
+            Assert.AreSame(orbit, panel.Camera);
+
+            panel.ToggleFlyMode(false);
+            panel.ToggleFlyMode(true);
+            window.Hide();
+            Assert.IsFalse(rig.Editor.FlyMode);
+            Assert.AreSame(orbit, panel.Camera);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void FlightIgnoresOrbitZoomAndDoubleClickReset()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            nint point = (100 << 16) | 100;
+            SendMessage(panel.Handle, 0x0204, 2, point);
+            Assert.IsTrue(panel.Capture);
+            panel.ToggleFlyMode(true);
+            var flight = panel.Camera;
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0205, 0, point);
+
+            SendMessage(panel.Handle, 0x020A, 120 << 16, point);
+            Assert.IsTrue(float.IsFinite(flight.Distance));
+
+            SendMessage(panel.Handle, 0x0206, 2, point);
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0205, 0, point);
+            Assert.IsTrue(rig.Editor.FlyMode);
+            Assert.AreSame(flight, panel.Camera);
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void FlyModeRestoresTheLastViewWithoutResumingAnInterruptedCameraReset()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            rig.Editor.Configuration.Rendering3D_AnimateCameraOnReset = true;
+            panel.Camera.RotationX = 0.1f;
+            panel.ResetCamera();
+            panel.ToggleFlyMode(true);
+            panel.Camera.Rotate(0.25f, -0.2f);
+            var position = panel.Camera.GetPosition();
+            var direction = panel.Camera.GetDirection();
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+            PumpViewport(panel);
+
+            Assert.IsTrue(Vector3.Distance(position, panel.Camera.GetPosition()) < 0.01f);
+            Assert.IsTrue(Vector3.Distance(direction, Vector3.Normalize(panel.Camera.Target - position)) < 0.0001f);
+
+            panel.ToggleFlyMode(true);
+            panel.ResetCamera(forceNewCamera: true);
+            Assert.IsFalse(rig.Editor.FlyMode);
+            Assert.IsInstanceOfType(panel.Camera, typeof(ArcBallCamera));
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void PreviewDepthOfFieldFollowsTheFrameIndependentlyOfSelection()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var selected = new FlybyCameraInstance { DofMode = DofMode.None, DofStrength = 1.0f };
+            editor.SelectedRoom.AddObject(editor.Level, selected);
+            editor.SelectedObject = selected;
+            Assert.IsNull(panel.BuildDofOverlay());
+
+            panel.ToggleCameraPreview(true);
+            var position = rig.Handles.Camera.WorldPosition;
+            var frame = FlybyFrameState.FromDegrees(position, 0.0f, 0.0f, 0.0f, 80.0f, 1024.0f, 256.0f, 1.0f, DofMode.Front);
+            editor.CameraPreviewScrub(frame);
+            PumpViewport(panel);
+            var overlay = panel.BuildDofOverlay();
+            Assert.AreEqual(new Vector4(position, 256.0f), overlay?.CenterRange);
+            Assert.AreEqual((float)DofMode.Front, overlay?.ColorStrength.W);
+
+            selected.DofMode = DofMode.Back;
+            frame.DofMode = DofMode.None;
+            editor.CameraPreviewScrub(frame);
+            Assert.IsNull(panel.BuildDofOverlay());
+            panel.ToggleCameraPreview(false);
+            Assert.AreEqual((float)DofMode.Back, panel.BuildDofOverlay()?.ColorStrength.W);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ClosingCameraPreviewConsumesTheDragUntilTheNextPress()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var orbit = panel.Camera;
+            float rotation = orbit.RotationY;
+            nint start = (100 << 16) | 100;
+            nint end = start + 24;
+            SendMessage(panel.Handle, 0x0204, 2, start);
+            Assert.IsTrue(panel.Capture);
+            panel.ToggleCameraPreview(true);
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0205, 0, end);
+            var preview = panel.Camera;
+            Assert.AreNotSame(orbit, preview);
+            panel.ToggleFlyMode(true);
+            Assert.AreSame(preview, panel.Camera);
+            Assert.IsFalse(rig.Editor.FlyMode);
+
+            void Drag()
+            {
+                SendMessage(panel.Handle, 0x0204, 2, start);
+                SendMessage(panel.Handle, 0x0200, 2, end);
+                SendMessage(panel.Handle, 0x0205, 0, end);
+            }
+
+            Drag();
+            Assert.AreSame(orbit, panel.Camera);
+            Assert.AreEqual(rotation, orbit.RotationY);
+            Assert.IsFalse(panel.Capture);
+
+            Drag();
+            Assert.AreNotEqual(rotation, orbit.RotationY);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SplitHighlightEndsOnTheBoundKeyOrFocusLoss()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            using var keys = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
+            rig.Provider.GetRequiredService<SplitHighlightKeys>().Attach(keys.Keys);
+            rig.Editor.HighlightedSplit = 1;
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.ShiftKey, 0);
+            Assert.AreEqual(1, rig.Editor.HighlightedSplit);
+
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.D1, 0);
+            Assert.AreEqual(0, rig.Editor.HighlightedSplit);
+
+            rig.Editor.HighlightedSplit = 1;
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+            Assert.AreEqual(0, rig.Editor.HighlightedSplit);
+        });
+    }
+
+    private static void ClickCenter(LevelPanel panel)
+    {
+        var size = panel.ClientSize;
+        nint position = ((size.Height / 2) << 16) | (size.Width / 2);
+        SendMessage(panel.Handle, 0x0201, 1, position);
+        SendMessage(panel.Handle, 0x0202, 0, position);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
+
+    private static void WithViewport(Action<SurfaceRig, LevelPanel, Window> verify)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            using var panel = new LevelPanel();
+            panel.InitializeRendering();
+            var window = new Window
+            {
+                Content = panel,
+                Width = 320,
+                Height = 320,
+                Left = -10000,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStyle = WindowStyle.None
+            };
+
+            try
+            {
+                window.Show();
+                verify(rig, panel, window);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static void PumpViewport(LevelPanel panel)
+    {
+        var frame = new DispatcherFrame();
+        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+        timer.Tick += (_, _) => frame.Continue = false;
+        timer.Start();
+        panel.Invalidate();
+        Dispatcher.PushFrame(frame);
+        timer.Stop();
+
+        Assert.IsNull(panel.RenderingError, panel.RenderingError?.ToString());
+    }
+
+    private static float SampleCamera(LevelPanel panel)
+    {
+        PumpViewport(panel);
+        var size = panel.ClientSize;
+        var forward = Vector3.Normalize(panel.Camera.GetTarget() - panel.Camera.GetPosition());
+        var center = panel.GetRay(size.Width * 0.5f, size.Height * 0.5f);
+        Assert.IsTrue(Vector3.Dot(forward, center.Direction) > 0.999f);
+
+        var edge = panel.GetRay(size.Width, size.Height * 0.5f);
+        return Vector3.Dot(forward, edge.Direction);
+    }
+}

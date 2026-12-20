@@ -1,9 +1,9 @@
-﻿using SharpDX.Toolkit.Graphics;
+#nullable enable
+
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using TombLib.Graphics.Primitives;
 using TombLib.Utils;
-using Buffer = SharpDX.Toolkit.Graphics.Buffer;
 
 namespace TombLib.Graphics
 {
@@ -45,29 +45,9 @@ namespace TombLib.Graphics
         }
     }
 
-    public abstract class BaseGizmo : IDisposable
+    public abstract class BaseGizmo
     {
-        private const int _rotationTrianglesCount = 64;
-        private const int _lineRadiusTesselation = 8;
-        private const float _rotationAlpha = 0.58f;
         private const float _scaleSpeed = 0.0004f;
-
-        private readonly RasterizerState _rasterizerWireframe;
-
-        private readonly Effect _effect;
-
-        // Geometry of the gizmo
-        private readonly GraphicsDevice _device;
-        private readonly Buffer<SolidVertex> _rotationHelperGeometry;
-        private readonly GeometricPrimitive _cylinder;
-        private readonly GeometricPrimitive _cube;
-        private readonly GeometricPrimitive _cone;
-        private GeometricPrimitive _torus;
-        private float _torusRadius = float.MinValue;
-        private static readonly Vector4 _xAxisColor = new Vector4(1.0f, 0.0f, 0.0f, 1.0f);
-        private static readonly Vector4 _yAxisColor = new Vector4(0.0f, 1.0f, 0.0f, 1.0f);
-        private static readonly Vector4 _zAxisColor = new Vector4(0.0f, 0.0f, 1.0f, 1.0f);
-        private static readonly Vector4 _hoveredAddition = new Vector4(0.6f, 0.6f, 0.6f, 1.0f);
         private static readonly float _arrowHeadOffsetMultiplier = 1.13f;
 
         private GizmoMode _mode;
@@ -84,54 +64,18 @@ namespace TombLib.Graphics
 
         private GizmoMode _hoveredMode;
 
-        public BaseGizmo(GraphicsDevice device, Effect effect)
-        {
-            _effect = effect;
-            _device = device;
-
-            // Create the gizmo geometry
-            _rotationHelperGeometry = Buffer.Vertex.New<SolidVertex>(device, _rotationTrianglesCount * 3 + 2);
-            _cylinder = GeometricPrimitive.Cylinder.New(_device, 1.0f, 1.0f, _lineRadiusTesselation);
-            _cube = GeometricPrimitive.Cube.New(_device, 1.0f);
-            _cone = GeometricPrimitive.Cone.New(_device, 1.0f, 1.3f, 16);
-
-            // Create the rasterizer state for wireframe drawing
-            var renderStateDesc = new SharpDX.Direct3D11.RasterizerStateDescription
-            {
-                CullMode = SharpDX.Direct3D11.CullMode.None,
-                DepthBias = 0,
-                DepthBiasClamp = 0,
-                FillMode = SharpDX.Direct3D11.FillMode.Wireframe,
-                IsAntialiasedLineEnabled = true,
-                IsDepthClipEnabled = true,
-                IsFrontCounterClockwise = false,
-                IsMultisampleEnabled = true,
-                IsScissorEnabled = false,
-                SlopeScaledDepthBias = 0
-            };
-            _rasterizerWireframe = RasterizerState.New(_device, renderStateDesc);
-        }
-
-        public void Dispose()
-        {
-            _rasterizerWireframe?.Dispose();
-            _rotationHelperGeometry?.Dispose();
-            _cylinder?.Dispose();
-            _cube?.Dispose();
-            _cone?.Dispose();
-            _torus?.Dispose();
-        }
-
-        private static bool ConstructPlaneIntersection(Vector3 Position, Matrix4x4 viewProjection, Ray ray, Vector3 perpendicularVector0, Vector3 perpendicularVector1, out Vector3 intersection)
+        private bool ConstructPlaneIntersection(Matrix4x4 viewProjection, Ray ray, Vector3 perpendicularVector0, Vector3 perpendicularVector1, out Vector3 intersection)
         {
             // Choose the perpendicular plane that is more parallel to the camera plane to
             // maximize the available accuracy in the view space.
-            Vector3 viewDirection = new Vector3(viewProjection.M31, viewProjection.M32, viewProjection.M33);
+            Vector3 viewDirection = new Vector3(viewProjection.M13, viewProjection.M23, viewProjection.M33);
             float perpendicularVector0Dot = Math.Abs(Vector3.Dot(viewDirection, perpendicularVector0));
             float perpendicularVector1Dot = Math.Abs(Vector3.Dot(viewDirection, perpendicularVector1));
-            Plane plane = MathC.CreatePlaneAtPoint(Position, perpendicularVector0Dot > perpendicularVector1Dot ? perpendicularVector0 : perpendicularVector1);
 
-            // Construct intersection
+            // Anchor the plane at the picked surface so an oblique ray preserves the grab offset.
+            Vector3 normal = perpendicularVector0Dot > perpendicularVector1Dot ? perpendicularVector0 : perpendicularVector1;
+            Plane plane = MathC.CreatePlaneAtPoint(Position + _initialPosition, normal);
+
             return Collision.RayIntersectsPlane(ray, plane, out intersection);
         }
 
@@ -161,7 +105,7 @@ namespace TombLib.Graphics
                 case GizmoMode.TranslateX:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
                         {
                             var delta = _initialPosition.X - arrowShift;
                             GizmoMove(new Vector3(intersection.X - arrowShift - delta, Position.Y, Position.Z));
@@ -172,7 +116,7 @@ namespace TombLib.Graphics
                 case GizmoMode.TranslateY:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
                         {
                             var delta = _initialPosition.Y - arrowShift;
                             GizmoMove(new Vector3(Position.X, intersection.Y - arrowShift - delta, Position.Z));
@@ -183,7 +127,7 @@ namespace TombLib.Graphics
                 case GizmoMode.TranslateZ:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
                         {
                             var delta = _initialPosition.Z - arrowShift;
                             GizmoMove(new Vector3(Position.X, Position.Y, intersection.Z - arrowShift - delta));
@@ -194,7 +138,7 @@ namespace TombLib.Graphics
                 case GizmoMode.ScaleX:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
                         {
                             var delta = _initialPosition.X - arrowShift;
                             var offset = intersection.X - arrowShift - delta - Position.X;
@@ -209,7 +153,7 @@ namespace TombLib.Graphics
                 case GizmoMode.ScaleY:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
                         {
                             var delta = _initialPosition.Y - arrowShift;
                             var offset = intersection.Y - arrowShift - delta - Position.Y;
@@ -221,7 +165,7 @@ namespace TombLib.Graphics
                 case GizmoMode.ScaleZ:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
                         {
                             var delta = _initialPosition.Z - arrowShift;
                             var offset = -(intersection.Z - arrowShift - delta - Position.Z);
@@ -234,59 +178,74 @@ namespace TombLib.Graphics
                     }
                     break;
                 case GizmoMode.RotateY:
-                    {
-                        Plane rotationPlane = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitY, _frozenRotateMatrixY));
-                        Vector3 rotationIntersection;
-                        if (Collision.RayIntersectsPlane(ray, rotationPlane, out rotationIntersection))
-                        {
-                            Vector3 direction = rotationIntersection - Position;
-                            _rotationLastMouseRadius = direction.Length();
-                            direction = Vector3.Normalize(direction);
-
-                            float sin = Vector3.Dot(Vector3.UnitZ, direction);
-                            float cos = Vector3.Dot(rotationPlane.Normal, Vector3.Cross(Vector3.UnitZ, direction));
-                            _rotationLastMouseAngle = (float)Math.Atan2(-sin, cos);
-                            GizmoRotateY(SimplifyAngle(_rotationPickAngleOffset + _rotationLastMouseAngle));
-                        }
-                    }
-                    break;
                 case GizmoMode.RotateX:
-                    {
-                        Plane rotationPlane = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitX, _frozenRotateMatrixX));
-                        Vector3 rotationIntersection;
-                        if (Collision.RayIntersectsPlane(ray, rotationPlane, out rotationIntersection))
-                        {
-                            Vector3 direction = rotationIntersection - Position;
-                            _rotationLastMouseRadius = direction.Length();
-                            direction = Vector3.Normalize(direction);
-
-                            float sin = Vector3.Dot(Vector3.UnitY, direction);
-                            float cos = Vector3.Dot(rotationPlane.Normal, Vector3.Cross(Vector3.UnitY, direction));
-                            _rotationLastMouseAngle = (float)Math.Atan2(-sin, cos);
-                            GizmoRotateX(SimplifyAngle(_rotationPickAngleOffset + _rotationLastMouseAngle));
-                        }
-                    }
-                    break;
                 case GizmoMode.RotateZ:
-                    {
-                        Plane rotationPlane = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitZ, _frozenRotateMatrixZ));
-                        Vector3 rotationIntersection;
-                        if (Collision.RayIntersectsPlane(ray, rotationPlane, out rotationIntersection))
-                        {
-
-                            Vector3 direction = rotationIntersection - Position;
-                            _rotationLastMouseRadius = direction.Length();
-                            direction = Vector3.Normalize(direction);
-
-                            float sin = Vector3.Dot(Vector3.UnitY, direction);
-                            float cos = Vector3.Dot(rotationPlane.Normal, Vector3.Cross(Vector3.UnitY, direction));
-                            _rotationLastMouseAngle = (float)Math.Atan2(-sin, cos);
-                            GizmoRotateZ(SimplifyAngle(_rotationPickAngleOffset + _rotationLastMouseAngle));
-                        }
-                    }
+                    DragRotation(ray);
                     break;
             }
 
+            return true;
+        }
+
+        private void DragRotation(Ray ray)
+        {
+            var rotation = _mode switch
+            {
+                GizmoMode.RotateX => _frozenRotateMatrixX,
+                GizmoMode.RotateY => _frozenRotateMatrixY,
+                _ => _frozenRotateMatrixZ
+            };
+
+            if (!TryGetRingAngle(ray, _mode, rotation, out float angle, out float radius))
+                return;
+
+            _rotationLastMouseRadius = radius;
+            _rotationLastMouseAngle = angle;
+            float target = SimplifyAngle(_rotationPickAngleOffset + angle);
+
+            switch (_mode)
+            {
+                case GizmoMode.RotateX:
+                    GizmoRotateX(target);
+                    break;
+                case GizmoMode.RotateY:
+                    GizmoRotateY(target);
+                    break;
+                case GizmoMode.RotateZ:
+                    GizmoRotateZ(target);
+                    break;
+            }
+        }
+
+        private bool TryGetRingAngle(Ray ray, GizmoMode mode, Matrix4x4 rotation, out float angle, out float radius)
+        {
+            angle = radius = 0.0f;
+            var axis = mode switch
+            {
+                GizmoMode.RotateX => Vector3.UnitX,
+                GizmoMode.RotateY => Vector3.UnitY,
+                _ => Vector3.UnitZ
+            };
+            Vector3 center = Position;
+            var plane = MathC.CreatePlaneAtPoint(center, Vector3.TransformNormal(axis, rotation));
+
+            if (!Collision.RayIntersectsPlane(ray, plane, out Vector3 intersection))
+                return false;
+
+            // Measure in the same local frame as the rendered ring, even when it is vertical.
+            Vector3 local = Vector3.TransformNormal(intersection - center, Matrix4x4.Transpose(rotation));
+            radius = local.Length();
+
+            // The pivot has no defined angle. Keep the last valid rotation until the pointer leaves it.
+            if (radius <= 0.00001f)
+                return false;
+
+            angle = mode switch
+            {
+                GizmoMode.RotateX => MathF.Atan2(-local.Y, local.Z),
+                GizmoMode.RotateY => MathF.Atan2(-local.Z, local.X),
+                _ => MathF.Atan2(-local.Y, -local.X)
+            };
             return true;
         }
 
@@ -298,13 +257,20 @@ namespace TombLib.Graphics
             return oldMode != GizmoMode.None;
         }
 
+        /// <summary>Clears the active drag and hover when the handle or its target changes.</summary>
+        public void ResetInteraction()
+        {
+            _mode = GizmoMode.None;
+            _hoveredMode = GizmoMode.None;
+        }
+
         private void CalculateInitialPosition(Vector3 pickPosition)
         { 
             if (_mode == GizmoMode.None) 
                 _initialPosition = pickPosition - Position; 
         }
 
-        public PickingResultGizmo DoPicking(Ray ray)
+        public PickingResultGizmo? DoPicking(Ray ray)
         {
             if (!DrawGizmo)
                 return null;
@@ -372,64 +338,29 @@ namespace TombLib.Graphics
                 }
             }
 
-            // Check for rotation
             float pickRadius = LineThickness / 2 + (Size * 0.045f);
 
-            if (SupportRotationZ)
-            {
-                Plane planeZ = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitZ, RotateMatrixZ));
-                Vector3 intersectionPoint;
-                if (Collision.RayIntersectsPlane(ray, planeZ, out intersectionPoint))
-                {
-                    var distance = (intersectionPoint - Position).Length();
-                    if (distance >= Size - pickRadius && distance <= Size + pickRadius)
-                    {
-                        Vector3 startDirection = Vector3.Normalize(intersectionPoint - Position);
+            if (SupportRotationZ && TryPickRing(ray, GizmoMode.RotateZ, RotateMatrixZ, pickRadius, out var z))
+                return z;
 
-                        float sin = Vector3.Dot(Vector3.UnitY, startDirection);
-                        float cos = Vector3.Dot(planeZ.Normal, Vector3.Cross(Vector3.UnitY, startDirection));
-                        return new PickingResultGizmo(GizmoMode.RotateZ, (float)Math.Atan2(-sin, cos), distance);
-                    }
-                }
-            }
+            if (SupportRotationX && TryPickRing(ray, GizmoMode.RotateX, RotateMatrixX, pickRadius, out var x))
+                return x;
 
-            if (SupportRotationX)
-            {
-                Plane planeX = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitX, RotateMatrixX));
-                Vector3 intersectionPoint;
-                if (Collision.RayIntersectsPlane(ray, planeX, out intersectionPoint))
-                {
-                    var distance = (intersectionPoint - Position).Length();
-                    if (distance >= Size - pickRadius && distance <= Size + pickRadius)
-                    {
-                        Vector3 startDirection = Vector3.Normalize(intersectionPoint - Position);
-
-                        float sin = Vector3.Dot(Vector3.UnitY, startDirection);
-                        float cos = Vector3.Dot(planeX.Normal, Vector3.Cross(Vector3.UnitY, startDirection));
-                        return new PickingResultGizmo(GizmoMode.RotateX, (float)Math.Atan2(-sin, cos), distance);
-                    }
-                }
-            }
-
-            if (SupportRotationY)
-            {
-                Plane planeY = MathC.CreatePlaneAtPoint(Position, MathC.HomogenousTransform(Vector3.UnitY, RotateMatrixY));
-                Vector3 intersectionPoint;
-                if (Collision.RayIntersectsPlane(ray, planeY, out intersectionPoint))
-                {
-                    var distance = (intersectionPoint - Position).Length();
-                    if (distance >= Size - pickRadius && distance <= Size + pickRadius)
-                    {
-                        Vector3 startDirection = Vector3.Normalize(intersectionPoint - Position);
-
-                        float sin = Vector3.Dot(Vector3.UnitZ, startDirection);
-                        float cos = Vector3.Dot(planeY.Normal, Vector3.Cross(Vector3.UnitZ, startDirection));
-                        return new PickingResultGizmo(GizmoMode.RotateY, (float)Math.Atan2(-sin, cos), distance);
-                    }
-                }
-            }
+            if (SupportRotationY && TryPickRing(ray, GizmoMode.RotateY, RotateMatrixY, pickRadius, out var y))
+                return y;
 
             return null;
+        }
+
+        private bool TryPickRing(Ray ray, GizmoMode mode, Matrix4x4 rotation, float tolerance, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        {
+            hit = null;
+
+            if (!TryGetRingAngle(ray, mode, rotation, out float angle, out float radius) || Math.Abs(radius - Size) > tolerance)
+                return false;
+
+            hit = new PickingResultGizmo(mode, angle, radius);
+            return true;
         }
 
         public void ActivateGizmo(PickingResultGizmo pickingResult)
@@ -443,7 +374,7 @@ namespace TombLib.Graphics
                  pickingResult.Mode == GizmoMode.RotateX ? RotationX :
                  pickingResult.Mode == GizmoMode.RotateZ ? RotationZ : 0.0f) - pickingResult.RotationPickAngle);
             _rotationLastMouseAngle = SimplifyAngle(pickingResult.RotationPickAngle);
-            _rotationLastMouseRadius = pickingResult.Distance;
+            _rotationLastMouseRadius = pickingResult.RotationPickDistance;
 
             _frozenRotateMatrixY = RotateMatrixY;
             _frozenRotateMatrixX = RotateMatrixX;
@@ -451,7 +382,7 @@ namespace TombLib.Graphics
         }
 
         /// <returns>If the parent should be redrawn</returns>
-        public bool GizmoUpdateHoverEffect(PickingResultGizmo pickingResult)
+        public bool GizmoUpdateHoverEffect(PickingResultGizmo? pickingResult)
         {
             GizmoMode oldHoveredMode = _hoveredMode;
 
@@ -470,342 +401,6 @@ namespace TombLib.Graphics
         private Matrix4x4 RotateMatrixY => Matrix4x4.Identity;
         private Matrix4x4 RotateMatrixX => RotateMatrixY * Matrix4x4.CreateRotationY(SupportRotationY ? RotationY : 0.0f);
         private Matrix4x4 RotateMatrixZ => RotateMatrixX * Matrix4x4.CreateRotationX(SupportRotationX ? RotationX : 0.0f);
-
-        public void Draw(Matrix4x4 viewProjection)
-        {
-            if (!DrawGizmo)
-                return;
-
-            bool upside = Orientation == GizmoOrientation.UpsideDown;
-
-            _device.SetRasterizerState(_device.RasterizerStates.CullNone);
-
-            var solidEffect = _effect;
-            GizmoMode highlight = _mode == GizmoMode.None ? _hoveredMode : _mode;
-
-            var drawRotateMatrixY = _mode == GizmoMode.RotateY ? _frozenRotateMatrixY : RotateMatrixY;
-            var drawRotateMatrixX = _mode == GizmoMode.RotateX ? _frozenRotateMatrixX : RotateMatrixX;
-            var drawRotateMatrixZ = _mode == GizmoMode.RotateZ ? _frozenRotateMatrixZ : RotateMatrixZ;
-
-            // Rotation
-            if (SupportRotationX | SupportRotationY | SupportRotationZ)
-            {
-                // Setup torus model
-                float requiredTorusRadius = LineThickness * 0.5f / Size;
-                if (_torusRadius != requiredTorusRadius)
-                {
-                    _torus?.Dispose();
-                    _torus = GeometricPrimitive.Torus.New(_device, 1.0f, requiredTorusRadius, 48, _lineRadiusTesselation);
-                    _torusRadius = requiredTorusRadius;
-                }
-                _torus.SetupForRendering(_device);
-
-                // Rotation Y
-                if (SupportRotationY)
-                {
-                    var model = Matrix4x4.CreateScale(Size * 2.0f) *
-                        drawRotateMatrixY *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_yAxisColor + (highlight == GizmoMode.RotateY ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _torus.IndexBuffer.ElementCount);
-                }
-
-                // Rotation X
-                if (SupportRotationX)
-                {
-                    var model = Matrix4x4.CreateScale(Size * 2.0f) *
-                        Matrix4x4.CreateRotationZ((float)Math.PI / 2.0f) *
-                        drawRotateMatrixX *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_xAxisColor + (highlight == GizmoMode.RotateX ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _torus.IndexBuffer.ElementCount);
-                }
-
-                // Rotation Z
-                if (SupportRotationZ)
-                {
-                    var model = Matrix4x4.CreateScale(Size * 2.0f) *
-                        Matrix4x4.CreateRotationX((float)Math.PI / 2.0f) *
-                        drawRotateMatrixZ *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_zAxisColor + (highlight == GizmoMode.RotateZ ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _torus.IndexBuffer.ElementCount);
-                }
-            }
-
-            // Scale
-            if (SupportScale)
-            {
-                _cylinder.SetupForRendering(_device);
-
-                // X axis
-                {
-                    var model = Matrix4x4.CreateTranslation(new Vector3(0.0f, 0.5f, 0.0f)) *
-                        Matrix4x4.CreateScale(new Vector3(LineThickness * 1.1f, (upside ? -Size : Size) / 2.0f, LineThickness * 1.1f)) *
-                        Matrix4x4.CreateRotationZ(-(float)Math.PI / 2.0f) *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_xAxisColor + (highlight == GizmoMode.ScaleX ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cylinder.IndexBuffer.ElementCount);
-                }
-
-                // Y axis
-                {
-                    var model = Matrix4x4.CreateTranslation(new Vector3(0.0f, 0.5f, 0.0f)) *
-                        Matrix4x4.CreateScale(new Vector3(LineThickness * 1.1f, (upside ? -Size : Size) / 2.0f, LineThickness * 1.1f)) *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_yAxisColor + (highlight == GizmoMode.ScaleY ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cylinder.IndexBuffer.ElementCount);
-                }
-
-                // Z axis
-                {
-                    var model = Matrix4x4.CreateTranslation(new Vector3(0.0f, 0.5f, 0.0f)) *
-                        Matrix4x4.CreateScale(new Vector3(LineThickness * 1.1f, (upside ? -Size : Size) / 2.0f, LineThickness * 1.1f)) *
-                        Matrix4x4.CreateRotationX(-(float)Math.PI / 2.0f) *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_zAxisColor + (highlight == GizmoMode.ScaleZ ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cylinder.IndexBuffer.ElementCount);
-                }
-
-                _cube.SetupForRendering(_device);
-
-                // X axis scale
-                {
-                    var model = Matrix4x4.CreateScale(ScaleCubeSize) *
-                        Matrix4x4.CreateTranslation(Position + Vector3.UnitX * (upside ? -Size : Size) / 2.0f);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_xAxisColor + (highlight == GizmoMode.ScaleX ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cube.IndexBuffer.ElementCount);
-                }
-
-                // Y axis scale
-                {
-                    var model = Matrix4x4.CreateScale(ScaleCubeSize) *
-                        Matrix4x4.CreateTranslation(Position + Vector3.UnitY * (upside ? -Size : Size) / 2.0f);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_yAxisColor + (highlight == GizmoMode.ScaleY ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cube.IndexBuffer.ElementCount);
-                }
-
-                // Z axis scale
-                {
-                    var model = Matrix4x4.CreateScale(ScaleCubeSize) *
-                        Matrix4x4.CreateTranslation(Position - Vector3.UnitZ * (upside ? -Size : Size) / 2.0f);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_zAxisColor + (highlight == GizmoMode.ScaleZ ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cube.IndexBuffer.ElementCount);
-                }
-            }
-
-
-            // Translation
-            {
-                _cylinder.SetupForRendering(_device);
-
-                // X axis
-                if (SupportTranslateX)
-                {
-                    var model = Matrix4x4.CreateTranslation(new Vector3(0.0f, 0.5f, 0.0f)) *
-                        Matrix4x4.CreateScale(new Vector3(LineThickness, (upside ? -Size : Size) * _arrowHeadOffsetMultiplier, LineThickness)) *
-                        Matrix4x4.CreateRotationZ(-(float)Math.PI / 2.0f) *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_xAxisColor + (highlight == GizmoMode.TranslateX ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cylinder.IndexBuffer.ElementCount);
-                }
-
-                // Y axis
-                if (SupportTranslateY)
-                {
-                    var model = Matrix4x4.CreateTranslation(new Vector3(0.0f, 0.5f, 0.0f)) *
-                        Matrix4x4.CreateScale(new Vector3(LineThickness, (upside ? -Size : Size) * _arrowHeadOffsetMultiplier, LineThickness)) *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_yAxisColor + (highlight == GizmoMode.TranslateY ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cylinder.IndexBuffer.ElementCount);
-                }
-
-                // Z axis
-                if (SupportTranslateZ)
-                {
-                    var model = Matrix4x4.CreateTranslation(new Vector3(0.0f, 0.5f, 0.0f)) *
-                        Matrix4x4.CreateScale(new Vector3(LineThickness, (upside ? -Size : Size) * _arrowHeadOffsetMultiplier, LineThickness)) *
-                        Matrix4x4.CreateRotationX(-(float)Math.PI / 2.0f) *
-                        Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_zAxisColor + (highlight == GizmoMode.TranslateZ ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cylinder.IndexBuffer.ElementCount);
-                }
-
-                _cone.SetupForRendering(_device);
-
-                // X axis translation
-                if (SupportTranslateX)
-                {
-                    var model = Matrix4x4.CreateRotationY((float)(upside ? -Math.PI * 1.5f : -Math.PI * 0.5f)) *
-                        Matrix4x4.CreateScale(TranslationConeSize) *
-                        Matrix4x4.CreateTranslation(Position + (Vector3.UnitX + new Vector3(0.1f, 0, 0)) * ((upside ? -Size : Size) * _arrowHeadOffsetMultiplier));
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_xAxisColor + (highlight == GizmoMode.TranslateX ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cone.IndexBuffer.ElementCount);
-                }
-
-                // Y axis translation
-                if (SupportTranslateY)
-                {
-                    var model = Matrix4x4.CreateRotationX((float)(upside ? Math.PI * 1.5f : Math.PI * 0.5f)) *
-                        Matrix4x4.CreateScale(TranslationConeSize) *
-                        Matrix4x4.CreateTranslation(Position + (Vector3.UnitY + new Vector3(0, 0.1f, 0)) * ((upside ? -Size : Size) * _arrowHeadOffsetMultiplier));
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_yAxisColor + (highlight == GizmoMode.TranslateY ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cone.IndexBuffer.ElementCount);
-                }
-
-                // Z axis translation
-                if (SupportTranslateZ)
-                {
-                    var model = Matrix4x4.CreateRotationY((float)(upside ? Math.PI : 0.0f)) *
-                        Matrix4x4.CreateScale(TranslationConeSize) *
-                        Matrix4x4.CreateTranslation(Position - (Vector3.UnitZ + new Vector3(0, 0, 0.1f)) * ((upside ? -Size : Size) * _arrowHeadOffsetMultiplier));
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_zAxisColor + (highlight == GizmoMode.TranslateZ ? _hoveredAddition : new Vector4()));
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cone.IndexBuffer.ElementCount);
-                }
-            }
-
-            // All time geometry
-            {
-                /*_device.SetVertexBuffer(_cube.VertexBuffer);
-                _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, _cube.VertexBuffer));
-                _device.SetIndexBuffer(_cube.IndexBuffer, _cube.IsIndex32Bits);
-
-                // center cube
-                {
-                    var model = Matrix4x4.CreateScale(CenterCubeSize) * Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(_centerColor);
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-
-                    _device.DrawIndexed(PrimitiveType.TriangleList, _cube.IndexBuffer.ElementCount);
-                }*/
-            }
-
-            _device.SetRasterizerState(_device.RasterizerStates.CullBack);
-
-            // Rotation display vertices
-            switch (_mode)
-            {
-                case GizmoMode.RotateY:
-                case GizmoMode.RotateX:
-                case GizmoMode.RotateZ:
-
-                    // Figure out relevant angle
-                    float startAngle;
-                    float endAngle;
-                    float lastMouseAngle;
-                    Matrix4x4 baseMatrix;
-                    Vector4 color;
-                    switch (_mode)
-                    {
-                        case GizmoMode.RotateY:
-                            startAngle = _rotationPickAngle;
-                            endAngle = _rotationLastMouseAngle;
-                            lastMouseAngle = _rotationLastMouseAngle;
-                            baseMatrix = _frozenRotateMatrixY;
-                            color = _yAxisColor;
-                            break;
-                        case GizmoMode.RotateX:
-                            startAngle = -((float)Math.PI * 0.5f) - _rotationPickAngle;
-                            endAngle = -((float)Math.PI * 0.5f) - _rotationLastMouseAngle;
-                            lastMouseAngle = -((float)Math.PI * 0.5f) - _rotationLastMouseAngle;
-                            baseMatrix = Matrix4x4.CreateRotationZ((float)Math.PI / 2.0f) * _frozenRotateMatrixX;
-                            color = _xAxisColor;
-                            break;
-                        case GizmoMode.RotateZ:
-                            startAngle = (float)Math.PI + _rotationPickAngle;
-                            endAngle = (float)Math.PI + _rotationLastMouseAngle;
-                            lastMouseAngle = (float)Math.PI + _rotationLastMouseAngle;
-                            baseMatrix = Matrix4x4.CreateRotationX((float)Math.PI / 2.0f) * _frozenRotateMatrixZ;
-                            color = _zAxisColor;
-                            break;
-                        default:
-                            throw new NotImplementedException();
-                    }
-                    { // Choose shortest path
-                        float shortestAngle = endAngle - startAngle;
-                        shortestAngle = (float)(shortestAngle - Math.Round(shortestAngle / (Math.PI * 2)) * (Math.PI * 2));
-                        endAngle = startAngle + shortestAngle;
-                    }
-                    if (startAngle > endAngle)
-                    {
-                        float temp = startAngle;
-                        startAngle = endAngle;
-                        endAngle = temp;
-                    }
-
-                    // Build rotation geometry
-                    var rotationHelperGeometry = new SolidVertex[_rotationTrianglesCount * 3 + 2];
-                    float angleStep = (endAngle - startAngle) / _rotationTrianglesCount;
-                    var middleVertex = new SolidVertex(new Vector3());
-                    var lastVertex = new SolidVertex(new Vector3((float)Math.Cos(startAngle), 0, (float)-Math.Sin(startAngle)));
-                    for (int i = 0; i < _rotationTrianglesCount; ++i)
-                    {
-                        float currentAngle = startAngle + (i + 1) * angleStep;
-                        var currentVertex = new SolidVertex(new Vector3((float)Math.Cos(currentAngle), 0, (float)-Math.Sin(currentAngle)));
-                        rotationHelperGeometry[i * 3 + 0] = middleVertex;
-                        rotationHelperGeometry[i * 3 + 1] = lastVertex;
-                        rotationHelperGeometry[i * 3 + 2] = currentVertex;
-                        lastVertex = currentVertex;
-                    }
-
-                    rotationHelperGeometry[_rotationTrianglesCount * 3] = new SolidVertex(new Vector3(
-                        _rotationLastMouseRadius / Size * (float)Math.Cos(lastMouseAngle), 0,
-                        _rotationLastMouseRadius / Size * (float)-Math.Sin(lastMouseAngle)));
-                    rotationHelperGeometry[_rotationTrianglesCount * 3 + 1] = middleVertex;
-                    _rotationHelperGeometry.SetData(rotationHelperGeometry);
-
-                    // Draw
-                    _device.SetRasterizerState(_device.RasterizerStates.CullNone);
-                    _device.SetVertexBuffer(_rotationHelperGeometry);
-                    _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, _rotationHelperGeometry));
-                    var model = Matrix4x4.CreateScale(Size) * baseMatrix * Matrix4x4.CreateTranslation(Position);
-                    solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
-                    solidEffect.Parameters["Color"].SetValue(color * _rotationAlpha);
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.Draw(PrimitiveType.TriangleList, _rotationTrianglesCount * 3);
-
-                    solidEffect.Parameters["Color"].SetValue(Vector4.One);
-                    solidEffect.CurrentTechnique.Passes[0].Apply();
-                    _device.SetRasterizerState(_rasterizerWireframe);
-                    _device.Draw(PrimitiveType.LineList, 2, _rotationTrianglesCount * 3);
-
-                    // FIXME: Temporary fix for text corruption problem! Remove when SharpDX is not used.
-                    _device.SetRasterizerState(_device.RasterizerStates.Default);
-                    break;
-            }
-        }
 
         // They are called both, just leave the implementation empty if not needed, don't use exceptions
         protected abstract void GizmoMove(Vector3 newPos);
@@ -836,5 +431,78 @@ namespace TombLib.Graphics
         protected abstract bool SupportRotationX { get; }
         protected abstract bool SupportRotationZ { get; }
         protected virtual bool DrawGizmo => SupportTranslateX || SupportTranslateY || SupportTranslateZ || SupportScale || SupportRotationY || SupportRotationX || SupportRotationZ;
+        public readonly struct PublicState
+        {
+            public readonly Vector3 Position;
+            public readonly float   Size;
+            public readonly float   CentreCubeSize;
+            public readonly float   TranslationConeSize;
+            public readonly float   ScaleCubeSize;
+            public readonly float   LineThickness;
+            public readonly GizmoOrientation Orientation;
+            public readonly bool    SupportTranslateX, SupportTranslateY, SupportTranslateZ;
+            public readonly bool    SupportScale;
+            public readonly bool    SupportRotationX, SupportRotationY, SupportRotationZ;
+            public readonly float   RotationX, RotationY, RotationZ;
+            public readonly Vector3 Scale;
+            public readonly GizmoMode ActiveMode;
+            public readonly GizmoMode HoveredMode;
+            public readonly bool    DrawGizmo;
+
+            // Rotation matrices applied to each ring. When ActiveMode is the
+            // matching RotateX/Y/Z the renderer should use the frozen matrix
+            // instead of the live one, so the ring stays visually pinned
+            // while the user drags.
+            public readonly Matrix4x4 RotateMatrixX, RotateMatrixY, RotateMatrixZ;
+            public readonly Matrix4x4 FrozenRotateMatrixX, FrozenRotateMatrixY, FrozenRotateMatrixZ;
+
+            // Rotation pie helper (only meaningful while ActiveMode is a Rotate*).
+            public readonly float RotationPickAngle;
+            public readonly float RotationLastMouseAngle;
+            public readonly float RotationLastMouseRadius;
+
+            internal PublicState(BaseGizmo g)
+            {
+                Position             = g.Position;
+                Size                 = g.Size;
+                CentreCubeSize       = g.CenterCubeSize;
+                TranslationConeSize  = g.TranslationConeSize;
+                ScaleCubeSize        = g.ScaleCubeSize;
+                LineThickness        = g.LineThickness;
+                Orientation          = g.Orientation;
+                SupportTranslateX    = g.SupportTranslateX;
+                SupportTranslateY    = g.SupportTranslateY;
+                SupportTranslateZ    = g.SupportTranslateZ;
+                SupportScale         = g.SupportScale;
+                SupportRotationX     = g.SupportRotationX;
+                SupportRotationY     = g.SupportRotationY;
+                SupportRotationZ     = g.SupportRotationZ;
+                // Reads of g.RotationX / RotationY / RotationZ on the
+                // concrete gizmo cast to IRotateableY[X[Roll]]. Skipping the
+                // cast when the axis isn't supported matches what
+                // RotateMatrix* do internally -- otherwise selecting a
+                // StaticInstance (IRotateableY only) would throw on the
+                // RotationX/Z reads here.
+                RotationY            = g.SupportRotationY ? g.RotationY : 0.0f;
+                RotationX            = g.SupportRotationX ? g.RotationX : 0.0f;
+                RotationZ            = g.SupportRotationZ ? g.RotationZ : 0.0f;
+                Scale                = g.SupportScale ? g.Scale : Vector3.One;
+                ActiveMode           = g._mode;
+                HoveredMode          = g._hoveredMode;
+                DrawGizmo            = g.DrawGizmo;
+
+                RotateMatrixY        = g.RotateMatrixY;
+                RotateMatrixX        = g.RotateMatrixX;
+                RotateMatrixZ        = g.RotateMatrixZ;
+                FrozenRotateMatrixY  = g._frozenRotateMatrixY;
+                FrozenRotateMatrixX  = g._frozenRotateMatrixX;
+                FrozenRotateMatrixZ  = g._frozenRotateMatrixZ;
+                RotationPickAngle       = g._rotationPickAngle;
+                RotationLastMouseAngle  = g._rotationLastMouseAngle;
+                RotationLastMouseRadius = g._rotationLastMouseRadius;
+            }
+        }
+
+        public PublicState GetPublicState() => new PublicState(this);
     }
 }

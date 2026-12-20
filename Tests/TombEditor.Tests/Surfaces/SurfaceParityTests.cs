@@ -103,7 +103,7 @@ public class SurfaceParityTests
         }),
         ("a wad", static rig =>
         {
-            rig.Editor.Level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(new Wad2()));
+            rig.Editor.Level.Settings.Wads.Add(InMemoryWad.Create(new Wad2()));
             rig.Editor.LoadedWadsChange(false);
         }),
         ("a sound catalog", static rig =>

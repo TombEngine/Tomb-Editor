@@ -1,24 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
+#nullable enable
+
+using System;
 using System.Numerics;
-using TombEditor.Features.FlybyTimeline.Sequence;
 using TombLib;
-using TombLib.Graphics;
 using TombLib.LevelData;
-using TombLib.Utils;
 
 namespace TombEditor.Controls.Panel3D
 {
     public partial class Panel3D
     {
-        private struct FlybyDofOverlayState
-        {
-            public int Mode;
-            public Vector4 CenterRange;
-            public Vector4 DirectionDistance;
-            public Vector4 ColorStrength;
-        }
-
         private static int GetFloorHeight(Room room, Vector3 position)
         {
             int xSector = (int)Math.Max(0, Math.Min(room.NumXSectors - 1, Math.Floor(position.X / Level.SectorSizeUnit)));
@@ -28,244 +18,56 @@ namespace TombEditor.Controls.Panel3D
             return room.Sectors[xSector, zSector].Floor.Min;
         }
 
-        private Vector4 ConvertColor(Vector3 originalColor)
+        /// <summary>Uses the sampled frame during preview and the selected camera during editing.</summary>
+        internal (Vector4 CenterRange, Vector4 DirectionDistance, Vector4 ColorStrength)? BuildDofOverlay()
         {
-            switch (_editor.Level.Settings.GameVersion.Native())
-            {
-                case TRVersion.Game.TR1:
-                case TRVersion.Game.TR2:
-                    return new Vector4(new Vector3(originalColor.GetLuma()), 1.0f);
-
-                case TRVersion.Game.TombEngine:
-                    return new Vector4(originalColor, 1.0f);
-
-                // All engine versions up to TR5 use 15-bit color as static mesh tint
-
-                default:
-                    {
-                        var R = (float)Math.Floor(originalColor.X * 32.0f);
-                        var G = (float)Math.Floor(originalColor.Y * 32.0f);
-                        var B = (float)Math.Floor(originalColor.Z * 32.0f);
-                        return new Vector4(R / 32.0f, G / 32.0f, B / 32.0f, 1.0f);
-                    }
-            }
-        }
-
-        private void AddObjectHeightLine(Room room, Vector3 position)
-        {
-            int floorHeight = GetFloorHeight(room, position);
-
-            // Get the distance between point and floor in units
-            float height = position.Y - floorHeight;
-
-            // Prepare two vertices for the line
-            var vertices = new[]
-            {
-                new SolidVertex { Position = position, Color = Vector4.One },
-                new SolidVertex { Position = new Vector3(position.X, floorHeight, position.Z), Color = Vector4.One }
-            };
-
-            // Prepare the Vertex Buffer
-            if (_objectHeightLineVertexBuffer != null)
-                _objectHeightLineVertexBuffer.Dispose();
-            _objectHeightLineVertexBuffer = SharpDX.Toolkit.Graphics.Buffer.Vertex.New(_legacyDevice,
-                vertices, SharpDX.Direct3D11.ResourceUsage.Dynamic);
-
-            _drawHeightLine = true;
-        }
-
-        private bool TryGetFlybyDofOverlayState(out FlybyDofOverlayState overlayState)
-        {
-            overlayState = default;
-
             if (!_editor.Level.IsTombEngine)
-                return false;
+                return null;
+
+            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            {
+                if (_flybyPreview is null)
+                    return null;
+
+                var frame = _flybyPreview.StaticFrame ?? _flybyPreview.LastFrame;
+
+                if (frame.DofMode == DofMode.None)
+                    return null;
+
+                var rotation = Matrix4x4.CreateFromYawPitchRoll(frame.RotationY, frame.RotationX, 0.0f);
+                var direction = MathC.HomogenousTransform(Vector3.UnitZ, rotation);
+                return CreateDofOverlay(frame.Position, direction, frame.DofDistance, frame.DofRange, frame.DofStrength, frame.DofMode);
+            }
 
             if (_editor.SelectedObject is not FlybyCameraInstance flyby || flyby.Room is null || flyby.DofMode == DofMode.None)
-                return false;
+                return null;
 
-            if (_editor.CameraPreviewMode != CameraPreviewType.None && _flybyPreview != null)
-                return TryGetPreviewFlybyDofOverlayState(out overlayState);
-
-            return TryCreateFlybyDofOverlayState(
-                flyby.Room.WorldPos + flyby.Position,
-                flyby.GetDirection(),
-                flyby.DofDistance,
-                flyby.DofRange,
-                flyby.DofStrength,
-                flyby.DofMode,
-                out overlayState);
+            return CreateDofOverlay(flyby.WorldPosition, flyby.GetDirection(), flyby.DofDistance, flyby.DofRange, flyby.DofStrength, flyby.DofMode);
         }
 
-        private bool TryGetPreviewFlybyDofOverlayState(out FlybyDofOverlayState overlayState)
+        private static (Vector4 CenterRange, Vector4 DirectionDistance, Vector4 ColorStrength)? CreateDofOverlay(
+            Vector3 origin, Vector3 direction, float distance, float range, float strength, DofMode mode)
         {
-            overlayState = default;
-
-            if (_editor.CameraPreviewMode == CameraPreviewType.None || _flybyPreview == null)
-                return false;
-
-            var frame = _flybyPreview.StaticFrame ?? _flybyPreview.LastFrame;
-
-            if (frame.DofMode == DofMode.None)
-                return false;
-
-            var rotation = Matrix4x4.CreateFromYawPitchRoll(frame.RotationY, frame.RotationX, 0.0f);
-            var direction = MathC.HomogenousTransform(Vector3.UnitZ, rotation);
-
-            return TryCreateFlybyDofOverlayState(
-                frame.Position,
-                direction,
-                frame.DofDistance,
-                frame.DofRange,
-                frame.DofStrength,
-                frame.DofMode,
-                out overlayState);
-        }
-
-        private static bool TryCreateFlybyDofOverlayState(Vector3 origin, Vector3 direction, float distance,
-            float range, float strength, DofMode mode, out FlybyDofOverlayState overlayState)
-        {
-            overlayState = default;
-
-            if (mode == DofMode.None)
-                return false;
-
             float clampedStrength = Math.Clamp(strength, 0.0f, 1.0f);
-            if (clampedStrength <= 0.0f)
-                return false;
+
+            if (!(clampedStrength > 0.0f))
+                return null;
 
             float directionLengthSquared = direction.LengthSquared();
+
             if (!float.IsFinite(directionLengthSquared) || directionLengthSquared <= MathC.Epsilon)
-                return false;
+                return null;
 
-            float opacity = 0.35f + (clampedStrength * 0.55f);
-            float darkeningMultiplier = 0.35f - (clampedStrength * 0.15f);
-
-            overlayState = new FlybyDofOverlayState
-            {
-                Mode = (int)mode,
-                CenterRange = new Vector4(origin, Math.Max(range, 1.0f)),
-                DirectionDistance = new Vector4(Vector3.Normalize(direction), Math.Max(distance, 0.0f)),
-                ColorStrength = new Vector4(darkeningMultiplier, darkeningMultiplier, darkeningMultiplier, (float)mode)
-            };
-
-            return true;
+            float multiplier = 0.35f - clampedStrength * 0.15f;
+            return (new Vector4(origin, Math.Max(range, 1.0f)),
+                new Vector4(Vector3.Normalize(direction), Math.Max(distance, 0.0f)),
+                new Vector4(multiplier, multiplier, multiplier, (float)mode));
         }
 
-        private bool AddFlybyPath(int sequence)
-        {
-            var flybyCameras = FlybySequenceHelper.GetCameras(_editor.Level, sequence);
-
-            // Is it actually necessary to show the path?
-            if (flybyCameras.Count < 2)
-                return false;
-
-            // Initialize variables for vertex buffer preparation
-            var vertices = new List<SolidVertex>();
-            var startColor = MathC.GetRandomColorByIndex(sequence, 32, 0.7f);
-            var endColor = MathC.GetRandomColorByIndex(sequence, 32, 0.3f);
-
-            float th = _flybyPathThickness;
-
-            // Process flyby cameras to calculate paths
-            var camList = new List<Vector3>();
-            for (int i = 0; i < flybyCameras.Count; i++)
-            {
-                var cam = flybyCameras[i];
-                camList.Add(cam.Position + cam.Room.WorldPos);
-
-                // Check for a sequence cut and jump to appropriate camera, if setup is correct
-                bool isCut = FlybySequenceHelper.TryResolveCutTargetIndex(flybyCameras, i, out int targetIndex);
-
-                if (isCut)
-                    i = targetIndex - 1;
-
-                // Check for the end of the list
-                bool isLast = i == flybyCameras.Count - 1;
-
-                if (isCut || isLast)
-                {
-                    // Calculate the spline path for the current segment
-                    var pointList = CatmullRomSpline.EvaluatePositions(camList, _flybyPathSmoothness);
-
-                    // Add vertices for the current path segment
-                    for (int j = 0; j < pointList.Count - 1; j++)
-                    {
-                        var color = Vector4.Lerp(startColor, endColor, j / (float)pointList.Count);
-                        var points = new List<Vector3[]>()
-                        {
-                            new Vector3[]
-                            {
-                                pointList[j],
-                                new Vector3(pointList[j].X + th, pointList[j].Y + th, pointList[j].Z + th),
-                                new Vector3(pointList[j].X - th, pointList[j].Y + th, pointList[j].Z + th)
-                            },
-                            new Vector3[]
-                            {
-                                pointList[j + 1],
-                                new Vector3(pointList[j + 1].X + th, pointList[j + 1].Y + th, pointList[j + 1].Z + th),
-                                new Vector3(pointList[j + 1].X - th, pointList[j + 1].Y + th, pointList[j + 1].Z + th)
-                            }
-                        };
-
-                        for (int k = 0; k < _flybyPathIndices.Count; k++)
-                        {
-                            var v = new SolidVertex();
-                            v.Position = points[_flybyPathIndices[k].Y][_flybyPathIndices[k].X];
-                            v.Color = color;
-                            vertices.Add(v);
-                        }
-                    }
-
-                    // Reset camList for the next segment
-                    camList.Clear();
-
-                    // If it's not the last camera, add the current camera as the start of the next segment
-                    if (!isCut && !isLast)
-                        camList.Add(cam.Position + cam.Room.WorldPos);
-                }
-            }
-
-            // Prepare the Vertex Buffer
-            if (_flybyPathVertexBuffer != null)
-                _flybyPathVertexBuffer.Dispose();
-            _flybyPathVertexBuffer = SharpDX.Toolkit.Graphics.Buffer.Vertex.New(_legacyDevice, vertices.ToArray(), SharpDX.Direct3D11.ResourceUsage.Dynamic);
-
-            return true;
-        }
-
-        private class Comparer : IComparer<StaticInstance>, IComparer<MoveableInstance>, IComparer<ImportedGeometryInstance>
-        {
-            public int Compare(StaticInstance x, StaticInstance y)
-            {
-                return x.WadObjectId.TypeId.CompareTo(y.WadObjectId.TypeId);
-            }
-
-            public int Compare(MoveableInstance x, MoveableInstance y)
-            {
-                return x.WadObjectId.TypeId.CompareTo(y.WadObjectId.TypeId);
-            }
-
-            public int Compare(ImportedGeometryInstance x, ImportedGeometryInstance y)
-            {
-                try // Because TRTombalization makes direct comparison almost impossible to achieve without nullref exceptions
-                {
-                    var xModel = x?.Model ?? null;
-                    var yModel = y?.Model ?? null;
-                    if (xModel == null && yModel == null) return 0;
-                    if (xModel == null && yModel != null) return 1;
-                    if (xModel != null && yModel == null) return -1;
-                    return x.Model.UniqueID.GetHashCode().CompareTo(y.Model.UniqueID.GetHashCode());
-                }
-                catch
-                {
-                    return 0;
-                }
-            }
-        }
+        protected override bool Antialias => _editor.Configuration.Rendering3D_Antialias;
 
         protected override Vector4 ClearColor =>
-            _editor?.SelectedRoom?.AlternateBaseRoom != null ?
+            _editor.SelectedRoom?.AlternateBaseRoom is not null ?
                 _editor.Configuration.UI_ColorScheme.ColorFlipRoom :
                 ShowHorizon ? new Vector4(0) : _editor.Configuration.UI_ColorScheme.Color3DBackground;
     }

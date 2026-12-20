@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -177,7 +176,7 @@ public sealed class WadToolShell : IDisposable
     /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
     /// </remarks>
     public void EditObject()
-        => _history.RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _dialogs.Owner, DeviceManager.DefaultDeviceManager));
+        => _history.RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _dialogs.Owner));
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
     public void EditSkeleton()

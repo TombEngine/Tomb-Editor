@@ -16,6 +16,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor is null)
                 return;
 
+            ExitFlyMode(centerCursor: false);
             var room = destRoom ?? _editor.SelectedRoom;
 
             // Point the camera to the room's center

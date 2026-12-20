@@ -31,6 +31,7 @@
     <Compile Include="../Shared/Characterization/FixtureLevel.cs" Link="Shared/Characterization/FixtureLevel.cs" />
     <Compile Include="../Shared/Characterization/LevelBuilder.cs" Link="Shared/Characterization/LevelBuilder.cs" />
     <Compile Include="../Shared/Characterization/RoomBuilder.cs" Link="Shared/Characterization/RoomBuilder.cs" />
+    <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
     <Compile Include="../Shared/ClassicFloorData.cs" Link="Shared/ClassicFloorData.cs" />
     <Compile Include="../Shared/IsolatedSuiteUserData.cs" Link="Shared/IsolatedSuiteUserData.cs" />
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />

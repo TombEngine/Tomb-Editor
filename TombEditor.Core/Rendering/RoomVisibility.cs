@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using TombLib;
+using TombLib.Graphics;
+using TombLib.LevelData;
+
+namespace TombEditor.Rendering;
+
+/// <summary>Per-viewport room traversal and culling. Results are borrowed until the next collection.</summary>
+internal sealed class RoomVisibility
+{
+    private readonly Dictionary<Room, BoundingBox> _bounds = [];
+    private readonly Dictionary<Room, PortalInstance[]> _portals = [];
+    private readonly HashSet<Room> _visited = [];
+    private readonly List<Room> _candidates = [];
+    private readonly Frustum _frustum = new();
+    private Room[] _visible = [];
+    private float[] _distances = [];
+
+    public void Invalidate(Room room)
+    {
+        _bounds.Remove(room);
+        _portals.Remove(room);
+    }
+
+    public void InvalidatePortals() => _portals.Clear();
+
+    public void Clear()
+    {
+        _bounds.Clear();
+        _portals.Clear();
+        _visited.Clear();
+        _candidates.Clear();
+        _visible = [];
+    }
+
+    public List<Room> Collect(Level level, Room selected, bool all, bool throughPortals, int maxDepth, Vector3 cameraDirection)
+    {
+        _candidates.Clear();
+        _visited.Clear();
+        bool flipped = selected.IsAlternate;
+
+        if (all)
+        {
+            foreach (var room in level.Rooms)
+            {
+                if (room is not null && !room.IsAlternate)
+                    _candidates.Add(flipped ? room.AlternateRoom ?? room : room);
+            }
+
+            return _candidates;
+        }
+
+        _candidates.Add(selected);
+
+        if (!throughPortals)
+            return _candidates;
+
+        // A breadth-first walk reaches each room by its shortest visible path.
+        // The output list doubles as the queue, with one range per portal depth.
+        _visited.Add(selected);
+        int start = 0;
+
+        for (int depth = 0; depth < maxDepth && start < _candidates.Count; depth++)
+        {
+            int end = _candidates.Count;
+
+            for (; start < end; start++)
+            {
+                var room = _candidates[start];
+
+                if (!_portals.TryGetValue(room, out var portals))
+                {
+                    portals = [.. room.Portals];
+                    _portals.Add(room, portals);
+                }
+
+                foreach (var portal in portals)
+                {
+                    if (depth > 1 && Facing(portal.Direction, cameraDirection) < -0.1f)
+                        continue;
+
+                    var adjoining = portal.AdjoiningRoom;
+                    var next = flipped ? adjoining.AlternateRoom ?? adjoining : adjoining.AlternateBaseRoom ?? adjoining;
+
+                    if (_visited.Add(next))
+                        _candidates.Add(next);
+                }
+            }
+        }
+
+        return _candidates;
+    }
+
+    private static float Facing(PortalDirection direction, Vector3 cameraDirection) => direction switch
+    {
+        PortalDirection.WallPositiveX => -cameraDirection.X,
+        PortalDirection.WallNegativeX => cameraDirection.X,
+        PortalDirection.WallPositiveZ => -cameraDirection.Z,
+        PortalDirection.WallNegativeZ => cameraDirection.Z,
+        PortalDirection.Floor => cameraDirection.Y,
+        PortalDirection.Ceiling => -cameraDirection.Y,
+        _ => 0.0f
+    };
+
+    /// <summary>Compacts the current traversal and orders visible rooms from far to near.</summary>
+    public Room[] CullAndSort(Matrix4x4 viewProjection, Vector3 cameraPosition)
+    {
+        _frustum.Update(viewProjection);
+
+        if (_distances.Length < _candidates.Count)
+            _distances = new float[_candidates.Count];
+
+        int count = 0;
+
+        for (int i = 0; i < _candidates.Count; i++)
+        {
+            var room = _candidates[i];
+
+            if (!_bounds.TryGetValue(room, out var bounds))
+            {
+                bounds = room.WorldBoundingBox;
+                _bounds.Add(room, bounds);
+            }
+
+            if (!_frustum.Contains(bounds))
+                continue;
+
+            // WorldBoundingBox ends at the last sector origin. GetLocalCenter
+            // also includes the last half-sector on both horizontal axes.
+            var center = bounds.Center + new Vector3(Level.SectorSizeUnit * 0.5f, 0.0f, Level.SectorSizeUnit * 0.5f);
+            _distances[count] = Vector3.DistanceSquared(cameraPosition, center);
+            _candidates[count++] = room;
+        }
+
+        if (_visible.Length != count)
+            _visible = new Room[count];
+
+        _candidates.CopyTo(0, _visible, 0, count);
+        Array.Sort(_distances, _visible, 0, count);
+        Array.Reverse(_visible);
+        return _visible;
+    }
+}

@@ -7,20 +7,20 @@ A version that is set by a property is named by that property: it is defined in 
 | Name                   | Inclusion method           | Version    | License       | Link     |
 | ---------------------- |:--------------------------:|:----------:|:-------------:|:--------:|
 | Pfim                   | NuGet                      | `PfimVersion` | MIT        | https://github.com/nickbabcock/Pfim |
-| SharpDX                | *.dll files (`Libs`)       | 2.4.2      | MIT           | http://sharpdx.org |
+| Silk.NET.Vulkan        | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
 | DarkUI                 | Ported to WPF as `DarkUI/DarkUI.WPF`, from a fork of Lwmte/DarkUI (originally ActuallyaDeviloper/DarkUI); the WinForms source is no longer in the repository | custom | MIT | https://github.com/Lwmte/DarkUI |
 | NLog                   | NuGet                      | `NLogVersion` | BSD 3-clause | https://nlog-project.org |
 | NLog.Extensions.Logging | NuGet                     | `NLogVersion` | BSD 2-clause | https://github.com/NLog/NLog.Extensions.Logging |
 | NAudio (Core, Wasapi, WinMM) | NuGet                | 2.1.0      | MIT           | https://github.com/naudio/NAudio |
 | NAudio.Vorbis          | NuGet                      | 1.5.0      | MIT           | https://github.com/naudio/Vorbis |
 | NAudio.Flac.Unknown    | NuGet                      | `NAudioFlacVersion` | Unlicense | https://github.com/VPKSoft/NAudio.Flac |
-| Assimp.Net             | NuGet                      | 5.0.0-beta1 | MIT          | https://www.nuget.org/packages/AssimpNet |
-| Assimp                 | NuGet through Assimp.Net   | 5.0.1 (as named by the Assimp.Net package) | BSD 3-clause | http://assimp.org |
+| AssimpNetter           | NuGet                      | 6.0.5       | MIT          | https://www.nuget.org/packages/AssimpNetter |
+| Assimp                 | NuGet through AssimpNetter | 6.0.5       | BSD 3-clause | http://assimp.org |
 | OpenFolderDialog       | Copy, adapted (`TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`) | 2012-02-12 | MIT | https://www.medo64.com/2011/12/openfolderdialog |
 | System.Drawing.PSD     | dll (`Libs/bzPSD.dll`)     | 1.0.0.0 (file version) | BSD 3-clause | https://github.com/bizzehdee/System.Drawing.PSD |
 | Lua Language Server    | Bundled zip (`TombIDE/TombIDE/TIDE/LuaLS.zip`) | 3.18.1     | MIT           | https://github.com/LuaLS/lua-language-server |
 | Dirkster.AvalonDock (with .Serializer.Xml and .Themes.VS2013) | NuGet | `AvalonDockVersion` | Ms-PL | https://github.com/Dirkster99/AvalonDock |
-| AvalonEdit             | NuGet                      | `AvalonEditVersion` | MIT  | https://github.com/icsharpcode/AvalonEdit |
+| AvalonEdit             | Local WPF build in `Libs/AvalonEdit` | `AvalonEditVersion` | MIT  | https://github.com/icsharpcode/AvalonEdit |
 | CommunityToolkit.Mvvm  | NuGet                      | `CommunityToolkitMvvmVersion` | MIT | https://github.com/CommunityToolkit/dotnet |
 | Microsoft.Xaml.Behaviors.Wpf | NuGet                | `XamlBehaviorsWpfVersion` | MIT | https://github.com/Microsoft/XamlBehaviorsWpf |
 | CustomMessageBox.WPF   | NuGet                      | 1.2.1      | MIT           | https://github.com/Nickelony/CustomMessageBox.WPF |
@@ -40,10 +40,6 @@ A version that is set by a property is named by that property: it is defined in 
 | Nickelony.Toolkit.* (UI-free and WPF building blocks) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
 | Nickelony.CodeKit.* (the editor and language-feature layers) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
 | Nickelony.Lsp.* (language server client and provider, and the Lua server) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
-
-### Main Software Documentation
-  
-  You can find more information about SharpDX Toolkit reading the source code on www.symbolsource.org/Public/Metadata/NuGet/Project/SharpDX.Toolkit/2.4.2/Release/.NETFramework%2cVersion%3dv4.0
 
 ### Icons
 

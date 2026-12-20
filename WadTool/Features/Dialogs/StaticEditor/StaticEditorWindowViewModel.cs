@@ -8,7 +8,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using TombLib;
-using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
@@ -32,7 +31,6 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
     private readonly WadToolClass _tool;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
-    private readonly Func<DeviceManager> _getDeviceManager;
     private readonly Wad2 _wad;
     private readonly WadStatic _static;
 
@@ -85,10 +83,9 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event Action<string, PopupType>? MessageRaised;
 
-    public StaticEditorWindowViewModel(WadToolClass tool, Func<DeviceManager> getDeviceManager, Wad2 wad, WadStatic staticMesh)
+    public StaticEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadStatic staticMesh)
     {
         _tool = tool;
-        _getDeviceManager = getDeviceManager;
         _wad = wad;
         _static = staticMesh.Clone();
 
@@ -108,7 +105,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     {
         _panel = panel;
 
-        panel.InitializeRendering(_tool, _getDeviceManager());
+        panel.InitializeRendering(_tool);
         panel.Configuration = _tool.Configuration;
         panel.Static = _static;
         panel.DrawGrid = true;
@@ -314,6 +311,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (value == (int)WadMeshLightingType.Normals)
         {
             _static.Mesh.LightingType = WadMeshLightingType.Normals;
+            _panel.Action = PanelRenderingStaticEditor.StaticEditorAction.Normal;
+            _panel.SelectedLight = null;
             _static.Lights.Clear();
             AddLightEnabled = false;
             DeleteLightEnabled = false;
@@ -469,21 +468,24 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        // Bake the gizmo transform into the mesh.
         var transform = _panel.GizmoTransform;
+
         if (transform != Matrix4x4.Identity)
         {
-            for (int i = 0; i < _static.Mesh.VertexPositions.Count; i++)
-            {
-                var position = MathC.HomogenousTransform(_static.Mesh.VertexPositions[i], transform);
-                _static.Mesh.VertexPositions[i] = new Vector3(position.X, position.Y, position.Z);
-            }
+            var mesh = _static.Mesh;
+            var rotation = _panel.NormalTransform;
 
-            for (int i = 0; i < _static.Mesh.VertexNormals.Count; i++)
-            {
-                var normal = MathC.HomogenousTransform(_static.Mesh.VertexNormals[i], transform);
-                _static.Mesh.VertexNormals[i] = new Vector3(normal.X, normal.Y, normal.Z);
-            }
+            for (int i = 0; i < mesh.VertexPositions.Count; i++)
+                mesh.VertexPositions[i] = Vector3.Transform(mesh.VertexPositions[i], transform);
+
+            for (int i = 0; i < mesh.VertexNormals.Count; i++)
+                mesh.VertexNormals[i] = Vector3.TransformNormal(mesh.VertexNormals[i], rotation);
+
+            if (mesh.VertexPositions.Count > 0)
+                mesh.BoundingBox = mesh.CalculateBoundingBox();
+
+            var sphere = mesh.BoundingSphere;
+            mesh.BoundingSphere = new BoundingSphere(Vector3.Transform(sphere.Center, transform), sphere.Radius * _panel.StaticScale);
         }
 
         CommitToWad();
@@ -579,8 +581,11 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void AddLight()
     {
-        if (_panel is not null)
-            _panel.Action = PanelRenderingStaticEditor.StaticEditorAction.PlaceLight;
+        if (_panel is null)
+            return;
+
+        DrawLights = true;
+        _panel.Action = PanelRenderingStaticEditor.StaticEditorAction.PlaceLight;
     }
 
     [RelayCommand]
@@ -589,13 +594,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel?.SelectedLight is null)
             return;
 
-        WadLight light = _panel.SelectedLight;
-        _panel.SelectedLight = null;
-        _panel.DeleteLight(light);
-        _panel.UpdateLights();
-        RefreshLightsList();
-        UpdateLightUI();
-        _panel.Invalidate();
+        _panel.DeleteLight(_panel.SelectedLight);
     }
 
     [RelayCommand]
@@ -615,7 +614,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel?.Static?.Mesh is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _getDeviceManager, _tool.DestinationWad, _static.Mesh.Clone());
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad, _static.Mesh.Clone());
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;

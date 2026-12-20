@@ -13,8 +13,8 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using TombLib;
-using TombLib.Graphics;
 using TombLib.Input;
+using TombLib.Rendering.Preview;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -43,7 +43,6 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     public WadTool.Configuration Configuration => _tool.Configuration;
     private readonly Wad2 _wad;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
-    private readonly Func<DeviceManager> _getDeviceManager;
     private readonly WadMesh? _singleMesh;
     private readonly IWadObjectId? _focusObjectId;
 
@@ -99,6 +98,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private double _move;
 
     // Vertex weights (4 slots)
+    public const double MaximumBoneIndex = WadMoveablePose.MaxBones - 1;
+
     [ObservableProperty] private double _weightIndex1, _weightIndex2, _weightIndex3, _weightIndex4;
     [ObservableProperty] private double _weightValue1, _weightValue2, _weightValue3, _weightValue4;
 
@@ -136,13 +137,12 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     /// <summary>Raised when the tree should scroll the selected node into view.</summary>
     public event Action? EnsureSelectionVisible;
 
-    public MeshEditorWindowViewModel(WadToolClass tool, Func<DeviceManager> getDeviceManager, Wad2 wad,
+    public MeshEditorWindowViewModel(WadToolClass tool, Wad2 wad,
         WadMesh? mesh = null, IWadObjectId? focusObjectId = null, IColorPickerService? colorPickerService = null)
     {
         _colorPickerService = colorPickerService ?? new ColorPickerService();
         _tool = tool;
         _wad = wad;
-        _getDeviceManager = getDeviceManager;
         _singleMesh = mesh;
         _focusObjectId = focusObjectId;
 
@@ -161,7 +161,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         _panelTextureMap = panelTextureMap;
 
         _tool.EditorEventRaised += OnEditorEventRaised;
-        panelMesh.InitializeRendering(_tool, _getDeviceManager());
+        panelMesh.InitializeRendering(_tool);
         panelTextureMap.Initialize(_tool);
 
         ReadConfig();
@@ -420,21 +420,34 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 {
                     _panelMesh.Mesh.VertexAttributes[newIndex] = new VertexAttributes { Glow = (int)Glow, Move = (int)Move };
                     _unsavedChanges = true;
-                    _panelMesh.Invalidate();
+                    _panelMesh.InvalidateMesh();
                 }
                 break;
 
             case MeshEditingMode.VertexWeights:
                 if (newIndex == -1) return;
-                if (!_panelMesh.Mesh.HasWeights) GenerateMissingVertexData();
-                if (ModifierKeys == EditorKey.Alt)
+                bool hadWeights = _panelMesh.Mesh.HasWeights;
+                bool sampling = ModifierKeys == EditorKey.Alt;
+
+                if (!hadWeights)
+                    GenerateMissingVertexData();
+
+                if (sampling)
+                {
                     GetWeightValues(newIndex);
+                }
                 else
                 {
                     SetWeightValues(newIndex);
                     _unsavedChanges = true;
-                    _panelMesh.Invalidate();
                 }
+
+                if (!hadWeights)
+                    _panelMesh.ColorizeVertexWeights();
+                else if (!sampling)
+                    _panelMesh.UpdateVertexWeightColor(newIndex);
+
+                _panelMesh.Invalidate();
                 break;
 
             case MeshEditingMode.VertexColorsAndNormals:
@@ -446,7 +459,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 {
                     _panelMesh.Mesh.VertexColors[newIndex] = _vertexColor.ToFloat3Color();
                     _unsavedChanges = true;
-                    _panelMesh.Invalidate();
+                    _panelMesh.InvalidateVertexColors();
                 }
                 break;
 
@@ -520,7 +533,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         poly.Texture = currTexture;
         _panelMesh.Mesh.Polys[newIndex] = poly;
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     // ---- UI sync ----
@@ -566,7 +579,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         MeshIoEnabled = !NoMesh();
 
         UpdateStatusLabel();
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     private void UpdateStatusLabel()
@@ -677,8 +690,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     partial void OnEditingModeIndexChanged(int value)
     {
         if (_panelMesh is null) return;
-        _panelMesh.EditingMode = (MeshEditingMode)(value + 1);
         PreviewActive = false;
+        _panelMesh.EditingMode = (MeshEditingMode)(value + 1);
         OnPropertyChanged(nameof(IsFaceMode));
         OnPropertyChanged(nameof(IsRemapMode));
         OnPropertyChanged(nameof(IsColorsMode));
@@ -889,7 +902,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         else
             MessageRaised?.Invoke("Auto-fitted " + count + " vertices.", PopupType.Info);
 
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     private int AutoFitInternal()
@@ -953,7 +966,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         GenerateMissingVertexData();
         for (int i = 0; i < _panelMesh.Mesh.VertexPositions.Count; i++)
             _panelMesh.Mesh.VertexAttributes[i] = new VertexAttributes { Glow = (int)Glow, Move = (int)Move };
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     [RelayCommand]
@@ -962,12 +975,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexWeights) return;
         _tool.UndoManager.PushMeshChanged(_panelMesh);
         GenerateMissingVertexData();
+
         for (int i = 0; i < _panelMesh.Mesh.VertexWeights.Count; i++)
-        {
-            var w = _panelMesh.Mesh.VertexWeights[i];
-            w.Index[0] = (int)WeightIndex1; w.Index[1] = (int)WeightIndex2; w.Index[2] = (int)WeightIndex3; w.Index[3] = (int)WeightIndex4;
-            w.Weight[0] = (float)WeightValue1; w.Weight[1] = (float)WeightValue2; w.Weight[2] = (float)WeightValue3; w.Weight[3] = (float)WeightValue4;
-        }
+            SetWeightValues(i);
+
         _panelMesh.ColorizeVertexWeights();
         _panelMesh.Invalidate();
     }
@@ -978,7 +989,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexColorsAndNormals) return;
         _tool.UndoManager.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh.CalculateNormals();
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     [RelayCommand]
@@ -987,7 +998,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexColorsAndNormals) return;
         _tool.UndoManager.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh.CalculateNormals(false);
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     [RelayCommand]
@@ -999,7 +1010,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         var color = _vertexColor.ToFloat3Color();
         for (int i = 0; i < _panelMesh.Mesh.VertexPositions.Count; i++)
             _panelMesh.Mesh.VertexColors[i] = color;
-        _panelMesh.Invalidate();
+
+        _panelMesh.InvalidateVertexColors();
     }
 
     [RelayCommand]
@@ -1024,7 +1036,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             }
             mesh.VertexColors.Clear();
         }
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     [RelayCommand]
@@ -1061,7 +1073,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         }
 
         UpdateStatusLabel();
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     [RelayCommand]
@@ -1079,7 +1091,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_readingValues || _panelMesh is null || NoMesh()) return;
         _tool.UndoManager.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh.BoundingSphere = new BoundingSphere(new Vector3((float)SphereX, (float)SphereY, (float)SphereZ), (float)SphereRadius);
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
     }
 
     [RelayCommand]
@@ -1088,7 +1100,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (NoMesh()) return;
         _tool.UndoManager.PushMeshChanged(_panelMesh);
         _panelMesh!.Mesh.BoundingSphere = _panelMesh.Mesh.CalculateBoundingSphere();
-        _panelMesh.Invalidate();
+        _panelMesh.InvalidateMesh();
         GetSphereValues();
     }
 
@@ -1192,12 +1204,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void Preview()
-    {
-        PreviewActive = !PreviewActive;
-        if (PreviewActive) _panelMesh?.StartPreview();
-        else _panelMesh?.StopPreview();
-    }
+    private void Preview() => PreviewActive = !PreviewActive;
 
     [RelayCommand]
     private void FindTexture()
@@ -1212,25 +1219,31 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         }
 
         var leaves = EnumerateLeaves().ToList();
-        var selected = leaves.FirstOrDefault(n => n.IsSelected);
-        int start = selected is null ? 0 : leaves.IndexOf(selected) + 1;
-        if (start >= leaves.Count) start = 0;
-        bool restarted = false;
+        int start = leaves.FindIndex(node => node == _currentNode) + 1;
+        var texture = _panelTextureMap.VisibleTexture;
+        var area = _panelTextureMap.SelectedTexture.GetRect();
 
-        for (int i = start; i < leaves.Count; i++)
+        for (int offset = 0; offset < leaves.Count; offset++)
         {
-            if (i == leaves.Count - 1 && start > 0 && !restarted) { i = 0; restarted = true; }
+            var node = leaves[(start + offset) % leaves.Count];
 
-            var mesh = leaves[i].WadMesh!;
-            var index = mesh.Polys.IndexOf(p => p.Texture.Texture == _panelTextureMap.VisibleTexture &&
-                                                p.Texture.GetRect().Intersects(_panelTextureMap.SelectedTexture.GetRect()));
-            if (index != -1)
-            {
-                leaves[i].IsSelected = true;
-                EnsureSelectionVisible?.Invoke();
-                _panelMesh.SelectElement(index, true);
-                return;
-            }
+            if (node.WadMesh is not { } mesh)
+                continue;
+
+            int index = mesh.Polys.IndexOf(poly => poly.Texture.Texture == texture && poly.Texture.GetRect().Intersects(area));
+
+            if (index < 0)
+                continue;
+
+            ExpandPathTo(node);
+            node.IsSelected = true;
+
+            if (_currentNode != node)
+                SelectTreeNode(node);
+
+            _panelMesh.SelectElement(index, true);
+            EnsureSelectionVisible?.Invoke();
+            return;
         }
 
         MessageRaised?.Invoke("No meshes with any textures from enclosed area were found.", PopupType.Info);

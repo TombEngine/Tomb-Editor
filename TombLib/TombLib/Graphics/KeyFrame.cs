@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+#nullable enable
+
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace TombLib.Graphics
@@ -11,7 +13,7 @@ namespace TombLib.Graphics
         public BoundingBox BoundingBox { get; set; }
         public List<Quaternion> Quaternions { get; set; } = new List<Quaternion>();
 
-        public BoundingBox CalculateBoundingBox(AnimatedModel model, AnimatedModel skin, List<int> meshesToUse = null)
+        public BoundingBox CalculateBoundingBox(AnimationPose model, AnimationPose skin, List<int>? meshesToUse = null)
         {
             Vector3 min = new Vector3(float.MaxValue);
             Vector3 max = new Vector3(float.MinValue);
@@ -21,9 +23,9 @@ namespace TombLib.Graphics
                 if (meshesToUse != null && !meshesToUse.Contains(i))
                     continue;
 
-                foreach (var vertex in skin.Meshes[i].Vertices)
+                foreach (var position in skin.Meshes[i].Positions)
                 {
-                    var transformedPosition = MathC.HomogenousTransform(vertex.Position, model.AnimationTransforms[i]);
+                    var transformedPosition = MathC.HomogenousTransform(position, model.AnimationTransforms[i]);
                     min = Vector3.Min(transformedPosition, min);
                     max = Vector3.Max(transformedPosition, max);
                 }

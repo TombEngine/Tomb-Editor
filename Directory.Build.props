@@ -35,7 +35,7 @@
     <PfimVersion Condition="'$(PfimVersion)' == ''">0.10.3</PfimVersion>
     <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.4</SkiaSharpVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
-    <AvalonEditVersion Condition="'$(AvalonEditVersion)' == ''">6.3.1.120</AvalonEditVersion>
+    <AvalonEditVersion Condition="'$(AvalonEditVersion)' == ''">6.3.1.121-te.2</AvalonEditVersion>
     <CommunityToolkitMvvmVersion Condition="'$(CommunityToolkitMvvmVersion)' == ''">8.4.0</CommunityToolkitMvvmVersion>
     <XamlBehaviorsWpfVersion Condition="'$(XamlBehaviorsWpfVersion)' == ''">1.1.135</XamlBehaviorsWpfVersion>
     <!-- SharpVectors (the SVG renderer of TombLib.Icons and its icon pipeline) and NAudio.Flac (TombLib) are referenced by file from the package folder, so the version is also part of a path. -->

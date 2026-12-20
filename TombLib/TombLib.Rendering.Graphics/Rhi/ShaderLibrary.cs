@@ -1,0 +1,25 @@
+using System;
+using System.IO;
+
+namespace TombLib.Rendering.Graphics.Rhi;
+
+/// <summary>Loads embedded Vulkan shader stages compiled from the shared HLSL sources.</summary>
+public static class ShaderLibrary
+{
+    public static (ShaderBytecode Vs, ShaderBytecode Ps) Load(string name)
+    {
+        return (LoadStage(name, ShaderStage.Vertex), LoadStage(name, ShaderStage.Fragment));
+    }
+
+    private static ShaderBytecode LoadStage(string name, ShaderStage stage)
+    {
+        string suffix = stage == ShaderStage.Vertex ? "vs" : "ps";
+        string resource = $"Shaders.{name}.{suffix}.spv";
+        using var stream = typeof(ShaderLibrary).Assembly.GetManifestResourceStream(resource)
+            ?? throw new FileNotFoundException($"Missing shader resource {resource}.", resource);
+
+        var bytes = GC.AllocateUninitializedArray<byte>(checked((int)stream.Length));
+        stream.ReadExactly(bytes);
+        return new ShaderBytecode(stage, [], bytes, [], $"{suffix}_main");
+    }
+}

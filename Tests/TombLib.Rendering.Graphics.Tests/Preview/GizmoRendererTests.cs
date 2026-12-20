@@ -1,0 +1,183 @@
+using System.Numerics;
+using TombLib.Graphics;
+using TombLib.Rendering.Graphics.Backends.Vulkan;
+using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Preview;
+
+namespace TombLib.Rendering.Graphics.Tests.Preview;
+
+[TestClass]
+public sealed class GizmoRendererTests
+{
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void TranslationHighlightPersistsDuringDragAndClearsOnCancellation()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        Assert.IsTrue(device.ValidationEnabled);
+        using var renderer = new GizmoRenderer(device);
+        using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
+        var gizmo = new AxisGizmo();
+        var projection = Matrix4x4.CreateScale(0.005f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+
+        uint ShaftColor()
+        {
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, gizmo.GetPublicState(), projection));
+            return BitConverter.ToUInt32(pixels, (200 * 401 + 300) * 4);
+        }
+
+        Assert.AreEqual(0xFFFF0000u, ShaftColor());
+        var hit = gizmo.DoPicking(new Ray(new Vector3(144, 0, -100), Vector3.UnitZ));
+        Assert.IsNotNull(hit);
+        gizmo.GizmoUpdateHoverEffect(hit);
+        Assert.AreEqual(0xFFFF9999u, ShaftColor());
+
+        gizmo.ActivateGizmo(hit);
+        gizmo.GizmoUpdateHoverEffect(null);
+        Assert.AreEqual(0xFFFF9999u, ShaftColor());
+
+        gizmo.ResetInteraction();
+        Assert.AreEqual(0xFFFF0000u, ShaftColor());
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ObliqueTranslationKeepsTheGrabPointUnderThePointer(bool rolled)
+    {
+        var gizmo = new AxisGizmo();
+        var direction = rolled ? new Vector3(0.6f, 0.8f, 0) : new Vector3(0.6f, 0, 0.8f);
+        var origin = new Vector3(128 * 1.13f, 0, 0) - direction * 200;
+        var view = Matrix4x4.CreateLookAt(origin, origin + direction, rolled ? Vector3.UnitX : Vector3.UnitY);
+        var projection = Matrix4x4.CreateOrthographic(400, 400, 1, 1000);
+        var ray = new Ray(origin, direction);
+        var hit = gizmo.DoPicking(ray);
+        Assert.IsNotNull(hit);
+        gizmo.ActivateGizmo(hit);
+
+        gizmo.MouseMoved(view * projection, ray);
+        Assert.AreEqual(0.0f, gizmo.Location.X, 0.001f);
+
+        gizmo.MouseMoved(view * projection, new Ray(origin + Vector3.UnitX * 25, direction));
+        Assert.AreEqual(25.0f, gizmo.Location.X, 0.001f);
+    }
+
+    [TestMethod]
+    public void PerspectiveScalingReturnsToTheOriginalSizeAtTheGrabPoint()
+    {
+        var gizmo = new AxisGizmo();
+        var direction = new Vector3(0.6f, 0, 0.8f);
+        var target = new Vector3(64, 0, 0);
+        var origin = target - direction * 200;
+        var view = Matrix4x4.CreateLookAt(origin, target, Vector3.UnitY);
+        var projection = Matrix4x4.CreatePerspectiveFieldOfView(1.0f, 1.5f, 1, 1000);
+        var ray = new Ray(origin, direction);
+        var hit = gizmo.DoPicking(ray);
+        Assert.IsNotNull(hit);
+        gizmo.ActivateGizmo(hit);
+
+        gizmo.MouseMoved(view * projection, new Ray(origin, Vector3.Normalize(target + Vector3.UnitX * 25 - origin)));
+        Assert.IsTrue(gizmo.WidthFactor > 1.0f);
+
+        gizmo.MouseMoved(view * projection, ray);
+        Assert.AreEqual(1.0f, gizmo.WidthFactor, 0.00001f);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void RotationSectorAndSpokeFollowThePointerOnBothSidesOfTheZRing()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        Assert.IsTrue(device.ValidationEnabled);
+        using var renderer = new GizmoRenderer(device);
+        using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
+        var gizmo = new AxisGizmo();
+        var projection = Matrix4x4.CreateScale(0.005f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var hit = gizmo.DoPicking(new Ray(new Vector3(-128, 0, -100), Vector3.UnitZ));
+        Assert.IsNotNull(hit);
+        gizmo.ActivateGizmo(hit);
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            gizmo.MouseMoved(projection, new Ray(new Vector3(0, side * 160, -100), Vector3.UnitZ));
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, gizmo.GetPublicState(), projection));
+
+            uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, ((200 - y) * 401 + 200 + x) * 4);
+
+            Assert.AreEqual(0xFFFFFFFFu, Pixel(0, side * 145));
+            Assert.AreEqual(0u, Pixel(0, -side * 145));
+            Assert.IsTrue((Pixel(-50, side * 60) & 0xFF) > 0);
+            Assert.AreEqual(0u, Pixel(-50, -side * 60));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    public void TiltedRingUsesItsLocalAxesAndKeepsTheLastAngleAtThePivot()
+    {
+        var gizmo = new AxisGizmo { Tilt = MathF.PI / 2.0f };
+        var rotation = Matrix4x4.CreateRotationX(gizmo.Tilt);
+        var normal = Vector3.TransformNormal(Vector3.UnitZ, rotation);
+
+        Ray PointAt(Vector3 local) => new(Vector3.Transform(local, rotation) - normal * 200, normal);
+
+        var hit = gizmo.DoPicking(PointAt(-Vector3.UnitX * 128));
+        Assert.IsNotNull(hit);
+        gizmo.ActivateGizmo(hit);
+        Assert.AreEqual(GizmoMode.RotateZ, gizmo.GetPublicState().ActiveMode);
+        Assert.AreEqual(128.0f, gizmo.GetPublicState().RotationLastMouseRadius, 0.0001f);
+
+        gizmo.MouseMoved(Matrix4x4.Identity, PointAt(Vector3.UnitY * 128));
+        Assert.AreEqual(-MathF.PI / 2.0f, gizmo.Roll, 0.0001f);
+
+        gizmo.MouseMoved(Matrix4x4.Identity, PointAt(Vector3.Zero));
+        Assert.AreEqual(-MathF.PI / 2.0f, gizmo.Roll, 0.0001f);
+
+        gizmo.MouseMoved(Matrix4x4.Identity, PointAt(-Vector3.UnitX * 128));
+        Assert.AreEqual(0.0f, gizmo.Roll, 0.0001f);
+    }
+
+    private sealed class AxisGizmo : BaseGizmo
+    {
+        public Vector3 Location { get; private set; }
+        public float Tilt { get; init; }
+        public float Roll { get; private set; }
+        public float WidthFactor { get; private set; } = 1.0f;
+
+        protected override Vector3 Position => Location;
+        protected override Vector3 Scale => new(WidthFactor, 1, 1);
+        protected override float RotationX => Tilt;
+        protected override float RotationY => 0.0f;
+        protected override float RotationZ => Roll;
+        protected override float Size => 128.0f;
+        protected override float CenterCubeSize => 8.0f;
+        protected override float TranslationConeSize => 20.0f;
+        protected override float ScaleCubeSize => 8.0f;
+        protected override float LineThickness => 4.0f;
+        protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
+        protected override bool SupportTranslateX => true;
+        protected override bool SupportTranslateY => false;
+        protected override bool SupportTranslateZ => false;
+        protected override bool SupportScale => true;
+        protected override bool SupportRotationX => true;
+        protected override bool SupportRotationY => false;
+        protected override bool SupportRotationZ => true;
+
+        protected override void GizmoMove(Vector3 newPos) => Location = newPos;
+        protected override void GizmoMoveDelta(Vector3 delta) { }
+        protected override void GizmoScaleX(float newScale) => WidthFactor = newScale;
+        protected override void GizmoScaleY(float newScale) { }
+        protected override void GizmoScaleZ(float newScale) { }
+        protected override void GizmoRotateX(float newAngle) { }
+        protected override void GizmoRotateY(float newAngle) { }
+        protected override void GizmoRotateZ(float newAngle) => Roll = newAngle;
+    }
+}

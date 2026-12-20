@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Product>Tomb Editor</Product>
     <AssemblyTitle>$(Product)</AssemblyTitle>
     <Description>Editor for Tomb Raider levels.</Description>
@@ -11,10 +12,6 @@
     <Nullable>disable</Nullable>
     <LinkGlobalPaths>true</LinkGlobalPaths>
   </PropertyGroup>
-  <ItemGroup>
-    <SharpDXAssembly Include="SharpDX;SharpDX.D3DCompiler;SharpDX.Direct3D11;SharpDX.Direct3D11.Effects;SharpDX.DXGI;SharpDX.Toolkit;SharpDX.Toolkit.Compiler;SharpDX.Toolkit.Graphics" />
-  </ItemGroup>
-  <Import Project="..\Libs\SharpDX.targets" />
   <ItemGroup>
     <Compile Update="Properties\Settings.Designer.cs">
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
@@ -36,6 +33,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\TombEditor.Core\TombEditor.Core.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />

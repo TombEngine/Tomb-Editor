@@ -7,7 +7,6 @@ using Keys = TombLib.Input.EditorKey;
 using MouseEventArgs = TombLib.Input.PointerEventArgs;
 using PreviewKeyDownEventArgs = TombLib.Input.PreviewEditorKeyEventArgs;
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
-using SharpDX.Toolkit.Graphics;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -21,9 +20,7 @@ using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombLib;
 using TombLib.Graphics;
-using TombLib.Graphics.Primitives;
 using TombLib.LevelData;
-using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Services;
@@ -80,7 +77,14 @@ namespace TombEditor.Controls.Panel3D
         public bool ShowSlideDirections
         {
             get { return _drawSlideDirections; }
-            set { if (value == _drawSlideDirections) return; _drawSlideDirections = value; _renderingCachedRooms?.Clear(); }
+            set
+            {
+                if (value == _drawSlideDirections)
+                    return;
+
+                _drawSlideDirections = value;
+                _levelRenderer?.InvalidateSectorColors();
+            }
         }
         private bool _drawSlideDirections = false;
 
@@ -88,7 +92,14 @@ namespace TombEditor.Controls.Panel3D
         public bool ShowIllegalSlopes
         {
             get { return _drawIllegalSlopes; }
-            set { if (value == _drawIllegalSlopes) return; _drawIllegalSlopes = value; _renderingCachedRooms?.Clear(); }
+            set
+            {
+                if (value == _drawIllegalSlopes)
+                    return;
+
+                _drawIllegalSlopes = value;
+                _levelRenderer?.InvalidateSectorColors();
+            }
         }
         private bool _drawIllegalSlopes = false;
 
@@ -96,7 +107,7 @@ namespace TombEditor.Controls.Panel3D
         public bool DisablePickingForHiddenRooms
         {
             get { return _disablePickingForHiddenRooms; }
-            set { if (value == _disablePickingForHiddenRooms) return; _disablePickingForHiddenRooms = value; _renderingCachedRooms?.Clear(); }
+            set { if (value == _disablePickingForHiddenRooms) return; _disablePickingForHiddenRooms = value; InvalidateLevel(); }
         }
         private bool _disablePickingForHiddenRooms = false;
 
@@ -113,12 +124,11 @@ namespace TombEditor.Controls.Panel3D
         private float _lastCameraDist;
         private float _nextCameraDist;
         private readonly DispatcherTimer _flyModeTimer;
-        private Camera _oldCamera;
-        private Frustum _frustum;
+        private Camera? _oldCamera;
         private Matrix4x4 _viewProjection;
 
         // Flyby preview state
-        private FlybyPreview _flybyPreview;
+        private FlybyPreview? _flybyPreview;
 
         // Mouse interaction state
         private Point _lastMousePosition;
@@ -126,76 +136,24 @@ namespace TombEditor.Controls.Panel3D
         private bool _objectPlaced = false;
         private bool _doSectorSelection;
         private bool _noSelectionConfirm;
-        private Gizmo _gizmo;
+        private Gizmo? _gizmo;
         private bool _gizmoEnabled = false;
         // Hold a strong reference to the currently open WPF ContextMenu so
         // the popup isn't GC'd before the user picks an item. All three
         // right-click branches (object / sector / selected geometry) now
         // use the WPF menus under TombEditor.Features.ContextMenus.
-        private System.Windows.Controls.ContextMenu _currentWpfContextMenu;
+        private System.Windows.Controls.ContextMenu? _currentWpfContextMenu;
         private ToolHandler _toolHandler;
         private readonly MovementTimer _movementTimer;
         private bool _dragObjectPicked = false;
         private bool _dragObjectMoved = false;
         private HighlightedObjects _highlightedObjects = HighlightedObjects.Create(null);
 
-        // Legacy rendering state
-        private WadRenderer _wadRenderer;
-        private RasterizerState _rasterizerStateDepthBias;
-        private GraphicsDevice _legacyDevice;
-        private RasterizerState _rasterizerWireframe;
-        private GeometricPrimitive _sphere;
-        private GeometricPrimitive _cone;
-        private GeometricPrimitive _linesCube;
-        private GeometricPrimitive _littleCube;
-        private GeometricPrimitive _littleSphere;
-        private bool _drawHeightLine;
-        private Buffer<SolidVertex> _objectHeightLineVertexBuffer;
-        private Buffer<SolidVertex> _flybyPathVertexBuffer;
-        private Buffer<SolidVertex> _ghostBlockVertexBuffer;
-        private SolidVertex[] _ghostBlockVertices = new SolidVertex[84];
-        private float[] _roomsDistanceCache;
-        private Buffer<SolidVertex> _boxVertexBuffer;
-
-        // Flyby stuff
-        private const float _flybyPathThickness = 32.0f;
-        private const int _flybyPathSmoothness = 7;
-        private static readonly List<VectorInt2> _flybyPathIndices = new List<VectorInt2>()
-        {
-            new VectorInt2(0, 0),
-            new VectorInt2(1, 0),
-            new VectorInt2(1, 1),
-            new VectorInt2(1, 1),
-            new VectorInt2(0, 1),
-            new VectorInt2(0, 0),
-            new VectorInt2(2, 0),
-            new VectorInt2(1, 0),
-            new VectorInt2(1, 1),
-            new VectorInt2(1, 1),
-            new VectorInt2(2, 1),
-            new VectorInt2(2, 0),
-            new VectorInt2(0, 0),
-            new VectorInt2(2, 0),
-            new VectorInt2(2, 1),
-            new VectorInt2(2, 1),
-            new VectorInt2(0, 1),
-            new VectorInt2(0, 0)
-        };
-
-        // Other drawing consts
+        // Picking bounds for service objects.
         private const float _littleCubeRadius = 128.0f;
-        private const float _littleSphereRadius = 128.0f;
-        private const float _coneRadius = 1024.0f;
-
-        // Rendering state
-        private RenderingStateBuffer _renderingStateBuffer;
-        private RenderingTextureAllocator _renderingTextures;
-        private RenderingTextureAllocator _fontTexture;
-        private RenderingFont _fontDefault;
-        private readonly Cache<Room, RenderingDrawingRoom> _renderingCachedRooms;
 
         // Render stats
-        private readonly Stopwatch _watch = new Stopwatch();
+        private readonly Stopwatch _flightClock = new();
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
@@ -214,10 +172,10 @@ namespace TombEditor.Controls.Panel3D
                 _getViewportCamera = () => Camera;
 
                 _editor = Editor.Instance;
+                RenderingFailed += (_, _) => _editor.Configuration.Rendering3D_SafeMode = true;
                 _editor.EditorEventRaised += EditorEventRaised;
                 _editor.GetViewportCamera = _getViewportCamera;
 
-                _frustum = new Frustum();
                 _viewProjection = Matrix4x4.Identity;
 
                 _toolHandler = new ToolHandler(this);
@@ -225,8 +183,11 @@ namespace TombEditor.Controls.Panel3D
 
                 _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };
                 _flyModeTimer.Tick += FlyModeTimer_Tick;
-
-                _renderingCachedRooms = new Cache<Room, RenderingDrawingRoom>(1024, CacheRoom);
+                IsVisibleChanged += (_, _) =>
+                {
+                    if (!IsVisible)
+                        ExitFlyMode(centerCursor: false);
+                };
             }
         }
 
@@ -242,32 +203,15 @@ namespace TombEditor.Controls.Panel3D
                         _editor.GetViewportCamera = null;
                 }
 
-                _renderingStateBuffer?.Dispose();
-                _renderingTextures?.Dispose();
-                _renderingCachedRooms?.Dispose();
-                _rasterizerWireframe?.Dispose();
-                _objectHeightLineVertexBuffer?.Dispose();
-                _flybyPathVertexBuffer?.Dispose();
-                _flybyPyramidSolidVertexBuffer?.Dispose();
-                _flybyPyramidAccentVertexBuffer?.Dispose();
-                _flybyPyramidWireVertexBuffer?.Dispose();
-                _gizmo?.Dispose();
-                _sphere?.Dispose();
-                _cone?.Dispose();
-                _linesCube?.Dispose();
-                _littleCube?.Dispose();
-                _littleSphere?.Dispose();
+                _levelRenderer?.Dispose();
                 _movementTimer?.Dispose();
-                _flyModeTimer?.Stop();
+                ExitFlyMode(centerCursor: false);
 
                 if (_flyModeTimer is not null)
                     _flyModeTimer.Tick -= FlyModeTimer_Tick;
                 _flybyPreview?.Dispose();
-                _rasterizerStateDepthBias?.Dispose();
                 if (_currentWpfContextMenu != null)
                     _currentWpfContextMenu.IsOpen = false;
-                _wadRenderer?.Dispose();
-                _fontDefault?.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -279,7 +223,7 @@ namespace TombEditor.Controls.Panel3D
 
             if (_editor.SelectedObject is FlybyCameraInstance flyby)
             {
-                float minimumDistance = _coneRadius * 0.5f;
+                const float minimumDistance = 512.0f;
                 return Vector3.DistanceSquared(flyby.WorldPosition, Camera.GetPosition()) >= minimumDistance * minimumDistance;
             }
 
@@ -315,38 +259,37 @@ namespace TombEditor.Controls.Panel3D
                 _toolHandler?.Disengage();
             }
 
-            // Update rooms
-            if (obj is IEditorRoomEvent)
-            {
-                var room = ((IEditorRoomEvent)obj).Room;
+            if (obj is Editor.RoomSectorPropertiesChangedEvent or Editor.ObjectChangedEvent { Object: PortalInstance })
+                _visibility.InvalidatePortals();
 
-                _renderingCachedRooms.Remove(room);
-                if (obj is Editor.RoomGeometryChangedEvent || obj is Editor.RoomPositionChangedEvent)
+            if (obj is IEditorRoomEvent roomEvent)
+            {
+                var room = roomEvent.Room;
+
+                if (obj is Editor.RoomLightingChangedEvent)
+                    _levelRenderer?.InvalidateRoomMesh(room);
+                else
+                    InvalidateRoom(room);
+
+                if (obj is Editor.RoomGeometryChangedEvent or Editor.RoomPositionChangedEvent)
+                {
                     foreach (var portal in room.Portals)
-                        _renderingCachedRooms.Remove(portal.AdjoiningRoom);
+                        InvalidateRoom(portal.AdjoiningRoom);
+                }
             }
 
-            if (obj is Editor.ObjectChangedEvent)
-            {
-                var value = (Editor.ObjectChangedEvent)obj;
-                if (value.ChangeType != ObjectChangeType.Remove && value.Object is LightInstance)
-                    _renderingCachedRooms.Remove(value.Object.Room);
-            }
+            if (obj is Editor.ObjectChangedEvent { ChangeType: not ObjectChangeType.Remove, Object: LightInstance light })
+                _levelRenderer?.InvalidateRoomMesh(light.Room);
 
-            // Reset rooms render cache
-            if (obj is Editor.SelectedSectorsChangedEvent ||
-                obj is Editor.HighlightedSectorChangedEvent)
-                _renderingCachedRooms.Remove(_editor.SelectedRoom);
-            if (obj is Editor.SelectedRoomChangedEvent)
-                _renderingCachedRooms.Remove(((Editor.SelectedRoomChangedEvent)obj).Previous);
-            if (obj is Editor.RoomSectorPropertiesChangedEvent)
-                _renderingCachedRooms.Remove(((Editor.RoomSectorPropertiesChangedEvent)obj).Room);
-            if (obj is Editor.LoadedTexturesChangedEvent ||
+            if (obj is Editor.RoomListChangedEvent ||
+                obj is Editor.LoadedWadsChangedEvent ||
+                obj is Editor.LoadedTexturesChangedEvent ||
                 obj is Editor.LoadedImportedGeometriesChangedEvent ||
-                obj is Editor.LevelChangedEvent ||
-                obj is Editor.ConfigurationChangedEvent ||
-                obj is SectorColoringManager.ChangeSectorColoringInfoEvent)
-                _renderingCachedRooms.Clear();
+                obj is Editor.LevelChangedEvent)
+                InvalidateLevel();
+
+            if (obj is Editor.ConfigurationChangedEvent or SectorColoringManager.ChangeSectorColoringInfoEvent)
+                _levelRenderer?.InvalidateSectorColors();
 
             if (obj is Editor.ObjectBrushSettingsChangedEvent)
                 Invalidate();
@@ -361,6 +304,7 @@ namespace TombEditor.Controls.Panel3D
                     obj is Editor.SelectedSectorsChangedEvent ||
                     obj is Editor.HighlightedSectorChangedEvent ||
                     obj is Editor.SelectedRoomChangedEvent ||
+                    obj is Editor.SelectedRoomsChangedEvent ||
                     obj is Editor.ModeChangedEvent ||
                     obj is Editor.ToolChangedEvent ||
                     obj is Editor.LoadedWadsChangedEvent ||
@@ -373,10 +317,7 @@ namespace TombEditor.Controls.Panel3D
                     obj is Editor.EditorFocusedEvent)
                     Invalidate(false);
 
-            // Clean up wad renderer
-            if (obj is Editor.LoadedWadsChangedEvent ||
-                obj is Editor.LevelChangedEvent)
-                _wadRenderer?.GarbageCollect();
+
 
             // Update cursor
             if (obj is Editor.ActionChangedEvent)
@@ -413,7 +354,7 @@ namespace TombEditor.Controls.Panel3D
             // Stop camera animation if level is changing
             if (obj is Editor.LevelChangedEvent)
             {
-                _roomsDistanceCache = null;
+                ExitFlyMode(centerCursor: false);
                 _movementTimer.Stop(true);
 
                 if (_editor.CameraPreviewMode != CameraPreviewType.None)
@@ -437,8 +378,19 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            if (obj is Editor.SelectedObjectChangedEvent)
+            if (obj is Editor.SelectedObjectChangedEvent selectionChange)
+            {
                 _highlightedObjects = HighlightedObjects.Create(_editor.SelectedObject);
+                _gizmo?.ResetInteraction();
+
+                if (_gizmoEnabled)
+                {
+                    CancelPointer();
+
+                    if (selectionChange.Previous is GhostBlockInstance { Room: { } room })
+                        _editor.RoomSectorPropertiesChange(room);
+                }
+            }
 
             if (obj is Editor.HighlightedSplitChangedEvent)
                 Invalidate(false);
@@ -453,19 +405,20 @@ namespace TombEditor.Controls.Panel3D
             if (_editor.CameraPreviewMode != CameraPreviewType.None)
                 return;
 
-            if ((ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
+            if (!_editor.FlyMode && (ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
                 _movementTimer.Engage(e.KeyCode);
         }
 
         protected override void OnKeyUp(KeyEventArgs e)
         {
             base.OnKeyUp(e);
-            _movementTimer.Stop();
+
+            _movementTimer.Release(e.KeyCode);
 
             if (_editor.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
-            if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(hk => hk.HasFlag(e.KeyCode)))
+            if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(key => (key & Keys.KeyCode) == e.KeyCode))
                 _editor.HighlightedSplit = 0;
         }
 
@@ -520,14 +473,9 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnLostFocus(EventArgs e)
         {
             base.OnLostFocus(e);
+            ExitFlyMode(centerCursor: false);
             _movementTimer.Stop();
-        }
-
-        // Do NOT call this method to redraw the scene!
-        // Call Invalidate() instead to schedule a redraw in the message loop.
-        protected override void OnDraw()
-        {
-            DrawScene();
+            _editor.HighlightedSplit = 0;
         }
     }
 }

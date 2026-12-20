@@ -11,7 +11,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 [TestClass]
 public class SharedOutputPackageTests
 {
-	private static readonly string[] s_guardedPackages = ["NLog", "System.IO.Pipelines", "System.Text.Json", "System.Text.Encodings.Web"];
+	private static readonly string[] s_guardedPackages = ["AvalonEdit", "NLog", "System.IO.Pipelines", "System.Text.Json", "System.Text.Encodings.Web"];
 
 	private static readonly string[] s_guardedPrefixes = ["Microsoft.Extensions."];
 
@@ -75,8 +75,9 @@ public class SharedOutputPackageTests
 		// The test projects, the demos and the build tools write to their own output folders (Directory.Build.props).
 		string[] skipped = [".Tests", "Demo", "NgXmlBuilder", "LuaApiBuilder", "Tools"];
 
-		return Directory.EnumerateFiles(root, "project.assets.json", SearchOption.AllDirectories)
-			.Where(static file => file.EndsWith(Path.Combine("obj", "project.assets.json"), StringComparison.Ordinal))
+		return Directory.EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
+			.Select(static project => Path.Combine(Path.GetDirectoryName(project) ?? string.Empty, "obj", "project.assets.json"))
+			.Where(File.Exists)
 			.Where(file => !skipped.Any(name => Path.GetRelativePath(root, file).Contains(name, StringComparison.Ordinal)))
 			.Where(file => !Path.GetRelativePath(root, file).StartsWith("Build", StringComparison.Ordinal));
 	}

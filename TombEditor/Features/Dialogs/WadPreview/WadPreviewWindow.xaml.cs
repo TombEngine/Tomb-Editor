@@ -5,7 +5,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Interop;
 using TombEditor.Controls;
-using TombLib.Rendering;
 using TombLib.Wad;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Input;
@@ -21,7 +20,7 @@ public partial class WadPreviewWindow : Window
     private readonly WadTreeView _wadTree;
     private readonly EditorItemPreview _panelItem;
 
-    public WadPreviewWindow(RenderingDevice device, Editor editor)
+    public WadPreviewWindow(Editor editor)
     {
         InitializeComponent();
 
@@ -29,7 +28,7 @@ public partial class WadPreviewWindow : Window
         {
             AnimatePreview = editor.Configuration.RenderingItem_Animate
         };
-        _panelItem.InitializeRendering(device, editor.Configuration.RenderingItem_Antialias);
+        _panelItem.InitializePreview();
 
         _wadTree = wadTree;
         _wadTree.SelectedWadObjectIdsChanged += OnTreeSelectionChanged;

@@ -1,0 +1,496 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using TombLib.Graphics;
+using TombLib.Rendering.Graphics.Backends.Vulkan;
+using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Preview;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace TombLib.Rendering.Graphics.Tests.Preview;
+
+[TestClass]
+public sealed class WadObjectPreviewRendererTests
+{
+    private static WadMesh CreateRedVertexMesh()
+    {
+        var white = ImageC.CreateNew(4, 4);
+        white.ToByteArray().AsSpan().Fill(byte.MaxValue);
+        var mesh = new WadMesh
+        {
+            LightingType = WadMeshLightingType.VertexColors,
+            VertexPositions = [new(-1, -1, 0.5f), new(1, -1, 0.5f), new(0, 1, 0.5f)],
+            VertexColors = [Vector3.UnitX, Vector3.UnitX, Vector3.UnitX]
+        };
+        mesh.Polys.Add(new WadPolygon
+        {
+            Shape = WadPolygonShape.Triangle,
+            Index1 = 1,
+            Index2 = 2,
+            Texture = new TextureArea
+            {
+                DoubleSided = true,
+                Texture = new WadTexture(white),
+                TexCoord1 = Vector2.UnitX,
+                TexCoord2 = Vector2.UnitY
+            }
+        });
+
+        return mesh;
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ObjectPreviewsShowTheUntintedTextureForStaticsAndMoveables()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var moveable = new WadMoveable(new WadMoveableId(1));
+        moveable.Bones.Add(new WadBone { Mesh = mesh });
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 65, 65);
+
+            uint Center(IWadObject model)
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, model, Matrix4x4.Identity));
+                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4);
+            }
+
+            Assert.AreEqual(0xFFFFFFFFu, Center(item));
+            Assert.AreEqual(0xFFFFFFFFu, Center(moveable));
+
+            var incomplete = new WadMoveable(new WadMoveableId(2))
+            {
+                Skin = new WadMesh { VertexPositions = [Vector3.Zero] }
+            };
+            var rigid = mesh.Clone();
+            rigid.Hidden = true;
+            incomplete.Bones.Add(new WadBone { Mesh = rigid });
+            Assert.AreEqual(0xFFFFFFFFu, Center(incomplete));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void EditorLightingSwitchesBetweenClassicLuminanceTenColorsAndUnlitAnimation()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 65, 65);
+
+            uint Center(bool skin = false)
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands =>
+                {
+                    if (skin)
+                    {
+                        renderer.RenderSkin(commands, mesh, Matrix4x4.Identity, [Matrix4x4.Identity]);
+                        return;
+                    }
+
+                    renderer.BeginMeshBatch();
+                    renderer.QueueLitMesh(mesh, Matrix4x4.Identity);
+                    renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+                });
+                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4);
+            }
+
+            Assert.AreEqual(0xFFFF0000u, Center());
+            renderer.UseVertexLuminance = true;
+            Assert.AreEqual(0xFF363636u, Center());
+            renderer.UseVertexLuminance = false;
+            Assert.AreEqual(0xFFFF0000u, Center());
+            Assert.AreEqual(0xFFFFFFFFu, Center(skin: true));
+            mesh.LightingType = WadMeshLightingType.Normals;
+            Assert.AreEqual(0xFFFFFFFFu, Center());
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void RepeatedLightingEditsMatchRebuiltQuadColorsAndPreserveBounds()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
+        mesh.VertexPositions = [new(-1, -1, 0.5f), new(1, -1, 0.5f), new(1, 1, 0.5f), new(-1, 1, 0.5f)];
+        mesh.VertexColors.Add(Vector3.UnitX);
+        var quad = mesh.Polys[0];
+        quad.Shape = WadPolygonShape.Quad;
+        quad.Index3 = 3;
+        quad.Texture.TexCoord2 = new Vector2(4, 4);
+        quad.Texture.TexCoord3 = new Vector2(0, 4);
+        mesh.Polys[0] = quad;
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        Assert.IsTrue(device.ValidationEnabled);
+        using var renderer = new WadObjectPreviewRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        byte[] Draw(bool relight) => surface.Draw(Vector4.Zero, commands =>
+        {
+            renderer.BeginMeshBatch();
+
+            if (relight)
+                renderer.UpdateDeformation(commands, mesh, colorsOnly: true);
+
+            renderer.QueueLitMesh(mesh, Matrix4x4.Identity);
+            renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+        });
+
+        var red = Draw(false);
+        mesh.VertexColors = [Vector3.UnitY, Vector3.UnitZ, Vector3.One, Vector3.UnitX];
+        var firstEdit = Draw(true);
+        Assert.IsFalse(red.AsSpan().SequenceEqual(firstEdit));
+
+        mesh.VertexColors.Reverse();
+        var secondEdit = Draw(true);
+        Assert.IsFalse(firstEdit.AsSpan().SequenceEqual(secondEdit));
+        Assert.IsTrue(renderer.TryGetMeshBounds(mesh, out var bounds));
+        Assert.AreEqual(mesh.CalculateBoundingBox(), bounds);
+
+        renderer.InvalidateMesh(mesh);
+        CollectionAssert.AreEqual(secondEdit, Draw(false));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SkinAndRigidMeshShareTheSelectedTextureFilter()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 64, 64);
+        var renderer = viewport.Objects;
+        var mesh = CreateRedVertexMesh();
+        var image = ImageC.CreateNew(4, 4);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, (byte)(x < 2 ? 255 : 0), 0, 0);
+        }
+
+        var polygon = mesh.Polys[0];
+        polygon.Texture.Texture = new WadTexture(image);
+        polygon.Texture.TexCoord1 = new Vector2(4, 0);
+        polygon.Texture.TexCoord2 = new Vector2(2, 4);
+        mesh.Polys[0] = polygon;
+
+        byte[] Draw(bool skin) => surface.Draw(Vector4.Zero, commands =>
+        {
+            if (skin)
+            {
+                renderer.RenderSkin(commands, mesh, Matrix4x4.Identity, [Matrix4x4.Identity]);
+                return;
+            }
+
+            renderer.BeginMeshBatch();
+            renderer.QueueMesh(mesh, Matrix4x4.Identity);
+            renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+        });
+
+        renderer.Bilinear = false;
+        var nearest = Draw(false);
+        CollectionAssert.AreEqual(nearest, Draw(true));
+        renderer.Bilinear = true;
+        var filtered = Draw(false);
+        CollectionAssert.AreNotEqual(nearest, filtered);
+        CollectionAssert.AreEqual(filtered, Draw(true));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void EditorMaterialsKeepCutoutsAndAdditiveFacesSeparateFromAlphaBlending(bool skin)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+        var renderer = viewport.Objects;
+        var background = new Vector4(0.0f, 0.0f, 1.0f, 1.0f);
+
+        static WadMesh Face(byte alpha, BlendMode mode)
+        {
+            var mesh = CreateRedVertexMesh();
+            var image = ImageC.CreateNew(4, 4);
+
+            for (int y = 0; y < image.Height; y++)
+            {
+                for (int x = 0; x < image.Width; x++)
+                    image.SetPixel(x, y, 255, 0, 0, alpha);
+            }
+
+            var polygon = mesh.Polys[0];
+            polygon.Texture.Texture = new WadTexture(image);
+            polygon.Texture.BlendMode = mode;
+            mesh.Polys[0] = polygon;
+            return mesh;
+        }
+
+        uint Center(WadMesh mesh)
+        {
+            var pixels = surface.Draw(background, commands =>
+            {
+                if (skin)
+                {
+                    renderer.RenderSkin(commands, mesh, Matrix4x4.Identity, [Matrix4x4.Identity]);
+                    return;
+                }
+
+                renderer.BeginMeshBatch();
+                renderer.QueueMesh(mesh, Matrix4x4.Identity);
+                renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+            });
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        var normal = Face(64, BlendMode.Normal);
+        var additive = Face(64, BlendMode.Additive);
+        Assert.AreEqual(0xFF0000u, Center(normal));
+        Assert.AreEqual(0x4000FFu, Center(additive));
+        Assert.AreEqual(0x0000FFu, Center(Face(0, BlendMode.Normal)));
+        renderer.BlendTransparentFaces = true;
+        Assert.AreEqual(0x4000BFu, Center(normal));
+        Assert.AreEqual(0x4000FFu, Center(additive));
+        renderer.AlphaTest = false;
+        Assert.AreEqual(0xFF0000u, Center(additive));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SkinPickingTracksTheRenderedPoseAndInterpolatesBoneWeightsAtTheHit()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
+        const int last = WadMoveablePose.MaxBones - 1;
+        mesh.VertexWeights =
+        [
+            new VertexWeight { Index = [last, 0, 0, 0], Weight = [0.8f, 0.2f, 0, 0] },
+            new VertexWeight { Index = [0, last, 0, 0], Weight = [1, 0, 0, 0] },
+            new VertexWeight { Index = [last, 0, 0, 0], Weight = [0.5f, 0.5f, 0, 0] }
+        ];
+        var moveable = new WadMoveable(new WadMoveableId(1));
+
+        for (int i = 0; i < last; i++)
+            moveable.Bones.Add(new WadBone { Mesh = mesh });
+
+        moveable.Bones.Add(new WadBone { Mesh = mesh, Translation = Vector3.UnitX });
+        var pose = new AnimationPose(moveable);
+        pose.AnimationTransforms[last] = pose.BindPoseTransforms[last];
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        byte[] Draw(bool animated = true)
+        {
+            viewport.Begin();
+            return surface.Draw(Vector4.Zero, commands => viewport.DrawSkin(commands, mesh, pose, Matrix4x4.Identity, animated));
+        }
+
+        var left = new Ray(new Vector3(-0.5f, -0.5f, 0), Vector3.UnitZ);
+        var right = new Ray(new Vector3(0.5f, -0.5f, 0), Vector3.UnitZ);
+        var bindPixels = Draw();
+        Assert.IsTrue(bindPixels[(48 * 65 + 16) * 4 + 3] > 0);
+        float nearest = 0.25f;
+        Assert.AreEqual(-1, viewport.PickSkinBone(left, ref nearest));
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(last, viewport.PickSkinBone(left, ref nearest));
+        Assert.AreEqual(0.5f, nearest, 0.0001f);
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(0, viewport.PickSkinBone(right, ref nearest));
+
+        pose.AnimationTransforms[last] = pose.BindPoseTransforms[last] * Matrix4x4.CreateTranslation(0.8f, 0.0f, 0.0f);
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(last, viewport.PickSkinBone(left, ref nearest));
+        var animatedPixels = Draw();
+        Assert.AreEqual(0, (int)animatedPixels[(48 * 65 + 16) * 4 + 3]);
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(-1, viewport.PickSkinBone(left, ref nearest));
+
+        CollectionAssert.AreEqual(bindPixels, Draw(animated: false));
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(last, viewport.PickSkinBone(left, ref nearest));
+        CollectionAssert.AreEqual(animatedPixels, Draw());
+
+        viewport.Begin();
+        Assert.AreEqual(-1, viewport.PickSkinBone(right, ref nearest));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void EnlargedSpriteMapsTheViewportToTexelCenters()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new WadObjectPreviewRenderer(device);
+        using var surface = new OffscreenSurface(device, 81, 65);
+        var image = ImageC.CreateNew(4, 4);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, (byte)(x * 60), (byte)(y * 60), 0);
+        }
+
+        var sprite = new WadTexture(image);
+        var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderSprite(commands, sprite, 81, 65));
+        uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, (y * 81 + x) * 4);
+
+        Assert.AreEqual(0u, Pixel(10, 4));
+        Assert.AreEqual(0xFF000000u, Pixel(12, 4));
+        Assert.AreEqual(0xFF3C3C00u, Pixel(24, 16));
+        Assert.AreEqual(0xFF787800u, Pixel(56, 48));
+        Assert.AreEqual(0xFFB4B400u, Pixel(68, 60));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void WideSpriteRetainsItsAspectAndSamplesBothEndsOfTheOriginal()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var image = ImageC.CreateNew(4096, 256);
+        var source = MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan());
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            var row = source.Slice(y * image.Width, image.Width);
+            row[..2048].Fill(0xFFFF0000u);
+            row[2048..].Fill(0xFF00FF00u);
+        }
+
+        var sprite = new WadTexture(image);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 257, 65);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderSprite(commands, sprite, 257, 65));
+            uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, (y * 257 + x) * 4);
+
+            Assert.AreEqual(0xFFFF0000u, Pixel(24, 32));
+            Assert.AreEqual(0xFF00FF00u, Pixel(232, 32));
+            Assert.AreEqual(0u, Pixel(128, 20));
+            Assert.AreEqual(4096, sprite.Image.Width);
+            Assert.AreEqual(256, sprite.Image.Height);
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ExpandingTheAtlasPreservesCachedSpritesAcrossLayers()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        static WadTexture Sprite(uint color)
+        {
+            // Each square takes more than half the layer along both axes.
+            var image = ImageC.CreateNew(1100, 1100);
+            MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan()).Fill(color);
+            return new WadTexture(image);
+        }
+
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 65, 65);
+            var red = Sprite(0xFFFF0000);
+            var green = Sprite(0xFF00FF00);
+            var blue = Sprite(0xFF0000FF);
+
+            uint Center(WadTexture sprite)
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderSprite(commands, sprite, 65, 65));
+                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4);
+            }
+
+            Assert.AreEqual(0xFFFF0000u, Center(red));
+            Assert.AreEqual(0xFF00FF00u, Center(green));
+            Assert.AreEqual(0xFF0000FFu, Center(blue));
+            Assert.AreEqual(0xFFFF0000u, Center(red));
+            Assert.AreEqual(0xFF00FF00u, Center(green));
+            renderer.InvalidateAll();
+            Assert.AreEqual(0xFF0000FFu, Center(blue));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void EngineMoveablesProduceVisiblePixelsWithoutAWindow()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Wads", "TombEngine.wad2");
+        var wad = Wad2Loader.LoadFromFile(path, withSounds: false);
+        Assert.IsTrue(wad.Moveables.Count > 0);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 128, 128);
+            var pixels = new byte[128 * 128 * 4];
+
+            foreach (var item in wad.Moveables.Values)
+            {
+                var camera = renderer.CreateCamera(item, 50.0f);
+                Assert.IsNotNull(camera, $"Missing bounds for moveable {item.Id.TypeId}.");
+                var projection = camera.GetViewProjectionMatrix(128, 128);
+                surface.Draw(Vector4.Zero, commands => renderer.Render(commands, item, projection), pixels);
+                Assert.IsTrue(pixels.AsSpan().ContainsAnyExcept((byte)0), $"Empty preview for moveable {item.Id.TypeId}.");
+            }
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+}

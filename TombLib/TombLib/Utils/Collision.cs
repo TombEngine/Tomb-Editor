@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Numerics;
 
 namespace TombLib.Utils
@@ -565,7 +567,13 @@ namespace TombLib.Utils
         /// this method returns false.
         /// </remarks>
         public static bool RayIntersectsTriangle(Ray ray, Vector3 vertex1, Vector3 vertex2, Vector3 vertex3, bool bothSides, out float distance)
+            => RayIntersectsTriangle(ray, vertex1, vertex2, vertex3, bothSides, out distance, out _);
+
+        /// <summary>Returns the distance and barycentric weights in vertex order for a triangle hit.</summary>
+        public static bool RayIntersectsTriangle(Ray ray, Vector3 vertex1, Vector3 vertex2, Vector3 vertex3, bool bothSides,
+            out float distance, out Vector3 barycentric)
         {
+            barycentric = default;
             //Source: Fast Minimum Storage Ray / Triangle Intersection
             //Reference: http://www.cs.virginia.edu/~gfx/Courses/2003/ImageSynthesis/papers/Acceleration/Fast%20MinimumStorage%20RayTriangle%20Intersection.pdf
 
@@ -651,6 +659,7 @@ namespace TombLib.Utils
             }
 
             distance = raydistance;
+            barycentric = new Vector3(1.0f - triangleU - triangleV, triangleU, triangleV);
             return true;
         }
 

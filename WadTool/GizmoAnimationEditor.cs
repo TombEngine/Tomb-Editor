@@ -1,5 +1,6 @@
-﻿using System.Numerics;
-using SharpDX.Toolkit.Graphics;
+#nullable enable
+
+using System.Numerics;
 using TombLib.Graphics;
 using WadTool.Controls;
 using TombLib;
@@ -15,9 +16,7 @@ namespace WadTool
         private Quaternion _pickQuaternion;
         private Vector3 _pickEuler;
 
-        public GizmoAnimationEditor(AnimationEditor editor, GraphicsDevice device,
-                                    Effect effect, PanelRenderingAnimationEditor control)
-            : base(device, effect)
+        internal GizmoAnimationEditor(AnimationEditor editor, PanelRenderingAnimationEditor control)
         {
             _editor = editor;
             _configuration = editor.Tool.Configuration;

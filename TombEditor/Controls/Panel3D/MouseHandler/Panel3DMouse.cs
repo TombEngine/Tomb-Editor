@@ -23,6 +23,9 @@ namespace TombEditor.Controls.Panel3D
     {
         private void OnMouseButtonUp(MouseButtons button, Point location)
         {
+            if (_editor.FlyMode || (PressedButtons & MouseButtons.Left) != 0)
+                return;
+
             switch (button)
             {
                 case MouseButtons.Left:
@@ -46,40 +49,43 @@ namespace TombEditor.Controls.Panel3D
                 _noSelectionConfirm = false;
             }
 
-            _toolHandler.Disengage();
+            EndGesture();
+        }
+
+        protected override void OnPointerCanceled()
+        {
+            _noSelectionConfirm = false;
+            _objectPlaced = false;
+            EndGesture();
+        }
+
+        private void EndGesture()
+        {
+            _toolHandler?.Disengage();
             _doSectorSelection = false;
             _gizmoEnabled = false;
             _dragObjectMoved = false;
             _dragObjectPicked = false;
-
             HandleBrushMouseUp();
-
-            if (_gizmo.MouseUp())
-                Invalidate();
-
-            Capture = false;
+            _gizmo?.MouseUp();
             Invalidate();
         }
-
         private void OnMouseButtonDown(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode)
-                return;
-
-            _lastMousePosition = location;
-
-            // End camera preview on any mouse click
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
             {
-                ToggleCameraPreview(false);
+                CancelPointer();
+
+                if (_editor.CameraPreviewMode != CameraPreviewType.None)
+                    ToggleCameraPreview(false);
+
                 return;
             }
 
+            _lastMousePosition = location;
+
             _doSectorSelection = false;
             _objectPlaced = false;
-
-            //https://stackoverflow.com/questions/14191219/receive-mouse-move-even-cursor-is-outside-control
-            Capture = true; // Capture mouse for zoom and panning
 
             switch (button)
             {
@@ -159,7 +165,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseWheelScroll(int delta, Point location)
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
                 return;
 
             if (_movementTimer.Animating)

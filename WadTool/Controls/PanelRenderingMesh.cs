@@ -1,20 +1,20 @@
 #nullable enable
 
+using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
-using SharpDX.Toolkit.Graphics;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
-using System.Linq;
 using System.Numerics;
 using System.Windows.Threading;
 using TombLib;
 using TombLib.Graphics;
-using TombLib.Graphics.Primitives;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Rendering;
+using TombLib.Rendering.Graphics.Text;
+using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
@@ -35,6 +35,8 @@ public class PanelRenderingMesh : RenderingPanel
             if (_mesh == value)
                 return;
 
+            ResetMeshInteraction();
+            _viewport?.Objects.InvalidateAll();
             _mesh = value;
             _previewMesh = _mesh is null ? null : _mesh.Clone();
             InitializeVertexBuffer();
@@ -51,7 +53,7 @@ public class PanelRenderingMesh : RenderingPanel
     private WadMesh _mesh;
 
     public WadMesh VisibleMesh => ((_editingMode == MeshEditingMode.VertexWeights || _previewTimer.IsEnabled) && _previewMesh is not null) ? _previewMesh : _mesh;
-    private WadMesh _previewMesh;
+    private WadMesh? _previewMesh;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public MeshEditingMode EditingMode
@@ -69,6 +71,7 @@ public class PanelRenderingMesh : RenderingPanel
                 ColorizeVertexWeights();
 
             CurrentElement = -1;
+            ResetMeshInteraction();
             _editingMode = value;
             Invalidate();
         }
@@ -114,9 +117,6 @@ public class PanelRenderingMesh : RenderingPanel
             }
 
             _tool.MeshEditorElementChanged(_currentElement);
-
-            if (EditingMode == MeshEditingMode.VertexWeights && value != -1)
-                ColorizeVertexWeights();
         }
     }
     private int _currentElement = -1;
@@ -160,8 +160,9 @@ public class PanelRenderingMesh : RenderingPanel
             if (_bilinear == value)
                 return;
 
-            _wadRenderer.Dispose();
-            _wadRenderer = new WadRenderer(_device, false, value, 4096, 2048, false);
+            if (_viewport is not null)
+                _viewport.Objects.Bilinear = value;
+
             _bilinear = value;
             Invalidate();
         }
@@ -192,6 +193,9 @@ public class PanelRenderingMesh : RenderingPanel
             if (_drawInformationForAllElements == value)
                 return;
 
+            if (!value && EditingMode == MeshEditingMode.Sphere)
+                ResetMeshInteraction();
+
             _drawInformationForAllElements = value;
             Invalidate();
         }
@@ -209,7 +213,7 @@ public class PanelRenderingMesh : RenderingPanel
         get
         {
             int safeIndex = int.MaxValue;
-            if (_tool.DestinationWad.GameVersion != TRVersion.Game.TombEngine)
+            if (_tool.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine))
             {
                 if (_mesh.VertexPositions.Count <= 255)
                     safeIndex = 127;
@@ -224,32 +228,35 @@ public class PanelRenderingMesh : RenderingPanel
         }
     }
 
-    private float VertexSphereRadius
+    // Scale marker diameter with the average edge length, excluding quad diagonals.
+    private float GetVertexDiameter()
     {
-        // A helper function to define vertex pick sphere radius
-        get
+        if (_mesh is null || _mesh.VertexPositions.Count == 0)
+            return 0.0f;
+
+        var positions = _mesh.VertexPositions;
+        double total = 0.0;
+        int count = 0;
+
+        foreach (var face in _mesh.Polys)
         {
-            var distances = new List<float>();
+            total += Vector3.Distance(positions[face.Index0], positions[face.Index1]);
+            total += Vector3.Distance(positions[face.Index1], positions[face.Index2]);
 
-            if (Mesh is null || Mesh.VertexPositions.Count == 0)
-                return 0;
-
-            foreach (var p in Mesh.Polys)
+            if (face.IsTriangle)
             {
-                distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index0], Mesh.VertexPositions[p.Index1]));
-                distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index1], Mesh.VertexPositions[p.Index2]));
-
-                if (p.IsTriangle)
-                    distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index2], Mesh.VertexPositions[p.Index0]));
-                else
-                {
-                    distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index2], Mesh.VertexPositions[p.Index3]));
-                    distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index3], Mesh.VertexPositions[p.Index0]));
-                }
+                total += Vector3.Distance(positions[face.Index2], positions[face.Index0]);
+                count += 3;
             }
-
-            return distances.Sum() / distances.Count / 12.0f;
+            else
+            {
+                total += Vector3.Distance(positions[face.Index2], positions[face.Index3]);
+                total += Vector3.Distance(positions[face.Index3], positions[face.Index0]);
+                count += 4;
+            }
         }
+
+        return count == 0 ? 0.0f : (float)total / count / 12.0f;
     }
 
     // General state
@@ -259,88 +266,57 @@ public class PanelRenderingMesh : RenderingPanel
     private bool _actionStarted;
     private bool _highlightFace;
     private Point _lastMousePosition;
-    private List<Vector3> _lastElementPos = new List<Vector3>();
-    private List<int> _clickchain = new List<int>();
-
-    // Legacy rendering state
-    private GraphicsDevice _device;
-    private RasterizerState _rasterizerWireframe;
-    private VertexInputLayout _layout;
-    private GeometricPrimitive _littleSphere;
-    private GeometricPrimitive _bigSphere;
-    private GeometricPrimitive _plane;
+    private int _lastPickedVertex = -1;
     private float _normalLength = 1.0f;
-    private Buffer<SolidVertex> _faceVertexBuffer;
-    private WadRenderer _wadRenderer;
-    private WadStatic _dummyStatic = new WadStatic(new WadStaticId(0));
-
-    // Rendering state
-    private RenderingTextureAllocator _fontTexture;
-    private RenderingFont _fontDefault;
 
     // Vertex effect preview
     private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private int _frameCount;
 
     // Vertex weight preview
-    private const int _maxBones = 32;
-    private Vector4[] _boneColors = new Vector4[_maxBones];
+    private static readonly Vector4[] s_boneColors = GenerateBoneColors();
 
     // Gizmo
     private GizmoMeshEditor _gizmo;
+    private WadViewportRenderer? _viewport;
+    private bool _vertexColorsDirty;
+    private float _vertexRadius;
 
     // Constants
     private readonly List<int> _oldLaraHairIndices = new List<int>() { 37, 38, 39, 40 };
     private readonly List<int> _youngLaraHairIndices = new List<int>() { 68, 69, 70, 71, 76, 77, 78, 79 };
+
+    protected override bool Antialias => _tool.Configuration.RenderingItem_Antialias;
 
     protected override Vector4 ClearColor => _tool.Configuration.RenderingItem_BackgroundColor;
 
     public PanelRenderingMesh()
     {
         _previewTimer.Tick += new EventHandler(PreviewTimer_Tick);
-        GenerateBoneColors();
     }
 
-    public void InitializeRendering(WadToolClass tool, DeviceManager deviceManager)
+    public void InitializeRendering(WadToolClass tool)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
-        base.InitializeRendering(deviceManager.Device, tool.Configuration.RenderingItem_Antialias);
         _tool = tool;
 
-        // Legacy rendering
+        try
         {
-            _device = deviceManager.___LegacyDevice;
-            _wadRenderer = new WadRenderer(deviceManager.___LegacyDevice, false, false, 4096, 2048, false);
-
-            _fontTexture = deviceManager.Device.CreateTextureAllocator(new RenderingTextureAllocator.Description { Size = new VectorInt3(512, 512, 2) });
-            _fontDefault = deviceManager.Device.CreateFont(new RenderingFont.Description
-            {
-                FontName = _tool.Configuration.Rendering3D_FontName,
-                FontSize = (int)System.Math.Round(_tool.Configuration.Rendering3D_FontSize * TombLib.WPF.Controls.Rendering.RenderingDpi.FontScale),
-                FontIsBold = _tool.Configuration.Rendering3D_FontIsBold,
-                TextureAllocator = _fontTexture
-            });
-
-            _rasterizerWireframe = RasterizerState.New(_device, new SharpDX.Direct3D11.RasterizerStateDescription
-            {
-                CullMode = SharpDX.Direct3D11.CullMode.None,
-                DepthBias = 0,
-                DepthBiasClamp = 0,
-                FillMode = SharpDX.Direct3D11.FillMode.Wireframe,
-                IsAntialiasedLineEnabled = true,
-                IsDepthClipEnabled = true,
-                IsFrontCounterClockwise = false,
-                IsMultisampleEnabled = true,
-                IsScissorEnabled = false,
-                SlopeScaledDepthBias = 0
-            });
-
-            _littleSphere = GeometricPrimitive.Sphere.New(_device, 2, 4);
-            _bigSphere = GeometricPrimitive.Sphere.New(_device, 1, 10);
-            _plane = GeometricPrimitive.GridPlane.New(_device, 8, 4);
-            _gizmo = new GizmoMeshEditor(_tool.Configuration, _device, DeviceManager.DefaultDeviceManager.___LegacyEffects["Solid"], this);
+            var device = SharedGraphicsDevice;
+            var viewport = new WadViewportRenderer(device);
+            viewport.Objects.BlendTransparentFaces = true;
+            _viewport = viewport;
+            viewport.Objects.Bilinear = Bilinear;
+            _gizmo = new GizmoMeshEditor(tool.Configuration, this);
+            InitializeSurface(device, commands => DrawMesh(commands, viewport));
+        }
+        catch
+        {
+            _viewport?.Dispose();
+            _viewport = null;
+            throw;
         }
     }
 
@@ -348,366 +324,215 @@ public class PanelRenderingMesh : RenderingPanel
     {
         if (disposing)
         {
+            _viewport?.Dispose();
             _previewTimer.Stop();
-            _previewTimer.Tick -= new EventHandler(PreviewTimer_Tick);
-
-            _gizmo?.Dispose();
-            _rasterizerWireframe?.Dispose();
-            _littleSphere?.Dispose();
-            _bigSphere?.Dispose();
-            _plane?.Dispose();
-            _wadRenderer?.Dispose();
-            _fontDefault?.Dispose();
+            _previewTimer.Tick -= PreviewTimer_Tick;
         }
+
         base.Dispose(disposing);
     }
 
-    protected override void OnDraw()
+    private void DrawMesh(ICommandList commands, WadViewportRenderer viewport)
     {
-        if (VisibleMesh is null)
+        if (VisibleMesh is not { } mesh)
             return;
 
-        // To make sure things are in a defined state for legacy rendering...
-        ((TombLib.Rendering.DirectX11.Dx11RenderingSwapChain)SwapChain).BindForce();
-        ((TombLib.Rendering.DirectX11.Dx11RenderingDevice)Device).ResetState();
-
-        var viewProjection = Camera.GetViewProjectionMatrix(ClientSize.Width, ClientSize.Height);
-        var solidEffect = DeviceManager.DefaultDeviceManager.___LegacyEffects["Solid"];
-
-        _device.SetDepthStencilState(_device.DepthStencilStates.Default);
+        var size = ClientSize;
+        var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
+        viewport.Begin();
 
         if (DrawGrid)
+            viewport.Lines.AddGrid(Vector3.Zero, 8);
+
+        bool weights = EditingMode == MeshEditingMode.VertexWeights;
+        bool faces = EditingMode == MeshEditingMode.FaceAttributes;
+        bool sphere = EditingMode == MeshEditingMode.Sphere;
+
+        if (!WireframeMode && !weights && !(faces && DrawExtraInfo))
         {
-            _device.SetRasterizerState(_rasterizerWireframe);
+            viewport.Objects.UseVertexLuminance = _tool.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
+            bool colors = EditingMode == MeshEditingMode.VertexColorsAndNormals || _previewTimer.IsEnabled;
 
-            // Draw the grid
-            _device.SetVertexBuffer(0, _plane.VertexBuffer);
-            _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, _plane.VertexBuffer));
-            _device.SetIndexBuffer(_plane.IndexBuffer, true);
-
-            solidEffect.Parameters["ModelViewProjection"].SetValue(viewProjection.ToSharpDX());
-            solidEffect.Parameters["Color"].SetValue(Vector4.One);
-            solidEffect.Techniques[0].Passes[0].Apply();
-
-            _device.Draw(PrimitiveType.LineList, _plane.VertexBuffer.ElementCount);
-        }
-
-        _dummyStatic.Mesh = VisibleMesh;
-        _dummyStatic.Version = DataVersion.GetNext();
-        var mesh = _wadRenderer.GetStatic(_dummyStatic);
-        mesh.UpdateBuffers(Camera.GetPosition());
-
-        var world  = Matrix4x4.Identity;
-
-        var textToDraw  = new List<Text>();
-        var linesToDraw = new List<SolidVertex>();
-
-        // At first, draw either vertex spheres (if mode is set to vertex remap)
-        // or individual colored shininess faces (if mode is set to shininess editing).
-
-        if (EditingMode == MeshEditingMode.VertexRemap ||
-            EditingMode == MeshEditingMode.VertexEffects ||
-            EditingMode == MeshEditingMode.VertexWeights ||
-            EditingMode == MeshEditingMode.VertexColorsAndNormals)
-        {
-            // Draw model first in vertex or sphere modes
-            DrawModel(mesh, world * viewProjection);
-
-            _device.SetRasterizerState(_device.RasterizerStates.CullBack);
-            _device.SetBlendState(_device.BlendStates.AlphaBlend);
-            _device.SetDepthStencilState(_device.DepthStencilStates.Default);
-
-            _device.SetVertexBuffer(_littleSphere.VertexBuffer);
-            _device.SetVertexInputLayout(_littleSphere.InputLayout);
-            _device.SetIndexBuffer(_littleSphere.IndexBuffer, _littleSphere.IsIndex32Bits);
-
-            var safeIndex    = SafeVertexRemapLimit;
-
-            for (int i = 0; i < _mesh.VertexPositions.Count; i++)
+            if (_previewTimer.IsEnabled)
             {
-                var selected = (i == _currentElement);
-
-                // Don't draw vertices from clickchain
-                if (!selected && _currentElement != -1 && _mesh.VertexPositions[i] == _mesh.VertexPositions[_currentElement])
-                    continue;
-
-                var posMatrix = Matrix4x4.Identity * Matrix4x4.CreateTranslation(VisibleMesh.VertexPositions[i]) * viewProjection;
-                solidEffect.Parameters["ModelViewProjection"].SetValue(posMatrix.ToSharpDX());
-
-                if (selected)
-                {
-                    // Highlight selection
-                    solidEffect.Parameters["Color"].SetValue(new Vector4(1, 0, 0, 0.5f));
-                }
-                else
-                {
-                    switch (EditingMode)
-                    {
-                        case MeshEditingMode.VertexRemap:
-
-                            // Highlight safe remap indices
-                            if (i <= safeIndex)
-                                solidEffect.Parameters["Color"].SetValue(new Vector4(0, 0.3f, 1, 0.8f));
-                            else
-                                solidEffect.Parameters["Color"].SetValue(new Vector4(0.8f, 0.8f, 0, 0.8f));
-                            break;
-
-                        case MeshEditingMode.VertexEffects:
-
-                            // Mix glow and move attributes for now as green and blue color components for vertex spheres.
-                            // TODO: If in future there will be more vertex attributes, another way of indication must be invented.
-                            if (_mesh.HasAttributes)
-                            {
-                                var glowPower = _mesh.VertexAttributes[i].Glow == 0 ? 0 : (_mesh.VertexAttributes[i].Glow + 64.0f) / 128.0f;
-                                var movePower = _mesh.VertexAttributes[i].Move == 0 ? 0 : (_mesh.VertexAttributes[i].Move + 64.0f) / 128.0f;
-                                solidEffect.Parameters["Color"].SetValue(new Vector4(0, glowPower, movePower, 0.7f));
-                            }
-                            else
-                                solidEffect.Parameters["Color"].SetValue(new Vector4(0, 0, 0, 0.8f));
-                            break;
-
-                        case MeshEditingMode.VertexWeights:
-                            if (_mesh.HasWeights)
-                                solidEffect.Parameters["Color"].SetValue(new Vector4(1, 1, 1, 1));
-                            else
-                                solidEffect.Parameters["Color"].SetValue(new Vector4(0, 0, 0, 1));
-
-                            break;
-
-                        case MeshEditingMode.VertexColorsAndNormals:
-
-                            // Simply draw normal color, since we don't need any extra indication for this mode
-                            solidEffect.Parameters["Color"].SetValue(new Vector4(1, 1, 1, 0.6f));
-                            break;
-                    }
-                }
-
-                solidEffect.Techniques[0].Passes[0].Apply();
-                _device.DrawIndexed(PrimitiveType.TriangleList, _littleSphere.IndexBuffer.ElementCount);
-
-                if (DrawExtraInfo || selected)
-                {
-                    // Only draw texts which are actually visible
-                    if (posMatrix.TransformPerspectively(new Vector3()).Z <= 1.0f)
-                    {
-                        var pos = posMatrix.TransformPerspectively(new Vector3()).To2();
-                        var message = string.Empty;
-
-                        switch (EditingMode)
-                        {
-                            case MeshEditingMode.VertexRemap:
-                                {
-                                    // Filter out labels which sit on the same coordinate and show ellipsis instead
-                                    var existingText = textToDraw.Where(t => t.Pos == pos).ToList();
-                                    if (existingText.Count > 0)
-                                    {
-                                        if (existingText[0].String != _currentElement.ToString())
-                                            existingText[0].String = "...";
-                                        continue;
-                                    }
-
-                                    message = i.ToString();
-                                }
-                                break;
-
-                            case MeshEditingMode.VertexWeights:
-                                {
-                                    if (_mesh.HasWeights)
-                                        message = _mesh.VertexWeights[i].ToString();
-                                }
-                                break;
-
-                            case MeshEditingMode.VertexEffects:
-                                {
-                                    if (_mesh.HasAttributes)
-                                        message = _mesh.VertexAttributes[i].Glow + ", " + _mesh.VertexAttributes[i].Move;
-                                }
-                                break;
-
-                            case MeshEditingMode.VertexColorsAndNormals:
-                                {
-                                    if (_mesh.HasNormals)
-                                    {
-                                        var color = selected ? new Vector4(1, 0, 0, 1) : Vector4.One;
-
-                                        var p = Vector3.Transform(_mesh.VertexPositions[i], world);
-                                        var n = Vector3.TransformNormal(_mesh.VertexNormals[i] /
-                                            _mesh.VertexNormals[i].Length(), world);
-
-                                        var v = new SolidVertex();
-                                        v.Position = p;
-                                        v.Color = color;
-                                        linesToDraw.Add(v);
-
-                                        v = new SolidVertex();
-                                        v.Position = p + n * _normalLength;
-                                        v.Color = color;
-                                        linesToDraw.Add(v);
-                                    }
-                                }
-                                break;
-                        }
-
-
-                        if (!string.IsNullOrEmpty(message))
-                            textToDraw.Add(new Text
-                            {
-                                Font = _fontDefault,
-                                TextAlignment = new Vector2(0.0f, 0.0f),
-                                PixelPos = new VectorInt2(2, -2),
-                                Pos = pos,
-                                Overlay = _tool.Configuration.Rendering3D_DrawFontOverlays,
-                                String = message
-                            });
-                    }
-                }
+                viewport.Objects.UpdateDeformation(commands, mesh);
             }
-        }
-
-        if (EditingMode == MeshEditingMode.FaceAttributes ||
-            EditingMode == MeshEditingMode.VertexWeights)
-        {
-            // Accumulate and draw extra face info (for now, only shininess values)
-
-            if ((DrawExtraInfo || _highlightFace || EditingMode == MeshEditingMode.VertexWeights) && _mesh.Polys.Count > 0)
+            else if (_vertexColorsDirty)
             {
-                _device.SetRasterizerState(_device.RasterizerStates.CullBack);
-                _device.SetBlendState(_device.BlendStates.Opaque);
-                _device.SetDepthStencilState(_device.DepthStencilStates.Default);
-
-                _device.SetVertexBuffer(_faceVertexBuffer);
-                _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, _faceVertexBuffer));
-
-                // Create a vertex array
-                var vtxs = new SolidVertex[_faceVertexBuffer.ElementCount];
-                int vertexCount = 0;
-
-                for (int i = 0; i < _mesh.Polys.Count; i++)
-                {
-                    var poly = _mesh.Polys[i];
-                    var strength = _mesh.Polys[i].ShineStrength == 0 ? 0 : (_mesh.Polys[i].ShineStrength + 32.0f) / 95.0f;
-                    int vn = 0;
-
-                    // Draw one triangle for triangular face or 2 triangles for quad face
-
-                    for (int j = 0; j < (poly.Shape == WadPolygonShape.Quad ? 2 : 1); j++)
-                        for (int v = 0; v < 3; v++)
-                        {
-                            int index = 0;
-                            Vector3 pos = Vector3.Zero;
-                            Vector4 color = Vector4.Zero;
-
-                            if (DrawExtraInfo || i == _currentElement || EditingMode == MeshEditingMode.VertexWeights)
-                            {
-                                switch (vn)
-                                {
-                                    case 0: index = _mesh.Polys[i].Index0; break;
-                                    case 1: index = _mesh.Polys[i].Index1; break;
-                                    case 2: index = _mesh.Polys[i].Index2; break;
-
-                                    case 3: index = _mesh.Polys[i].Index2; break;
-                                    case 4: index = _mesh.Polys[i].Index3; break;
-                                    case 5: index = _mesh.Polys[i].Index0; break;
-                                }
-
-                                pos = _mesh.VertexPositions[index];
-
-                                if (EditingMode == MeshEditingMode.FaceAttributes)
-                                    color = DrawExtraInfo ? new Vector4(1, 1 - strength, 1 - strength, 1) : new Vector4(1, 0, 0, 1);
-                                else if (_previewMesh is not null && _mesh.HasWeights)
-                                    color = new Vector4(_previewMesh.VertexColors[index], 1.0f);
-                            }
-
-                            vtxs[vertexCount] = new SolidVertex(pos) { Color = color };
-                            vn++;
-                            vertexCount++;
-                        }
-                }
-
-                _faceVertexBuffer.SetData(vtxs);
-
-                solidEffect.Parameters["Color"].SetValue(Vector4.One);
-                solidEffect.Parameters["ModelViewProjection"].SetValue(viewProjection.ToSharpDX());
-                solidEffect.Techniques[0].Passes[0].Apply();
-
-                if (!DrawExtraInfo && EditingMode != MeshEditingMode.VertexWeights)
-                {
-                    _device.SetRasterizerState(_rasterizerWireframe);
-                    _device.SetBlendState(_device.BlendStates.Opaque);
-                }
-
-                _device.Draw(PrimitiveType.TriangleList, _faceVertexBuffer.ElementCount);
+                viewport.Objects.UpdateDeformation(commands, mesh, colorsOnly: true);
+                _vertexColorsDirty = false;
             }
 
-            // Draw model last in face editing only if wireframe mode is set or extra mode is unset
-            if (WireframeMode || !DrawExtraInfo)
-                DrawModel(mesh, world * viewProjection);
+            viewport.Objects.AlphaTest = AlphaTest;
+            viewport.Objects.QueueMesh(mesh, Matrix4x4.Identity, colors ? new Vector4(Vector3.One, 0.0f) : Vector4.One);
+            viewport.Objects.FlushMeshBatch(commands, viewProjection);
         }
-        else if (EditingMode == MeshEditingMode.Sphere)
+
+        if (WireframeMode || weights || (faces && (DrawExtraInfo || _highlightFace)))
+            DrawFaces(viewport, mesh, weights, faces);
+
+        if (EditingMode is MeshEditingMode.VertexRemap or MeshEditingMode.VertexEffects or
+            MeshEditingMode.VertexWeights or MeshEditingMode.VertexColorsAndNormals)
         {
-            // Draw model first
-            DrawModel(mesh, world * viewProjection);
+            DrawVertices(viewport, mesh);
+        }
 
-            // Now prepare and draw wireframe sphere
+        if (sphere)
+            viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, UnitSphere.MeshBounds, 0x80FFFFFF);
 
-            _device.SetRasterizerState(_rasterizerWireframe);
-            _device.SetBlendState(_device.BlendStates.AlphaBlend);
-            _device.SetDepthStencilState(_device.DepthStencilStates.DepthRead);
+        viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _tool.Configuration.Rendering3D_FontName, _tool.Configuration.Rendering3D_FontSize, _tool.Configuration.Rendering3D_FontIsBold);
+        viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, sphere && DrawExtraInfo ? _gizmo : null);
+    }
 
-            _device.SetVertexBuffer(_bigSphere.VertexBuffer);
-            _device.SetVertexInputLayout(_bigSphere.InputLayout);
-            _device.SetIndexBuffer(_bigSphere.IndexBuffer, _bigSphere.IsIndex32Bits);
+    private void DrawFaces(WadViewportRenderer viewport, WadMesh mesh, bool weights, bool faces)
+    {
+        bool showShine = faces && DrawExtraInfo;
+        bool highlightOnly = !WireframeMode && !weights && !showShine;
+        int highlighted = faces && _highlightFace && !showShine ? _currentElement : -1;
 
-            var posMatrix = Matrix4x4.Identity * Matrix4x4.CreateTranslation(_mesh.BoundingSphere.Center);
-            var finalMatrix = Matrix4x4.CreateScale(_mesh.BoundingSphere.Radius * 2) * posMatrix * viewProjection;
+        if (highlightOnly && (uint)highlighted >= mesh.Polys.Count)
+            return;
 
-            solidEffect.Parameters["ModelViewProjection"].SetValue(finalMatrix.ToSharpDX());
-            solidEffect.Parameters["Color"].SetValue(new Vector4(Vector3.One, 0.5f));
-            solidEffect.Techniques[0].Passes[0].Apply();
+        int start = highlightOnly ? highlighted : 0;
+        int end = highlightOnly ? highlighted + 1 : mesh.Polys.Count;
+        uint wire = WireframeMode ? Pack(new Vector3(1.0f - ClearColor.To3().GetLuma())) : 0;
+        var positions = mesh.VertexPositions;
 
-            _device.DrawIndexed(PrimitiveType.TriangleList, _bigSphere.IndexBuffer.ElementCount);
+        for (int i = start; i < end; i++)
+        {
+            var poly = mesh.Polys[i];
+            bool highlight = i == highlighted;
+            uint face = 0;
 
-            // Draw gizmo if needed
-
-            if (DrawExtraInfo)
+            if (showShine)
             {
-                SwapChain.ClearDepth();
-                _gizmo.Draw(viewProjection);
+                float strength = poly.ShineStrength == 0 ? 0.0f : (poly.ShineStrength + 32.0f) / 95.0f;
+                face = Pack(new Vector3(1.0f, 1.0f - strength, 1.0f - strength));
             }
-        }
-        else if (EditingMode == MeshEditingMode.None)
-        {
-            // Simply draw model without any indications
-            DrawModel(mesh, world * viewProjection);
-        }
 
-        if (textToDraw.Count > 0)
-        {
-            _device.SetRasterizerState(_device.RasterizerStates.CullBack);
-            _device.SetBlendState(_device.BlendStates.AlphaBlend);
-            SwapChain.RenderText(textToDraw);
-        }
+            DrawTriangle(poly.Index0, poly.Index1, poly.Index2);
 
-        if (linesToDraw.Count > 0)
-        {
-            var bufferLines = SharpDX.Toolkit.Graphics.Buffer.New(_device, linesToDraw.ToArray(), BufferFlags.VertexBuffer, SharpDX.Direct3D11.ResourceUsage.Default);
+            if (!poly.IsTriangle)
+                DrawTriangle(poly.Index2, poly.Index3, poly.Index0);
 
-            _device.SetVertexBuffer(bufferLines);
-            _device.SetVertexInputLayout(VertexInputLayout.FromBuffer(0, bufferLines));
-            _device.SetIndexBuffer(null, false);
+            uint ColorAt(int index)
+            {
+                if (!weights)
+                    return face;
 
-            solidEffect.Parameters["ModelViewProjection"].SetValue(viewProjection.ToSharpDX());
-            solidEffect.Parameters["Color"].SetValue(new Vector4(1.0f, 1.0f, 1.0f, 1.0f));
-            solidEffect.CurrentTechnique.Passes[0].Apply();
+                return mesh.HasColors && _mesh.HasWeights ? Pack(mesh.VertexColors[index]) : 0xFF000000;
+            }
 
-            _device.Draw(PrimitiveType.LineList, bufferLines.ElementCount);
+            void DrawTriangle(int a, int b, int c)
+            {
+                if (weights || showShine)
+                    viewport.Triangles.AddTriangle(positions[a], positions[b], positions[c], ColorAt(a), ColorAt(b), ColorAt(c));
+
+                if (!WireframeMode && !highlight)
+                    return;
+
+                uint color = highlight ? 0xFF0000FF : wire;
+                viewport.Lines.AddLine(positions[a], positions[b], color, color);
+                viewport.Lines.AddLine(positions[b], positions[c], color, color);
+                viewport.Lines.AddLine(positions[c], positions[a], color, color);
+            }
         }
     }
 
-    private void GenerateBoneColors()
+    private static uint Pack(Vector3 color)
     {
-        for (int i = 0; i < _maxBones; i++)
-            _boneColors[i] = MathC.GetRandomColorByIndex(i, _maxBones);
+        var rgb = Vector3.Clamp(color, Vector3.Zero, Vector3.One) * 255.0f;
+        return 0xFF000000 | (uint)rgb.X | ((uint)rgb.Y << 8) | ((uint)rgb.Z << 16);
+    }
+
+    private readonly Dictionary<Vector3, int> _remapLabels = [];
+
+    private void DrawVertices(WadViewportRenderer viewport, WadMesh mesh)
+    {
+        int safe = EditingMode == MeshEditingMode.VertexRemap ? SafeVertexRemapLimit : -1;
+        _remapLabels.Clear();
+
+        for (int i = 0; i < mesh.VertexPositions.Count; i++)
+        {
+            var position = mesh.VertexPositions[i];
+            bool selected = i == _currentElement;
+
+            if (!selected && (uint)_currentElement < _mesh.VertexPositions.Count && _mesh.VertexPositions[i] == _mesh.VertexPositions[_currentElement])
+                continue;
+
+            uint color = selected ? 0x800000FF : VertexColor(i, safe);
+            viewport.Triangles.AddMarker(position, _vertexRadius, color);
+
+            if (!DrawExtraInfo && !selected)
+                continue;
+
+            string label = string.Empty;
+
+            switch (EditingMode)
+            {
+                case MeshEditingMode.VertexRemap:
+                    if (!_remapLabels.TryAdd(position, i))
+                        _remapLabels[position] = -1;
+                    break;
+
+                case MeshEditingMode.VertexWeights when _mesh.HasWeights:
+                    label = _mesh.VertexWeights[i].ToString();
+                    break;
+
+                case MeshEditingMode.VertexEffects when _mesh.HasAttributes:
+                    label = _mesh.VertexAttributes[i].Glow + ", " + _mesh.VertexAttributes[i].Move;
+                    break;
+
+                case MeshEditingMode.VertexColorsAndNormals when _mesh.HasNormals:
+                    var normal = _mesh.VertexNormals[i];
+                    uint line = selected ? 0xFF0000FF : uint.MaxValue;
+
+                    if (normal.LengthSquared() > 0.0f)
+                        viewport.Lines.AddLine(position, position + Vector3.Normalize(normal) * _normalLength, line, line);
+                    break;
+            }
+
+            if (!string.IsNullOrEmpty(label))
+                viewport.AddLabel(TextLabel.World(label, position, Vector4.One, _tool.Configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
+        }
+
+        foreach (var (position, index) in _remapLabels)
+            viewport.AddLabel(TextLabel.World(index < 0 ? "..." : index.ToString(), position, Vector4.One, _tool.Configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
+    }
+
+    private uint VertexColor(int index, int safe)
+    {
+        if (EditingMode == MeshEditingMode.VertexRemap)
+            return index <= safe ? 0xCCFF4D00 : 0xCC00CCCC;
+
+        if (EditingMode == MeshEditingMode.VertexWeights)
+            return _mesh.HasWeights ? uint.MaxValue : 0xFF000000;
+
+        if (EditingMode != MeshEditingMode.VertexEffects)
+            return 0x99FFFFFF;
+
+        if (!_mesh.HasAttributes)
+            return 0xCC000000;
+
+        var attribute = _mesh.VertexAttributes[index];
+        float glow = attribute.Glow == 0 ? 0.0f : (attribute.Glow + 64.0f) / 128.0f;
+        float move = attribute.Move == 0 ? 0.0f : (attribute.Move + 64.0f) / 128.0f;
+        return (Pack(new Vector3(0.0f, glow, move)) & 0xFFFFFF) | 0xB3000000;
+    }
+
+    private static Vector4[] GenerateBoneColors()
+    {
+        // Interleave new hues between the original 32 colors to preserve existing bone colors.
+        const int originalCount = 32;
+        var colors = new Vector4[WadMoveablePose.MaxBones];
+
+        for (int i = 0; i < colors.Length; i++)
+        {
+            int index = i % originalCount * (colors.Length / originalCount) + i / originalCount;
+            colors[i] = MathC.GetRandomColorByIndex(index, colors.Length);
+        }
+
+        return colors;
     }
 
     public void SelectElement(int element, bool highlight = false)
@@ -721,67 +546,6 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (EditingMode != MeshEditingMode.None)
             Invalidate();
-    }
-
-    private void DrawModel(StaticModel mesh, Matrix4x4 world)
-    {
-        if (mesh.Meshes.Count == 0)
-            return;
-
-        if (!WireframeMode && EditingMode == MeshEditingMode.VertexWeights)
-            return;
-
-        // Next, draw whole textured mesh.
-        // In case mode is set to shininess editing, only draw in wireframe mode to avoid Z-fighting.
-
-        if (WireframeMode)
-        {
-            _device.SetRasterizerState(_rasterizerWireframe);
-            _device.SetBlendState(_device.BlendStates.Opaque);
-        }
-
-        var showColors = EditingMode == MeshEditingMode.VertexColorsAndNormals || (EditingMode == MeshEditingMode.VertexEffects && _previewTimer.IsEnabled);
-
-        var effect = DeviceManager.DefaultDeviceManager.___LegacyEffects["Model"];
-        effect.Parameters["ModelViewProjection"].SetValue(world.ToSharpDX());
-        effect.Parameters["Color"].SetValue(WireframeMode ? new Vector4(1.0f - ClearColor.To3().GetLuma()) : Vector4.One);
-        effect.Parameters["StaticLighting"].SetValue(showColors);
-        effect.Parameters["ColoredVertices"].SetValue(_tool.DestinationWad.GameVersion == TRVersion.Game.TombEngine);
-        effect.Parameters["Texture"].SetResource(_wadRenderer.Texture);
-        effect.Parameters["TextureSampler"].SetResource(_bilinear ? _device.SamplerStates.AnisotropicWrap : _device.SamplerStates.PointClamp);
-        effect.Parameters["AlphaTest"].SetValue(!WireframeMode && AlphaTest);
-        effect.Techniques[0].Passes[0].Apply();
-
-        foreach (var mesh_ in mesh.Meshes)
-        {
-            if (mesh_.Vertices.Count == 0)
-                continue;
-
-            _device.SetVertexBuffer(0, mesh_.VertexBuffer);
-            _device.SetIndexBuffer(mesh_.IndexBuffer, true);
-            _layout = VertexInputLayout.FromBuffer(0, mesh_.VertexBuffer);
-            _device.SetVertexInputLayout(_layout);
-
-            foreach (var submesh in mesh_.Submeshes)
-            {
-                if (!WireframeMode)
-                {
-                    if (AlphaTest && submesh.Value.Material.AdditiveBlending)
-                        _device.SetBlendState(_device.BlendStates.Additive);
-                    else if (AlphaTest)
-                        _device.SetBlendState(_device.BlendStates.NonPremultiplied);
-                    else
-                        _device.SetBlendState(_device.BlendStates.Opaque);
-
-                    if (submesh.Value.Material.DoubleSided)
-                        _device.SetRasterizerState(_device.RasterizerStates.CullNone);
-                    else
-                        _device.SetRasterizerState(_device.RasterizerStates.CullBack);
-                }
-
-                _device.DrawIndexed(PrimitiveType.TriangleList, submesh.Value.NumIndices, submesh.Value.BaseIndex);
-            }
-        }
     }
 
     protected override void OnMouseEnter(EventArgs e)
@@ -805,7 +569,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         _lastMousePosition = e.Location;
 
-        if (DrawExtraInfo)
+        if (e.Button == PointerButtons.Left && EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
             var result = _gizmo.DoPicking(Ray.GetPickRay(Camera, ClientSize, e.X, e.Y));
             if (result is not null)
@@ -823,20 +587,10 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
-            // Warp cursor
             var delta = WarpMouseCursor(e.Location, _lastMousePosition);
-
-            if (e.Button == PointerButtons.Right)
-            {
-                if ((ModifierKeys & EditorKey.Control) == EditorKey.Control)
-                    Camera.Zoom(-delta.Y * _tool.Configuration.RenderingItem_NavigationSpeedMouseZoom);
-                else if ((ModifierKeys & EditorKey.Shift) != EditorKey.Shift)
-                    Camera.Rotate(delta.X * _tool.Configuration.RenderingItem_NavigationSpeedMouseRotate,
-                                 -delta.Y * _tool.Configuration.RenderingItem_NavigationSpeedMouseRotate);
-            }
-            if ((e.Button == PointerButtons.Right && (ModifierKeys & EditorKey.Shift) == EditorKey.Shift) ||
-                 e.Button == PointerButtons.Middle)
-                Camera.MoveCameraPlane(new Vector3(delta.X, delta.Y, 0) * _tool.Configuration.RenderingItem_NavigationSpeedMouseTranslate);
+            var config = _tool.Configuration;
+            ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, config.RenderingItem_NavigationSpeedMouseRotate,
+                config.RenderingItem_NavigationSpeedMouseZoom, config.RenderingItem_NavigationSpeedMouseTranslate);
 
             Invalidate();
         }
@@ -847,7 +601,7 @@ public class PanelRenderingMesh : RenderingPanel
         {
             TryPickElement(e.X, e.Y, true);
         }
-        else if (EditingMode == MeshEditingMode.Sphere)
+        else if (EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
             var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
 
@@ -865,6 +619,19 @@ public class PanelRenderingMesh : RenderingPanel
         }
 
         _lastMousePosition = e.Location;
+    }
+
+    protected override void OnPointerCanceled()
+    {
+        ResetMeshInteraction();
+        Invalidate();
+    }
+
+    private void ResetMeshInteraction()
+    {
+        _actionStarted = false;
+        _lastPickedVertex = -1;
+        _gizmo?.ResetInteraction();
     }
 
     protected override void OnMouseUp(PointerEventArgs e)
@@ -900,126 +667,32 @@ public class PanelRenderingMesh : RenderingPanel
 
         var ray = Ray.GetPickRay(Camera, ClientSize, x, y);
 
-        float distance = float.MaxValue;
-        int candidate = -1;
+        int candidate;
 
-        if (EditingMode == MeshEditingMode.VertexRemap ||
-            EditingMode == MeshEditingMode.VertexEffects ||
-            EditingMode == MeshEditingMode.VertexWeights ||
-            EditingMode == MeshEditingMode.VertexColorsAndNormals)
+        if (EditingMode == MeshEditingMode.FaceAttributes)
         {
-            // Try to pick a vertex sphere
-
-            var radius = VertexSphereRadius / 2.0f;
-            for (int i = 0; i < _mesh.VertexPositions.Count; i++)
-            {
-                var vertex = VisibleMesh.VertexPositions[i];
-                var sphere = new BoundingSphere(vertex, radius);
-                float newDistance;
-
-                if (Collision.RayIntersectsSphere(ray, sphere, out newDistance))
-                {
-                    if (newDistance <= distance || candidate == -1)
-                    {
-                        distance = newDistance;
-                        candidate = i;
-                    }
-                }
-
-                // Clickchain is only used for vertex picking since model may have 2 vertices at same coordinate
-                // but not 2 faces with same coordinates (it means Z-fighting will appear and it is a model issue).
-
-                if (candidate != -1)
-                {
-                    if (continuous && candidate != CurrentElement)
-                    {
-                        CurrentElement = candidate;
-                        return;
-                    }
-                    else if (!continuous && !_clickchain.Contains(candidate))
-                    {
-                        CurrentElement = candidate;
-
-                        // Reset clickchain in case other coordinate is picked
-                        if (_lastElementPos.Count != 1 || _lastElementPos[0] != _mesh.VertexPositions[candidate])
-                        {
-                            _lastElementPos = new List<Vector3>() { _mesh.VertexPositions[candidate] };
-                            _clickchain.Clear();
-                        }
-                        _clickchain.Add(candidate);
-                        return;
-                    }
-                }
-            }
-
-            if (!continuous)
-            {
-                if (_clickchain.Count > 0)
-                {
-                    _clickchain.Clear();
-                    TryPickElement(x, y); // All similar vertices clicked, restart picking
-                }
-                else
-                    CurrentElement = -1;
-            }
+            candidate = WadMeshPicker.PickFace(VisibleMesh, ray);
+        }
+        else if (EditingMode is MeshEditingMode.VertexRemap or MeshEditingMode.VertexEffects or
+            MeshEditingMode.VertexWeights or MeshEditingMode.VertexColorsAndNormals)
+        {
+            candidate = WadMeshPicker.PickVertex(VisibleMesh, ray, _vertexRadius, continuous ? -1 : _lastPickedVertex);
+            _lastPickedVertex = continuous ? -1 : candidate;
         }
         else
         {
-            // Try to pick a face
-
-            for (int i = 0; i < _mesh.Polys.Count; i++)
-            {
-                var poly = _mesh.Polys[i];
-
-                for (int j = 0; j < (poly.Shape == WadPolygonShape.Quad ? 2 : 1); j++)
-                {
-                    var v = new Vector3[3]
-                    {
-                        _mesh.VertexPositions[(j == 0 ? poly.Index0 : poly.Index2)],
-                        _mesh.VertexPositions[(j == 0 ? poly.Index1 : poly.Index3)],
-                        _mesh.VertexPositions[(j == 0 ? poly.Index2 : poly.Index0)]
-                    };
-
-                    float newDistance;
-                    if (Collision.RayIntersectsTriangle(ray, v[0], v[1], v[2], poly.Texture.DoubleSided, out newDistance))
-                    {
-                        if (newDistance <= distance || candidate == -1)
-                        {
-                            distance = newDistance;
-                            candidate = i;
-                        }
-                    }
-                }
-            }
-
-            if (candidate != -1)
-            {
-                if (continuous && candidate != CurrentElement)
-                {
-                    CurrentElement = candidate;
-                }
-                else
-                {
-                    CurrentElement = candidate;
-                    _clickchain.Clear(); // Clickchain is not used for face picking, so clear it just in case.
-                }
-            }
+            return;
         }
+
+        if (candidate >= 0 && (!continuous || candidate != CurrentElement))
+            CurrentElement = candidate;
     }
 
     public void InitializeVertexBuffer()
     {
-        if (_mesh?.Polys.Count > 0)
-        {
-            var vertexCount = 0;
-            foreach (var poly in _mesh.Polys)
-                if (poly.IsTriangle) vertexCount += 3; else vertexCount += 6;
-
-            _faceVertexBuffer = SharpDX.Toolkit.Graphics.Buffer.Vertex.New<SolidVertex>(_device, vertexCount);
-        }
-
-        _littleSphere = GeometricPrimitive.Sphere.New(_device, VertexSphereRadius, 4);
-        _normalLength = VertexSphereRadius * 3.0f;
+        _vertexRadius = GetVertexDiameter() * 0.5f;
+        _normalLength = _vertexRadius * 6.0f;
+        InvalidateMesh();
     }
 
     public void ResetCamera()
@@ -1080,37 +753,67 @@ public class PanelRenderingMesh : RenderingPanel
         if (_mesh is null || _mesh.VertexPositions.Count == 0 || !_mesh.HasWeights)
             return;
 
-        if (_previewMesh is null)
-            _previewMesh = _mesh.Clone();
+        _previewMesh ??= _mesh.Clone();
+        var colors = _previewMesh.VertexColors;
+        colors.Clear();
+        colors.EnsureCapacity(_mesh.VertexPositions.Count);
 
         for (int i = 0; i < _mesh.VertexPositions.Count; i++)
-        {
-            var color = Vector4.UnitW;
-
-            for (int w = 0; w < 4; w++)
-            {
-                int boneIndex = _mesh.VertexWeights[i].Index[w];
-                float weight = _mesh.VertexWeights[i].Weight[w];
-
-                if (boneIndex >= 0 && boneIndex < _maxBones && weight > 0)
-                {
-                    var boneColor = _boneColors[boneIndex];
-                    color += boneColor * weight;
-                }
-            }
-
-            if (!_previewMesh.HasColors)
-                _previewMesh.VertexColors.Add(color.To3());
-            else
-                _previewMesh.VertexColors[i] = color.To3();
-        }
+            colors.Add(GetWeightColor(i));
     }
 
-    private void PreviewTimer_Tick(object sender, EventArgs e)
+    internal void UpdateVertexWeightColor(int index)
+    {
+        if (_previewMesh is null || !_previewMesh.HasColors)
+        {
+            ColorizeVertexWeights();
+            return;
+        }
+
+        _previewMesh.VertexColors[index] = GetWeightColor(index);
+    }
+
+    private Vector3 GetWeightColor(int index)
+    {
+        var weights = _mesh.VertexWeights[index];
+        var color = Vector4.Zero;
+
+        for (int i = 0; i < 4; i++)
+        {
+            int bone = weights.Index[i];
+            float weight = weights.Weight[i];
+
+            if (bone >= 0 && bone < s_boneColors.Length && weight > 0.0f)
+                color += s_boneColors[bone] * weight;
+        }
+
+        return color.To3();
+    }
+
+    private void PreviewTimer_Tick(object? sender, EventArgs e)
     {
         TransformVertices();
         Invalidate();
         _frameCount++;
+    }
+
+    internal void InvalidateVertexColors()
+    {
+        _vertexColorsDirty = true;
+        Invalidate();
+    }
+
+    public void InvalidateMesh()
+    {
+        _vertexColorsDirty = false;
+
+        if (_mesh is not null)
+            _viewport?.Objects.InvalidateMesh(_mesh);
+
+        if (_previewMesh is not null)
+            _viewport?.Objects.InvalidateMesh(_previewMesh);
+
+        Invalidate();
     }
 
     public void StartPreview()
@@ -1123,6 +826,9 @@ public class PanelRenderingMesh : RenderingPanel
     public void StopPreview()
     {
         _previewTimer.Stop();
+        if (_previewMesh is not null)
+            _viewport?.Objects.InvalidateMesh(_previewMesh);
+
         _previewMesh = null;
         Invalidate();
     }

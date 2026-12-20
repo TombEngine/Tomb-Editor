@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.Numerics;
 using TombLib.Graphics;
@@ -11,12 +13,12 @@ namespace WadTool
 
         private int _frameNumber;
         private int _frameCount;
-        private BezierCurve2 _curve;
-        private KeyFrame _sourceFrame;
+        private BezierCurve2 _curve = BezierCurve2.Linear;
+        private KeyFrame? _sourceFrame;
 
         // Pending blend params set from an incoming state change or next-anim transition.
         private int _pendingFrameCount;
-        private BezierCurve2 _pendingCurve;
+        private BezierCurve2? _pendingCurve;
 
         public void SetPendingBlend(int frameCount, BezierCurve2 curve)
         {
@@ -44,7 +46,7 @@ namespace WadTool
                 return false;
 
             var sourceFrame = CaptureCurrentFrame(outgoingAnim, frameCount, smoothAnimation);
-            if (sourceFrame == null)
+            if (sourceFrame is null)
                 return false;
 
             _sourceFrame = sourceFrame;
@@ -61,13 +63,16 @@ namespace WadTool
             _frameNumber = 0;
             _frameCount = 0;
             _sourceFrame = null;
-            _curve = null;
+            _curve = BezierCurve2.Linear;
             ClearPendingBlend();
         }
 
         // Build the blended pose for the current tick, sampling the target from the given animation.
-        public void BuildPose(AnimatedModel model, AnimationNode targetAnim, int frameCount, bool smoothAnimation)
+        public void BuildPose(AnimationPose model, AnimationNode targetAnim, int frameCount, bool smoothAnimation)
         {
+            if (_sourceFrame is not { } source || targetAnim.DirectXAnimation.KeyFrames.Count == 0)
+                return;
+
             int frameRate = targetAnim.WadAnimation.FrameRate;
             if (frameRate == 0)
                 frameRate = 1;
@@ -84,12 +89,11 @@ namespace WadTool
                 targetK = Math.Min(targetK, 1.0f);
 
                 var nextFrame = targetAnim.DirectXAnimation.KeyFrames[keyFrameIndex + 1];
-                BuildBlendedPose(model, targetFrame, nextFrame, targetK);
+                if (targetK > 0.0f && targetFrame != nextFrame)
+                    targetFrame = InterpolateKeyFrames(targetFrame, nextFrame, targetK);
             }
-            else
-            {
-                BuildBlendedPose(model, targetFrame);
-            }
+
+            model.BuildAnimationPose(source, targetFrame, GetAlpha());
         }
 
         // Advance one frame. Returns false when blending is complete.
@@ -118,26 +122,10 @@ namespace WadTool
             return _curve.GetY(curveX);
         }
 
-        private void BuildBlendedPose(AnimatedModel model, KeyFrame targetFrame)
-        {
-            model.BuildAnimationPose(_sourceFrame, targetFrame, GetAlpha());
-        }
-
-        private void BuildBlendedPose(AnimatedModel model, KeyFrame targetFrame1, KeyFrame targetFrame2, float targetK)
-        {
-            if (targetK <= 0 || targetFrame1 == targetFrame2)
-            {
-                model.BuildAnimationPose(_sourceFrame, targetFrame1, GetAlpha());
-                return;
-            }
-
-            model.BuildAnimationPose(_sourceFrame, InterpolateKeyFrames(targetFrame1, targetFrame2, targetK), GetAlpha());
-        }
-
         // Capture the current animation frame, optionally accounting for smooth interpolation.
-        public static KeyFrame CaptureCurrentFrame(AnimationNode currentAnim, int frameCount, bool smoothAnimation)
+        public static KeyFrame? CaptureCurrentFrame(AnimationNode? currentAnim, int frameCount, bool smoothAnimation)
         {
-            if (currentAnim == null || currentAnim.DirectXAnimation.KeyFrames.Count == 0)
+            if (currentAnim is null || currentAnim.DirectXAnimation.KeyFrames.Count == 0)
                 return null;
 
             int frameRate = currentAnim.WadAnimation.FrameRate;

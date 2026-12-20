@@ -1,5 +1,6 @@
 using System.IO;
 using System.Numerics;
+using TestSupport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -587,7 +588,7 @@ public class ResourceUndoTests
         foreach (var id in ids)
             wad2.Statics.Add(new WadStaticId(id), new WadStatic(new WadStaticId(id)));
 
-        return UndoTestSupport.CreateReferencedWad(wad2);
+        return InMemoryWad.Create(wad2);
     }
 
     private static void AssertStaticMeshNameResolves(Editor editor)

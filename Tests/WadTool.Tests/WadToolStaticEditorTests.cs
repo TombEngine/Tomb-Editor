@@ -4,14 +4,12 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Numerics;
 using TestSupport;
 using TombLib.Wad;
+using WadTool.Controls;
 using WadTool.Features.Dialogs.StaticEditor;
 
 namespace WadTool.Tests;
 
-/// <summary>
-/// The static editor works on a copy of the static: Cancel leaves the lights of the object as they were, and Save puts the edited ones in. The tests drive the real
-/// view model without its viewport (the graphics device is not needed to build it); Save is tested through the part of it that needs no viewport.
-/// </summary>
+/// <summary>Exercises the static editor working copy, viewport transforms and commit behavior.</summary>
 [TestClass]
 [DoNotParallelize]
 public class WadToolStaticEditorTests
@@ -23,7 +21,7 @@ public class WadToolStaticEditorTests
         {
             using var host = new WadToolTestHost();
             var (wad, original) = Arrange(host);
-            var editor = new StaticEditorWindowViewModel(host.Tool, NoRenderingDevice.Source, wad, original);
+            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
 
             Assert.AreNotSame(original.Lights, editor.WorkingStatic.Lights, "The working copy has a list of its own.");
             Assert.AreNotSame(original.Lights[0], editor.WorkingStatic.Lights[0], "And lights of its own.");
@@ -44,7 +42,7 @@ public class WadToolStaticEditorTests
         {
             using var host = new WadToolTestHost();
             var (wad, original) = Arrange(host);
-            var editor = new StaticEditorWindowViewModel(host.Tool, NoRenderingDevice.Source, wad, original);
+            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
 
             Edit(editor.WorkingStatic);
             editor.CommitToWad();
@@ -58,6 +56,55 @@ public class WadToolStaticEditorTests
             Assert.AreEqual(4.0f, saved.Lights[0].Radius);
             Assert.AreEqual(new Vector3(7.0f, 8.0f, 9.0f), saved.Lights[0].Position);
             AssertUntouched(original);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ScaledStaticKeepsThePreviewLightingAndNormalDirectionAfterSaving()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var (wad, original) = Arrange(host);
+            original.Mesh = new WadMesh
+            {
+                LightingType = WadMeshLightingType.VertexColors,
+                VertexPositions = [new Vector3(128, 0, 0), Vector3.Zero],
+                VertexNormals = [Vector3.UnitX, Vector3.Zero],
+                BoundingSphere = new(new Vector3(64, 0, 0), 80.0f)
+            };
+            original.AmbientLight = 0;
+            original.Lights = [new WadLight(new Vector3(100, 512, 0), 1.0f, 1.0f)];
+            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
+            using var panel = new PanelRenderingStaticEditor();
+            editor.AttachPanel(panel);
+
+            try
+            {
+                panel.StaticPosition = new Vector3(100, 0, 0);
+                panel.StaticScale = 2.0f;
+                panel.StaticRotation = new Vector3(0, 0, MathF.PI / 2.0f);
+                panel.UpdateLights();
+                Assert.AreEqual(0.75f, panel.Static.Mesh.VertexColors[0].X, 0.0001f);
+                editor.SaveCommand.Execute(null);
+
+                var saved = wad.Statics[original.Id].Mesh;
+                Assert.IsTrue(Vector3.Distance(new Vector3(100, 256, 0), saved.VertexPositions[0]) < 0.0001f);
+                Assert.IsTrue(Vector3.Distance(Vector3.UnitY, saved.VertexNormals[0]) < 0.0001f);
+                Assert.AreEqual(Vector3.Zero, saved.VertexNormals[1]);
+                Assert.AreEqual(saved.CalculateBoundingBox(), saved.BoundingBox);
+                Assert.IsTrue(Vector3.Distance(new Vector3(100, 128, 0), saved.BoundingSphere.Center) < 0.0001f);
+                Assert.AreEqual(160.0f, saved.BoundingSphere.Radius);
+                Assert.AreEqual(0.75f, saved.VertexColors[0].X, 0.0001f);
+            }
+            finally
+            {
+                editor.Detach();
+            }
         });
     }
 

@@ -1,12 +1,7 @@
-﻿using SharpDX.Toolkit.Graphics;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+#nullable enable
+
 using System.Numerics;
-using System.Text;
-using System.Threading.Tasks;
 using TombLib.Graphics;
-using TombLib.LevelData;
 using WadTool.Controls;
 
 namespace WadTool
@@ -16,16 +11,18 @@ namespace WadTool
         private readonly Configuration _configuration;
         private readonly PanelRenderingStaticEditor _control;
 
-        public GizmoStaticEditorLight(Configuration configuration, GraphicsDevice device, Effect effect, PanelRenderingStaticEditor control)
-            : base(device, effect)
+        internal GizmoStaticEditorLight(PanelRenderingStaticEditor control)
         {
-            _configuration = configuration;
+            _configuration = control.Configuration;
             _control = control;
         }
 
         protected override void GizmoMove(Vector3 newPos)
         {
-            _control.SelectedLight.Position = newPos;
+            if (_control.SelectedLight is not { } light)
+                return;
+
+            light.Position = newPos;
             _control.UpdateLights();
         }
         protected override void GizmoMoveDelta(Vector3 delta) { }
@@ -40,23 +37,26 @@ namespace WadTool
             if (newScale > 128.0f)
                 newScale = 128.0f;
 
-            _control.SelectedLight.Radius = newScale;
+            if (_control.SelectedLight is not { } light)
+                return;
+
+            light.Radius = newScale;
             _control.UpdateLights();
         }
         protected override void GizmoScaleY(float newScale) => GizmoScaleX(newScale);
         protected override void GizmoScaleZ(float newScale) => GizmoScaleX(newScale);
 
-        protected override Vector3 Position => _control != null && _control.SelectedLight != null ? _control.SelectedLight.Position : Vector3.Zero;
+        protected override Vector3 Position => _control.SelectedLight is not null ? _control.SelectedLight.Position : Vector3.Zero;
         protected override float RotationY => 0;
         protected override float RotationX => 0;
         protected override float RotationZ => 0;
-        protected override Vector3 Scale => _control != null && _control.SelectedLight != null ? new Vector3(_control.SelectedLight.Radius) : Vector3.Zero;
+        protected override Vector3 Scale => _control.SelectedLight is not null ? new Vector3(_control.SelectedLight.Radius) : Vector3.Zero;
 
-        protected override float CenterCubeSize => _UIscale * _configuration.GizmoStatic_CenterCubeSize;
-        protected override float TranslationConeSize => _UIscale * _configuration.GizmoStatic_TranslationConeSize;
-        protected override float Size => _UIscale * _configuration.GizmoStatic_Size;
-        protected override float ScaleCubeSize => _UIscale * _configuration.GizmoStatic_ScaleCubeSize;
-        protected override float LineThickness => _UIscale * _configuration.GizmoStatic_LineThickness;
+        protected override float CenterCubeSize => _control.GizmoScale * _configuration.GizmoStatic_CenterCubeSize;
+        protected override float TranslationConeSize => _control.GizmoScale * _configuration.GizmoStatic_TranslationConeSize;
+        protected override float Size => _control.GizmoScale * _configuration.GizmoStatic_Size;
+        protected override float ScaleCubeSize => _control.GizmoScale * _configuration.GizmoStatic_ScaleCubeSize;
+        protected override float LineThickness => _control.GizmoScale * _configuration.GizmoStatic_LineThickness;
 
         protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
 
@@ -68,6 +68,6 @@ namespace WadTool
         protected override bool SupportRotationX => false;
         protected override bool SupportRotationZ => false;
 
-        private float _UIscale => Math.Max(_control.Static.Mesh.CalculateBoundingSphere().Radius / (Level.SectorSizeUnit * 2), 0.1f);
+
     }
 }

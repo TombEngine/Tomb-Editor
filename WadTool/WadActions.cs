@@ -14,7 +14,6 @@ using System.Xml.Serialization;
 using TombLib;
 using TombLib.GeometryIO;
 using TombLib.GeometryIO.Importers;
-using TombLib.Graphics;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -684,7 +683,7 @@ namespace WadTool
             return newIds.ToList();
         }
 
-        public static void EditObject(WadToolClass tool, IWindowOwner owner, DeviceManager deviceManager)
+        public static void EditObject(WadToolClass tool, IWindowOwner owner)
         {
             Wad2 wad = tool.GetWad(tool.MainSelection?.WadArea);
             var wadObject = wad?.TryGet(tool.MainSelection?.Id);
@@ -701,7 +700,7 @@ namespace WadTool
             // Choose behavior
             if (wadObject is WadStatic)
             {
-                var staticViewModel = new StaticEditorWindowViewModel(tool, () => deviceManager, wad, (WadStatic)wadObject);
+                var staticViewModel = new StaticEditorWindowViewModel(tool, wad, (WadStatic)wadObject);
                 DialogHost.Show(staticViewModel, owner);
 
                 if (staticViewModel.DialogResult != true)
@@ -711,7 +710,7 @@ namespace WadTool
             }
             else if (wadObject is WadMoveable)
             {
-                var animViewModel = new AnimationEditorWindowViewModel(tool, deviceManager, wad, ((WadMoveable)wadObject).Id);
+                var animViewModel = new AnimationEditorWindowViewModel(tool, wad, ((WadMoveable)wadObject).Id);
                 DialogHost.Show(animViewModel, owner);
 
                 if (animViewModel.DialogResult != true)
@@ -1249,7 +1248,7 @@ namespace WadTool
 
             Wad2 wad = tool.GetWad(tool.MainSelection.Value.WadArea);
             var moveableId = (WadMoveableId)tool.MainSelection.Value.Id;
-            var skeletonViewModel = new SkeletonEditorWindowViewModel(tool, DeviceManager.DefaultDeviceManager, wad, moveableId);
+            var skeletonViewModel = new SkeletonEditorWindowViewModel(tool, wad, moveableId);
             DialogHost.Show(skeletonViewModel, owner);
 
             if (skeletonViewModel.DialogResult != true)

@@ -1,0 +1,244 @@
+// Room geometry pass: world-space position + per-vertex tint, atlas UV
+// and a separate "grid UV" (the raw VertexEditorUVs from RoomGeometry,
+// values in {-1, 0, 1} at the four sector-face corners).
+//
+// Grid line algorithm: ported verbatim from the legacy RoomShaderPS.hlsl.
+// Uses screen-space derivatives (length of (ddx, ddy), not fwidth) to
+// keep a constant pixel width regardless of distance, and adds a diagonal
+// line component that catches the sector-face split. Lines render BLACK
+// (multiplicative darkening) — same look as the original.
+//
+// Bindings:
+//   b0  ViewParams : float4x4 ViewProjection; float GridLineWidth; ...
+//   t0  Atlas      : Texture2DArray (BGRA8 atlas pool: layer 0 holds the
+//                    white pixel + sector arrows + the first batch of level
+//                    textures, additional layers spill over when full)
+//   s0  AtlasSamp  : SamplerState
+//
+// Vertex layout (stride 28):
+//   POSITION  : float3   (world space)
+//   COLOR     : float3   (RGB tint, 0..1)
+//   TEXCOORD0 : float2   (atlas UV, R16G16_UNorm)
+//   TEXCOORD1 : float2   (grid UV = raw VertexEditorUVs, R16G16_Float)
+//   TEXCOORD2 : uint     (atlas array layer, R32_UInt)
+
+#include "Bindings.hlsli"
+
+VK_BINDING(0, 0)
+cbuffer ViewParams : register(b0)
+{
+    #include "SceneView.hlsli"
+    #include "LevelView.hlsli"
+    float WhiteLighting;
+    float3 SelectionOutline;
+    int4 SelectionArea;
+    int4 HighlightArea;
+    uint4 Arrows[28];
+};
+
+VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
+VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
+
+struct VsIn
+{
+    VK_LOCATION(0) float3 PositionWS : POSITION;
+    // Alpha carries the blend mode or the geometry arrow index and overlay flags.
+    VK_LOCATION(1) float4 Color      : COLOR;
+    VK_LOCATION(2) float2 Uv         : TEXCOORD0;
+    VK_LOCATION(3) float2 GridUv     : TEXCOORD1;
+    VK_LOCATION(4) uint   Layer      : TEXCOORD2;
+};
+
+struct VsOut
+{
+    float4 PositionCS    : SV_Position;
+    float4 Color         : COLOR;
+    float2 Uv            : TEXCOORD0;
+    float2 GridUv        : TEXCOORD1;
+    float3 WorldPosition : TEXCOORD2;   // for the depth-of-field overlay
+    nointerpolation uint Layer : TEXCOORD3;
+};
+
+// Per-axis derivative length, used as the "resolution" of the grid UV in
+// the legacy shader. Equivalent to length(ddx(v), ddy(v)).
+float ddAny(float value)
+{
+    return length(float2(ddx(value), ddy(value)));
+}
+
+#include "LevelOverlay.hlsli"
+
+VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
+{
+    VsOut o;
+    o.PositionCS    = mul(ViewProjection, float4(input.PositionWS, 1.0));
+    o.Color         = input.Color;
+
+    // Apply game-specific precision before interpolation.
+    if (RoomLightMode >= 0)
+    {
+        float3 light = input.Color.rgb * 2.0;
+        if (RoomLightMode == 1)
+            light = floor(light * 32.0) / 32.0;
+        else if (RoomLightMode == 2)
+            light = dot(light, float3(0.2126, 0.7152, 0.0722));
+
+        o.Color.rgb = light;
+    }
+
+    o.Uv            = input.Uv;
+    o.GridUv        = input.GridUv;
+    o.WorldPosition = input.PositionWS;
+    o.Layer = input.Layer & 63u;
+
+    uint flags = (uint)(input.Color.a * 255.0 + 0.5);
+
+    if (GridEnabled >= 0.5)
+        o.Color.a = flags & 1u;
+
+    if (activeRoom != 0u)
+    {
+        int2 sector = int2((input.Layer >> 8) & 4095u, input.Layer >> 20);
+
+        if (all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
+            o.Layer |= 64u;
+
+        if (all(sector >= SelectionArea.xy) && all(sector <= SelectionArea.zw))
+        {
+            if (GridEnabled >= 0.5)
+            {
+                uint4 tile = Arrows[flags >> 2];
+                float2 start = float2(tile.x & 65535u, tile.x >> 16);
+                float2 end = float2(tile.y & 65535u, tile.y >> 16);
+                o.Uv = lerp(start, end, abs(input.GridUv)) / 65535.0;
+                o.Layer = (o.Layer & 64u) | tile.z;
+                float dim = (flags & 2u) != 0u ? 0.7 : 1.0;
+                o.Color.rgb = floor(saturate(SelectionOutline * dim) * 255.0 + 0.5) / 255.0;
+                o.Color.a = tile.w;
+            }
+            else
+            {
+                o.Layer |= input.Layer & 128u;
+            }
+        }
+    }
+
+    return o;
+}
+
+float4 ps_main(VsOut input) : SV_Target
+{
+    float4 sampled = 1.0;
+    [branch]
+    if (WhiteLighting < 0.5)
+        sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)(input.Layer & 63u)));
+
+    float4 outColor;
+
+    // GridEnabled is a uniform (cbuffer value), so this split is NOT a
+    // divergent branch — every fragment of the draw takes the same side.
+    if (GridEnabled < 0.5)
+    {
+        // ---- Texturing / Lighting mode: real textures + per-face blend modes.
+        // Color.a carries the face BlendMode (0-15), packed by
+        // LevelRenderer.PackColor. Color.rgb is the tint (full-bright in
+        // texturing mode, per-vertex lighting in lighting mode).
+        uint   blendMode = (uint)(input.Color.a * 255.0 + 0.5);
+        float3 rgb       = sampled.rgb * min(input.Color.rgb, 1.0) + max(input.Color.rgb - 1.0, 0.0) * 0.37;
+        float  texA      = sampled.a;
+
+        outColor = float4(rgb * texA, texA);
+        if (blendMode >= 2u)
+        {
+            // Zero alpha with premultiplied blending adds the source to the destination.
+            outColor.a = 0.0;
+
+            if (ShowExtraBlendingModes > 0.5 && blendMode != 2u)
+            {
+                float2 wave = sin(input.GridUv * 8.0 * 3.14);
+                float2 width = max(fwidth(wave), 0.00001);
+                float2 pattern = 2.0 * smoothstep(-width, width, wave) - 1.0;
+                float checker = 0.5 * pattern.x * pattern.y + 0.5;
+                outColor.a = texA;
+
+                switch (blendMode)
+                {
+                    case 5u:
+                        outColor.rgb *= 1.0 - checker * 0.5;
+                        outColor.a = checker * 0.8;
+                        break;
+                    case 8u:
+                        outColor.rgb = abs(checker - outColor.rgb);
+                        outColor.a = (1.0 - checker) * 0.5;
+                        break;
+                    case 9u:
+                        outColor.rgb *= 1.0 - checker * 0.3;
+                        outColor.a = checker * 0.8;
+                        break;
+                    case 10u:
+                        outColor.rgb *= 1.0 - checker * 0.2;
+                        outColor.a = checker * 0.5;
+                        break;
+                }
+            }
+        }
+    }
+    else
+    {
+        // ---- Geometry mode: sector classification colour + overlay sprites + grid.
+        // Branchless overlay/regular composite — an if/else here becomes a
+        // divergent SPIR-V branch that breaks the grid pass' derivatives.
+        float  bright     = dot(input.Color.rgb * input.Color.rgb, float3(0.299, 0.587, 0.114));
+        float3 addRgb     = saturate(input.Color.rgb + sampled.rgb);
+        float3 subRgb     = saturate(input.Color.rgb - sampled.rgb);
+        float3 overlayRgb = bright > 0.64 ? subRgb : addRgb;
+        float3 regularRgb = sampled.rgb * input.Color.rgb;
+
+        float  ovMask   = step(0.5, input.Color.a);
+        float3 finalRgb = lerp(regularRgb, overlayRgb, ovMask);
+        float  finalA   = lerp(sampled.a,  1.0,        ovMask);
+        outColor = float4(finalRgb, finalA);
+    }
+
+    bool selected = (input.Layer & 128u) != 0;
+    float3 outline = 0.0;
+    if (selected)
+    {
+        outline = SelectionOutline;
+        outColor.rgb = saturate(outColor.rgb + outline * 0.1 * outColor.a);
+    }
+
+    if ((input.Layer & 64u) != 0)
+        outColor.rgb = saturate(outColor.rgb + 0.2);
+
+    if (GridEnabled >= 0.5 || selected)
+    {        float2 absUV = abs(input.GridUv);
+
+        // Perspective-corrected width: 10 (default) * 1024 / clip-w - 0.5.
+        float lineWidth = (GridLineWidth * 1024.0) / input.PositionCS.w - 0.5;
+
+        float resolutionX        = ddAny(input.GridUv.x);
+        float resolutionY        = ddAny(input.GridUv.y);
+        float resolutionDiagonal = ddAny(input.GridUv.x + input.GridUv.y);
+
+        float distanceX = min(absUV.x, 1.0 - absUV.x);
+        float distanceY = min(absUV.y, 1.0 - absUV.y);
+        float distanceDiagonal = min(
+            abs(input.GridUv.x + input.GridUv.y + 1.0),
+            abs(input.GridUv.x + input.GridUv.y));
+
+        float lineX        = distanceX        / resolutionX        - lineWidth;
+        float lineY        = distanceY        / resolutionY        - lineWidth;
+        float lineDiagonal = distanceDiagonal / resolutionDiagonal - lineWidth;
+
+        float sectorAreaStrength = clamp(min(min(lineX, lineY), lineDiagonal), 0.0, 1.0);
+
+        outColor.rgb = lerp(outline, outColor.rgb, sectorAreaStrength);
+        outColor.a = 1.0 - (1.0 - outColor.a) * sectorAreaStrength;
+    }
+
+    outColor *= RoomAlpha;
+    outColor.rgb = ApplyDof(outColor.rgb, input.WorldPosition);
+    ApplyBrushOverlay(outColor.rgb, outColor.a, true, input.PositionCS, input.WorldPosition, GridLineWidth);    clip(dot(outColor, float4(1, 1, 1, 1)) - 0.02);
+    return outColor;
+}

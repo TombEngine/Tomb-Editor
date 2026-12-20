@@ -1,4 +1,6 @@
-﻿using TombLib.Utils;
+#nullable enable
+
+using TombLib.Utils;
 
 namespace TombLib.Graphics
 {
@@ -10,7 +12,7 @@ namespace TombLib.Graphics
         public const string Material_AdditiveBlendingDoubleSided = "TeBlDS";
 
         public string Name { get; private set; }
-        public Texture Texture { get; set; }
+        public Texture? Texture { get; set; }
         public bool AdditiveBlending { get; set; }
         public bool DoubleSided { get; set; }
         public int Shininess { get; set; }
@@ -27,21 +29,6 @@ namespace TombLib.Graphics
             AdditiveBlending = additiveBlending;
             DoubleSided = doubleSided;
             Shininess = shininess;
-        }
-
-        public void SetStates(SharpDX.Toolkit.Graphics.GraphicsDevice device, bool transparent)
-        {
-            if (transparent && AdditiveBlending)
-                device.SetBlendState(device.BlendStates.Additive);
-            else if (transparent)
-                device.SetBlendState(device.BlendStates.NonPremultiplied);
-            else
-                device.SetBlendState(device.BlendStates.Opaque);
-
-            if (DoubleSided)
-                device.SetRasterizerState(device.RasterizerStates.CullNone);
-            else
-                device.SetRasterizerState(device.RasterizerStates.CullBack);
         }
     }
 }

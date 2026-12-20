@@ -1,5 +1,6 @@
+#nullable enable
+
 using Keys = TombLib.Input.EditorKey;
-using SharpDX.Toolkit.Graphics;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -14,11 +15,7 @@ namespace TombEditor
     {
         private readonly Editor _editor;
 
-        public Gizmo(Effect effect)
-            : base(DeviceManager.DefaultDeviceManager.___LegacyDevice, effect)
-        {
-            _editor = Editor.Instance;
-        }
+        internal Gizmo(Editor editor) => _editor = editor;
 
         protected override void GizmoMove(Vector3 newPos)
         {
@@ -59,9 +56,8 @@ namespace TombEditor
 
         private bool DisableCustomRotation()
         {
-            if (_editor.SelectedObject is MoveableInstance)
+            if (_editor.SelectedObject is MoveableInstance obj)
             {
-                var obj = _editor.SelectedObject as MoveableInstance;
                 return !TrCatalog.IsFreelyRotateable(_editor.Level.Settings.GameVersion, obj.WadObjectId.TypeId);
             }
             else
@@ -97,10 +93,9 @@ namespace TombEditor
             {
                 EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
             }
-            else if (_editor.SelectedObject is ISizeable)
+            else if (_editor.SelectedObject is ISizeable sizeable)
             {
-                var obj = _editor.SelectedObject as ISizeable;
-                EditorActions.ResizeObject(obj, new Vector3(scale, obj.Size.Y, obj.Size.Z), SizeQuantization());
+                EditorActions.ResizeObject(sizeable, new Vector3(scale, sizeable.Size.Y, sizeable.Size.Z), SizeQuantization());
             }
             else if (_editor.SelectedObject is ObjectGroup grp)
             {
@@ -115,10 +110,9 @@ namespace TombEditor
             {
                 EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
             }
-            else if (_editor.SelectedObject is ISizeable)
+            else if (_editor.SelectedObject is ISizeable sizeable)
             {
-                var obj = _editor.SelectedObject as ISizeable;
-                EditorActions.ResizeObject(obj, new Vector3(obj.Size.X, scale, obj.Size.Z), SizeQuantization());
+                EditorActions.ResizeObject(sizeable, new Vector3(sizeable.Size.X, scale, sizeable.Size.Z), SizeQuantization());
             }
             else if (_editor.SelectedObject is ObjectGroup grp)
             {
@@ -133,10 +127,9 @@ namespace TombEditor
             {
                 EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
             }
-            else if (_editor.SelectedObject is ISizeable)
+            else if (_editor.SelectedObject is ISizeable sizeable)
             {
-                var obj = _editor.SelectedObject as ISizeable;
-                EditorActions.ResizeObject(obj, new Vector3(obj.Size.X, obj.Size.Y, scale), SizeQuantization());
+                EditorActions.ResizeObject(sizeable, new Vector3(sizeable.Size.X, sizeable.Size.Y, scale), SizeQuantization());
             }
             else if (_editor.SelectedObject is ObjectGroup grp)
             {
@@ -183,10 +176,10 @@ namespace TombEditor
         {
             get
             {
-                if (_editor.SelectedObject is IScaleable)
-                    return new Vector3((_editor.SelectedObject as IScaleable).Scale);
-                else if (_editor.SelectedObject is ISizeable)
-                    return (_editor.SelectedObject as ISizeable).Size;
+                if (_editor.SelectedObject is IScaleable scalable)
+                    return new Vector3(scalable.Scale);
+                else if (_editor.SelectedObject is ISizeable sizeable)
+                    return sizeable.Size;
                 else
                     return new Vector3(1.0f);
             }

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>TombEditor.Tests</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../TombEditor.Core/TombEditor.Core.csproj" />
+    <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
+  </ItemGroup>
+</Project>

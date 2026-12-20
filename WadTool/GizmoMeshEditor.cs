@@ -1,4 +1,5 @@
-﻿using SharpDX.Toolkit.Graphics;
+#nullable enable
+
 using System;
 using System.Numerics;
 using TombLib;
@@ -13,8 +14,7 @@ namespace WadTool
         private readonly Configuration _configuration;
         private readonly PanelRenderingMesh _control;
 
-        public GizmoMeshEditor(Configuration configuration, GraphicsDevice device, Effect effect, PanelRenderingMesh control)
-            : base(device, effect)
+        public GizmoMeshEditor(Configuration configuration, PanelRenderingMesh control)
         {
             _configuration = configuration;
             _control = control;

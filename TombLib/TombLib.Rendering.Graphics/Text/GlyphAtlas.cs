@@ -1,0 +1,339 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using SixLabors.Fonts;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Drawing.Processing;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
+using TombLib.Rendering.Graphics.Rhi;
+
+namespace TombLib.Rendering.Graphics.Text;
+
+/// <summary>One rasterised glyph: its rectangle in the atlas plus layout metrics.</summary>
+public struct Glyph
+{
+    /// <summary>Top-left of the glyph cell inside the atlas texture, in texels.</summary>
+    public int AtlasX, AtlasY;
+    /// <summary>Glyph cell size in texels (includes a 1px transparent border).</summary>
+    public int Width, Height;
+    /// <summary>Pixel offset from the pen origin / line top to the cell's top-left.</summary>
+    public float OffsetX, OffsetY;
+    /// <summary>Horizontal advance to the next glyph, in pixels.</summary>
+    public float Advance;
+    /// <summary>False for whitespace / non-printing code points (no quad emitted).</summary>
+    public bool HasPixels;
+}
+
+/// <summary>
+/// Cross-platform dynamic glyph atlas for the V2 text pass. Glyphs are
+/// rasterised on demand with SixLabors (fully managed -- no GDI, no native
+/// binaries) so non-Latin scripts work the same on every backend / OS.
+///
+/// <para>Coverage is stored in the texture's ALPHA channel (RGB is white).
+/// A 4x4 fully-opaque block sits at (0,0) so the text pipeline can draw the
+/// legacy "font overlay" background box by sampling <see cref="SolidUv"/>.</para>
+///
+/// <para>Only changed texels are uploaded. Overflow clears the atlas and restarts packing.</para>
+/// </summary>
+public sealed class GlyphAtlas : IDisposable
+{
+    /// <summary>Atlas texture dimensions (square).</summary>
+    public const int Size = 1024;
+    private const float DefaultSize = 16.0f;
+    private OverlayFont _style;
+    private float _rasterSize;
+    internal bool Overflowed { get; private set; }
+    internal float Scale { get; private set; } = 1.0f;
+
+    private const int Pad        = 1;  // transparent border around each glyph
+    private const int SolidBlock = 4;  // size of the opaque texel block at (0,0)
+
+    private readonly IRhiDevice _device;
+    private readonly byte[]     _pixels = new byte[Size * Size * 4];
+    private readonly Dictionary<int, Glyph> _glyphs = new();
+
+    private Font?         _font;
+    private FontFamily[]  _fallbacks = Array.Empty<FontFamily>();
+    private TextureHandle _texture;
+    private SamplerHandle _sampler;
+    private Rectangle _dirty;
+
+    // Shelf packer cursor.
+    private int _shelfX, _shelfY, _shelfH;
+
+    /// <summary>False when no usable system font was found -- the renderer then skips text.</summary>
+    public bool Available { get; private set; }
+    /// <summary>Vertical distance between consecutive text lines, in pixels.</summary>
+    public float LineHeight { get; private set; } = DefaultSize * 1.3f;
+    /// <summary>Current atlas texture (valid after <see cref="Flush"/>).</summary>
+    public TextureHandle Texture => _texture;
+    public SamplerHandle Sampler => _sampler;
+    /// <summary>UV of the opaque texel used for background boxes.</summary>
+    public Vector2 SolidUv => new(SolidBlock * 0.5f / Size, SolidBlock * 0.5f / Size);
+
+    public GlyphAtlas(IRhiDevice device)
+    {
+        _device = device;
+
+        FillSolidBlock();
+        ResetShelf();
+
+        Configure(default);
+
+        _texture = CreateTexture();
+        // Point sampling: glyph quads are emitted 1:1 (one atlas texel per
+        // screen pixel) at integer positions, so nearest filtering reproduces
+        // the rasterised (already anti-aliased) glyph exactly. Linear
+        // filtering blurs it whenever the quad lands even a fraction of a
+        // pixel off the texel grid.
+        _sampler = _device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Clamp));
+    }
+
+    // ----------------------------------------------------------- font setup
+
+    internal void Configure(OverlayFont style)
+    {
+        if (style.PixelSize <= 0.0f || !float.IsFinite(style.PixelSize))
+            style = style with { PixelSize = DefaultSize };
+
+        if (_style == style)
+            return;
+
+        _style = style;
+        ResetFont(MathF.Min(style.PixelSize, Size / 8.0f));
+    }
+
+    internal bool Repack(bool reduceSize)
+    {
+        if (reduceSize && _rasterSize <= 4.0f)
+            return false;
+
+        ResetFont(reduceSize ? _rasterSize * 0.5f : _rasterSize);
+        return Available;
+    }
+
+    private void ResetFont(float rasterSize)
+    {
+        if (_texture.IsValid)
+            ClearAtlas();
+
+        Overflowed = false;
+        _rasterSize = rasterSize;
+        Scale = _style.PixelSize / rasterSize;
+        _font = null;
+        LineHeight = rasterSize * 1.3f;
+
+        try
+        {
+            InitFont(_style with { PixelSize = rasterSize });
+            Available = _font is not null;
+        }
+        catch (FontException)
+        {
+            Available = false;
+        }
+    }
+
+    private void InitFont(OverlayFont style)
+    {
+        // Preferred UI fonts (Latin / Cyrillic / Greek). First match wins.
+        string[] preferred =
+        {
+            "Segoe UI", "Tahoma", "Arial", "Helvetica Neue", "Helvetica",
+            "DejaVu Sans", "Liberation Sans", "Noto Sans", "Verdana",
+        };
+        FontFamily family = default;
+        bool found = !string.IsNullOrWhiteSpace(style.Family) && SystemFonts.TryGet(style.Family, out family);
+
+        if (!found)
+        {
+            foreach (string name in preferred)
+            {
+                if (SystemFonts.TryGet(name, out family))
+                {
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        if (!found)
+        {
+            using var families = SystemFonts.Families.GetEnumerator();
+
+            if (!families.MoveNext())
+                return;
+
+            family = families.Current;
+        }
+
+        _font = family.CreateFont(style.PixelSize, style.Bold ? FontStyle.Bold : FontStyle.Regular);
+
+        // Fallback families for code points the primary font lacks -- chiefly
+        // CJK, but also anything else SixLabors needs to fill in. Drawing /
+        // measuring automatically walks this list per glyph.
+        string[] fallbackNames =
+        {
+            "Microsoft YaHei", "Yu Gothic UI", "Yu Gothic", "Meiryo", "MS Gothic",
+            "Malgun Gothic", "SimSun", "Microsoft JhengHei",
+            "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR",
+            "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Noto Sans",
+            "PingFang SC", "Hiragino Sans", "WenQuanYi Zen Hei",
+            "Arial Unicode MS", "DejaVu Sans",
+        };
+        var list = new List<FontFamily>();
+        foreach (string name in fallbackNames)
+            if (SystemFonts.TryGet(name, out FontFamily fam)) list.Add(fam);
+        _fallbacks = list.ToArray();
+
+        try
+        {
+            FontRectangle adv = TextMeasurer.MeasureAdvance("Ayg", MakeOptions(Vector2.Zero));
+            if (adv.Height > 1.0f) LineHeight = adv.Height;
+        }
+        catch { /* keep the default line height */ }
+    }
+
+    private RichTextOptions MakeOptions(Vector2 origin) => new(_font!)
+    {
+        FallbackFontFamilies = _fallbacks,
+        Origin               = origin,
+    };
+
+    // ------------------------------------------------------------- glyphs
+
+    /// <summary>Returns the cached glyph for a code point, rasterising it on first use.</summary>
+    public Glyph GetGlyph(int codepoint)
+    {
+        if (_glyphs.TryGetValue(codepoint, out Glyph g))
+            return g;
+        if (Overflowed)
+            return default;
+
+        g = Available ? Rasterize(codepoint) : default;
+        _glyphs[codepoint] = g;
+        return g;
+    }
+
+    private Glyph Rasterize(int codepoint)
+    {
+        string s;
+        try { s = char.ConvertFromUtf32(codepoint); }
+        catch { return default; }
+
+        RichTextOptions measure = MakeOptions(Vector2.Zero);
+        FontRectangle bounds  = TextMeasurer.MeasureBounds(s, measure);
+        FontRectangle advance = TextMeasurer.MeasureAdvance(s, measure);
+        float adv = advance.Width;
+
+        int iw = (int)MathF.Ceiling(bounds.Width);
+        int ih = (int)MathF.Ceiling(bounds.Height);
+        if (iw <= 0 || ih <= 0 || bounds.IsEmpty || float.IsNaN(bounds.Width))
+            return new Glyph { Advance = adv, HasPixels = false };
+
+        int cw = iw + Pad * 2;
+        int ch = ih + Pad * 2;
+        if (cw > Size || ch > Size)
+            return new Glyph { Advance = adv, HasPixels = false };
+
+        // Rasterise the glyph into a transparent image; alpha = coverage.
+        byte[] coverage = new byte[cw * ch];
+        try
+        {
+            using var img = new Image<Rgba32>(cw, ch);
+            RichTextOptions draw = MakeOptions(new Vector2(Pad - bounds.X, Pad - bounds.Y));
+            img.Mutate(ctx => ctx.DrawText(draw, s, Color.White));
+            img.ProcessPixelRows(acc =>
+            {
+                for (int y = 0; y < acc.Height; y++)
+                {
+                    Span<Rgba32> row = acc.GetRowSpan(y);
+                    for (int x = 0; x < row.Length; x++)
+                        coverage[y * cw + x] = row[x].A;
+                }
+            });
+        }
+        catch { return new Glyph { Advance = adv, HasPixels = false }; }
+
+        if (!PlaceInShelf(cw, ch, out int ax, out int ay))
+        {
+            Overflowed = true;
+            return new Glyph { Advance = adv, HasPixels = false };
+        }
+
+        for (int y = 0; y < ch; y++)
+        {
+            int dst = ((ay + y) * Size + ax) * 4;
+            for (int x = 0; x < cw; x++)
+            {
+                int o = dst + x * 4;
+                _pixels[o] = _pixels[o + 1] = _pixels[o + 2] = 255;
+                _pixels[o + 3] = coverage[y * cw + x];
+            }
+        }
+        var region = new Rectangle(ax, ay, cw, ch);
+        _dirty = _dirty.IsEmpty ? region : Rectangle.Union(_dirty, region);
+
+        return new Glyph
+        {
+            AtlasX  = ax, AtlasY = ay, Width = cw, Height = ch,
+            OffsetX = bounds.X - Pad, OffsetY = bounds.Y - Pad,
+            Advance = adv, HasPixels = true,
+        };
+    }
+
+    /// <summary>Uploads the region containing the glyphs added since the previous draw.</summary>
+    public void Flush()
+    {
+        if (_dirty.IsEmpty)
+            return;
+
+        int offset = (_dirty.Y * Size + _dirty.X) * 4;
+        _device.UpdateTexture(_texture, 0, _dirty.X, _dirty.Y, _dirty.Width, _dirty.Height, Size * 4, _pixels.AsSpan(offset));
+        _dirty = default;
+    }
+    // ------------------------------------------------------------ packing
+
+    private TextureHandle CreateTexture() => _device.CreateTexture(
+        new TextureDesc(TextureKind.Texture2D, Size, Size, Format.R8G8B8A8_UNorm,
+                        TextureBindFlags.ShaderResource, debugName: "GlyphAtlas"),
+        _pixels);
+
+    private void ResetShelf() { _shelfX = SolidBlock; _shelfY = 0; _shelfH = SolidBlock; }
+
+    private bool PlaceInShelf(int w, int h, out int x, out int y)
+    {
+        if (_shelfX + w > Size) { _shelfX = 0; _shelfY += _shelfH; _shelfH = 0; }
+        if (_shelfY + h > Size) { x = y = 0; return false; }
+        x = _shelfX; y = _shelfY;
+        _shelfX += w;
+        if (h > _shelfH) _shelfH = h;
+        return true;
+    }
+
+    private void ClearAtlas()
+    {
+        _dirty = new Rectangle(0, 0, Size, Size);
+        _glyphs.Clear();
+        Array.Clear(_pixels, 0, _pixels.Length);
+        FillSolidBlock();
+        ResetShelf();
+    }
+
+    private void FillSolidBlock()
+    {
+        for (int y = 0; y < SolidBlock; y++)
+            for (int x = 0; x < SolidBlock; x++)
+            {
+                int o = (y * Size + x) * 4;
+                _pixels[o] = _pixels[o + 1] = _pixels[o + 2] = _pixels[o + 3] = 255;
+            }
+    }
+
+    public void Dispose()
+    {
+        if (_texture.IsValid) _device.Destroy(_texture);
+        if (_sampler.IsValid) _device.Destroy(_sampler);
+    }
+}
