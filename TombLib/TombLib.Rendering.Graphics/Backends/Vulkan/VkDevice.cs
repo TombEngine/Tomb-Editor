@@ -492,8 +492,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             AllocationSize  = size,
             MemoryTypeIndex = FindMemoryType(typeBits, required, preferred),
         };
-        if (Api.AllocateMemory(Device, in allocInfo, null, out var memory) != Result.Success)
-            throw new InvalidOperationException("vkAllocateMemory failed");
+        CheckAllocation(Api.AllocateMemory(Device, in allocInfo, null, out var memory), "vkAllocateMemory");
         return memory;
     }
 
@@ -722,53 +721,44 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             Usage       = usageFlags,
             SharingMode = SharingMode.Exclusive,
         };
-        if (Api.CreateBuffer(Device, in bufferInfo, null, out var buffer) != Result.Success)
-            throw new InvalidOperationException("vkCreateBuffer failed");
-        Api.GetBufferMemoryRequirements(Device, buffer, out var memoryReq);
-
-        // Dynamic buffers go in HOST_VISIBLE | HOST_COHERENT memory so the CPU
-        // can map them persistently; immutable buffers go in DEVICE_LOCAL.
-        var memoryFlags = isDynamic
-                          ? MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit
-                          : MemoryPropertyFlags.DeviceLocalBit;
-        var memory = AllocMemory(memoryReq.Size, memoryReq.MemoryTypeBits, memoryFlags);
-        Api.BindBufferMemory(Device, buffer, memory, 0);
-
-        void* mapped = null;
-        if (isDynamic)
+        var resource = new VkBufferRes
         {
-            void* mappedPtr;
-            Api.MapMemory(Device, memory, 0, memoryReq.Size, 0, &mappedPtr);
-            mapped = mappedPtr;
-        }
-
-        var bufferRes = new VkBufferRes
-        {
-            Handle    = buffer,
-            Memory    = memory,
-            Size      = (ulong)desc.SizeBytes,
-            Mapped    = mapped,
-            Usage     = desc.Usage,
-            BindFlags = desc.BindFlags,
+            Size = (ulong)desc.SizeBytes,
+            Usage = desc.Usage,
+            BindFlags = desc.BindFlags
         };
+        CheckAllocation(Api.CreateBuffer(Device, in bufferInfo, null, out var buffer), "vkCreateBuffer");
+        resource.Handle = buffer;
 
-        // Initial upload -- dynamic: copy into the mapped region; immutable:
-        // staging buffer + copy command.
-        if (initialData.Length > 0)
+        try
         {
+            Api.GetBufferMemoryRequirements(Device, buffer, out var requirements);
+            var flags = isDynamic
+                ? MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit
+                : MemoryPropertyFlags.DeviceLocalBit;
+            resource.Memory = AllocMemory(requirements.Size, requirements.MemoryTypeBits, flags);
+            CheckAllocation(Api.BindBufferMemory(Device, buffer, resource.Memory, 0), "vkBindBufferMemory");
+
             if (isDynamic)
             {
-                fixed (byte* src = initialData)
-                    System.Buffer.MemoryCopy(src, mapped, (long)bufferRes.Size, initialData.Length);
+                void* mapped;
+                CheckResult(Api.MapMemory(Device, resource.Memory, 0, requirements.Size, 0, &mapped), "vkMapMemory");
+                resource.Mapped = mapped;
+                initialData.CopyTo(new Span<byte>(mapped, initialData.Length));
             }
-            else
+            else if (!initialData.IsEmpty)
             {
-                UploadImmutable(bufferRes, initialData);
+                UploadImmutable(resource, initialData);
             }
+        }
+        catch
+        {
+            DestroyBufferInternal(resource);
+            throw;
         }
 
         uint id = AllocHandle();
-        Buffers[id] = bufferRes;
+        Buffers[id] = resource;
         return new BufferHandle(id);
     }
 
@@ -780,9 +770,13 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
     private void DestroyBufferInternal(VkBufferRes buffer)
     {
-        if (buffer.Mapped != null) Api.UnmapMemory(Device, buffer.Memory);
+        if (buffer.Mapped != null)
+            Api.UnmapMemory(Device, buffer.Memory);
+
         Api.DestroyBuffer(Device, buffer.Handle, null);
-        Api.FreeMemory(Device, buffer.Memory, null);
+
+        if (buffer.Memory.Handle != 0)
+            Api.FreeMemory(Device, buffer.Memory, null);
     }
 
     // =============================================================== Textures
@@ -834,19 +828,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             InitialLayout = ImageLayout.Undefined,
             Flags         = desc.Kind == TextureKind.TextureCube ? ImageCreateFlags.CreateCubeCompatibleBit : 0,
         };
-        if (Api.CreateImage(Device, in imageInfo, null, out var image) != Result.Success)
-            throw new InvalidOperationException("vkCreateImage failed");
-        Api.GetImageMemoryRequirements(Device, image, out var memoryReq);
-        var memory = AllocMemory(memoryReq.Size, memoryReq.MemoryTypeBits, MemoryPropertyFlags.DeviceLocalBit);
-        Api.BindImageMemory(Device, image, memory, 0);
-
-        var view = CreateImageView(image, AttachmentFormat(desc.Format), aspect, (uint)mipLevels, (uint)desc.ArrayLayers, desc.Kind);
-
         var textureRes = new VkTextureRes
         {
-            Image         = image,
-            View          = view,
-            Memory        = memory,
             Format        = desc.Format,
             Width         = desc.Width,
             Height        = desc.Height,
@@ -858,21 +841,38 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             CurrentLayout = ImageLayout.Undefined,
         };
 
-        if (initialData.Length > 0)
+        CheckAllocation(Api.CreateImage(Device, in imageInfo, null, out var image), "vkCreateImage");
+        textureRes.Image = image;
+
+        try
         {
-            UploadTexture(textureRes, 0, 0, 0, desc.Width, desc.Height,
-                checked(desc.Width * VkMapping.BytesPerPixel(desc.Format)), initialData);
-        }
-        else
-        {
-            // Transition to a stable layout so the first use as a shader
-            // resource doesn't validate as Undefined.
-            if (hasShader)
+            Api.GetImageMemoryRequirements(Device, image, out var requirements);
+            textureRes.Memory = AllocMemory(requirements.Size, requirements.MemoryTypeBits, MemoryPropertyFlags.DeviceLocalBit);
+            CheckAllocation(Api.BindImageMemory(Device, image, textureRes.Memory, 0), "vkBindImageMemory");
+            textureRes.View = CreateImageView(image, AttachmentFormat(desc.Format), aspect, (uint)mipLevels, (uint)desc.ArrayLayers, desc.Kind);
+
+            if (!initialData.IsEmpty)
+            {
+                UploadTexture(textureRes, 0, 0, 0, desc.Width, desc.Height,
+                    checked(desc.Width * VkMapping.BytesPerPixel(desc.Format)), initialData);
+            }
+            else if (hasShader)
+            {
                 TransitionImage(BeginUploads(), textureRes, ImageLayout.ShaderReadOnlyOptimal);
+            }
             else if (hasColor)
+            {
                 TransitionImage(BeginUploads(), textureRes, ImageLayout.ColorAttachmentOptimal);
+            }
             else if (hasDepth)
+            {
                 TransitionImage(BeginUploads(), textureRes, ImageLayout.DepthStencilAttachmentOptimal);
+            }
+        }
+        catch
+        {
+            DestroyTextureInternal(textureRes);
+            throw;
         }
 
         uint id = AllocHandle();
@@ -897,7 +897,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
                 LayerCount     = arrayLayers,
             },
         };
-        Api.CreateImageView(Device, in viewInfo, null, out var view);
+        CheckAllocation(Api.CreateImageView(Device, in viewInfo, null, out var view), "vkCreateImageView");
         return view;
     }
 
@@ -974,7 +974,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             BorderColor      = BorderColor.FloatTransparentBlack,
             UnnormalizedCoordinates = false,
         };
-        Api.CreateSampler(Device, in samplerInfo, null, out var sampler);
+        CheckResult(Api.CreateSampler(Device, in samplerInfo, null, out var sampler), "vkCreateSampler");
 
         uint id = AllocHandle();
         Samplers[id] = new VkSamplerRes { Handle = sampler };
@@ -1008,6 +1008,14 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         CheckResult(Api.WaitForFences(Device, 1, in fence, true, ulong.MaxValue), "vkWaitForFences");
         _frameSubmitted = false;
         CollectTiming();
+    }
+
+    private static void CheckAllocation(Result result, string operation)
+    {
+        if (result == Result.ErrorOutOfDeviceMemory)
+            throw new InsufficientMemoryException($"{operation} failed with {result}.");
+
+        CheckResult(result, operation);
     }
 
     private static void CheckResult(Result result, string operation)

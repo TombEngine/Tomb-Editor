@@ -233,18 +233,14 @@ public sealed class TextureAtlas : IDisposable
         try
         {
             UploadLayers(packJobs, whiteBlock);
+            PointSampler = device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Mirror));
+            Sampler = device.CreateSampler(new SamplerDesc(FilterMode.Anisotropic, AddressMode.Mirror, maxAnisotropy: 4));
         }
         catch
         {
-            device.Destroy(Texture);
+            Dispose();
             throw;
         }
-
-        // Anisotropic 4x + Mirror address mode -- the same combination the
-        // legacy Dx11RenderingDevice.SamplerDefault uses.
-        PointSampler = device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Mirror));
-        Sampler = device.CreateSampler(new SamplerDesc(
-            FilterMode.Anisotropic, AddressMode.Mirror, maxAnisotropy: 4));
     }
 
     private TextureHandle CreateArray(int layers)

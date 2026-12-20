@@ -1,3 +1,4 @@
+using NLog;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -23,8 +24,9 @@ namespace TombEditor.Rendering;
 /// <summary>Records the level and editor overlays into the viewport's active render pass.</summary>
 public sealed class LevelRenderer : IDisposable
 {
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
     private readonly IRhiDevice _device;
-    private readonly bool _safeMode;
+    private bool _safeMode;
 
     // Room geometry pass resources.
     private PipelineHandle          _roomPipeline;
@@ -453,6 +455,20 @@ public sealed class LevelRenderer : IDisposable
     }
 
     private void EnsureAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)
+    {
+        try
+        {
+            UpdateAtlas(level, quality, visibleRooms);
+        }
+        catch (InsufficientMemoryException exception) when (!_safeMode)
+        {
+            s_logger.Warn(exception, "Insufficient device memory for the level atlas. Retrying in safe mode.");
+            _safeMode = true;
+            UpdateAtlas(level, quality, visibleRooms);
+        }
+    }
+
+    private void UpdateAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)
     {
         if (_atlas is not null && ReferenceEquals(_atlasLevel, level) && _atlasQuality == quality &&
             _atlas.TryIncludeRooms(visibleRooms))
