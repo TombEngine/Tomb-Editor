@@ -67,7 +67,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // Colour palette (RGBA8). Matches the legacy renderer's at-a-glance hues.
     private const uint RoomBoundsColor = 0xFF_C8_C8_C8u; // light grey
-    private const uint BBoxColor       = 0xFF_30_FF_30u;  // green
+    private const uint BBoxColor       = 0xFF_00_FF_00u;  // green
     private const uint HeightColor     = 0xFF_FF_FF_FFu;  // white
     private const uint SplitColor      = 0xFF_00_A0_FFu;  // orange
 
@@ -724,7 +724,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
                                       Level level, uint color)
     {
         var wad = level.Settings?.WadTryGetStatic(stat.WadObjectId);
-        if (wad == null) return;
+        if (wad?.Mesh is null || wad.Mesh.BoundingBox.Size == Vector3.Zero)
+            return;
+
         var bb = wad.CollisionBox;
         Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center * stat.Scale) * stat.RotationPositionMatrix;
         EmitWireBox(v, ref n, m, bb.Size * stat.Scale * 0.5f, color);

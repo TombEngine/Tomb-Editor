@@ -817,6 +817,77 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void StaticCollisionOverlayTracksScaleRotationAndSelectionWhenTheModelIsHidden()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        level.Settings.GameVersion = TRVersion.Game.TombEngine;
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var mesh = CreateMesh();
+        mesh.BoundingBox = mesh.CalculateBoundingBox();
+        var item = new WadStatic(new WadStaticId(1))
+        {
+            Mesh = mesh,
+            CollisionBox = new BoundingBox(new Vector3(64, -64, -32), new Vector3(192, 64, 32))
+        };
+        wad.Statics.Add(item.Id, item);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var instance = new StaticInstance { WadObjectId = item.Id, Position = room.GetLocalCenter(), Scale = 2.0f };
+        room.AddObject(level, instance);
+
+        var camera = new ArcBallCamera(instance.WorldPosition, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-instance.WorldPosition) *
+            Matrix4x4.CreateScale(1.0f / 512.0f, 1.0f / 512.0f, 1.0f / 1024.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new EditorGeometryRenderer(device);
+        using var surface = new OffscreenSurface(device, 128, 128, antialias: false);
+
+        int[] Columns(bool selected, uint expectedColor)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(128, 128), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, false,
+                false, false, false, EditorMode.FaceEdit, 10, highlighted: selected ? HighlightedObjects.Create(instance) : null,
+                showBoundingBoxes: true, selectionTint: Vector4.One);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
+            var columns = new List<int>();
+
+            for (int x = 0; x < 128; x++)
+            {
+                uint pixel = BitConverter.ToUInt32(pixels, (64 * 128 + x) * 4);
+
+                if (pixel == 0)
+                    continue;
+
+                Assert.AreEqual(expectedColor, pixel);
+                columns.Add(x);
+            }
+
+            return columns.ToArray();
+        }
+
+        // At eight world units per pixel the scaled local X interval projects to columns 80 through 112.
+        var normal = Columns(false, 0xFF00FF00u);
+        Assert.AreEqual(2, normal.Length);
+        Assert.AreEqual(80.0, normal[0], 1.0);
+        Assert.AreEqual(112.0, normal[1], 1.0);
+
+        instance.RotationY = 90.0f;
+        var rotated = Columns(true, 0xFFFFFFFFu);
+        Assert.AreEqual(2, rotated.Length);
+        Assert.AreEqual(56.0, rotated[0], 1.0);
+        Assert.AreEqual(72.0, rotated[1], 1.0);
+
+        mesh.BoundingBox = default;
+        Assert.AreEqual(0, Columns(false, 0xFF00FF00u).Length);
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void GhostHandlesUnfoldFromFloorCenterAndLeaveTheActiveCornerHollow()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
