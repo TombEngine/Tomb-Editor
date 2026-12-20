@@ -1,11 +1,12 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.Tests.LevelData.Analysis.Spatial;
+namespace TombLib.Tests.LevelData.Analysis;
 
 /// <summary>
 /// The heights that <see cref="SurfaceShape"/> reads inside a sector agree with the triangles that the editor builds for the floors and ceilings, so the

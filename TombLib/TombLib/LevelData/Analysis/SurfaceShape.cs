@@ -4,7 +4,7 @@ using System;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Analysis.Spatial;
+namespace TombLib.LevelData.Analysis;
 
 /// <summary>
 /// The floor or the ceiling of a sector as the level geometry and the collision of the compiled level have it: two triangles cut along one diagonal, or,
