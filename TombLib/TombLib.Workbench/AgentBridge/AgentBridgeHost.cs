@@ -395,25 +395,26 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             }
         }
 
-        // A value this version does not know is a refusal, so a prompt can never allow by accident.
+        // A value this version does not know is a refusal, so a prompt can never allow by accident. "Allow all" allows this run once: the library would keep an approval for
+        // the session past the end of "allow all", so every later call is decided here again.
         return decision switch
         {
-            AgentApprovalDecision.AllowOnce => CommandMcpApprovalDecision.AllowOnce,
-            AgentApprovalDecision.AllowForSession or AgentApprovalDecision.AllowAllForSession => CommandMcpApprovalDecision.AllowForSession,
+            AgentApprovalDecision.AllowOnce or AgentApprovalDecision.AllowAllForSession => CommandMcpApprovalDecision.AllowOnce,
+            AgentApprovalDecision.AllowForSession => CommandMcpApprovalDecision.AllowForSession,
             _ => CommandMcpApprovalDecision.Deny
         };
     }
 
-    // The answer that needs no question: "allow all" for the client, or auto mode of the tool; null when the user is asked.
+    // The answer that needs no question: "allow all" for the client, or auto mode of the tool; null when the user is asked. Both allow once, not for the session, so
+    // the next call asks again once "allow all" has ended (an agent connected or left) or the user turned auto mode off.
     private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName)
     {
         lock (_gate)
         {
             if (_allowAllClients.Contains(clientName))
-                return CommandMcpApprovalDecision.AllowForSession;
+                return CommandMcpApprovalDecision.AllowOnce;
         }
 
-        // Once, and not for the session, so auto mode that the user turns off asks again at the next call.
         return _options.IsAutoMode?.Invoke() is true ? CommandMcpApprovalDecision.AllowOnce : null;
     }
 
