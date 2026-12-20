@@ -54,7 +54,7 @@ internal static partial class CommandRunner
 
         try
         {
-            (editor, handles) = FixtureLevel.CreateEditor(commandCase.Selection.Fixture);
+            (editor, handles) = FixtureEditor.Create(commandCase.Selection.Fixture);
         }
         catch (Exception exception) when (guard.Refused.Count > 0)
         {

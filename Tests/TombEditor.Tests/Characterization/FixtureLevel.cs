@@ -27,9 +27,7 @@ public enum FixtureKind
 /// </summary>
 /// <remarks>
 /// Nothing touches the disk or the renderer. The texture has a path that does not exist and a 256 by 256 image that lives in memory; the imported geometry
-/// has a path that does not exist, so it keeps its settings and has no model. The <c>Editor</c> constructor watches the default configuration file next to
-/// TombLib.dll and may create the <c>Configs</c> folder of the test output; that is not seamed without a change to the product, and <c>Dispose</c> stops
-/// the watcher.
+/// has a path that does not exist, so it keeps its settings and has no model.
 /// </remarks>
 public static class FixtureLevel
 {
@@ -134,29 +132,6 @@ public static class FixtureLevel
         };
 
         return (level, handles);
-    }
-
-    /// <summary>Creates an editor over a new fixture level, with no unsaved changes.</summary>
-    /// <param name="kind">The game version of the fixture.</param>
-    public static (Editor Editor, FixtureHandles Handles) CreateEditor(FixtureKind kind = FixtureKind.TombEngine)
-    {
-        (Level level, FixtureHandles handles) = CreateLevel(kind);
-
-        // The statistics of the level are computed on a background task that reads the level and raises an event whenever it finishes, the watcher of the level
-        // files reloads changed files, and the autosave saves on a timer; each acts in the background and is a race with
-        // the test, so all three are off (configuration options, no product change).
-        var configuration = new Configuration();
-
-        configuration.Window_Layout.ShowStats = false;
-        configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
-        configuration.AutoSave_Enable = false;
-
-        var editor = new Editor(new ImmediateSynchronizationContext(), configuration, level)
-        {
-            HasUnsavedChanges = false
-        };
-
-        return (editor, handles);
     }
 
     /// <summary>Creates the texture area that the selections of the tests give to the editor as its selected texture.</summary>
@@ -708,11 +683,4 @@ public sealed class FixtureHandles
     public ObjectInstance Get(string name)
         => typeof(FixtureHandles).GetProperty(name)?.GetValue(this) as ObjectInstance
             ?? throw new InvalidOperationException($"The fixture has no object named {name}.");
-}
-
-/// <summary>A synchronization context that runs a callback at once on the calling thread.</summary>
-internal sealed class ImmediateSynchronizationContext : SynchronizationContext
-{
-    public override void Send(SendOrPostCallback callback, object? state)
-        => callback(state);
 }

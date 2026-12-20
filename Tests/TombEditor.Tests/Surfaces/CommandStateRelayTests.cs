@@ -136,7 +136,7 @@ public class CommandStateRelayTests
 
         private Rig()
         {
-            (Editor, _) = FixtureLevel.CreateEditor();
+            (Editor, _) = FixtureEditor.Create();
 
             var services = new ServiceCollection();
 
