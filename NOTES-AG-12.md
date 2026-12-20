@@ -17,8 +17,12 @@ Compilers or WinForms):
   drop, swim, enter or leave water; or wall, too high, too low, fall, deadly, slope, no surface.
 - `JumpReach` - lands / needs grab / cannot reach, with gap and rise margins, what blocks the jump and where.
 - `RouteFinder` - cheapest walkable route between two sectors (Dijkstra over sector moves plus straight jumps up to
-  the grab gap), with the closest place reached when there is none.
-- `LineOfSight` - segment test against walls, floors and ceilings through portals, listing the rooms crossed.
+  the grab gap), with the closest place reached when there is none. A search stops after 50000 places
+  (`DefaultMaxPlaces`, said in the answer as `exhausted`): it runs on the editor thread at about 20 microseconds a
+  place, so an unreachable goal costs about a second at most. The command description says so.
+- `LineOfSight` - segment test against walls, floors and ceilings through portals, listing the rooms crossed. An end
+  of the line exactly on a side of a sector is taken in the sector the line runs through there (a probe alone would
+  take the sector on the positive side), so a line from a wall face going toward -X or -Z is followed correctly.
 - `RoomConnections` - direct portals between two rooms, the shortest room chain through traversable portals, and a
   chain through any portals when there is no traversable one.
 - `SectorReport` - stance, floor, ceiling, clearance, slope, deadly and the moves on each side of one sector.
@@ -35,7 +39,9 @@ Thin commands in `TombEditor/Commands/Spatial/` (all queries, all on the agent a
 | `space.line-of-sight` | whether two world points see each other, and what blocks the line |
 
 Every answer that uses limits echoes them (`MovementLimits`). Arguments name rooms by slot; a flip room is refused
-with the slot of its base room.
+with the slot of its base room by every query that takes a room (`space.sector`, `space.connection`, `space.route`,
+`space.jump`). Answers name a sector with `SectorRef` (or `PlaceInfo`); `SectorAddress` is for arguments and the
+echo of them.
 
 Shared files touched: `TombEditor/Composition/TombEditorServiceCollectionExtensions.cs` (two lines),
 `TombEditor/Agent/TombEditorAgentRules.cs` (six ids and a remark), `TombEditor.json` (a new `Spatial` block),
@@ -45,17 +51,21 @@ Shared files touched: `TombEditor/Composition/TombEditorServiceCollectionExtensi
 
 - Linux, passing: `Tests/TombLib.Tests/LevelData/Analysis/Spatial/` (SurfaceShape, MovementRules, JumpReach,
   LevelSpace, RouteFinder, LineOfSight, RoomConnections; built on `Tests/TombLib.Tests/Infrastructure/SpatialLevels.cs`),
-  plus the layering and repository hygiene tests: 58 passed. The full TombLib.Tests run shows only the failures
+  plus the layering and repository hygiene tests: 67 passed (after the review fixes, with three new LineOfSight
+  cases for a line starting on a side of a sector, along X and Z; the wall and floor cases fail without the fix). The full TombLib.Tests run shows only the failures
   already in `Tools/CloudSession/linux-test-baseline.txt`.
 - Windows only (they need WindowsBase): `Tests/TombEditor.Tests/Composition/SpatialQueryTests.cs` (each query
-  through the host on the fixture level), `TombEditorAgentRulesTests` (allow-list, sample arguments and the
+  through the host on the fixture level, including the refusal of a flip room by `space.connection`),
+  `TombEditorAgentRulesTests` (allow-list, sample arguments and the
   `AgentCommands.txt` golden) and `LocalizationKeyTests`.
 
 ## Check on Windows
 
 - Run TombEditor.Tests. The six `space.*` blocks in `AgentCommands.txt` were written by a small tool calling
   `CommandDescriptor.Create` on the built assembly (the same code path as the golden test), not by
-  `TE_UPDATE_GOLDENS`; if the golden test fails, regenerate it and compare.
+  `TE_UPDATE_GOLDENS`; if the golden test fails, regenerate it and compare. The review fixes changed two
+  descriptions in it by hand: the `blockedIn` sector of `space.line-of-sight` (now `SectorRef`) and the `from`/`to`
+  slots of `space.connection` (they now say a flip room is not taken).
 - The facts asserted in `SpatialQueryTests` were checked on Linux against the fixture level through the pure layer,
   not through the host.
 - In the editor, check where the six commands show (category text "Space") and that their titles and
@@ -70,7 +80,8 @@ Shared files touched: `TombEditor/Composition/TombEditorServiceCollectionExtensi
 
 ## Left out
 
-- Monkey swings, ropes, poles, crawlspace exits into climbs (TR3 climb to crouch), quicksand (treated as water).
+- Monkey swings, ropes, poles, crawlspace exits into climbs (TR3 climb to crouch), quicksand (a quicksand room is treated as dry floor:
+  only water rooms count as water).
 - Objects: doors, pushable blocks, bridges, trapdoors and other moveables or statics that change collision.
 - Flip maps: only base rooms are used.
 - Jump reach from Lara's animations ("slightly over 3 sectors" with a grab): the profile has the place for it, the

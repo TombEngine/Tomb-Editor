@@ -59,6 +59,9 @@ public static class LineOfSight
     // A line that ends exactly on a side of a sector is sampled this far inside the sector, in fractions of a sector.
     private const float Inset = 1.0f / 4096.0f;
 
+    // An end of the line that lies exactly on a side of a sector is probed this far inside the sector the line runs through there, in world units.
+    private const float SideNudge = Inset * Level.SectorSizeUnit;
+
     /// <summary>Checks the line between two world points.</summary>
     /// <param name="space">The open space of the level.</param>
     /// <param name="from">The start, in world units, Y up.</param>
@@ -69,10 +72,10 @@ public static class LineOfSight
         float length = Vector3.Distance(from, to);
         var rooms = new List<Room>();
 
-        if (space.Probe(to).Place != PointPlace.Open)
+        if (space.Probe(InsideToward(to, from)).Place != PointPlace.Open)
             return new SightResult(false, SightBlock.EndNotOpen, to, null, length, 0.0f, rooms);
 
-        PointProbe start = space.Probe(from);
+        PointProbe start = space.Probe(InsideToward(from, to));
 
         if (start is not { Place: PointPlace.Open, Cell: { } first })
             return new SightResult(false, SightBlock.StartNotOpen, from, start.Cell, length, 0.0f, rooms);
@@ -111,6 +114,28 @@ public static class LineOfSight
         }
 
         return new SightResult(true, SightBlock.None, null, null, length, length, rooms);
+    }
+
+    // The point to probe for an end of the line. A probe takes a point on a side of a sector into the sector on its positive side, but the line runs
+    // through the sector on its negative side when the other end lies that way; the crossings of the line start from the sector the line runs through.
+    private static Vector3 InsideToward(Vector3 point, Vector3 other)
+    {
+        float x = point.X;
+        float z = point.Z;
+
+        if (other.X < x && IsOnSide(x))
+            x -= SideNudge;
+
+        if (other.Z < z && IsOnSide(z))
+            z -= SideNudge;
+
+        return new Vector3(x, point.Y, z);
+    }
+
+    private static bool IsOnSide(float coordinate)
+    {
+        float sectors = coordinate / Level.SectorSizeUnit;
+        return MathF.Floor(sectors) == sectors;
     }
 
     private static void Enter(ref RoomCell cell, RoomCell next, List<Room> rooms)
@@ -221,6 +246,7 @@ public static class LineOfSight
         }
         else
         {
+            // A start on a side is already in the sector below it (InsideToward), so that side is not crossed.
             for (float side = MathF.Ceiling(first) - 1.0f; side > last; side--)
                 crossings.Add(new Crossing((side - first) / (last - first), [down]));
         }

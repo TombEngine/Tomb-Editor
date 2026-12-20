@@ -26,8 +26,8 @@ public sealed record WorldPoint(
 /// <param name="From">The slot of the first room.</param>
 /// <param name="To">The slot of the second room.</param>
 public sealed record ConnectionArguments(
-    [property: Description("The slot of the first room.")] int From,
-    [property: Description("The slot of the second room, not the first.")] int To);
+    [property: Description("The slot of the first room. A flip room is not taken: the spatial queries read the level with every flip map off, so pass its base room.")] int From,
+    [property: Description("The slot of the second room, not the first; a flip room is not taken either.")] int To);
 
 /// <summary>The arguments of <c>space.route</c>.</summary>
 /// <param name="From">The sector Lara starts in.</param>

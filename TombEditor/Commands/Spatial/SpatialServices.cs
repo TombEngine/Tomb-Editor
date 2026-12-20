@@ -80,8 +80,8 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     public ConnectionAnswer Connection(ConnectionArguments arguments)
     {
         Level level = editor.Current.Level;
-        Room from = RoomLookup.Get(level, arguments.From);
-        Room to = RoomLookup.Get(level, arguments.To);
+        Room from = BaseRoomOf(level, arguments.From);
+        Room to = BaseRoomOf(level, arguments.To);
 
         if (from == to)
             throw new CommandInvalidArgumentsException($"Both rooms are room {arguments.From}. Pass two different rooms.");
@@ -177,7 +177,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
             sight.Clear,
             sight.Block,
             sight.BlockedAt is { } point ? new WorldPoint(Units.Round(point.X), Units.Round(point.Y), Units.Round(point.Z)) : null,
-            sight.BlockedIn is { } cell ? new SectorAddress(slots[cell.Room], cell.X, cell.Z) : null,
+            sight.BlockedIn is { } cell ? new SectorRef(slots[cell.Room], cell.X, cell.Z) : null,
             Units.Round(sight.Length),
             Units.Round(sight.ClearLength),
             [.. sight.Rooms.Select(room => slots[room])],
@@ -189,17 +189,24 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     private static MovementRules RulesOf(Level level)
         => new(new LevelSpace(level), MovementProfile.ForGame(level.Settings.GameVersion));
 
-    private static RoomCell CellOf(Level level, LevelSpace space, SectorAddress address)
+    private static Room BaseRoomOf(Level level, int slot)
     {
-        Room room = RoomLookup.Get(level, address.Room);
+        Room room = RoomLookup.Get(level, slot);
 
         if (room.AlternateBaseRoom is { } baseRoom)
         {
             int baseSlot = RoomLookup.GetSlot(level, baseRoom);
 
             throw new CommandInvalidArgumentsException(
-                $"Room {address.Room} is the flip room of room {baseSlot}. The spatial queries read the level with every flip map off: pass room {baseSlot}.");
+                $"Room {slot} is the flip room of room {baseSlot}. The spatial queries read the level with every flip map off: pass room {baseSlot}.");
         }
+
+        return room;
+    }
+
+    private static RoomCell CellOf(Level level, LevelSpace space, SectorAddress address)
+    {
+        Room room = BaseRoomOf(level, address.Room);
 
         if (room.CoordinateInvalid(address.X, address.Z))
         {

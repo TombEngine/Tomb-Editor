@@ -60,11 +60,12 @@ public class SpatialQueryTests
     }
 
     [TestMethod]
-    public void TheHallAndTheAnnexConnectThroughTheirWallPortal_AndARouteWalksThroughIt()
+    public void TheHallAndTheAnnexConnectThroughTheirWallPortal_AndARouteWalksThroughIt_AndAFlipRoomIsRefused()
     {
-        (ConnectionAnswer connection, ConnectionAnswer island, RouteAnswer route) = WithFixture(static editor => (
+        (ConnectionAnswer connection, ConnectionAnswer island, CommandRunResult flipped, RouteAnswer route) = WithFixture(static editor => (
             Run<ConnectionAnswer>(editor, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.AnnexSlot + "}"),
             Run<ConnectionAnswer>(editor, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.IslandSlot + "}"),
+            HostRuns.Run(editor, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.FlippedSlot + "}", asAgent: true),
             Run<RouteAnswer>(editor, SpatialCommandIds.Route, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 1) + ", \"to\": " + Sector(FixtureLevel.AnnexSlot, 5, 5) + "}")));
 
         Assert.IsTrue(connection.Connected);
@@ -73,6 +74,8 @@ public class SpatialQueryTests
         Assert.AreEqual(FixtureLevel.AnnexSlot, connection.Route?.Single().Portals.Single().Portal.Destination);
         Assert.IsFalse(island.Connected);
         Assert.IsNull(island.SolidRoute);
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, flipped.Outcome);
+        StringAssert.Contains(flipped.Message, "flip room");
 
         Assert.IsTrue(route.Found);
         Assert.AreEqual(new PlaceInfo(FixtureLevel.AnnexSlot, 5, 5, 0, false), route.To);

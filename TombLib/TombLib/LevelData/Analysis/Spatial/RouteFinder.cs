@@ -42,8 +42,11 @@ public sealed record RouteResult(
 /// <param name="rules">The movement rules, with the space of the level and the profile.</param>
 public sealed class RouteFinder(MovementRules rules)
 {
-    /// <summary>The number of places a search reaches at most by default.</summary>
-    public const int DefaultMaxPlaces = 200_000;
+    /// <summary>
+    /// The number of places a search reaches at most by default: more than the places of a large level, and a search that runs on the editor thread
+    /// still ends within about a second when the goal cannot be reached.
+    /// </summary>
+    public const int DefaultMaxPlaces = 50_000;
 
     /// <summary>Finds a route between two sectors.</summary>
     /// <param name="start">The sector Lara starts in.</param>

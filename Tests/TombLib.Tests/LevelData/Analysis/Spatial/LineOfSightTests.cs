@@ -1,6 +1,8 @@
+using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Tests.Infrastructure;
 
 namespace TombLib.Tests.LevelData.Analysis.Spatial;
@@ -10,6 +12,9 @@ namespace TombLib.Tests.LevelData.Analysis.Spatial;
 public class LineOfSightTests
 {
     private const int Row = SpatialLevels.Row;
+
+    // The line of the hall tests runs along X or Z in this row of the hall, through the middle of its sectors.
+    private const int HallRow = 5;
 
     [TestMethod]
     public void ALineThroughAWallPortal_IsClear_AndPassesBothRooms()
@@ -69,4 +74,76 @@ public class LineOfSightTests
 
         Assert.AreEqual(SightBlock.StartNotOpen, sight.Block);
     }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "along X")]
+    [DataRow(false, DisplayName = "along Z")]
+    public void ALineFromASideOfASector_TowardTheLowerSide_IsBlockedByAWallWhereItStands(bool alongX)
+    {
+        LevelSpace space = Hall(room => room.Walls(Sector(alongX, 4)));
+
+        SightResult sight = LineOfSight.Check(space, Across(alongX, 8.0f, 1000.0f), Across(alongX, 1.5f, 1000.0f));
+
+        Assert.AreEqual(SightBlock.Wall, sight.Block);
+        Assert.AreEqual(5.0f * Level.SectorSizeUnit, Along(alongX, sight.BlockedAt ?? default), 1.0f);
+        Assert.AreEqual(3.0f * Level.SectorSizeUnit, sight.ClearLength, 1.0f);
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "along X")]
+    [DataRow(false, DisplayName = "along Z")]
+    public void ALineFromASideOfASector_TowardTheLowerSide_IsBlockedByTheFloorOfTheSectorItEnters(bool alongX)
+    {
+        // Sector 7 rises toward the lower side, from 0 at the start of the line to 1024 a sector further.
+        LevelSpace space = Hall(room => room.FloorSlope(Sector(alongX, 7), alongX ? Direction.NegativeX : Direction.NegativeZ, 1024));
+
+        SightResult sight = LineOfSight.Check(space, Across(alongX, 8.0f, 300.0f), Across(alongX, 1.5f, 300.0f));
+
+        // The line at 300 meets the floor 300 units into sector 7; it is blocked at the first sample past that, within sector 7.
+        float blockedAt = Along(alongX, sight.BlockedAt ?? default);
+
+        Assert.AreEqual(SightBlock.Floor, sight.Block);
+        Assert.AreEqual(7, alongX ? sight.BlockedIn?.X : sight.BlockedIn?.Z);
+        Assert.IsTrue(blockedAt > 7.0f * Level.SectorSizeUnit && blockedAt < 8.0f * Level.SectorSizeUnit - 300.0f, $"Blocked at {blockedAt}.");
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "along X")]
+    [DataRow(false, DisplayName = "along Z")]
+    public void ALineBetweenTheFacesOfTwoWalls_IsClear(bool alongX)
+    {
+        // The line starts on the face of the wall in sector 8 and runs away from it, and ends on the face of the wall in sector 2.
+        LevelSpace space = Hall(room => room.Walls(Sector(alongX, 8)).Walls(Sector(alongX, 2)));
+
+        SightResult down = LineOfSight.Check(space, Across(alongX, 8.0f, 1000.0f), Across(alongX, 3.0f, 1000.0f));
+        SightResult up = LineOfSight.Check(space, Across(alongX, 3.0f, 1000.0f), Across(alongX, 8.0f, 1000.0f));
+
+        Assert.IsTrue(down.Clear, $"down: {down.Block}");
+        Assert.IsTrue(up.Clear, $"up: {up.Block}");
+    }
+
+    // A hall of 12 by 12 sectors at the origin, so world and room sectors are the same.
+    private static LevelSpace Hall(Action<RoomBuilder> shape)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 12, 12);
+
+        shape(hall);
+        return new LevelSpace(builder.Build());
+    }
+
+    private static RectangleInt2 Sector(bool alongX, int along)
+        => alongX ? new RectangleInt2(along, HallRow, along, HallRow) : new RectangleInt2(HallRow, along, HallRow, along);
+
+    // A point of the line of the hall, at a distance along it in sectors and a height above the floor.
+    private static Vector3 Across(bool alongX, float sectors, float height)
+    {
+        float along = sectors * Level.SectorSizeUnit;
+        float middle = (HallRow + 0.5f) * Level.SectorSizeUnit;
+
+        return alongX ? new Vector3(along, height, middle) : new Vector3(middle, height, along);
+    }
+
+    private static float Along(bool alongX, Vector3 point)
+        => alongX ? point.X : point.Z;
 }
