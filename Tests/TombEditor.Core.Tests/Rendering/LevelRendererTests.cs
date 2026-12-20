@@ -433,6 +433,62 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(TRVersion.Game.TR4, false)]
+    [DataRow(TRVersion.Game.TombEngine, true)]
+    public void VolumeMarkersHaveIndependentVisibilityAndOnlyTombEngineDrawsBounds(TRVersion.Game game, bool bounds)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        level.Settings.GameVersion = game;
+        var room = level.Rooms[0];
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new BoxVolumeInstance { Position = center - Vector3.UnitX * 512.0f, Size = new Vector3(768.0f) });
+        room.AddObject(level, new CameraInstance { Position = center + Vector3.UnitX * 512.0f });
+        room.BuildGeometry();
+        var camera = new ArcBallCamera(center + room.WorldPos, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 1024.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 257, 257);
+
+        byte[] Draw(bool volumes, bool others, bool preview = false)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 257), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, others,
+                false, false, false, EditorMode.FaceEdit, 10, showVolumes: volumes, volumeColor: Vector4.One, cameraPreview: preview);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        bool Changed(byte[] first, byte[] second, int x)
+        {
+            for (int y = 116; y <= 140; y++)
+            {
+                int offset = (y * 257 + x - 6) * 4;
+
+                if (!first.AsSpan(offset, 48).SequenceEqual(second.AsSpan(offset, 48)))
+                    return true;
+            }
+
+            return false;
+        }
+
+        var hidden = Draw(false, false);
+        var volumesOnly = Draw(true, false);
+        var preview = Draw(true, true, true);
+        Assert.IsTrue(Changed(volumesOnly, preview, 64));
+        Assert.AreEqual(bounds, Changed(hidden, preview, 96));
+        Assert.IsFalse(Changed(hidden, volumesOnly, 192));
+        Assert.IsTrue(Changed(volumesOnly, Draw(true, true), 192));
+        Assert.IsFalse(Changed(hidden, Draw(false, true), 64));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void OnlySelectedServiceIconsShowThroughGeometry()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

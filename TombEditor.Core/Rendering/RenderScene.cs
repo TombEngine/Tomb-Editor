@@ -75,7 +75,8 @@ public readonly struct RenderScene
     public readonly bool BilinearFilter;
     public readonly bool ShowBrushTextures;
     public readonly bool ShowGhostBlocks;
-    public readonly bool ShowVolumes;
+    public readonly bool ShowVolumeMarkers;
+    public readonly bool ShowVolumeGeometry;
     public readonly bool ShowBoundingBoxes;
     public readonly bool ShowRoomBounds;
     // Selected object's vertical line down to the floor under it (world space).
@@ -176,7 +177,8 @@ public readonly struct RenderScene
         LabelFont                     = labelFont;
         ObjectQuality                 = objectQuality;
         ShowGhostBlocks               = showGhostBlocks;
-        ShowVolumes                   = showVolumes;
+        ShowVolumeMarkers             = showVolumes && !cameraPreview;
+        ShowVolumeGeometry            = showVolumes && level.IsTombEngine;
         ShowBoundingBoxes             = showBoundingBoxes;
         ShowRoomBounds                = showRoomBounds;
         ObjectHeightLine              = objectHeightLine;

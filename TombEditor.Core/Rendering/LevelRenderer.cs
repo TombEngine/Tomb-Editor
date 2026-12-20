@@ -328,13 +328,13 @@ public sealed class LevelRenderer : IDisposable
             // selected light / flyby use the same Z buffer.
             ServiceObjectRenderer.SelectionOverlay selectedIcons = default;
 
-            if (_services is not null && scene.ShowServiceObjects)
+            if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers))
                 selectedIcons = _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
                                  scene.Camera.GetPosition(),
                                  scene.Highlighted, scene.SelectionTint,
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
-                                 scene.ShowVolumes, scene.VolumeColor);
+                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects);
 
             // Hidden-room pass - rooms flagged hidden are drawn last and
             // faded (RoomAlpha < 1 via _viewCbHidden) instead of being

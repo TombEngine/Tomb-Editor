@@ -285,7 +285,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         HighlightedObjects? highlighted, Vector4 selectionTint,
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
-                        bool showVolumes, Vector4 volumeColor)
+                        bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true)
     {
         if (visibleRooms.Count == 0)
             return default;
@@ -298,7 +298,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         _markers.Clear();
         int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
-                          showVolumes, volumeColor);
+                          showVolumes, volumeColor, showOtherObjects);
         int spriteN = 0;
         int selectedVertices = 0;
 
@@ -468,7 +468,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private static int CollectMarkers(List<Marker> outList, IReadOnlyList<Room> rooms, Level level, Vector3 camera,
                                           HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
-                                          bool showVolumes, Vector4 volumeColor)
+                                          bool showVolumes, Vector4 volumeColor, bool showOtherObjects)
     {
         int shadows = 0;
         bool supportsShadows = level.Settings.GameVersion == TRVersion.Game.TombEngine;
@@ -480,7 +480,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
             Vector3 wp = room.WorldPos;
             foreach (var obj in room.Objects)
             {
-                if (obj is VolumeInstance && !showVolumes) continue;
+                if (obj is VolumeInstance ? !showVolumes : !showOtherObjects)
+                    continue;
+
                 if (obj is not PositionBasedObjectInstance instance ||
                     !TryGetServiceIcon(obj, level, showMoveables, showStatics, showImportedGeometry,
                                        out ServiceObjectTexture icon, out Vector3 position))

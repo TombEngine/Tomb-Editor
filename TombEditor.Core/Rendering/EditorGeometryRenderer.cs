@@ -309,12 +309,12 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         case FlybyCameraInstance camera when scene.ShowServiceObjects:
                             EmitFlybyPyramid(v, ref n, camera, scene, sel, solid: false);
                             break;
-                        case BoxVolumeInstance box when scene.ShowVolumes:
+                        case BoxVolumeInstance box when scene.ShowVolumeGeometry:
                             EmitWireBox(v, ref n, box.RotationPositionMatrix, box.Size * 0.5f,
                                         VolumeWireColor(scene.VolumeColor, box.Enabled, sel));
                             break;
 
-                        case SphereVolumeInstance sphere when scene.ShowVolumes:
+                        case SphereVolumeInstance sphere when scene.ShowVolumeGeometry:
                             EmitWireSphere(v, ref n, wp + sphere.Position, sphere.Size,
                                            VolumeWireColor(scene.VolumeColor, sphere.Enabled, sel));
                             break;
@@ -775,11 +775,11 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         EmitFlybyPyramid(v, ref n, camera, scene, sel, solid: true);
                         break;
                     // Volumes - translucent fill using the editor's ColorTrigger.
-                    case BoxVolumeInstance bx when scene.ShowVolumes:
+                    case BoxVolumeInstance bx when scene.ShowVolumeGeometry:
                         EmitSolidBox(v, ref n, bx.RotationPositionMatrix, bx.Size * 0.5f,
                                      VolumeFillColor(scene.VolumeColor, bx.Enabled, sel));
                         break;
-                    case SphereVolumeInstance sp when scene.ShowVolumes:
+                    case SphereVolumeInstance sp when scene.ShowVolumeGeometry:
                         EmitSolidSphere(v, ref n, wp + sp.Position, sp.Size,
                                         VolumeFillColor(scene.VolumeColor, sp.Enabled, sel));
                         break;
