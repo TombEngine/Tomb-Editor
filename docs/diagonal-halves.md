@@ -117,6 +117,9 @@ SurfaceHalf HalfOf(SectorFace face);                   // Floor/Floor_Triangle2 
 - The compiler already uses the per-triangle values:
   - for diagonal steps (`DiagonalStep` in the offset, FloorData.cs:882-918, 977-983, 1109);
   - for diagonal walls, where the wall triangle gets an offset of about half the room height so it acts as solid (1112-1120). This is probably the "floordata trickery" the owner remembers.
+- Owner note (2026-12-20): the behavior that BUG-03 ([compiler-fixes.md](compiler-fixes.md), #805) showed, a second
+  split that tilts the half the player stands on, is this same per-triangle freedom. The design uses it on purpose:
+  each half's own plane is what the classic engines can already collide with, within the limits below.
 - Supported cases:
   - **Supported:** a step that is the same height at both diagonal corners. Each half may slope away from the diagonal.
   - **Supported:** a diagonal wall whose floor half is sloped. The wall half's plane does not matter, so the shared diagonal values can be the floor half's.
