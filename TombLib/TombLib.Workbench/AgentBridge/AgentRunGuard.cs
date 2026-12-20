@@ -63,6 +63,23 @@ public sealed class AgentRunGuard
         return AgentRunOrigin.BeginAgentRun();
     }
 
+    /// <summary>
+    /// Opens the gate of a batch of an agent (<see cref="AgentBridgeOptions.BeginBatch"/>), before its undo step opens, so the step records the agent as its author. Each command of the
+    /// batch passes <see cref="Begin"/> as well, which checks that the command is open.
+    /// </summary>
+    /// <returns>The mark of the batch, which the runner disposes when the batch is kept or taken back.</returns>
+    /// <exception cref="AgentCallRefusedException">The switch of the tool is off, or the user is running a command or has a dialog open.</exception>
+    public IDisposable BeginBatch()
+    {
+        if (!_switch.IsAllowed())
+            throw new AgentCallRefusedException(_closedText());
+
+        if (_activity.IsUserRunInProgress || _isUserBusy())
+            throw new AgentCallRefusedException(_busyText());
+
+        return AgentRunOrigin.BeginAgentRun();
+    }
+
     /// <summary>Wraps the question that asks the user before an agent runs a command with the checks of this guard.</summary>
     /// <param name="inner">The question that is asked once the checks pass.</param>
     /// <returns>The question with the checks in front of it.</returns>

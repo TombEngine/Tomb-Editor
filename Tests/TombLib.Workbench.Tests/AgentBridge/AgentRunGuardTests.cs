@@ -88,6 +88,30 @@ public class AgentRunGuardTests
     }
 
     [TestMethod]
+    public void TheGateOfABatchRefusesWhileTheSwitchIsOffOrTheUserIsBusy_AndMarksTheBatchAsTheAgents()
+    {
+        var activity = new UserRunActivity();
+        bool modal = false;
+
+        Assert.AreEqual(Closed, Assert.ThrowsException<AgentCallRefusedException>(() => CreateGuard(activity, switchOn: false).BeginBatch()).Message);
+
+        AgentRunGuard guard = CreateGuard(activity, switchOn: true, () => modal);
+
+        using (activity.Begin(s_action))
+            Assert.AreEqual(Busy, Assert.ThrowsException<AgentCallRefusedException>(guard.BeginBatch).Message);
+
+        modal = true;
+        Assert.AreEqual(Busy, Assert.ThrowsException<AgentCallRefusedException>(guard.BeginBatch).Message);
+
+        modal = false;
+
+        using (guard.BeginBatch())
+            Assert.AreEqual(AgentRunOrigin.AgentAuthor, AgentRunOrigin.UndoAuthor, "The step of the batch records the agent.");
+
+        Assert.IsFalse(AgentRunOrigin.IsAgentRun, "The mark ends with the batch.");
+    }
+
+    [TestMethod]
     public async Task TheQuestionWaitsForTheRunOfTheUser_AndIsNeverAskedOnceTheSwitchIsOff()
     {
         var activity = new UserRunActivity();

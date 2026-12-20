@@ -341,6 +341,9 @@ public sealed partial class AgentToolController : IDisposable
 
     private string FormatApproval(AgentApprovalRequest request)
     {
+        if (request.Batch is { } batch)
+            return FormatBatchApproval(request, batch);
+
         var text = new StringBuilder();
 
         _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.Intro", Tool.DisplayName)).AppendLine();
@@ -351,6 +354,36 @@ public sealed partial class AgentToolController : IDisposable
 
         if (request.ArgumentsText is { } arguments)
             _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.Arguments", arguments));
+
+        return text.AppendLine().Append(_text.Format("~TombLib.Agent.Approval.Claim", request.ClientName)).ToString();
+    }
+
+    // One question covers every command of a batch, so it lists them in the order they run, each with a short part of its arguments, and counts those past the limit.
+    private string FormatBatchApproval(AgentApprovalRequest request, AgentApprovalBatch batch)
+    {
+        var text = new StringBuilder();
+
+        _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.BatchIntro", Tool.DisplayName, batch.Commands.Count));
+
+        if (batch.IsPreview)
+            _ = text.AppendLine(_text["~TombLib.Agent.Approval.BatchPreview"]);
+
+        _ = text.AppendLine();
+
+        if (!string.IsNullOrWhiteSpace(batch.Title))
+            _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.BatchTitle", batch.Title));
+
+        for (int i = 0; i < batch.Commands.Count && i < AgentApprovalTexts.MaxListedBatchCommands; i++)
+        {
+            AgentApprovalBatchCommand command = batch.Commands[i];
+
+            _ = text.AppendLine(command.ArgumentsText is { } arguments
+                ? _text.Format("~TombLib.Agent.Approval.BatchCommandWithArguments", i + 1, command.Title, command.CommandId, arguments)
+                : _text.Format("~TombLib.Agent.Approval.BatchCommand", i + 1, command.Title, command.CommandId));
+        }
+
+        if (batch.Commands.Count > AgentApprovalTexts.MaxListedBatchCommands)
+            _ = text.AppendLine(_text.Format("~TombLib.Agent.Approval.BatchMore", batch.Commands.Count - AgentApprovalTexts.MaxListedBatchCommands));
 
         return text.AppendLine().Append(_text.Format("~TombLib.Agent.Approval.Claim", request.ClientName)).ToString();
     }

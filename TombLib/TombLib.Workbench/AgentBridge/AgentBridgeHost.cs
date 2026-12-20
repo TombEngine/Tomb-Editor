@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -39,6 +41,10 @@ namespace TombLib.Workbench.AgentBridge;
 /// command host needs a dispatcher: the bridge does not start without one either.</description></item>
 /// <item><description>The agent runs through a runner of its own, so <see cref="AgentCommandRunCompleted"/> is the trail of what the agent did, apart from
 /// the keys and the menus. Each run is logged.</description></item>
+/// <item><description>When the tool keeps an undo history that can take a batch back (<see cref="CommandHost.AddBatchUndoSource"/>), the library offers the tool <c>run_batch</c>,
+/// which runs several listed commands as one undo step that is kept whole or not at all. Every command of a batch passes the same rule, approval and gate as a call of its own;
+/// the user is asked once for the batch, with every command of it in the question (<see cref="AgentApprovalRequest.Batch"/>), and the batch passes
+/// <see cref="AgentBridgeOptions.BeginBatch"/> before its step opens.</description></item>
 /// </list>
 /// <para>
 /// The events are raised on the calling thread or on thread-pool threads, so a handler that shows anything marshals to the UI thread. The approval prompt is
@@ -58,6 +64,9 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 {
     private const int MaxArgumentsTextLength = 800;
 
+    // A batch holds up to a hundred commands, so each of them shows a shorter part of its arguments in the question.
+    private const int MaxBatchArgumentsTextLength = 200;
+
     private readonly CommandHost _commands;
     private readonly AgentBridgeOptions _options;
     private readonly IAgentApprovalPrompt? _prompt;
@@ -65,6 +74,9 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     private readonly object _gate = new();
 
     private readonly HashSet<string> _allowAllClients = new(StringComparer.Ordinal);
+
+    // The answer of the user to the question about a batch, which covers the other commands of the same batch; the library asks about each of them in turn.
+    private readonly ConditionalWeakTable<CommandBatchRequest, BatchApproval> _batchApprovals = [];
 
     private AgentAllowRule _allowRule;
     private CommandMcpServer? _server;
@@ -122,7 +134,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
     /// <summary>
     /// Gets the title of the action that an agent is running now, or <see langword="null"/> while no action of an agent runs. One action runs at a time; a query is not
-    /// counted, because it changes nothing and ends at once.
+    /// counted, because it changes nothing and ends at once. During a batch it is the title of the command that runs, and the title of the batch between its commands.
     /// </summary>
     public string? ActiveCommandTitle => Volatile.Read(ref _activeCommandTitle);
 
@@ -269,14 +281,14 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     [LoggerMessage(Level = LogLevel.Error, Message = "The agent bridge stopped serving after an unexpected error.")]
     private static partial void LogFaulted(ILogger logger, Exception exception);
 
-    private static string? FormatArguments(JsonElement? arguments)
+    private static string? FormatArguments(JsonElement? arguments, int maxLength = MaxArgumentsTextLength)
     {
         if (arguments is not { ValueKind: not (JsonValueKind.Undefined or JsonValueKind.Null) } value)
             return null;
 
         string text = value.GetRawText();
 
-        return text.Length > MaxArgumentsTextLength ? text[..MaxArgumentsTextLength] + "..." : text;
+        return text.Length > maxLength ? text[..maxLength] + "..." : text;
     }
 
     private AgentBridgeStartResult StartCore()
@@ -297,7 +309,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             if (!_commands.HasDispatcher)
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.NoUiDispatcher);
 
-            CommandRunner runner = _commands.CreateRunner(BeginAgentRun);
+            CommandRunner runner = _commands.CreateRunner(BeginAgentRun, BeginAgentBatch);
             _allowAllClients.Clear();
 
             try
@@ -404,15 +416,30 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     {
         IDisposable? gate = _options.BeginRun?.Invoke(descriptor);
 
-        Volatile.Write(ref _activeCommandTitle, descriptor.Title ?? descriptor.Id);
-        StateChanged?.Invoke(this, EventArgs.Empty);
-
-        return new ActiveRun(this, gate);
+        return BeginActivity(descriptor.Title ?? descriptor.Id, gate);
     }
 
-    private void EndAgentRun()
+    // Runs on the thread of the command handlers before the undo step of a batch of an agent opens, as the gate of a run does. The status shows the title of the batch, and
+    // the title of each command while it runs.
+    private IDisposable? BeginAgentBatch(string title)
     {
-        Volatile.Write(ref _activeCommandTitle, null);
+        IDisposable? gate = _options.BeginBatch?.Invoke(title);
+
+        return BeginActivity(title, gate);
+    }
+
+    private ActiveRun BeginActivity(string title, IDisposable? gate)
+    {
+        string? previous = Interlocked.Exchange(ref _activeCommandTitle, title);
+
+        StateChanged?.Invoke(this, EventArgs.Empty);
+
+        return new ActiveRun(this, gate, previous);
+    }
+
+    private void EndActivity(string? previous)
+    {
+        Volatile.Write(ref _activeCommandTitle, previous);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -430,12 +457,19 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         if (DecideWithoutAsking(request.ClientName, request.Command) is { } decided)
             return decided;
 
+        // The user answered for the whole batch when the library asked about an earlier command of it.
+        if (request.Batch is { } batch && _batchApprovals.TryGetValue(batch, out BatchApproval? approval))
+            return approval.Decision;
+
         var question = new AgentApprovalRequest(
             request.Command.Id,
             request.Command.Title ?? request.Command.Id,
             request.Command.Description,
             request.ClientName,
-            FormatArguments(request.Arguments));
+            FormatArguments(request.Arguments))
+        {
+            Batch = request.Batch is { } asked ? DescribeBatch(asked) : null
+        };
 
         AgentApprovalDecision decision = await prompt.AskAsync(question, cancellationToken).ConfigureAwait(false);
 
@@ -450,12 +484,32 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
         // A value this version does not know is a refusal, so a prompt can never allow by accident. "Allow all" allows this run once: the library would keep an approval for
         // the session past the end of "allow all", so every later call is decided here again.
-        return decision switch
+        CommandMcpApprovalDecision answer = decision switch
         {
             AgentApprovalDecision.AllowOnce or AgentApprovalDecision.AllowAllForSession => CommandMcpApprovalDecision.AllowOnce,
             AgentApprovalDecision.AllowForSession => CommandMcpApprovalDecision.AllowForSession,
             _ => CommandMcpApprovalDecision.Deny
         };
+
+        // The question showed every command of the batch, so the answer covers them: allow once runs this batch, and allow for the session allows each of its commands.
+        if (request.Batch is { } answered && answer is not CommandMcpApprovalDecision.Deny)
+            _batchApprovals.AddOrUpdate(answered, new BatchApproval(answer));
+
+        return answer;
+    }
+
+    // The commands of a batch as the question shows them: the title of each from the catalog, and a short part of its arguments.
+    private AgentApprovalBatch DescribeBatch(CommandBatchRequest batch)
+    {
+        AgentApprovalBatchCommand[] commands =
+        [
+            .. batch.Runs.Select(run => new AgentApprovalBatchCommand(
+                run.CommandId,
+                _commands.Catalog.TryGetDescriptor(run.CommandId, out CommandDescriptor? descriptor) ? descriptor.Title ?? run.CommandId : run.CommandId,
+                FormatArguments(run.Arguments, MaxBatchArgumentsTextLength)))
+        ];
+
+        return new AgentApprovalBatch(batch.Title, batch.Preview, commands);
     }
 
     // The answer that needs no question: "allow all" for the client, or the mode of the tool; null when the user is asked. Both allow once, not for the session, so
@@ -517,8 +571,8 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         }
     }
 
-    // Ends the record of an action of an agent and closes the gate of the application, whatever way the run ended.
-    private sealed class ActiveRun(AgentBridgeHost owner, IDisposable? gate) : IDisposable
+    // Ends the record of an action or a batch of an agent and closes the gate of the application, whatever way it ended. A run inside a batch gives the status back to the batch.
+    private sealed class ActiveRun(AgentBridgeHost owner, IDisposable? gate, string? previousTitle) : IDisposable
     {
         private int _isDisposed;
 
@@ -527,8 +581,10 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
                 return;
 
-            owner.EndAgentRun();
+            owner.EndActivity(previousTitle);
             gate?.Dispose();
         }
     }
+
+    private sealed record BatchApproval(CommandMcpApprovalDecision Decision);
 }
