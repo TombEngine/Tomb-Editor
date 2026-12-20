@@ -144,6 +144,22 @@ sector boxes:
       .   0   0   0   0   .
       .   .   .   .   .   .
 
+== TRNGCE ==
+rooms in compiler order: 0 Flat
+warnings: 0
+boxes: 1
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=5 TrueFloor=0 OverlapIndex=16383
+overlaps: 0
+zones: 1
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+sector boxes:
+  Flat (footstep sounds 6):
+      .   .   .   .   .   .
+      .   0   0   0   0   .
+      .   0   0   0   0   .
+      .   0   0   0   0   .
+      .   .   .   .   .   .
+
 == TombEngine ==
 rooms in compiler order: 0 Flat
 warnings: 0

@@ -94,7 +94,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
                 foreach (var frame in SelectedSet.Frames)
                     totalFrames += frame.Repeat;
 
-            TooManyFrames = IsTrng && totalFrames > MaxLegacyFrames;
+            TooManyFrames = IsNg && totalFrames > MaxLegacyFrames;
             if (TooManyFrames)
                 TooManyFramesText = _localizationService.Format("TooManyFrames", totalFrames, MaxLegacyFrames);
         }
@@ -155,7 +155,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             var visual = new DrawingVisual();
             using (DrawingContext dc = visual.RenderOpen())
             {
-                if (IsTrng)
+                if (IsNg)
                 {
                     double y = Math.Floor(_lastY) * 2.0;
                     dc.DrawImage(baseImage, new Rect(0, y - canvas, canvas, canvas));

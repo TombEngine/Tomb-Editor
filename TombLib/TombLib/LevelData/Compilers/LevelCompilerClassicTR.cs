@@ -77,7 +77,7 @@ namespace TombLib.LevelData.Compilers
             if (_level.IsNG)
             {
                 ngVersion = DetectTRNGVersion();
-                _supportsTRNGPlugins = new Version(ngVersion) >= new Version(1, 3, 0, 0);
+                _supportsTRNGPlugins = NgEngineLibrary.SupportsPlugins(_level.Settings.GameVersion, new Version(ngVersion));
             }
 
             ReportProgress(0, "Tomb Raider Level Compiler");
@@ -147,6 +147,7 @@ namespace TombLib.LevelData.Compilers
                     WriteLevelTr4();
                     break;
                 case TRVersion.Game.TRNG:
+                case TRVersion.Game.TRNGCE:
                     WriteLevelTr4(ngVersion);
                     break;
                 case TRVersion.Game.TR5:
@@ -567,16 +568,20 @@ namespace TombLib.LevelData.Compilers
 
         public string DetectTRNGVersion()
         {
-            var buffer = PathC.GetDirectoryNameTry(_level.Settings.MakeAbsolute(_level.Settings.GameExecutableFilePath)) + "\\Tomb_NextGeneration.dll";
+            TRVersion.Game version = _level.Settings.GameVersion;
+            string dllName = NgEngineLibrary.FileName(version);
+            string engineName = NgEngineLibrary.EngineName(version);
+
+            var buffer = PathC.GetDirectoryNameTry(_level.Settings.MakeAbsolute(_level.Settings.GameExecutableFilePath)) + "\\" + dllName;
             if (File.Exists(buffer))
             {
                 buffer = (FileVersionInfo.GetVersionInfo(buffer)).ProductVersion.Replace(",", ".").Replace(" ", string.Empty);
-                _progressReporter.ReportInfo("TRNG found, version is " + buffer);
+                _progressReporter.ReportInfo(engineName + " found, version is " + buffer);
             }
             else
             {
-                buffer = "1.3.0.6";
-                _progressReporter.ReportWarn("Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?");
+                buffer = NgEngineLibrary.FallbackVersion;
+                _progressReporter.ReportWarn(dllName + " wasn't found in game directory. Probably you're using " + engineName + " target on vanilla TR4/TRLE?");
             }
 
             return buffer;

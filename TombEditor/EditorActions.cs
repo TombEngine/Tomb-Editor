@@ -4537,7 +4537,7 @@ namespace TombEditor
         /// </summary>
         public static CompilerStatistics CompileLevel(Level level, string fileName, IProgressReporter progressReporter, CancellationToken cancelToken)
         {
-            using (var compiler = level.Settings.GameVersion <= TRVersion.Game.TRNG ?
+            using (var compiler = level.Settings.GameVersion != TRVersion.Game.TombEngine ?
                     (LevelCompiler)(new LevelCompilerClassicTR(level, fileName, progressReporter)) :
                     (LevelCompiler)(new LevelCompilerTombEngine(level, fileName, progressReporter)))
             {
@@ -5020,11 +5020,11 @@ namespace TombEditor
             if (wads.All(w => w.GameVersion.Native() == incomingVersion) &&
                 incomingVersion != settings.GameVersion.Native())
             {
-                // HACK: We can't tell the difference between TR4 and TRNG wads for sure. Hence, if incoming
-                // version is TR4 and default game version is TRNG, we force incoming version as TRNG as well.
+                // HACK: We can't tell the difference between TR4 and NG wads for sure. Hence, if incoming
+                // version is TR4 and default game version is an NG engine, we force incoming version as that engine.
                 if (incomingVersion == TRVersion.Game.TR4 &&
-                    _editor.Configuration.Editor_DefaultProjectGameVersion == TRVersion.Game.TRNG)
-                    incomingVersion = TRVersion.Game.TRNG;
+                    _editor.Configuration.Editor_DefaultProjectGameVersion.IsNG())
+                    incomingVersion = _editor.Configuration.Editor_DefaultProjectGameVersion;
 
                 settings.GameVersion = incomingVersion;
                 settings.ConvertLevelExtension();
@@ -6072,9 +6072,9 @@ namespace TombEditor
 
         public static void MakeQuickItemGroup(IWindowOwner owner)
         {
-            if (_editor.Level.Settings.GameVersion != TRVersion.Game.TRNG)
+            if (!_editor.Level.Settings.GameVersion.IsNG())
             {
-                _editor.SendMessage("Itemgroup is TRNG-only feature.", PopupType.Info);
+                _editor.SendMessage("Itemgroup is a feature of TRNG and TRNG Community Edition only.", PopupType.Info);
                 return;
             }
 

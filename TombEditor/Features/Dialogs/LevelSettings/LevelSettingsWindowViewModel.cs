@@ -318,7 +318,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             OnPropertyChanged(nameof(GameVersion));
             OnPropertyChanged(nameof(GameLevelFilePath));
-            OnPropertyChanged(nameof(IsTRNG));
+            OnPropertyChanged(nameof(IsNG));
             OnPropertyChanged(nameof(IsTombEngine));
             OnPropertyChanged(nameof(IsNotTombEngine));
             OnPropertyChanged(nameof(IsTR4Native));
@@ -393,7 +393,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         // Version-dependent visibility.
 
-        public bool IsTRNG => _settings.GameVersion == Game.TRNG;
+        public bool IsNG => _settings.GameVersion.IsNG();
         public bool IsTombEngine => _settings.GameVersion == Game.TombEngine;
         public bool IsNotTombEngine => _settings.GameVersion != Game.TombEngine;
         public bool IsTR4Native => _settings.GameVersion.Native() == Game.TR4;
@@ -693,7 +693,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private string GetNgDescription(int id, out int originalId)
         {
             originalId = id;
-            if (_settings.GameVersion != Game.TRNG)
+            if (!_settings.GameVersion.IsNG())
                 return string.Empty;
 
             if (id < 370) { originalId = id; return "TR4"; }

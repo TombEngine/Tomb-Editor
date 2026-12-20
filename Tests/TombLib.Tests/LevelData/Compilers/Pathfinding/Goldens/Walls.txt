@@ -421,6 +421,53 @@ sector boxes:
       .   0   0   0   .   1   1   1   1   .
       .   .   .   .   .   .   .   .   .   .
 
+== TRNGCE ==
+rooms in compiler order: 0 Walled
+warnings: 0
+boxes: 6
+  0: Zmin=1 Zmax=7 Xmin=1 Xmax=4 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=5 Xmin=5 Xmax=9 TrueFloor=0 OverlapIndex=2
+  2: Zmin=1 Zmax=7 Xmin=5 Xmax=7 TrueFloor=0 OverlapIndex=5
+  3: Zmin=1 Zmax=7 Xmin=8 Xmax=9 TrueFloor=0 OverlapIndex=8
+  4: Zmin=5 Zmax=7 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=10
+  5: Zmin=6 Zmax=7 Xmin=1 Xmax=9 TrueFloor=0 OverlapIndex=14
+overlaps: 18
+  0: 0x0004
+  1: 0x8005
+  2: 0x0002
+  3: 0x0003
+  4: 0x8004
+  5: 0x0001
+  6: 0x0004
+  7: 0x8005
+  8: 0x0001
+  9: 0x8005
+  10: 0x0000
+  11: 0x0001
+  12: 0x0002
+  13: 0x8005
+  14: 0x0000
+  15: 0x0002
+  16: 0x0003
+  17: 0x8004
+zones: 6
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  5: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+sector boxes:
+  Walled (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .
+      .   0   0   4   4   4   2   5   3   .
+      .   0   0   0   4   2   2   .   3   .
+      .   0   0   0   .   2   1   1   3   .
+      .   0   0   0   .   1   1   1   1   .
+      .   0   0   0   .   1   1   1   1   .
+      .   0   0   0   .   1   1   1   1   .
+      .   .   .   .   .   .   .   .   .   .
+
 == TombEngine ==
 rooms in compiler order: 0 Walled
 warnings: 0

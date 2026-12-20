@@ -574,6 +574,74 @@ sector boxes:
       .   7   7   .
       .   .   .   .
 
+== TRNGCE ==
+rooms in compiler order: 0 Bank, 1 Pool1, 2 Pool2, 3 Pool3, 4 Pool8
+warnings: 0
+boxes: 9
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=4 TrueFloor=256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=4 Xmax=6 TrueFloor=0 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=6 Xmax=8 TrueFloor=512 OverlapIndex=6
+  4: Zmin=1 Zmax=2 Xmin=8 Xmax=10 TrueFloor=0 OverlapIndex=8
+  5: Zmin=1 Zmax=2 Xmin=10 Xmax=12 TrueFloor=768 OverlapIndex=12
+  6: Zmin=1 Zmax=2 Xmin=12 Xmax=14 TrueFloor=0 OverlapIndex=14
+  7: Zmin=1 Zmax=2 Xmin=14 Xmax=16 TrueFloor=2048 OverlapIndex=18
+  8: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=0 OverlapIndex=20
+overlaps: 22
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x0003
+  5: 0x8804
+  6: 0x0002
+  7: 0x8004
+  8: 0x0802
+  9: 0x0003
+  10: 0x0005
+  11: 0x8806
+  12: 0x0004
+  13: 0x8006
+  14: 0x0804
+  15: 0x0005
+  16: 0x0007
+  17: 0x8808
+  18: 0x0006
+  19: 0x8008
+  20: 0x0806
+  21: 0x8007
+zones: 9
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  6: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  7: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  8: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+sector boxes:
+  Bank (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
+      .   0   1   1   2   2   3   3   4   4   5   5   6   6   7   7   8   .
+      .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
+  Pool1 (footstep sounds 6):
+      .   .   .   .
+      .   1   1   .
+      .   .   .   .
+  Pool2 (footstep sounds 6):
+      .   .   .   .
+      .   3   3   .
+      .   .   .   .
+  Pool3 (footstep sounds 6):
+      .   .   .   .
+      .   5   5   .
+      .   .   .   .
+  Pool8 (footstep sounds 6):
+      .   .   .   .
+      .   7   7   .
+      .   .   .   .
+
 == TombEngine ==
 rooms in compiler order: 0 Bank, 1 Pool1, 2 Pool2, 3 Pool3, 4 Pool8
 warnings: 0

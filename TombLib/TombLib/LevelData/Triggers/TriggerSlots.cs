@@ -17,8 +17,8 @@ namespace TombLib.LevelData.Triggers;
 /// </remarks>
 /// <param name="Target">What the target takes.</param>
 /// <param name="Timer">What the timer takes.</param>
-/// <param name="Extra">What the extra parameter takes (TRNG only).</param>
-/// <param name="Plugin">What the plugin takes (TRNG only).</param>
+/// <param name="Extra">What the extra parameter takes (the NG engines only).</param>
+/// <param name="Plugin">What the plugin takes (the NG engines only).</param>
 public sealed record TriggerSlots(TriggerSlot Target, TriggerSlot Timer, TriggerSlot Extra, TriggerSlot Plugin)
 {
     /// <summary>The highest number that a target keeps when it takes any number.</summary>
@@ -51,7 +51,7 @@ public sealed record TriggerSlots(TriggerSlot Target, TriggerSlot Timer, Trigger
     public static TriggerSlots For(LevelSettings settings, TriggerType type, TriggerTargetType targetType, ITriggerParameter? target, ITriggerParameter? timer, ITriggerParameter? plugin)
     {
         NgParameterRange extra = NgParameterInfo.GetExtraRange(settings, type, targetType, target, timer, plugin, out _);
-        NgParameterRange plugins = settings.GameVersion == TRVersion.Game.TRNG ? NgParameterInfo.GetPluginRange(settings) : new NgParameterRange(NgParameterKind.Empty);
+        NgParameterRange plugins = settings.GameVersion.IsNG() ? NgParameterInfo.GetPluginRange(settings) : new NgParameterRange(NgParameterKind.Empty);
 
         return new TriggerSlots(
             new TriggerSlot(NgParameterInfo.GetTargetRange(settings, type, targetType, timer, plugin), TargetLimit),

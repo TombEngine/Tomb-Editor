@@ -134,7 +134,7 @@
         "ColumnTexture": "Texture",
         "ColumnArea": "Area",
         "ColumnRepeat": "Repeat",
-        "TooManyFrames": "This animation uses {0} frames, more than {1}! This will crash TRNG.",
+        "TooManyFrames": "This animation uses {0} frames, more than {1}! This will crash TRNG and TRNG Community Edition.",
         "DeleteSetConfirm": "Are you sure you want to delete the animation set '{0}'?",
         "InvalidSelection": "Invalid selection",
         "NoValidTextureRegion": "No valid texture region selected.",

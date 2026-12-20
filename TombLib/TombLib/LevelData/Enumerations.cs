@@ -18,28 +18,36 @@ namespace TombLib.LevelData
             TR2X = 12,
             TR3X = 13,
             TRNG = 16,
+            TRNGCE = 17,
             TombEngine = 18,
         }
 
         /// <summary>
-        /// Returns the native (non-TRX, non-TRNG) variant of the game version, if applicable.
+        /// Returns the native (non-TRX, non-NG) variant of the game version, if applicable.
         /// </summary>
         public static Game Native(this Game ver) => ver switch
         {
             Game.TR1X => Game.TR1,
             Game.TR2X => Game.TR2,
             Game.TR3X => Game.TR3,
-            Game.TRNG => Game.TR4,
+            Game.TRNG or Game.TRNGCE => Game.TR4,
             _ => ver
         };
 
         /// <summary>
-        /// Returns all game versions, including TRX variants and TRNG.
+        /// Returns <see langword="true"/> for TRNG and the engines built on it (TRNG Community Edition), which share its level format,
+        /// its triggers and parameters, its plugins and its script.
+        /// </summary>
+        public static bool IsNG(this Game ver)
+            => ver is Game.TRNG or Game.TRNGCE;
+
+        /// <summary>
+        /// Returns all game versions, including TRX variants and the NG engines.
         /// </summary>
         public static List<Game> AllVersions => Enum.GetValues<Game>().ToList();
 
         /// <summary>
-        /// Returns only the original game versions, excluding TRX variants and TRNG.
+        /// Returns only the original game versions, excluding TRX variants and the NG engines.
         /// </summary>
         public static List<Game> NativeVersions => new()
         {

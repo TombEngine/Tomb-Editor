@@ -198,10 +198,10 @@
                             </DockPanel>
                         </StackPanel>
 
-                        <!-- Script folder (TRNG only) -->
+                        <!-- Script folder (NG engines only) -->
                         <StackPanel 
                             Margin="10,3"
-                            Visibility="{Binding IsTRNG, Converter={StaticResource BoolToVis}}">
+                            Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}">
                             <Label Content="{tombLib:Localize ScriptPathLabel}" HorizontalAlignment="Left" Width="500"/>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right"
@@ -936,7 +936,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize Room32BitLighting}"
                             IsChecked="{Binding Room32BitLighting, Mode=TwoWay}"
-                            IsEnabled="{Binding IsTRNG}"
+                            IsEnabled="{Binding IsNG}"
                             ToolTip="{tombLib:Localize Room32BitLightingTooltip}"
                         />
 

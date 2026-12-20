@@ -299,7 +299,6 @@ namespace TombLib.LevelData
                     result = ".tr2";
                     break;
                 case TRVersion.Game.TR4:
-                case TRVersion.Game.TRNG:
                 default:
                     result = ".tr4";
                     break;

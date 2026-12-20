@@ -256,8 +256,8 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
 
     private ITriggerParameter Plugin(TriggerValue value)
     {
-        if (Settings.GameVersion != TRVersion.Game.TRNG)
-            throw new CommandInvalidArgumentsException("Only a TRNG trigger has a plugin; leave it out.");
+        if (!Settings.GameVersion.IsNG())
+            throw new CommandInvalidArgumentsException("Only a trigger of TRNG or TRNG Community Edition has a plugin; leave it out.");
 
         if (value.Number is not { } number || value.Text is not null || value.Object is not null || value.Room is not null)
             throw new CommandInvalidArgumentsException("Give the plugin as a number: 0 for TRNG itself, or a plugin that triggers.options lists.");
@@ -309,10 +309,10 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
     private static byte CheckCodeBits(int codeBits)
         => codeBits is >= 0 and <= 31 ? (byte)codeBits : throw new CommandInvalidArgumentsException($"The code bits {codeBits} are out of range; give a number from 0 to 31.");
 
-    // TRNG names the objects of its triggers by script id, as the trigger window does when the user confirms a trigger.
+    // The NG engines name the objects of their triggers by script id, as the trigger window does when the user confirms a trigger.
     private void AllocateScriptIds(Composed composed, List<string> notes)
     {
-        if (Settings.GameVersion != TRVersion.Game.TRNG)
+        if (!Settings.GameVersion.IsNG())
             return;
 
         foreach (ITriggerParameter? parameter in new[] { composed.Target, composed.Timer, composed.Extra })

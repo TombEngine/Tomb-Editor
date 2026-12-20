@@ -718,6 +718,86 @@ sector boxes:
       .   7   7   .   8   8   8   .
       .   .   .   .   .   .   .   .
 
+== TRNGCE ==
+rooms in compiler order: 0 Hall, 1 HallSide, 2 Hall (Flipped), 3 Vault, 4 VaultSide, 5 Vault (Flipped)
+warnings: 0
+boxes: 9
+  0: Zmin=1 Zmax=5 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=5 Xmin=7 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=15 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=3
+  3: Zmin=11 Zmax=15 Xmin=7 Xmax=13 TrueFloor=0 OverlapIndex=4
+  4: Zmin=1 Zmax=5 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=6
+  5: Zmin=1 Zmax=5 Xmin=2 Xmax=5 TrueFloor=-512 OverlapIndex=7
+  6: Zmin=1 Zmax=5 Xmin=5 Xmax=7 TrueFloor=0 OverlapIndex=9
+  7: Zmin=11 Zmax=15 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=16383
+  8: Zmin=11 Zmax=15 Xmin=4 Xmax=7 TrueFloor=0 OverlapIndex=11
+overlaps: 12
+  0: 0x8001
+  1: 0x0000
+  2: 0x8006
+  3: 0x8003
+  4: 0x0002
+  5: 0x8008
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0001
+  10: 0x8005
+  11: 0x8003
+zones: 9
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  3: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  4: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  5: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  6: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  7: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  8: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Hall (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  HallSide (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Hall (Flipped) (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   4   5   5   5   6   6   .
+      .   4   5   5   5   6   6   .
+      .   4   5   5   5   6   6   .
+      .   4   5   5   5   6   6   .
+      .   .   .   .   .   .   .   .
+  Vault (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  VaultSide (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+  Vault (Flipped) (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   7   7   .   8   8   8   .
+      .   7   7   .   8   8   8   .
+      .   7   7   .   8   8   8   .
+      .   7   7   .   8   8   8   .
+      .   .   .   .   .   .   .   .
+
 == TombEngine ==
 rooms in compiler order: 0 Hall, 1 HallSide, 2 Hall (Flipped), 3 Vault, 4 VaultSide, 5 Vault (Flipped)
 warnings: 0

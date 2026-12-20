@@ -250,7 +250,7 @@ public sealed class LevelRenderer : IDisposable
             {
                 TRVersion.Game.TR1 or TRVersion.Game.TR1X or TRVersion.Game.TR2 or TRVersion.Game.TR2X => 2,
                 TRVersion.Game.TR3 or TRVersion.Game.TR3X or TRVersion.Game.TR4 => 1,
-                TRVersion.Game.TRNG when !scene.Level.Settings.Room32BitLighting => 1,
+                TRVersion.Game.TRNG or TRVersion.Game.TRNGCE when !scene.Level.Settings.Room32BitLighting => 1,
                 _ => 0
             }
         };
