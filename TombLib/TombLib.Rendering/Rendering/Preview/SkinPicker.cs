@@ -61,7 +61,7 @@ internal sealed class SkinPicker
             out float distance, out var barycentric) || distance >= nearest)
             return;
 
-        Span<float> influences = stackalloc float[SkinWeight.MaxBones];
+        Span<float> influences = stackalloc float[WadMoveablePose.MaxBones];
         influences.Clear();
         Accumulate(influences, _weights[a], barycentric.X);
         Accumulate(influences, _weights[b], barycentric.Y);

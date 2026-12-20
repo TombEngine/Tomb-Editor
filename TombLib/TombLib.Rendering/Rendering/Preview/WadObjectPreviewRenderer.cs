@@ -28,6 +28,9 @@ namespace TombLib.Rendering.Preview;
 /// </summary>
 public static class WadMoveablePose
 {
+    /// <summary>Number of bone transforms in the skinned object shader palette.</summary>
+    public const int MaxBones = 128;
+
     /// <summary>Render-only geometry. Mesh data can be shared with the source WAD and must not be edited.</summary>
     public readonly record struct Part(WadMesh Mesh, Matrix4x4 Transform);
 
@@ -131,7 +134,7 @@ public static class WadMoveablePose
     private static WadMesh BakeSkin(WadMoveable skeleton, WadMesh skin, ReadOnlySpan<Matrix4x4> transforms)
     {
         var bind = ComputeBoneTransforms(skeleton, null);
-        Span<Matrix4x4> palette = stackalloc Matrix4x4[SkinWeight.MaxBones];
+        Span<Matrix4x4> palette = stackalloc Matrix4x4[WadMoveablePose.MaxBones];
         palette.Fill(Matrix4x4.Identity);
         int count = Math.Min(palette.Length, Math.Min(bind.Length, transforms.Length));
 
@@ -543,7 +546,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (mesh is null)
             return;
 
-        int bufferSize = Unsafe.SizeOf<SceneView>() + SkinWeight.MaxBones * 64;
+        int bufferSize = Unsafe.SizeOf<SceneView>() + WadMoveablePose.MaxBones * 64;
 
         if (!_skinConstants.IsValid)
             _skinConstants = _device.CreateBuffer(new BufferDesc(bufferSize, BufferUsage.DynamicUniform, BufferBindFlags.Constant), []);
@@ -552,7 +555,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         var view = new SceneView { ViewProjection = viewProjection, AlphaCutoff = AlphaTest ? 0.01f : -1.0f };
         MemoryMarshal.Write(data, in view);
         var matrices = MemoryMarshal.Cast<byte, Matrix4x4>(data[Unsafe.SizeOf<SceneView>()..]);
-        int count = Math.Min(palette.Length, SkinWeight.MaxBones);
+        int count = Math.Min(palette.Length, WadMoveablePose.MaxBones);
         palette[..count].CopyTo(matrices);
         matrices[count..].Fill(Matrix4x4.Identity);
 

@@ -100,6 +100,23 @@ public sealed class MeshEditorWindowViewModelTests
                 Assert.AreEqual(colors[1], panel.VisibleMesh.VertexColors[0]);
                 Assert.AreEqual(colors[1], panel.VisibleMesh.VertexColors[1]);
                 Assert.AreEqual(Vector3.Zero, panel.Mesh.VertexColors[0]);
+
+                editor.WeightIndex1 = 63;
+                panel.CurrentElement = 0;
+                var first = panel.VisibleMesh.VertexColors[0];
+                Assert.AreNotEqual(Vector3.Zero, first);
+
+                editor.WeightIndex1 = 127;
+                panel.CurrentElement = 0;
+                var second = panel.VisibleMesh.VertexColors[0];
+                Assert.AreNotEqual(Vector3.Zero, second);
+                Assert.AreNotEqual(first, second);
+
+                editor.WeightValue1 = 0.25;
+                editor.WeightIndex2 = 63;
+                editor.WeightValue2 = 0.75;
+                panel.CurrentElement = 0;
+                Assert.AreEqual(first * 0.75f + second * 0.25f, panel.VisibleMesh.VertexColors[0]);
             }
             finally
             {

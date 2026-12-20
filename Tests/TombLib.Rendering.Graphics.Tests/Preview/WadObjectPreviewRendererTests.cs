@@ -295,17 +295,21 @@ public sealed class WadObjectPreviewRendererTests
             Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
 
         var mesh = CreateRedVertexMesh();
+        const int last = WadMoveablePose.MaxBones - 1;
         mesh.VertexWeights =
         [
-            new VertexWeight { Index = [0, 1, 0, 0], Weight = [0.8f, 0.2f, 0, 0] },
-            new VertexWeight { Index = [1, 0, 0, 0], Weight = [1, 0, 0, 0] },
-            new VertexWeight { Index = [0, 1, 0, 0], Weight = [0.5f, 0.5f, 0, 0] }
+            new VertexWeight { Index = [last, 0, 0, 0], Weight = [0.8f, 0.2f, 0, 0] },
+            new VertexWeight { Index = [0, last, 0, 0], Weight = [1, 0, 0, 0] },
+            new VertexWeight { Index = [last, 0, 0, 0], Weight = [0.5f, 0.5f, 0, 0] }
         ];
         var moveable = new WadMoveable(new WadMoveableId(1));
-        moveable.Bones.Add(new WadBone { Mesh = mesh });
+
+        for (int i = 0; i < last; i++)
+            moveable.Bones.Add(new WadBone { Mesh = mesh });
+
         moveable.Bones.Add(new WadBone { Mesh = mesh, Translation = Vector3.UnitX });
         var pose = new AnimationPose(moveable);
-        pose.AnimationTransforms[1] = pose.BindPoseTransforms[1];
+        pose.AnimationTransforms[last] = pose.BindPoseTransforms[last];
 
         using var device = new VkDevice(WindowSystem.Headless);
         using var viewport = new WadViewportRenderer(device);
@@ -324,14 +328,14 @@ public sealed class WadObjectPreviewRendererTests
         float nearest = 0.25f;
         Assert.AreEqual(-1, viewport.PickSkinBone(left, ref nearest));
         nearest = float.PositiveInfinity;
-        Assert.AreEqual(0, viewport.PickSkinBone(left, ref nearest));
+        Assert.AreEqual(last, viewport.PickSkinBone(left, ref nearest));
         Assert.AreEqual(0.5f, nearest, 0.0001f);
         nearest = float.PositiveInfinity;
-        Assert.AreEqual(1, viewport.PickSkinBone(right, ref nearest));
+        Assert.AreEqual(0, viewport.PickSkinBone(right, ref nearest));
 
-        pose.AnimationTransforms[0] = Matrix4x4.CreateTranslation(0.8f, 0.0f, 0.0f);
+        pose.AnimationTransforms[last] = pose.BindPoseTransforms[last] * Matrix4x4.CreateTranslation(0.8f, 0.0f, 0.0f);
         nearest = float.PositiveInfinity;
-        Assert.AreEqual(0, viewport.PickSkinBone(left, ref nearest));
+        Assert.AreEqual(last, viewport.PickSkinBone(left, ref nearest));
         var animatedPixels = Draw();
         Assert.AreEqual(0, (int)animatedPixels[(48 * 65 + 16) * 4 + 3]);
         nearest = float.PositiveInfinity;
@@ -339,7 +343,7 @@ public sealed class WadObjectPreviewRendererTests
 
         CollectionAssert.AreEqual(bindPixels, Draw(animated: false));
         nearest = float.PositiveInfinity;
-        Assert.AreEqual(0, viewport.PickSkinBone(left, ref nearest));
+        Assert.AreEqual(last, viewport.PickSkinBone(left, ref nearest));
         CollectionAssert.AreEqual(animatedPixels, Draw());
 
         viewport.Begin();

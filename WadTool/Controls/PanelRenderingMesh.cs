@@ -274,8 +274,7 @@ public class PanelRenderingMesh : RenderingPanel
     private int _frameCount;
 
     // Vertex weight preview
-    private const int _maxBones = 32;
-    private Vector4[] _boneColors = new Vector4[_maxBones];
+    private static readonly Vector4[] s_boneColors = GenerateBoneColors();
 
     // Gizmo
     private GizmoMeshEditor _gizmo;
@@ -294,7 +293,6 @@ public class PanelRenderingMesh : RenderingPanel
     public PanelRenderingMesh()
     {
         _previewTimer.Tick += new EventHandler(PreviewTimer_Tick);
-        GenerateBoneColors();
     }
 
     public void InitializeRendering(WadToolClass tool)
@@ -522,10 +520,19 @@ public class PanelRenderingMesh : RenderingPanel
         return (Pack(new Vector3(0.0f, glow, move)) & 0xFFFFFF) | 0xB3000000;
     }
 
-    private void GenerateBoneColors()
+    private static Vector4[] GenerateBoneColors()
     {
-        for (int i = 0; i < _maxBones; i++)
-            _boneColors[i] = MathC.GetRandomColorByIndex(i, _maxBones);
+        // Interleave new hues between the original 32 colors to preserve existing bone colors.
+        const int originalCount = 32;
+        var colors = new Vector4[WadMoveablePose.MaxBones];
+
+        for (int i = 0; i < colors.Length; i++)
+        {
+            int index = i % originalCount * (colors.Length / originalCount) + i / originalCount;
+            colors[i] = MathC.GetRandomColorByIndex(index, colors.Length);
+        }
+
+        return colors;
     }
 
     public void SelectElement(int element, bool highlight = false)
@@ -786,8 +793,8 @@ public class PanelRenderingMesh : RenderingPanel
             int bone = weights.Index[i];
             float weight = weights.Weight[i];
 
-            if (bone >= 0 && bone < _maxBones && weight > 0.0f)
-                color += _boneColors[bone] * weight;
+            if (bone >= 0 && bone < s_boneColors.Length && weight > 0.0f)
+                color += s_boneColors[bone] * weight;
         }
 
         return color.To3();

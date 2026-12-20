@@ -14,6 +14,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib;
 using TombLib.Input;
+using TombLib.Rendering.Preview;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -97,6 +98,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private double _move;
 
     // Vertex weights (4 slots)
+    public const double MaximumBoneIndex = WadMoveablePose.MaxBones - 1;
+
     [ObservableProperty] private double _weightIndex1, _weightIndex2, _weightIndex3, _weightIndex4;
     [ObservableProperty] private double _weightValue1, _weightValue2, _weightValue3, _weightValue4;
 
