@@ -14,6 +14,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Spatial;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
 using TombLib.Utils;
@@ -122,6 +123,10 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILevelFileServices, LevelFileServices>();
         services.AddCommandGroup<LevelFilesCommandContributor>();
         services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
+
+        // Space: the queries that read the level as space for Lara (a point, a sector, room connections, routes, jumps and lines of sight).
+        services.AddSingleton<ISpatialServices, SpatialServices>();
+        services.AddCommandGroup<SpatialCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();

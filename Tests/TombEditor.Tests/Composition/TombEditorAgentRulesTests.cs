@@ -11,6 +11,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Spatial;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
@@ -83,6 +84,12 @@ public class TombEditorAgentRulesTests
         LevelInfoCommandIds.ListVolumes,
         LevelInfoCommandIds.ListEventSets,
         LevelInfoCommandIds.ListTextures,
+        SpatialCommandIds.At,
+        SpatialCommandIds.Sector,
+        SpatialCommandIds.Connection,
+        SpatialCommandIds.Route,
+        SpatialCommandIds.Jump,
+        SpatialCommandIds.LineOfSight,
         RoomCommandIds.List,
         RoomCommandIds.Get,
         SectorCommandIds.Get,
@@ -516,6 +523,12 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(LevelInfoCommandIds.ListVolumes, (Selection.InRoom, (_, _) => "{}"));
         runs.TryAdd(LevelInfoCommandIds.ListEventSets, (Selection.InRoom, (_, _) => null));
         runs.TryAdd(LevelInfoCommandIds.ListTextures, (Selection.InRoom, (_, _) => null));
+        runs.TryAdd(SpatialCommandIds.At, (Selection.InRoom, (_, _) => "{\"x\": 1536, \"y\": 500, \"z\": 1536}"));
+        runs.TryAdd(SpatialCommandIds.Sector, (Selection.InRoom, (_, _) => "{\"room\": 0, \"x\": 1, \"z\": 1}"));
+        runs.TryAdd(SpatialCommandIds.Connection, (Selection.InRoom, (_, _) => "{\"from\": 0, \"to\": 1}"));
+        runs.TryAdd(SpatialCommandIds.Route, (Selection.InRoom, (_, _) => "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 1, \"x\": 5, \"z\": 5}}"));
+        runs.TryAdd(SpatialCommandIds.Jump, (Selection.InRoom, (_, _) => "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 7}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 5}}"));
+        runs.TryAdd(SpatialCommandIds.LineOfSight, (Selection.InRoom, (_, _) => "{\"from\": {\"x\": 1536, \"y\": 1000, \"z\": 3584}, \"to\": {\"x\": 12000, \"y\": 1000, \"z\": 3584}}"));
         runs.TryAdd(SectorCommandIds.Get, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
         runs.TryAdd(SectorCommandIds.Randomize, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
         runs.TryAdd(SectorCommandIds.AddPortal, (CommandCases.Find("AddPortal").Selection, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}"));
