@@ -6,8 +6,10 @@ using System.Drawing;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Wad;
 
 namespace TombEditor.Rendering;
 
@@ -15,7 +17,7 @@ namespace TombEditor.Rendering;
 /// Screen-space pass for TR1 / TR2 <see cref="SpriteInstance"/> objects -
 /// the only engines whose level data carries placed sprites. Each instance's
 /// world position is projected to viewport pixels here on the CPU; the GPU
-/// renders a fixed-pixel-size quad at the projected anchor with the WAD
+/// renders a distance-scaled quad at the projected anchor with the WAD
 /// sprite's <c>Alignment</c> rectangle and samples the level atlas at the
 /// frame's precomputed UVs. Higher engines (TR3+) have no SpriteInstance,
 /// so the renderer is effectively a no-op there.
@@ -38,12 +40,12 @@ public sealed class SpriteRenderer : IDisposable
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct SpriteVertex
     {
-        public Vector2 Pos;     // pixel coordinates, top-left origin
+        public Vector3 Pos;     // Pixel coordinates and projected depth.
         public Vector2 Uv;
         public uint    Color;   // RGBA8
         public uint    Layer;   // Texture2DArray layer
     }
-    private const int Stride = 24;
+    private const int Stride = 28;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 256)]
     private struct ViewParams
@@ -62,16 +64,15 @@ public sealed class SpriteRenderer : IDisposable
             FragmentShader = ps,
             VertexAttributes = new[]
             {
-                new VertexAttribute("POSITION", 0, Format.R32G32_Float,   bufferSlot: 0, offset: 0),
-                new VertexAttribute("TEXCOORD", 0, Format.R32G32_Float,   bufferSlot: 0, offset: 8),
-                new VertexAttribute("COLOR",    0, Format.R8G8B8A8_UNorm, bufferSlot: 0, offset: 16),
-                new VertexAttribute("TEXCOORD", 1, Format.R32_UInt,       bufferSlot: 0, offset: 20),
+                new VertexAttribute("POSITION", 0, Format.R32G32B32_Float,   bufferSlot: 0, offset: 0),
+                new VertexAttribute("TEXCOORD", 0, Format.R32G32_Float,   bufferSlot: 0, offset: 12),
+                new VertexAttribute("COLOR",    0, Format.R8G8B8A8_UNorm, bufferSlot: 0, offset: 20),
+                new VertexAttribute("TEXCOORD", 1, Format.R32_UInt,       bufferSlot: 0, offset: 24),
             },
             VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: Stride) },
             Topology               = PrimitiveTopology.TriangleList,
             Rasterizer             = new RasterizerState(CullMode.None),
-            // Sprites are an editor overlay - always on top, no depth interaction.
-            DepthStencil           = DepthStencilState.Disabled,
+            DepthStencil           = DepthStencilState.DepthReadOnly,
             BlendStates            = new[] { BlendState.AlphaBlend },
             ColorAttachmentFormats = new[] { Format.B8G8R8A8_UNorm },
             DepthAttachmentFormat  = Format.D24_UNorm_S8_UInt,
@@ -103,23 +104,16 @@ public sealed class SpriteRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    /// <summary>
-    /// Records the sprite pass. Call AFTER the text pass so sprites paint over
-    /// text labels (matching legacy compositing). The level atlas already
-    /// contains every TR1 / TR2 sprite frame the level uses (packed by
-    /// <see cref="TextureAtlas"/> during build).
-    /// </summary>
-    public void Render(ICommandList cl, IReadOnlyList<Room> visibleRooms, Level level,
-                       TextureAtlas atlas, Matrix4x4 viewProjection, Size viewport,
-                       HighlightedObjects? highlighted, Vector4 selectionTint)
+    public void Render(ICommandList cl, IReadOnlyList<Room> visibleRooms, TextureAtlas atlas, in RenderScene scene)
     {
-        if (level?.Settings == null || atlas == null || visibleRooms == null) return;
-        if (viewport.Width <= 0 || viewport.Height <= 0) return;
-        if (level.Settings.GameVersion.Native() > TRVersion.Game.TR2) return;
+        var viewport = scene.ViewportSize;
 
-        var sequences = level.Settings.WadGetAllSpriteSequences();
-        if (sequences == null || sequences.Count == 0) return;
+        if (viewport.Width <= 0 || viewport.Height <= 0 || atlas.SpriteSequences is not { Count: > 0 } sequences)
+            return;
 
+        var camera = scene.Camera.GetPosition();
+        var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
+        var selectionTint = scene.SelectionTint;
         uint selRgba = PackRgba(selectionTint);
 
         // Build the quad stream, growing the VB if a frame needs more room.
@@ -127,8 +121,8 @@ public sealed class SpriteRenderer : IDisposable
         for (;;)
         {
             var span = MemoryMarshal.Cast<byte, SpriteVertex>(_vbCpu.AsSpan());
-            n = BuildVertices(span, visibleRooms, sequences, atlas, viewProjection,
-                              viewport, highlighted, selRgba);
+            n = BuildVertices(span, visibleRooms, sequences, atlas, scene.ViewProjection,
+                              viewport, highlighted, selRgba, camera, scene.LightingMode);
             if (n <= _vbCapacity) break;
             AllocVb(Math.Max(n, _vbCapacity * 2));
         }
@@ -169,9 +163,9 @@ public sealed class SpriteRenderer : IDisposable
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static int BuildVertices(Span<SpriteVertex> v, IReadOnlyList<Room> rooms,
-                                     IDictionary<TombLib.Wad.WadSpriteSequenceId, TombLib.Wad.WadSpriteSequence> sequences,
+                                     IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence> sequences,
                                      TextureAtlas atlas, Matrix4x4 vp, Size viewport,
-                                     HighlightedObjects? highlighted, uint selRgba)
+                                     HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting)
     {
         int n = 0;
         for (int r = 0; r < rooms.Count; r++)
@@ -183,11 +177,9 @@ public sealed class SpriteRenderer : IDisposable
             {
                 if (obj is not SpriteInstance sprite) continue;
 
-                // Look up the sprite frame.
-                TombLib.Wad.WadSpriteSequence? seq = null;
-                foreach (var kv in sequences)
-                    if (kv.Key.TypeId == sprite.Sequence) { seq = kv.Value; break; }
-                if (seq == null || sprite.Frame < 0 || sprite.Frame >= seq.Sprites.Count) continue;
+                if (sprite.Sequence < 0 || !sequences.TryGetValue(new WadSpriteSequenceId((uint)sprite.Sequence), out var seq) ||
+                    (uint)sprite.Frame >= (uint)seq.Sprites.Count)
+                    continue;
 
                 if (!atlas.TryGetSpriteFrameUv(seq, sprite.Frame, out var uvMin, out var uvMax, out int layer)) continue;
                 var alignment = seq.Sprites[sprite.Frame].Alignment;
@@ -196,16 +188,19 @@ public sealed class SpriteRenderer : IDisposable
                 if (!Project(wp + sprite.Position, vp, viewport, out Vector2 anchor, out float depth)) continue;
                 if (depth < 0f || depth >= 1f) continue;
 
-                float x0 = anchor.X + alignment.X0;
-                float y0 = anchor.Y + alignment.Y0;
-                float x1 = anchor.X + alignment.X1;
-                float y1 = anchor.Y + alignment.Y1;
+                var bounds = BillboardProjection.SpriteBounds(camera, wp + sprite.Position, alignment, viewport);
+                float x0 = anchor.X + bounds.X;
+                float y0 = anchor.Y + bounds.Y;
+                float x1 = anchor.X + bounds.Z;
+                float y1 = anchor.Y + bounds.W;
+                uint tint = uint.MaxValue;
 
-                uint tint = (highlighted != null && highlighted.Contains(sprite))
-                            ? selRgba
-                            : 0xFF_FF_FF_FFu;
+                if (highlighted is not null && highlighted.Contains(sprite))
+                    tint = selRgba;
+                else if (lighting)
+                    tint = PackRgba(new Vector4(new Vector3(sprite.Color.GetLuma()), 1.0f));
 
-                EmitQuad(v, ref n, x0, y0, x1, y1, uvMin.X, uvMin.Y, uvMax.X, uvMax.Y, tint, (uint)layer);
+                EmitQuad(v, ref n, x0, y0, x1, y1, uvMin.X, uvMin.Y, uvMax.X, uvMax.Y, tint, (uint)layer, depth);
             }
         }
         return n;
@@ -228,22 +223,22 @@ public sealed class SpriteRenderer : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitQuad(Span<SpriteVertex> v, ref int n,
                                  float x0, float y0, float x1, float y1,
-                                 float u0, float v0Tex, float u1, float v1Tex, uint color, uint layer)
+                                 float u0, float v0Tex, float u1, float v1Tex, uint color, uint layer, float depth)
     {
         int i = n;
         if ((uint)(i + 6) > (uint)v.Length) { n = i + 6; return; }
         ref var p0 = ref Unsafe.Add(ref MemoryMarshal.GetReference(v), i);
-        p0.Pos = new Vector2(x0, y0); p0.Uv = new Vector2(u0, v0Tex); p0.Color = color; p0.Layer = layer;
+        p0.Pos = new Vector3(x0, y0, depth); p0.Uv = new Vector2(u0, v0Tex); p0.Color = color; p0.Layer = layer;
         ref var p1 = ref Unsafe.Add(ref p0, 1);
-        p1.Pos = new Vector2(x1, y0); p1.Uv = new Vector2(u1, v0Tex); p1.Color = color; p1.Layer = layer;
+        p1.Pos = new Vector3(x1, y0, depth); p1.Uv = new Vector2(u1, v0Tex); p1.Color = color; p1.Layer = layer;
         ref var p2 = ref Unsafe.Add(ref p0, 2);
-        p2.Pos = new Vector2(x1, y1); p2.Uv = new Vector2(u1, v1Tex); p2.Color = color; p2.Layer = layer;
+        p2.Pos = new Vector3(x1, y1, depth); p2.Uv = new Vector2(u1, v1Tex); p2.Color = color; p2.Layer = layer;
         ref var p3 = ref Unsafe.Add(ref p0, 3);
-        p3.Pos = new Vector2(x0, y0); p3.Uv = new Vector2(u0, v0Tex); p3.Color = color; p3.Layer = layer;
+        p3.Pos = new Vector3(x0, y0, depth); p3.Uv = new Vector2(u0, v0Tex); p3.Color = color; p3.Layer = layer;
         ref var p4 = ref Unsafe.Add(ref p0, 4);
-        p4.Pos = new Vector2(x1, y1); p4.Uv = new Vector2(u1, v1Tex); p4.Color = color; p4.Layer = layer;
+        p4.Pos = new Vector3(x1, y1, depth); p4.Uv = new Vector2(u1, v1Tex); p4.Color = color; p4.Layer = layer;
         ref var p5 = ref Unsafe.Add(ref p0, 5);
-        p5.Pos = new Vector2(x0, y1); p5.Uv = new Vector2(u0, v1Tex); p5.Color = color; p5.Layer = layer;
+        p5.Pos = new Vector3(x0, y1, depth); p5.Uv = new Vector2(u0, v1Tex); p5.Color = color; p5.Layer = layer;
         n = i + 6;
     }
 

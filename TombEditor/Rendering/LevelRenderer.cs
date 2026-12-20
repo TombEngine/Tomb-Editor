@@ -328,7 +328,7 @@ public sealed class LevelRenderer : IDisposable
             // Billboards are alpha-blended + depth-tested so they read on top of
             // room floors but still hide behind walls. Volume lines for the
             // selected light / flyby use the same Z buffer.
-            if (_services != null && scene.ShowOtherObjects)
+            if (_services != null && scene.ShowServiceObjects)
                 _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
                                  scene.Camera.GetPosition(),
                                  scene.Highlighted, scene.SelectionTint,
@@ -365,6 +365,9 @@ public sealed class LevelRenderer : IDisposable
                 }
             }
 
+            if (scene.ShowOtherObjects && _sprites is not null && _atlas is not null)
+                _sprites.Render(cl, visibleRooms, _atlas, scene);
+
             // Editor wireframe overlay - room / object bounding boxes,
             // volumes, ghost blocks, flyby paths, height line. Depth-tested
             // so it sits naturally in the scene.
@@ -382,12 +385,6 @@ public sealed class LevelRenderer : IDisposable
             if (_text != null && scene.Labels is { Count: > 0 })
                 _text.Render(cl, scene.Labels, scene.ViewProjection, scene.ViewportSize.Width, scene.ViewportSize.Height);
 
-            // TR1 / TR2 sprite-instance overlay - draws actual sprite frames at
-            // each SpriteInstance's projected screen position. No-op on TR3+.
-            if (_sprites != null && _atlas != null)
-                _sprites.Render(cl, visibleRooms, scene.Level, _atlas,
-                                scene.ViewProjection, scene.ViewportSize,
-                                scene.Highlighted, scene.SelectionTint);
         }
 
     }

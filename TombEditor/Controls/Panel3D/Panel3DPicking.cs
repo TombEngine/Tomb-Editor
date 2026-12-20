@@ -179,7 +179,7 @@ namespace TombEditor.Controls.Panel3D
                         if (ShowVolumes)
                             result = TryPickServiceObject(instance, ray, result, projection);
                     }
-                    else if (ShowOtherObjects || instance is SpriteInstance)
+                    else if (ShowOtherObjects)
                         result = TryPickServiceObject(instance, ray, result, projection);
 
                 if (!skipObjects && ShowGhostBlocks)
@@ -269,7 +269,7 @@ namespace TombEditor.Controls.Panel3D
 
                     var alignment = sequence.Sprites[sprite.Frame].Alignment;
 
-                    if (projection.TryPickSprite(ray, instance.WorldPosition, alignment, ClientSize, out distance) &&
+                    if (projection.TryPickSprite(ray, Camera.GetPosition(), instance.WorldPosition, alignment, ClientSize, out distance) &&
                         (result is null || distance < result.Distance))
                         return new PickingResultObject(distance, instance);
 

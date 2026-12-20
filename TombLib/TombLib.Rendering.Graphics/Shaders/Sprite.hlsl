@@ -1,6 +1,6 @@
 // TR1 / TR2 sprite-instance pass — screen-space textured quads. The CPU
 // projects each SpriteInstance's world position to viewport pixels, offsets
-// by the WadSprite's pixel alignment to form a quad, and the shader samples
+// by the projected WAD alignment to form a quad, and the shader samples
 // the level atlas at the precomputed UVs.
 //
 // Sprite texels are stored in standard RGBA; unlike the text pass we sample
@@ -22,7 +22,7 @@ VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
 
 struct VsIn
 {
-    VK_LOCATION(0) float2 PositionPx : POSITION;
+    VK_LOCATION(0) float3 PositionPx : POSITION;
     VK_LOCATION(1) float2 Uv         : TEXCOORD0;
     VK_LOCATION(2) float4 Tint       : COLOR;
     VK_LOCATION(3) uint   Layer      : TEXCOORD1;
@@ -44,7 +44,7 @@ VsOut vs_main(VsIn input)
     // VS (build flag -fvk-invert-y), exactly like every other V2 shader.
     float2 ndc = float2(input.PositionPx.x * InvViewport.x - 1.0,
                         1.0 - input.PositionPx.y * InvViewport.y);
-    o.PositionCS = float4(ndc, 0.0, 1.0);
+    o.PositionCS = float4(ndc, input.PositionPx.z, 1.0);
     o.Uv         = input.Uv;
     o.Tint       = input.Tint;
     o.Layer      = input.Layer;

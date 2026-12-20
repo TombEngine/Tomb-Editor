@@ -48,6 +48,7 @@ public readonly struct RenderScene
     public readonly bool               ShowStatics;
     public readonly bool               ShowImportedGeometry;
     public readonly bool               ShowOtherObjects;
+    public readonly bool               ShowServiceObjects;
     public readonly bool               ShowLightMeshes;
     public readonly bool               UseServiceSprites;
     public readonly bool               ShowLightingWhiteTextureOnly;
@@ -143,7 +144,8 @@ public readonly struct RenderScene
         bool hideObjectSelection = false,
         bool useServiceSprites = true,
         OverlayFont labelFont = default,
-        ObjectTextureQuality objectQuality = ObjectTextureQuality.High)
+        ObjectTextureQuality objectQuality = ObjectTextureQuality.High,
+        bool cameraPreview = false)
     {
         Level                         = level;
         Camera                        = camera;
@@ -162,6 +164,7 @@ public readonly struct RenderScene
         ShowStatics                   = showStatics;
         ShowImportedGeometry          = showImportedGeometry;
         ShowOtherObjects              = showOtherObjects;
+        ShowServiceObjects            = showOtherObjects && !cameraPreview;
         ShowLightMeshes               = showLightMeshes;
         UseServiceSprites             = useServiceSprites;
         ShowLightingWhiteTextureOnly  = showLightingWhiteTextureOnly;

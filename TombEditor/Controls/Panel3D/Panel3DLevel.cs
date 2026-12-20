@@ -44,6 +44,7 @@ public partial class Panel3D
             showStatics: ShowStatics,
             showImportedGeometry: ShowImportedGeometry,
             showOtherObjects: ShowOtherObjects,
+            cameraPreview: _editor.CameraPreviewMode != CameraPreviewType.None,
             showLightMeshes: ShowLightMeshes,
             useServiceSprites: _editor.Configuration.Rendering3D_UseSpritesForServiceObjects,
             showLightingWhiteTextureOnly: ShowLightingWhiteTextureOnly,

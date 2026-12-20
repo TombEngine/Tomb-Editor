@@ -41,15 +41,22 @@ internal readonly struct BillboardProjection
                MathF.Abs(offset.Y) <= ServiceObjectRenderer.MarkerHalfExtent;
     }
 
-    public bool TryPickSprite(Ray ray, Vector3 center, RectangleInt2 alignment, Size viewport, out float distance)
+    // WAD bounds use upward Y after projection and a mirrored horizontal origin.
+    public static Vector4 SpriteBounds(Vector3 camera, Vector3 center, RectangleInt2 alignment, Size viewport)
+    {
+        float distance = Vector3.Distance(camera, center);
+        float scale = viewport.Height / (distance > 0.0f ? distance : 1.0f);
+        return new Vector4(-alignment.X1, alignment.Y0, -alignment.X0, alignment.Y1) * scale;
+    }
+
+    public bool TryPickSprite(Ray ray, Vector3 camera, Vector3 center, RectangleInt2 alignment, Size viewport, out float distance)
     {
         if (!TryIntersect(ray, center, out distance, out var offset, out float w))
             return false;
 
-        // Sprite alignment is measured in pixels from the projected anchor, with Y pointing down.
+        var bounds = SpriteBounds(camera, center, alignment, viewport);
         var pixels = offset * _scale * new Vector2(viewport.Width, -viewport.Height) / (2.0f * w);
-        return pixels.X >= alignment.X0 && pixels.X <= alignment.X1 &&
-               pixels.Y >= alignment.Y0 && pixels.Y <= alignment.Y1;
+        return pixels.X >= bounds.X && pixels.X <= bounds.Z && pixels.Y >= bounds.Y && pixels.Y <= bounds.W;
     }
 
     private bool TryIntersect(Ray ray, Vector3 center, out float distance, out Vector2 offset, out float w)

@@ -250,7 +250,9 @@ public sealed class TextureAtlas : IDisposable
         if (level.Settings != null &&
             level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
         {
-            foreach (var kv in level.Settings.WadGetAllSpriteSequences())
+            SpriteSequences = level.Settings.WadGetAllSpriteSequences();
+
+            foreach (var kv in SpriteSequences)
             {
                 var seq = kv.Value;
                 if (seq?.Sprites == null) continue;
@@ -714,6 +716,8 @@ public sealed class TextureAtlas : IDisposable
             (pattern.Origin.X + pxInPattern.X) / Size.X,
             (pattern.Origin.Y + pxInPattern.Y) / Size.Y));
     }
+
+    internal IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence>? SpriteSequences { get; }
 
     /// <summary>
     /// Resolves the (layer + UV rectangle) of a TR1 / TR2 sprite frame inside

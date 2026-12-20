@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombEditor.Rendering;
 using TombEditor.Tests.Undo;
+using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -262,6 +263,56 @@ public sealed class LevelRendererTests
             Assert.AreEqual(0xFF0000u, Sample());
         }
 
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void CameraPreviewHidesMarkersAndPreservesGameSprites()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        level.Settings.GameVersion = TRVersion.Game.TR2;
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
+        sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red), Alignment = new RectangleInt2(-128, -128, 128, 128) });
+        wad.SpriteSequences.Add(sequence.Id, sequence);
+        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new SpriteInstance { Sequence = 1, Frame = 0, Position = center - Vector3.UnitX * 350.0f, Color = new Vector3(0.5f) });
+        var marker = new CameraInstance { Position = center + Vector3.UnitX * 350.0f };
+        room.AddObject(level, marker);
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center + room.WorldPos, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 700.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 129, 65);
+
+        (uint Sprite, uint Marker) Sample(bool show, bool preview, EditorMode mode = EditorMode.FaceEdit)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(129, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, show,
+                false, false, false, mode, 10, useServiceSprites: false, cameraPreview: preview);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            uint Pixel(int x) => BitConverter.ToUInt32(pixels, (32 * 129 + x) * 4) & 0xFFFFFF;
+            return (Pixel(32), Pixel(96));
+        }
+
+        Assert.AreEqual((0u, 0u), Sample(false, false));
+        Assert.AreNotEqual(0u, Sample(true, false).Marker);
+        Assert.AreEqual((0xFF0000u, 0u), Sample(true, true));
+        AssertRedIntensity(128, Sample(true, true, EditorMode.Lighting).Sprite);
+
+        marker.Position = center - Vector3.UnitX * 350.0f - Vector3.UnitZ * 150.0f;
+        Assert.AreNotEqual(0xFF0000u, Sample(true, false).Sprite);
+        Assert.AreEqual(0xFF0000u, Sample(true, true).Sprite);
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 

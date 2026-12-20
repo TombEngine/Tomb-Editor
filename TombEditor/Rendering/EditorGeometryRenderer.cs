@@ -749,7 +749,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
                 switch (obj)
                 {
                     // Flyby direction cone - translucent so it doesn't hide the scene.
-                    case FlybyCameraInstance fb when scene.ShowOtherObjects:
+                    case FlybyCameraInstance fb when scene.ShowServiceObjects:
                     {
                         uint rgb = sel ? selRgba : SequenceColor(fb.Sequence);
                         EmitFlybyCone(v, ref n, fb, (rgb & 0x00FFFFFFu) | 0x66000000u);
@@ -778,7 +778,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         }
 
         // ---- Solid Catmull-Rom path tube for the selected flyby sequence ----
-        if (scene.ShowOtherObjects && scene.FlybyPathSequence >= 0)
+        if (scene.ShowServiceObjects && scene.FlybyPathSequence >= 0)
             EmitFlybyPathSolid(v, ref n, level, scene.FlybyPathSequence);
 
         return n;

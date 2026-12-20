@@ -70,7 +70,7 @@ namespace TombEditor.Controls.Panel3D
                     group.Room.WorldPos + group.Position,
                     _textWhite, overlay, _alignTopLeft, _objectTagOffset));
             }
-            else if (selected != null)
+            else if (selected is not null && !IsPreviewCamera(selected))
             {
                 string? text = GetObjectLabelString(selected);
                 if (!string.IsNullOrEmpty(text) && TryGetLabelAnchor(selected, out Vector3 anchor))
@@ -145,9 +145,12 @@ namespace TombEditor.Controls.Panel3D
         /// floor under it - the legacy "object height line". Null when no
         /// position-based object is selected.
         /// </summary>
+        private bool IsPreviewCamera(ObjectInstance instance)
+            => _editor.CameraPreviewMode != CameraPreviewType.None && instance is CameraInstance or FlybyCameraInstance;
+
         internal (Vector3 From, Vector3 To)? BuildHeightLine()
         {
-            if (_editor?.SelectedObject is not PositionBasedObjectInstance pbi || pbi.Room == null)
+            if (_editor?.SelectedObject is not PositionBasedObjectInstance pbi || pbi.Room is null || IsPreviewCamera(pbi))
                 return null;
             try
             {

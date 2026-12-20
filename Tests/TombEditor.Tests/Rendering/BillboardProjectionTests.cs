@@ -30,7 +30,7 @@ public sealed class BillboardProjectionTests
     }
 
     [TestMethod]
-    public void SpriteAlignmentStaysInPixelsAtDifferentDistances()
+    public void SpriteHitAreaShrinksWithDistance()
     {
         var viewport = new Size(800, 400);
         var projection = Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(MathF.PI / 3.0f, 2.0f, 1.0f, 20000.0f);
@@ -38,14 +38,12 @@ public sealed class BillboardProjectionTests
         var alignment = new RectangleInt2(-20, -40, 20, 0);
         var inside = Ray.GetPickRay(new Vector2(419, 161), projection, viewport.Width, viewport.Height);
         var below = Ray.GetPickRay(new Vector2(400, 201), projection, viewport.Width, viewport.Height);
-        var right = Ray.GetPickRay(new Vector2(421, 180), projection, viewport.Width, viewport.Height);
+        var right = Ray.GetPickRay(new Vector2(433, 180), projection, viewport.Width, viewport.Height);
 
-        foreach (float depth in new[] { 250.0f, 8000.0f })
-        {
-            var center = new Vector3(0, 0, depth);
-            Assert.IsTrue(billboards.TryPickSprite(inside, center, alignment, viewport, out _));
-            Assert.IsFalse(billboards.TryPickSprite(below, center, alignment, viewport, out _));
-            Assert.IsFalse(billboards.TryPickSprite(right, center, alignment, viewport, out _));
-        }
+        var center = new Vector3(0, 0, 250);
+        Assert.IsTrue(billboards.TryPickSprite(inside, Vector3.Zero, center, alignment, viewport, out _));
+        Assert.IsFalse(billboards.TryPickSprite(below, Vector3.Zero, center, alignment, viewport, out _));
+        Assert.IsFalse(billboards.TryPickSprite(right, Vector3.Zero, center, alignment, viewport, out _));
+        Assert.IsFalse(billboards.TryPickSprite(inside, Vector3.Zero, center * 4.0f, alignment, viewport, out _));
     }
 }
