@@ -31,6 +31,14 @@ internal static class WadMeshFiles
     public static IOGeometrySettings GetExportSettings(string? name, string? lastUsed)
         => FindPreset(IOSettingsPresets.GeometryExportSettingsPresets, name, lastUsed, "export").Settings with { Export = true };
 
+    /// <summary>Finds an animation preset of the 3D window.</summary>
+    /// <param name="name">The name, or <see langword="null"/> for the default.</param>
+    /// <param name="lastUsed">The name of the preset that the user used last, which is the default when it is a preset of the list.</param>
+    /// <returns>The settings of the preset.</returns>
+    /// <exception cref="ArgumentException">No preset has the name.</exception>
+    public static IOGeometrySettings GetAnimationSettings(string? name, string? lastUsed)
+        => FindPreset(IOSettingsPresets.AnimationSettingsPresets, name, lastUsed, "animation").Settings;
+
     /// <summary>Checks that a 3D file can be imported.</summary>
     /// <param name="path">The file.</param>
     /// <returns>The full path.</returns>
@@ -125,8 +133,10 @@ internal static class WadMeshFiles
             throw new ArgumentException("The 3D " + what + " does not handle ." + extension + " files; it handles " + string.Join(", ", formats.SelectMany(static format => format.Extensions).Select(static candidate => "." + candidate)) + ".");
     }
 
-    // The geometry importers and exporters read and write their paths with a narrow character set; the window refuses other paths in the same way.
-    private static void RequireAnsiPath(string fullPath)
+    /// <summary>Checks that the 3D importers and exporters can handle a path: they read and write their paths with a narrow character set, and the window refuses other paths in the same way.</summary>
+    /// <param name="fullPath">The path.</param>
+    /// <exception cref="ArgumentException">The path has other characters.</exception>
+    public static void RequireAnsiPath(string fullPath)
     {
         if (!fullPath.IsANSI())
             throw new ArgumentException("The path \"" + fullPath + "\" has characters that the 3D importers and exporters cannot handle; use a path of plain letters, digits and punctuation.");

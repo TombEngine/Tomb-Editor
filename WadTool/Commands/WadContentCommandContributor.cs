@@ -3,10 +3,13 @@
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.Wad;
+using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Operations;
@@ -87,6 +90,10 @@ public sealed class WadContentCommandContributor : ICommandContributor
             "AnimationSetProperties",
             "CategoryAnimation",
             SetAnimationProperties);
+
+        // The animations from files.
+        yield return Query<ListAnimationFileArguments, AnimationFileList>(WadToolCommandIds.AnimationFileList, "AnimationFileList", "CategoryAnimation", ListAnimationFile);
+        yield return Action<ImportAnimationArguments, ImportAnimationResult>(WadToolCommandIds.AnimationImport, "AnimationImport", "CategoryAnimation", ImportAnimation);
     }
 
     private ObjectDetails GetObject(ObjectArguments arguments)
@@ -282,6 +289,42 @@ public sealed class WadContentCommandContributor : ICommandContributor
 
         return DescribeAnimationEdit(id, arguments.Index);
     }
+
+    private AnimationFileList ListAnimationFile(ListAnimationFileArguments arguments)
+    {
+        var contents = _content.ReadAnimationFile(arguments.Path, arguments.Preset);
+
+        return new AnimationFileList(
+            Path.GetFullPath(arguments.Path),
+            FormatName(contents.Format),
+            contents.Animations.Any(static entry => entry.HasProperties),
+            [.. contents.Animations.Select(DescribeFileAnimation)],
+            contents.Warnings);
+    }
+
+    private ImportAnimationResult ImportAnimation(ImportAnimationArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+        var request = new AnimationImportRequest(arguments.Path, arguments.FileAnimationIndex, arguments.FileAnimationName, arguments.Replace, arguments.Name, arguments.Preset);
+        var outcome = _content.ImportAnimation(id, request, arguments.Fingerprint);
+        var edit = DescribeAnimationEdit(id, outcome.Index);
+
+        return new ImportAnimationResult(
+            edit.Animation,
+            edit.Fingerprint,
+            edit.Count,
+            arguments.Replace is not null,
+            FormatName(outcome.Format),
+            outcome.Source.HasProperties,
+            DescribeFileAnimation(outcome.Source),
+            outcome.Warnings);
+    }
+
+    private static FileAnimationSummary DescribeFileAnimation(AnimationFileEntry entry)
+        => new(entry.Index, entry.Name, entry.Animation.KeyFrames.Count, entry.BoneCount);
+
+    private static string FormatName(AnimationFileFormat format)
+        => JsonNamingPolicy.CamelCase.ConvertName(format.ToString());
 
     private AnimationEditResult DescribeAnimationEdit(IWadObjectId id, int index)
     {

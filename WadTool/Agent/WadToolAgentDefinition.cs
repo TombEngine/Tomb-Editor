@@ -22,7 +22,10 @@ public static class WadToolAgentDefinition
         + "object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, "
         + "a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Animations: animation.add, animation.delete and "
         + "animation.setProperties, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the "
-        + "wrong animation. Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting "
+        + "wrong animation. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of "
+        + "one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick "
+        + "the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import "
+        + "its animations. Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting "
         + "write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are "
         + "refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the "
         + "moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
