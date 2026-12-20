@@ -62,6 +62,12 @@ because it adds no undo source to its command host.
      `BatchPartlyTakenBack`.
    - `TombEditorUndoContributor` adds `BeginBatch` as the batch source. `agent.undo`, `edit.undo` and `edit.redo`
      open no run, so a batch that holds one ends before it runs.
+   - The text the model reads says how batches are undone: the agent instructions
+     (`TombEditorAgentDefinition.Instructions`) and the `agent.undo` description (`AgentUndoDescription`, the same in
+     `LegacyUndoTexts` and the EN `TombEditor.json`) say that an edit outside a batch is one step named "Agent: "
+     and the command title, that a `run_batch` is one step named "Agent: " and the batch title, which `agent.undo`
+     takes back as one step, and that `agent.undo`, `edit.undo` and `edit.redo` cannot be in a batch (the batch is
+     refused and changes nothing).
 6. **WadTool and SoundTool**:
    - Their undo contributors add `UndoCommandSet.BeginBatch(title)` as the batch source. WadTool names the step
      "Agent: <title>" for an agent, as it names the step of a run.
@@ -105,7 +111,9 @@ On Linux, after the full build:
     - The gate of the batch gets the title and can refuse.
   - `AgentBridge/AgentRunGuardTests.TheGateOfABatchRefusesWhileTheSwitchIsOffOrTheUserIsBusy_AndMarksTheBatchAsTheAgents`.
 - `TombLib.Tests` `FullyQualifiedName~Repository` (the hygiene checks): passed.
-- `TombEditor.Tests` `EveryEnglishWordOfTheBridgeIsInTheLanguageFile`: passed. It covers the new `TombEditor.Undo` keys.
+- `TombEditor.Tests` `EveryEnglishWordOfTheBridgeIsInTheLanguageFile`: passed. It covers the new `TombEditor.Undo` keys,
+  and it ran again after the review fix to the `AgentUndoDescription` text. `TombEditorAgentRulesTests` (which
+  read the agent definition) fail on Linux at `WindowsBase`, as in the baseline.
 
 Need Windows (they start WPF, or the editor reaches `user32`); they compile on Linux:
 
