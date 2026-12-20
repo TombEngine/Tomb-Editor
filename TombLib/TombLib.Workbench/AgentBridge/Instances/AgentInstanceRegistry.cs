@@ -29,10 +29,14 @@ public sealed class AgentInstanceRegistry
     public const string FolderName = "AgentInstances";
 
     private const string FileExtension = ".json";
+    private const string TemporaryExtension = ".tmp";
     private const int MaxFileBytes = 64 * 1024;
 
     // A start time that the system reports twice can differ by the rounding of the clock that counts it.
     private static readonly TimeSpan s_startTimeTolerance = TimeSpan.FromSeconds(1);
+
+    // A temporary file lives for the moment of one write; one this old was left by a process that ended in the middle of it.
+    private static readonly TimeSpan s_abandonedAfter = TimeSpan.FromMinutes(5);
 
     private static readonly JsonSerializerOptions s_jsonOptions = new()
     {
@@ -77,7 +81,7 @@ public sealed class AgentInstanceRegistry
         Directory.CreateDirectory(Folder);
 
         string path = PathOf(instance.Bridge);
-        string temporary = Path.Combine(Folder, instance.Bridge + "." + Guid.NewGuid().ToString("N") + ".tmp");
+        string temporary = Path.Combine(Folder, instance.Bridge + "." + Guid.NewGuid().ToString("N") + TemporaryExtension);
         var entry = new Entry
         {
             Bridge = instance.Bridge,
@@ -110,8 +114,8 @@ public sealed class AgentInstanceRegistry
         => File.Delete(PathOf(bridge));
 
     /// <summary>
-    /// Reads the instances that run now, and deletes the files of the processes that have ended. A file that cannot be read, or that names a bridge another file name claims, is
-    /// skipped.
+    /// Reads the instances that run now, and deletes the files of the processes that have ended and the temporary files of writes that never finished. A file that cannot be
+    /// read, or that names a bridge another file name claims, is skipped.
     /// </summary>
     /// <returns>The instances, ordered by tool and then by the start of their process, oldest first.</returns>
     public IReadOnlyList<AgentInstance> List()
@@ -123,7 +127,17 @@ public sealed class AgentInstanceRegistry
 
         foreach (string path in Directory.EnumerateFiles(Folder))
         {
-            if (!string.Equals(Path.GetExtension(path), FileExtension, StringComparison.OrdinalIgnoreCase) || Read(path) is not { } instance)
+            string extension = Path.GetExtension(path);
+
+            if (string.Equals(extension, TemporaryExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > s_abandonedAfter)
+                    DeleteQuietly(path);
+
+                continue;
+            }
+
+            if (!string.Equals(extension, FileExtension, StringComparison.OrdinalIgnoreCase) || Read(path) is not { } instance)
                 continue;
 
             switch (CheckProcess(instance))
@@ -138,19 +152,25 @@ public sealed class AgentInstanceRegistry
             }
         }
 
-        return [.. instances.OrderBy(static instance => instance.ToolId, StringComparer.Ordinal).ThenBy(static instance => instance.ProcessStartedUtc).ThenBy(static instance => instance.Bridge, StringComparer.Ordinal)];
+        IEnumerable<AgentInstance> ordered = instances
+            .OrderBy(static instance => instance.ToolId, StringComparer.Ordinal)
+            .ThenBy(static instance => instance.ProcessStartedUtc)
+            .ThenBy(static instance => instance.Bridge, StringComparer.Ordinal);
+
+        return [.. ordered];
     }
 
     private static AgentInstance? Read(string path)
     {
         try
         {
-            var file = new FileInfo(path);
+            // A reader shares the file for writing and deleting, so the bridge can replace or remove its entry while a relay reads it.
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
-            if (file.Length > MaxFileBytes)
+            if (stream.Length > MaxFileBytes)
                 return null;
 
-            Entry? entry = JsonSerializer.Deserialize<Entry>(File.ReadAllText(path), s_jsonOptions);
+            Entry? entry = JsonSerializer.Deserialize<Entry>(stream, s_jsonOptions);
 
             // The file name is the bridge name, so a file cannot claim the pipe of another bridge.
             if (entry is not { Bridge: { Length: > 0 } bridge, Tool: { Length: > 0 } tool, ProcessId: > 0 }

@@ -21,11 +21,15 @@ the entries that Copy agent setup writes are unchanged (`WadTool.exe --mcp-relay
   small JSON file per bridge (`<bridge>.json`: bridge, tool, process id, process start time in UTC, document),
   written aside and moved into place. `List()` skips files that cannot be read or that claim another bridge's
   name, and drops and deletes the files of processes that have ended or whose id now belongs to a later process
-  (start time compared within one second).
+  (start time compared within one second), and the `.tmp` files of writes older than five minutes (a process
+  that ended between the write and the move). A reader opens an entry with `FileShare.ReadWrite | FileShare.Delete`,
+  so on Windows a relay that reads the folder never makes the bridge's replace (`File.Move`) or `Withdraw`
+  (`File.Delete`) fail with a sharing violation.
 - `AgentBridgeOptions.Listing` (`AgentInstanceListing(registry, toolId)`): the bridge host enters itself in the
   list when it starts, rewrites its entry when `AgentBridgeHost.Document` changes, and withdraws it when it stops
   (before the pipe closes). A bridge that cannot write the list still serves, and logs a warning.
 - `AgentBridgeHost.Document`: the open file or project folder of the window, set by each tool:
+  Each tool sets it before its controller starts the bridge, so the first entry already names the file.
   - Tomb Editor: the level file (`TombEditorAgentStartup`, on `LevelChangedEvent` and `LevelFileNameChangedEvent`).
   - WadTool: the destination wad file (`WadToolStartup`, on `DestinationWadReplacedEvent` and `UnsavedChangesEvent`).
   - SoundTool: the XML catalog (`SoundToolStartup`, on the change of `MainViewModel.Title`; new
@@ -57,11 +61,21 @@ library. It passes every JSON-RPC line through unchanged, except:
     MCP server that reaches it), `Unreachable`.
 - A call of a bridge tool while no window is selected answers a tool error `NoInstance: ...` that says how many
   run and what to call; other requests get a JSON-RPC error. `ping` is answered by the relay then.
+- When the relay connects by itself after it has answered `initialize` (the MCP client started before the tool,
+  or before its switch was on), the agent got no instructions of the bridge at its handshake. They are owed and
+  added, once, as an extra text block after the answer of the agent's next tool call (a bridge command,
+  `list_instances`; `select_instance` gives them in its own `instructions` field). The relay's own instructions
+  say so.
 - When the selected bridge closes (the window closed, the switch went off, the user pressed Stop), the calls that
-  still wait end with a JSON-RPC error, the agent gets `notifications/tools/list_changed`, and the relay does not
+  still wait end with an error (a tool call with the tool error `Disconnected: ...`, any other request with a
+  JSON-RPC error), the agent gets `notifications/tools/list_changed`, and the relay does not
   reconnect by itself: the agent must call `select_instance`. The relay connects by itself only once, while the
   agent has picked nothing and no connection was made, and only to the only instance of its tool. A relay with no
   instance no longer exits with code 1; it stays and says so at each call.
+- Races with a closing bridge: a request is registered as waiting on a connection only under the relay's lock and
+  only while the connection has not ended; otherwise it is answered at once with the end reason. A connection
+  whose reader ended after its handshake never becomes the current one (the check and the swap are under one
+  lock), so a dead connection cannot be left current, and `select_instance` always reconnects after an end.
 - Nothing but MCP goes to standard output; the relay logs connections and failures to standard error.
 
 ### Changed or removed
@@ -94,7 +108,10 @@ six runs in a row without a failure:
   pipes (`AgentBridgeTestKit`), an agent over in-memory streams: one window connects by itself and serves both
   tool sets; two windows plus a Tomb Editor are listed, another tool's instance is refused, a pick routes the calls
   to that window and a second pick moves them; a stopped bridge tells the agent and is not reconnected until the
-  agent asks. These tests also guard the pipe prefix that `AgentBridgePipe` repeats from the library.
+  agent asks; a window that starts after the handshake is connected by itself, its instructions come with the next
+  tool call once, and picking it again does not repeat them. These tests also guard the pipe prefix that
+  `AgentBridgePipe` repeats from the library.
+- `AgentInstanceRegistryTests.TheTemporaryFileOfAWriteThatNeverFinished_IsDeletedOnceItIsOld_AndAWriteUnderWayIsLeftAlone`.
 - `AgentBridgeHostTests.ARunningBridgeIsListedWithTheDocumentOfItsWindow_AndLeavesTheListWhenItStops` (new).
 - The other `AgentBridge` tests of `TombLib.Workbench.Tests` were run; the only failures are the WPF ones listed in
   `Tools/CloudSession/linux-test-baseline.txt`.
@@ -129,6 +146,12 @@ Changed, compiled, not run here (need Windows/WPF):
    owner differs). Check that this holds and that the elevated window's file goes when it closes.
 
 ## Not verified
+
+- The two close-time races of the relay (a bridge that ends between the choice of the connection and the
+  registration of a request, or between the handshake and the swap) are fixed by reading, not by a test: they
+  need a bridge that closes inside a window of a few instructions, which no test can hit reliably.
+- The reader's sharing mode only matters on Windows (Linux never blocks a rename or delete over an open file), so
+  no Linux test can guard it; step 2 of the Windows checks covers it in use.
 
 - No WPF app was run; the document wiring of each tool (events, threads) is compiled only.
 - Clients that ignore `notifications/tools/list_changed` keep the relay-only tool list after a pick made after the

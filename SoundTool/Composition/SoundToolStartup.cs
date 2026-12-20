@@ -37,11 +37,12 @@ public static class SoundToolStartup
         {
             var controller = provider.GetRequiredService<AgentToolController>();
 
+            // The entry of this window in the list of the running instances names its catalog from the first write on.
+            FollowCatalogFile(controller.Bridge, provider.GetRequiredService<MainViewModel>());
+
             // The agent settings file of the suite is shared with the other tools: their writes reach this window through the watcher.
             controller.Settings.StartWatching();
             controller.Start();
-
-            FollowCatalogFile(controller.Bridge, provider.GetRequiredService<MainViewModel>());
 
             // A window that should serve and does not (its start failed, or the settings file could not be read) tries again when it is activated.
             window.Activated += (_, _) => controller.NotifyActivated();

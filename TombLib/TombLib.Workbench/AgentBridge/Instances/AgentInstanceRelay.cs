@@ -26,7 +26,8 @@ namespace TombLib.Workbench.AgentBridge.Instances;
 /// MCP sends one JSON-RPC message per line. The relay passes every line on unchanged, except the few it answers or completes itself: the handshake (each bridge gets the
 /// handshake of the agent when the relay connects to it, and its answer carries the instructions of the bridge and the note that the list of tools can change), the list of
 /// tools (the relay adds its two) and the calls of its own tools. When the connection changes, the agent is told that the list of tools changed, and the calls that were still
-/// waiting for the old bridge end with an error.
+/// waiting for the old bridge end with an error. When the relay connects by itself after the handshake, the instructions of the bridge, which the agent could not get with the
+/// handshake, come with the answer of its next tool call.
 /// </para>
 /// <para>
 /// The agent's messages are handled one after the other; the messages of a bridge are read on a thread of their own. Nothing but MCP is written to the output; what the relay
@@ -59,6 +60,7 @@ public sealed class AgentInstanceRelay
     private Connection? _connection;
     private JsonNode? _initializeParameters;
     private string? _instructionsGiven;
+    private string? _instructionsOwed;
     private bool _hasAnsweredInitialize;
     private bool _mayConnectByItself = true;
     private bool _isEnding;
@@ -75,6 +77,7 @@ public sealed class AgentInstanceRelay
     private enum PendingKind
     {
         Forwarded,
+        ToolCall,
         ToolList,
         Handshake
     }
@@ -236,8 +239,13 @@ public sealed class AgentInstanceRelay
         if (Current?.InitializeResult is { } bridgeResult)
         {
             result = (JsonObject)bridgeResult.DeepClone();
-            _instructionsGiven = TextOf(result["instructions"]);
-            result["instructions"] = _instructionsGiven is null ? relayText : _instructionsGiven + "\n\n" + relayText;
+
+            string? bridgeText = TextOf(result["instructions"]);
+
+            lock (_gate)
+                _instructionsGiven = bridgeText;
+
+            result["instructions"] = bridgeText is null ? relayText : bridgeText + "\n\n" + relayText;
         }
         else
         {
@@ -285,9 +293,11 @@ public sealed class AgentInstanceRelay
     {
         await ConnectByItselfAsync(cancellationToken).ConfigureAwait(false);
 
+        bool isToolCall = method == "tools/call";
+
         if (Current is { } connection)
         {
-            await ForwardAsync(connection, line, id, PendingKind.Forwarded, cancellationToken).ConfigureAwait(false);
+            await ForwardAsync(connection, line, id, isToolCall ? PendingKind.ToolCall : PendingKind.Forwarded, cancellationToken).ConfigureAwait(false);
 
             return;
         }
@@ -295,7 +305,7 @@ public sealed class AgentInstanceRelay
         string text = DescribeMissingInstance();
 
         // A tool call fails as a tool, so the agent reads the reason as it reads the failure of a command.
-        if (method == "tools/call")
+        if (isToolCall)
             await RespondAsync(id, ToolText("NoInstance: " + text, isError: true)).ConfigureAwait(false);
         else
             await RespondErrorAsync(id, text).ConfigureAwait(false);
@@ -308,8 +318,11 @@ public sealed class AgentInstanceRelay
         if (TextOf(parameters?["name"]) == AgentInstanceRelayTools.ListName)
         {
             JsonObject answer = AgentInstanceRelayTools.ListAnswer(_tool, instances, Current?.Instance.Bridge);
+            JsonObject listed = ToolText(Serialize(answer), isError: false);
 
-            await RespondAsync(id, ToolText(Serialize(answer), isError: false)).ConfigureAwait(false);
+            _ = AddOwedInstructions(listed);
+
+            await RespondAsync(id, listed).ConfigureAwait(false);
 
             return;
         }
@@ -350,8 +363,17 @@ public sealed class AgentInstanceRelay
 
         JsonObject answer = AgentInstanceRelayTools.Describe(chosen);
         string? instructions = TextOf(Current?.InitializeResult?["instructions"]);
+        bool areNew;
 
-        answer["instructions"] = instructions == _instructionsGiven ? null : instructions;
+        // The answer gives the instructions of the window, unless the agent has read the same ones already; they are no longer owed to a later answer either way.
+        lock (_gate)
+        {
+            areNew = instructions != _instructionsGiven;
+            _instructionsGiven = instructions;
+            _instructionsOwed = null;
+        }
+
+        answer["instructions"] = areNew ? instructions : null;
 
         return ToolText(Serialize(answer), isError: false);
     }
@@ -378,8 +400,19 @@ public sealed class AgentInstanceRelay
 
         _mayConnectByItself = false;
 
-        if (_hasAnsweredInitialize)
-            await NotifyToolsChangedAsync().ConfigureAwait(false);
+        if (!_hasAnsweredInitialize)
+            return;
+
+        // The agent made its handshake before this bridge served, so the instructions of the bridge reached it nowhere: they come with the answer of its next tool call.
+        lock (_gate)
+        {
+            string? instructions = TextOf(_connection?.InitializeResult?["instructions"]);
+
+            if (instructions != _instructionsGiven)
+                _instructionsOwed = instructions;
+        }
+
+        await NotifyToolsChangedAsync().ConfigureAwait(false);
     }
 
     // Connects to the bridge of an instance and makes the handshake of the agent with it; only then is the old connection closed, so a switch that fails leaves the agent where
@@ -428,12 +461,26 @@ public sealed class AgentInstanceRelay
             return problem;
         }
 
-        Connection? previous;
+        Connection? previous = null;
+        bool hasEnded;
 
+        // A connection whose reader ended after the handshake never becomes the current one: nothing would end it again, and every request sent to it would wait forever.
         lock (_gate)
         {
-            previous = _connection;
-            _connection = connection;
+            hasEnded = connection.HasEnded;
+
+            if (!hasEnded)
+            {
+                previous = _connection;
+                _connection = connection;
+            }
+        }
+
+        if (hasEnded)
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+
+            return $"{name} closed the connection after the handshake.";
         }
 
         if (previous is not null)
@@ -483,12 +530,6 @@ public sealed class AgentInstanceRelay
             return $"{name} closed the connection during the handshake.";
         }
 
-        lock (_gate)
-        {
-            if (connection.HasEnded)
-                return $"{name} closed the connection after the handshake.";
-        }
-
         return null;
     }
 
@@ -496,8 +537,23 @@ public sealed class AgentInstanceRelay
     {
         if (id is not null)
         {
+            bool hasEnded;
+
             lock (_gate)
-                connection.Pending[KeyOf(id)] = new Pending(kind, id.DeepClone(), null);
+            {
+                hasEnded = connection.HasEnded;
+
+                if (!hasEnded)
+                    connection.Pending[KeyOf(id)] = new Pending(kind, id.DeepClone(), null);
+            }
+
+            // The connection ended after this request was given to it, and its reader has answered all it will: the request is answered here.
+            if (hasEnded)
+            {
+                await RespondEndedAsync(kind, id, EndReasonOf(connection)).ConfigureAwait(false);
+
+                return;
+            }
         }
 
         try
@@ -554,6 +610,13 @@ public sealed class AgentInstanceRelay
 
                 return;
             }
+
+            if (pending is { Kind: PendingKind.ToolCall } && message["result"] is JsonObject result && AddOwedInstructions(result))
+            {
+                await WriteToAgentAsync(Serialize(message)).ConfigureAwait(false);
+
+                return;
+            }
         }
 
         await WriteToAgentAsync(line).ConfigureAwait(false);
@@ -574,17 +637,20 @@ public sealed class AgentInstanceRelay
             wasCurrent = _connection == connection;
 
             if (wasCurrent)
+            {
                 _connection = null;
+                _instructionsOwed = null;
+            }
         }
 
-        string reason = connection.EndReason ?? $"The connection to {DescribeInstance(connection.Instance)} ended before it answered: the program closed, its agent bridge was turned off, or the user stopped the agents.";
+        string reason = EndReasonOf(connection);
 
         foreach (Pending pending in waiting)
         {
             if (pending.Answer is { } answer)
                 answer.TrySetCanceled();
             else if (pending.AgentId is { } agentId)
-                await RespondErrorAsync(agentId, reason).ConfigureAwait(false);
+                await RespondEndedAsync(pending.Kind, agentId, reason).ConfigureAwait(false);
         }
 
         if (!wasCurrent)
@@ -592,6 +658,40 @@ public sealed class AgentInstanceRelay
 
         await LogAsync($"The connection to {DescribeInstance(connection.Instance)} ended.").ConfigureAwait(false);
         await NotifyToolsChangedAsync().ConfigureAwait(false);
+    }
+
+    // Adds the instructions that the agent has not read yet to the answer of a tool call, once.
+    private bool AddOwedInstructions(JsonObject toolResult)
+    {
+        if (toolResult["content"] is not JsonArray content)
+            return false;
+
+        string? owed;
+
+        lock (_gate)
+        {
+            owed = _instructionsOwed;
+            _instructionsOwed = null;
+
+            if (owed is not null)
+                _instructionsGiven = owed;
+        }
+
+        if (owed is null)
+            return false;
+
+        string text = $"This server connected to {_tool.DisplayName} after your handshake. Its instructions, which apply to every call from now on:\n\n{owed}";
+
+        content.Add(new JsonObject { ["type"] = "text", ["text"] = text });
+
+        return true;
+    }
+
+    private string EndReasonOf(Connection connection)
+    {
+        return connection.EndReason
+            ?? $"The connection to {DescribeInstance(connection.Instance)} ended before it answered: the program closed, its agent bridge was turned off, or the user stopped "
+                + "the agents.";
     }
 
     private IReadOnlyList<AgentInstance> ReadInstances()
@@ -630,6 +730,10 @@ public sealed class AgentInstanceRelay
 
     private Task RespondAsync(JsonNode id, JsonNode result)
         => WriteToAgentAsync(Serialize(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id.DeepClone(), ["result"] = result }));
+
+    // A tool call that a closed connection leaves without its answer fails as a tool, as the calls without a connection do; any other request fails in the protocol.
+    private Task RespondEndedAsync(PendingKind kind, JsonNode id, string reason)
+        => kind == PendingKind.ToolCall ? RespondAsync(id, ToolText("Disconnected: " + reason, isError: true)) : RespondErrorAsync(id, reason);
 
     private Task RespondErrorAsync(JsonNode id, string message)
     {

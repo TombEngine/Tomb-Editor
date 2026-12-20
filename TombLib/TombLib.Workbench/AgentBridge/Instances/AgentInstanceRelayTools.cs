@@ -31,7 +31,8 @@ internal static class AgentInstanceRelayTools
     public static string Instructions(AgentTool tool)
         => $"Several windows of {tool.DisplayName} can run at once, each with an agent bridge of its own, and this server talks to one of them. {ListName} lists the running tools "
             + $"of the suite (the tool, the file or project open in it, its process id) and {SelectName} connects this server to one {tool.DisplayName} by its instance id. When "
-            + $"exactly one {tool.DisplayName} runs, this server connects to it by itself. After {SelectName}, read the commands again: they are those of the window you selected, "
+            + $"exactly one {tool.DisplayName} runs, this server connects to it by itself; when that happens after this handshake, the instructions of that window come with the "
+            + $"answer of your next tool call. After {SelectName}, read the commands again: they are those of the window you selected, "
             + "and what the user allowed in another window does not carry over. When the selected window closes or turns its bridge off, the calls fail until you select an "
             + "instance again.";
 

@@ -129,9 +129,45 @@ public class AgentInstanceRelayTests
         Assert.AreEqual(2, wadTool.RunsOf("doc.read"));
     }
 
-    private static AgentBridgeTestKit StartBridge(AgentInstanceRegistry registry, string toolId, string? document)
+    [TestMethod]
+    public async Task WhenTheOnlyWindowStartsAfterTheHandshake_TheRelayConnectsByItself_AndTheNextCallBringsItsInstructionsOnce()
     {
-        var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { Listing = new AgentInstanceListing(registry, toolId) });
+        const string BridgeInstructions = "Sizes are in clicks of 256 units.";
+
+        var registry = new AgentInstanceRegistry(_folder);
+
+        await using RelayRig relay = RelayRig.Start(AgentTools.WadTool, registry);
+
+        JsonObject initialized = await relay.InitializeAsync();
+
+        StringAssert.Contains(initialized["instructions"]?.GetValue<string>() ?? string.Empty, "No WadTool is selected now.");
+
+        await using AgentBridgeTestKit wadTool = StartBridge(registry, AgentTools.WadToolId, null, BridgeInstructions);
+
+        CollectionAssert.Contains(await relay.ListToolNamesAsync(), "query_command", "The relay connected by itself to the window that started.");
+        Assert.IsTrue(relay.Notifications.Contains("notifications/tools/list_changed"), "The agent reads the tools of the window that started.");
+
+        JsonObject first = await relay.CallAsync("query_command", new JsonObject { ["id"] = "doc.read" });
+        JsonArray content = first["content"]!.AsArray();
+
+        Assert.IsFalse(IsError(first), TextOf(first));
+        StringAssert.Contains(TextOf(first), "the text", "The answer of the command stays first.");
+        Assert.AreEqual(2, content.Count);
+        StringAssert.Contains(content[1]?["text"]?.GetValue<string>() ?? string.Empty, BridgeInstructions, "The agent got no instructions of the window at its handshake.");
+
+        JsonObject second = await relay.CallAsync("query_command", new JsonObject { ["id"] = "doc.read" });
+
+        Assert.AreEqual(1, second["content"]!.AsArray().Count, "The instructions come once.");
+
+        JsonObject selected = JsonNode.Parse(TextOf(await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = wadTool.Name })))!.AsObject();
+
+        Assert.IsNull(selected["instructions"], "Picking the same window again does not repeat instructions the agent has read.");
+        Assert.AreEqual(2, wadTool.RunsOf("doc.read"));
+    }
+
+    private static AgentBridgeTestKit StartBridge(AgentInstanceRegistry registry, string toolId, string? document, string? instructions = null)
+    {
+        var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { Listing = new AgentInstanceListing(registry, toolId), Instructions = instructions });
 
         kit.Host.Document = document;
 

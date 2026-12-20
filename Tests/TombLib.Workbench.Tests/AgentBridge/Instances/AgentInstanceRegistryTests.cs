@@ -93,4 +93,21 @@ public class AgentInstanceRegistryTests
 
         Assert.AreEqual("wadtool.honest", registry.List().Single().Bridge);
     }
+
+    [TestMethod]
+    public void TheTemporaryFileOfAWriteThatNeverFinished_IsDeletedOnceItIsOld_AndAWriteUnderWayIsLeftAlone()
+    {
+        var registry = new AgentInstanceRegistry(_folder);
+        string abandoned = Path.Combine(_folder, "wadtool.crashed.0123456789abcdef.tmp");
+        string underWay = Path.Combine(_folder, "wadtool.writing.0123456789abcdef.tmp");
+
+        registry.Publish(AgentInstance.OfCurrentProcess("wadtool.living", AgentTools.WadToolId, null));
+        File.WriteAllText(abandoned, "{}");
+        File.WriteAllText(underWay, "{}");
+        File.SetLastWriteTimeUtc(abandoned, DateTime.UtcNow.AddHours(-1));
+
+        Assert.AreEqual("wadtool.living", registry.List().Single().Bridge);
+        Assert.IsFalse(File.Exists(abandoned), "A process that ended in the middle of a write left the file, and nothing else removes it.");
+        Assert.IsTrue(File.Exists(underWay), "A bridge that writes now moves its file over its entry in a moment.");
+    }
 }

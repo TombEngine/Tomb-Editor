@@ -34,12 +34,13 @@ public static class TombEditorAgentStartup
             _ = provider.GetRequiredService<TombEditorAgentSessionBackup>();
             provider.GetRequiredService<TombEditorAgentSession>().Attach();
 
+            // The entry of this window in the list of the running instances names its level from the first write on.
+            if (provider.GetRequiredService<EditorAccessor>() is { IsAvailable: true } editor)
+                FollowLevelFile(controller.Bridge, editor.Current);
+
             // The agent settings file of the suite is shared with the other tools and the other windows: their writes reach this window through the watcher.
             controller.Settings.StartWatching();
             controller.Start();
-
-            if (provider.GetRequiredService<EditorAccessor>() is { IsAvailable: true } editor)
-                FollowLevelFile(controller.Bridge, editor.Current);
 
             // A window that should serve and does not (its start failed, or the settings file could not be read) tries again when it is activated.
             window.Activated += (_, _) => controller.NotifyActivated();

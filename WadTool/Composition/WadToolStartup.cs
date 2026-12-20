@@ -36,11 +36,12 @@ public static class WadToolStartup
         {
             var controller = provider.GetRequiredService<AgentToolController>();
 
+            // The entry of this window in the list of the running instances names its wad from the first write on.
+            FollowWadFile(controller.Bridge, provider.GetRequiredService<WadToolClass>());
+
             // The agent settings file of the suite is shared with the other tools and the other windows: their writes reach this window through the watcher.
             controller.Settings.StartWatching();
             controller.Start();
-
-            FollowWadFile(controller.Bridge, provider.GetRequiredService<WadToolClass>());
 
             // A window that should serve and does not (its start failed, or the settings file could not be read) tries again when it is activated.
             window.Activated += (_, _) => controller.NotifyActivated();
