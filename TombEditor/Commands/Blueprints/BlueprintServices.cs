@@ -9,6 +9,7 @@ using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.TextViews;
+using TombLib.LevelData.Blueprints;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 
@@ -45,10 +46,11 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         RoomBlueprintPlan plan = Read(() => RoomBlueprintPlanner.Plan(blueprint, room));
         Dictionary<char, Room> chosen = ChosenRooms(arguments, level, plan);
 
-        CheckSize(level, plan);
+        if (plan.IsNew || plan.Resizes)
+            CheckSize(level, plan);
 
         if (room is not null && plan.Sectors.Count == 0 && plan.Portals.Count == 0 && !plan.Resizes)
-            return Answer(level, room, plan, blueprint, [], []);
+            return Answer(level, room, plan, blueprint, 0, []);
 
         int newSlot = room is null ? FreeSlot(level, arguments.Slot) : -1;
         var target = new RectangleInt2(arguments.X ?? 0, arguments.Z ?? 0, (arguments.X ?? 0) + plan.SizeX - 1, (arguments.Z ?? 0) + plan.SizeZ - 1);
@@ -74,20 +76,22 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         }
 
         var added = new List<(BlueprintPortal Portal, PortalInstance Instance, Room Destination)>();
+        var instances = new List<PortalInstance>();
 
         foreach (BlueprintPortal portal in plan.Portals)
         {
             Room destination = Destination(level, room, portal, chosen);
-            IReadOnlyList<PortalInstance> instances = RoomBlueprintBuilder.AddPortal(level, room, portal, destination);
+            IReadOnlyList<PortalInstance> portalInstances = RoomBlueprintBuilder.AddPortal(level, room, portal, destination);
 
-            added.Add((portal, instances[0], destination));
-            changed.UnionWith(instances.Select(static instance => instance.Room));
+            added.Add((portal, portalInstances[0], destination));
+            instances.AddRange(portalInstances);
+            changed.UnionWith(portalInstances.Select(static instance => instance.Room));
         }
 
-        Refresh(current, room, plan, changed, [.. added.Select(static entry => entry.Instance)]);
+        Refresh(current, room, plan, changed, instances);
         undo.Push();
 
-        return Answer(level, room, plan, blueprint, plan.Sectors, added);
+        return Answer(level, room, plan, blueprint, plan.CountChangedSectors(), added);
     }
 
     // Runs the reading or the planning of the blueprint, and gives its refusal the line and the column of the problem.
@@ -135,7 +139,8 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         return chosen;
     }
 
-    // The engine limit of the size of a room, which the editor warns about when rooms are merged.
+    // The engine limit of the size of a room, which the editor warns about when rooms are merged. Only a new or growing room is checked: older levels
+    // and merged rooms can be larger already, and a reshape that keeps the size must not be refused for that.
     private static void CheckSize(Level level, RoomBlueprintPlan plan)
     {
         int limit = TrCatalog.GetLimit(level.Settings.GameVersion, Limit.RoomDimensions);
@@ -243,7 +248,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         Room room,
         RoomBlueprintPlan plan,
         RoomBlueprint blueprint,
-        IReadOnlyList<BlueprintSector> changed,
+        int sectorsChanged,
         IReadOnlyList<(BlueprintPortal Portal, PortalInstance Instance, Room Destination)> added)
     {
         RoomMapView view = RoomTextMap.Render(room, blueprint.Area + plan.Offset, [RoomMapLayer.Plan, RoomMapLayer.Floor, RoomMapLayer.Ceiling]);
@@ -265,7 +270,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
             room.Position.X,
             room.Position.Y,
             room.Position.Z,
-            changed.Count,
+            sectorsChanged,
             portals,
             SectorRect.From(view.Area),
             view.Cut,

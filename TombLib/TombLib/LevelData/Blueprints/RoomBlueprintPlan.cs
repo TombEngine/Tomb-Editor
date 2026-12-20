@@ -1,10 +1,11 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Analysis.TextViews;
+namespace TombLib.LevelData.Blueprints;
 
 /// <summary>What a blueprint changes in a room, worked out and checked before anything changes (<see cref="RoomBlueprintPlanner"/>).</summary>
 /// <param name="Area">
@@ -36,6 +37,27 @@ public sealed record RoomBlueprintPlan(
     /// <summary>Gets the move from the coordinates of the blueprint to the coordinates of the room after the change, which is not zero when the room grows west or south.</summary>
     public VectorInt2 Offset
         => -Area.Start;
+
+    /// <summary>
+    /// Counts the sectors that building the plan changes: the sectors of <see cref="Sectors"/> and the sectors of the new portals, which a portal changes
+    /// even where the plan keeps their shape (a wall portal clears their extra splits, a floor or ceiling opening takes the surface of the other room).
+    /// </summary>
+    /// <returns>The number of sectors, each counted once.</returns>
+    public int CountChangedSectors()
+    {
+        var sectors = new HashSet<VectorInt2>(Sectors.Select(static sector => new VectorInt2(sector.X, sector.Z)));
+
+        foreach (BlueprintPortal portal in Portals)
+        {
+            for (int x = portal.Area.X0; x <= portal.Area.X1; x++)
+            {
+                for (int z = portal.Area.Y0; z <= portal.Area.Y1; z++)
+                    sectors.Add(new VectorInt2(x, z));
+            }
+        }
+
+        return sectors.Count;
+    }
 }
 
 /// <summary>A sector that a blueprint changes.</summary>

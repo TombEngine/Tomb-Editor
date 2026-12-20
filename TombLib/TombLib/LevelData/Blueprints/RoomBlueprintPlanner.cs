@@ -3,10 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Analysis.TextViews;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Analysis.TextViews;
+namespace TombLib.LevelData.Blueprints;
 
 /// <summary>
 /// Works out what a blueprint (<see cref="RoomBlueprint"/>) changes in a room, or how it builds a new one, and checks all of it before anything changes, so a
@@ -281,7 +282,7 @@ public static class RoomBlueprintPlanner
             }
         }
 
-        // Inside the room, a floor that opens into a portal is drawn with the same letter in the plan and in the floor grid.
+        // Inside the room, a floor that opens into a portal is drawn with the same letter in both the plan grid and the floor grid.
         private static void CheckOpeningsAgree(Place place)
         {
             if (place.Plan is not { } plan || place.Floor is not { } floor)

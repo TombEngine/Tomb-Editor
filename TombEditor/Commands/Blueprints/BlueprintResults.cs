@@ -17,7 +17,7 @@ namespace TombEditor.Commands.Blueprints;
 /// <param name="X">The x of the room in world sectors.</param>
 /// <param name="Y">The y of the room in units.</param>
 /// <param name="Z">The z of the room in world sectors.</param>
-/// <param name="SectorsChanged">The number of sectors that the blueprint changed.</param>
+/// <param name="SectorsChanged">The number of sectors that the build changed, the sectors of new portals included.</param>
 /// <param name="NewPortals">The portals that the blueprint added.</param>
 /// <param name="Area">The sectors that the grids show.</param>
 /// <param name="Cut">Why the grids show less than the blueprint covers, or <see langword="null"/>.</param>
@@ -35,7 +35,7 @@ public sealed record BuildRoomResult(
     [property: Description("The x of the room in world sectors.")] int X,
     [property: Description("The y of the room in units (256 per click); the heights of the grids are relative to it.")] int Y,
     [property: Description("The z of the room in world sectors.")] int Z,
-    [property: Description("The number of sectors that the blueprint changed; 0 when it matched the room, and then no undo step was made.")] int SectorsChanged,
+    [property: Description("The number of sectors of the room that the build changed: their kind, floor or ceiling, and the sectors of each new portal (a new portal changes its sectors even where the grids look the same). 0 when the blueprint matched the room and added no portal; then, unless resized is true, no undo step was made.")] int SectorsChanged,
     [property: Description("The portals that the blueprint added, with the letter they have now in the grids.")] IReadOnlyList<BlueprintPortalResult> NewPortals,
     [property: Description("The sectors that the grids show: the sectors of the blueprint, in the coordinates of the room after the change (they move when the room grew west or south).")] SectorRect Area,
     [property: Description("Why the grids show less than the blueprint covers (a map draws at most 32 by 32 sectors), with the way to see the rest; null when they show all of it.")] string? Cut,

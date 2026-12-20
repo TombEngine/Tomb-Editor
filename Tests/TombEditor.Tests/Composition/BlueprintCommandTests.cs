@@ -114,9 +114,40 @@ public class BlueprintCommandTests
 
             Assert.AreEqual(FixtureLevel.AnnexSlot, portal.Destination);
             Assert.AreEqual(PortalDirection.WallPositiveX, portal.Direction);
+            Assert.AreEqual(1, result.SectorsChanged, "The sector of the new portal counts, though the letter keeps its shape in the plan.");
             Assert.AreSame(rig.Handles.Annex, rig.Handles.Hall.Sectors[9, 6].WallPortal?.AdjoiningRoom);
             Assert.AreEqual(portal.Letter, result.Layers[0].Rows[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1], "The answer draws the area of the blueprint with the letter that the portal has now.");
         });
+    }
+
+    [TestMethod]
+    public void ARoomOverTheEngineSizeLimitCanBeReshaped_ButNotGrown()
+    {
+        WithRig(rig =>
+        {
+            Level level = rig.Editor.Level;
+            int slot = Array.FindIndex(level.Rooms, static room => room is null);
+
+            // 33 sectors on x, over the limit of 32 of the classic engines, as an old level or a merge of rooms can have.
+            level.Rooms[slot] = new Room(level, 33, 3, level.Settings.DefaultAmbientLight, "Long") { Position = new VectorInt3(80, 0, 80) };
+
+            BuildRoomResult reshaped = rig.Run(BlueprintCommandIds.Build, Json(new { blueprint = "floor\nz\\x 5\n1 2", room = slot })).ReadValue<BuildRoomResult>()!;
+
+            Assert.AreEqual(1, reshaped.SectorsChanged);
+            Assert.AreEqual((33, 3), (reshaped.SizeX, reshaped.SizeZ));
+
+            // The same room grown by one sector to the west.
+            int[] columns = [.. Enumerable.Range(-1, 34)];
+            string Row(int z, Func<int, string> cell) => z + " " + string.Join(' ', columns.Select(cell));
+            string grown = "plan\nz\\x " + string.Join(' ', columns) + "\n"
+                + Row(2, static _ => "#") + "\n" + Row(1, static x => x is -1 or 32 ? "#" : ".") + "\n" + Row(0, static _ => "#");
+            string before = rig.Dump();
+            CommandRunResult refused = rig.Run(BlueprintCommandIds.Build, Json(new { blueprint = grown, room = slot }));
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, refused.Message);
+            StringAssert.Contains(refused.Message, "would be 34 by 3 sectors");
+            Assert.AreEqual(before, rig.Dump(), "The refused growth changed nothing.");
+        }, FixtureKind.Tr2);
     }
 
     [TestMethod]
@@ -149,14 +180,14 @@ public class BlueprintCommandTests
     private static string Json(object value)
         => JsonSerializer.Serialize(value, s_json);
 
-    private static void WithRig(Action<BlueprintRig> body)
+    private static void WithRig(Action<BlueprintRig> body, FixtureKind kind = FixtureKind.TombEngine)
         => StaWorker.Run(
             "A blueprint test",
             () =>
             {
                 using var guard = new WindowCreationGuard();
 
-                (Editor editor, FixtureHandles handles) = FixtureEditor.Create();
+                (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
 
                 try
                 {

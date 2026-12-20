@@ -4,8 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using TombLib.LevelData.Analysis.TextViews;
 
-namespace TombLib.LevelData.Analysis.TextViews;
+namespace TombLib.LevelData.Blueprints;
 
 /// <summary>
 /// Reads the text of a blueprint (<see cref="RoomBlueprint"/>): the grid names, the row of the column labels, the rows with their z, and the syntax of every

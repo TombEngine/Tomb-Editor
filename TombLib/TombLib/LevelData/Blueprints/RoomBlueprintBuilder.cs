@@ -2,9 +2,10 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Analysis.TextViews;
+namespace TombLib.LevelData.Blueprints;
 
 /// <summary>
 /// Builds what a blueprint plan says (<see cref="RoomBlueprintPlanner"/>): a new room, or the new shape and size of a room, and the new portals. It changes the
@@ -51,36 +52,54 @@ public static class RoomBlueprintBuilder
 
     /// <summary>
     /// Adds a new portal of a plan, with the portal back from the other room (and the copies in the flip rooms). A portal in a wall loses the extra splits of
-    /// its sectors, as the portals of the editor do; a portal in the floor or the ceiling gives its sectors the heights of the other room there, so it opens.
+    /// its sectors, as the portals of the editor do; a portal in the floor or the ceiling gives its sectors, in the room and in its flip room, the heights of
+    /// the other room there, so it opens.
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="room">The room, after <see cref="Create"/> or <see cref="Reshape"/>.</param>
-    /// <param name="portal">The portal of the plan.</param>
+    /// <param name="portal">The new portal, as the plan gives it.</param>
     /// <param name="destination">The room that the portal leads to.</param>
-    /// <returns>The portals added to the rooms.</returns>
+    /// <returns>The portals added to the rooms: the portal of the room first, then its copy in the flip room, then the portals back.</returns>
     public static IReadOnlyList<PortalInstance> AddPortal(Level level, Room room, BlueprintPortal portal, Room destination)
     {
         List<PortalInstance> added = [.. room.AddObject(level, new PortalInstance(portal.Area, portal.Direction, destination)).Cast<PortalInstance>()];
-        int lift = destination.Position.Y - room.Position.Y;
+
+        // The portal of the room and its copy in the flip room face the same way; the portals back face the other way.
+        foreach (PortalInstance instance in added.Where(instance => instance.Direction == portal.Direction))
+            Open(instance.Room, instance.AdjoiningRoom, portal);
+
+        return added;
+    }
+
+    // Shapes the sectors of a new portal in a room: a wall portal clears their extra splits, a floor or ceiling opening meets the surface of the other room.
+    private static void Open(Room room, Room other, BlueprintPortal portal)
+    {
+        int lift = other.Position.Y - room.Position.Y;
 
         for (int x = portal.Area.X0; x <= portal.Area.X1; x++)
         {
             for (int z = portal.Area.Y0; z <= portal.Area.Y1; z++)
             {
                 Sector sector = room.Sectors[x, z];
-                Sector? other = destination.GetSectorTry(new VectorInt2(x, z) + room.SectorPos - destination.SectorPos);
+                Sector? beyond = other.GetSectorTry(new VectorInt2(x, z) + room.SectorPos - other.SectorPos);
 
                 switch (portal.Direction)
                 {
                     case PortalDirection.Floor:
-                        if (other is not null)
-                            sector.Floor = Moved(other.Ceiling, lift);
+                        if (beyond is not null)
+                        {
+                            sector.Floor = Moved(beyond.Ceiling, lift);
+                            sector.FixHeights(SectorVerticalPart.QA);
+                        }
 
                         break;
 
                     case PortalDirection.Ceiling:
-                        if (other is not null)
-                            sector.Ceiling = Moved(other.Floor, lift);
+                        if (beyond is not null)
+                        {
+                            sector.Ceiling = Moved(beyond.Floor, lift);
+                            sector.FixHeights(SectorVerticalPart.WS);
+                        }
 
                         break;
 
@@ -91,8 +110,6 @@ public static class RoomBlueprintBuilder
                 }
             }
         }
-
-        return added;
     }
 
     private static void Apply(Room room, RoomBlueprintPlan plan)
@@ -109,6 +126,14 @@ public static class RoomBlueprintBuilder
 
             if (change.Ceiling is { } ceiling)
                 sector.Ceiling = ceiling;
+
+            // The extra splits that the text cannot show are kept, but they follow a lowered floor or a raised ceiling, as after the height edits of
+            // the editor: a split stays at or below the floor, and at or above the ceiling.
+            if (change.Floor is not null)
+                sector.FixHeights(SectorVerticalPart.QA);
+
+            if (change.Ceiling is not null)
+                sector.FixHeights(SectorVerticalPart.WS);
         }
     }
 

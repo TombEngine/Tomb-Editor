@@ -9,7 +9,7 @@ own (`TombEditor/Commands/Blueprints/`, contributor `blueprints`, palette catego
 
 | Id | Arguments | What it does |
 |---|---|---|
-| `rooms.build` | `blueprint`, `room?`, `x?`, `y?`, `z?`, `name?`, `slot?`, `portalRooms?` | Builds a new room (without `room`) or reshapes a room (with `room`) from a text blueprint, as one undo step. Answers the slot, name, size and position of the room, `built`, `resized`, `sectorsChanged`, the new portals (the letter of the blueprint, the letter they have now, side, destination slot, sectors), and the plan, floor and ceiling grids of the result over the area of the blueprint (the same grids and legends as `rooms.map`), the portals of that area and a fingerprint. |
+| `rooms.build` | `blueprint`, `room?`, `x?`, `y?`, `z?`, `name?`, `slot?`, `portalRooms?` | Builds a new room (without `room`) or reshapes a room (with `room`) from a text blueprint, as one undo step. Answers the slot, name, size and position of the room, `built`, `resized`, `sectorsChanged` (the sectors of the plan and of the new portals), the new portals (the letter of the blueprint, the letter they have now, side, destination slot, sectors), and the plan, floor and ceiling grids of the result over the area of the blueprint (the same grids and legends as `rooms.map`), the portals of that area and a fingerprint. |
 
 The blueprint format is the text map of AG-13 (`rooms.map`): one or more of the plan, floor and ceiling grids, each starting with a line that names it
 (`plan`, `floor` or `ceiling`, a trailing colon allowed), then the rows as the map answers them: `z\x` and the x of each column, then one row per z from the
@@ -35,10 +35,16 @@ The rules (all in `RoomBlueprintPlanner`, described for the model in the command
   portal of the room has marks a new portal on a rectangle of sectors: on the border a wall portal (no corners), inside an opening in the floor (plan and
   floor grids) or in the ceiling (ceiling grid). The editor finds the room on the other side with `EditorActions.FindPortalCandidates` (the same search as
   `geometry.add-portal`), filtered to the side the blueprint gives; `portalRooms` chooses when several rooms fit. A new floor or ceiling opening takes the
-  heights of the other room there, so it opens and the map draws its letter.
-- **Checks.** The floor must not rise above the ceiling of a changed sector. The room size must be below the engine limit `RoomDimensions` of the editor's
+  heights of the other room there, so it opens and the map draws its letter; `Room.AddObject` copies the portal into the flip room of the room, and that
+  copy's sectors are lifted the same way. The views hear an object Add for every portal that `AddObject` made (the portal, its flip copy and the portals
+  back), as `EditorActions.CreatePortal` does.
+- **Extra splits.** They cannot be written, so they are kept, but after a sector's floor or ceiling is set (by the blueprint or by a new opening) the
+  builder calls `Sector.FixHeights` for that surface, as the editor does after its own height edits: a lowered floor pushes the floor splits down with it,
+  a raised ceiling pushes the ceiling splits up.
+- **Checks.** The floor must not rise above the ceiling of a changed sector. A new or growing room must be below the engine limit `RoomDimensions` of the editor's
   engine catalog (`TombLib/TombLib/Catalogs/Engines/<engine>/Limits.xml`: 32 for TR1 to TR5, unlimited for TombEngine; the same limit the editor warns about
-  when rooms are merged, `EditorActions.MergeRoomsHorizontally`). Heights in a cell are bounded to 1024 clicks up or down and a blueprint to 256 sectors a
+  when rooms are merged, `EditorActions.MergeRoomsHorizontally`). A reshape that keeps the size is not checked, so a room that is already over the limit
+  (an old level, or a merge the user confirmed) can still be edited. Heights in a cell are bounded to 1024 clicks up or down and a blueprint to 256 sectors a
   side; both are sanity bounds of the parser, not engine numbers. No number here comes from engine source code.
 - **Refusals.** A bad blueprint throws `RoomBlueprintException` with the line and the column (counted from 1) of the first problem; the command answers it
   as InvalidArguments with the text "The blueprint cannot be built. Line L, column C: ...". A new portal that leads to no room or to several (without
@@ -49,10 +55,13 @@ The rules (all in `RoomBlueprintPlanner`, described for the model in the command
 
 Layering:
 
-- Pure logic in `TombLib/TombLib/LevelData/Analysis/TextViews/` (namespace `TombLib.LevelData.Analysis.TextViews`, next to the map it reads back):
-  `RoomBlueprint` (the parsed grids, `BlueprintGrid`, `BlueprintCell`), `RoomBlueprintParser` (syntax, labels, cell syntax per grid), `BlueprintHeight`
+- Pure logic in `TombLib/TombLib/LevelData/Blueprints/` (namespace `TombLib.LevelData.Blueprints`). It edits the level model, so it is not in
+  `LevelData/Analysis/`, which section 7 of `docs/tomblib-architecture.md` keeps for read-only analysis; it uses the map of `Analysis/TextViews`
+  (`MapCells`, `PortalLetters`, `ClickText`, internal to the assembly) to compare with what the map draws, so editing depends on analysis and not the
+  other way. Files: `RoomBlueprint` (the parsed grids, `BlueprintGrid`, `BlueprintCell`), `RoomBlueprintParser` (syntax, labels, cell syntax per grid), `BlueprintHeight`
   (height cells to surfaces), `RoomBlueprintException`, `RoomBlueprintPlanner` (what changes, every rule above, no mutation), `RoomBlueprintPlan` (plain
-  records), `RoomBlueprintBuilder` (create a room, reshape and grow a room, add a portal and meet the other room). No UI, editor or graphics dependency; the
+  records, and `CountChangedSectors`, the number that the answer reports), `RoomBlueprintBuilder` (create a room, reshape and grow a room, add a
+  portal and meet the other room). No UI, editor or graphics dependency; the
   TombLib layering tests pass.
 - The cell logic of the plan, floor and ceiling grids moved out of `RoomTextMap.MapGrid` into `MapCells` so the planner compares with exactly what the map
   draws; the map output is unchanged (the AG-13 tests pass). `PortalLetters` gained `PortalOf(letter)`, and `DescribeSide` became non-private;
@@ -70,12 +79,13 @@ text views), `TombLib/TombLib.WPF/Resources/Localization/EN/TombEditor.json` (a 
 
 Run on Linux (`Tools/CloudSession/run-tests-linux.sh TombLib.Tests`):
 
-- `Tests/TombLib.Tests/LevelData/Analysis/TextViews/RoomBlueprintTests.cs` (all pass) on the level of `BlueprintFixture.cs` (a hall with an inner wall, the
+- `Tests/TombLib.Tests/LevelData/Blueprints/RoomBlueprintTests.cs` (all pass) on the level of `BlueprintFixture.cs` (a hall with an inner wall, the
   four diagonal walls, slopes in two directions, heights below zero and between clicks, a sloped ceiling, a west wall portal to an annex and a floor portal
   to a cellar): map, blueprint, new room, map again gives the same grids, portals included; an unchanged map of the AG-13 hall (uneven cells, flags,
   objects) changes nothing; an edited map written back gives the edited map (wall, a diagonal wall turned and raised, a slope flattened, a flat floor
   sloped, a ceiling slope); a part of a room changes only its sectors; a blueprint beyond a room grows it and moves it west with Lara staying in place; a
-  new letter in the plan and floor grids opens the floor into the room below; a plan-only new room; 9 parse refusals and 11 rule refusals each checked at
+  new letter in the plan and floor grids opens the floor into the room below and counts its sector as changed; a new floor opening also opens in
+  the flip room; a lowered floor and a raised ceiling push the extra splits along (both checked to fail without the fix); a plan-only new room; 9 parse refusals and 11 rule refusals each checked at
   their line and column; growing past a wall portal is refused.
 - The whole of TombLib.Tests: no failure outside `Tools/CloudSession/linux-test-baseline.txt` (the AG-13 text view tests, the architecture and repository
   hygiene tests pass).
@@ -85,7 +95,8 @@ Run on Linux (`Tools/CloudSession/run-tests-linux.sh TombLib.Tests`):
 
 Need Windows:
 
-- `Tests/TombEditor.Tests/Composition/BlueprintCommandTests.cs` (new): the group table and English texts; a new room and a reshape are one undo step each,
+- `Tests/TombEditor.Tests/Composition/BlueprintCommandTests.cs` (new): the group table and English texts; a TR2 room of 33 sectors can be reshaped
+  (sectorsChanged 1) but not grown (refused, level unchanged); a new room and a reshape are one undo step each,
   and undo and redo restore the level dump; a new room lands in a free slot at the given place and the answer draws it; the hall's own map written back
   changes nothing and makes no step; a new letter on the east border of the fixture hall connects it to the annex; refusals (an unknown symbol with its line
   and column, a position given with `room`, a floor portal over no room) leave the level dump and the undo history as they were. The last one is the check
@@ -117,10 +128,28 @@ Need Windows:
   names the command that does it.
 - Uneven surfaces (`a~b`), diagonal floor steps, extra floor and ceiling splits and ghost blocks cannot be built from text; they are kept where the map draws
   them. A new portal cannot sit on a diagonal wall (a triangular opening).
-- A new floor or ceiling opening copies the corners and the split direction of the other room's surface, but not a diagonal split of it.
+- A new floor or ceiling opening copies the corners and the split direction of the other room's surface, but not a diagonal split of it. Its flip
+  room's copy takes the surface of the base room of the other side, not of that room's flip room.
 - The new room does not get the "grid walls of a new room" option of the editor's own new room (`Editor_GridNewRoom`), which is a setting of the user's UI.
 - The status table in `docs/agents.md` was not updated; that file belongs to the coordinator.
 
 ## Library candidates (IDEKit)
 
 None. The command uses the existing command, undo-group and refusal API as the other groups do.
+
+## Review fixes (round 1)
+
+- `sectorsChanged` counted only the sectors of the plan, so a blueprint that only added a portal answered 0 though it made a step. It now counts the
+  union of the plan's sectors and the sectors of the new portals (`RoomBlueprintPlan.CountChangedSectors`); the field description says what counts.
+- The builder set floors and ceilings without `Sector.FixHeights`, so a lowered floor could leave an extra split above it. Fixed in `Apply` and for new
+  openings.
+- The size limit refused any reshape of a room already over the limit. It is now checked for a new or growing room only.
+- The blueprint code moved from `LevelData/Analysis/TextViews/` to `LevelData/Blueprints/` (namespace `TombLib.LevelData.Blueprints`), tests with it.
+- Nits: every portal that `Room.AddObject` makes is announced to the views, and a new floor or ceiling opening is shaped in the flip room too.
+- `Comments_DoNotCitePlansOrHistory` (repository hygiene) failed on the first round: comments said "of the plan" and "(plan" for the plan grid, which
+  the test reads as a citation of a work plan. Those comments were reworded.
+
+Run on Linux after these fixes: the whole of TombLib.Tests (no failure outside `Tools/CloudSession/linux-test-baseline.txt`), including the new
+`ANewFloorOpeningOpensInTheFlipRoomToo` and `ALoweredFloorAndARaisedCeilingPushTheExtraSplitsAlong`, which were checked to fail with the fix taken out.
+The new `ARoomOverTheEngineSizeLimitCanBeReshaped_ButNotGrown` and the `sectorsChanged` assert in `BlueprintCommandTests` need Windows (WPF); the planner
+side of the first was checked on Linux with a scratch test, not committed.

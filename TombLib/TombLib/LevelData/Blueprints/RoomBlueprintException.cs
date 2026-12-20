@@ -2,7 +2,7 @@
 
 using System;
 
-namespace TombLib.LevelData.Analysis.TextViews;
+namespace TombLib.LevelData.Blueprints;
 
 /// <summary>A blueprint that cannot be read or built, with the line and the column of the text where the problem is.</summary>
 public sealed class RoomBlueprintException : Exception

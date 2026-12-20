@@ -1,6 +1,8 @@
 #nullable enable
 
-namespace TombLib.LevelData.Analysis.TextViews;
+using TombLib.LevelData.Analysis.TextViews;
+
+namespace TombLib.LevelData.Blueprints;
 
 /// <summary>
 /// A room written as text: the plan, floor and ceiling grids of a map (<see cref="RoomTextMap"/>) in the same format, so an agent can read a room, edit the

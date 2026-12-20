@@ -3,9 +3,10 @@ using System.Text;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.TextViews;
+using TombLib.LevelData.Blueprints;
 using TombLib.LevelData.SectorEnums;
 
-namespace TombLib.Tests.LevelData.Analysis.TextViews;
+namespace TombLib.Tests.LevelData.Blueprints;
 
 /// <summary>
 /// The level that the blueprint tests build on: a hall (slot 0) with an inner wall, the four diagonal walls, slopes, heights below zero and between clicks

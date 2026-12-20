@@ -2,10 +2,13 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.TextViews;
+using TombLib.LevelData.Blueprints;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Tests.LevelData.Analysis.TextViews;
 using TombLib.Wad;
 
-namespace TombLib.Tests.LevelData.Analysis.TextViews;
+namespace TombLib.Tests.LevelData.Blueprints;
 
 /// <summary>
 /// Rooms built and reshaped from a text blueprint (<see cref="RoomBlueprint"/>, <see cref="RoomBlueprintPlanner"/>, <see cref="RoomBlueprintBuilder"/>): the
@@ -145,8 +148,63 @@ public class RoomBlueprintTests
         RoomBlueprintBuilder.AddPortal(level, hall, plan.Portals.Single(), cellar);
 
         Assert.AreEqual(new BlueprintPortal('C', PortalDirection.Floor, new RectangleInt2(4, 2, 4, 2), 3, 6), plan.Portals[0]);
+        Assert.AreEqual(0, plan.Sectors.Count, "The letter keeps the shape of the sector; the portal changes it.");
+        Assert.AreEqual(1, plan.CountChangedSectors(), "The sector of the new portal counts as changed, since its floor moves.");
         Assert.AreEqual(0, hall.Sectors[4, 2].Floor.Max, "The floor takes the height of the ceiling of the cellar, so it opens.");
         Assert.AreNotEqual(Room.RoomConnectionType.NoPortal, hall.GetFloorRoomConnectionInfo(new VectorInt2(4, 2)).AnyType);
+    }
+
+    [TestMethod]
+    public void ANewFloorOpeningOpensInTheFlipRoomToo()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder cellar = builder.AddRoom("Cellar", 5, 5, new VectorInt3(0, -3072, 0), ceiling: 3072);
+        RoomBuilder hall = builder.AddRoom("Hall", 5, 5);
+        RoomBuilder flipped = builder.AddFlipRoom(hall.Room, 1);
+        Level level = builder.Build();
+        const string opening =
+            "plan\n"
+            + "z\\x  2\n"
+            + "  2  C\n"
+            + "floor\n"
+            + "z\\x  2\n"
+            + "  2  C\n";
+
+        hall.Room.Sectors[2, 2].Floor = BlueprintHeight.Flat(512);
+        flipped.Room.Sectors[2, 2].Floor = BlueprintHeight.Flat(768);
+
+        RoomBlueprintPlan plan = RoomBlueprintPlanner.Plan(RoomBlueprint.Parse(opening), hall.Room);
+        IReadOnlyList<PortalInstance> added = RoomBlueprintBuilder.AddPortal(level, hall.Room, plan.Portals.Single(), cellar.Room);
+
+        CollectionAssert.AreEquivalent(new[] { hall.Room, flipped.Room, cellar.Room }, added.Select(static portal => portal.Room).ToArray());
+        Assert.AreEqual(0, hall.Room.Sectors[2, 2].Floor.Max, "The floor takes the height of the ceiling of the cellar, so it opens.");
+        Assert.AreEqual(0, flipped.Room.Sectors[2, 2].Floor.Max, "The flip room gets the same portal, and its floor opens the same way.");
+    }
+
+    [TestMethod]
+    public void ALoweredFloorAndARaisedCeilingPushTheExtraSplitsAlong()
+    {
+        (Level level, Room? hall, _, _) = BlueprintFixture.Build();
+        Sector sector = hall!.Sectors[4, 3];
+        const string moved =
+            "floor\n"
+            + "z\\x  4\n"
+            + "  3  -1\n"
+            + "ceiling\n"
+            + "z\\x  4\n"
+            + "  3  14\n";
+
+        // The floor is at 384 units and the ceiling at 3072; the splits, which the grids do not show, sit just below and above them.
+        sector.ExtraFloorSplits.Add(new SectorSplit(256));
+        sector.ExtraCeilingSplits.Add(new SectorSplit(3328));
+
+        RoomBlueprintBuilder.Reshape(level, hall, RoomBlueprintPlanner.Plan(RoomBlueprint.Parse(moved), hall));
+
+        Assert.AreEqual(-256, sector.Floor.Max);
+        Assert.AreEqual(3584, sector.Ceiling.Min);
+        Assert.AreEqual(1, sector.ExtraFloorSplits.Count, "The split is kept.");
+        Assert.IsTrue(sector.ExtraFloorSplits[0].Max <= sector.Floor.Min, "The floor split stays at or below the floor.");
+        Assert.IsTrue(sector.ExtraCeilingSplits[0].Min >= sector.Ceiling.Max, "The ceiling split stays at or above the ceiling.");
     }
 
     [TestMethod]

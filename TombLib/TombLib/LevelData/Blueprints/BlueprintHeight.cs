@@ -2,10 +2,11 @@
 
 using System;
 using System.Globalization;
+using TombLib.LevelData.Analysis.TextViews;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Analysis.TextViews;
+namespace TombLib.LevelData.Blueprints;
 
 /// <summary>
 /// A height cell of a floor or ceiling grid read back: <c>h</c> for a flat surface, <c>a&gt;b</c>, <c>a&lt;b</c>, <c>a^b</c> or <c>avb</c> for a plane that

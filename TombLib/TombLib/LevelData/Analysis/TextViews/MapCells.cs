@@ -6,7 +6,7 @@ using TombLib.LevelData.SectorStructs;
 namespace TombLib.LevelData.Analysis.TextViews;
 
 /// <summary>
-/// The cells of the plan, floor and ceiling grids of a map (<see cref="RoomTextMap"/>), one sector at a time. A blueprint (<see cref="RoomBlueprint"/>) compares
+/// The cells that a map (<see cref="RoomTextMap"/>) draws in its plan, floor and ceiling grids, one sector at a time. A blueprint (<see cref="Blueprints.RoomBlueprint"/>) compares
 /// its cells with these to tell which sectors it changes.
 /// </summary>
 internal static class MapCells
@@ -81,7 +81,7 @@ internal static class MapCells
         };
     }
 
-    /// <summary>Gets the diagonal split that a symbol of the plan grid stands for.</summary>
+    /// <summary>Gets the diagonal split that a symbol in a plan grid stands for.</summary>
     /// <param name="symbol">The symbol.</param>
     /// <returns>The split, or <see cref="DiagonalSplit.None"/> when the symbol is not a diagonal wall.</returns>
     public static DiagonalSplit DiagonalSplitOf(char symbol)

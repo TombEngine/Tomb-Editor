@@ -3,7 +3,7 @@
 namespace TombEditor.Commands.Blueprints;
 
 /// <summary>
-/// Builds rooms from text: a blueprint written in the grids of <c>rooms.map</c> (plan, floor and ceiling) builds a new room or reshapes a room, as one undo step, and
+/// Builds rooms from text: a blueprint written in the grids of <c>rooms.map</c> (the plan, floor and ceiling grids) builds a new room or reshapes a room, as one undo step, and
 /// the answer draws the result back in the same grids.
 /// </summary>
 /// <remarks>
