@@ -390,6 +390,10 @@ public sealed class LevelRendererTests
         Paint(true, BlendMode.Normal);
         Assert.AreEqual(0xFF0000u, Sample(EditorMode.FaceEdit));
         Assert.AreEqual(0x00FF00u, Sample(EditorMode.Geometry));
+        colors.SectorColorScheme.ColorSelection = new Vector4(1, 1, 0, 1);
+        renderer.InvalidateSectorColors();
+        Assert.AreEqual(0xFFFF00u, Sample(EditorMode.Geometry));
+
         Paint(true, BlendMode.Additive);
         Assert.AreEqual(0xFF00FFu, Sample(EditorMode.FaceEdit));
         Paint(false, BlendMode.Additive);
@@ -434,6 +438,10 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0x005200u, Sample(true, false, 0, fade: true));
         Assert.AreEqual(0x00CC00u, Sample(true, false, 0, rebuild: false));
         Assert.AreEqual(0x660800u, Sample(true, false, 12, fade: true, rebuild: false));
+
+        colors.SectorColorScheme.ColorSelection = new Vector4(0, 0, 1, 1);
+        renderer.InvalidateSectorColors();
+        Assert.AreEqual(0x0000FFu, Sample(true, false, 0, rebuild: false));
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
@@ -464,6 +472,8 @@ public sealed class LevelRendererTests
             return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
         }
 
+        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TombEngine));
+        Assert.AreEqual(0x9400FFu, Sample(TRVersion.Game.TombEngine, white: true));
         Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TombEngine));
         Assert.AreEqual(0x3B0000u, Sample(TRVersion.Game.TR2));
         Assert.AreEqual(0x3B3B3Bu, Sample(TRVersion.Game.TR1, white: true));

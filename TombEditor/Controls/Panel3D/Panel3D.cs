@@ -77,7 +77,14 @@ namespace TombEditor.Controls.Panel3D
         public bool ShowSlideDirections
         {
             get { return _drawSlideDirections; }
-            set { if (value == _drawSlideDirections) return; _drawSlideDirections = value; InvalidateLevel(); }
+            set
+            {
+                if (value == _drawSlideDirections)
+                    return;
+
+                _drawSlideDirections = value;
+                _levelRenderer?.InvalidateSectorColors();
+            }
         }
         private bool _drawSlideDirections = false;
 
@@ -85,7 +92,14 @@ namespace TombEditor.Controls.Panel3D
         public bool ShowIllegalSlopes
         {
             get { return _drawIllegalSlopes; }
-            set { if (value == _drawIllegalSlopes) return; _drawIllegalSlopes = value; InvalidateLevel(); }
+            set
+            {
+                if (value == _drawIllegalSlopes)
+                    return;
+
+                _drawIllegalSlopes = value;
+                _levelRenderer?.InvalidateSectorColors();
+            }
         }
         private bool _drawIllegalSlopes = false;
 
@@ -276,10 +290,11 @@ namespace TombEditor.Controls.Panel3D
                 obj is Editor.LoadedWadsChangedEvent ||
                 obj is Editor.LoadedTexturesChangedEvent ||
                 obj is Editor.LoadedImportedGeometriesChangedEvent ||
-                obj is Editor.LevelChangedEvent ||
-                obj is Editor.ConfigurationChangedEvent ||
-                obj is SectorColoringManager.ChangeSectorColoringInfoEvent)
+                obj is Editor.LevelChangedEvent)
                 InvalidateLevel();
+
+            if (obj is Editor.ConfigurationChangedEvent or SectorColoringManager.ChangeSectorColoringInfoEvent)
+                _levelRenderer?.InvalidateSectorColors();
 
             if (obj is Editor.ObjectBrushSettingsChangedEvent)
                 Invalidate();

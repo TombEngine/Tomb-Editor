@@ -29,6 +29,8 @@ cbuffer ViewParams : register(b0)
 {
     #include "SceneView.hlsli"
     #include "LevelView.hlsli"
+    float WhiteLighting;
+    float3 SelectionOutline;
 };
 
 VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
@@ -93,7 +95,11 @@ VsOut vs_main(VsIn input)
 
 float4 ps_main(VsOut input) : SV_Target
 {
-    float4 sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)(input.Layer & 63u)));
+    float4 sampled = 1.0;
+    [branch]
+    if (WhiteLighting < 0.5)
+        sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)(input.Layer & 63u)));
+
     float4 outColor;
 
     // GridEnabled is a uniform (cbuffer value), so this split is NOT a
@@ -165,7 +171,7 @@ float4 ps_main(VsOut input) : SV_Target
     float3 outline = 0.0;
     if (selected)
     {
-        outline = float3((input.Layer >> 8) & 255u, (input.Layer >> 16) & 255u, input.Layer >> 24) / 255.0;
+        outline = SelectionOutline;
         outColor.rgb = saturate(outColor.rgb + outline * 0.1 * outColor.a);
     }
 

@@ -33,19 +33,13 @@ public sealed class LevelRenderer : IDisposable
     private TextureAtlas?           _atlas;
     private Level?                  _atlasLevel;
     private ObjectTextureQuality _atlasQuality;
-    // Per-mode mesh cache. Geometry / Texturing / Lighting each bake
-    // completely different vertex streams, but a user toggling between two
-    // modes does so frequently - keeping a separate slot per (kind, white)
-    // means the second-visit-onward switch hits a warm cache and avoids the
-    // visible lag from rebuilding every visible room synchronously. Memory
-    // cost is bounded: 3 kinds x 2 white-flags x N rooms x ~24 KB / room,
-    // well under a megabyte on typical levels.
+    // Each draw kind bakes different vertex colors. White lighting shares the textured lighting mesh.
     private readonly Dictionary<RoomMeshKey, RoomMesh> _roomMeshes = new();
     private readonly SectorTextureDefault _sectorTextures = new() { HideHiddenRooms = false };
     private readonly SectorTextureGetDelegate _getSectorTexture;
     private float _maxTexCoordSpan;
 
-    private readonly record struct RoomMeshKey(Room Room, RenderScene.RoomDrawKind Kind, bool WhiteOnly);
+    private readonly record struct RoomMeshKey(Room Room, RenderScene.RoomDrawKind Kind);
     // Moveables / statics / imported geometry pass.
     private ObjectRenderer?                     _objects;
     // Service objects (lights, cameras, sinks, sound sources, memos, placeholders).
@@ -84,6 +78,8 @@ public sealed class LevelRenderer : IDisposable
         public int BrushShape;
         public float BrushRotation;
         public int RoomLightMode;
+        public float WhiteLighting;
+        public Vector3 SelectionOutline;
     }
 
     // Packed vertex layout (28 B):
@@ -212,6 +208,7 @@ public sealed class LevelRenderer : IDisposable
         // exactly what mul(M, v_column) expects when the CPU code uses
         // row-vector convention. The legacy renderer follows the same
         // convention - verified against Dx11RenderingStateBuffer.
+        var selection = scene.ColoringInfo.SectorColorScheme.ColorSelection;
         var vp = new ViewParams
         {
             Scene = new SceneView
@@ -223,6 +220,8 @@ public sealed class LevelRenderer : IDisposable
                 AlphaCutoff = scene.HideTransparentFaces ? 0.01f : -1.0f
             },
             ShowExtraBlendingModes = scene.ShowExtraBlendingModes ? 1.0f : 0.0f,
+            SelectionOutline = new Vector3(selection.X, selection.Y, selection.Z),
+            WhiteLighting = scene.LightingMode && scene.ShowLightingWhiteTextureOnly ? 1.0f : 0.0f,
             RoomLightMode = !scene.LightingMode ? -1 : scene.Level.Settings.GameVersion switch
             {
                 TRVersion.Game.TR1 or TRVersion.Game.TR1X or TRVersion.Game.TR2 or TRVersion.Game.TR2X => 2,
@@ -440,8 +439,7 @@ public sealed class LevelRenderer : IDisposable
 
     private RoomMesh GetOrCreateRoomMesh(Room room, in RenderScene scene)
     {
-        bool whiteOnly = scene.LightingMode && scene.ShowLightingWhiteTextureOnly;
-        var key = new RoomMeshKey(room, scene.DrawKind, whiteOnly);
+        var key = new RoomMeshKey(room, scene.DrawKind);
 
         if (_roomMeshes.TryGetValue(key, out var existing))
             return existing;
@@ -456,7 +454,7 @@ public sealed class LevelRenderer : IDisposable
         _sectorTextures.DrawSlideDirections = scene.ShowSlideDirections;
         _sectorTextures.ProbeAttributesThroughPortals = scene.ProbeAttributesThroughPortals;
 
-        var mesh = BuildRoomMesh(room, _getSectorTexture, scene.DrawKind, whiteOnly);
+        var mesh = BuildRoomMesh(room, _getSectorTexture, scene.DrawKind);
         _roomMeshes[key] = mesh;
         return mesh;
     }
@@ -478,17 +476,29 @@ public sealed class LevelRenderer : IDisposable
         InvalidateRoomMesh(room);
     }
 
+    // Only the geometry view bakes the color scheme and sector overlays into vertices.
+    internal void InvalidateSectorColors()
+    {
+        foreach (var (key, mesh) in _roomMeshes)
+        {
+            if (key.Kind != RenderScene.RoomDrawKind.Geometry)
+                continue;
+
+            _roomMeshes.Remove(key);
+            _device.Destroy(mesh.Vb);
+        }
+    }
+
     /// <summary>Refreshes baked colors and highlights without rescanning the texture regions.</summary>
     internal void InvalidateRoomMesh(Room room)
     {
         Remove(RenderScene.RoomDrawKind.Geometry);
         Remove(RenderScene.RoomDrawKind.Texturing);
         Remove(RenderScene.RoomDrawKind.Lighting);
-        Remove(RenderScene.RoomDrawKind.Lighting, true);
 
-        void Remove(RenderScene.RoomDrawKind kind, bool whiteOnly = false)
+        void Remove(RenderScene.RoomDrawKind kind)
         {
-            if (_roomMeshes.Remove(new RoomMeshKey(room, kind, whiteOnly), out var mesh))
+            if (_roomMeshes.Remove(new RoomMeshKey(room, kind), out var mesh))
                 _device.Destroy(mesh.Vb);
         }
     }
@@ -504,7 +514,7 @@ public sealed class LevelRenderer : IDisposable
     }
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet,
-                                    RenderScene.RoomDrawKind kind, bool whiteOnly)
+                                    RenderScene.RoomDrawKind kind)
     {
         bool texturing = kind == RenderScene.RoomDrawKind.Texturing;
         bool lighting  = kind == RenderScene.RoomDrawKind.Lighting;
@@ -552,7 +562,6 @@ public sealed class LevelRenderer : IDisposable
                 continue;
 
             SectorFaceIdentity faceId = geom.TriangleSectorInfo[i];
-            var res = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
             Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
             Vector2 eu1 = geom.VertexEditorUVs[i * 3 + 1];
             Vector2 eu2 = geom.VertexEditorUVs[i * 3 + 2];
@@ -564,11 +573,7 @@ public sealed class LevelRenderer : IDisposable
 
             if (textured)
             {
-                if (whiteOnly)
-                {
-                    uv0 = uv1 = uv2 = _atlas.WhitePixelUv;
-                }
-                else if (ta.TextureIsUnavailable)
+                if (ta.TextureIsUnavailable)
                 {
                     (int ul, Vector2 u0) = _atlas.GetUnavailableUv(eu0);
                     (_,     Vector2 u1) = _atlas.GetUnavailableUv(eu1);
@@ -607,6 +612,7 @@ public sealed class LevelRenderer : IDisposable
             }
             else
             {
+                var res = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
                 var color = res.SectorTexture == SectorTexture.None ? res.Color : res.Overlay;
                 c0 = c1 = c2 = new Vector3(color.X, color.Y, color.Z) * (res.Dimmed ? 0.7f : 1.0f);
 
@@ -626,16 +632,12 @@ public sealed class LevelRenderer : IDisposable
             }
 
             uint alphaByte = textured ? Math.Min((uint)ta.BlendMode, 15u) : (overlay ? 255u : 0u);
-            // RoomGeometry.hlsl reads the layer from the low six bits, then two
-            // sector flags and the selection outline RGB from the upper bytes.
-            if (res.Highlighted)
+            // The low six bits select the atlas layer. The next two mark sector overlays.
+            if (_sectorTextures.HighlightArea.Contains(faceId.Position))
                 layer |= 0x40u;
 
-            if (textured && res.Selected && ta.Texture is not null)
-            {
-                var outline = new Vector3(res.Overlay.X, res.Overlay.Y, res.Overlay.Z);
-                layer |= 0x80u | (PackColor(outline, 0, 255.0f) << 8);
-            }
+            if (textured && ta.Texture is not null && _sectorTextures.SelectionArea.Contains(faceId.Position))
+                layer |= 0x80u;
 
             ref int next = ref (textured && ta.BlendMode >= BlendMode.Additive ? ref nextTransparent : ref nextOpaque);
             verts[next++] = new RoomVertex
