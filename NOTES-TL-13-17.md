@@ -41,7 +41,10 @@ statistics line differs), and the statistics of every version are in `Statistics
 - Corpus `Tests/TombLib.Tests/Utils/ImageCorpus/` (33 pictures, about 16 KB), made by `make-corpus.py` in the same folder
   from one 13x10 pattern (16x12 for block-compressed DDS); every color channel and five alpha levels vary across the
   picture. PNG, TGA, BMP, PCX, PSD and DDS are written byte by byte; JPEG and GIF with Pillow 13. All lossless files
-  were checked against Pillow: each decodes to the pattern exactly. Files: PNG (RGBA8, RGB8, RGB8 with `gAMA`
+  were checked against Pillow: each decodes to the pattern exactly. The two run-length encoded files (`tga-rgba32-rle.tga`,
+  `psd-rgba8-rle.psd`) use a variant with runs of equal pixels (blocks of 4x2 and 4x1 pixels take the color of their
+  first pixel), so they have run packets as well as raw ones; their pixels and checksums differ from the other files on
+  purpose. Files: PNG (RGBA8, RGB8, RGB8 with `gAMA`
   45455 and 100000, RGBA8 with `gAMA` 100000, gray8, gray+alpha8, RGB16, palette with `tRNS`), TGA (24-bit
   bottom-up, 32-bit top-down, 32-bit RLE, gray8, palette8), BMP (24-bit bottom-up and top-down, 32-bit with alpha
   bytes, palette8), PCX (palette8, RGB24 in three planes), PSD (RGB raw and RGBA RLE as editors write them, and RGB
@@ -78,18 +81,25 @@ statistics line differs), and the statistics of every version are in `Statistics
 
 - `Tools/CloudSession/run-tests-linux.sh` copied `lib/net6.0/System.Drawing.Common.dll`, which is the build of the
   package that throws `PlatformNotSupportedException` everywhere but Windows, so no Linux test could make a
-  `Bitmap`. It now copies `runtimes/unix/lib/net6.0/System.Drawing.Common.dll` (libgdiplus). With it, 9 tests of
-  the baseline list now pass in WadTool.Tests and 9 in TombEditor.Tests; no test fails that did not fail before.
+  `Bitmap`. It now copies `runtimes/unix/lib/net6.0/System.Drawing.Common.dll` (libgdiplus). With it, 11 entries
+  of `Tools/CloudSession/linux-test-baseline.txt` no longer fail, and they are removed from it: TombEditor.Tests
+  `EmbeddedReferenceTexturesRemainUsableAfterTheirStreamsClose` passes, and nine WadTool.Tests and one more
+  TombEditor.Tests case now reach their own check for the Vulkan validation layers and report inconclusive instead of
+  failing on the first `Bitmap`. All eleven test projects of the baseline were run with the fixed script: no test
+  fails that is not in the list. `docs/tomblib-architecture.md` section 5.1 has the new TombLib.Tests count.
 - `docs/tomblib-architecture.md` section 5.3: what G3 and G7 found (below).
+- `.gitignore`: `__pycache__/`, so running `make-corpus.py` cannot add Python's bytecode cache to the corpus.
 
 ## Tests run (Linux)
 
 - New tests: 15 (G3: 9 cases in 6 methods; G7: 6). Run five times with
   `Tools/CloudSession/run-tests-linux.sh TombLib.Tests -- --filter "FullyQualifiedName~RoomGeometryGoldenTests|FullyQualifiedName~ImageDecodingGoldenTests|FullyQualifiedName~PngWriterGoldenTests"`:
   15 of 15 passed every time; no flicker.
-- Whole TombLib.Tests: 706 pass, 99 fail; every failure is in `linux-test-baseline.txt`. WadTool.Tests and
-  TombEditor.Tests: no failure outside the baseline (failures with named data rows match baseline methods: WPF or
-  COM).
+- Whole TombLib.Tests: 706 pass, 99 fail, 8 inconclusive; every failure is in `linux-test-baseline.txt`. The
+  other ten projects of the baseline (DarkUI.WPF, SoundTool, TombEditor, TombIDE.Core, TombIDE, TombLib.Scripting,
+  TombLib.Scripting.Wpf, TombLib.Theming.Wpf, TombLib.Workbench, WadTool): no failure outside the baseline.
+- Need Windows: the GDI+ goldens (`Platform.Windows.txt`, `Embedded.Windows.txt`, see below) and every test in the
+  baseline list (WPF, COM, user32).
 - RepositoryHygieneTests and the architecture tests pass.
 - Full solution build: 0 errors; no warnings in the files of this change.
 

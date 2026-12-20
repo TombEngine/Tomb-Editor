@@ -362,8 +362,8 @@ seams S1 to S9, S12, S13; the folder layout below makes that a pure `git mv` plu
 - `TombEditor/Resources/assets/Wads/TombEngine.wad2`: the only real WAD2 in the repository. There is no `.prj2`, `.prj`,
   `.tr4`, `.wad` or `.tr2` fixture.
 - Linux: `Tools/CloudSession/run-tests-linux.sh TombLib.Tests` runs a built test project without the Windows Desktop
-  runtime and with System.Drawing.Common 6.0 Unix support (`libgdiplus`); 282 of 377 TombLib.Tests pass on Linux, the
-  rest need WPF (`linux-test-baseline.txt`).
+  runtime and with the Unix build of System.Drawing.Common 6.0 (`libgdiplus`); 706 of 813 TombLib.Tests pass on Linux
+  (8 are inconclusive there), the rest need WPF (`linux-test-baseline.txt`).
 
 ### 5.2 What to lock
 

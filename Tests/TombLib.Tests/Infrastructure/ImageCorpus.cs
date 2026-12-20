@@ -6,8 +6,10 @@ namespace TombLib.Tests.Infrastructure;
 
 /// <summary>
 /// The committed corpus of small pictures that the image decoding goldens read (<c>Tests/TombLib.Tests/Utils/ImageCorpus</c>): one pattern of 13 by
-/// 10 pixels (16 by 12 for the block-compressed DDS files) in each format and variant that the suite reads textures from. The goldens hold the
-/// pixels that each decoder gives for every file, so another decoder can be run over the same files and compared pixel by pixel.
+/// 10 pixels (16 by 12 for the block-compressed DDS files) in each format and variant that the suite reads textures from. The run-length encoded
+/// files (<c>tga-rgba32-rle.tga</c>, <c>psd-rgba8-rle.psd</c>) hold a variant of the pattern with runs of equal pixels, so their pixels differ
+/// from the other files on purpose. The goldens hold the pixels that each decoder gives for every file, so another decoder can be run over the
+/// same files and compared pixel by pixel.
 /// </summary>
 internal static class ImageCorpus
 {
