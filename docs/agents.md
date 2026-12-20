@@ -249,7 +249,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-51. Generated reference.** A command reference per tool generated from the catalog (ids, descriptions,
   arguments, answers) and a "Connect an agent" guide in `docs/`.
 - **AG-52. A first-level walkthrough.** A scripted run that builds, textures, lights, compiles and play-tests a small
-  level only through the agent commands; it proves coverage and is the example in the guide.
+  level only through the agent commands; it proves coverage and is the example in the guide
+  ([first-level-walkthrough.md](first-level-walkthrough.md), run by a test).
 
 ### Several agents (later)
 
