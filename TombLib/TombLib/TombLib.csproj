@@ -68,6 +68,7 @@
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
     <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
     <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.8" />
     <PackageReference Include="Pfim" Version="$(PfimVersion)" />
     <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
     <PackageReference Include="System.IO.Hashing" Version="6.0.0" />

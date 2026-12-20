@@ -1,5 +1,6 @@
-﻿using Assimp;
-using Assimp.Configs;
+#nullable enable
+
+using Assimp;
 using System.IO;
 using System.Xml.Linq;
 
@@ -26,13 +27,13 @@ namespace TombLib.GeometryIO.Exporters
 
         public override bool ExportToFile(IOModel model, string filename)
         {
-            var tempFile    = Path.Combine(Path.GetDirectoryName(filename), "_proxy.obj");
-            var tempMtlFile = Path.Combine(Path.GetDirectoryName(filename), "_proxy.mtl");
+            var directory = Path.GetDirectoryName(filename) ?? string.Empty;
+            var tempFile = Path.Combine(directory, "_proxy.obj");
+            var tempMtlFile = Path.Combine(directory, "_proxy.mtl");
             var objExporter = new ObjExporter(_settings, _callback);
             var objData = objExporter.ExportToFile(model, tempFile);
 
-            AssimpContext context = new AssimpContext();
-            context.SetConfig(new NormalSmoothingAngleConfig(90.0f));
+            using var context = AssimpRuntime.CreateContext();
             Scene scene = context.ImportFile(tempFile,
                 PostProcessPreset.TargetRealTimeFast ^
                 PostProcessSteps.Triangulate);
@@ -45,7 +46,7 @@ namespace TombLib.GeometryIO.Exporters
 
                         // Open up exported collada file and fix all texture filenames to relative
                         XDocument exported = XDocument.Load(filename);
-                        foreach (var node in exported.Root.DescendantNodes())
+                        foreach (var node in exported.DescendantNodes())
                             if (node is XElement)
                             {
                                 var element = (XElement)node;

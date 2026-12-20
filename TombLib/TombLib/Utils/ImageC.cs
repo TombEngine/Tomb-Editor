@@ -1,6 +1,9 @@
-﻿using Assimp;
+#nullable enable
+
+using Assimp;
 using bzPSD;
 using ColorThiefDotNet;
+using SixLabors.ImageSharp.PixelFormats;
 using System;
 using System.Buffers;
 using System.Buffers.Binary;
@@ -97,7 +100,7 @@ namespace TombLib.Utils
             return output;
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return base.Equals(obj);
         }
@@ -109,7 +112,7 @@ namespace TombLib.Utils
 
         public override string ToString()
         {
-            return base.ToString();
+            return base.ToString() ?? string.Empty;
         }
     }
 
@@ -129,7 +132,7 @@ namespace TombLib.Utils
         public static uint AlphaBits = ColorToUint(new ColorC(0, 0, 0, 255));
         public const int PixelSize = 4;
 
-        public string FileName { get; set; }
+        public string? FileName { get; set; }
         public int Width { get; private set; }
         public int Height { get; private set; }
         public List<ColorC> Palette { get; private set; }
@@ -148,7 +151,7 @@ namespace TombLib.Utils
             first.Width == second.Width && first.Height == second.Height && first._data == second._data;
         public static bool operator !=(ImageC first, ImageC second) => !(first == second);
         public bool Equals(ImageC other) => this == other;
-        public override bool Equals(object other) => other is ImageC && this == (ImageC)other;
+        public override bool Equals(object? other) => other is ImageC && this == (ImageC)other;
         public override int GetHashCode() => base.GetHashCode();
         public override string ToString() => "Image (Width=" + Width + ", Height=" + Height + ")";
 
@@ -487,6 +490,15 @@ namespace TombLib.Utils
             }
         }
 
+        /// <summary>Decodes a standard image directly into the BGRA texture layout without GDI+.</summary>
+        public static ImageC DecodeTexture(Stream stream)
+        {
+            using var image = SixLabors.ImageSharp.Image.Load<Bgra32>(stream);
+            var result = CreateNew(image.Width, image.Height);
+            image.CopyPixelDataTo(result.ToByteArray());
+            return result;
+        }
+
         public static ImageC FromStream(Stream stream)
         {
             long PreviousPosition = stream.Position;
@@ -515,6 +527,9 @@ namespace TombLib.Utils
             }
             else
             { // other image
+                if (!OperatingSystem.IsWindows())
+                    return DecodeTexture(stream);
+
                 using (Image image = Image.FromStream(stream))
                     return FromSystemDrawingImage(image);
             }
@@ -569,8 +584,7 @@ namespace TombLib.Utils
 
         public static ImageC FromSystemDrawingImage(Image image)
         {
-            Bitmap imageAsBitmap = image as Bitmap;
-            if (imageAsBitmap != null && imageAsBitmap.PixelFormat == PixelFormat.Format32bppArgb)
+            if (image is Bitmap imageAsBitmap && imageAsBitmap.PixelFormat == PixelFormat.Format32bppArgb)
                 return FromSystemDrawingBitmapMatchingPixelFormat(imageAsBitmap);
 
             using (var convertedBitmap = new Bitmap(image.Width, image.Height))

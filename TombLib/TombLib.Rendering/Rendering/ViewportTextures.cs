@@ -1,7 +1,5 @@
 #nullable enable
 
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 using System;
 using TombLib.Utils;
 
@@ -18,9 +16,6 @@ public static class ViewportTextures
     {
         using var stream = typeof(ViewportTextures).Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException($"Missing viewport texture {resource}.");
-        using var image = Image.Load<Bgra32>(stream);
-        var result = ImageC.CreateNew(image.Width, image.Height);
-        image.CopyPixelDataTo(result.ToByteArray());
-        return result;
+        return ImageC.DecodeTexture(stream);
     }
 }

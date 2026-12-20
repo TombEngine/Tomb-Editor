@@ -1,5 +1,6 @@
-﻿using Assimp;
-using Assimp.Configs;
+#nullable enable
+
+using Assimp;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -21,9 +22,9 @@ namespace TombLib.GeometryIO.Importers
 
         }
 
-        private static List<string> CollectMeshNodeNames(Node node, List<string> list = null)
+        private static List<string> CollectMeshNodeNames(Node node, List<string>? list = null)
         {
-            if (list == null)
+            if (list is null)
                 list = new List<string>();
 
             if (node.HasMeshes && !list.Any(entry => entry.Equals(node.Name)))
@@ -74,11 +75,10 @@ namespace TombLib.GeometryIO.Importers
 
         public override IOModel ImportFromFile(string filename)
         {
-            string path = Path.GetDirectoryName(filename);
+            string path = Path.GetDirectoryName(filename) ?? string.Empty;
 
             // Use Assimp.NET for importing model
-            AssimpContext context = new AssimpContext();
-            context.SetConfig(new NormalSmoothingAngleConfig(90.0f));
+            using var context = AssimpRuntime.CreateContext();
 
             // Disable merging similar materials because we encode double-sided attrib in the material name.
             // Also we disable triangulation because legacy meshes still need quads.
@@ -193,8 +193,7 @@ namespace TombLib.GeometryIO.Importers
                     }
 
                     // Import only textured meshes with valid materials
-                    Texture faceTexture = null;
-                    if (!textures.TryGetValue(mesh.MaterialIndex, out faceTexture))
+                    if (!textures.TryGetValue(mesh.MaterialIndex, out var faceTexture))
                     {
                         logger.Warn("Mesh \"" + (mesh.Name ?? "") + "\" does have material index " + mesh.MaterialIndex + " which is unsupported or can't be found.");
 
@@ -284,7 +283,7 @@ namespace TombLib.GeometryIO.Importers
                             if (!bone.HasVertexWeights)
                                 continue;
 
-                            var boneIndex = boneList.IndexOf(bone.Name);
+                            int boneIndex = bone.Name is { } name ? boneList.IndexOf(name) : -1;
                             
                             foreach (var weight in bone.VertexWeights)
                             {
