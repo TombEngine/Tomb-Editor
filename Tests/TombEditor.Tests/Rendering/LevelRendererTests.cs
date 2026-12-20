@@ -1,6 +1,6 @@
 using System.Numerics;
+using TestSupport;
 using TombEditor.Rendering;
-using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -30,7 +30,7 @@ public sealed class LevelRendererTests
         var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
         var item = new WadStatic(new WadStaticId(1)) { Mesh = CreateMesh() };
         wad.Statics.Add(item.Id, item);
-        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
         var center = room.GetLocalCenter();
         room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center, Color = new Vector3(0.5f) });
         room.BuildGeometry();
@@ -109,7 +109,7 @@ public sealed class LevelRendererTests
             hidden.VertexPositions[i] -= Vector3.UnitX * 512.0f;
 
         wad.Moveables.Add(item.Id, item);
-        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
         var center = room.GetLocalCenter();
         room.AddObject(level, new MoveableInstance { WadObjectId = item.Id, Position = center });
         room.BuildGeometry();
@@ -167,7 +167,7 @@ public sealed class LevelRendererTests
         mesh.Polys[0] = face;
         var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
         wad.Statics.Add(item.Id, item);
-        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
         var center = room.GetLocalCenter();
         room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center });
         room.BuildGeometry();
@@ -280,7 +280,7 @@ public sealed class LevelRendererTests
         var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
         sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red), Alignment = new RectangleInt2(-128, -128, 128, 128) });
         wad.SpriteSequences.Add(sequence.Id, sequence);
-        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
         var center = room.GetLocalCenter();
         room.AddObject(level, new SpriteInstance { Sequence = 1, Frame = 0, Position = center - Vector3.UnitX * 350.0f, Color = new Vector3(0.5f) });
         var marker = new CameraInstance { Position = center + Vector3.UnitX * 350.0f };
@@ -328,7 +328,7 @@ public sealed class LevelRendererTests
         var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
         var item = new WadStatic(new WadStaticId(1)) { Mesh = CreateMesh() };
         wad.Statics.Add(item.Id, item);
-        level.Settings.Wads.Add(UndoTestSupport.CreateReferencedWad(wad));
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
         var center = room.GetLocalCenter();
         var left = new CameraInstance { Position = center - Vector3.UnitX * 512.0f };
         var right = new CameraInstance { Position = center + Vector3.UnitX * 512.0f };
