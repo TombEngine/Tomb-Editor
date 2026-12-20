@@ -104,6 +104,76 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void SelectionTagsAndHeightLinesFollowVisibleRoomsAndObjectCategories()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var camera = rig.Handles.Camera;
+            editor.SelectedObject = camera;
+            panel.ShowOtherObjects = true;
+
+            var labels = panel.BuildSceneLabels([camera.Room], out var line);
+            Assert.IsTrue(labels.Any(label => !label.ScreenSpace && label.WorldPosition == camera.WorldPosition));
+            Assert.AreEqual(camera.WorldPosition, line?.From);
+
+            labels = panel.BuildSceneLabels([], out line);
+            Assert.IsFalse(labels.Any(label => !label.ScreenSpace && label.WorldPosition == camera.WorldPosition));
+            Assert.IsNull(line);
+
+            panel.ShowOtherObjects = false;
+            labels = panel.BuildSceneLabels([camera.Room], out line);
+            Assert.IsFalse(labels.Any(label => !label.ScreenSpace && label.WorldPosition == camera.WorldPosition));
+            Assert.IsNull(line);
+
+            var memo = rig.Handles.Memo;
+            editor.SelectedObject = memo;
+            panel.ShowOtherObjects = true;
+            labels = panel.BuildSceneLabels([memo.Room], out line);
+            Assert.AreEqual(1, labels.Count(label => label.Text == memo.Text));
+            Assert.IsNull(line);
+
+            var ghost = rig.Handles.Ghost;
+            editor.SelectedObject = ghost;
+            panel.ShowOtherObjects = false;
+            panel.ShowGhostBlocks = true;
+            labels = panel.BuildSceneLabels([ghost.Room], out line);
+            Assert.IsTrue(labels.Any(label => label.Text == ghost.InfoMessage()));
+            Assert.IsNull(line);
+
+            panel.ShowGhostBlocks = false;
+            labels = panel.BuildSceneLabels([ghost.Room], out line);
+            Assert.IsFalse(labels.Any(label => label.Text == ghost.InfoMessage()));
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void MissingStaticTagRequiresBothTheStaticLayerAndItsPlaceholder()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var statue = rig.Handles.Statue;
+            rig.Editor.SelectedObject = statue;
+            Assert.IsNull(rig.Editor.Level.Settings.WadTryGetStatic(statue.WadObjectId));
+
+            void Check(bool statics, bool services, bool expected)
+            {
+                panel.ShowStatics = statics;
+                panel.ShowOtherObjects = services;
+                var labels = panel.BuildSceneLabels([statue.Room], out var line);
+                Assert.AreEqual(expected, labels.Any(label => !label.ScreenSpace && label.WorldPosition == statue.WorldPosition));
+                Assert.AreEqual(expected, line.HasValue);
+            }
+
+            Check(true, true, true);
+            Check(false, true, false);
+            Check(true, false, false);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ReleasingAnUnrelatedKeyPreservesNavigationUntilFocusMoves()
     {
         WithViewport((_, panel, _) =>

@@ -35,8 +35,9 @@ namespace TombEditor.Controls.Panel3D
         /// object read-out, the selected object's detailed tag, and memos
         /// flagged "always display".
         /// </summary>
-        private List<TextLabel> BuildSceneLabels(Room[] rooms)
+        internal IReadOnlyList<TextLabel> BuildSceneLabels(Room[] rooms, out (Vector3 From, Vector3 To)? heightLine)
         {
+            heightLine = null;
             var labels = _sceneLabels;
             labels.Clear();
             if (_editor?.Level == null)
@@ -70,8 +71,11 @@ namespace TombEditor.Controls.Panel3D
                     group.Room.WorldPos + group.Position,
                     _textWhite, overlay, _alignTopLeft, _objectTagOffset));
             }
-            else if (selected is not null && !IsPreviewCamera(selected))
+            else if (selected is not null && ShowObjectTag(selected, rooms))
             {
+                if (selected is PositionBasedObjectInstance position && selected is not (MemoInstance or VolumeInstance))
+                    heightLine = BuildHeightLine(position);
+
                 string? text = GetObjectLabelString(selected);
                 if (!string.IsNullOrEmpty(text) && TryGetLabelAnchor(selected, out Vector3 anchor))
                     labels.Add(TextLabel.World(text, anchor, _textWhite, overlay,
@@ -140,30 +144,32 @@ namespace TombEditor.Controls.Panel3D
                                             _textWhite, overlay, _alignTopLeft));
         }
 
-        /// <summary>
-        /// World-space vertical line from the selected object down to the
-        /// floor under it - the legacy "object height line". Null when no
-        /// position-based object is selected.
-        /// </summary>
-        private bool IsPreviewCamera(ObjectInstance instance)
-            => _editor.CameraPreviewMode != CameraPreviewType.None && instance is CameraInstance or FlybyCameraInstance;
-
-        internal (Vector3 From, Vector3 To)? BuildHeightLine()
+        private bool ShowObjectTag(ObjectInstance instance, Room[] rooms)
         {
-            if (_editor?.SelectedObject is not PositionBasedObjectInstance pbi || pbi.Room is null || IsPreviewCamera(pbi))
-                return null;
-            try
+            if (instance.Room is null || Array.IndexOf(rooms, instance.Room) < 0)
+                return false;
+
+            // Missing models and hidden imported geometry use the service marker pass.
+            var settings = _editor.Level.Settings;
+            return instance switch
             {
-                Vector3 wp   = pbi.Room.WorldPos;
-                Vector3 from = wp + pbi.Position;
-                Vector3 to   = wp + new Vector3(pbi.Position.X,
-                                                GetFloorHeight(pbi.Room, pbi.Position),
-                                                pbi.Position.Z);
-                return (from, to);
-            }
-            catch { return null; }
+                GhostBlockInstance => ShowGhostBlocks,
+                VolumeInstance => ShowVolumes,
+                MoveableInstance moveable => ShowMoveables && (ShowOtherObjects || settings.WadTryGetMoveable(moveable.WadObjectId) is not null),
+                StaticInstance stat => ShowStatics && (ShowOtherObjects || settings.WadTryGetStatic(stat.WadObjectId) is not null),
+                ImportedGeometryInstance geometry => ShowImportedGeometry &&
+                    (ShowOtherObjects || (!geometry.Hidden && geometry.Model?.DirectXModel is { Meshes.Count: > 0 })),
+                CameraInstance or FlybyCameraInstance => ShowOtherObjects && _editor.CameraPreviewMode == CameraPreviewType.None,
+                _ => ShowOtherObjects
+            };
         }
 
+        private static (Vector3 From, Vector3 To) BuildHeightLine(PositionBasedObjectInstance instance)
+        {
+            var floor = instance.Position;
+            floor.Y = GetFloorHeight(instance.Room, floor);
+            return (instance.WorldPosition, instance.Room.WorldPos + floor);
+        }
         /// <summary>
         /// The flyby depth-of-field overlay parameters, when a TombEngine
         /// flyby camera with a DOF mode is selected; null otherwise.
