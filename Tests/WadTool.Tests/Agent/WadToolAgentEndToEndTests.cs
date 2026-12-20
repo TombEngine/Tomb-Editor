@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Undo.Commands;
 using System.Text.Json;
-using System.Windows.Threading;
 using TestSupport;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
@@ -40,13 +39,14 @@ public class WadToolAgentEndToEndTests
 
             string before = WadTextDump.Dump(wad);
 
-            Pump(Task.Run(() => RunAgentAsync(host)));
+            StaUiThread.Wait(Task.Run(() => RunAgentAsync(host)), s_timeout);
 
             Assert.AreEqual(before, WadTextDump.Dump(wad), "The undo of the user took the step of the agent back.");
             Assert.AreEqual(0, host.Prompt.Requests.Count, "Auto runs the queries and the move without asking.");
             Assert.AreEqual(1, host.History.RedoDescriptions.Count, "The user can do the step of the agent again.");
+            StringAssert.StartsWith(host.History.RedoDescriptions[0], "Agent: ", "The step says that an agent made it.");
 
-            Pump(controller.StopAsync());
+            StaUiThread.Wait(controller.StopAsync(), s_timeout);
         });
     }
 
@@ -71,7 +71,6 @@ public class WadToolAgentEndToEndTests
 
         Assert.AreEqual(60u, moved.Json().GetProperty("id").GetProperty("typeId").GetUInt32(), "The edit answers the object at its new slot.");
         CollectionAssert.AreEqual(new[] { 5u, 60u }, await ReadStaticSlotsAsync(agent, token));
-        StringAssert.StartsWith(host.History.NextUndoDescription, "Agent: ", "The step says that an agent made it.");
 
         // The user undoes the step of the agent from the menu.
         CommandRunResult undone = await host.Host.RunAsync(new CommandRunRequest(UndoCommandSet.UndoCommandId), token);
@@ -92,26 +91,5 @@ public class WadToolAgentEndToEndTests
                 .Where(static id => id.GetProperty("kind").GetString() == WadObjectIdArgument.Static)
                 .Select(static id => id.GetProperty("typeId").GetUInt32())
         ];
-    }
-
-    // The commands of an agent run on the UI thread, which is the thread of the test: it pumps the messages while the agent works on the pool. A task that does not end in time fails the test.
-    private static void Pump(Task task)
-    {
-        Task timed = task.WaitAsync(s_timeout);
-        var frame = new DispatcherFrame();
-
-        _ = timed.ContinueWith(
-            static (_, state) =>
-            {
-                if (state is DispatcherFrame waiting)
-                    waiting.Continue = false;
-            },
-            frame,
-            TaskScheduler.Default);
-
-        if (!timed.IsCompleted)
-            Dispatcher.PushFrame(frame);
-
-        timed.GetAwaiter().GetResult();
     }
 }

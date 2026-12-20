@@ -5,7 +5,6 @@ using Nickelony.Toolkit.Undo.Commands;
 using SoundTool.Agent;
 using SoundTool.Commands;
 using System.Text.Json;
-using System.Windows.Threading;
 using TestSupport;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
@@ -35,7 +34,7 @@ public class SoundToolAgentEndToEndTests
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The switch is on, so the bridge serves.");
 
-            Pump(Task.Run(() => RunAgentAsync(host)));
+            StaUiThread.Wait(Task.Run(() => RunAgentAsync(host)), s_timeout);
 
             var history = host.Provider.GetRequiredService<UndoHistory>();
 
@@ -43,7 +42,7 @@ public class SoundToolAgentEndToEndTests
             Assert.AreEqual(0, host.Prompt.Requests.Count, "Auto runs the query and the creation without asking.");
             Assert.AreEqual(1, history.RedoDescriptions.Count, "The user can do the step of the agent again.");
 
-            Pump(controller.StopAsync());
+            StaUiThread.Wait(controller.StopAsync(), s_timeout);
         });
     }
 
@@ -82,26 +81,5 @@ public class SoundToolAgentEndToEndTests
         JsonElement catalog = (await agent.QueryAsync(SoundToolCommandIds.CatalogList, "{}", token)).Json();
 
         return [.. catalog.GetProperty("sounds").EnumerateArray().Select(static sound => sound.GetProperty("id").GetInt32())];
-    }
-
-    // The commands of an agent run on the UI thread, which is the thread of the test: it pumps the messages while the agent works on the pool. A task that does not end in time fails the test.
-    private static void Pump(Task task)
-    {
-        Task timed = task.WaitAsync(s_timeout);
-        var frame = new DispatcherFrame();
-
-        _ = timed.ContinueWith(
-            static (_, state) =>
-            {
-                if (state is DispatcherFrame waiting)
-                    waiting.Continue = false;
-            },
-            frame,
-            TaskScheduler.Default);
-
-        if (!timed.IsCompleted)
-            Dispatcher.PushFrame(frame);
-
-        timed.GetAwaiter().GetResult();
     }
 }

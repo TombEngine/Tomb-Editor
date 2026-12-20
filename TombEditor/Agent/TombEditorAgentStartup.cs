@@ -28,19 +28,7 @@ public static class TombEditorAgentStartup
     {
         try
         {
-            var controller = provider.GetRequiredService<AgentToolController>();
-
-            // The backup of the level follows the session from its first start on.
-            _ = provider.GetRequiredService<TombEditorAgentSessionBackup>();
-            provider.GetRequiredService<TombEditorAgentSession>().Attach();
-
-            // The entry of this window in the list of the running instances names its level from the first write on.
-            if (provider.GetRequiredService<EditorAccessor>() is { IsAvailable: true } editor)
-                FollowLevelFile(controller.Bridge, editor.Current);
-
-            // The agent settings file of the suite is shared with the other tools and the other windows: their writes reach this window through the watcher.
-            controller.Settings.StartWatching();
-            controller.Start();
+            AgentToolController controller = StartBridge(provider);
 
             // A window that should serve and does not (its start failed, or the settings file could not be read) tries again when it is activated.
             window.Activated += (_, _) => controller.NotifyActivated();
@@ -51,6 +39,31 @@ public static class TombEditorAgentStartup
         {
             s_logger.Error(exception, "The agent bridge could not be started.");
         }
+    }
+
+    /// <summary>
+    /// The part of <see cref="Start"/> that needs no window: the backup of the level, the session, the level file in the list of the running instances, the watcher of the agent
+    /// settings file and the bridge itself. Call it on the UI thread.
+    /// </summary>
+    /// <param name="provider">The services.</param>
+    /// <returns>The controller of the bridge, which the caller stops.</returns>
+    internal static AgentToolController StartBridge(IServiceProvider provider)
+    {
+        var controller = provider.GetRequiredService<AgentToolController>();
+
+        // The backup of the level follows the session from its first start on.
+        _ = provider.GetRequiredService<TombEditorAgentSessionBackup>();
+        provider.GetRequiredService<TombEditorAgentSession>().Attach();
+
+        // The entry of this window in the list of the running instances names its level from the first write on.
+        if (provider.GetRequiredService<EditorAccessor>() is { IsAvailable: true } editor)
+            FollowLevelFile(controller.Bridge, editor.Current);
+
+        // The agent settings file of the suite is shared with the other tools and the other windows: their writes reach this window through the watcher.
+        controller.Settings.StartWatching();
+        controller.Start();
+
+        return controller;
     }
 
     // The list of the running instances shows the level file of this window, so an agent can tell two editors apart. A new level has no file until it is saved.

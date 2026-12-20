@@ -22,23 +22,10 @@ public class StudioAgentEndToEndTests
 {
 	private const string Level = "a\r\nb\r\nc\r\n";
 
-	private sealed class RecordingPrompt : IAgentApprovalPrompt
-	{
-		public List<AgentApprovalRequest> Requests { get; } = [];
-
-		public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
-		{
-			lock (Requests)
-				Requests.Add(request);
-
-			return Task.FromResult(AgentApprovalDecision.Deny);
-		}
-	}
-
 	[TestMethod]
 	public void AnAgentThroughTheRelay_ListsTheCommands_ListsTheFiles_WritesAChange_AndTheUndoOfTheUserTakesItBack() => WpfTestHost.RunAsync(async () =>
 	{
-		var prompt = new RecordingPrompt();
+		var prompt = new RecordingAgentPrompt();
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(
 			seed: static studio =>

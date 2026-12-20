@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Text.Json;
-using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
@@ -9,6 +8,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Undo;
+using TombLib.LevelData.IO;
 using TombLib.Services;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
@@ -16,8 +16,9 @@ using TombLib.Workbench.Wpf.AgentBridge;
 namespace TombEditor.Tests.Agent;
 
 /// <summary>
-/// Tomb Editor end to end, as an agent reaches it: the composition of the editor serves its bridge on a named pipe and lists it beside the agent settings file of the suite, and a
-/// stock MCP client goes through the relay of Tomb Editor. The agent lists the commands, reads a room, renames it, takes the step back with <c>agent.undo</c> and reads the room again.
+/// Tomb Editor end to end, as an agent reaches it: the composition of the editor, started as the main window starts it (<see cref="TombEditorAgentStartup.StartBridge"/>), serves
+/// its bridge on a named pipe and lists it, with its level file, beside the agent settings file of the suite, and a stock MCP client goes through the relay of Tomb Editor. The agent
+/// lists the commands, reads a room, renames it, takes the step back with <c>agent.undo</c> and reads the room again; the session backed the level up before the first edit.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -48,20 +49,22 @@ public class TombEditorAgentEndToEndTests
             SwitchOn(agentSettingsFile);
 
             using var editor = UndoTestSupport.CreateEditor();
-            var prompt = new RecordingPrompt();
-            using ServiceProvider provider = Compose(editor, prompt, agentSettingsFile);
-            var controller = provider.GetRequiredService<AgentToolController>();
+            string levelFile = Path.Combine(_folder, "Hall.prj2");
 
-            // What the startup of the main window does, without the window.
-            _ = provider.GetRequiredService<TombEditorAgentSessionBackup>();
-            provider.GetRequiredService<TombEditorAgentSession>().Attach();
-            controller.Start();
+            Prj2Writer.SaveToPrj2(levelFile, editor.Level);
+            editor.Level.Settings.LevelFilePath = levelFile;
+
+            var prompt = new RecordingAgentPrompt();
+            using ServiceProvider provider = Compose(editor, prompt, agentSettingsFile);
+
+            // The startup of the main window, without the window.
+            AgentToolController controller = TombEditorAgentStartup.StartBridge(provider);
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The switch is on, so the bridge serves.");
 
             string name = editor.Level.Rooms[0].Name;
 
-            Pump(Task.Run(() => RunAgentAsync(agentSettingsFile, name)));
+            StaUiThread.Wait(Task.Run(() => RunAgentAsync(agentSettingsFile, levelFile, name)), s_timeout);
 
             Assert.AreEqual(name, editor.Level.Rooms[0].Name, "The undo of the agent took the rename back.");
             Assert.AreEqual(0, prompt.Requests.Count, "Auto runs the queries, the rename and the undo of the agent's own step without asking.");
@@ -71,11 +74,13 @@ public class TombEditorAgentEndToEndTests
             Assert.AreEqual(0, history.UndoDescriptions.Count);
             CollectionAssert.AreEqual(new[] { AgentRunOrigin.AgentAuthor }, history.RedoAuthors.ToArray(), "The user can do the step of the agent again.");
 
-            Pump(controller.StopAsync());
+            Assert.AreEqual(1, Directory.GetFiles(_folder, "Hall.agent-*.backup.prj2").Length, "The session of the agent backed the level up next to its file before the first edit.");
+
+            StaUiThread.Wait(controller.StopAsync(), s_timeout);
         });
     }
 
-    private static async Task RunAgentAsync(string agentSettingsFile, string name)
+    private static async Task RunAgentAsync(string agentSettingsFile, string levelFile, string name)
     {
         using var timeout = new CancellationTokenSource(s_timeout);
         CancellationToken token = timeout.Token;
@@ -87,6 +92,7 @@ public class TombEditorAgentEndToEndTests
 
         Assert.AreEqual(1, instances.GetProperty("instances").GetArrayLength());
         Assert.AreEqual(instances.GetProperty("selected").GetString(), instances.GetProperty("instances")[0].GetProperty("instance").GetString());
+        Assert.AreEqual(levelFile, instances.GetProperty("instances")[0].GetProperty("document").GetString(), "The entry of the window names its level file.");
 
         // In Auto the agent sees exactly the commands of the list, the queries as queries, and not the undo and redo of any step, which only Full control reaches.
         IReadOnlyList<ListedCommand> commands = await agent.ListCommandsAsync(token);
@@ -115,7 +121,7 @@ public class TombEditorAgentEndToEndTests
         => (await agent.QueryAsync(RoomCommandIds.Get, """{"room":0}""", token)).Json().GetProperty("room").GetProperty("name").GetString();
 
     // The container of the editor as the program builds it, with the agent settings of the test, a prompt that records its questions and no file of the user.
-    private ServiceProvider Compose(Editor editor, RecordingPrompt prompt, string agentSettingsFile)
+    private ServiceProvider Compose(Editor editor, RecordingAgentPrompt prompt, string agentSettingsFile)
     {
         var services = new ServiceCollection();
 
@@ -138,39 +144,5 @@ public class TombEditorAgentEndToEndTests
 
         store.Load();
         Assert.IsTrue(store.Update(AgentTools.TombEditorId, static current => current with { Enabled = true }).IsSaved);
-    }
-
-    // The commands of an agent run on the UI thread, which is the thread of the test: it pumps the messages while the agent works on the pool. A task that does not end in time fails the test.
-    private static void Pump(Task task)
-    {
-        Task timed = task.WaitAsync(s_timeout);
-        var frame = new DispatcherFrame();
-
-        _ = timed.ContinueWith(
-            static (_, state) =>
-            {
-                if (state is DispatcherFrame waiting)
-                    waiting.Continue = false;
-            },
-            frame,
-            TaskScheduler.Default);
-
-        if (!timed.IsCompleted)
-            Dispatcher.PushFrame(frame);
-
-        timed.GetAwaiter().GetResult();
-    }
-
-    private sealed class RecordingPrompt : IAgentApprovalPrompt
-    {
-        public List<AgentApprovalRequest> Requests { get; } = [];
-
-        public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
-        {
-            lock (Requests)
-                Requests.Add(request);
-
-            return Task.FromResult(AgentApprovalDecision.Deny);
-        }
     }
 }
