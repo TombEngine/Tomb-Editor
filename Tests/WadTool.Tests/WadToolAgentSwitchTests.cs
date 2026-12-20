@@ -246,6 +246,46 @@ public class WadToolAgentSwitchTests
     }
 
     [TestMethod]
+    public void ABatchOfAnAgentIsOneStepNamedForTheAgent_AndABatchThatDoesNotCompleteChangesNothing()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost(agentEnabled: true);
+            var guard = host.Provider.GetRequiredService<AgentRunGuard>();
+            var agent = host.Host.CreateRunner(guard.Begin, _ => guard.BeginBatch());
+            var wad = WadFixture.Create();
+
+            host.Tool.DestinationWad = wad;
+
+            var kept = RunBatch(agent, new CommandBatchRequest(
+            [
+                CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)])),
+                CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 35)]))
+            ])
+            { Title = "Clear the cellar" });
+
+            Assert.AreEqual(CommandRunOutcome.Completed, kept.Outcome, kept.Message);
+            Assert.IsFalse(wad.Statics.ContainsKey(new WadStaticId(5)));
+            Assert.IsFalse(wad.Moveables.ContainsKey(new WadMoveableId(35)));
+            Assert.AreEqual(1, host.History.UndoDescriptions.Count, "The batch is one undo step.");
+            Assert.AreEqual("Agent: Clear the cellar", host.History.NextUndoDescription);
+
+            // The undo of the user keeps no step of its own, so the batch ends before it and takes back the removal before it.
+            var ended = RunBatch(agent, new CommandBatchRequest(
+            [
+                CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 37)])),
+                new CommandRunRequest("edit.undo")
+            ]));
+
+            Assert.AreNotEqual(CommandRunOutcome.Completed, ended.Outcome);
+            Assert.AreEqual(CommandBatchRevertOutcome.Reverted, ended.Revert, ended.Message);
+            Assert.IsTrue(wad.Moveables.ContainsKey(new WadMoveableId(37)), "The removal was taken back.");
+            Assert.AreEqual(1, host.History.UndoDescriptions.Count, "The batch that did not complete left no step.");
+            Assert.IsFalse(host.History.CanRedo);
+        });
+    }
+
+    [TestMethod]
     public void AnUnrelatedWriteOfAnotherToolKeepsTheServingWindowServing()
     {
         StaUiThread.Run(() =>
@@ -723,6 +763,16 @@ public class WadToolAgentSwitchTests
 
     private static void SetEnabled(SuiteAgentSettingsStore store, bool enabled)
         => Assert.IsTrue(store.Update(AgentTools.WadToolId, current => current with { Enabled = enabled }).IsSaved, "The test wrote the file.");
+
+    // The batch runs from the pool, as the bridge runs it, while the thread of the test pumps the messages of the UI thread that runs the commands.
+    private static CommandBatchResult RunBatch(CommandRunner runner, CommandBatchRequest batch)
+    {
+        Task<CommandBatchResult> running = Task.Run(() => runner.RunBatchAsync(batch));
+
+        Pump(running);
+
+        return running.Result;
+    }
 
     // The commands of an agent run on the UI thread, which is the thread of the test: it pumps the messages while the client works on the pool. A task that does not end in time fails the test.
     private static void Pump(Task task)

@@ -264,6 +264,56 @@ public class SoundToolAgentBridgeTests
         });
     }
 
+    [TestMethod]
+    public void ABatchOfAnAgentIsOneUndoStep_AndAPreviewLeavesNothing()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost(agentEnabled: true);
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
+
+            controller.Start();
+            Pump(Task.Run(() => RunBatchesAsync(host)));
+
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+
+            Assert.AreEqual(2, host.ViewModel.Sounds.Count, "The kept batch created both sounds, and the preview none.");
+            Assert.AreEqual(1, history.UndoDescriptions.Count, "The batch is one undo step.");
+            Assert.AreEqual("Two sounds", history.NextUndoDescription);
+            Assert.IsFalse(history.CanRedo, "The preview left no step to redo.");
+
+            host.SetAgentEnabled(false);
+            Pump(controller.Bridge.StopAsync());
+        });
+    }
+
+    private static async Task RunBatchesAsync(SoundToolTestHost host)
+    {
+        using var timeout = new CancellationTokenSource(s_timeout);
+        var token = timeout.Token;
+
+        await using var connection = await AgentConnection.ConnectAsync(host.PipeName, token);
+        var client = connection.Client;
+
+        var kept = await CallAsync(
+            client,
+            "run_batch",
+            """{"title":"Two sounds","commands":[{"id":"sound.create","arguments":{"id":12,"name":"FIRST"}},{"id":"sound.create","arguments":{"id":13,"name":"SECOND"}}]}""",
+            token);
+
+        Assert.IsFalse(kept.IsError ?? false, TextOf(kept));
+
+        var preview = await CallAsync(
+            client,
+            "run_batch",
+            """{"preview":true,"commands":[{"id":"sound.create","arguments":{"id":14,"name":"TRIED"}},{"id":"catalog.list"}]}""",
+            token);
+
+        Assert.IsFalse(preview.IsError ?? false, TextOf(preview));
+        StringAssert.Contains(TextOf(preview), "TRIED", "The query of the preview reads the sound that the preview created.");
+        Assert.AreEqual(0, host.Prompt.Requests.Count, "Auto runs the edits that the user can undo without asking, in a batch as well.");
+    }
+
     private static async Task RunAgentAsync(SoundToolTestHost host)
     {
         using var timeout = new CancellationTokenSource(s_timeout);

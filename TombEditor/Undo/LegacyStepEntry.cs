@@ -218,4 +218,23 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
     private static bool IsValid(List<UndoRedoInstance> step)
         => step.All(static item => item.Valid is null || item.Valid());
+
+    /// <summary>
+    /// Tells whether a step still fits the level, for a play outside an entry (the revert of a batch); a check that throws is logged and answers that the step does not fit.
+    /// </summary>
+    /// <param name="step">The instances of the step.</param>
+    /// <returns><see langword="true"/> when every instance of the step can be played.</returns>
+    internal static bool IsStillValid(List<UndoRedoInstance> step)
+    {
+        try
+        {
+            return IsValid(step);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            s_logger.Error(exception, "The check of a step against the level failed.");
+
+            return false;
+        }
+    }
 }
