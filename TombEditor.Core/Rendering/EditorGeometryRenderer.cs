@@ -70,8 +70,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private const uint GhostColor      = 0xFF_40_D0_FFu;  // cyan
     private const uint BBoxColor       = 0xFF_30_FF_30u;  // green
     private const uint HeightColor     = 0xFF_FF_FF_FFu;  // white
-    private const uint BrushColor      = 0xFF_00_FF_FFu;  // yellow
     private const uint SplitColor      = 0xFF_00_A0_FFu;  // orange
+
     // Volume state colours derived from the editor's configured ColorTrigger,
     // matching the legacy DrawVolumes formula:
     //   normal   = rgb x 0.6,   0.55
@@ -103,9 +103,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
         byte b = (byte)(((fill >> 16) & 0xFF) >> 1);
         return r | ((uint)g << 8) | ((uint)b << 16) | (0x80u << 24);
     }
-
-    // Ghost-block volume tessellation reused for sphere volumes.
-    private const int SphereSegments = 24;
 
     // Flyby path - solid Catmull-Rom tube (legacy values).
     private const float FlybyPathThickness  = 32f;
@@ -339,11 +336,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
                 }
         }
 
-        // ---- Object brush overlay (painting mode): floor circle ----
-        if (scene.Brush is { } brush)
-            EmitCircle(v, ref n, brush.Center, Vector3.UnitX, Vector3.UnitZ,
-                       brush.Radius, BrushColor);
-
         // ---- Sector split highlights ----
         EmitSectorSplits(v, ref n, scene);
 
@@ -512,19 +504,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
         for (int i = 0; i < edges.Length; i += 2)
             Line(v, ref n, centre + edges[i] * radius, centre + edges[i + 1] * radius, color);
-    }
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitCircle(Span<LineVertex> v, ref int n, Vector3 centre,
-                                   Vector3 a, Vector3 b, float radius, uint color)
-    {
-        for (int i = 0; i < SphereSegments; i++)
-        {
-            float t0 = (float)(i       * (Math.PI * 2.0) / SphereSegments);
-            float t1 = (float)((i + 1) * (Math.PI * 2.0) / SphereSegments);
-            Vector3 p0 = centre + (a * (float)Math.Cos(t0) + b * (float)Math.Sin(t0)) * radius;
-            Vector3 p1 = centre + (a * (float)Math.Cos(t1) + b * (float)Math.Sin(t1)) * radius;
-            Line(v, ref n, p0, p1, color);
-        }
     }
 
     // ---- Ghost blocks -------------------------------------------------------

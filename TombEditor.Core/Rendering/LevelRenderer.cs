@@ -74,7 +74,11 @@ public sealed class LevelRenderer : IDisposable
         public Vector4   DofDirectionDistance; // flyby DOF: xyz direction, w distance
 
         public Vector4 DofColorStrength;
+        public Vector4 BrushCenter;
+        public Vector4 BrushColor;
         public float ShowExtraBlendingModes;
+        public int BrushShape;
+        public float BrushRotation;
     }
 
     // Packed vertex layout (24 B vs the 40 B float-only version):
@@ -222,6 +226,15 @@ public sealed class LevelRenderer : IDisposable
             vp.DofDirectionDistance = dof.DirectionDistance;
             vp.DofColorStrength     = dof.ColorStrength;
         }
+
+        if (scene.Brush is { } brush)
+        {
+            vp.BrushCenter = brush.Center;
+            vp.BrushColor = brush.Color;
+            vp.BrushShape = brush.Shape;
+            vp.BrushRotation = brush.Rotation;
+        }
+
         // Same params with a reduced RoomAlpha - bound for the hidden-room pass.
         var vpHidden = vp;
         vpHidden.Scene.RoomAlpha = 0.45f;

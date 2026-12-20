@@ -206,6 +206,67 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void BrushAndFlybyOverlaysFollowRoomAndObjectSurfaces(bool showObject)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var center = new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
+        {
+            Texture = new WadTexture(ImageC.Red),
+            TexCoord1 = Vector2.UnitX,
+            TexCoord2 = Vector2.One,
+            TexCoord3 = Vector2.UnitY
+        });
+
+        var mesh = CreateMesh();
+        mesh.VertexPositions = [new(-400, 0, -400), new(400, 0, -400), new(0, 0, 400)];
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        wad.Statics.Add(item.Id, item);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center + Vector3.UnitY * 128.0f });
+        room.BuildGeometry();
+
+        var target = room.WorldPos + center;
+        var camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateLookAtLeftHanded(target + Vector3.UnitY * 512, target, Vector3.UnitZ) *
+            Matrix4x4.CreateOrthographicLeftHanded(768, 768, 1, 1024);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Sample(int shape = 0, float x = 0, float z = 0, float rotation = -1, int focus = 0)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, showObject, false, false,
+                false, false, false, EditorMode.ObjectPlacement, 1.0f / 2048.0f,
+                brush: shape == 0 ? null : (shape, new Vector4(target + new Vector3(x, 0, z), 256), new Vector4(Vector3.One, 0.25f), rotation),
+                dof: focus == 0 ? null : (new Vector4(target, 128), new Vector4(Vector3.UnitY, 64), new Vector4(0, 0, 0, focus)));
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0xFF0000u, Sample(1, 210, 210));
+        Assert.AreEqual(0xBF4040u, Sample(2, 210, 210));
+        Assert.AreEqual(0xFFFFFFu, Sample(1, 256, 0));
+        Assert.AreEqual(0xFFFFFFu, Sample(1, 0, -128, 0));
+        Assert.AreEqual(0xBF4040u, Sample(1, 0, -128, 90));
+        AssertRedIntensity(128, Sample(focus: 1));
+        AssertRedIntensity(showObject ? 255 : 128, Sample(focus: 2));
+        AssertRedIntensity(showObject ? 128 : 255, Sample(focus: 3));
+        Assert.AreEqual(0xFF0000u, Sample());
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void PaintingAnUnusedRegionUpdatesTheNextFrameAndPreservesPreviousUvs()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

@@ -21,6 +21,9 @@ VK_BINDING(0, 0)
 cbuffer ViewParams : register(b0)
 {
     #include "SceneView.hlsli"
+#ifdef LEVEL_OVERLAYS
+    #include "LevelView.hlsli"
+#endif
 #ifdef SKINNED
     float4x4 Bones[128];
 #endif
@@ -58,6 +61,9 @@ struct VsOut
     // Keep MSAA edge samples inside the face and its atlas region.
     centroid float2 Uv : TEXCOORD0;
     nointerpolation uint Layer : TEXCOORD1;
+#ifdef LEVEL_OVERLAYS
+    float3 WorldPosition : TEXCOORD2;
+#endif
 };
 
 VsOut vs_main(VsIn input)
@@ -90,6 +96,9 @@ VsOut vs_main(VsIn input)
     float3 mul3 = input.Color.rgb * tint.rgb;
     o.Color.rgb   = lerp(mul3, tint.rgb, tint.a);
 #endif
+#ifdef LEVEL_OVERLAYS
+    o.WorldPosition = worldPos.xyz;
+#endif
     o.PositionCS = mul(ViewProjection, worldPos);
     // Color.a carries the per-face BlendMode (packed by ObjectRenderer) - kept
     // unmodified for the pixel shader's alpha test.
@@ -99,6 +108,10 @@ VsOut vs_main(VsIn input)
     return o;
 }
 
+#ifdef LEVEL_OVERLAYS
+#include "LevelOverlay.hlsli"
+#endif
+
 float4 ps_main(VsOut input) : SV_Target
 {
     float4 sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)input.Layer));
@@ -106,5 +119,10 @@ float4 ps_main(VsOut input) : SV_Target
     if (sampled.a <= AlphaCutoff)
         discard;
     float3 highlight = max(input.Color.rgb - 1.0, 0.0) * 0.37;
-    return float4(sampled.rgb * min(input.Color.rgb, 1.0) + highlight, sampled.a);
+    float3 rgb = sampled.rgb * min(input.Color.rgb, 1.0) + highlight;
+#ifdef LEVEL_OVERLAYS
+    ApplyBrushOverlay(rgb, sampled.a, false, input.PositionCS, input.WorldPosition, GridLineWidth);
+    rgb = ApplyDof(rgb, input.WorldPosition);
+#endif
+    return float4(rgb, sampled.a);
 }

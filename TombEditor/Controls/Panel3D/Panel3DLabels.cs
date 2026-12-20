@@ -165,17 +165,6 @@ namespace TombEditor.Controls.Panel3D
         }
 
         /// <summary>
-        /// The object-brush overlay (painting mode): the floor circle under
-        /// the cursor. Null when the brush is inactive.
-        /// </summary>
-        internal (Vector3 Center, float Radius)? BuildBrushOverlay()
-        {
-            var bo = ComputeBrushOverlay();
-            if (bo.Shape == 0) return null;
-            return (new Vector3(bo.Center.X, bo.Center.Y, bo.Center.Z), bo.Center.W);
-        }
-
-        /// <summary>
         /// The flyby depth-of-field overlay parameters, when a TombEngine
         /// flyby camera with a DOF mode is selected; null otherwise.
         /// </summary>

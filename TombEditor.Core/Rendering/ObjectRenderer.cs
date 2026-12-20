@@ -24,9 +24,7 @@ internal sealed class ObjectRenderer : IDisposable
     private readonly List<ObjectVertex>[] _vertices = [[], [], [], []];
     private readonly List<ObjectVertex> _combined = [];
     private readonly List<(GpuMesh Mesh, int InstanceOffset, int InstanceCount)> _groups = [];
-    // Skybox pipeline = same Object shader but depth-test/write disabled,
-    // so the horizon mesh acts as a background that room geometry paints
-    // over naturally (no need for a mid-pass ClearDepth like the legacy did).
+    // The horizon is a background without editor overlays or depth writes.
     private PipelineHandle      _skyboxPipeline;
     private BufferHandle        _skyboxInstanceVb; // single InstanceData per frame
     private TextureAtlas? _atlas;
@@ -117,10 +115,11 @@ internal sealed class ObjectRenderer : IDisposable
         };
 
         AllocInstanceBuffer(_instanceCapacity);
+        var (skyVertex, skyFragment) = ShaderLibrary.Load("Skybox");
         _skyboxPipeline = device.CreatePipeline(new PipelineDesc
         {
-            VertexShader = vs,
-            FragmentShader = ps,
+            VertexShader = skyVertex,
+            FragmentShader = skyFragment,
             VertexAttributes = _pipeline.VertexAttributes,
             VertexBufferLayouts = _pipeline.VertexBufferLayouts,
             Topology = PrimitiveTopology.TriangleList,

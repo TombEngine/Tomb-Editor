@@ -81,8 +81,8 @@ public readonly struct RenderScene
     public readonly bool ShowRoomBounds;
     // Selected object's vertical line down to the floor under it (world space).
     public readonly (Vector3 From, Vector3 To)? ObjectHeightLine;
-    // Object-brush overlay (painting mode): floor circle at Center, world-unit Radius.
-    public readonly (Vector3 Center, float Radius)? Brush;
+    // Brush center stores the world position and radius. Negative rotation hides the direction line.
+    public readonly (int Shape, Vector4 Center, Vector4 Color, float Rotation)? Brush;
     // Flyby depth-of-field overlay (TombEngine) - null when no DOF flyby is selected.
     public readonly (Vector4 CenterRange, Vector4 DirectionDistance, Vector4 ColorStrength)? Dof;
     // Sector split highlighted in the editor (0 = none) - drives the split-highlight ribbons.
@@ -128,7 +128,7 @@ public readonly struct RenderScene
         bool showBoundingBoxes = false,
         bool showRoomBounds = false,
         (Vector3 From, Vector3 To)? objectHeightLine = null,
-        (Vector3 Center, float Radius)? brush = null,
+        (int Shape, Vector4 Center, Vector4 Color, float Rotation)? brush = null,
         (Vector4 CenterRange, Vector4 DirectionDistance, Vector4 ColorStrength)? dof = null,
         int highlightedSplit = 0,
         int flybyPathSequence = -1,

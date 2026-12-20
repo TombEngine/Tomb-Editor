@@ -28,12 +28,7 @@ VK_BINDING(0, 0)
 cbuffer ViewParams : register(b0)
 {
     #include "SceneView.hlsli"
-    // Flyby depth-of-field overlay — DofColorStrength.w packs the mode
-    // (0 = inactive). Mirrors the legacy IndicationOverlay.hlsli.
-    float4   DofCenterRange;        // xyz = camera origin, w = focus range
-    float4   DofDirectionDistance;  // xyz = view direction, w = focus distance
-    float4   DofColorStrength;      // xyz = darkening colour, w = mode
-    float ShowExtraBlendingModes;
+    #include "LevelView.hlsli"
 };
 
 VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
@@ -69,43 +64,7 @@ float ddAny(float value)
     return length(float2(ddx(value), ddy(value)));
 }
 
-// Flyby depth-of-field overlay — multiplicative darkening that fades in with
-// distance from the focus plane. Ported from the legacy ApplyDofOverlay
-// (IndicationOverlay.hlsli).
-float3 ApplyDof(float3 rgb, float3 worldPos)
-{
-    int dofMode = (int)round(DofColorStrength.w);
-    if (dofMode == 0)
-        return rgb;
-
-    float3 dir    = DofDirectionDistance.xyz;
-    float  dirLen = length(dir);
-    if (dirLen <= 0.0001)
-        return rgb;
-    dir /= dirLen;
-
-    float3 focusPoint  = DofCenterRange.xyz + dir * DofDirectionDistance.w;
-    float  signedDepth = dot(worldPos - focusPoint, dir);
-
-    if (dofMode == 2)            // Front: darken only behind the focus plane
-    {
-        if (signedDepth >= 0.0) return rgb;
-        signedDepth = -signedDepth;
-    }
-    else if (dofMode == 3)       // Back: darken only in front of the focus plane
-    {
-        if (signedDepth <= 0.0) return rgb;
-    }
-    else                         // Full: darken both sides
-    {
-        signedDepth = abs(signedDepth);
-    }
-
-    float gradient = saturate(signedDepth / max(DofCenterRange.w, 1.0));
-    if (gradient <= 0.0)
-        return rgb;
-    return rgb * lerp(float3(1.0, 1.0, 1.0), DofColorStrength.xyz, gradient);
-}
+#include "LevelOverlay.hlsli"
 
 VsOut vs_main(VsIn input)
 {
@@ -220,7 +179,7 @@ float4 ps_main(VsOut input) : SV_Target
         outColor = result;
     }
 
-    // Flyby depth-of-field overlay (no-op when DofColorStrength.w == 0).
+    ApplyBrushOverlay(outColor.rgb, outColor.a, true, input.PositionCS, input.WorldPosition, GridLineWidth);
     outColor.rgb = ApplyDof(outColor.rgb, input.WorldPosition);
 
     // RoomAlpha < 1 fades the whole room (hidden-room rendering). Scaling a

@@ -351,73 +351,37 @@ namespace TombEditor.Controls.Panel3D
 
         #region Rendering Helpers
 
-        private struct BrushOverlayState
+        private (int Shape, Vector4 Center, Vector4 Color, float Rotation)? BuildBrushOverlay()
         {
-            public int Shape;
-            public Vector4 Center;
-            public Vector4 Color;
-            public float Rotation;
-        }
+            var tool = _editor.Tool.Tool;
 
-        private BrushOverlayState ComputeBrushOverlay()
-        {
-            const float MinBrushTransparency = 0.1f;
-            const float MaxBrushTransparency = 0.4f;
+            if (_editor.Mode != EditorMode.ObjectPlacement || tool == EditorToolType.Selection ||
+                _editor.CameraPreviewMode != CameraPreviewType.None || _brushCursorPosition is not { } cursor || _brushCursorRoom is null)
+                return null;
 
-            bool reset = _editor.Mode != EditorMode.ObjectPlacement ||
-                _editor.Tool.Tool == EditorToolType.Selection ||
-                _editor.CameraPreviewMode != CameraPreviewType.None ||
-                !_brushCursorPosition.HasValue ||
-                _brushCursorRoom is null;
+            var config = _editor.Configuration;
+            bool selecting = tool is EditorToolType.ObjectSelection or EditorToolType.ObjectDeselection;
+            float density = 0.25f;
 
-            int shape   = 0;
-            var center  = Vector4.Zero;
-            var rot     = -1.0f;
-            var density = 0.25f;
-            var color   = Vector4.Zero;
+            if (!selecting && tool is not (EditorToolType.Line or EditorToolType.Pencil))
+                density = Math.Clamp(config.ObjectBrush_Density / Constants.MaxDensity, 0.1f, 0.4f);
 
-            if (!reset)
+            bool fill = tool == EditorToolType.Fill;
+            var shape = fill ? ObjectBrushShape.Circle : config.ObjectBrush_Shape;
+            float radius = fill ? Level.SectorSizeUnit * 0.2f : config.ObjectBrush_Radius;
+            float rotation = -1.0f;
+
+            if (!selecting && tool != EditorToolType.Eraser)
             {
-                color = Vector4.One;
+                bool follow = !fill && config.ObjectBrush_FollowMouseDirection;
 
-                if (_editor.Tool.Tool != EditorToolType.ObjectSelection &&
-                    _editor.Tool.Tool != EditorToolType.ObjectDeselection &&
-                    _editor.Tool.Tool != EditorToolType.Line &&
-                    _editor.Tool.Tool != EditorToolType.Pencil)
-                {
-                    density = Math.Min(MaxBrushTransparency, Math.Max(MinBrushTransparency, _editor.Configuration.ObjectBrush_Density / Constants.MaxDensity));
-                }
-
-                var cursorPos = _brushCursorPosition.HasValue ? _brushCursorPosition.Value : Vector3.Zero;
-
-                if (_editor.Tool.Tool == EditorToolType.Fill)
-                {
-                    const float FillBrushSize = 0.2f;
-
-                    shape = (int)ObjectBrushShape.Circle + 1;
-                    center = new Vector4(cursorPos.X, cursorPos.Y, cursorPos.Z, Level.SectorSizeUnit * FillBrushSize);
-
-                    if (!_editor.Configuration.ObjectBrush_RandomizeRotation)
-                        rot = _editor.Configuration.ObjectBrush_Rotation;
-                }
-                else
-                {
-                    shape = (int)_editor.Configuration.ObjectBrush_Shape + 1;
-                    center = new Vector4(cursorPos.X, cursorPos.Y, cursorPos.Z, _editor.Configuration.ObjectBrush_Radius);
-
-                    if (_editor.Tool.Tool != EditorToolType.ObjectSelection && _editor.Tool.Tool != EditorToolType.ObjectDeselection && _editor.Tool.Tool != EditorToolType.Eraser)
-                    {
-                        if (_editor.Tool.Tool != EditorToolType.Line && _editor.Configuration.ObjectBrush_FollowMouseDirection && _lastBrushDirectionAngle.HasValue)
-                            rot = _lastBrushDirectionAngle.Value;
-                        else if (_editor.Tool.Tool == EditorToolType.Line || !_editor.Configuration.ObjectBrush_RandomizeRotation || _editor.Configuration.ObjectBrush_FollowMouseDirection)
-                            rot = _editor.Configuration.ObjectBrush_Rotation;
-                    }
-                }
-
-                color.W = density;
+                if (follow && tool != EditorToolType.Line && _lastBrushDirectionAngle is { } angle)
+                    rotation = angle;
+                else if (tool == EditorToolType.Line || !config.ObjectBrush_RandomizeRotation || follow)
+                    rotation = config.ObjectBrush_Rotation;
             }
 
-            return new BrushOverlayState { Shape = shape, Center = center, Color = color, Rotation = rot };
+            return ((int)shape + 1, new Vector4(cursor, radius), new Vector4(Vector3.One, density), rotation);
         }
 
         #endregion
