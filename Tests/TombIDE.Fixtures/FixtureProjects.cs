@@ -22,8 +22,11 @@ public static class FixtureProjects
 	public const string TenFileVersion = "1.7.2.0";
 	public const string TrngProductVersion = "1, 3, 0, 5";
 
-	/// <summary>The <c>ProductVersion</c> of <c>TRNGCE.dll</c>, which numbers its versions in its own way.</summary>
-	public const string TrngceProductVersion = "1, 0, 2, 0";
+	/// <summary>The <c>FileVersion</c> of <c>TRNGCE.dll</c>, which numbers its versions in its own way.</summary>
+	public const string TrngceFileVersion = "1, 0, 2, 0";
+
+	/// <summary>The <c>ProductVersion</c> of <c>TRNGCE.dll</c>, which TombIDE does not read.</summary>
+	public const string TrngceProductVersion = "9, 9, 9, 9";
 	public const string Tr2MainProductVersion = "2.4.1";
 	public const string Tomb3ProductVersion = "3.1.0";
 
@@ -153,7 +156,7 @@ public static class FixtureProjects
 					VersionResource.WriteStampedFile(Path.Combine(root, engineRoot + "Tomb_NextGeneration.dll"), productVersion: TrngProductVersion);
 
 				if (engineId == EngineIds.Trngce)
-					VersionResource.WriteStampedFile(Path.Combine(root, engineRoot + "TRNGCE.dll"), productVersion: TrngceProductVersion);
+					VersionResource.WriteStampedFile(Path.Combine(root, engineRoot + "TRNGCE.dll"), fileVersion: TrngceFileVersion, productVersion: TrngceProductVersion);
 
 				break;
 

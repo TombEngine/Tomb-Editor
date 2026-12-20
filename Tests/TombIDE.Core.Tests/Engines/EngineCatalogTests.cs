@@ -140,7 +140,7 @@ public class EngineCatalogTests
 		Assert.AreEqual(new VersionSource { Format = VersionFormat.Trx }, s_catalog.Get(EngineIds.Tr3x).InstalledVersion);
 		Assert.AreEqual(new VersionSource { FileName = "TR2Main.dll" }, s_catalog.Get(EngineIds.Tr2Main).InstalledVersion);
 		Assert.AreEqual(new VersionSource { FileName = "Tomb_NextGeneration.dll", Format = VersionFormat.SeparatorsNormalized }, s_catalog.Get(EngineIds.Trng).InstalledVersion);
-		Assert.AreEqual(new VersionSource { FileName = "TRNGCE.dll", Format = VersionFormat.SeparatorsNormalized }, s_catalog.Get(EngineIds.Trngce).InstalledVersion);
+		Assert.AreEqual(new VersionSource { FileName = "TRNGCE.dll", Field = VersionField.FileVersion, Format = VersionFormat.SeparatorsNormalized }, s_catalog.Get(EngineIds.Trngce).InstalledVersion);
 		Assert.AreEqual(new VersionSource(), s_catalog.Get(EngineIds.Tomb3).InstalledVersion);
 		Assert.AreEqual(new Version(1, 0), s_catalog.Get(EngineIds.Trle).InstalledVersion.Constant);
 		Assert.IsFalse(s_catalog.Get(EngineIds.Trle).Features.ShowsVersionNumber, "TRLE shows its name, not a version.");

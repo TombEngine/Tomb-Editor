@@ -76,8 +76,8 @@ namespace TombLib.LevelData.Compilers
 
             if (_level.IsNG)
             {
-                ngVersion = DetectTRNGVersion();
-                _supportsTRNGPlugins = NgEngineLibrary.SupportsPlugins(_level.Settings.GameVersion, new Version(ngVersion));
+                ngVersion = NgHeaderVersion.Fixed(_level.Settings.GameVersion) ?? DetectTRNGVersion();
+                _supportsTRNGPlugins = NgHeaderVersion.SupportsPlugins(new Version(ngVersion));
             }
 
             ReportProgress(0, "Tomb Raider Level Compiler");
@@ -568,20 +568,16 @@ namespace TombLib.LevelData.Compilers
 
         public string DetectTRNGVersion()
         {
-            TRVersion.Game version = _level.Settings.GameVersion;
-            string dllName = NgEngineLibrary.FileName(version);
-            string engineName = NgEngineLibrary.EngineName(version);
-
-            var buffer = PathC.GetDirectoryNameTry(_level.Settings.MakeAbsolute(_level.Settings.GameExecutableFilePath)) + "\\" + dllName;
+            var buffer = PathC.GetDirectoryNameTry(_level.Settings.MakeAbsolute(_level.Settings.GameExecutableFilePath)) + "\\" + NgHeaderVersion.TrngLibraryFileName;
             if (File.Exists(buffer))
             {
                 buffer = (FileVersionInfo.GetVersionInfo(buffer)).ProductVersion.Replace(",", ".").Replace(" ", string.Empty);
-                _progressReporter.ReportInfo(engineName + " found, version is " + buffer);
+                _progressReporter.ReportInfo("TRNG found, version is " + buffer);
             }
             else
             {
-                buffer = NgEngineLibrary.FallbackVersion;
-                _progressReporter.ReportWarn(dllName + " wasn't found in game directory. Probably you're using " + engineName + " target on vanilla TR4/TRLE?");
+                buffer = NgHeaderVersion.TrngFallback;
+                _progressReporter.ReportWarn(NgHeaderVersion.TrngLibraryFileName + " wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?");
             }
 
             return buffer;

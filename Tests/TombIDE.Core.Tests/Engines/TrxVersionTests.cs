@@ -79,7 +79,7 @@ public class TrxVersionTests
 	}
 
 	[TestMethod]
-	public void TheCommunityEditionReadsItsVersionFromItsOwnLibrary_NotFromTheOneOfTrng()
+	public void TheCommunityEditionReadsTheFileVersionOfItsOwnLibrary_NotTheLibraryOfTrng()
 	{
 		using var workspace = new FixtureWorkspace();
 		FixtureProject fixture = workspace.CreateProject(EngineIds.Trngce);

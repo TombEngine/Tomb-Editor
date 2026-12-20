@@ -160,7 +160,7 @@ public static class BuiltInEngines
 		ListOrder = 2,
 		Executables = new(["tomb4.exe"], CompanionFile: "TRNGCE.dll", Extends: EngineIds.Trng),
 		Script = ClassicScript(),
-		InstalledVersion = new() { FileName = "TRNGCE.dll", Format = VersionFormat.SeparatorsNormalized },
+		InstalledVersion = new() { FileName = "TRNGCE.dll", Field = VersionField.FileVersion, Format = VersionFormat.SeparatorsNormalized },
 		Features = NgFeatures(),
 		Images = EngineImageSlots.Classic(),
 		Levels = Tr4Levels(),

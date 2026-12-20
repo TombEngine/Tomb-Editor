@@ -44,7 +44,7 @@ public sealed record PlaceableCategoryCount(
 /// <param name="Categories">The number of objects of the loaded wads in each category.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record PlaceableListResult(
-    [property: Description("The game version of the level, whose catalog names the objects: tR1 to tR5, tR1X to tR3X, trng or tombEngine.")] TRVersion.Game Engine,
+    [property: Description("The game version of the level, whose catalog names the objects: tR1 to tR5, tR1X to tR3X, trng, trngce (TRNG Community Edition, which names them as TRNG does) or tombEngine.")] TRVersion.Game Engine,
     [property: Description("The objects of this page: the moveables, then the static meshes, then the sprite sequences, each kind by slot id.")] IReadOnlyList<PlaceableEntry> Objects,
     [property: Description("The number of objects of the loaded wads that match the filters, on all pages. 0 when the level has no loaded wad.")] int Total,
     [property: Description("The position of the first object of this page among the matches, from 0.")] int Offset,
