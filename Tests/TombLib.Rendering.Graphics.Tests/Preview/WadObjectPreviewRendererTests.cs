@@ -285,6 +285,36 @@ public sealed class WadObjectPreviewRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void EnlargedSpriteMapsTheViewportToTexelCenters()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new WadObjectPreviewRenderer(device);
+        using var surface = new OffscreenSurface(device, 81, 65);
+        var image = ImageC.CreateNew(4, 4);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, (byte)(x * 60), (byte)(y * 60), 0);
+        }
+
+        var sprite = new WadTexture(image);
+        var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderSprite(commands, sprite, 81, 65));
+        uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, (y * 81 + x) * 4);
+
+        Assert.AreEqual(0u, Pixel(10, 4));
+        Assert.AreEqual(0xFF000000u, Pixel(12, 4));
+        Assert.AreEqual(0xFF3C3C00u, Pixel(24, 16));
+        Assert.AreEqual(0xFF787800u, Pixel(56, 48));
+        Assert.AreEqual(0xFFB4B400u, Pixel(68, 60));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void WideSpriteRetainsItsAspectAndSamplesBothEndsOfTheOriginal()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

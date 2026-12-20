@@ -225,8 +225,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             if (_bilinear == value)
                 return;
 
-            if (!value && !_pointSampler.IsValid)
-                _pointSampler = _device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Clamp));
+            if (!value)
+                EnsurePointSampler();
 
             // Filtering changes the inset baked into the atlas coordinates.
             InvalidateAll();
@@ -742,7 +742,12 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     private PipelineHandle _spritePipeline;
     private BufferHandle _spriteVertices;
-    private SamplerHandle _spriteSampler;
+
+    private void EnsurePointSampler()
+    {
+        if (!_pointSampler.IsValid)
+            _pointSampler = _device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Clamp));
+    }
 
     private void CreateSpritePipeline()
     {
@@ -769,7 +774,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             DebugName = "WadSpritePreview"
         });
         _spriteVertices = _device.CreateBuffer(new BufferDesc(6 * stride, BufferUsage.DynamicVertex, BufferBindFlags.Vertex), []);
-        _spriteSampler = _device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Clamp));
+        EnsurePointSampler();
     }
 
     /// <summary>Fits a sprite inside the viewport with a five percent margin on each side.</summary>
@@ -784,8 +789,17 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         var extent = size * (0.45f * Math.Min(scale.X, scale.Y));
         var min = viewport * 0.5f - extent;
         var max = viewport * 0.5f + extent;
-        var (layer, start) = GetAtlasUv(texture, Vector2.Zero);
-        var (_, end) = GetAtlasUv(texture, size);
+
+        // Interpolate between texel centers in the packed image, including resized sprites.
+        EnsureAtlasArray();
+        var entry = EnsurePacked(texture);
+        int layer = entry.Layer;
+        var inset = new Vector2(0.5f);
+        var start = (entry.Origin + inset) / AtlasSize;
+        var end = (entry.Origin + size * entry.Scale - inset) / AtlasSize;
+
+        if (entry.Scale == Vector2.Zero)
+            start = end = entry.Origin / AtlasSize;
 
         var topLeft = new SpriteVertex(min, start, uint.MaxValue, (uint)layer);
         var bottomRight = new SpriteVertex(max, end, uint.MaxValue, (uint)layer);
@@ -802,7 +816,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         {
             ConstantBuffers = [_viewCb],
             Textures = [_atlasArray],
-            Samplers = [_spriteSampler]
+            Samplers = [_pointSampler]
         });
         commands.SetVertexBuffers([new(_spriteVertices, 0)]);
         commands.Draw(6, 1, 0);
@@ -1206,9 +1220,6 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         if (_spriteVertices.IsValid)
             _device.Destroy(_spriteVertices);
-
-        if (_spriteSampler.IsValid)
-            _device.Destroy(_spriteSampler);
 
         if (_pointSampler.IsValid)
             _device.Destroy(_pointSampler);
