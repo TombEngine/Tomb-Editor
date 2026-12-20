@@ -100,6 +100,13 @@ that suite runs only on demand in CI (`studio-tests.yml`).
   (it merges the code editor, Markdown and docking themes too). If the cost is noticeable, register only the palette's
   part (QuickPick) in Tomb Editor and leave the editor themes until Tomb Editor gets its Lua editor.
 
+## Planned later: Tomb Editor window chrome
+
+- Tomb Editor's window chrome is not its final design. It gets an overhaul like TombIDE's, with the command search
+  in the title bar of the chrome. That needs a larger UI pass, so it is not scheduled yet; nothing is built for it
+  now, and the command center box stays as it is until then. WadTool is not planned for it (it is not used in a way
+  that needs command search).
+
 ## Remaining cleanup lanes
 
 Done: phases 1 and 2 (configuration, documentation, deletions, WinForms removal, deduplication, solution file, CI
