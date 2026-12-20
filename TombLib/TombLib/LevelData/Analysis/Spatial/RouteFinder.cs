@@ -1,0 +1,168 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using TombLib.LevelData.SectorEnums;
+
+namespace TombLib.LevelData.Analysis.Spatial;
+
+/// <summary>One step of a route: a move, with the jump that makes it when it is a jump.</summary>
+/// <param name="Move">The move.</param>
+/// <param name="Jump">The jump, for a move of <see cref="MoveKind.Jump"/>; otherwise <see langword="null"/>.</param>
+public sealed record RouteStep(Move Move, JumpResult? Jump);
+
+/// <summary>The answer of a route search.</summary>
+/// <param name="Start">The place the route starts from: the start sector, or the floor or water below it that Lara falls to.</param>
+/// <param name="Goal">The place the route goes to, found the same way.</param>
+/// <param name="Found">Whether Lara can get from the start to the goal.</param>
+/// <param name="Steps">The steps of the route, in order; empty when there is none or when the start is the goal.</param>
+/// <param name="Explored">The number of places the search reached.</param>
+/// <param name="Exhausted">Whether the search stopped at its limit of places before it could tell.</param>
+/// <param name="Closest">When there is no route, the reached place nearest to the goal; otherwise <see langword="null"/>.</param>
+/// <param name="ClosestDistance">The straight distance from that place to the goal, in world units.</param>
+public sealed record RouteResult(
+    RoomCell Start,
+    RoomCell Goal,
+    bool Found,
+    IReadOnlyList<RouteStep> Steps,
+    int Explored,
+    bool Exhausted,
+    RoomCell? Closest,
+    float ClosestDistance);
+
+/// <summary>
+/// Finds the easiest route for Lara between two places of a level by the movement rules: walking, crawling, climbing, ladders, safe drops, swimming and
+/// straight running jumps along the axes that land or grab (<see cref="JumpReach"/>), never a jump or fall that hurts her.
+/// </summary>
+/// <remarks>
+/// The search is a shortest path over the places, where a step costs more for the harder moves (a climb more than a walk, a jump more the longer it is), so
+/// the route prefers walking. It reads the level as it is and stops after a number of places, which keeps one search bounded on a large level.
+/// </remarks>
+/// <param name="rules">The movement rules, with the space of the level and the profile.</param>
+public sealed class RouteFinder(MovementRules rules)
+{
+    /// <summary>The number of places a search reaches at most by default.</summary>
+    public const int DefaultMaxPlaces = 200_000;
+
+    /// <summary>Finds a route between two sectors.</summary>
+    /// <param name="start">The sector Lara starts in.</param>
+    /// <param name="goal">The sector she should get to.</param>
+    /// <param name="maxPlaces">The number of places the search reaches at most.</param>
+    /// <returns>The route, or what the search reached.</returns>
+    public RouteResult Find(RoomCell start, RoomCell goal, int maxPlaces = DefaultMaxPlaces)
+    {
+        LevelSpace space = rules.Space;
+        RoomCell from = space.Settle(start);
+        RoomCell to = space.Settle(goal);
+        Vector3 target = Center(to);
+
+        var cost = new Dictionary<RoomCell, float> { [from] = 0.0f };
+        var cameBy = new Dictionary<RoomCell, RouteStep>();
+        var queue = new PriorityQueue<RoomCell, float>();
+        var done = new HashSet<RoomCell>();
+        RoomCell closest = from;
+        float closestDistance = Vector3.Distance(Center(from), target);
+
+        queue.Enqueue(from, 0.0f);
+
+        while (queue.TryDequeue(out RoomCell place, out float placeCost))
+        {
+            if (!done.Add(place))
+                continue;
+
+            if (place == to)
+                return new RouteResult(from, to, true, Trace(cameBy, from, to), done.Count, false, null, 0.0f);
+
+            float distance = Vector3.Distance(Center(place), target);
+
+            if (distance < closestDistance)
+            {
+                closest = place;
+                closestDistance = distance;
+            }
+
+            if (done.Count >= maxPlaces)
+                return new RouteResult(from, to, false, [], done.Count, true, closest, closestDistance);
+
+            foreach (RouteStep step in StepsFrom(place))
+            {
+                if (step.Move.To is not { } next || done.Contains(next))
+                    continue;
+
+                float nextCost = placeCost + CostOf(step);
+
+                if (cost.TryGetValue(next, out float known) && known <= nextCost)
+                    continue;
+
+                cost[next] = nextCost;
+                cameBy[next] = step;
+                queue.Enqueue(next, nextCost);
+            }
+        }
+
+        return new RouteResult(from, to, false, [], done.Count, false, closest, closestDistance);
+    }
+
+    private IEnumerable<RouteStep> StepsFrom(RoomCell place)
+    {
+        foreach (Direction direction in LevelSpace.AxisDirections)
+        {
+            foreach (Move move in rules.MovesToward(place, direction))
+            {
+                if (move.Kind.IsPassable())
+                    yield return new RouteStep(move, null);
+            }
+        }
+
+        foreach (Move move in rules.VerticalMoves(place))
+            yield return new RouteStep(move, null);
+
+        if (place.IsWater)
+            yield break;
+
+        int longestGap = (int)MathF.Floor(rules.Profile.GrabGap);
+
+        foreach (Direction direction in LevelSpace.AxisDirections)
+        {
+            for (int gap = 1; gap <= longestGap; gap++)
+            {
+                JumpResult jump = JumpReach.Judge(rules, place, place.WorldSector + LevelSpace.OffsetOf(direction) * (gap + 1));
+
+                if (jump.BlockedAt is not null)
+                    break;
+
+                if (jump is { Outcome: not JumpOutcome.CannotReach, Hurts: false, Target: { } landing } && !MovementRules.IsDeadly(landing))
+                    yield return new RouteStep(new Move(place, landing, direction, MoveKind.Jump, jump.Rise, 0.0f), jump);
+            }
+        }
+    }
+
+    private static float CostOf(RouteStep step) => step.Move.Kind switch
+    {
+        MoveKind.Walk => 1.0f,
+        MoveKind.Crawl or MoveKind.Swim or MoveKind.EnterWater or MoveKind.Drop => 2.0f,
+        MoveKind.Climb or MoveKind.LeaveWater => 3.0f,
+        MoveKind.Ladder => 3.0f + MathF.Abs(step.Move.Rise) / Level.SectorSizeUnit,
+        MoveKind.Jump => 3.0f + 1.5f * (step.Jump?.Gap ?? 0.0f) + (step.Jump?.Outcome == JumpOutcome.NeedsGrab ? 2.0f : 0.0f),
+        _ => 1.0f
+    };
+
+    private static IReadOnlyList<RouteStep> Trace(Dictionary<RoomCell, RouteStep> cameBy, RoomCell from, RoomCell to)
+    {
+        var steps = new List<RouteStep>();
+
+        for (RoomCell place = to; place != from; place = cameBy[place].Move.From)
+            steps.Add(cameBy[place]);
+
+        steps.Reverse();
+        return steps;
+    }
+
+    private static Vector3 Center(RoomCell place)
+    {
+        VectorInt2 sector = place.WorldSector;
+
+        return new Vector3((sector.X + 0.5f) * Level.SectorSizeUnit, place.FloorAt(0.5f, 0.5f), (sector.Y + 0.5f) * Level.SectorSizeUnit);
+    }
+}
