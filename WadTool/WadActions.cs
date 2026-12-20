@@ -21,6 +21,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
+using TombLib.Wad.AnimationFiles;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -922,20 +923,8 @@ namespace WadTool
         {
             try
             {
-                // Read animation from XML
-                var deserializer = new XmlSerializer(typeof(WadAnimation));
-                TextReader reader = new StreamReader(fileName);
-                object obj = deserializer.Deserialize(reader);
-                var animation = (WadAnimation)obj;
-                reader.Close();
-
-                foreach (var cmd in animation.AnimCommands)
-                {
-                    if (cmd.Type == WadAnimCommandType.FlipEffect || cmd.Type == WadAnimCommandType.PlaySound)
-                        cmd.ConvertLegacyConditions();
-                }
-
-                return animation;
+                using var reader = new StreamReader(fileName);
+                return AnimationXmlReader.Read(reader);
             }
             catch (Exception exc)
             {
@@ -947,191 +936,13 @@ namespace WadTool
 
         public static WadAnimation ImportAnimationFromTrw(string fileName, int sourceAnimIndex)
         {
-            WadAnimation result = new WadAnimation();
+            using var stream = File.OpenRead(fileName);
+            var read = TrwAnimationReader.Read(stream, sourceAnimIndex);
 
-            using (var reader = new BinaryReaderEx(File.OpenRead(fileName)))
-            {
-                int wmVersion = reader.ReadInt32();
-                int fileType = reader.ReadInt32();
+            if (read.StateChangesDropped)
+                logger.Warn(".trw file has incorrect state changes data block");
 
-                // Most common trw type is 190, there is also rare 170 which is
-                // blunt copy of wad data and requires low-level parsing, so we ignore that.
-
-                if (wmVersion != 190)
-                {
-                    throw new Exception("Unknown .trw version");
-                }
-
-                if (fileType != 5)
-                {
-                    throw new Exception("File is not valid .trw file");
-                }
-
-                reader.ReadBytes(4); // Unused
-
-                result.FrameRate = reader.ReadByte();
-
-                reader.ReadBytes(1); // Unused
-
-                result.StateId = reader.ReadUInt16();
-                int speed = reader.ReadInt32();
-                int accel = reader.ReadInt32();
-                int speedLateral = reader.ReadInt32();
-                int accelLateral = reader.ReadInt32();
-
-                reader.ReadBytes(4); // Unused
-
-                short nextAnimation = reader.ReadInt16();
-                result.NextFrame = reader.ReadUInt16();
-                ushort numStateChanges = reader.ReadUInt16();
-
-                reader.ReadBytes(6); // Unused
-
-                // WM keeps NextAnim as index offset, so it may be incorrectly negative
-                result.NextAnimation = (ushort)(MathC.Clamp(sourceAnimIndex + nextAnimation, 0, ushort.MaxValue));
-
-                reader.ReadBytes(4); // Unused
-
-                ushort numCommands = reader.ReadUInt16();
-                logger.Info("Trw animation commands: " + numCommands);
-
-                for (int i = 0; i < numCommands; i++)
-                {
-                    var ac = new WadAnimCommand
-                    {
-                        Type = (WadAnimCommandType)reader.ReadUInt16(),
-                        Parameter1 = reader.ReadInt16(),
-                        Parameter2 = reader.ReadInt16(),
-                        Parameter3 = reader.ReadInt16()
-                    };
-
-                    result.AnimCommands.Add(ac);
-                }
-
-                reader.ReadBytes(8); // Unused
-
-                uint numKeyFrames = reader.ReadUInt32();
-                logger.Info("Trw animation keyframes: " + numKeyFrames);
-
-                if (numKeyFrames == 0)
-                {
-                    throw new Exception(".trw file does not contain valid frames");
-                }
-
-                for (int i = 0; i < numKeyFrames; i++)
-                {
-                    var frame = new WadKeyFrame();
-
-                    short x1 = reader.ReadInt16();
-                    short x2 = reader.ReadInt16();
-                    int y1 = -reader.ReadInt16();
-                    int y2 = -reader.ReadInt16();
-                    short z1 = reader.ReadInt16();
-                    short z2 = reader.ReadInt16();
-                    Vector3 min = new Vector3(x1, y1, z1);
-                    Vector3 max = new Vector3(x2, y2, z2);
-
-                    frame.BoundingBox = new BoundingBox(min, max);
-
-                    short offX = reader.ReadInt16();
-                    int offY = -reader.ReadInt16();
-                    short offZ = reader.ReadInt16();
-
-                    frame.Offset = new Vector3(offX, offY, offZ);
-
-                    ushort numBones = reader.ReadUInt16();
-
-                    for (int j = 0; j < numBones; j++)
-                    {
-                        const float factor = 360.0f / 1024.0f;
-                        float rotX = -reader.ReadInt16() * factor;
-                        float rotY = reader.ReadInt16() * factor;
-                        float rotZ = -reader.ReadInt16() * factor;
-
-                        WadKeyFrameRotation rot = new WadKeyFrameRotation
-                        {
-                            Rotations = new Vector3(rotX, rotY, rotZ)
-                        };
-                        frame.Angles.Add(rot);
-                    }
-
-                    result.KeyFrames.Add(frame);
-                }
-
-                try
-                {
-                    for (int i = 0; i < numStateChanges; i++)
-                    {
-                        var sc = new WadStateChange
-                        {
-                            StateId = reader.ReadUInt16()
-                        };
-                        ushort numAnimDispatches = reader.ReadUInt16();
-
-                        reader.ReadBytes(2); // Unused
-
-                        // VB6 padding
-                        int padCounter = 10;
-                        reader.ReadBytes(padCounter);
-
-                        for (int j = 0; j < numAnimDispatches; j++)
-                        {
-                            var disp = new WadAnimDispatch
-                            {
-                                InFrame = reader.ReadUInt16(),
-                                OutFrame = reader.ReadUInt16()
-                            };
-
-                            nextAnimation = reader.ReadInt16();
-                            disp.NextAnimation = (ushort)(MathC.Clamp(sourceAnimIndex + nextAnimation, 0, ushort.MaxValue));
-
-                            disp.NextLowFrame = reader.ReadUInt16();
-
-                            sc.Dispatches.Add(disp);
-                            padCounter += 4; // 4 bytes per 1 dispatch, don't ask why.
-                        }
-
-                        result.StateChanges.Add(sc);
-
-                        // VB6 padding
-                        reader.ReadBytes(padCounter);
-                    }
-                }
-                catch
-                {
-                    // In case unexpected VB6 padding is encountered, reset state changes
-                    // and continue importing anyway.
-
-                    logger.Warn(".trw file has incorrect state changes data block");
-                    result.StateChanges.Clear();
-                }
-
-                // New velocities
-                float acceleration = accel / 65536.0f;
-                result.StartVelocity = speed / 65536.0f;
-
-                float lateralAcceleration = accelLateral / 65536.0f;
-                result.StartLateralVelocity = speedLateral / 65536.0f;
-
-                if (result.KeyFrames.Count != 0 && result.FrameRate != 0)
-                {
-                    result.EndVelocity = result.StartVelocity + acceleration *
-                                        (result.KeyFrames.Count - 1) * result.FrameRate;
-                    result.EndLateralVelocity = result.StartLateralVelocity + lateralAcceleration *
-                                               (result.KeyFrames.Count - 1) * result.FrameRate;
-                }
-                else
-                {
-                    // Basic foolproofness for potentially broken animations
-                    result.EndVelocity = result.StartVelocity;
-                    result.EndLateralVelocity = result.StartLateralVelocity;
-                }
-
-                // WM was not aware of EndFrame field so we calculate that
-                result.EndFrame = (ushort)(result.GetRealNumberOfFrames() - 1);
-            }
-
-            return result;
+            return read.Animation;
         }
 
         public static WadAnimation ImportAnimationFromModel(WadToolClass tool, IWindowOwner owner, int nodeCount, string fileName)
@@ -1220,25 +1031,7 @@ namespace WadTool
                 return null;
             }
 
-            var animation = new WadAnimation
-            {
-                Name = animToImport.Name
-            };
-
-            foreach (var frame in animToImport.Frames)
-            {
-                var keyFrame = new WadKeyFrame
-                {
-                    Offset = frame.Offset
-                };
-                frame.Angles.ForEach(angle => keyFrame.Angles.Add(new WadKeyFrameRotation() { Rotations = angle }));
-
-                animation.KeyFrames.Add(keyFrame);
-            }
-
-            animation.EndFrame = (ushort)(animToImport.Frames.Count - 1);
-
-            return animation;
+            return AnimationFile.FromModel(animToImport);
         }
 
         public static void EditSkeleton(WadToolClass tool, IWindowOwner owner)
