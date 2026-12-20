@@ -1,0 +1,80 @@
+== TR1 ==
+Hall: vertices=10 faces=4
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TR2 ==
+Hall: vertices=10 faces=4
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TR3 ==
+Hall: vertices=10 faces=3
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TR4 ==
+Hall: vertices=10 faces=3
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TR5 ==
+Hall: vertices=10 faces=3
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TR1X ==
+Hall: vertices=10 faces=4
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TR2X ==
+Hall: vertices=10 faces=4
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TR3X ==
+Hall: vertices=10 faces=3
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TRNG ==
+Hall: vertices=10 faces=3
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
+== TombEngine ==
+Hall: vertices=10 faces=3
+Annex: vertices=4 faces=1
+Upper: vertices=0 faces=0
+Hall (Flipped): vertices=0 faces=0
+Island: vertices=0 faces=0
+Shapes: vertices=252 faces=258
+Side: vertices=50 faces=44
