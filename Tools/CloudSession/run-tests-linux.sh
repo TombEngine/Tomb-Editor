@@ -19,7 +19,7 @@ projects=""
 while [ $# -gt 0 ] && [ "$1" != "--" ]; do projects="$projects $1"; shift; done
 [ "${1:-}" = "--" ] && shift
 [ -n "$projects" ] || { echo "Name at least one test project, e.g. TombLib.Tests" >&2; exit 2; }
-drawing="$HOME/.nuget/packages/system.drawing.common/6.0.0/lib/net6.0/System.Drawing.Common.dll"
+drawing="$HOME/.nuget/packages/system.drawing.common/6.0.0/runtimes/unix/lib/net6.0/System.Drawing.Common.dll"
 [ -f "$drawing" ] || { echo "Missing $drawing: restore any project that references System.Drawing.Common 6.0.0" >&2; exit 2; }
 status=0
 for p in $projects; do
