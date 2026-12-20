@@ -16,7 +16,7 @@ public sealed class PanelRenderingAnimationEditorTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
-    public void RotationRingOnlyInterceptsClicksAfterSelectingABone()
+    public void RotationRingRequiresASelectedBoneAndPublishesTheUpdatedPoseDuringDrag()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
@@ -86,6 +86,28 @@ public sealed class PanelRenderingAnimationEditorTests
                 SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 25));
                 SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 25));
                 Assert.AreEqual(rotation, editor.CurrentKeyFrame.Quaternions[0]);
+
+                Quaternion? displayed = null;
+                panel.PointerDragged += (_, _) => displayed = editor.CurrentKeyFrame.Quaternions[0];
+                SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
+                Assert.AreEqual(3, picks);
+                SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 25));
+                var firstRotation = editor.CurrentKeyFrame.Quaternions[0];
+                Assert.AreNotEqual(rotation, firstRotation);
+                Assert.AreEqual(firstRotation, displayed);
+
+                SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 35));
+                var lastRotation = editor.CurrentKeyFrame.Quaternions[0];
+                Assert.AreNotEqual(firstRotation, lastRotation);
+                Assert.AreEqual(lastRotation, displayed);
+
+                // WM_CANCELMODE ends the drag even if the next message still carries MK_LBUTTON.
+                SendMessage(panel.Handle, 0x001F, 0, 0);
+                displayed = null;
+                SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 45));
+                SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 45));
+                Assert.IsNull(displayed);
+                Assert.AreEqual(lastRotation, editor.CurrentKeyFrame.Quaternions[0]);
             }
             finally
             {

@@ -352,9 +352,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     {
         base.OnMouseMove(e);
 
-        if (e.Button == PointerButtons.Left)
-            PointerDragged?.Invoke(this, EventArgs.Empty);
-
         var isNavigating = e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle;
 
         // Gizmo hover and dragging are irrelevant while the camera is being orbited or panned.
@@ -368,6 +365,10 @@ public class PanelRenderingAnimationEditor : RenderingPanel
             if (_gizmo.MouseMoved(Camera.GetViewProjectionMatrix(clientSize.Width, clientSize.Height), ray))
                 Invalidate();
         }
+
+        // Transform fields must read the pose produced by this mouse move.
+        if (e.Button == PointerButtons.Left)
+            PointerDragged?.Invoke(this, EventArgs.Empty);
 
         if (isNavigating)
         {
