@@ -54,12 +54,57 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     public AnimationMesh? SelectedMesh
     {
         get { return _selectedMesh; }
-        set { _selectedMesh = value; Invalidate(); }
+        set
+        {
+            if (_selectedMesh != value)
+            {
+                ResetGizmoInteraction();
+                _selectedMesh = value;
+            }
+
+            Invalidate();
+        }
     }
     private AnimationMesh? _selectedMesh;
 
+    private int SelectedBoneIndex
+    {
+        get
+        {
+            if (_editor?.ValidAnimationAndFrames != true || _model is null || _selectedMesh is null)
+                return -1;
+
+            return _model.Meshes.IndexOf(_selectedMesh);
+        }
+    }
+
+    private bool CanPickGizmo => !DisablePicking && Configuration.AnimationEditor_ShowGizmo && SelectedBoneIndex >= 0;
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public bool DisablePicking { get; set; }
+    public bool DisablePicking
+    {
+        get => _disablePicking;
+        set
+        {
+            if (_disablePicking == value)
+                return;
+
+            _disablePicking = value;
+
+            if (value)
+                ResetGizmoInteraction();
+
+            Invalidate();
+        }
+    }
+
+    private bool _disablePicking;
+
+    private void ResetGizmoInteraction()
+    {
+        _gizmo?.MouseUp();
+        _gizmo?.GizmoUpdateHoverEffect(null);
+    }
 
     // General state
     private AnimationEditor? _editor;
@@ -146,7 +191,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         var size = ClientSize;
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
         bool animated = _editor.ValidAnimationAndFrames;
-        int selected = animated && SelectedMesh is not null ? Model.Meshes.IndexOf(SelectedMesh) : -1;
+        int selected = SelectedBoneIndex;
         bool showSkin = _editor.Wad.GameVersion == TRVersion.Game.TombEngine && Configuration.AnimationEditor_ShowSkin && display.Skin is not null;
         viewport.Begin();
 
@@ -249,7 +294,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                 var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
 
                 // Try to do gizmo picking
-                if (Configuration.AnimationEditor_ShowGizmo)
+                if (CanPickGizmo)
                 {
                     var result = _gizmo.DoPicking(ray);
                     if (result is not null)
@@ -313,7 +358,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         var isNavigating = e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle;
 
         // Gizmo hover and dragging are irrelevant while the camera is being orbited or panned.
-        if (!isNavigating && _gizmo is not null && Configuration.AnimationEditor_ShowGizmo)
+        if (!isNavigating && _gizmo is not null && CanPickGizmo)
         {
             var clientSize = ClientSize;
             var ray = Ray.GetPickRay(Camera, clientSize, e.X, e.Y);

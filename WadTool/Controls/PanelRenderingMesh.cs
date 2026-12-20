@@ -35,8 +35,8 @@ public class PanelRenderingMesh : RenderingPanel
             if (_mesh == value)
                 return;
 
+            ResetMeshInteraction();
             _viewport?.Objects.InvalidateAll();
-            _lastPickedVertex = -1;
             _mesh = value;
             _previewMesh = _mesh is null ? null : _mesh.Clone();
             InitializeVertexBuffer();
@@ -71,7 +71,7 @@ public class PanelRenderingMesh : RenderingPanel
                 ColorizeVertexWeights();
 
             CurrentElement = -1;
-            _lastPickedVertex = -1;
+            ResetMeshInteraction();
             _editingMode = value;
             Invalidate();
         }
@@ -195,6 +195,9 @@ public class PanelRenderingMesh : RenderingPanel
         {
             if (_drawInformationForAllElements == value)
                 return;
+
+            if (!value && EditingMode == MeshEditingMode.Sphere)
+                ResetMeshInteraction();
 
             _drawInformationForAllElements = value;
             Invalidate();
@@ -585,7 +588,7 @@ public class PanelRenderingMesh : RenderingPanel
         {
             TryPickElement(e.X, e.Y, true);
         }
-        else if (EditingMode == MeshEditingMode.Sphere)
+        else if (EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
             var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
 
@@ -607,10 +610,16 @@ public class PanelRenderingMesh : RenderingPanel
 
     protected override void OnPointerCanceled()
     {
-        _actionStarted = false;
+        ResetMeshInteraction();
+        Invalidate();
+    }
 
-        if (_gizmo?.MouseUp() == true)
-            Invalidate();
+    private void ResetMeshInteraction()
+    {
+        _actionStarted = false;
+        _lastPickedVertex = -1;
+        _gizmo?.MouseUp();
+        _gizmo?.GizmoUpdateHoverEffect(null);
     }
 
     protected override void OnMouseUp(PointerEventArgs e)

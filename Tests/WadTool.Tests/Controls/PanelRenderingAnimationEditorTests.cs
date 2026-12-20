@@ -1,0 +1,125 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using TestSupport;
+using TombLib.Graphics;
+using TombLib.Utils;
+using TombLib.Wad;
+using WadTool.Controls;
+using WadTool.Tests.Characterization;
+
+namespace WadTool.Tests.Controls;
+
+[TestClass]
+[DoNotParallelize]
+public sealed class PanelRenderingAnimationEditorTests
+{
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void RotationRingOnlyInterceptsClicksAfterSelectingABone()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            var tool = scope.Tool;
+            tool.Configuration.AnimationEditor_ShowGizmo = true;
+            var moveable = CreateMoveable();
+            var wad = new Wad2();
+            wad.Moveables.Add(moveable.Id, moveable);
+            scope.Destination = wad;
+            var editor = new AnimationEditor(tool, wad, moveable.Id);
+            editor.CurrentAnim = editor.Animations[0];
+            using var panel = new PanelRenderingAnimationEditor();
+            panel.InitializeRendering(editor, null);
+            panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+            var window = new Window
+            {
+                Content = panel,
+                Width = 400,
+                Height = 400,
+                Left = -10000,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+
+            try
+            {
+                window.Show();
+                int picks = 0;
+                tool.EditorEventRaised += message =>
+                {
+                    if (message is WadToolClass.AnimationEditorGizmoPickedEvent)
+                        picks++;
+                };
+
+                var size = panel.ClientSize;
+                float offset = tool.Configuration.GizmoAnimationEditor_Size / MathF.Sqrt(2.0f);
+                var projected = Vector4.Transform(new Vector4(offset, offset, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+                int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
+                int y = (int)Math.Round((1.0f - projected.Y / projected.W) * size.Height * 0.5f);
+
+                void Click()
+                {
+                    nint point = (y << 16) | x;
+                    SendMessage(panel.Handle, 0x0201, 1, point);
+                    SendMessage(panel.Handle, 0x0202, 0, point);
+                }
+
+                Click();
+                Assert.AreEqual(0, picks);
+                Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
+                Click();
+                Assert.AreEqual(1, picks);
+                tool.Configuration.AnimationEditor_ShowGizmo = false;
+                Click();
+                Assert.AreEqual(1, picks);
+
+                tool.Configuration.AnimationEditor_ShowGizmo = true;
+                var rotation = editor.CurrentKeyFrame.Quaternions[0];
+                SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
+                Assert.AreEqual(2, picks);
+                panel.DisablePicking = true;
+                panel.DisablePicking = false;
+                SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 25));
+                SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 25));
+                Assert.AreEqual(rotation, editor.CurrentKeyFrame.Quaternions[0]);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static WadMoveable CreateMoveable()
+    {
+        var mesh = new WadMesh
+        {
+            VertexPositions = [new(-500, -500, 0), new(0, 500, 0), new(500, -500, 0)],
+            Polys =
+            [
+                new WadPolygon
+                {
+                    Shape = WadPolygonShape.Triangle,
+                    Index1 = 1,
+                    Index2 = 2,
+                    Texture = new TextureArea { DoubleSided = true, Texture = new WadTexture(ImageC.Red) }
+                }
+            ]
+        };
+        var moveable = new WadMoveable(new WadMoveableId(35));
+        moveable.Bones.Add(new WadBone { Name = "Root", Mesh = mesh });
+        var animation = new WadAnimation();
+        var frame = new WadKeyFrame { BoundingBox = mesh.CalculateBoundingBox() };
+        frame.Angles.Add(new WadKeyFrameRotation());
+        animation.KeyFrames.Add(frame);
+        moveable.Animations.Add(animation);
+        return moveable;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
+}
