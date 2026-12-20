@@ -109,7 +109,7 @@ public class LevelBuildCommandTests
         Assert.AreEqual((LaraCheck.CheckId, LevelFindingSeverity.Error, (int?)null), (start.Check, start.Severity, start.Room), "No Lara concerns the level as a whole.");
         CollectionAssert.AreEqual(LevelChecks.All.Select(static check => check.Id).ToArray(), noLara.Checks.Select(static check => check.Id).ToArray(), "Every check ran.");
 
-        Assert.AreEqual(4, withLara.Total);
+        Assert.AreEqual(5, withLara.Total);
         LevelFindingEntry lara = withLara.Findings[0];
         Assert.AreEqual((LaraCheck.CheckId, (int?)FixtureLevel.HallSlot, (int?)7, (int?)7), (lara.Check, lara.Room, lara.X, lara.Z), "The fixture has no wad, so Lara is left out: named at her sector.");
         LevelFindingEntry cutOff = withLara.Findings[1];
@@ -117,13 +117,17 @@ public class LevelBuildCommandTests
         Assert.IsNull(cutOff.X);
         Assert.IsFalse(string.IsNullOrEmpty(cutOff.RoomName));
 
+        LevelFindingEntry upper = withLara.Findings[4];
+        Assert.AreEqual((PlayabilityCheck.CheckId, LevelFindingSeverity.Warning, (int?)FixtureLevel.UpperSlot), (upper.Check, upper.Severity, upper.Room),
+            "A ceiling portal joins the water of the upper room to the hall, but Lara does not get up into it.");
+
         Assert.AreEqual(cutOff, island.Findings.Single());
         Assert.AreEqual(lara, errorsOnly.Findings.Single());
         Assert.AreEqual(PortalCheck.CheckId, portalsOnly.Checks.Single().Id);
         Assert.AreEqual(0, portalsOnly.Total, "The portals of the fixture were made the way the editor makes them.");
 
         Assert.AreEqual(lara, firstPage.Findings.Single());
-        Assert.AreEqual((4, 3), (firstPage.Total, firstPage.Remaining));
+        Assert.AreEqual((5, 4), (firstPage.Total, firstPage.Remaining));
         Assert.AreNotEqual(noLara.Fingerprint, withLara.Fingerprint);
 
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, unknown.Outcome);

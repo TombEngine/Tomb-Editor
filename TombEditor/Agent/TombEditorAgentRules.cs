@@ -16,6 +16,7 @@ using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
+using TombEditor.Commands.Playability;
 using TombEditor.Commands.Rules;
 using TombEditor.Commands.Seams;
 using TombEditor.Commands.Spatial;
@@ -39,7 +40,7 @@ namespace TombEditor.Agent;
 /// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the
 /// texturing assistant <c>textures.tiles</c> (how the tiles of a texture join) and <c>textures.check</c> (what breaks the texturing of rooms, with suggested fixes it never applies), what a trigger
 /// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>, the level checks
-/// <c>level.check</c> and the log of the last compile <c>level.compile-log</c>.
+/// <c>level.check</c>, the play-through of the level from Lara's start <c>level.playability</c> and the log of the last compile <c>level.compile-log</c>.
 /// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture and editing an animated set are undo steps of the level settings, like the other edits), the movement limits of the level (<c>rules.set-movement</c> and
@@ -114,6 +115,7 @@ public static class TombEditorAgentRules
         LevelBuildCommandIds.Compile,
         LevelBuildCommandIds.CompileLog,
         LevelBuildCommandIds.Check,
+        PlayabilityCommandIds.Check,
 
         // Space.
         SpatialCommandIds.At,
