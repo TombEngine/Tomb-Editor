@@ -188,8 +188,15 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 ### WadTool and SoundTool
 
 - **AG-40. WadTool coverage.** Open, save and create wads; import, export, copy and rename objects between wads;
-  the per-object settings; animation listing (AG-23 can measure jump distances from Lara's animations). No mesh,
-  texture or animation editing: level-building agents use wads, they do not author them.
+  importing statics and bone meshes from model files, replacing and exporting textures, the per-object settings,
+  animation listing (AG-23 can measure jump distances from Lara's animations) and the properties of animations. No
+  fine editing (bone posing, skeleton edits, vertex editing, key frames): that is Blender's job, through its own MCP
+  server or by hand.
+- **AG-42. WadTool animation import.** Import an animation into a moveable from a model file (FBX, DAE and the other
+  formats the editor reads, choosing the animation in the file by index or name instead of in a dialog), from the
+  editor's XML or from TRW, as a new animation or in place of one, with the bone count checked. With AG-40 this covers
+  bringing a Blender model in: copy a moveable with the right skeleton, import the meshes of its bones and its
+  animations. Importing a whole rigged moveable (skeleton and all) is new editor work and not part of this item.
 - **AG-41. SoundTool coverage.** Edit the properties of a sound (volume, range, chance, pitch, flags, sample order) and
   of the catalog; the rest is covered.
 
