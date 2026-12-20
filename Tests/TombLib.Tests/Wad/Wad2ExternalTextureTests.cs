@@ -1,3 +1,4 @@
+using System.Text;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -84,6 +85,37 @@ public sealed class Wad2ExternalTextureTests
         Assert.AreEqual(Path.Combine(project + " moved", "Wads", "texture.png"), Texture(wad).Image.FileName);
     }
 
+    [TestMethod]
+    public void AnEmbeddedTextureWithAStoredName_StaysEmbedded_ThroughASave()
+    {
+        // Wads written before the relative path chunk existed keep the source file of an embedded texture in its name.
+        // A different image at that file shows whether the loader reads the file or the copy stored in the wad.
+        var project = Path.Combine(_root, "Project");
+        Directory.CreateDirectory(Path.Combine(project, "Wads"));
+        Directory.CreateDirectory(Path.Combine(project, "Textures"));
+        var sourcePath = TexturePath(project);
+        WadFixture.StripeTexture(16, 16).Image.SaveToFile(sourcePath);
+
+        var image = WadFixture.CheckerTexture(16, 16).Image;
+        image.FileName = sourcePath;
+        var embedded = new WadTexture(image);
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        wad.Statics.Add(new WadStaticId(1), WadFixture.Static(1, embedded, WadMeshLightingType.Normals));
+        Wad2Writer.SaveToFile(wad, WadPath(project));
+        HideRelativePathChunks(WadPath(project));
+
+        wad = Load(project);
+        Assert.AreEqual(embedded.Hash, Texture(wad).Hash);
+        Assert.IsTrue(string.IsNullOrEmpty(Texture(wad).Image.FileName));
+        Assert.IsNull(Texture(wad).AbsolutePath);
+        Wad2Writer.SaveToFile(wad, WadPath(project));
+
+        wad = Load(project);
+        Assert.AreEqual(embedded.Hash, Texture(wad).Hash);
+        Assert.IsTrue(string.IsNullOrEmpty(Texture(wad).Image.FileName));
+        Assert.IsNull(Texture(wad).AbsolutePath);
+    }
+
     private static string WadPath(string project) => Path.Combine(project, "Wads", "test.wad2");
 
     private static string TexturePath(string project) => Path.Combine(project, "Textures", "texture.png");
@@ -91,6 +123,30 @@ public sealed class Wad2ExternalTextureTests
     private static Wad2 Load(string project) => Wad2Loader.LoadFromFile(WadPath(project), withSounds: false);
 
     private static WadTexture Texture(Wad2 wad) => wad.MeshTexturesUnique.Single();
+
+    /// <summary>
+    /// Makes a wad look as if it was written before the relative path chunk of textures existed: the chunk id is renamed to
+    /// one of the same length that the loader does not know, so every chunk size stays valid and the loader skips it.
+    /// </summary>
+    private static void HideRelativePathChunks(string wadPath)
+    {
+        var bytes = File.ReadAllBytes(wadPath);
+        var from = Encoding.ASCII.GetBytes("W2TxtRelPath");
+        var to = Encoding.ASCII.GetBytes("W2TxtOldPath");
+        int replaced = 0;
+
+        for (int i = 0; i <= bytes.Length - from.Length; i++)
+        {
+            if (bytes.AsSpan(i, from.Length).SequenceEqual(from))
+            {
+                to.CopyTo(bytes, i);
+                replaced++;
+            }
+        }
+
+        Assert.AreEqual(1, replaced);
+        File.WriteAllBytes(wadPath, bytes);
+    }
 
     /// <summary>Writes a project with a wad in "Wads" whose static uses an external texture in "Textures".</summary>
     /// <returns>The hash of the texture.</returns>

@@ -85,10 +85,18 @@ was touched.
   the wad's folder as the file (so a save writes the same link), and logs an NLog warning, the warning style of the
   wad IO code (`Wad2Writer`, `Tr4WadOperations`). A file that exists but fails to decode is also logged. A wad loaded
   from a stream without a file name no longer throws on a missing absolute path.
+- **Embedded textures do not change.** Only a texture with a stored relative path is external; one without (an embedded
+  texture, or any texture of a wad written before the relative path chunk existed, whose name chunk may still hold its
+  source file) keeps an empty file name and no `AbsolutePath`, as before, so it stays embedded through a save. A first
+  version of this fix gave such a texture its stored name as its file, which a save would have turned into an external
+  link (found in review).
 - **Test (Linux, passes).** `Tests/TombLib.Tests/Wad/Wad2ExternalTextureTests.cs`, in a temporary folder: a project
   moved twice still finds its texture; a missing texture uses the stored copy, keeps its link through a save and loads
   the file once it is back; a texture moved next to the wad is found there and linked there. All three fail on the old
-  loader.
+  loader. A fourth test writes a wad whose embedded texture has a stored name but no relative path chunk (the chunk id
+  is renamed in the file to one the loader skips, so every chunk size stays valid), with a different image at the named
+  file: the texture keeps the stored pixels and no file name, and stays embedded through a save. It fails on the first
+  version of this fix.
 - **Check on Windows to close the issue.** Make a wad with an external texture in a project folder, save, rename the
   project folder, open and save the wad, rename the folder again and open it: the texture list must show the texture as
   external (`[Ext] ...`) and the material editor must open for it. Also delete the texture file, open and save the
@@ -99,12 +107,13 @@ was touched.
 
 ## Tests run on Linux
 
-- `TombLib.Tests`, whole project: 474 passed, the failures are exactly those in `Tools/CloudSession/linux-test-baseline.txt`
-  (17 more passing than the baseline count: the new tests).
+- `TombLib.Tests`, whole project: 475 passed, the failures are exactly those in `Tools/CloudSession/linux-test-baseline.txt`
+  (18 more passing than the baseline count: the new tests).
 - `WadTool.Tests --filter MeshEditorWindowViewModelTests`: the new test fails on Linux for lack of WPF, as expected; the
   three Vulkan tests are skipped there.
-- Full solution build: 0 errors. No new warnings in the touched files (the warnings left in `MeshEditorWindowViewModel.cs`,
-  `PanelRenderingMesh.cs` and `Wad2Loader.cs` are on lines this branch did not change).
+- Full solution build: 0 errors. No new warnings in the touched files (the warnings left in `MeshEditorWindowViewModel.cs`
+  and `PanelRenderingMesh.cs` are on lines this branch did not change; `Wad2Loader.cs` has no nullable warning left, only
+  the older CA2022 on the magic number read).
 
 ## Check on Windows
 
@@ -113,9 +122,19 @@ was touched.
 
 ## Notes for review
 
-- `Wad2Loader.cs` has no `#nullable enable`: enabling it shows 13 warnings in loaders this branch does not touch
-  (sprites, metadata, Lua properties), and fixing them would cascade through the chunk readers. The new logic is in
-  `ExternalTextureFile.cs`, which has nullable analysis on.
+- `Wad2Loader.cs` now has `#nullable enable` (AGENTS.md, Nullability), and the 13 warnings it showed are fixed:
+  - the new `TryLoadExternalTexture` takes `string? wadFileName` and gives `[NotNullWhen(true)] out string? loadedPath`;
+    the texture data and absolute path locals are nullable;
+  - the Lua property name and value locals are nullable (the existing `IsNullOrEmpty` and null checks already guard them);
+  - the texture and sprite tables start empty instead of `null`. A valid wad writes both chunks before anything that
+    looks them up, so nothing changes for it; in a broken wad a lookup before the table now fails with
+    `KeyNotFoundException` instead of `NullReferenceException`, and `ChunkReader` logs and skips that chunk either way;
+  - a sprite chunk without image data now throws `InvalidDataException` with a message instead of a
+    `NullReferenceException` inside `ImageC.FromByteArray`; `ChunkReader` handles both the same way.
+- The new logger field of `Wad2Loader` is `s_logger` (AGENTS.md naming), although `Wad2Writer` still uses `logger`.
+- Review nit not taken: picking several already-listed images in one file dialog shows one message per image. Merging
+  them into one message needs a wording for mixed picks (some added, some already listed, which one ends selected), and
+  the test of that view model runs only on Windows; left as is.
 - Seen while reading, not changed: `AddTexture(isExternal: false)` keeps the file name that `ImageC.FromFile` sets on
   the image, and `Wad2Writer` treats any image with a file name as external, so "add embedded texture" seems to store
   an external link too (`ReplaceTexture` clears the file name for the embedded case). Worth an issue of its own.
