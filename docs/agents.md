@@ -45,6 +45,11 @@ of the current user (no network port), off by default, with an explicit allow-li
 - **Units stated.** Every number says its unit (sectors, clicks of 256 units, world units, degrees).
 - **Described for the model.** Every command, argument and answer field has a description, because the agent reads
   them to decide what to call.
+- **Bounded answers.** A list that can grow with the level (sectors, faces, objects) is paged or capped, says how
+  much is left, and has a filter, so one answer never floods the agent's context.
+- **Engine support stated.** A command or argument that the level's engine does not support (volumes before
+  TombEngine, sun lights before TR3) refuses with an answer that says so, not a vague failure.
+
 
 ### Turning it on
 
@@ -81,8 +86,15 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 
 ### Tomb Editor
 
+- **AG-09. Level files.** New, open, save and save as for `.prj2` levels, through the editor's own paths (the same
+  checks for unsaved work as WadTool's `file.*` commands: refuse to replace unsaved work unless told, and the
+  description tells the agent to ask the user first). When an agent session starts, the editor saves a backup copy
+  of the level next to it, so no agent session can lose the user's work.
 - **AG-10. Start the bridge** (`TombEditor/Agent`). Controller, setting, approval prompt and relay, copied from WadTool
-  and SoundTool; the existing allow-list goes live. Depends on AG-01.
+  and SoundTool; the existing allow-list goes live. Depends on AG-01. Two more commands come with it: an agent may undo its own newest steps,
+  and only while no step of the user's came after them (`edit.undo` stays off the allow-list, so an agent never takes
+  back the user's work); and a focus command moves the editor's view and selection to a room, sector or object, so
+  the user can follow what the agent is doing.
 - **AG-11. Level queries.** `level.summary` (rooms, counts, settings, engine), `rooms.get` (one room with its portals,
   flip and alternate rooms, ambient light, flags), `portals.list`, `sectors.get` extended with diagonal and extra split
   heights and per-face texture ids, `triggers.list`, `lights.list`, `volumes.list`, `eventSets.list`, `textures.list`
@@ -98,7 +110,9 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   section, so an agent sees the shape of a room without an image.
 - **AG-14. Texturing commands.** Apply a texture to faces or an area, by rule (floors, walls, ceilings, slopes), with
   alignment, rotation, flipping and UV mode; copy texturing from one room to another; load and remove level textures;
-  animated texture sets.
+  animated texture sets. A texture preview query answers texture tiles (one, or a contact
+  sheet of a page with their indexes) as images in the MCP answer, cut from the texture pages without the renderer,
+  so a model that can see knows stone from grass instead of guessing from file names.
 - **AG-15. Lighting commands.** Add, move and edit lights (type, color, intensity, radius, direction), room ambient and
   sun settings, and relight.
 - **AG-16. Level data commands.** Triggers, volumes and event sets, flip maps, level settings (engine, wads, sounds,
@@ -183,7 +197,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   settings, plugins, and the level's script entries.
 - **AG-31. Build and play.** Build the project, start and stop the game, read the game log.
 - **AG-32. Scripting coverage.** Write files directly in auto mode (each as one undo step), create and rename files,
-  run the script checks.
+  run the script checks. For TombEngine levels the server also offers the TombEngine Lua API
+  reference that `LuaApiBuilder` generates (an MCP resource), so an agent writes level scripts against the real API.
 
 ### WadTool and SoundTool
 
