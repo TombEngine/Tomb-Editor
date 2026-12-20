@@ -782,13 +782,10 @@ namespace TombEditor
 
             AddCommand("Delete", "Delete", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (args.Editor.SelectedObject != null)
+                if (DeleteCommandTarget.IsSelectedObject(args.Editor.Mode, args.Editor.SelectedObject, args.Editor.SelectedRoom))
                 {
-                    if (args.Editor.Mode != EditorMode.Map2D || (args.Editor.SelectedObject is PortalInstance || args.Editor.SelectedObject is TriggerInstance))
-                    {
-                        EditorActions.DeleteObject(args.Editor.SelectedObject, args.Window);
-                        return;
-                    }
+                    EditorActions.DeleteObject(args.Editor.SelectedObject, args.Window);
+                    return;
                 }
 
                 if (args.Editor.Mode == EditorMode.Map2D)
