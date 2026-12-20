@@ -33,6 +33,9 @@ changed, and no agent-bridge file was touched.
   (`CanvasLeft`, `CanvasTop`, the link grips and hit tests follow), and writes a clamped position only when the node is
   moved. Opening an event therefore does not change the model, so the OK close pushes no undo step and does not mark
   the level changed. A node is re-clamped when its measured height changes.
+- A new node (dropped, placed from the context menu or placed below the selected node) is stored clamped with the
+  same rule, using its width and the estimated height of a fresh node, so its stored and shown positions agree
+  (`NodeEditorViewModel.ToGridPosition`). Before, only its top-left corner was kept on the canvas.
 - The optional "reset positions" command was not added: with the clamp every node is reachable, and a reset needs a
   layout rule, which is not trivial.
 - Tests: `NodeCanvasBoundsTests` (TombEditor.Tests, 7 tests) run on Linux and pass. `NodeViewModelPlacementTests`
@@ -52,26 +55,46 @@ changed, and no agent-bridge file was touched.
   place on a monitor of another scale (the reporter had 100% and 150%), and it was only clamped to the whole virtual
   screen in the units of the system DPI, so the Object (OCB) window could open off every monitor.
 - Fix:
-  - The position is now saved and restored in the pixels of the virtual desktop with the toolkit's windowing
-    extensions (`Window.GetBounds()`, `Window.GetOwnerBounds()`, `Window.FitToScreens()`), as the toolkit documents.
-    The apps are per-monitor DPI aware, so these pixels mean the same on every monitor. Old saved values in DIPs are
-    read as pixels; no migration (nothing has shipped), and the result is always kept on a monitor.
-  - `RememberedWindowPosition.Plan` (pure, TombLib.WPF) decides: an owned window ignores a remembered position that is
-    not on the monitor of its owner (or covers no monitor) and keeps its start location, so a CenterOwner dialog
-    centers over its owner; any other remembered position is moved onto the work area of the monitor it covers most,
-    or the nearest one when it covers none, keeping the size (a window larger than the work area starts at its
-    top-left corner). Without a known monitor the start location is kept.
-  - `MonitorWorkAreas` reads the work areas through `EnumDisplayMonitors`/`GetMonitorInfo`.
-- Tests: `RememberedWindowPositionTests` (TombLib.Tests, 8 tests) run on Linux and pass.
-- Not verified here: the WPF side (`RestorePosition` in `WindowConfiguration`) needs Windows. A window that calls
-  `ConfigureWindow` before it is shown (both MainWindows) now gets its native handle created early through
-  `GetBounds()`, as `FitToScreens` does anyway; watch the main window start for a regression.
-- Check on Windows to close the issue: two monitors, ideally of different scales (100% and 150%). Open two Tomb
-  Editor instances, one per monitor. In the instance on monitor 1, open and move the Object window ('O'), the trigger
-  window and the color/settings dialogs, then close them. In the instance on monitor 2, open the same windows: they
-  open centered over that instance, not on monitor 1. Move one on monitor 2 and close it; reopen it there: it opens
-  where it was closed. Unplug or rearrange a monitor so a remembered position lies off-screen: the window opens on a
-  monitor. Run `DialogCenteringTests` in DarkUI.WPF.Tests and the TombEditor dialog tests.
+  - The position is saved and restored in the pixels of the virtual desktop with the toolkit's windowing extensions
+    (`Window.GetBounds()`, `Window.GetOwnerBounds()`, `Window.FitToScreens()`). The apps are per-monitor DPI aware,
+    so these pixels mean the same on every monitor. Old saved values are read as the new kind; no migration
+    (nothing has shipped), and the result is always kept on a monitor.
+  - An owned window keeps its position relative to the frame of its owner (`RememberedWindowPosition`, pure,
+    TombLib.WPF): `Remember` stores the offset of the window from the owner's top-left corner, `Restore` adds it to
+    the owner's frame. Each instance therefore opens a dialog beside its own main window, and a dialog that a user
+    keeps on the monitor next to the main window opens there again. A window without an owner (the main windows)
+    keeps its position on the desktop. Fitting to the monitors (the monitor the window covers most, else the one
+    under its corner, else the primary; moved onto the work area) is left to the toolkit's `FitToScreens`, so the
+    suite has no second fitting algorithm and no monitor enumeration of its own.
+  - A window whose owner is minimized has no frame to measure from: its position is neither saved nor restored then.
+    An owned window closed at exactly the offset (-1,-1) from its owner reads as "never moved" and opens at its start
+    location.
+  - A window configured before it is shown (both main windows, which call `ConfigureWindow` in their constructor)
+    no longer gets its native handle created early: the position, and the maximized state after it, are applied in
+    a one-shot `SourceInitialized` handler, which still runs before the window appears. Windows configured once
+    shown (dialogs configured on `Loaded`, the dialog service) are moved at once, as before.
+- Behavior change from the first version of this fix: it ignored a remembered position that was not on the owner's
+  monitor, which broke a dialog kept on purpose on the other monitor (it re-centered over the owner every time). The
+  owner-relative position keeps both cases working. A dialog now also follows its owner when the main window was
+  moved between sessions, instead of opening at a fixed place on the desktop.
+- Tests: `RememberedWindowPositionTests` (TombLib.Tests, 3 tests, run on Linux and pass): a dialog closed by an
+  instance on one monitor opens beside the owner of an instance on the other monitor; a dialog kept on the monitor
+  next to its owner opens there again; a window without an owner opens where it was closed. They run the result
+  through the toolkit's `WindowFitPlanner`, as `FitToScreens` does.
+- Not verified here: the WPF side (`WindowConfiguration`) needs Windows.
+- Check on Windows to close the issue: two monitors, ideally of different scales (100% and 150%).
+  - Two instances: open two Tomb Editor instances, one per monitor. In the instance on monitor 1, open and move the
+    Object window ('O'), the trigger window and the color/settings dialogs, then close them. In the instance on
+    monitor 2, open the same windows: they open beside that instance's main window, at the same offset, not on
+    monitor 1.
+  - One instance: move a dialog (Find textures, Search, Trigger, Object) to the monitor without the main window and
+    close it; reopen it: it opens there again. Move the main window to the other monitor and reopen it: it opens at
+    the same offset from the main window, kept on a monitor.
+  - Start-up: close Tomb Editor and WadTool with their main window moved (and once maximized) on the second monitor
+    and start them again: the main window opens there (maximized on that monitor), and the 3D viewports and docked
+    panels come up as before.
+  - Unplug or rearrange a monitor so a remembered position lies off-screen: the window opens on a monitor.
+  - Run `DialogCenteringTests` in DarkUI.WPF.Tests and the TombEditor dialog tests.
 
 ## PR #1308, Undo.cs hunk: flyby camera undo drops the depth of field
 
@@ -79,6 +102,10 @@ changed, and no agent-bridge file was touched.
   number, timer, flags, speed, FOV, roll and rotation, but not `DofDistance`, `DofRange`, `DofStrength` and `DofMode`.
 - Fix: the hunk of PR #1308 by Stranger1992 applied as is (credited in the commit). The previous/next navigation of
   that PR was not ported.
+- `Undo.cs` now has `#nullable enable` (the TombEditor project disables nullable). It revealed few warnings: the
+  room of an undo instance and the parent room of an adjoining-room undo are nullable (`EditorUndoRedoBatch` and
+  `MoveRoomsUndoInstance` pass `null`), and the validity check of an object add/remove undo treats a missing room
+  as "cannot undo" instead of dereferencing it.
 - Test: `FlybyCameraUndoTests` (TombEditor.Tests) needs Windows (it builds an `Editor`).
 - Check on Windows: open a flyby camera, change its depth of field fields, OK, then undo: the old values return; redo
   applies the new ones.
@@ -86,7 +113,7 @@ changed, and no agent-bridge file was touched.
 ## Tests run on Linux
 
 - TombEditor.Core.Tests `LevelRendererTests` on Lavapipe with `TOMBEDITOR_VK_VALIDATION=1`: 32 of 32 pass.
-- TombLib.Tests `RememberedWindowPositionTests`: 8 of 8 pass; the Architecture and RepositoryHygiene tests pass.
+- TombLib.Tests `RememberedWindowPositionTests`: 3 of 3 pass; the Architecture and RepositoryHygiene tests pass.
 - TombEditor.Tests `NodeCanvasBoundsTests`: 7 of 7 pass.
 - Need Windows: `NodeViewModelPlacementTests` and `FlybyCameraUndoTests` (TombEditor.Tests; they fail on Linux in
   `KeyboardLayoutDetector`, user32, like the other `Editor` tests in the baseline).
@@ -101,15 +128,7 @@ Full solution build: 0 errors; no new warnings in the touched files.
 
 ## Library candidates (IDEKit)
 
-- `Nickelony.Toolkit.Windowing.Wpf`: a public way to list the screens, for example `WindowExtensions.GetScreens()`
-  returning the `IReadOnlyList<ScreenDescriptor>` that the internal `WindowsInterop.GetScreens()` already builds for
-  `FitToScreens`. Any app that restores a window and needs to know which monitor a rectangle or an owner is on wants
-  it; the suite now has three copies of the same `EnumDisplayMonitors` code (`TombIDE/TombIDE/Hosting/ScreenList.cs`,
-  `DarkUI/DarkUI.WPF/AvalonDock/FloatingWindowRescuer.cs`, `TombLib/TombLib.WPF/MonitorWorkAreas.cs`).
-- Better still, a remembered-placement call on top of it, for example
-  `WindowExtensions.TryRestoreOnOwnerScreen(this Window window, int x, int y)`: keep the remembered position when it
-  is on the monitor of the visible owner (fitted to its working area), otherwise leave the window to its start
-  location and return `false`. This is general (any multi-instance app with a shared settings file has the problem)
-  and would replace `MonitorWorkAreas`, `RememberedWindowPosition` and `RestorePosition` in `WindowConfiguration`.
-  `WindowFitPlanner` could take the rule as an option of `WindowFitRequest` (for example `RequireScreenOf`), which
-  reshapes its existing API slightly.
+None. The first version of the #932 fix proposed a public screen list and a restore-on-owner's-screen call for
+`Nickelony.Toolkit.Windowing.Wpf`; the owner-relative position needs neither. It uses only the public
+`GetBounds`, `GetOwnerBounds`, `GetVisibleOwner`, `FitToScreens` and `WindowFitPlanner`, and the conversion to and
+from an offset is two lines that do not justify library API.
