@@ -29,7 +29,7 @@ heights.
    `triggers.add` for other triggers (`triggers.options` lists the types of the engine).
 7. Light: see Lighting. Then `level.check` and `level.compile`.
 
-Every edit is one undo step; `agent.undo` takes back your own steps.
+Every edit is one undo step; `edit.undo-own` takes back your own steps.
 
 ## Movement limits of this level
 
