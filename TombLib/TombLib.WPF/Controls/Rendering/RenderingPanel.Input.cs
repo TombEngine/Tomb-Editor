@@ -163,10 +163,12 @@ public partial class RenderingPanel
         PressedButtons |= button;
         var args = CreateMouseArgs(state, point, button, doubleClick ? 2 : 1);
 
-        if (doubleClick)
+        // Windows sends the double-click message in place of the second button down.
+        OnMouseDown(args);
+
+        // A press handler may have opened a dialog or transferred capture.
+        if (doubleClick && !_disposing && _windowHandle == hwnd && (PressedButtons & button) != 0)
             OnMouseDoubleClick(args);
-        else
-            OnMouseDown(args);
     }
 
     private void EndPress(PointerButtons button, IntPtr state, IntPtr point)
