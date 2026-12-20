@@ -6,7 +6,7 @@ using TombLib.LevelData.SectorEnums;
 namespace TombLib.Tests.LevelData.Analysis.TextViews;
 
 /// <summary>
-/// The top-down text map of a room (<see cref="RoomTextMap"/>): north up, the walls, diagonal walls and portal openings of the plan, the shapes of the
+/// The top-down text map of a room (<see cref="RoomTextMap"/>): north up, the plan grid with its walls, diagonal walls and portal openings, the shapes of the
 /// floor and the ceiling in clicks, the objects and the flags, a legend that covers every symbol a grid holds, and the cut of a large area.
 /// </summary>
 [TestClass]
