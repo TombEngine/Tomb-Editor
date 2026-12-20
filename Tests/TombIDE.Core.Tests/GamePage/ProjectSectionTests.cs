@@ -1,6 +1,9 @@
+using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Shell;
+using TombIDE.Core.Utilities;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.Game;
+using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Presentation.StartPage;
 using EngineIds = TombIDE.Fixtures.EngineIds;
@@ -77,6 +80,65 @@ public class ProjectSectionTests
 
 		Assert.AreEqual(1, _harness.Parts.Prompts.Errors.Count, "A folder that cannot be shown is told.");
 		Assert.AreEqual("TombIDE.Shell.Game.ShowFailed(" + levels.FullPath + ")", _harness.Parts.Prompts.Errors[0], "The text names the folder and never carries the message of the exception.");
+	}
+
+	[TestMethod]
+	public async Task OpenLogOpensTheLogThatTheGameWroteLast_AndCannotRunWhileTheGameHasWrittenNone()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Ten);
+		GameLogViewModel log = page.Project.Log;
+		ShellCommand command = _harness.Parts.Shell.Commands.Find(GameCommandIds.OpenLog) ?? throw new AssertFailedException("The Command Center has no entry for the log.");
+
+		Assert.IsFalse(log.HasLog);
+		Assert.IsFalse(command.CanRun, "There is no log to open.");
+		Assert.AreEqual("TombIDE.Shell.Game.Log.None", log.NoLogText, "The row says why Open Log cannot run.");
+
+		var monday = new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc);
+		string older = WriteLog("older.txt", monday);
+		string newer = WriteLog("newer.txt", monday.AddHours(1));
+
+		await page.RefreshAsync();
+
+		Assert.IsTrue(command.CanRun, "The page read the logs again.");
+		Assert.IsTrue(FolderPaths.IsSame(newer, log.FullPath), "The row shows the log of the last run.");
+		Assert.AreEqual(string.Empty, log.NoLogText);
+
+		// The game ran again after the page read the logs: Open Log opens the log of that run.
+		string latest = WriteLog("latest.txt", monday.AddHours(2));
+
+		await log.OpenCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(1, _harness.Parts.Starter.Files.Count);
+		Assert.IsTrue(FolderPaths.IsSame(latest, _harness.Parts.Starter.Files[0]));
+		Assert.IsTrue(FolderPaths.IsSame(latest, log.FullPath));
+		Assert.IsTrue(File.Exists(older), "Opening a log changes no log.");
+	}
+
+	[TestMethod]
+	public async Task ALogThatCannotBeOpenedIsToldByItsPath_AndLogsDeletedSinceThePageReadThemAreNotOpened()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Ten);
+		GameLogViewModel log = page.Project.Log;
+		string path = WriteLog("run.txt", DateTime.UtcNow);
+
+		await page.RefreshAsync();
+
+		_harness.Parts.Starter.Failure = new IOException("no program for .txt");
+
+		await log.OpenCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(1, _harness.Parts.Prompts.Errors.Count);
+		Assert.IsTrue(_harness.Parts.Prompts.Errors[0].StartsWith("TombIDE.Shell.Game.Log.OpenFailed(", StringComparison.Ordinal), "The text names the file and never carries the message of the exception.");
+		StringAssert.Contains(_harness.Parts.Prompts.Errors[0], Path.GetFileName(path));
+
+		_harness.Parts.Starter.Failure = null;
+		File.Delete(path);
+
+		await log.OpenCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(0, _harness.Parts.Starter.Files.Count, "A log that is gone is not opened.");
+		Assert.IsFalse(log.HasLog, "The row follows what the command found.");
+		Assert.IsFalse(log.OpenCommand.CanExecute(null));
 	}
 
 	[TestMethod]
@@ -425,6 +487,20 @@ public class ProjectSectionTests
 		{
 			page.Busy.Changed -= OnChanged;
 		}
+	}
+
+	// Writes a log where the engine of the project writes its logs, as written at a time.
+	private string WriteLog(string name, DateTime writtenUtc)
+	{
+		Project project = _harness.Project;
+		string path = Path.Combine(project.EngineRoot, project.Engine.Logs.Folders[0], name);
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+		File.WriteAllText(path, "log of " + name);
+		File.SetLastWriteTimeUtc(path, writtenUtc);
+
+		return path;
 	}
 
 	private StartPageProjectRow OpenStartPageRow()

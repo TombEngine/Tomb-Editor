@@ -32,7 +32,6 @@ public static class AgentServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddTombIdeAgent(this IServiceCollection services)
 	{
-		services.AddSingleton<IGameLogReader, GameLogReader>();
 		services.AddSingleton<IGameStopper, GameStopper>();
 
 		services.AddCommandContributor<ProjectCommands>();

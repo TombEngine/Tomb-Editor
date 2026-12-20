@@ -20,8 +20,9 @@ namespace TombIDE.Presentation.Game;
 /// <param name="LauncherNames">Checks the new name of the launcher and renames it.</param>
 /// <param name="Splash">Reads and writes <c>splash.xml</c>.</param>
 /// <param name="Launcher">Decides whether Live Preview can run, and runs it.</param>
+/// <param name="Logs">Finds the logs that the game wrote.</param>
 /// <param name="Folders">Plans and applies a change of the script, levels or plugins folder.</param>
-/// <param name="Starter">Shows a folder or a file in the file explorer.</param>
+/// <param name="Starter">Shows a folder or a file in the file explorer, and opens a log of the game.</param>
 /// <param name="Dialogs">Asks for files and folders.</param>
 /// <param name="Prompts">Tells the user what could not be done, and asks before a change of a folder.</param>
 /// <param name="Status">Where the page tells what it did, with Undo.</param>
@@ -36,6 +37,7 @@ public sealed record GameServices(
 	ILauncherRenamer LauncherNames,
 	ISplashSettingsStore Splash,
 	IGameLauncher Launcher,
+	IGameLogReader Logs,
 	ProjectFolderService Folders,
 	IProgramStarter Starter,
 	IDialogService Dialogs,

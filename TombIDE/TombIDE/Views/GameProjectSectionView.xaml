@@ -207,5 +207,49 @@
 					ItemsSource="{Binding Locations}" />
 			</Grid>
 		</Border>
+
+		<!--  The log that the game wrote last, with Open Log; while there is none, the line says why Open Log cannot run.  -->
+		<Border Style="{StaticResource SettingsRow}">
+			<Grid ColumnDefinitions="272,24,*">
+				<StackPanel>
+					<TextBlock
+						Style="{StaticResource SettingsTitle}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Project.Log}" />
+					<TextBlock
+						Style="{StaticResource SettingsDescription}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Project.LogDescription}" />
+				</StackPanel>
+				<StackPanel Grid.Column="2" DataContext="{Binding Log}">
+					<TextBlock
+						AutomationProperties.AutomationId="GameLogPath"
+						Text="{Binding FullPath}"
+						TextTrimming="CharacterEllipsis"
+						ToolTip="{Binding FullPath}"
+						Visibility="{Binding HasLog, Converter={StaticResource VisibleIfTrue}}" />
+					<TextBlock
+						AutomationProperties.AutomationId="GameNoLog"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding NoLogText}"
+						TextWrapping="Wrap"
+						Visibility="{Binding HasLog, Converter={StaticResource InverseVisibility}}" />
+					<Button
+						Margin="-6,8,0,0"
+						AutomationProperties.AutomationId="OpenGameLog"
+						Command="{Binding OpenCommand}"
+						Style="{StaticResource GameActionButton}">
+						<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+							<Image
+								Width="16"
+								Height="16"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding Source=Misc/file, Converter={StaticResource IconImage}}" />
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{loc:Localize ~TombIDE.Shell.Game.View.OpenLog}" />
+						</spaced:SpacedStackPanel>
+					</Button>
+				</StackPanel>
+			</Grid>
+		</Border>
 	</StackPanel>
 </UserControl>
