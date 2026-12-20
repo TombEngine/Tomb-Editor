@@ -190,7 +190,8 @@ public partial class RenderingPanel
         OnMouseUp(CreateMouseArgs(state, point, button));
     }
 
-    private void CancelPointer()
+    /// <summary>Releases capture and discards pending button releases for the interrupted gesture.</summary>
+    protected void CancelPointer()
     {
         _manualCapture = false;
 

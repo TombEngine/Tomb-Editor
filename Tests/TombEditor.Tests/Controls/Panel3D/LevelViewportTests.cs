@@ -174,6 +174,57 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void ChangingSelectionDuringTranslationCannotMoveTheNextObjectOrCorruptUndo()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var room = editor.SelectedRoom;
+            var origin = room.GetLocalCenter();
+            var first = new CameraInstance { Position = origin };
+            var second = new CameraInstance { Position = origin + Vector3.UnitZ * 256.0f };
+            room.AddObject(editor.Level, first);
+            room.AddObject(editor.Level, second);
+            editor.SelectedObject = first;
+            editor.UndoManager.ClearAll();
+            panel.Camera = new ArcBallCamera(first.WorldPosition, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+            SampleCamera(panel);
+
+            var size = panel.ClientSize;
+            float offset = editor.Configuration.Gizmo_Size * 1.13f;
+            var tip = new Vector4(first.WorldPosition + Vector3.UnitX * offset, 1);
+            var projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+            int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
+            int y = size.Height / 2;
+
+            SendMessage(panel.Handle, 0x0200, 0, (y << 16) | x);
+            SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
+            SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 25));
+            var moved = first.Position;
+            Assert.AreNotEqual(origin, moved);
+
+            var otherPosition = second.Position;
+            Assert.IsTrue(panel.Capture);
+            editor.SelectedObject = second;
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 50));
+            SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 50));
+            Assert.AreSame(second, editor.SelectedObject);
+            Assert.AreEqual(otherPosition, second.Position);
+            Assert.AreEqual(moved, first.Position);
+
+            editor.UndoManager.Undo();
+            Assert.AreEqual(origin, first.Position);
+            Assert.AreEqual(otherPosition, second.Position);
+
+            editor.UndoManager.Redo();
+            Assert.AreEqual(moved, first.Position);
+            Assert.AreEqual(otherPosition, second.Position);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ReleasingAnUnrelatedKeyPreservesNavigationUntilFocusMoves()
     {
         WithViewport((_, panel, _) =>

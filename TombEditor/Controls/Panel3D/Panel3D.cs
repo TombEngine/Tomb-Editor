@@ -367,8 +367,19 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            if (obj is Editor.SelectedObjectChangedEvent)
+            if (obj is Editor.SelectedObjectChangedEvent selectionChange)
+            {
                 _highlightedObjects = HighlightedObjects.Create(_editor.SelectedObject);
+                _gizmo?.ResetInteraction();
+
+                if (_gizmoEnabled)
+                {
+                    CancelPointer();
+
+                    if (selectionChange.Previous is GhostBlockInstance { Room: { } room })
+                        _editor.RoomSectorPropertiesChange(room);
+                }
+            }
 
             if (obj is Editor.HighlightedSplitChangedEvent)
                 Invalidate(false);
