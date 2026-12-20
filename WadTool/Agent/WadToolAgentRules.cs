@@ -11,9 +11,9 @@ namespace WadTool.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The reads describe the open wads, one object in full, its textures and the animations of a moveable. The actions name every object by kind and slot, and an animation or a texture by its
-/// index with the fingerprint of the list that gave the index; they never read what the user has selected: an action that the user starts from a menu is run with the selected objects as its
-/// argument, and a run without ids is invalid. Every change of the destination wad is one undo step of the user.
+/// The reads describe the open wads, one object in full, its textures, the animations of a moveable and those of an animation file. The actions name every object by kind and slot, and an
+/// animation or a texture by its index with the fingerprint of the list that gave the index; they never read what the user has selected: an action that the user starts from a menu is run with
+/// the selected objects as its argument, and a run without ids is invalid. Every change of the destination wad is one undo step of the user.
 /// </para>
 /// <para>
 /// The wad files are reached through the commands that take a full path and never ask: <c>wad.new</c> and <c>wad.open</c> refuse while the destination has unsaved changes unless the agent
@@ -40,6 +40,7 @@ public static class WadToolAgentRules
         WadToolCommandIds.ObjectGet,
         WadToolCommandIds.TexturesList,
         WadToolCommandIds.AnimationsList,
+        WadToolCommandIds.AnimationFileList,
         WadToolCommandIds.WadNew,
         WadToolCommandIds.WadOpen,
         WadToolCommandIds.WadSave,
@@ -61,7 +62,8 @@ public static class WadToolAgentRules
         WadToolCommandIds.TextureExport,
         WadToolCommandIds.AnimationAdd,
         WadToolCommandIds.AnimationDelete,
-        WadToolCommandIds.AnimationSetProperties
+        WadToolCommandIds.AnimationSetProperties,
+        WadToolCommandIds.AnimationImport
     ];
 
     /// <summary>Creates the rule.</summary>

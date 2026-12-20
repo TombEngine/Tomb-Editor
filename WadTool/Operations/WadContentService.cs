@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Wad.AnimationFiles;
 using WadTool.History;
 
 namespace WadTool.Operations;
@@ -410,6 +411,44 @@ public sealed class WadContentService
         var replacement = WadAnimationEdits.WithProperties(moveable, index, changes);
 
         return replacement is not null && Commit("StepSetAnimationProperties", wad, replacement);
+    }
+
+    /// <summary>Reads the animations of an animation file.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="preset">The animation preset of the 3D importer, or <see langword="null"/> for the default.</param>
+    /// <returns>The animations of the file.</returns>
+    /// <exception cref="ArgumentException">The path, its format or the preset is not valid.</exception>
+    /// <exception cref="InvalidOperationException">The file could not be read, or it has no animation.</exception>
+    public AnimationFileContents ReadAnimationFile(string? path, string? preset)
+        => WadAnimationFiles.Read(path, preset, _tool.Configuration.GeometryIO_LastUsedAnimationPresetName, 0);
+
+    /// <summary>Imports an animation of a file into a moveable of the destination wad, as a new animation at the end of its list or in place of one.</summary>
+    /// <param name="id">The moveable.</param>
+    /// <param name="request">The file, the animation in it, and where it goes.</param>
+    /// <param name="fingerprint">The fingerprint of the animation list, or <see langword="null"/> to skip the check.</param>
+    /// <returns>What was imported, and what may need a fix.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, the list changed, or the file could not be read.</exception>
+    /// <exception cref="ArgumentException">The moveable, the file, the choice of its animation or the index is not valid, or the skeletons differ.</exception>
+    public AnimationImportOutcome ImportAnimation(IWadObjectId id, AnimationImportRequest request, string? fingerprint)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var moveable = RequireMoveable(WadArea.Destination, id);
+
+        WadAnimationEdits.RequireFingerprint(moveable, fingerprint);
+
+        // The index is checked before the file is read.
+        if (request.Replace is { } replace)
+            WadAnimationEdits.RequireIndex(moveable, replace);
+
+        // The next animations of a TRW file are relative to the index that the animation gets.
+        int index = request.Replace ?? moveable.Animations.Count;
+        var contents = WadAnimationFiles.Read(request.Path, request.Preset, _tool.Configuration.GeometryIO_LastUsedAnimationPresetName, index);
+        var source = AnimationFile.Choose(contents, request.FileAnimationIndex, request.FileAnimationName);
+        var replacement = WadAnimationImport.With(moveable, source, request.Replace, request.Name, Path.GetFileNameWithoutExtension(request.Path) ?? string.Empty);
+
+        Commit("StepImportAnimation", wad, replacement);
+
+        return new AnimationImportOutcome(index, contents.Format, source, [.. contents.Warnings, .. WadAnimationImport.CheckReferences(replacement, index)]);
     }
 
     // Puts a new instance of an object into its slot as one step.

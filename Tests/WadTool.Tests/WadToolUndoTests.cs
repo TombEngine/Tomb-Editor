@@ -54,6 +54,7 @@ public class WadToolUndoTests
         string folder = Directory.CreateTempSubdirectory("WadToolUndoTests").FullName;
         string meshFile = Path.Combine(folder, "mesh.obj");
         string imageFile = Path.Combine(folder, "image.png");
+        string animationFile = Path.Combine(folder, "animation.anim");
         var fan = new WadObjectIdArgument(WadObjectIdArgument.Moveable, 470);
 
         var cases = new (string Id, Action<WadToolTestHost> Arrange, object Arguments)[]
@@ -68,6 +69,7 @@ public class WadToolUndoTests
             (WadToolCommandIds.AnimationAdd, _ => { }, new AddAnimationArguments(new(WadObjectIdArgument.Moveable, 35), CopyFrom: new(new(WadObjectIdArgument.Moveable, 35), 0))),
             (WadToolCommandIds.AnimationDelete, _ => { }, new DeleteAnimationArguments(new(WadObjectIdArgument.Moveable, 35), 0)),
             (WadToolCommandIds.AnimationSetProperties, _ => { }, new SetAnimationPropertiesArguments(new(WadObjectIdArgument.Moveable, 35), 0, Name: "Renamed", FrameRate: 2, StateId: 3)),
+            (WadToolCommandIds.AnimationImport, host => ExportAnimation(host, animationFile), new ImportAnimationArguments(new(WadObjectIdArgument.Moveable, 35), animationFile, Replace: 0)),
             (WadToolCommandIds.LightingToVertexColors, _ => { }, new ObjectIdsArguments(s_everything)),
             (WadToolCommandIds.LightingToNormals, _ => { }, new ObjectIdsArguments(s_everything)),
             (WadToolCommandIds.UvToUvMapped, _ => { }, new ObjectIdsArguments(s_everything)),
@@ -516,6 +518,13 @@ public class WadToolUndoTests
 
     private static void ExportMesh(WadToolTestHost host, string path)
         => RunUnrecorded(host, WadToolCommandIds.MeshExport, new ExportMeshArguments(new(WadObjectIdArgument.Static, 5), path, Overwrite: true));
+
+    private static void ExportAnimation(WadToolTestHost host, string path)
+    {
+        var moveable = host.Tool.DestinationWad.Moveables[new WadMoveableId(35)];
+
+        Assert.IsTrue(WadActions.ExportAnimationToXml(moveable, moveable.Animations[2], path));
+    }
 
     private static void WriteImage(string path)
     {

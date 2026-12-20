@@ -80,6 +80,7 @@ public class WadToolUndoSafetyTests
         [WadToolCommandIds.AnimationAdd] = ("Recorded", "replaces a moveable with a copy that has one more animation"),
         [WadToolCommandIds.AnimationDelete] = ("Recorded", "replaces a moveable with a copy that has one animation less"),
         [WadToolCommandIds.AnimationSetProperties] = ("Recorded", "replaces a moveable with a copy whose animation has other parameters"),
+        [WadToolCommandIds.AnimationImport] = ("Recorded", "replaces a moveable with a copy that has an animation of a file added or in place of one"),
         [WadToolCommandIds.ToolsAnimatedTextures] = ("Nothing", "changes the animated texture sets, which no step holds; the unsaved mark stays set"),
         [WadToolCommandIds.ToolsMeshEditor] = ("Barrier", "the mesh editor commits into the meshes of the wad"),
         [WadToolCommandIds.ToolsItemProperties] = ("Barrier", "the properties are written into the objects"),

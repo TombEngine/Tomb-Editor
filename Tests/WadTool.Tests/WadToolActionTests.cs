@@ -408,6 +408,81 @@ public class WadToolActionTests
         });
     }
 
+    [TestMethod]
+    public void AnAnimationImportReadsBackWhatItChanged_AndAnotherSkeletonOrAStaleListIsRefusedWithoutAStep()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var tool = host.Tool;
+            var folder = Directory.CreateTempSubdirectory("WadToolActionTests");
+
+            try
+            {
+                tool.DestinationWad = WadFixture.Create();
+                host.Dialogs.Strict = true;
+                host.Messages.Strict = true;
+
+                // Walk of the four bones of Lara, as the animation editor exports it.
+                string file = Path.Combine(folder.FullName, "walk.anim");
+                var lara = new WadObjectIdArgument(WadObjectIdArgument.Moveable, 35);
+                var laraMoveable = tool.DestinationWad.Moveables[new WadMoveableId(35)];
+
+                Assert.IsTrue(WadActions.ExportAnimationToXml(laraMoveable, laraMoveable.Animations[1], file));
+
+                var contents = Run(host, WadToolCommandIds.AnimationFileList, new ListAnimationFileArguments(file)).ReadValue<AnimationFileList>()
+                    ?? throw new AssertFailedException("animationFile.list answered nothing.");
+
+                Assert.AreEqual("xml", contents.Format);
+                Assert.IsTrue(contents.HasProperties);
+                Assert.AreEqual("Walk", contents.Animations.Single().Name);
+                Assert.AreEqual(4, contents.Animations.Single().Bones);
+
+                // The moveable of two bones refuses it, and nothing changes.
+                int steps = host.History.UndoDescriptions.Count;
+                var refused = Run(host, WadToolCommandIds.AnimationImport, new ImportAnimationArguments(new(WadObjectIdArgument.Moveable, 37), file));
+
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome);
+                StringAssert.Contains(refused.Message, "rotates 4 bones");
+                Assert.AreEqual(1, tool.DestinationWad.Moveables[new WadMoveableId(37)].Animations.Count);
+                Assert.AreEqual(steps, host.History.UndoDescriptions.Count);
+
+                // As a new animation, with its parameters from the file.
+                var list = Run(host, WadToolCommandIds.AnimationsList, new ObjectArguments(lara)).ReadValue<AnimationList>() ?? throw new AssertFailedException("animations.list answered nothing.");
+                var added = Run(host, WadToolCommandIds.AnimationImport, new ImportAnimationArguments(lara, file, Name: "Walk again", Fingerprint: list.Fingerprint)).ReadValue<ImportAnimationResult>()
+                    ?? throw new AssertFailedException("animation.import answered nothing.");
+
+                Assert.IsFalse(added.Replaced);
+                Assert.IsTrue(added.PropertiesFromFile);
+                Assert.AreEqual(3, added.Animation.Index);
+                Assert.AreEqual(4, added.Count);
+                Assert.AreEqual("Walk again", added.Animation.Name);
+                Assert.AreEqual(6, added.Animation.KeyFrames);
+                Assert.AreEqual(2, added.Animation.NextAnimation);
+                Assert.AreEqual(0, added.Warnings.Count, string.Join(" ", added.Warnings));
+
+                // The old list is stale now; the answer gives the new fingerprint.
+                Assert.AreEqual(CommandRunOutcome.Failed, Run(host, WadToolCommandIds.AnimationImport, new ImportAnimationArguments(lara, file, Replace: 0, Fingerprint: list.Fingerprint)).Outcome);
+
+                var replaced = Run(host, WadToolCommandIds.AnimationImport, new ImportAnimationArguments(lara, file, Replace: 0, Fingerprint: added.Fingerprint)).ReadValue<ImportAnimationResult>()
+                    ?? throw new AssertFailedException("animation.import answered nothing.");
+
+                Assert.IsTrue(replaced.Replaced);
+                Assert.AreEqual(0, replaced.Animation.Index);
+                Assert.AreEqual("Walk", replaced.Animation.Name, "The file names the animation that it replaces.");
+                Assert.AreEqual(4, replaced.Count);
+                Assert.AreEqual(steps + 2, host.History.UndoDescriptions.Count, "Each import is one step.");
+
+                Assert.AreEqual(0, host.Dialogs.Calls);
+                Assert.AreEqual(0, host.Messages.Calls);
+            }
+            finally
+            {
+                folder.Delete(true);
+            }
+        });
+    }
+
     private static CommandRunResult RunJson(WadToolTestHost host, string id, string json)
         => host.Host.RunAsync(new CommandRunRequest(id, JsonDocument.Parse(json).RootElement)).GetAwaiter().GetResult();
 

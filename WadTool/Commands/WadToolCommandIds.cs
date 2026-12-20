@@ -67,6 +67,10 @@ public static class WadToolCommandIds
     public const string AnimationDelete = "animation.delete";
     public const string AnimationSetProperties = "animation.setProperties";
 
+    // Animations from files without the animation editor, for agents.
+    public const string AnimationFileList = "animationFile.list";
+    public const string AnimationImport = "animation.import";
+
     // Tools and help.
     public const string ToolsAnimatedTextures = "tools.animatedTextures";
     public const string ToolsMeshEditor = "tools.meshEditor";
