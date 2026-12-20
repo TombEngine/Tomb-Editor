@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.Json.Nodes;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
@@ -86,16 +87,7 @@ public class ImportedGeometryTests
 
         try
         {
-            var input = WriteQuad(directory);
-            var output = Path.Combine(directory.FullName, "exported" + extension);
-            var settings = new IOGeometrySettings();
-            var importer = BaseGeometryImporter.CreateForFile(input, settings, path => new ImportedGeometryTexture(path));
-            var model = importer.ImportFromFile(input);
-            var texture = Path.Combine(directory.FullName, "floor.png");
-            model.UsedMaterials.Single().Path = texture;
-            var exporter = BaseGeometryExporter.CreateForFile(output, settings, _ => texture);
-            Assert.IsTrue(exporter.ExportToFile(model, output));
-
+            var (output, _) = ExportQuad(directory, extension);
             var geometry = new ImportedGeometry();
             var info = ImportedGeometryInfo.Default;
             info.Path = output;
@@ -109,6 +101,67 @@ public class ImportedGeometryTests
         {
             directory.Delete(true);
         }
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void GltfPreviewSamplesAnIndexedEmbeddedTextureWithoutAnExternalImage()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        var directory = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var (output, texture) = ExportQuad(directory, ".gltf");
+            ImageC.Red.SaveToFile(texture);
+            var document = JsonNode.Parse(File.ReadAllText(output));
+            Assert.IsNotNull(document);
+            var image = document["images"]?[0];
+            Assert.IsNotNull(image);
+            image["uri"] = "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(texture));
+            File.WriteAllText(output, document.ToJsonString());
+            File.Delete(texture);
+
+            var geometry = new ImportedGeometry();
+            var info = ImportedGeometryInfo.Default;
+            info.Path = output;
+            geometry.Update(new LevelSettings(), [], info);
+            Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
+            Assert.IsNotNull(geometry.DirectXModel);
+            var mesh = geometry.DirectXModel.Meshes.Single();
+            var material = mesh.Submeshes.Values.Single().Material;
+            CollectionAssert.AreEqual(ImageC.Red.ToByteArray(), material.Texture.Image.ToByteArray());
+
+            material.DoubleSided = true;
+            var projection = Matrix4x4.CreateTranslation(-mesh.BoundingBox.Center) * Matrix4x4.CreateScale(0.01f) *
+                Matrix4x4.CreateTranslation(0, 0, 0.5f);
+            using var device = new VkDevice(WindowSystem.Headless);
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 65, 65);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, geometry, projection));
+            Assert.AreEqual(0xFFFF0000u, BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4));
+            Assert.AreEqual(0, device.ValidationErrorCount);
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    private static (string Output, string Texture) ExportQuad(DirectoryInfo directory, string extension)
+    {
+        var input = WriteQuad(directory);
+        var output = Path.Combine(directory.FullName, "exported" + extension);
+        var settings = new IOGeometrySettings();
+        var importer = BaseGeometryImporter.CreateForFile(input, settings, path => new ImportedGeometryTexture(path));
+        var model = importer.ImportFromFile(input);
+        var texture = Path.Combine(directory.FullName, "floor.png");
+        model.UsedMaterials.Single().Path = texture;
+        var exporter = BaseGeometryExporter.CreateForFile(output, settings, _ => texture);
+        Assert.IsTrue(exporter.ExportToFile(model, output));
+        return (output, texture);
     }
 
     private static string WriteQuad(DirectoryInfo directory)

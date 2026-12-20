@@ -73,6 +73,36 @@ namespace TombLib.GeometryIO.Importers
             return orderedBones;
         }
 
+        internal static ImageC DecodeEmbeddedTexture(EmbeddedTexture texture)
+        {
+            if (texture.IsCompressed)
+            {
+                using var stream = new MemoryStream(texture.CompressedData, writable: false);
+                return ImageC.FromStream(stream);
+            }
+
+            var pixels = texture.NonCompressedData;
+
+            if (texture.Width <= 0 || texture.Height <= 0 || pixels is null ||
+                (long)texture.Width * texture.Height != pixels.Length || pixels.Length > Array.MaxLength / 4)
+                throw new InvalidDataException("Invalid dimensions for the embedded texture.");
+
+            var image = ImageC.CreateNew(texture.Width, texture.Height);
+            var buffer = image.ToByteArray();
+
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var pixel = pixels[i];
+                int offset = i * 4;
+                buffer[offset] = pixel.B;
+                buffer[offset + 1] = pixel.G;
+                buffer[offset + 2] = pixel.R;
+                buffer[offset + 3] = pixel.A;
+            }
+
+            return image;
+        }
+
         public override IOModel ImportFromFile(string filename)
         {
             string path = Path.GetDirectoryName(filename) ?? string.Empty;
@@ -91,6 +121,7 @@ namespace TombLib.GeometryIO.Importers
             if (_settings.ProcessGeometry)
             {
                 var tmpList = new List<IOMesh>();
+                var embeddedTextures = new Dictionary<EmbeddedTexture, WadTexture>(ReferenceEqualityComparer.Instance);
 
                 // Create the list of materials to load
                 for (int i = 0; i < scene.Materials.Count; i++)
@@ -102,49 +133,29 @@ namespace TombLib.GeometryIO.Importers
                     if (string.IsNullOrWhiteSpace(diffusePath))
                         continue;
 
-                    // Don't add materials with missing textures
                     var texture = GetTexture(path, diffusePath);
 
-                    // Try to get embedded texture, if it exists
-                    if (texture == null && scene.TextureCount > 0 && mat.HasTextureDiffuse)
+                    if (texture is null && scene.TextureCount > 0 && scene.GetEmbeddedTexture(diffusePath) is { } embedded)
                     {
-                        var matchingTextures = scene.Textures.Where(t => t.Filename == diffusePath).ToList();
-                        if (matchingTextures.Count > 0)
+                        if (!embeddedTextures.TryGetValue(embedded, out var cached))
                         {
-                            var matchingTexture = matchingTextures.First();
-                            if (matchingTexture.CompressedData != null)
-                            {
-                                using (var stream = new MemoryStream(matchingTexture.CompressedData))
-                                    texture = new WadTexture(ImageC.FromStream(stream));
-                            }
-                            else if (matchingTexture.NonCompressedData != null)
-                            {
-                                var buffer = new byte[matchingTexture.NonCompressedData.Length * 4];
-                                for (int t = 0; t < matchingTexture.NonCompressedData.Length; t++)
-                                {
-                                    int offset = t * 4;
-                                    buffer[offset + 0] = matchingTexture.NonCompressedData[i].B;
-                                    buffer[offset + 1] = matchingTexture.NonCompressedData[i].G;
-                                    buffer[offset + 2] = matchingTexture.NonCompressedData[i].R;
-                                    buffer[offset + 3] = matchingTexture.NonCompressedData[i].A;
-                                }
-
-                                using (var stream = new MemoryStream(buffer))
-                                    texture = new WadTexture(ImageC.FromStreamRaw(stream, matchingTexture.Width, matchingTexture.Height));
-                            }
+                            cached = new WadTexture(DecodeEmbeddedTexture(embedded));
+                            embeddedTextures.Add(embedded, cached);
                         }
+
+                        texture = cached;
                     }
 
-                    if (texture == null)
+                    if (texture is null)
                     {
                         logger.Warn("Texture for material " + mat.Name + " is missing. Meshes referencing this material won't be imported.");
                         continue;
                     }
 
-                     textures.Add(i, texture);
+                    textures.Add(i, texture);
 
                     // Create the new material
-                    material.Texture = textures[i];
+                    material.Texture = texture;
                     material.AdditiveBlending = (mat.HasBlendMode && mat.BlendMode == Assimp.BlendMode.Additive) || mat.Opacity < 1.0f 
                         || mat.Name.StartsWith(Graphics.Material.Material_AdditiveBlending)
                         || mat.Name.StartsWith(Graphics.Material.Material_AdditiveBlendingDoubleSided);
