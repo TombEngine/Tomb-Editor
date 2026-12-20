@@ -112,13 +112,13 @@ public class HeightBlockPlannerTests
         (_, RoomBuilder tr2) = BuildingLevels.Hall(TRVersion.Game.TR2, ceiling: 1024);
         var area = new RectangleInt2(8, 1, 12, 3);
 
-        LedgePlan crawl = HeightBlockPlanner.Ledge(tr4.Room, area, 512, reachable: true, MovementProfile.ForGame(TRVersion.Game.TR4), Level.FullClickHeight);
+        LedgePlan crawl = HeightBlockPlanner.Ledge(tr4.Room, area, 512, reachable: true, MovementProfile.Default.ForGame(TRVersion.Game.TR4), Level.FullClickHeight);
 
         Assert.IsTrue(crawl.Crawl);
         Assert.AreEqual(512, crawl.Clearance);
 
         var refusal = Assert.ThrowsException<BuildRefusedException>(
-            () => HeightBlockPlanner.Ledge(tr2.Room, area, 512, reachable: true, MovementProfile.ForGame(TRVersion.Game.TR2), Level.FullClickHeight));
+            () => HeightBlockPlanner.Ledge(tr2.Room, area, 512, reachable: true, MovementProfile.Default.ForGame(TRVersion.Game.TR2), Level.FullClickHeight));
 
         StringAssert.Contains(refusal.Message, "to stand");
     }

@@ -27,11 +27,11 @@ internal static class BuildingLevels
         return (builder, hall);
     }
 
-    /// <summary>Gets the movement rules over a level as it is now, with the profile of its game.</summary>
+    /// <summary>Gets the movement rules over a level as it is now, with its movement profile for its game.</summary>
     /// <param name="level">The level.</param>
     /// <returns>The rules.</returns>
     public static MovementRules RulesOf(Level level)
-        => new(new LevelSpace(level), MovementProfile.ForGame(level.Settings.GameVersion));
+        => new(new LevelSpace(level), level.Settings.MovementProfile.ForGame(level.Settings.GameVersion));
 
     /// <summary>Finds the route of Lara between two sectors over a level as it is now.</summary>
     /// <param name="level">The level.</param>

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
 

@@ -1,5 +1,6 @@
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Building;
 using TombLib.LevelData.SectorEnums;

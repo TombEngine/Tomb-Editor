@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.TextViews;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
