@@ -43,6 +43,7 @@ public sealed class LevelRenderer : IDisposable
     private readonly Dictionary<RoomMeshKey, RoomMesh> _roomMeshes = new();
     private readonly SectorTextureDefault _sectorTextures = new() { HideHiddenRooms = false };
     private readonly SectorTextureGetDelegate _getSectorTexture;
+    private float _maxTexCoordSpan;
 
     private readonly record struct RoomMeshKey(Room Room, RenderScene.RoomDrawKind Kind, bool WhiteOnly);
     // Moveables / statics / imported geometry pass.
@@ -259,6 +260,15 @@ public sealed class LevelRenderer : IDisposable
         {
             EnsureAtlas(scene.Level, scene.ObjectQuality, visibleRooms);
 
+            // Warning tiles are baked into the UVs and depend on the target engine.
+            float maxTexCoordSpan = scene.Level.IsTombEngine ? 1024.0f : 256.0f;
+
+            if (_maxTexCoordSpan != maxTexCoordSpan)
+            {
+                _maxTexCoordSpan = maxTexCoordSpan;
+                DropRoomMeshes();
+            }
+
             // Bindings are persistent across pipeline switches in this RHI,
             // so we set them once up front: the room / object / skybox
             // pipelines share the same b0/t0/s0 layout (view-projection cbuf
@@ -423,7 +433,8 @@ public sealed class LevelRenderer : IDisposable
         _sectorTextures.DrawSlideDirections = scene.ShowSlideDirections;
         _sectorTextures.ProbeAttributesThroughPortals = scene.ProbeAttributesThroughPortals;
 
-        var mesh = BuildRoomMesh(room, _getSectorTexture, scene.DrawKind, whiteOnly);        _roomMeshes[key] = mesh;
+        var mesh = BuildRoomMesh(room, _getSectorTexture, scene.DrawKind, whiteOnly);
+        _roomMeshes[key] = mesh;
         return mesh;
     }
 
@@ -480,9 +491,6 @@ public sealed class LevelRenderer : IDisposable
             return new RoomMesh(default, 0, 0);
 
         int triCount = singleSidedVertexCount / 3;
-        // Legacy out-of-bounds threshold: TombEngine clamps at 1024 px,
-        // older engines at 256 px (see Dx11RenderingDrawingRoom).
-        float maxTexCoordSpan = (room.Level?.IsTombEngine == true) ? 1024.0f : 256.0f;
         // Preserve the extended lighting range in the same packed vertex format.
         float colorScale = lighting ? 128.0f : 255.0f;
         bool textured = texturing || lighting;
@@ -521,7 +529,8 @@ public sealed class LevelRenderer : IDisposable
                 continue;
 
             SectorFaceIdentity faceId = geom.TriangleSectorInfo[i];
-            var res = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);            Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
+            var res = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
+            Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
             Vector2 eu1 = geom.VertexEditorUVs[i * 3 + 1];
             Vector2 eu2 = geom.VertexEditorUVs[i * 3 + 2];
 
@@ -530,45 +539,8 @@ public sealed class LevelRenderer : IDisposable
             uint    layer = (uint)_atlas.WhitePixelLayer;
             bool    overlay = false;
 
-            if (texturing)
+            if (textured)
             {
-                // Texturing mode:
-                //   - Textured face   full-bright texture (RoomDisableVertexColors path)
-                //   - File missing   tile texture_unavailable.png pattern across the sector quad
-                //   - UVs out of bounds   tile texture_coord_out_of_bounds.png
-                //   - (Invisible faces were already filtered out above.)
-                c0 = c1 = c2 = Vector3.One;                if (ta.TextureIsUnavailable)
-                {
-                    (int ul, Vector2 u0) = _atlas.GetUnavailableUv(eu0);
-                    (_,     Vector2 u1) = _atlas.GetUnavailableUv(eu1);
-                    (_,     Vector2 u2) = _atlas.GetUnavailableUv(eu2);
-                    uv0 = u0; uv1 = u1; uv2 = u2;
-                    layer = (uint)ul;
-                }
-                else if (ta.AreTriangleCoordsOutOfBounds(maxTexCoordSpan))
-                {
-                    (int ol, Vector2 o0) = _atlas.GetOutOfBoundsUv(eu0);
-                    (_,     Vector2 o1) = _atlas.GetOutOfBoundsUv(eu1);
-                    (_,     Vector2 o2) = _atlas.GetOutOfBoundsUv(eu2);
-                    uv0 = o0; uv1 = o1; uv2 = o2;
-                    layer = (uint)ol;
-                }
-                else
-                {
-                    var mapper = _atlas.MapFace(ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2);
-                    uv0 = mapper.Map(ta.TexCoord0);
-                    uv1 = mapper.Map(ta.TexCoord1);
-                    uv2 = mapper.Map(ta.TexCoord2);
-                    layer = (uint)mapper.Layer;
-                }
-            }
-            else if (lighting)
-            {
-                // Lighting mode: real textures x per-vertex lighting (matches
-                // legacy RoomDisableVertexColors=false + RoomGridForce=false
-                // path). With whiteOnly on, swap the texture for the atlas
-                // white pixel so the user sees pure lighting on a uniform
-                // surface - the "DrawWhiteLighting" toggle.
                 if (whiteOnly)
                 {
                     uv0 = uv1 = uv2 = _atlas.WhitePixelUv;
@@ -581,7 +553,8 @@ public sealed class LevelRenderer : IDisposable
                     uv0 = u0; uv1 = u1; uv2 = u2;
                     layer = (uint)ul;
                 }
-                else if (ta.AreTriangleCoordsOutOfBounds(maxTexCoordSpan))
+                else if (ta.AreTriangleCoordsOutOfBounds(_maxTexCoordSpan) ||
+                         (!ta.ParentArea.IsZero && !ta.ParentArea.Intersects(ta.GetRect())))
                 {
                     (int ol, Vector2 o0) = _atlas.GetOutOfBoundsUv(eu0);
                     (_,     Vector2 o1) = _atlas.GetOutOfBoundsUv(eu1);
@@ -598,9 +571,16 @@ public sealed class LevelRenderer : IDisposable
                     layer = (uint)mapper.Layer;
                 }
 
-                c0 = geom.VertexColors[i * 3 + 0];
-                c1 = geom.VertexColors[i * 3 + 1];
-                c2 = geom.VertexColors[i * 3 + 2];
+                if (lighting)
+                {
+                    c0 = geom.VertexColors[i * 3 + 0];
+                    c1 = geom.VertexColors[i * 3 + 1];
+                    c2 = geom.VertexColors[i * 3 + 2];
+                }
+                else
+                {
+                    c0 = c1 = c2 = Vector3.One;
+                }
             }
             else
             {

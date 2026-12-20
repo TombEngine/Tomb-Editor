@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using TestSupport;
 using TombEditor.Rendering;
 using TombLib;
@@ -292,6 +293,58 @@ public sealed class LevelRendererTests
             Matrix4x4.CreateOrthographicLeftHanded(1024, 1024, 1, 1024);
 
         return (level, camera, projection);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void RoomTextureWarningsFollowParentBoundsAndGameChanges()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        var image = ImageC.CreateNew(512, 16);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, 255, 0, 0);
+        }
+
+        var tile = new TextureArea
+        {
+            Texture = new WadTexture(image),
+            TexCoord1 = new Vector2(320, 0),
+            TexCoord2 = new Vector2(320, 16),
+            TexCoord3 = new Vector2(0, 16)
+        };
+        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        byte[] Draw(TRVersion.Game game)
+        {
+            level.Settings.GameVersion = game;
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, false, false, EditorMode.FaceEdit, 10);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        var warning = Draw(TRVersion.Game.TR4);
+        var valid = Draw(TRVersion.Game.TombEngine);
+        Assert.AreEqual(0xFF0000u, BitConverter.ToUInt32(valid, (32 * 65 + 32) * 4) & 0xFFFFFF);
+        Assert.IsTrue(MemoryMarshal.Cast<byte, uint>(warning).ContainsAnyExcept(BitConverter.ToUInt32(warning)));
+        CollectionAssert.AreNotEqual(valid, warning);
+        CollectionAssert.AreEqual(warning, Draw(TRVersion.Game.TR4));
+
+        tile.ParentArea = new Rectangle2(400, 0, 512, 16);
+        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+        renderer.InvalidateRoom(room);
+        CollectionAssert.AreEqual(warning, Draw(TRVersion.Game.TombEngine));
+        Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
     [TestMethod]
