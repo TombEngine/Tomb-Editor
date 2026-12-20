@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
+using WadTool.Commands;
 
 namespace WadTool.Agent;
 
@@ -13,18 +14,34 @@ public static class WadToolAgentDefinition
 {
     /// <summary>The text that tells an agent what the tools cannot say: what the program is and how to change the wad.</summary>
     public const string Instructions =
-        "This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads and objects.list to see the objects of one: "
-        + "kind, slot (type id) and name. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. "
-        + "The commands convert the lighting or the texture mapping of objects, consolidate their textures, remove objects and move an object to a free slot. Every change you make is an undo step "
-        + "of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Commands that open a dialog or an editor are not available to you, and while the user runs a "
-        + "command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. "
-        + "Only the commands that the user allowed are listed.";
+        "This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the "
+        + "objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, "
+        + "each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. "
+        + "Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and "
+        + "wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, "
+        + "object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, "
+        + "a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Animations: animation.add, animation.delete and "
+        + "animation.setProperties, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the "
+        + "wrong animation. Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting "
+        + "write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are "
+        + "refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the "
+        + "moment: try again later. Only the commands that the user allowed are listed.";
 
     /// <summary>
     /// Gets the ids of the listed actions that write files or cannot be undone, so they start off. Every other listed command is recommended: the queries read only, and every
-    /// listed action is an undo step of the user. A command that saves, exports or deletes a file belongs here.
+    /// other listed action is an undo step of the user. A command that saves, exports or deletes a file belongs here.
     /// </summary>
-    public static IReadOnlyList<string> OffByDefault { get; } = [];
+    /// <remarks>
+    /// <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> write the files of the user; <c>wad.new</c> and <c>wad.open</c> replace the destination wad and end its undo history.
+    /// </remarks>
+    public static IReadOnlyList<string> OffByDefault { get; } =
+    [
+        WadToolCommandIds.WadNew,
+        WadToolCommandIds.WadOpen,
+        WadToolCommandIds.WadSave,
+        WadToolCommandIds.MeshExport,
+        WadToolCommandIds.TextureExport
+    ];
 
     /// <summary>
     /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program.
