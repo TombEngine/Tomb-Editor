@@ -1216,25 +1216,31 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         }
 
         var leaves = EnumerateLeaves().ToList();
-        var selected = leaves.FirstOrDefault(n => n.IsSelected);
-        int start = selected is null ? 0 : leaves.IndexOf(selected) + 1;
-        if (start >= leaves.Count) start = 0;
-        bool restarted = false;
+        int start = leaves.FindIndex(node => node == _currentNode) + 1;
+        var texture = _panelTextureMap.VisibleTexture;
+        var area = _panelTextureMap.SelectedTexture.GetRect();
 
-        for (int i = start; i < leaves.Count; i++)
+        for (int offset = 0; offset < leaves.Count; offset++)
         {
-            if (i == leaves.Count - 1 && start > 0 && !restarted) { i = 0; restarted = true; }
+            var node = leaves[(start + offset) % leaves.Count];
 
-            var mesh = leaves[i].WadMesh!;
-            var index = mesh.Polys.IndexOf(p => p.Texture.Texture == _panelTextureMap.VisibleTexture &&
-                                                p.Texture.GetRect().Intersects(_panelTextureMap.SelectedTexture.GetRect()));
-            if (index != -1)
-            {
-                leaves[i].IsSelected = true;
-                EnsureSelectionVisible?.Invoke();
-                _panelMesh.SelectElement(index, true);
-                return;
-            }
+            if (node.WadMesh is not { } mesh)
+                continue;
+
+            int index = mesh.Polys.IndexOf(poly => poly.Texture.Texture == texture && poly.Texture.GetRect().Intersects(area));
+
+            if (index < 0)
+                continue;
+
+            ExpandPathTo(node);
+            node.IsSelected = true;
+
+            if (_currentNode != node)
+                SelectTreeNode(node);
+
+            _panelMesh.SelectElement(index, true);
+            EnsureSelectionVisible?.Invoke();
+            return;
         }
 
         MessageRaised?.Invoke("No meshes with any textures from enclosed area were found.", PopupType.Info);

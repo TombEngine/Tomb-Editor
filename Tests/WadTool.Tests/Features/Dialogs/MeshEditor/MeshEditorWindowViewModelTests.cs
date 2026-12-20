@@ -13,6 +13,51 @@ public sealed class MeshEditorWindowViewModelTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void FindTextureHighlightsTheLastMeshAndWrapsToTheFirst()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            var wad = new Wad2();
+            scope.Destination = wad;
+            var texture = WadFixture.CheckerTexture(32, 32);
+            var first = WadFixture.Static(1, texture, default);
+            var last = WadFixture.Static(2, texture, default);
+            wad.Statics.Add(new WadStaticId(1), first);
+            wad.Statics.Add(new WadStaticId(2), last);
+            using var panel = new PanelRenderingMesh();
+            var map = new PanelTextureMap();
+            var editor = new MeshEditorWindowViewModel(scope.Tool, wad);
+            editor.AttachPanels(panel, map);
+
+            try
+            {
+                editor.EditingModeIndex = (int)MeshEditingMode.FaceAttributes - 1;
+                var node = editor.RootNodes.Last().Children.First().Children.Single();
+                node.IsSelected = true;
+                editor.SelectTreeNode(node);
+                map.VisibleTexture = texture;
+                map.SelectedTexture = first.Mesh.Polys[0].Texture;
+                editor.FindTextureCommand.Execute(null);
+                Assert.AreSame(last.Mesh, panel.Mesh);
+                Assert.AreEqual(0, panel.CurrentElement);
+
+                editor.FindTextureCommand.Execute(null);
+                Assert.AreSame(first.Mesh, panel.Mesh);
+                Assert.AreEqual(0, panel.CurrentElement);
+            }
+            finally
+            {
+                editor.Detach();
+            }
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SwitchingFromAnimatedEffectsToWeightsRestoresBoneColorsBeforePainting()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
