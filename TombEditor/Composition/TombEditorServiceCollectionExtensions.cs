@@ -10,6 +10,7 @@ using NLog.Extensions.Logging;
 using System;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -115,6 +116,12 @@ public static class TombEditorServiceCollectionExtensions
         // Navigation: the focus that moves the selection and the camera of the user to what an agent works on.
         services.AddSingleton<INavigationServices, NavigationServices>();
         services.AddCommandGroup<NavigationCommandContributor>();
+
+        // Level files: new, open and save of the level without a dialog, and the backup of the level when an agent session starts. A test registers recent files of its own, so it never writes the list of the user.
+        services.TryAddSingleton<IRecentLevelFiles>(static _ => RecentLevelFiles.User);
+        services.AddSingleton<ILevelFileServices, LevelFileServices>();
+        services.AddCommandGroup<LevelFilesCommandContributor>();
+        services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();

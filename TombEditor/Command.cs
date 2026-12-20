@@ -11,6 +11,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.ColorEditing;
 using TombLib;
@@ -648,12 +649,7 @@ namespace TombEditor
                 if (!EditorActions.ContinueOnFileDrop(args.Window, "New level"))
                     return;
 
-                args.Editor.Level = Level.CreateSimpleLevel(args.Editor.Configuration.Editor_DefaultProjectGameVersion);
-                GC.Collect(); // Clean up memory
-
-                // Make border wall grids, as in dxtre3d
-                if (args.Editor.Configuration.Editor_GridNewRoom)
-                    EditorActions.GridWallsSquares(args.Editor.Level.Rooms[0], args.Editor.Level.Rooms[0].LocalArea, false, false);
+                LevelFileServices.For(args.Editor).CreateLevel(args.Editor.Configuration.Editor_DefaultProjectGameVersion);
             });
 
             AddCommand("OpenLevel", "Open existing level...", CommandType.File, delegate (CommandArgs args)

@@ -17,7 +17,8 @@ public static class TombEditorAgentStartup
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Starts the bridge and the session that tells when an agent connects. A failure is logged and the editor works without the bridge.
+    /// Starts the bridge, the session that tells when an agent connects and the backup of the level at the start of a session. A failure is logged and the editor works without the
+    /// bridge.
     /// </summary>
     /// <param name="provider">The services.</param>
     /// <param name="window">The main window.</param>
@@ -27,6 +28,8 @@ public static class TombEditorAgentStartup
         {
             var controller = provider.GetRequiredService<AgentToolController>();
 
+            // The backup of the level follows the session from its first start on.
+            _ = provider.GetRequiredService<TombEditorAgentSessionBackup>();
             provider.GetRequiredService<TombEditorAgentSession>().Attach();
 
             // The agent settings file of the suite is shared with the other tools and the other windows: their writes reach this window through the watcher.

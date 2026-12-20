@@ -19,16 +19,19 @@ public static class TombEditorAgentDefinition
         + "and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, "
         + "on purpose, so the user can follow your work: use it before you change a place the user cannot see. Every edit you make is one undo step named \"Agent: \" and the title of its command. "
         + "agent.undo takes back your own newest steps and refuses when the newest step is the user's: ask the user then. Depending on the mode the user chose, an edit may ask the user "
-        + "first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. Commands that open a dialog are not available to you, and while "
+        + "first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and "
+        + "level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another "
+        + "file. Every path is a full path. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while "
         + "the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for "
         + "approval, can mean that agent access is off at the moment: try again later.";
 
     /// <summary>
-    /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program. Every listed command is recommended: the queries read only, every listed edit is an
-    /// undo step that the user can take back, and <c>agent.undo</c> takes back only the steps of the agent. Undo and redo of any step follow, reached only in Full control.
+    /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program. Every listed command is recommended except the level files
+    /// (<see cref="TombEditorAgentRules.OffByDefault"/>): the queries read only, every other listed edit is an undo step that the user can take back, and <c>agent.undo</c> takes back
+    /// only the steps of the agent. Undo and redo of any step follow, reached only in Full control.
     /// </summary>
     /// <param name="host">The command host, once every contributor has registered.</param>
     /// <returns>The permissions.</returns>
     public static AgentPermissionSet CreatePermissions(CommandHost host)
-        => AgentPermissionSet.FromCatalog(host.Catalog.Descriptors, TombEditorAgentRules.CommandIds, [], TombEditorAgentRules.FullControlOnly);
+        => AgentPermissionSet.FromCatalog(host.Catalog.Descriptors, TombEditorAgentRules.CommandIds, TombEditorAgentRules.OffByDefault, TombEditorAgentRules.FullControlOnly);
 }

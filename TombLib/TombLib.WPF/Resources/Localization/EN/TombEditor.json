@@ -1587,10 +1587,20 @@
             "Category": "View",
             "Focus": "Focus view",
             "FocusDescription": "Shows the user what you work on: selects a room (room), an area of its sectors (room and area) or an object (object), and moves the camera of the 3D view to it, keeping the angle of the camera. It changes the selection of the user on purpose and nothing in the level, and makes no undo step. Use it before or after an edit so the user can follow you. Answers the selected room, area and object and where the camera looks, in world units."
+        },
+        "LevelFiles": {
+            "Category": "Level files",
+            "New": "New level",
+            "NewDescription": "Replaces the level with a new level of one empty room, of the given game version or the default one of the options, without a file until level.save gives it one. It ends the undo history of the old level and cannot be undone. It is refused while the level has unsaved changes, unless discardUnsavedChanges is given: ask the user first. Answers the new level as level.summary does.",
+            "Open": "Open level",
+            "OpenDescription": "Opens a Tomb Editor level file (.prj2) by its full path in place of the level, and adds it to the recent files. It ends the undo history of the old level and cannot be undone. It is refused while the level has unsaved changes, unless discardUnsavedChanges is given: ask the user first. A level of a newer version of Tomb Editor opens read-only and the answer warns of it. Answers the opened level as level.summary does.",
+            "Save": "Save level",
+            "SaveDescription": "Saves the level to its own file, or with a full path to another .prj2 file, which becomes the file of the level (save as) and joins the recent files. A level that was never saved needs a path, and an existing other file is replaced only with overwrite. The file is written at once and is not undone. A level of a newer version of Tomb Editor is read-only and refuses. Answers the level as level.summary does, with the path of its file."
         }
     },
     "Agent": {
         "Closed": "Agent access is off, the settings cannot be read, or the command runs only in Full control and the mode of Tomb Editor is another. Nothing was changed.",
-        "Busy": "Tomb Editor is busy with a command or a dialog of the user. Nothing was changed: try again when it has ended."
+        "Busy": "Tomb Editor is busy with a command or a dialog of the user. Nothing was changed: try again when it has ended.",
+        "BackupFailed": "The backup copy of the level for the agent session could not be saved: {0}"
     }
 }

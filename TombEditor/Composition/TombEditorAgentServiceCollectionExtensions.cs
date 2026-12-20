@@ -72,6 +72,11 @@ public static class TombEditorAgentServiceCollectionExtensions
             provider.GetService<ILogger<AgentToolController>>()));
 
         services.AddSingleton(static provider => new TombEditorAgentSession(provider.GetRequiredService<AgentBridgeHost>(), provider.GetRequiredService<IUiDispatcher>()));
+        services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
+            provider.GetRequiredService<TombEditorAgentSession>(),
+            provider.GetRequiredService<LevelAgentBackup>(),
+            provider.GetRequiredService<EditorAccessor>(),
+            provider.GetRequiredService<ILocalizationService>()));
 
         // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.
         services.AddSingleton(static provider => new AgentSwitchViewModel(
@@ -101,7 +106,7 @@ public static class TombEditorAgentServiceCollectionExtensions
             {
                 Name = bridgeName,
                 Instructions = TombEditorAgentDefinition.Instructions,
-                BeginRun = guard.Begin,
+                BeginRun = descriptor => BeginRun(provider, guard, descriptor),
 
                 // A query opens no undo group, so the gate never sees it: the file is read at every call of it, and of a command that only Full control reaches, which an agent
                 // must not see in another mode. The Toolkit has no per-call refusal hook, so a closed command shows up as NotFound, and the instructions say what that means.
@@ -109,6 +114,16 @@ public static class TombEditorAgentServiceCollectionExtensions
                 RunsWithoutAsking = agentSwitch.RunsWithoutAsking
             },
             provider.GetService<ILogger<AgentBridgeHost>>());
+    }
+
+    // The gate of an action of an agent: the checks of the guard, then the backup of the level, which the first action of a session writes if the start of the session has not yet.
+    private static IDisposable? BeginRun(IServiceProvider provider, AgentRunGuard guard, CommandDescriptor descriptor)
+    {
+        IDisposable? run = guard.Begin(descriptor);
+
+        provider.GetRequiredService<TombEditorAgentSessionBackup>().EnsureBackedUp();
+
+        return run;
     }
 
     // Tomb Editor has no switch of an earlier version to move in: the file of the suite is the only place of its agent settings.

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -16,7 +17,7 @@ namespace TombEditor.Agent;
 /// <para>
 /// The list holds the cores of the command groups and the commands of the history and the view (below): the Queries that read the level back (<c>level.summary</c>, <c>rooms.list</c>, <c>rooms.get</c>, <c>sectors.get</c>,
 /// <c>objects.list</c>, <c>objects.get</c>, and the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>, <c>eventSets.list</c> and <c>textures.list</c>) and the
-/// Actions that change the rooms, the sectors, the geometry and the objects. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected. A Query
+/// Actions that change the rooms, the sectors, the geometry and the objects, and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>, which take full paths and never ask: they start off, see <see cref="OffByDefault"/>). Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
 /// </para>
 /// <para>
@@ -26,7 +27,8 @@ namespace TombEditor.Agent;
 /// selection and the camera as they are (a selected room that it transformed is swapped for its new room in the selection, and the camera stays). The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
 /// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>,
 /// <c>objects.delete</c> and <c>objects.split-sector-object</c> (a selection on the removed, merged, split or cropped room, object or sectors), and <c>rooms.transform</c> (a selected room that was
-/// transformed is replaced in the selection by its new room). A test runs every listed Action through the agent path and pins both facts; the commands of the history and the view have tests of their own.
+/// transformed is replaced in the selection by its new room). <c>level.new</c> and <c>level.open</c> replace the whole level, so the selection and the view of the old level go with it. A test runs every listed Action through the agent path and pins
+/// both facts; the commands of the history and the view have tests of their own.
 /// </para>
 /// <para>
 /// <b>History.</b> Every step of an agent records the agent as its author. <c>agent.undo</c> takes back the newest steps of the agent and stops at the first step of the user, so an agent can
@@ -66,6 +68,11 @@ public static class TombEditorAgentRules
         LevelInfoCommandIds.ListVolumes,
         LevelInfoCommandIds.ListEventSets,
         LevelInfoCommandIds.ListTextures,
+
+        // Level files.
+        LevelFileCommandIds.New,
+        LevelFileCommandIds.Open,
+        LevelFileCommandIds.Save,
 
         // Rooms.
         RoomCommandIds.List,
@@ -121,6 +128,21 @@ public static class TombEditorAgentRules
         // History and view.
         TombEditorUndoContributor.AgentUndoId,
         NavigationCommandIds.Focus
+    ];
+
+    /// <summary>
+    /// Gets the ids of the listed actions that write files or cannot be undone, so they start off until the user allows them. Every other listed command is recommended: the queries
+    /// read only, and every other listed action is an undo step of the user.
+    /// </summary>
+    /// <remarks>
+    /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
+    /// writes the files of the user.
+    /// </remarks>
+    public static IReadOnlyList<string> OffByDefault { get; } =
+    [
+        LevelFileCommandIds.New,
+        LevelFileCommandIds.Open,
+        LevelFileCommandIds.Save
     ];
 
     /// <summary>

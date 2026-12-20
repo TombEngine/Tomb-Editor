@@ -1,0 +1,208 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using NLog;
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using TombEditor.Composition;
+using TombLib.LevelData;
+using TombLib.LevelData.IO;
+using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
+
+namespace TombEditor.Commands.LevelFiles;
+
+/// <summary>
+/// The cores of the Level files group (<see cref="ILevelFileServices"/>), and the steps that New, Open and Save of the menu run after their dialogs (<see cref="CreateLevel"/>,
+/// <see cref="Install"/> and <see cref="WriteTo"/>), so an agent and the user reach a level file by the same path. The service holds no state: it reads the editor when a method runs.
+/// </summary>
+/// <param name="editor">Gives the editor whose level the methods replace and save.</param>
+/// <param name="recent">The recent files of the user, which an opened level and a level saved to a new file join.</param>
+public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles recent) : ILevelFileServices
+{
+    /// <summary>The extension of a level file of the editor, with its dot.</summary>
+    public const string Extension = ".prj2";
+
+    /// <summary>Why a level of a newer version of the editor cannot be saved.</summary>
+    public const string ReadOnlyMessage = "Project is in read-only mode because it was created in newer version of Tomb Editor.\nUse newest Tomb Editor version to edit and save this project.";
+
+    /// <summary>The warning of a level of a newer version of the editor, whose unknown data was dropped on load.</summary>
+    public const string NewerVersionWarning = "This project was created in newer version of Tomb Editor.\nSome data was lost. Project is in read-only mode.";
+
+    /// <summary>Why a level of the old sound system cannot be opened.</summary>
+    public const string IncompatibleMessage = "This project is not compatible with this Tomb Editor version.\nUse version 1.3.15 or earlier and re-save this project in it.";
+
+    private const string UnsavedChangesMessage =
+        "The level has unsaved changes that the command would drop. Ask the user whether to save them with level.save first or to lose them, "
+        + "and run the command again with discardUnsavedChanges only after the user agreed to lose them.";
+
+    private const string FileDescription = "level file";
+
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    private Editor Current
+        => editor.Current;
+
+    /// <summary>
+    /// Creates the service for an editor that the caller has at hand: the legacy command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <returns>The service, over the recent files of the user settings.</returns>
+    public static LevelFileServices For(Editor editor)
+        => new(new EditorAccessor(() => editor), RecentLevelFiles.User);
+
+    /// <summary>
+    /// Tells why a level that was read from a file cannot be opened in this version of the editor.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <returns>The reason, or <see langword="null"/> when the level can be opened.</returns>
+    public static string? GetIncompatibility(Level level)
+        => level.Settings.SoundSystem != SoundSystem.Xml ? IncompatibleMessage : null;
+
+    /// <inheritdoc />
+    public void CreateNew(TRVersion.Game? gameVersion, bool discardUnsavedChanges)
+    {
+        RequireCanReplaceLevel(discardUnsavedChanges);
+        CreateLevel(gameVersion ?? Current.Configuration.Editor_DefaultProjectGameVersion);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Open(string? path, bool discardUnsavedChanges)
+    {
+        string fullPath = AgentFilePaths.RequireExistingFile(path, FileDescription, Extension);
+
+        RequireCanReplaceLevel(discardUnsavedChanges);
+
+        Level level = Load(fullPath);
+
+        if (GetIncompatibility(level) is { } reason)
+            throw new CommandRefusedException(reason, PopupType.Error);
+
+        return Install(level, fullPath);
+    }
+
+    /// <inheritdoc />
+    public void Save(string? path, bool overwrite)
+    {
+        RequireSavable();
+
+        string? ownFile = Current.Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+        string target;
+
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            target = ownFile ?? throw new CommandInvalidArgumentsException("The level has no file yet: give the full path of the .prj2 file to save it to.");
+        }
+        else
+        {
+            target = AgentFilePaths.RequireWritablePath(path, FileDescription, Extension);
+
+            if (!AgentFilePaths.AreSameFile(target, ownFile))
+                AgentFilePaths.RequireFreeOrOverwrite(target, overwrite);
+        }
+
+        WriteTo(target);
+    }
+
+    /// <summary>
+    /// Replaces the level with a new level of one room, with the walls of its border divided into a grid when the options say so. This is the step of New of the menu after its question.
+    /// </summary>
+    /// <param name="gameVersion">The game version of the new level.</param>
+    public void CreateLevel(TRVersion.Game gameVersion)
+    {
+        Editor current = Current;
+
+        current.Level = Level.CreateSimpleLevel(gameVersion);
+        GC.Collect(); // Clean up memory
+
+        // Make border wall grids, as in dxtre3d
+        if (current.Configuration.Editor_GridNewRoom)
+            EditorActions.GridWallsSquares(current.Level.Rooms[0], current.Level.Rooms[0].LocalArea, false, false);
+    }
+
+    /// <summary>
+    /// Makes a level that was read from a file the level of the editor: its lighting is built, the file joins the recent files, and the level has no unsaved changes. This is the step of
+    /// Open of the menu after the file was read and checked with <see cref="GetIncompatibility"/>.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="path">The full path of the file that it was read from.</param>
+    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only. Empty when there are none.</returns>
+    public IReadOnlyList<string> Install(Level level, string path)
+    {
+        Editor current = Current;
+
+        foreach (Room room in level.ExistingRooms)
+            room.RebuildLighting(current.Configuration.Rendering3D_HighQualityLightPreview);
+
+        recent.Add(path);
+
+        current.Level = level;
+        GC.Collect(); // Clean up memory
+        current.HasUnsavedChanges = false;
+
+        return level.Settings.HasUnknownData ? [NewerVersionWarning] : [];
+    }
+
+    /// <summary>
+    /// Refuses a level that cannot be saved: a level of a newer version of the editor, whose data that this version does not know was dropped on load.
+    /// </summary>
+    /// <exception cref="CommandRefusedException">The level is read-only.</exception>
+    public void RequireSavable()
+    {
+        if (Current.Level.Settings.HasUnknownData)
+            throw new CommandRefusedException(ReadOnlyMessage, PopupType.Warning);
+    }
+
+    /// <summary>
+    /// Writes the level to a file. A file other than the file of the level becomes its file and joins the recent files; the level has no unsaved changes afterwards. This is the step of
+    /// Save and Save as of the menu after the dialog.
+    /// </summary>
+    /// <param name="path">The full path of the file.</param>
+    /// <exception cref="CommandRefusedException">The level is read-only.</exception>
+    public void WriteTo(string path)
+    {
+        RequireSavable();
+
+        Editor current = Current;
+        Level level = current.Level;
+
+        Prj2Writer.SaveToPrj2(path, level);
+        GC.Collect();
+
+        if (level.Settings.LevelFilePath != path)
+        {
+            recent.Add(path);
+            level.Settings.LevelFilePath = path;
+            current.LevelFileNameChange();
+        }
+
+        current.HasUnsavedChanges = false;
+    }
+
+    // The rule of the question of New and Open of the menu: unsaved changes would be lost, except in a read-only level, which cannot be saved anyway.
+    private void RequireCanReplaceLevel(bool discardUnsavedChanges)
+    {
+        Editor current = Current;
+
+        if (!discardUnsavedChanges && current.HasUnsavedChanges && !current.Level.Settings.HasUnknownData)
+            throw new CommandRefusedException(UnsavedChangesMessage, PopupType.Warning);
+    }
+
+    // Runs on the UI thread and cannot be cancelled: a large level holds the editor for the whole load. The menu loads in the progress dialog on a worker thread instead.
+    // Passing the token of the run needs a level-file command that is async and a loader that is safe off the UI thread for the agent path; left for later.
+    private static Level Load(string fullPath)
+    {
+        try
+        {
+            return Prj2Loader.LoadFromPrj2(fullPath, new ProgressReporterSimple(), CancellationToken.None, new Prj2Loader.Settings());
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            s_logger.Error(exception, "Unable to open \"" + fullPath + "\"");
+
+            throw new InvalidOperationException("The level file could not be read: " + exception.Message, exception);
+        }
+    }
+}
