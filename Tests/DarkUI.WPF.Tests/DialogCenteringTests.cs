@@ -169,7 +169,7 @@ public class DialogCenteringTests
     [TestMethod]
     public void ASavedPositionSetWhenTheViewLoads_IsLeftWhereItIs()
     {
-        // As WindowConfiguration does it: the dialog starts over its owner, and when the view has loaded the saved place replaces the startup location with a manual one.
+        // As WindowConfiguration restores a remembered position: the dialog starts over its owner, and when the view has loaded the startup location becomes a manual one and the window is moved to the remembered place.
         DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
         {
             Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });

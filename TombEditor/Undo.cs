@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,8 +17,8 @@ namespace TombEditor
     {
         public EditorUndoManager Parent;
 
-        public Room Room { get; internal set; }
-        protected EditorUndoRedoInstance(EditorUndoManager parent, Room room) { Parent = parent; Room = room; }
+        public Room? Room { get; internal set; }
+        protected EditorUndoRedoInstance(EditorUndoManager parent, Room? room) { Parent = parent; Room = room; }
     }
 
     public class EditorUndoRedoBatch : EditorUndoRedoInstance
@@ -75,7 +77,7 @@ namespace TombEditor
 
     public class AddAdjoiningRoomUndoInstance : EditorUndoRedoInstance
     {
-        private Room ParentRoom;
+        private Room? ParentRoom;
 
         public AddAdjoiningRoomUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
         {
@@ -134,13 +136,13 @@ namespace TombEditor
             Valid = () =>
             {
                 var result = UndoObject != null && ((Created && UndoObject.Room != null) ||
-                (!Created && Room.ExistsInLevel && _deletion is not null && _deletion.CanRestore(Parent.Editor.Level)));
+                (!Created && Room is { ExistsInLevel: true } && _deletion is not null && _deletion.CanRestore(Parent.Editor.Level)));
 
                 if (!result) return result;
 
                 // Special case for imported geometry: in case user deletes model from geometry list, we should prevent it from reappearing on the map.
 
-                if (UndoObject is ImportedGeometryInstance { Model: { } model } && !Room.Level.Settings.ImportedGeometries.Contains(model))
+                if (UndoObject is ImportedGeometryInstance { Model: { } model } && Room?.Level.Settings.ImportedGeometries.Contains(model) != true)
                     return false;
 
                 return result;
@@ -286,7 +288,7 @@ namespace TombEditor
             else if (UndoObject is FlybyCameraInstance)
             {
                 var uo = (FlybyCameraInstance)UndoObject;
-                Properties = new List<object> { uo.Sequence, uo.Number, uo.Timer, uo.Flags, uo.Speed, uo.Fov, uo.Roll, uo.RotationX, uo.RotationY };
+                Properties = new List<object> { uo.Sequence, uo.Number, uo.Timer, uo.Flags, uo.Speed, uo.Fov, uo.Roll, uo.RotationX, uo.RotationY, uo.DofDistance, uo.DofRange, uo.DofStrength, uo.DofMode };
             }
             else if (UndoObject is LightInstance)
             {
@@ -347,6 +349,10 @@ namespace TombEditor
                     uo.Roll = (float)Properties[6];
                     uo.RotationX = (float)Properties[7];
                     uo.RotationY = (float)Properties[8];
+                    uo.DofDistance = (float)Properties[9];
+                    uo.DofRange = (float)Properties[10];
+                    uo.DofStrength = (float)Properties[11];
+                    uo.DofMode = (DofMode)Properties[12];
                 }
                 else if (UndoObject is LightInstance)
                 {
