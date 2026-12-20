@@ -16,8 +16,8 @@ Tomb Editor now runs the MCP bridge the way WadTool and SoundTool do, and the al
   answers queries from the switch, auto mode from the switch), `AgentBridgeUserRequest`, `AgentToolController`, the
   session and the view models of the switch and status indicator. Called from `AddTombEditor`, which takes an optional
   `agentSettingsFile` (defaults to `SuiteUserData.AgentSettingsFile`).
-- `TombEditor/Agent/TombEditorAgentDefinition.cs`: the instructions given to the agent and the permission set
-  (`edit.undo` and `edit.redo` start off; everything else of the list is recommended).
+- `TombEditor/Agent/TombEditorAgentDefinition.cs`: the instructions given to the agent and the permission set (every
+  listed command is recommended).
 - `TombEditor/Agent/TombEditorAgentRelay.cs` and `Program.cs`: `TombEditor.exe --mcp-relay` runs the relay. The
   single-instance mutex is now created after the relay check, so the relay never takes it.
 - `TombEditor/Agent/TombEditorAgentStartup.cs`: starts the controller once the main window has rendered, watches the
@@ -47,8 +47,10 @@ before the first agent edit can hook `Started` (it is a singleton in the service
   to `steps` (1 to 100) of the agent's own newest steps, newest first, and stops at the first step that is the user's.
   When the newest step is the user's it is refused with "The next step is not yours". It answers the steps undone, why
   it stopped, how many agent steps are left and the next step. Recommended.
-- `edit.undo` / `edit.redo` are on the list but off by default: they play any step, so only Full control should turn
-  them on.
+- `edit.undo` / `edit.redo` stay off the allow-list (withheld in `TombEditorAgentRules`, pinned by
+  `TombEditorAgentRulesTests`): they play any step, the user's included, so only Full control may reach them. They now
+  carry a description for the model (`Undo.EditUndoDescription` / `EditRedoDescription`) and answer the author of the
+  step and the blocking fields, as the Toolkit's own undo commands do.
 
 ### `view.focus`
 
@@ -70,6 +72,7 @@ Run on Linux:
   12 passed.
 - `Tests/TombEditor.Core.Tests/Navigation/ViewFocusTests.cs` (new, 2 tests): passed.
 - `LegacyUndoBridgeTests.EveryEnglishWordOfTheBridgeIsInTheLanguageFile` (covers the new Undo texts): passed.
+- `RepositoryHygieneTests` (TombLib.Tests, checks the comments): passed.
 
 Need Windows (they build the editor on a WPF thread and fail on Linux for want of `WindowsBase`, like the rest of
 `TombEditor.Tests`):
@@ -78,15 +81,19 @@ Need Windows (they build the editor on a WPF thread and fail on Linux for want o
 - `Tests/TombEditor.Tests/Composition/NavigationCommandTests.cs` (new): focus on an area selects room and sectors,
   raises one `FocusViewEvent` equal to `ViewFocus.OfArea` and makes no undo step; focus on an object; room and object
   together refused.
-- `TombEditorAgentRulesTests`: the history/view ids are excluded from the strict runs; new test that `edit.undo` and
-  `edit.redo` start off and every other id is recommended.
-- `Composition/Goldens/AgentCommands.txt`: the blocks of the four new ids were appended with a scratch tool that calls
-  `CommandDescriptor.Create` with the same types as the contributors. `TE_UPDATE_GOLDENS=1` could not run here.
+- `TombEditorAgentRulesTests`: `agent.undo` and `view.focus` are left out of the strict runs (they have tests of their
+  own); `edit.undo` and `edit.redo` are withheld with their reasons; new test that every listed command can be allowed
+  and is recommended.
+- `LegacyCommandContributorTests.TheCatalogHoldsOneUniqueIdForEveryLegacyCommand_AndTheIdsAreTheNamesOfTheGoldenCatalog`:
+  now leaves all three commands of the undo contributor (`edit.undo`, `edit.redo`, `agent.undo`) out of the legacy ids.
+- `Composition/Goldens/AgentCommands.txt`: the blocks of the two new listed ids (`agent.undo`, `view.focus`) were
+  appended with a scratch tool that calls `CommandDescriptor.Create` with the same types as the contributors.
+  `TE_UPDATE_GOLDENS=1` could not run here.
 
 ## Check on Windows
 
-1. Run `Tests/TombEditor.Tests` (especially the tests above, `LegacyUndoBridgeTests`, `TombEditorUndoContributor`
-   tests and the golden test). If the golden fails, regenerate with `TE_UPDATE_GOLDENS=1` and review the diff.
+1. Run `Tests/TombEditor.Tests` (especially the tests above, `LegacyCommandContributorTests`, `LegacyUndoBridgeTests`,
+   `UndoBridgeHostTests` and the golden test). If the golden fails, regenerate with `TE_UPDATE_GOLDENS=1` and review the diff.
 2. Options: the "AI agents" page shows the shared view; changes apply and survive a restart; Reset to defaults.
 3. Tools menu: the switch turns the bridge on and off; "Copy setup" copies a working MCP setup; the status indicator
    shows connected agents.
@@ -98,18 +105,51 @@ Need Windows (they build the editor on a WPF thread and fail on Linux for want o
    the option); the 2D map keeps working. Reset camera still frames the room as before.
 7. Start a second Tomb Editor: the single-instance check still works now that the mutex is taken later.
 
+## Review fixes
+
+- `LegacyCommandContributorTests` would have failed on Windows: `agent.undo` is a command of the undo contributor, not
+  a core of a group, so it was counted as a legacy id. The test now leaves out all three commands of the undo
+  contributor.
+- `edit.undo` and `edit.redo` are back off the allow-list, as the item says (outside Full control an agent never takes
+  back the user's work); the per-command list therefore cannot switch them on. `OffByDefault` is gone, the instructions
+  no longer name the two commands, and their golden blocks are removed.
+- `edit.undo` and `edit.redo` now have a description for the model and answer the author of the step. Field
+  descriptions of their answer are a library proposal (below).
+- Nits: the indentation of the new Undo keys in the language file, a blank line in `LegacyUndoBridge.ExecuteAsync`,
+  and the remark in `TombEditorAgentRules` about the commands of the history and the view. The WadTool copies of the
+  run guard pieces stay (see below); `docs/agents.md` is left to the coordinator (see "For the coordinator").
+
 ## Left out / not verified
 
 - The bindings of the Tools menu use `AgentSwitchViewModel` as it is; the mode work running in parallel may rename them.
-- Full control turning on the off-by-default `edit.undo`/`edit.redo` depends on the mode work letting listed but
-  switched-off commands run.
+- The item lets an agent undo and redo any step in Full control. Full control does not exist yet, so `edit.undo` and
+  `edit.redo` stay off the allow-list for now. The mode work needs a way to list commands that only Full control
+  reaches (a list beside `TombEditorAgentRules.CommandIds`, hidden from the per-command list in the other modes) and
+  then adds these two ids to it.
 - WadTool keeps its own `WadToolRunActivity`, gate, prompt and run origin; they are near copies of the shared
   `UserRunActivity`, `AgentRunGuard` and `AgentRunOrigin` and can move to them later.
 - A dialog opened by a gesture is seen only through `ComponentDispatcher.IsThreadModal`; a modeless tool window does not
   block the agent.
 - Nothing ran in the real app; camera animation and UI layout are unchecked.
 
+## For the coordinator
+
+- The Tomb Editor row of "Where it stands" in `docs/agents.md` is stale once this lands; it was left alone to avoid
+  conflicts with the other items of the wave. Suggested text: "starts from the options | about 50 commands (rooms,
+  sectors, objects, level queries) plus `agent.undo` (the agent's own newest steps only) and `view.focus`; `edit.undo`
+  and `edit.redo` stay off the list".
+
 ## Library candidates (IDEKit)
 
-None needed: undo authors (`UndoIfAuthorAsync`, `NextUndoAuthor`, `CountNewestUndoStepsBy`) are already in the Toolkit
-undo library and were used as they are.
+Undo authors (`UndoIfAuthorAsync`, `NextUndoAuthor`, `CountNewestUndoStepsBy`) are already in the Toolkit undo library
+and were used as they are.
+
+- **Descriptions on `UndoCommandResult`** (`Nickelony.Toolkit.Undo.Commands`). Its properties (`Outcome`,
+  `Description`, `Message`, `Author`, `BlockingDescription`, `BlockingEntryCount`) carry no `[Description]`, so the
+  answer schema of `edit.undo`/`edit.redo` that the MCP layer gives an agent has no field descriptions. The API wanted:
+  `[property: Description(...)]` on the record's parameters and `[Description]` on its init properties (and on the
+  members of `UndoOutcome`, if the schema generator reads them), in plain words for a model ("the name of the step",
+  "who made the step", "why it did not apply"). General purpose: any app that exposes the Toolkit's undo commands over
+  MCP answers this record. Suite side: nothing to switch; `TombEditorUndoContributor` already answers the record, and
+  the golden gains the descriptions when the package moves. Until then the gap matters only once Full control lists
+  `edit.undo`/`edit.redo`; the command descriptions are already given.

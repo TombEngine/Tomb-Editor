@@ -431,6 +431,7 @@ public sealed class LegacyUndoBridge
             // The history has no dispatcher and the steps complete at once, so the await does not leave the thread, and the synchronous members below do not block. The only way for the task
             // to be incomplete is a second undo inside a play, which is refused above.
             _endUndoListAfterPlay = false;
+
             if (redo)
                 result = await History.RedoAsync(cancellationToken);
             else if (author is not null)

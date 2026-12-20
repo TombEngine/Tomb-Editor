@@ -26,6 +26,8 @@ public sealed class LegacyUndoTexts
         ["Blocked"] = "Undo and redo are unavailable right now.",
         ["EditUndo"] = "Undo",
         ["EditRedo"] = "Redo",
+        ["EditUndoDescription"] = "Undoes the newest step of the undo list, whoever made it: a step of the user is undone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).",
+        ["EditRedoDescription"] = "Redoes the newest undone step, whoever made it: a step of the user is redone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).",
         ["EditUndoNext"] = "Undo {0}",
         ["EditRedoNext"] = "Redo {0}",
         ["NothingToUndo"] = "There is nothing to undo.",

@@ -21,7 +21,7 @@ namespace TombEditor.Tests.Composition;
 
 /// <summary>
 /// The list of the commands of Tomb Editor that an agent can reach (<see cref="TombEditorAgentRules"/>): pinned by a golden with the kinds and the shapes of the arguments and answers,
-/// every id a core of the real host, every Action run with strict dialogs, and no Interactive command or selection command on it. The undo commands that play any step are listed and start off.
+/// every id a core of the real host, every Action run with strict dialogs, and no Interactive command, undo of any step or selection command on it.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -32,6 +32,8 @@ public class TombEditorAgentRulesTests
     // The cores that stay off the list on purpose, each with the reason (see the remarks of TombEditorAgentRules).
     private static readonly Dictionary<string, string> s_withheld = new(StringComparer.Ordinal)
     {
+        [TombEditorUndoContributor.UndoId] = "an agent would take back the work of the user",
+        [TombEditorUndoContributor.RedoId] = "an agent that redid would change what the user can redo",
         [RoomCommandIds.SelectConnected] = "it changes the selection of the user only",
         [RoomCommandIds.SelectWhere] = "it changes the selection of the user only",
         [RoomCommandIds.SelectByTags] = "it changes the selection of the user only",
@@ -52,13 +54,11 @@ public class TombEditorAgentRulesTests
         [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection"
     };
 
-    // The commands of the history and the view, which other tests cover (AgentUndoTests, UndoBridgeHostTests, NavigationCommandTests): what they do depends on the history or moves the
-    // selection on purpose, so the runs of the fixture and the tests of the selection leave them out.
+    // The commands of the history and the view, which other tests cover (AgentUndoTests, NavigationCommandTests): what they do depends on the history or moves the selection on purpose, so
+    // the runs of the fixture and the tests of the selection leave them out.
     private static readonly HashSet<string> s_historyAndView = new(StringComparer.Ordinal)
     {
         TombEditorUndoContributor.AgentUndoId,
-        TombEditorUndoContributor.UndoId,
-        TombEditorUndoContributor.RedoId,
         NavigationCommandIds.Focus
     };
 
@@ -143,7 +143,7 @@ public class TombEditorAgentRulesTests
     }
 
     [TestMethod]
-    public void TheUndoCommandsThatPlayAnyStepStartOff_AndEveryOtherCommandOfTheListIsRecommended()
+    public void EveryCommandOfTheListCanBeAllowed_AndIsRecommended()
     {
         StaUiThread.Run(() =>
         {
@@ -154,11 +154,7 @@ public class TombEditorAgentRulesTests
             Assert.AreEqual(TombEditorAgentRules.CommandIds.Count, permissions.Permissions.Count, "Every command of the list can be allowed.");
 
             foreach (AgentPermission permission in permissions.Permissions)
-            {
-                bool playsAnyStep = permission.CommandId is TombEditorUndoContributor.UndoId or TombEditorUndoContributor.RedoId;
-
-                Assert.AreEqual(!playsAnyStep, permission.IsRecommended, permission.CommandId + (playsAnyStep ? " could take back the work of the user." : " is a query or a step that the user can undo."));
-            }
+                Assert.IsTrue(permission.IsRecommended, permission.CommandId + " is a query, a step that the user can undo or the undo of a step of the agent.");
         });
     }
 

@@ -26,12 +26,11 @@ namespace TombEditor.Agent;
 /// selection and the camera as they are (a selected room that it transformed is swapped for its new room in the selection, and the camera stays). The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
 /// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>,
 /// <c>objects.delete</c> and <c>objects.split-sector-object</c> (a selection on the removed, merged, split or cropped room, object or sectors), and <c>rooms.transform</c> (a selected room that was
-/// transformed is replaced in the selection by its new room). A test runs every listed Action through the agent path and pins both facts.
+/// transformed is replaced in the selection by its new room). A test runs every listed Action through the agent path and pins both facts; the commands of the history and the view have tests of their own.
 /// </para>
 /// <para>
 /// <b>History.</b> Every step of an agent records the agent as its author. <c>agent.undo</c> takes back the newest steps of the agent and stops at the first step of the user, so an agent can
-/// correct its own work and never undo the user's. <c>edit.undo</c> and <c>edit.redo</c> play any step, the user's included: an agent that undid the newest step would take back the work of the
-/// user, and its next change would clear the redo list of the user. They are listed for Full control and start off (<see cref="TombEditorAgentDefinition.OffByDefault"/>).
+/// correct its own work and never undo the user's.
 /// </para>
 /// <para>
 /// <b>View.</b> <c>view.focus</c> moves the selection and the camera of the user to a room, an area or an object on purpose, so the user can follow what the agent does; it changes no level data.
@@ -43,6 +42,7 @@ namespace TombEditor.Agent;
 /// <item><description>Every Interactive command (the legacy ids of the menus, the toolbars and the keys). They open dialogs or act on the selection, and the library refuses them to an agent as well.</description></item>
 /// <item><description><c>rooms.select-connected</c>, <c>rooms.select-where</c>, <c>rooms.select-by-tags</c> and <c>rooms.select-previous</c>. They change only what the user has selected, not the level, and the next menu command of the user acts on the selection.</description></item>
 /// <item><description><c>rooms.switch-flip</c>. Despite its name it does not turn the flip map on or off and changes no data of the level: it only selects the flip room of a room (or the base room of a flip room) and answers its slot. It is a selection command like the four above, and an agent that wants the flip relation reads it from <c>rooms.list</c> or <c>rooms.get</c>.</description></item>
+/// <item><description><c>edit.undo</c> and <c>edit.redo</c>. They play the newest step whoever made it: an agent that undid it could take back the work of the user, and its next change would clear the redo list of the user. Only a mode in which the user gives the agent full control may reach them.</description></item>
 /// </list>
 /// <para>
 /// Every other core changes level data. A core whose size of a step can depend on the toolbar (<c>geometry.randomize</c>, <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and
@@ -120,8 +120,6 @@ public static class TombEditorAgentRules
 
         // History and view.
         TombEditorUndoContributor.AgentUndoId,
-        TombEditorUndoContributor.UndoId,
-        TombEditorUndoContributor.RedoId,
         NavigationCommandIds.Focus
     ];
 

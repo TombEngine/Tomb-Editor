@@ -136,6 +136,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
                 async (_, cancellationToken) => await RunAsync(isUndo, cancellationToken))
             .WithTitle(_texts.Get(isUndo ? "EditUndo" : "EditRedo"))
             .WithCategory(CommandType.General.ToString())
+            .WithDescription(_texts.Get(isUndo ? "EditUndoDescription" : "EditRedoDescription"))
             .WithAvailability(() => GetUnavailableReason(isUndo))
             .WithContextTitle(() => GetNextTitle(isUndo));
     }
@@ -232,7 +233,12 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
                 throw new OperationCanceledException(cancellationToken);
         }
 
-        return new UndoCommandResult(result.Outcome, result.Description, result.Message);
+        return new UndoCommandResult(result.Outcome, result.Description, result.Message)
+        {
+            Author = result.Author,
+            BlockingDescription = result.BlockingDescription,
+            BlockingEntryCount = result.BlockingEntryCount
+        };
     }
 
     // A block of the editor is not a reason here: the command runs and the refusal tells the user why nothing happened.

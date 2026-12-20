@@ -55,10 +55,12 @@ public partial class LegacyCommandContributorTests
             using var provider = CreateProvider();
 
             var host = provider.GetRequiredService<CommandHost>();
-            // The two undo commands of the Toolkit (TombEditorUndoContributor) are in the catalog beside the legacy commands, which stay.
+            // The three commands of the undo contributor (TombEditorUndoContributor: the undo and redo of the Toolkit and the undo of an agent) are in the catalog beside the legacy commands,
+            // which stay.
             string[] all = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
+            string[] undoCommands = [TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId, TombEditorUndoContributor.AgentUndoId];
 
-            CollectionAssert.IsSubsetOf(new[] { TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId }, all);
+            CollectionAssert.IsSubsetOf(undoCommands, all);
 
             // The cores of the command groups (their area.action ids) are in the catalog beside the legacy ids: what a group declares beyond the legacy ids that it claims. Each group has a
             // test of its own for its cores.
@@ -70,7 +72,7 @@ public partial class LegacyCommandContributorTests
 
             CollectionAssert.IsSubsetOf(cores, all);
 
-            string[] ids = [.. all.Where(id => id is not (TombEditorUndoContributor.UndoId or TombEditorUndoContributor.RedoId) && !cores.Contains(id))];
+            string[] ids = [.. all.Where(id => !undoCommands.Contains(id) && !cores.Contains(id))];
             string[] legacy = [.. CommandHandler.Commands.Select(static command => command.Name)];
             (string Name, string Type, string FriendlyName)[] golden = ReadGoldenCommands(out int goldenCount);
 
