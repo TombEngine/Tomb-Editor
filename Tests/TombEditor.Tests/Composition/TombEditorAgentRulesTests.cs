@@ -140,7 +140,7 @@ public class TombEditorAgentRulesTests
     }
 
     [TestMethod]
-    public void TheBridgeNameIsTombEditor_AndTheRuleHoldsTheListAndNothingElse()
+    public void TheRuleHoldsTheListAndNothingElse()
     {
         StaUiThread.Run(() =>
         {
@@ -148,7 +148,6 @@ public class TombEditorAgentRulesTests
             using var rig = GroupHostRig.Create(editor);
             AgentAllowRule rule = TombEditorAgentRules.Create();
 
-            Assert.AreEqual("tombeditor", TombEditorAgentRules.BridgeName);
             string[] reachable = [.. TombEditorAgentRules.CommandIds, .. TombEditorAgentRules.FullControlOnly];
 
             Assert.AreEqual(reachable.Length, reachable.Distinct(StringComparer.Ordinal).Count(), "No id is on the lists twice.");

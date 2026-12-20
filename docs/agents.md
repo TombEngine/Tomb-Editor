@@ -18,7 +18,10 @@ Scope for now is **one agent at a time** per tool. Several agents editing one le
 | Tomb Editor | starts from the options (same modes) | level files (new, open, save, with a backup of the level when a session starts); level, room, sector and object queries; rooms, sectors, geometry and objects; spatial queries (what is at a point, headroom, room connections, routes, jumps, line of sight); text maps and sections of a room; what the wads offer to place; texturing (faces by rule, copy, level textures, animated sets) with tile pictures; lights, ambient, sun and relight; `view.focus`; `agent.undo` of its own newest steps; `edit.undo` and `edit.redo` only in Full control |
 
 The bridge itself is shared: `TombLib/TombLib.Workbench/AgentBridge` serves the command catalog of a tool over a named pipe
-of the current user (no network port), off by default, with an explicit allow-list and an approval prompt.
+of the current user (no network port), off by default, with an explicit allow-list and an approval prompt. Each running
+window (each open project in TombIDE) serves a pipe of its own and enters itself in a list of the running instances beside
+the suite settings file; the relay that an MCP client starts lists the running tools of the suite (`list_instances`) and
+connects to the window the agent picks (`select_instance`), or by itself to the only one.
 
 ## Design
 

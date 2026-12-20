@@ -5,6 +5,7 @@ using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Dialogs;
@@ -52,8 +53,11 @@ public static class StudioAgentServiceCollectionExtensions
 			{
 				var agentSwitch = provider.GetRequiredService<AgentToolSwitch>();
 
+				// Each studio (one for each open project) serves a bridge of its own, so an agent lists the projects and picks one.
 				return new AgentBridgeOptions
 				{
+					Name = AgentInstance.CreateBridgeName(AgentTools.TombIdeId),
+					Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(provider.GetRequiredService<SuiteAgentSettingsStore>().FilePath), AgentTools.TombIdeId),
 					Instructions = Instructions,
 					IsOpenFor = descriptor => agentSwitch.IsOpenFor(descriptor.Id),
 					RunsWithoutAsking = agentSwitch.RunsWithoutAsking

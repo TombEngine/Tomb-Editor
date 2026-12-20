@@ -5,6 +5,7 @@ using NLog;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace WadTool.Composition;
@@ -39,7 +40,9 @@ public static class WadToolStartup
             controller.Settings.StartWatching();
             controller.Start();
 
-            // A window that should serve and does not (the window that served has closed) tries again when it is activated.
+            FollowWadFile(controller.Bridge, provider.GetRequiredService<WadToolClass>());
+
+            // A window that should serve and does not (its start failed, or the settings file could not be read) tries again when it is activated.
             window.Activated += (_, _) => controller.NotifyActivated();
 
             window.Closed += (_, _) => _ = StopAsync(controller);
@@ -48,6 +51,22 @@ public static class WadToolStartup
         {
             s_logger.Error(exception, "The agent bridge could not be started.");
         }
+    }
+
+    // The list of the running instances shows the destination wad of this window, so an agent can tell two WadTools apart. Opening a wad replaces the destination, and a save
+    // that gives it a new file name reports the unsaved state.
+    private static void FollowWadFile(AgentBridgeHost bridge, WadToolClass tool)
+    {
+        void Update()
+            => bridge.Document = string.IsNullOrEmpty(tool.DestinationWad?.FileName) ? null : tool.DestinationWad.FileName;
+
+        Update();
+
+        tool.EditorEventRaised += change =>
+        {
+            if (change is WadToolClass.DestinationWadReplacedEvent or WadToolClass.UnsavedChangesEvent)
+                Update();
+        };
     }
 
     private static async Task StopAsync(AgentToolController controller)

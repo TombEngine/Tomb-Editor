@@ -5,6 +5,8 @@ using NLog;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using TombEditor.Composition;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace TombEditor.Agent;
@@ -36,7 +38,10 @@ public static class TombEditorAgentStartup
             controller.Settings.StartWatching();
             controller.Start();
 
-            // A window that should serve and does not (the editor that served has closed) tries again when it is activated.
+            if (provider.GetRequiredService<EditorAccessor>() is { IsAvailable: true } editor)
+                FollowLevelFile(controller.Bridge, editor.Current);
+
+            // A window that should serve and does not (its start failed, or the settings file could not be read) tries again when it is activated.
             window.Activated += (_, _) => controller.NotifyActivated();
 
             window.Closed += (_, _) => _ = StopAsync(controller);
@@ -45,6 +50,21 @@ public static class TombEditorAgentStartup
         {
             s_logger.Error(exception, "The agent bridge could not be started.");
         }
+    }
+
+    // The list of the running instances shows the level file of this window, so an agent can tell two editors apart. A new level has no file until it is saved.
+    private static void FollowLevelFile(AgentBridgeHost bridge, Editor editor)
+    {
+        void Update()
+            => bridge.Document = editor.Level?.Settings.LevelFilePath is { Length: > 0 } path ? path : null;
+
+        Update();
+
+        editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.LevelChangedEvent or Editor.LevelFileNameChangedEvent)
+                Update();
+        };
     }
 
     private static async Task StopAsync(AgentToolController controller)

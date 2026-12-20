@@ -211,7 +211,7 @@
     },
     "Agent": {
         "StartFailedCaption": "AI agents",
-        "NameInUse": "Another window of {0} already serves AI agents, so this one did not start. Close the other window, or turn AI agents off there.",
+        "NameInUse": "{0} could not open its connection for AI agents, because another program uses its name. Restart {0} to try again with a new name.",
         "NotReady": "AI agents cannot connect yet: the window is not ready.",
         "StartFailed": "AI agents cannot connect: {0}",
         "Approval": {

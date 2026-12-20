@@ -1,12 +1,13 @@
 #nullable enable
 
 using System;
+using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Agent;
 
 /// <summary>
-/// The relay mode of the agent bridge: an agent starts <c>TombEditor.exe --mcp-relay</c>, which connects the agent to the running editor and creates no window.
+/// The relay mode of the agent bridge: an agent starts <c>TombEditor.exe --mcp-relay</c>, which connects the agent to a running window of the editor (the agent picks one when several run) and creates no window.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -29,7 +30,7 @@ public static class TombEditorAgentRelay
         if (args.Length == 0 || !AgentBridgeRelay.IsRequested([args[0]]))
             return false;
 
-        Environment.ExitCode = AgentBridgeRelay.Run(TombEditorAgentRules.BridgeName);
+        Environment.ExitCode = AgentBridgeRelay.Run(AgentTools.TombEditor, SuiteUserData.AgentSettingsFile);
 
         return true;
     }

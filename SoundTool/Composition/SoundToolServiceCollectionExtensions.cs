@@ -16,6 +16,7 @@ using SoundTool.ViewModels;
 using System;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Dialogs;
@@ -42,7 +43,10 @@ public static class SoundToolServiceCollectionExtensions
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="settings">The settings of the program.</param>
     /// <param name="keyBindingsFile">The full path of the file that holds the shortcuts that the user changed.</param>
-    /// <param name="agentBridgeName">The name of the agent bridge, which its pipe derives from; a test gives a name of its own.</param>
+    /// <param name="agentBridgeName">
+    /// The name of the agent bridge, which its pipe derives from, or <see langword="null"/> for a new name of this window (<see cref="AgentInstance.CreateBridgeName"/>); a test gives a
+    /// name it knows.
+    /// </param>
     /// <param name="agentSettingsFile">
     /// The agent settings file of the suite, or <see langword="null"/> for the one of the user (<see cref="SuiteUserData.AgentSettingsFile"/>); a test gives a file of its own.
     /// </param>
@@ -62,7 +66,7 @@ public static class SoundToolServiceCollectionExtensions
         this IServiceCollection services,
         ISoundToolSettingsStore settings,
         string keyBindingsFile,
-        string agentBridgeName = SoundToolAgentRules.BridgeName,
+        string? agentBridgeName = null,
         string? agentSettingsFile = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -95,7 +99,7 @@ public static class SoundToolServiceCollectionExtensions
             provider.GetRequiredService<IMessageService>(),
             "SoundTool"));
 
-        AddAgent(services, agentBridgeName, agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
+        AddAgent(services, agentBridgeName ?? AgentInstance.CreateBridgeName(AgentTools.SoundToolId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
 
         // The reporter listens from its construction, so the window is built after it: a failed run that a user starts is shown from the first moment.
         services.AddSingleton(static provider =>
@@ -153,6 +157,7 @@ public static class SoundToolServiceCollectionExtensions
                 return new AgentBridgeOptions
                 {
                     Name = bridgeName,
+                    Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(agentSettingsFile), AgentTools.SoundToolId),
                     Instructions = SoundToolAgentDefinition.Instructions,
                     IsOpenFor = descriptor => agentSwitch.IsOpenFor(descriptor.Id),
                     RunsWithoutAsking = agentSwitch.RunsWithoutAsking

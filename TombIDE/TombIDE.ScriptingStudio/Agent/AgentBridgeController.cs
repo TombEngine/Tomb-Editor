@@ -19,8 +19,8 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// <remarks>
 /// <para>
 /// A project-scoped step, because the commands are; it runs once the agent commands have registered, so the commands an agent can reach are complete. The bridge host is one per
-/// container and serves one pipe of the user, so a second TombIDE finds the name in use. The bridge never starts by itself: the switch is off by default and lives in a file of the
-/// Windows account, so a project cannot turn it on.
+/// container and serves a pipe of its own, which the list of the running instances names with the folder of the project, so an agent picks the project it works on. The bridge never
+/// starts by itself: the switch is off by default and lives in a file of the Windows account, so a project cannot turn it on.
 /// </para>
 /// </remarks>
 internal sealed class AgentBridgeController(
@@ -29,7 +29,8 @@ internal sealed class AgentBridgeController(
 	CommandHost host,
 	IStudioClipboard clipboard,
 	IMessageBoxService messages,
-	ILocalizationService localization) : IStudioStartupStep, IStudioStopStep, IDisposable
+	ILocalizationService localization,
+	IScriptingStudioProjectSource project) : IStudioStartupStep, IStudioStopStep, IDisposable
 {
 	private IDisposable? _registration;
 	private bool _isStarted;
@@ -45,6 +46,7 @@ internal sealed class AgentBridgeController(
 	{
 		_registration = host.Register("studio.agentBridge", [CreateToggleCommand(), CreateCopySetupCommand()]);
 
+		controller.Bridge.Document = project.ProjectRoot;
 		controller.Settings.Changed += HandleSettingsChanged;
 		controller.Settings.StartWatching();
 		controller.Start();

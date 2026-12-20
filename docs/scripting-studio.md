@@ -99,10 +99,10 @@ WadTool and SoundTool use the same catalog, router and palette; they do not use 
 - `Settings`, `Shortcuts`, `StatusBar`, `Commands`, `Workbench`: the options pages (editor, keyboard, startup, theme with a preview of each language's
   code), the shortcut table, status segments (encoding, line ending, indentation, language, string table, problem counts), command ids and menus, and the
   dock, pane focus, layouts and the session surface.
-- `Agent`: the agent bridge. It starts only when the user turns it on in the options (off by default and not settable by a project), serves one pipe per
-  application, applies the mode of TombIDE (Auto, Ask before every edit or Full control) to the next call as it changes, and routes edits through a
+- `Agent`: the agent bridge. It starts only when the user turns it on in the options (off by default and not settable by a project), serves a pipe of
+  its own for each open project, applies the mode of TombIDE (Auto, Ask before every edit or Full control) to the next call as it changes, and routes edits through a
   reviewed change model; `Copy Agent Setup` puts the configuration for an agent on the clipboard, and `--mcp-relay` of the executable relays a
-  standard-input agent to the pipe. An agent may also write without a review (`editor.applyChange`, `files.write`, `files.create`, `files.rename`):
+  standard-input agent to the pipe of the project it picks from the running instances (by itself when one project is open). An agent may also write without a review (`editor.applyChange`, `files.write`, `files.create`, `files.rename`):
   each write is one undo step of the studio named after the command, the written files open in tabs without the focus and are saved, except a
   document with unsaved text of the user, which the change joins unsaved. `script.check` waits until the language analysis has caught up with the
   open files and answers the problems. `api.list`, `api.read` and `api.search` serve the library folders that the languages read (for TombEngine,

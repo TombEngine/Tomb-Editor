@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Commands.Mcp;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 
 namespace TombLib.Workbench.AgentBridge;
@@ -25,7 +26,9 @@ namespace TombLib.Workbench.AgentBridge;
 /// user call; registering the host in the service collection starts nothing.</description></item>
 /// <item><description>It listens on a named pipe of the current user (the library derives the pipe name from <see cref="AgentBridgeOptions.Name"/>
 /// and the user, allows that user alone and refuses network logons). It opens no TCP port and no HTTP listener, so a web page or another machine
-/// cannot reach it; the architecture tests keep the networking assemblies out of the workbench.</description></item>
+/// cannot reach it; the architecture tests keep the networking assemblies out of the workbench. While it serves, it enters itself in the list of the running instances
+/// (<see cref="AgentBridgeOptions.Listing"/>), so the relay of an agent can tell the windows of a tool apart and connect to the one the agent picks; the list names pipes and
+/// grants nothing.</description></item>
 /// <item><description>The reach is the <see cref="AgentAllowRule"/>, an explicit list of command ids with no default, which the host
 /// reads on every call, so a change of the list applies at once. A command that is not listed is neither shown nor runnable, and the
 /// commands that control the bridge can never be listed. Interactive commands and presets are refused by the library.</description></item>
@@ -69,6 +72,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     private Task _stopTask = Task.CompletedTask;
     private int _connectedAgents;
     private string? _activeCommandTitle;
+    private string? _document;
     private bool _isDisposed;
 
     /// <summary>
@@ -135,6 +139,32 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     }
 
     /// <summary>
+    /// Gets or sets the full path of the file or the project folder that the tool has open, or <see langword="null"/> for none, which the list of the running instances shows
+    /// so that an agent can tell two windows of the tool apart (<see cref="AgentBridgeOptions.Listing"/>). A change rewrites the entry of a running bridge at once.
+    /// </summary>
+    public string? Document
+    {
+        get
+        {
+            lock (_gate)
+                return _document;
+        }
+        set
+        {
+            lock (_gate)
+            {
+                if (string.Equals(_document, value, StringComparison.Ordinal))
+                    return;
+
+                _document = value;
+
+                if (_server is { } server)
+                    PublishListing(server.Name);
+            }
+        }
+    }
+
+    /// <summary>
     /// Raised when the bridge starts or stops, an agent connects or leaves, or an action of an agent starts or ends, on the thread that changed it or a thread-pool thread.
     /// </summary>
     public event EventHandler? StateChanged;
@@ -172,6 +202,9 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         {
             if (_server is { } server)
             {
+                // The entry goes first, so a relay that reads the list meanwhile no longer offers a bridge that is closing.
+                WithdrawListing(server.Name);
+
                 _stopTask = StopCoreAsync(server, _runner);
                 _server = null;
                 _runner = null;
@@ -179,24 +212,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
             return _stopTask;
         }
-    }
-
-    /// <summary>
-    /// Writes the setup text of every common agent for the running bridge: a command line or a configuration entry each, naming this
-    /// executable and the relay argument.
-    /// </summary>
-    /// <returns>The snippets, or an empty list while the bridge is off, because the text names the bridge that serves.</returns>
-    public IReadOnlyList<CommandMcpAgentSnippet> GetSnippets()
-    {
-        CommandMcpServer? server;
-
-        lock (_gate)
-            server = _server;
-
-        if (server is null)
-            return [];
-
-        return CommandMcpAgentSnippetFactory.Create(server, new CommandMcpAgentSnippetOptions { RelayArguments = [.. _options.RelayArguments] });
     }
 
     /// <inheritdoc />
@@ -244,6 +259,12 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The agent bridge could not start.")]
     private static partial void LogStartFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The agent bridge {Name} could not write its entry in the list of the running instances; the relay of an agent will not find it.")]
+    private static partial void LogNotListed(ILogger logger, string name, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The agent bridge {Name} could not remove its entry from the list of the running instances; the relay of an agent skips it once the process ends.")]
+    private static partial void LogNotWithdrawn(ILogger logger, string name, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The agent bridge stopped serving after an unexpected error.")]
     private static partial void LogFaulted(ILogger logger, Exception exception);
@@ -300,6 +321,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
                 _server = server;
 
                 LogStarted(_logger, server.Name);
+                PublishListing(server.Name);
 
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.Started);
             }
@@ -339,6 +361,37 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         Volatile.Write(ref _activeCommandTitle, null);
         LogStopped(_logger);
         StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Called under the gate, so an entry is never written after the bridge has withdrawn it. The list is a guide for the relays: a bridge that cannot write it still serves.
+    private void PublishListing(string name)
+    {
+        if (_options.Listing is not { } listing)
+            return;
+
+        try
+        {
+            listing.Registry.Publish(AgentInstance.OfCurrentProcess(name, listing.ToolId, _document));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogNotListed(_logger, name, exception);
+        }
+    }
+
+    private void WithdrawListing(string name)
+    {
+        if (_options.Listing is not { } listing)
+            return;
+
+        try
+        {
+            listing.Registry.Withdraw(name);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogNotWithdrawn(_logger, name, exception);
+        }
     }
 
     // Runs on a bridge thread, once for each listed command and each call, so it reads no UI state.
