@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using TombLib.LuaProperties;
@@ -25,11 +26,12 @@ namespace TombLib.LevelData.Analysis.Placeables;
 /// <item><description>an enemy, a trap or a vehicle when the property catalog of Tomb Engine gives its Tomb Engine slot properties of the category "Enemy Parameters", "Trap parameters" or
 /// a "Vehicle" category;</description></item>
 /// <item><description>otherwise what the name of its Tomb Engine slot (or of its own slot, when the catalog maps it to none) says by the naming families that every engine shares: KEY_ITEM,
-/// PUZZLE_ITEM, KEY_HOLE, PUZZLE_HOLE and PUZZLE_DONE, the SWITCH slots, the DOOR and TRAPDOOR slots, and the other ITEM slots, which are pickups;</description></item>
+/// PUZZLE_ITEM, KEY_HOLE, PUZZLE_HOLE and PUZZLE_DONE, the SWITCH slots, the DOOR and TRAPDOOR slots, the trap slots (spikes, blades, darts, rolling balls and boulders, saws,
+/// pendulums, the sword of Damocles and hammers), and the other ITEM slots, which are pickups;</description></item>
 /// <item><description>and Other when nothing above applies.</description></item>
 /// </list>
 /// <para>
-/// So the categories reach as far as the catalogs do: an enemy or a trap that neither catalog describes is Other. A static mesh takes the category that the engine catalog names in the same way;
+/// So the categories reach as far as the catalogs do: an enemy that neither catalog describes, or a trap that neither catalog describes and whose slot name is in no trap family, is Other. A static mesh takes the category that the engine catalog names in the same way;
 /// otherwise it is Shatterable when the engine catalog says so, or in Tomb Engine when the wad marks it to shatter (as the content browser shows it), and Other otherwise.
 /// </para>
 /// </remarks>
@@ -41,6 +43,15 @@ public static class PlaceableCategories
 
     private static readonly Regex s_nameSeparators = new("[^A-Za-z0-9]+", RegexOptions.Compiled);
     private static readonly char[] s_digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+    private static readonly HashSet<string> s_trapParts = new(StringComparer.Ordinal)
+    {
+        "SPIKE", "SPIKES", "SPIKY", "SPIKEY", "SPIKED", "SPIKEBALL",
+        "BLADE", "BLADES", "4BLADE", "4BLADES",
+        "DART", "DARTS",
+        "ROLLINGBALL", "BOULDER", "BOULDERS",
+        "SAW", "PENDULUM", "DAMOCLES"
+    };
 
     /// <summary>Tells what a moveable is for.</summary>
     /// <param name="version">The engine of the level.</param>
@@ -137,7 +148,25 @@ public static class PlaceableCategories
         if (parts.Any(static part => part is "DOOR" or "DOORS" or "TRAPDOOR"))
             return PlaceableCategory.Door;
 
+        if (IsTrap(parts))
+            return PlaceableCategory.Trap;
+
         return parts.Contains("ITEM") ? PlaceableCategory.Pickup : PlaceableCategory.Other;
+    }
+
+    // The trap family: spikes, blades, darts, rolling balls and boulders, saws, pendulums, the sword of Damocles and the hammers (a HAMMER that an ITEM follows is a pickup).
+    private static bool IsTrap(string[] parts)
+    {
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (s_trapParts.Contains(parts[i]))
+                return true;
+
+            if (parts[i] == "HAMMER" && (i + 1 == parts.Length || parts[i + 1] != "ITEM"))
+                return true;
+        }
+
+        return false;
     }
 
     // The category that a catalog names in words, such as "Enemy" or "Key item"; a number or a word that names no category gives none.
@@ -146,7 +175,16 @@ public static class PlaceableCategories
         if (string.IsNullOrEmpty(catalogCategory) || !char.IsLetter(catalogCategory[0]))
             return null;
 
-        return Enum.TryParse(catalogCategory.Replace(" ", string.Empty), ignoreCase: true, out PlaceableCategory category) ? category : null;
+        string words = catalogCategory.Replace(" ", string.Empty);
+
+        // Compared by name, because Enum.TryParse would also take a list such as "Enemy,Trap" and combine it into a value that names another category or none.
+        foreach (PlaceableCategory category in Enum.GetValues<PlaceableCategory>())
+        {
+            if (string.Equals(words, category.ToString(), StringComparison.OrdinalIgnoreCase))
+                return category;
+        }
+
+        return null;
     }
 
     private static uint? TombEngineSlotId(TRVersion.Game native, uint id)

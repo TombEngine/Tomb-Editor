@@ -19,19 +19,22 @@ Categories: lara, enemy, pickup, keyItem, puzzleItem, keyHole, puzzleHole, switc
 1. the `category` attribute of the engine catalog (`TrCatalog.GetMoveableCategory`/`GetStaticCategory`, which the content browser shows), when its text names one of the categories ("Enemy", "Key item", "Shatterable"). No catalog entry has a `category` attribute today, so this path is dormant until the catalog team adds them;
 2. the `ai` and `hidden` flags of the engine catalog (aiObject, internal), and slot 0 (lara);
 3. the property catalog of Tomb Engine (`LuaPropertyCatalog`, `Catalogs/TEN Property Catalogs`): a slot with properties of the category "Enemy Parameters" is an enemy, "Trap parameters" a trap, a "Vehicle..." category a vehicle;
-4. the naming families of the slots that every engine shares: KEY_ITEM, PUZZLE_ITEM, KEY_HOLE, PUZZLE_HOLE/PUZZLE_DONE, any SWITCH, any DOOR/DOORS/TRAPDOOR, any other ITEM (pickup);
+4. the naming families of the slots that every engine shares: KEY_ITEM, PUZZLE_ITEM, KEY_HOLE, PUZZLE_HOLE/PUZZLE_DONE, any SWITCH, any DOOR/DOORS/TRAPDOOR, the trap family (a name part SPIKE, SPIKES, SPIKY, SPIKEY, SPIKED, SPIKEBALL, BLADE, BLADES, 4BLADE, 4BLADES, DART, DARTS, ROLLINGBALL, BOULDER, BOULDERS, SAW, PENDULUM, DAMOCLES, or HAMMER when ITEM does not follow it), any other ITEM (pickup);
 5. other.
 
-A classic moveable is read through the Tomb Engine slot that its catalog maps it to (the `ten` attribute), so TR1's "Wolf" is an enemy (WOLF has enemy parameters) and "Small medipack" a pickup (SMALLMEDI_ITEM). Statics: the catalog category, else shatterable (catalog `shatter`, or a Tomb Engine wad's `Shatter` flag, as the content browser does), else other. Sprite sequences are other.
+A classic moveable is read through the Tomb Engine slot that its catalog maps it to (the `ten` attribute), so TR1's "Wolf" is an enemy (WOLF has enemy parameters) and "Small medipack" a pickup (SMALLMEDI_ITEM). The property catalog comes before the naming families, so TRIBESMAN_WITH_DARTS stays an enemy and SLAMMING_DOORS a trap. Statics: the catalog category, else shatterable (catalog `shatter`, or a Tomb Engine wad's `Shatter` flag, as the content browser does), else other. Sprite sequences are other.
 
 Count of catalog moveables per category with the current catalogs (a survey run, not a test):
 
-- TR1: lara 1, enemy 23, pickup 11, keyItem 6, keyHole 4, switch 2, door 11, trap 1, internal 21, other 60
-- TR2: enemy 35, pickup 18, keyItem 4, puzzleItem 4, keyHole 4, puzzleHole 8, switch 5, door 12, trap 8, vehicle 2, internal 31, other 77
-- TR4: enemy 32, pickup 45, keyItem 28, puzzleItem 28, keyHole 12, puzzleHole 24, switch 18, door 24, vehicle 5, aiObject 9, internal 72, other 218
-- TombEngine: enemy 124, pickup 87, keyItem 48, puzzleItem 48, keyHole 16, puzzleHole 32, switch 36, door 59, trap 15, vehicle 9, aiObject 8, internal 85, other 427
+- TR1: lara 1, enemy 23, pickup 11, keyItem 6, keyHole 4, switch 2, door 11, trap 9, internal 21, other 52
+- TR2: lara 1, enemy 35, pickup 18, keyItem 4, puzzleItem 4, keyHole 4, puzzleHole 8, switch 5, door 12, trap 15, vehicle 2, internal 31, other 70
+- TR3: lara 1, enemy 36, pickup 20, keyItem 4, puzzleItem 4, keyHole 4, puzzleHole 8, switch 9, door 11, trap 14, vehicle 5, aiObject 8, internal 65, other 96
+- TR4: lara 1, enemy 32, pickup 45, keyItem 28, puzzleItem 28, keyHole 12, puzzleHole 24, switch 18, door 24, trap 17, vehicle 5, aiObject 9, internal 72, other 201
+- TombEngine: lara 1, enemy 124, pickup 87, keyItem 48, puzzleItem 48, keyHole 16, puzzleHole 32, switch 36, door 59, trap 46, vehicle 9, aiObject 8, internal 85, other 396
 
-The weak spot is traps: only the 15 slots that the Tomb Engine property catalog gives trap parameters are traps (none in TR4). Spikes, boulders, blades and darts are "other". The descriptions tell the agent so. The clean fix is data: `category="Trap"` (or "Enemy", ...) on the catalog entries, which this query already reads first.
+The TR4 traps are DARTS, DART_EMITTER, HOMING_DART_EMITTER, ROLLINGBALL, CLASSIC_ROLLINGBALL, SPIKEY_FLOOR, TEETH_SPIKES, JOBY_SPIKES, HAMMER, SPIKEBALL, FLOOR_4BLADE, ROOF_4BLADE and the BIRD, CATWALK, MOVING, PLINTH and SETH blades. A trap whose slot has no trap parameters and whose name is in no trap family is still "other" (for example TR4's FALLING_BLOCK or a flame emitter); the descriptions tell the agent so. The clean fix for those is data: `category="Trap"` (or "Enemy", ...) on the catalog entries, which this query already reads first.
+
+The catalog `category` text is matched against the category names one by one (ignoring case and spaces), not with `Enum.TryParse`, which would take a list such as "Enemy, Trap" and combine it into another value.
 
 ### Files
 
@@ -44,14 +47,14 @@ The weak spot is traps: only the 15 slots that the Tomb Engine property catalog 
 
 Run on Linux:
 
-- `Tests/TombLib.Tests/LevelData/Analysis/Placeables/PlaceableObjectsTests.cs` (new, 3 tests): categories of a Tomb Engine wad from each source; a TR1 wad read through the Tomb Engine slots; one entry per object from the first loaded wad, an unloaded wad keeping its index, shatter flag of a Tomb Engine static, sprite counts. All pass.
+- `Tests/TombLib.Tests/LevelData/Analysis/Placeables/PlaceableObjectsTests.cs` (new, 4 tests): categories of a Tomb Engine wad from each source (including SLAMMING_DOORS a trap by its parameters, THOR_HAMMER_HANDLE a trap and HAMMER_ITEM a pickup by name, TRIBESMAN_WITH_DARTS an enemy); TR4 traps (SPIKEBALL, DARTS, DART_EMITTER, FLOOR_4BLADE, TEETH_SPIKES, ROLLINGBALL, HAMMER) told by the trap family; a TR1 wad read through the Tomb Engine slots; one entry per object from the first loaded wad, an unloaded wad keeping its index, shatter flag of a Tomb Engine static, sprite counts. All pass.
 - The whole of `TombLib.Tests`: no failure outside `linux-test-baseline.txt` (the layering tests, which check `LevelData/Analysis/`, pass).
 
 Need Windows (WPF), not run:
 
 - `Tests/TombEditor.Tests/Composition/PlaceablesQueryTests.cs` (new): the group row and English texts, pages of key items (`total`, `offset`, `remaining`), internal objects left out unless asked, the name filter, the kind filter, the category counts, and refusals of a bad page.
 - `TombEditorAgentRulesTests` (all of it, including the strict run of `placeables.list` and the golden).
-- The golden block of `placeables.list` in `Composition/Goldens/AgentCommands.txt` was generated on Linux with a scratch tool calling `CommandDescriptor.Create` for the id (the same call the contributor makes); the same tool reproduced the existing `eventSets.list` block byte for byte. `TE_UPDATE_GOLDENS=1` could not run here.
+- The golden block of `placeables.list` (updated by hand for the two changed field descriptions, which hold only plain ASCII that JSON does not escape) in `Composition/Goldens/AgentCommands.txt` was generated on Linux with a scratch tool calling `CommandDescriptor.Create` for the id (the same call the contributor makes); the same tool reproduced the existing `eventSets.list` block byte for byte. `TE_UPDATE_GOLDENS=1` could not run here.
 
 ## Check on Windows
 
@@ -60,8 +63,8 @@ Need Windows (WPF), not run:
 
 ## Left out
 
-- Room sprites: `objects.add` with kind sprite cannot choose the sequence or frame, so the list gives sprite sequences for information only (the description says room sprites are TR1 and TR2 only). Choosing the sprite belongs with the object commands.
-- No catalog file was edited (they are curated outside). Catalog findings for that team: no entry has a `category` attribute, so classic traps cannot be told from other objects; the TR1 catalog maps its puzzle items and holes to `PUZZLE_ITEM_1`, `PUZZLE_HOLE_1`, `PUZZLE_DONE_1` and so on, which the Tomb Engine catalog does not know (it names them `PUZZLE_ITEM1`), so those TR1 slots have no Tomb Engine slot and come out as other.
+- Room sprites: `objects.add` with kind sprite cannot choose the sequence or frame, so the list gives sprite sequences for information only; the query description and the `kind` field description say so. Choosing the sprite belongs with the object commands.
+- No catalog file was edited (they are curated outside). Catalog findings for that team: no entry has a `category` attribute, so a trap outside the trap naming families cannot be told from other objects; the TR1 catalog maps its puzzle items and holes to `PUZZLE_ITEM_1`, `PUZZLE_HOLE_1`, `PUZZLE_DONE_1` and so on, which the Tomb Engine catalog does not know (it names them `PUZZLE_ITEM1`), so those TR1 slots have no Tomb Engine slot and come out as other.
 - The status table in `docs/agents.md` was not updated; that file belongs to the coordinator.
 
 ## Library candidates (IDEKit)

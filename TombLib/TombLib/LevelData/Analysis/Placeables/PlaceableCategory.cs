@@ -34,7 +34,7 @@ public enum PlaceableCategory
     /// <summary>A door or trapdoor.</summary>
     Door,
 
-    /// <summary>A trap: the engine catalog says so, or the property catalog of Tomb Engine gives it trap parameters.</summary>
+    /// <summary>A trap: the engine catalog says so, the property catalog of Tomb Engine gives it trap parameters, or the name of its slot is in a trap family (spikes, blades, darts, rolling balls and boulders, saws, pendulums, hammers).</summary>
     Trap,
 
     /// <summary>A vehicle: the engine catalog says so, or the property catalog of Tomb Engine gives it vehicle parameters.</summary>

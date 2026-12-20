@@ -32,6 +32,10 @@ public class PlaceableObjectsTests
             ["PUZZLE_DONE1"] = PlaceableCategory.PuzzleHole,
             ["SWITCH_TYPE1"] = PlaceableCategory.Switch,
             ["FLOOR_TRAPDOOR1"] = PlaceableCategory.Door,
+            ["SLAMMING_DOORS"] = PlaceableCategory.Trap,
+            ["THOR_HAMMER_HANDLE"] = PlaceableCategory.Trap,
+            ["HAMMER_ITEM"] = PlaceableCategory.Pickup,
+            ["TRIBESMAN_WITH_DARTS"] = PlaceableCategory.Enemy,
             ["SMALLMEDI_ITEM"] = PlaceableCategory.Pickup,
             ["AI_GUARD"] = PlaceableCategory.AiObject,
             ["PISTOLS_ANIM"] = PlaceableCategory.Internal,
@@ -71,6 +75,26 @@ public class PlaceableObjectsTests
         Assert.AreEqual(("Wolf", PlaceableCategory.Enemy, "WOLF"), Describe(offered, wolf), "The wolf of TR1 is an enemy because its Tomb Engine slot has enemy parameters.");
         Assert.AreEqual(("Small medipack", PlaceableCategory.Pickup, "SMALLMEDI_ITEM"), Describe(offered, medipack),
             "The catalog of TR1 names the medipack in words; its Tomb Engine slot tells that it is a pickup.");
+    }
+
+    [TestMethod]
+    public void InATR4Level_TheTrapsAreToldByTheTrapFamiliesOfTheirTombEngineSlots()
+    {
+        string[] traps = ["SPIKEBALL", "DARTS", "DART_EMITTER", "FLOOR_4BLADE", "TEETH_SPIKES", "ROLLINGBALL", "HAMMER"];
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TR4 };
+
+        foreach (string name in traps)
+            AddMoveable(wad, MoveableId(TRVersion.Game.TR4, name));
+
+        AddMoveable(wad, MoveableId(TRVersion.Game.TR4, "KEY_ITEM1"));
+
+        IReadOnlyList<Placeable> offered = PlaceableObjects.Of(Settings(TRVersion.Game.TR4, InMemoryWad.Create(wad)));
+
+        foreach (string name in traps)
+            Assert.AreEqual(PlaceableCategory.Trap, offered.Single(entry => entry.Name == name).Category, name + " has no trap parameters in the property catalog; its slot name is in a trap family.");
+
+        Assert.AreEqual(PlaceableCategory.KeyItem, offered.Single(static entry => entry.Name == "KEY_ITEM1").Category);
+        Assert.AreEqual(traps.Length, offered.Count(static entry => entry.Category == PlaceableCategory.Trap));
     }
 
     [TestMethod]
