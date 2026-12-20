@@ -315,7 +315,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
                             break;
 
                         case SphereVolumeInstance sphere when scene.ShowVolumeGeometry:
-                            EmitWireSphere(v, ref n, wp + sphere.Position, sphere.Size,
+                            EmitWireSphere(v, ref n, wp + sphere.Position, sphere.Size * 0.5f,
                                            VolumeWireColor(scene.VolumeColor, sphere.Enabled, sel));
                             break;
 
@@ -507,11 +507,11 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private static void EmitWireSphere(Span<LineVertex> v, ref int n, Vector3 centre,
                                        float radius, uint color)
     {
-        EmitCircle(v, ref n, centre, Vector3.UnitX, Vector3.UnitY, radius, color);
-        EmitCircle(v, ref n, centre, Vector3.UnitX, Vector3.UnitZ, radius, color);
-        EmitCircle(v, ref n, centre, Vector3.UnitY, Vector3.UnitZ, radius, color);
-    }
+        var edges = UnitSphere.Edges;
 
+        for (int i = 0; i < edges.Length; i += 2)
+            Line(v, ref n, centre + edges[i] * radius, centre + edges[i + 1] * radius, color);
+    }
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitCircle(Span<LineVertex> v, ref int n, Vector3 centre,
                                    Vector3 a, Vector3 b, float radius, uint color)
@@ -780,7 +780,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
                                      VolumeFillColor(scene.VolumeColor, bx.Enabled, sel));
                         break;
                     case SphereVolumeInstance sp when scene.ShowVolumeGeometry:
-                        EmitSolidSphere(v, ref n, wp + sp.Position, sp.Size,
+                        EmitSolidSphere(v, ref n, wp + sp.Position, sp.Size * 0.5f,
                                         VolumeFillColor(scene.VolumeColor, sp.Enabled, sel));
                         break;
                 }
@@ -827,34 +827,16 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitTri(v, ref n, a, c, d, color);
     }
 
-    // Solid translucent UV sphere.
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitSolidSphere(Span<LineVertex> v, ref int n, Vector3 centre,
-                                        float radius, uint color)
+    private static void EmitSolidSphere(Span<LineVertex> v, ref int n, Vector3 centre, float radius, uint color)
     {
-        const int rings = 8, segs = 12;
-        for (int ring = 0; ring < rings; ring++)
+        var triangles = UnitSphere.Triangles;
+
+        for (int i = 0; i < triangles.Length; i += 3)
         {
-            float lat0 = (float)(Math.PI * ring       / rings - Math.PI / 2);
-            float lat1 = (float)(Math.PI * (ring + 1) / rings - Math.PI / 2);
-            float y0 = (float)Math.Sin(lat0), r0 = (float)Math.Cos(lat0);
-            float y1 = (float)Math.Sin(lat1), r1 = (float)Math.Cos(lat1);
-            for (int s = 0; s < segs; s++)
-            {
-                float lon0 = (float)(2 * Math.PI * s       / segs);
-                float lon1 = (float)(2 * Math.PI * (s + 1) / segs);
-                float c0 = (float)Math.Cos(lon0), s0 = (float)Math.Sin(lon0);
-                float c1 = (float)Math.Cos(lon1), s1 = (float)Math.Sin(lon1);
-                Vector3 p00 = centre + new Vector3(r0 * c0, y0, r0 * s0) * radius;
-                Vector3 p01 = centre + new Vector3(r0 * c1, y0, r0 * s1) * radius;
-                Vector3 p10 = centre + new Vector3(r1 * c0, y1, r1 * s0) * radius;
-                Vector3 p11 = centre + new Vector3(r1 * c1, y1, r1 * s1) * radius;
-                EmitTri(v, ref n, p00, p01, p11, color);
-                EmitTri(v, ref n, p00, p11, p10, color);
-            }
+            EmitTri(v, ref n, centre + triangles[i] * radius, centre + triangles[i + 1] * radius,
+                centre + triangles[i + 2] * radius, color);
         }
     }
-
     // Include cameras outside the visible rooms. Room traversal order breaks ties for duplicate numbers.
     private bool PathChanged(Level level, int sequence)
     {

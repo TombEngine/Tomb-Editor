@@ -433,9 +433,11 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
-    [DataRow(TRVersion.Game.TR4, false)]
-    [DataRow(TRVersion.Game.TombEngine, true)]
-    public void VolumeMarkersHaveIndependentVisibilityAndOnlyTombEngineDrawsBounds(TRVersion.Game game, bool bounds)
+    [DataRow(TRVersion.Game.TR4, false, false)]
+    [DataRow(TRVersion.Game.TR4, false, true)]
+    [DataRow(TRVersion.Game.TombEngine, true, false)]
+    [DataRow(TRVersion.Game.TombEngine, true, true)]
+    public void VolumeMarkersHaveIndependentVisibilityAndOnlyTombEngineDrawsBounds(TRVersion.Game game, bool bounds, bool sphere)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
@@ -444,7 +446,11 @@ public sealed class LevelRendererTests
         level.Settings.GameVersion = game;
         var room = level.Rooms[0];
         var center = room.GetLocalCenter();
-        room.AddObject(level, new BoxVolumeInstance { Position = center - Vector3.UnitX * 512.0f, Size = new Vector3(768.0f) });
+        VolumeInstance volume = sphere
+            ? new SphereVolumeInstance { Scale = 6.0f }
+            : new BoxVolumeInstance { Size = new Vector3(768.0f) };
+        volume.Position = center - Vector3.UnitX * 512.0f;
+        room.AddObject(level, volume);
         room.AddObject(level, new CameraInstance { Position = center + Vector3.UnitX * 512.0f });
         room.BuildGeometry();
         var camera = new ArcBallCamera(center + room.WorldPos, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
@@ -481,6 +487,9 @@ public sealed class LevelRendererTests
         var preview = Draw(true, true, true);
         Assert.IsTrue(Changed(volumesOnly, preview, 64));
         Assert.AreEqual(bounds, Changed(hidden, preview, 96));
+
+        // Both shapes span 96 pixels at this scale, centered at x = 64.
+        Assert.IsFalse(Changed(hidden, preview, 124));
         Assert.IsFalse(Changed(hidden, volumesOnly, 192));
         Assert.IsTrue(Changed(volumesOnly, Draw(true, true), 192));
         Assert.IsFalse(Changed(hidden, Draw(false, true), 64));

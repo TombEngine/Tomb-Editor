@@ -775,57 +775,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
         }
     }
 
-    private static readonly Vector3[] s_sphereEdges = CreateSphereEdges();
-
-    // Emit each edge of the tessellated wireframe once, including the diagonals between rings.
-    private static Vector3[] CreateSphereEdges()
-    {
-        const int LatitudeBands = 6;
-        const int Segments = LatitudeBands * 2;
-        var edges = new List<Vector3>();
-
-        static Vector3 Point(int band, int segment)
-        {
-            if (band == 0)
-                return -Vector3.UnitY;
-
-            if (band == LatitudeBands)
-                return Vector3.UnitY;
-
-            float latitude = MathF.PI * (band / (float)LatitudeBands - 0.5f);
-            float longitude = MathF.Tau * (segment % Segments) / Segments;
-            float radius = MathF.Cos(latitude);
-            return new Vector3(radius * MathF.Sin(longitude), MathF.Sin(latitude), radius * MathF.Cos(longitude));
-        }
-
-        for (int band = 0; band < LatitudeBands; band++)
-        {
-            for (int segment = 0; segment < Segments; segment++)
-            {
-                var point = Point(band, segment);
-                edges.Add(point);
-                edges.Add(Point(band + 1, segment));
-
-                if (band == 0)
-                    continue;
-
-                edges.Add(point);
-                edges.Add(Point(band, segment + 1));
-
-                if (band < LatitudeBands - 1)
-                {
-                    edges.Add(point);
-                    edges.Add(Point(band + 1, segment + 1));
-                }
-            }
-        }
-
-        return edges.ToArray();
-    }
-
     private static void EmitWireSphere(Vector3 centre, float radius, uint color, Span<LineVertex> vertices, ref int count)
     {
-        foreach (var point in s_sphereEdges)
+        foreach (var point in UnitSphere.Edges)
             Push(centre + point * radius, color, vertices, ref count);
     }
 
