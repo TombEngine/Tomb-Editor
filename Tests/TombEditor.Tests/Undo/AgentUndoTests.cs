@@ -11,7 +11,7 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.Undo;
 
 /// <summary>
-/// The authors of the undo steps of the editor: a run of an agent is a step of the agent, named with the word Agent, and <c>agent.undo</c> takes back the newest steps of the agent and stops at
+/// The authors of the undo steps of the editor: a run of an agent is a step of the agent, named with the word Agent, and <c>edit.undo-own</c> takes back the newest steps of the agent and stops at
 /// the first step of the user, which it never touches.
 /// </summary>
 [TestClass]
