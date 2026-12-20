@@ -389,12 +389,14 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnKeyUp(KeyEventArgs e)
         {
             base.OnKeyUp(e);
-            _movementTimer.Stop();
+
+            if (_movementTimer.MoveKey == e.KeyCode)
+                _movementTimer.Stop();
 
             if (_editor.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
-            if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(hk => hk.HasFlag(e.KeyCode)))
+            if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(key => (key & Keys.KeyCode) == e.KeyCode))
                 _editor.HighlightedSplit = 0;
         }
 
@@ -450,6 +452,7 @@ namespace TombEditor.Controls.Panel3D
         {
             base.OnLostFocus(e);
             _movementTimer.Stop();
+            _editor.HighlightedSplit = 0;
         }
     }
 }

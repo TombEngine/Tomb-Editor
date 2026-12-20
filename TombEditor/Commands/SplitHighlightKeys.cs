@@ -14,14 +14,9 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The highlight of a split is a mode that the key holds: the command sets <c>HighlightedSplit</c> when the key goes down, and the 3D view clears it when the key comes up. The router sees key
-/// presses only, so the release is read by the view, which has to know the keys. The old code read them from <c>UI_Hotkeys</c>; this class reads them from the key bindings, and the view
-/// reads them again when the bindings change.
-/// </para>
-/// <para>
-/// The 3D view reads <see cref="Current"/> when a key is released, so the keys follow a rebinding without the view subscribing to anything. A key of a chord of several strokes ends no
-/// highlight (the command runs on the last stroke, which the old table could not express). The key is the legacy key code with the modifiers of the stroke, as the old table held it, so the
-/// test of the view (<c>HasFlag(e.KeyCode)</c>) is unchanged.
+/// The key router handles presses. The viewport ends a held highlight when focus moves
+/// or when the primary key of a single-stroke binding is released. The modifiers may
+/// already have been released, so only the key code is compared.
 /// </para>
 /// </remarks>
 public sealed class SplitHighlightKeys

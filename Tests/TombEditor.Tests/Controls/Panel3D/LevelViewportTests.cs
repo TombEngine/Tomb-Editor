@@ -1,10 +1,14 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.Graphics;
+using TombLib.Input;
 using TombLib.LevelData;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
@@ -69,6 +73,55 @@ public sealed class LevelViewportTests
         });
     }
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ReleasingAnUnrelatedKeyPreservesNavigationUntilFocusMoves()
+    {
+        WithViewport((_, panel, _) =>
+        {
+            SampleCamera(panel);
+            var initial = panel.Camera.GetPosition();
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Left, 0);
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.ShiftKey, 0);
+            PumpViewport(panel);
+            var moved = panel.Camera.GetPosition();
+            Assert.AreNotEqual(initial, moved);
+
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+            SampleCamera(panel);
+            Assert.AreEqual(moved, panel.Camera.GetPosition());
+
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Right, 0);
+            PumpViewport(panel);
+            var resumed = panel.Camera.GetPosition();
+            Assert.AreNotEqual(moved, resumed);
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.Right, 0);
+            SampleCamera(panel);
+            Assert.AreEqual(resumed, panel.Camera.GetPosition());
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SplitHighlightEndsOnTheBoundKeyOrFocusLoss()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            using var keys = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
+            rig.Provider.GetRequiredService<SplitHighlightKeys>().Attach(keys.Keys);
+            rig.Editor.HighlightedSplit = 1;
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.ShiftKey, 0);
+            Assert.AreEqual(1, rig.Editor.HighlightedSplit);
+
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.D1, 0);
+            Assert.AreEqual(0, rig.Editor.HighlightedSplit);
+
+            rig.Editor.HighlightedSplit = 1;
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+            Assert.AreEqual(0, rig.Editor.HighlightedSplit);
+        });
+    }
+
     private static void ClickCenter(LevelPanel panel)
     {
         var size = panel.ClientSize;
@@ -113,7 +166,7 @@ public sealed class LevelViewportTests
         });
     }
 
-    private static float SampleCamera(LevelPanel panel)
+    private static void PumpViewport(LevelPanel panel)
     {
         var frame = new DispatcherFrame();
         var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
@@ -124,6 +177,11 @@ public sealed class LevelViewportTests
         timer.Stop();
 
         Assert.IsNull(panel.RenderingError, panel.RenderingError?.ToString());
+    }
+
+    private static float SampleCamera(LevelPanel panel)
+    {
+        PumpViewport(panel);
         var size = panel.ClientSize;
         var forward = Vector3.Normalize(panel.Camera.GetTarget() - panel.Camera.GetPosition());
         var center = panel.GetRay(size.Width * 0.5f, size.Height * 0.5f);
