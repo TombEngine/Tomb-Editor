@@ -130,28 +130,9 @@ namespace TombEditor.Controls.Panel3D
             /* Camera rotation handling */
             var cursorPos = PointToClient(PointerState.ScreenPosition);
 
-            float relativeDeltaX = (cursorPos.X - _lastMousePosition.X) / (float)Height;
-            float relativeDeltaY = (cursorPos.Y - _lastMousePosition.Y) / (float)Height;
-
-            if (cursorPos.X <= 0)
-                PointerState.ScreenPosition = new Point(PointerState.ScreenPosition.X + Width - 2, PointerState.ScreenPosition.Y);
-            else if (cursorPos.X >= Width - 1)
-                PointerState.ScreenPosition = new Point(PointerState.ScreenPosition.X - Width + 2, PointerState.ScreenPosition.Y);
-
-            if (cursorPos.Y <= 0)
-                PointerState.ScreenPosition = new Point(PointerState.ScreenPosition.X, PointerState.ScreenPosition.Y + Height - 2);
-            else if (cursorPos.Y >= Height - 1)
-                PointerState.ScreenPosition = new Point(PointerState.ScreenPosition.X, PointerState.ScreenPosition.Y - Height + 2);
-
-            if (cursorPos.X - _lastMousePosition.X >= (float)Width / 2 || cursorPos.X - _lastMousePosition.X <= -(float)Width / 2)
-                relativeDeltaX = 0;
-
-            if (cursorPos.Y - _lastMousePosition.Y >= (float)Height / 2 || cursorPos.Y - _lastMousePosition.Y <= -(float)Height / 2)
-                relativeDeltaY = 0;
-
-            Camera.Rotate(
-                relativeDeltaX * _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate,
-                -relativeDeltaY * _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate);
+            var delta = WarpMouseCursor(cursorPos, _lastMousePosition);
+            float rotationSpeed = _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate;
+            Camera.Rotate(delta.X * rotationSpeed, -delta.Y * rotationSpeed);
 
             if (CanUseGizmo())
                 _gizmo.MouseMoved(_viewProjection, GetRay(cursorPos.X, cursorPos.Y));
@@ -169,6 +150,7 @@ namespace TombEditor.Controls.Panel3D
                 Camera = new FreeCamera(_oldCamera.GetPosition(), _oldCamera.RotationX, _oldCamera.RotationY - (float)Math.PI,
                     _oldCamera.MinRotationX, _oldCamera.MaxRotationX, _oldCamera.FieldOfView);
 
+                _lastMousePosition = PointToClient(PointerState.ScreenPosition);
                 PointerState.Hide();
 
                 _flyModeTimer.Start();

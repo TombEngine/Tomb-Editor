@@ -238,30 +238,17 @@ public partial class RenderingPanel : HwndHost
 
     /// <summary>Gets the mouse movement normalized by the viewport height.</summary>
     public Vector2 Delta(Point currentPosition, Point previousMousePosition)
-        => new((currentPosition.X - previousMousePosition.X) / (float)Height, (currentPosition.Y - previousMousePosition.Y) / (float)Height);
+        => ViewportMotion.Calculate(currentPosition, previousMousePosition, ClientSize, wrap: false).Delta;
 
     /// <summary>Wraps the cursor at the viewport edges while preserving camera movement.</summary>
     public Vector2 WarpMouseCursor(Point currentPosition, Point previousMousePosition)
     {
-        var delta = Delta(currentPosition, previousMousePosition);
-        var position = PointerState.ScreenPosition;
-        if (currentPosition.X <= 0)
-            position.X += Width - 2;
-        else if (currentPosition.X >= Width - 1)
-            position.X -= Width - 2;
+        var motion = ViewportMotion.Calculate(currentPosition, previousMousePosition, ClientSize, wrap: true);
 
-        if (currentPosition.Y <= 0)
-            position.Y += Height - 2;
-        else if (currentPosition.Y >= Height - 1)
-            position.Y -= Height - 2;
+        if (motion.Position != currentPosition)
+            PointerState.ScreenPosition = PointToScreen(motion.Position);
 
-        PointerState.ScreenPosition = position;
-        if (Math.Abs(currentPosition.X - previousMousePosition.X) >= Width / 2.0f)
-            delta.X = 0.0f;
-        if (Math.Abs(currentPosition.Y - previousMousePosition.Y) >= Height / 2.0f)
-            delta.Y = 0.0f;
-
-        return delta;
+        return motion.Delta;
     }
 
     protected override void Dispose(bool disposing)
