@@ -158,16 +158,15 @@ namespace TombEditor.Controls.Panel3D
                                 }
                             }
                         }
-                        else
+                        else if (_editor.CameraPreviewMode == CameraPreviewType.None)
                         {
-                            // FIXME: For now, ghost blocks don't differentiate sprite mode and 3D mode picking.
-                            // It may need a huge refactoring. Until now, there could be misfiring on higher FOVs.
+                            var center = ghost.Center(true);
+                            var radius = new Vector3(_littleCubeRadius);
+                            bool hit = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects
+                                ? projection.TryPickMarker(ray, center, out distance)
+                                : Collision.RayIntersectsBox(ray, new BoundingBox(center - radius, center + radius), out distance);
 
-                            BoundingBox box = new BoundingBox(
-                                ghost.Center(true) - new Vector3(_littleCubeRadius),
-                                ghost.Center(true) + new Vector3(_littleCubeRadius));
-
-                            if (Collision.RayIntersectsBox(ray, box, out distance) && (result == null || distance < result.Distance))
+                            if (hit && (result is null || distance < result.Distance))
                             {
                                 result = new PickingResultObject(distance, ghost);
                                 ghost.SelectedCorner = null;

@@ -75,6 +75,35 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(768.0f)]
+    [DataRow(2048.0f)]
+    public void GhostPickingUsesTheVisibleMarkerBounds(float distance)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var ghost = rig.Handles.Ghost;
+            panel.ShowGhostBlocks = true;
+            panel.ShowOtherObjects = false;
+            editor.SelectedObject = null;
+
+            // Aim between the edge of the solid cube and the wider billboard.
+            var target = ghost.Center(true) + Vector3.UnitX * 160.0f;
+            panel.Camera = new ArcBallCamera(target, 0.9f, 0, -1.57f, 1.57f, distance, 10, 100000, 1);
+            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = false;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.IsNull(editor.SelectedObject);
+
+            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = true;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(ghost, editor.SelectedObject);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ReleasingAnUnrelatedKeyPreservesNavigationUntilFocusMoves()
     {
         WithViewport((_, panel, _) =>
