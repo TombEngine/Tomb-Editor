@@ -31,25 +31,75 @@ public sealed class WadMeshPicker
         if (!Collision.RayIntersectsBox(local, bounds, out float entry) || entry >= limit)
             return false;
 
-        var positions = mesh.VertexPositions;
-        float closest = limit;
-
-        foreach (var face in mesh.Polys)
-        {
-            var first = positions[face.Index0];
-            var third = positions[face.Index2];
-
-            if (Collision.RayIntersectsTriangle(local, first, positions[face.Index1], third, true, out float distance) && distance < closest)
-                closest = distance;
-
-            if (!face.IsTriangle && Collision.RayIntersectsTriangle(local, first, third, positions[face.Index3], true, out distance) && distance < closest)
-                closest = distance;
-        }
-
-        if (closest >= limit)
+        if (FindFace(mesh, local, true, ref limit) < 0)
             return false;
 
-        nearest = closest / scale;
+        nearest = limit / scale;
         return true;
+    }
+
+    /// <summary>Returns the nearest visible polygon for a local ray, or -1 on a miss.</summary>
+    public static int PickFace(WadMesh mesh, Ray ray)
+    {
+        float nearest = float.PositiveInfinity;
+        return FindFace(mesh, ray, false, ref nearest);
+    }
+
+    private static int FindFace(WadMesh mesh, Ray ray, bool includeBackfaces, ref float nearest)
+    {
+        var positions = mesh.VertexPositions;
+        int candidate = -1;
+
+        for (int i = 0; i < mesh.Polys.Count; i++)
+        {
+            var face = mesh.Polys[i];
+            var first = positions[face.Index0];
+            var third = positions[face.Index2];
+            bool bothSides = includeBackfaces || face.Texture.DoubleSided;
+
+            if (Collision.RayIntersectsTriangle(ray, first, positions[face.Index1], third, bothSides, out float distance) && distance < nearest)
+            {
+                nearest = distance;
+                candidate = i;
+            }
+
+            if (!face.IsTriangle && Collision.RayIntersectsTriangle(ray, third, positions[face.Index3], first, bothSides, out distance) && distance < nearest)
+            {
+                nearest = distance;
+                candidate = i;
+            }
+        }
+
+        return candidate;
+    }
+
+    /// <summary>Finds the nearest vertex marker and cycles only among vertices at that position on repeated clicks.</summary>
+    public static int PickVertex(WadMesh mesh, Ray ray, float radius, int previous = -1)
+    {
+        var positions = mesh.VertexPositions;
+        float nearest = float.PositiveInfinity;
+        int candidate = -1;
+
+        for (int i = 0; i < positions.Count; i++)
+        {
+            var sphere = new BoundingSphere(positions[i], radius);
+
+            if (Collision.RayIntersectsSphere(ray, sphere, out float distance) && distance < nearest)
+            {
+                candidate = i;
+                nearest = distance;
+            }
+        }
+
+        if (candidate < 0 || (uint)previous >= positions.Count || positions[previous] != positions[candidate])
+            return candidate;
+
+        for (int i = previous + 1; i < positions.Count; i++)
+        {
+            if (positions[i] == positions[candidate])
+                return i;
+        }
+
+        return candidate;
     }
 }

@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
-using System.Linq;
 using System.Numerics;
 using System.Windows.Threading;
 using TombLib;
@@ -37,6 +36,7 @@ public class PanelRenderingMesh : RenderingPanel
                 return;
 
             _viewport?.Objects.InvalidateAll();
+            _lastPickedVertex = -1;
             _mesh = value;
             _previewMesh = _mesh is null ? null : _mesh.Clone();
             InitializeVertexBuffer();
@@ -71,6 +71,7 @@ public class PanelRenderingMesh : RenderingPanel
                 ColorizeVertexWeights();
 
             CurrentElement = -1;
+            _lastPickedVertex = -1;
             _editingMode = value;
             Invalidate();
         }
@@ -227,32 +228,35 @@ public class PanelRenderingMesh : RenderingPanel
         }
     }
 
-    private float VertexSphereRadius
+    // Scale marker diameter with the average edge length, excluding quad diagonals.
+    private float GetVertexDiameter()
     {
-        // A helper function to define vertex pick sphere radius
-        get
+        if (_mesh is null || _mesh.VertexPositions.Count == 0)
+            return 0.0f;
+
+        var positions = _mesh.VertexPositions;
+        double total = 0.0;
+        int count = 0;
+
+        foreach (var face in _mesh.Polys)
         {
-            var distances = new List<float>();
+            total += Vector3.Distance(positions[face.Index0], positions[face.Index1]);
+            total += Vector3.Distance(positions[face.Index1], positions[face.Index2]);
 
-            if (Mesh is null || Mesh.VertexPositions.Count == 0)
-                return 0;
-
-            foreach (var p in Mesh.Polys)
+            if (face.IsTriangle)
             {
-                distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index0], Mesh.VertexPositions[p.Index1]));
-                distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index1], Mesh.VertexPositions[p.Index2]));
-
-                if (p.IsTriangle)
-                    distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index2], Mesh.VertexPositions[p.Index0]));
-                else
-                {
-                    distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index2], Mesh.VertexPositions[p.Index3]));
-                    distances.Add(Vector3.Distance(Mesh.VertexPositions[p.Index3], Mesh.VertexPositions[p.Index0]));
-                }
+                total += Vector3.Distance(positions[face.Index2], positions[face.Index0]);
+                count += 3;
             }
-
-            return distances.Count == 0 ? 0.0f : distances.Sum() / distances.Count / 12.0f;
+            else
+            {
+                total += Vector3.Distance(positions[face.Index2], positions[face.Index3]);
+                total += Vector3.Distance(positions[face.Index3], positions[face.Index0]);
+                count += 4;
+            }
         }
+
+        return count == 0 ? 0.0f : (float)total / count / 12.0f;
     }
 
     // General state
@@ -262,8 +266,7 @@ public class PanelRenderingMesh : RenderingPanel
     private bool _actionStarted;
     private bool _highlightFace;
     private Point _lastMousePosition;
-    private List<Vector3> _lastElementPos = new List<Vector3>();
-    private List<int> _clickchain = new List<int>();
+    private int _lastPickedVertex = -1;
     private float _normalLength = 1.0f;
 
     // Vertex effect preview
@@ -643,116 +646,30 @@ public class PanelRenderingMesh : RenderingPanel
 
         var ray = Ray.GetPickRay(Camera, ClientSize, x, y);
 
-        float distance = float.MaxValue;
-        int candidate = -1;
+        int candidate;
 
-        if (EditingMode == MeshEditingMode.VertexRemap ||
-            EditingMode == MeshEditingMode.VertexEffects ||
-            EditingMode == MeshEditingMode.VertexWeights ||
-            EditingMode == MeshEditingMode.VertexColorsAndNormals)
+        if (EditingMode == MeshEditingMode.FaceAttributes)
         {
-            // Try to pick a vertex sphere
-
-            var radius = _vertexRadius;
-            for (int i = 0; i < _mesh.VertexPositions.Count; i++)
-            {
-                var vertex = VisibleMesh.VertexPositions[i];
-                var sphere = new BoundingSphere(vertex, radius);
-                float newDistance;
-
-                if (Collision.RayIntersectsSphere(ray, sphere, out newDistance))
-                {
-                    if (newDistance <= distance || candidate == -1)
-                    {
-                        distance = newDistance;
-                        candidate = i;
-                    }
-                }
-
-                // Clickchain is only used for vertex picking since model may have 2 vertices at same coordinate
-                // but not 2 faces with same coordinates (it means Z-fighting will appear and it is a model issue).
-
-                if (candidate != -1)
-                {
-                    if (continuous && candidate != CurrentElement)
-                    {
-                        CurrentElement = candidate;
-                        return;
-                    }
-                    else if (!continuous && !_clickchain.Contains(candidate))
-                    {
-                        CurrentElement = candidate;
-
-                        // Reset clickchain in case other coordinate is picked
-                        if (_lastElementPos.Count != 1 || _lastElementPos[0] != _mesh.VertexPositions[candidate])
-                        {
-                            _lastElementPos = new List<Vector3>() { _mesh.VertexPositions[candidate] };
-                            _clickchain.Clear();
-                        }
-                        _clickchain.Add(candidate);
-                        return;
-                    }
-                }
-            }
-
-            if (!continuous)
-            {
-                if (_clickchain.Count > 0)
-                {
-                    _clickchain.Clear();
-                    TryPickElement(x, y); // All similar vertices clicked, restart picking
-                }
-                else
-                    CurrentElement = -1;
-            }
+            candidate = WadMeshPicker.PickFace(VisibleMesh, ray);
+        }
+        else if (EditingMode is MeshEditingMode.VertexRemap or MeshEditingMode.VertexEffects or
+            MeshEditingMode.VertexWeights or MeshEditingMode.VertexColorsAndNormals)
+        {
+            candidate = WadMeshPicker.PickVertex(VisibleMesh, ray, _vertexRadius, continuous ? -1 : _lastPickedVertex);
+            _lastPickedVertex = continuous ? -1 : candidate;
         }
         else
         {
-            // Try to pick a face
-
-            for (int i = 0; i < _mesh.Polys.Count; i++)
-            {
-                var poly = _mesh.Polys[i];
-
-                for (int j = 0; j < (poly.Shape == WadPolygonShape.Quad ? 2 : 1); j++)
-                {
-                    var v = new Vector3[3]
-                    {
-                        _mesh.VertexPositions[(j == 0 ? poly.Index0 : poly.Index2)],
-                        _mesh.VertexPositions[(j == 0 ? poly.Index1 : poly.Index3)],
-                        _mesh.VertexPositions[(j == 0 ? poly.Index2 : poly.Index0)]
-                    };
-
-                    float newDistance;
-                    if (Collision.RayIntersectsTriangle(ray, v[0], v[1], v[2], poly.Texture.DoubleSided, out newDistance))
-                    {
-                        if (newDistance <= distance || candidate == -1)
-                        {
-                            distance = newDistance;
-                            candidate = i;
-                        }
-                    }
-                }
-            }
-
-            if (candidate != -1)
-            {
-                if (continuous && candidate != CurrentElement)
-                {
-                    CurrentElement = candidate;
-                }
-                else
-                {
-                    CurrentElement = candidate;
-                    _clickchain.Clear(); // Clickchain is not used for face picking, so clear it just in case.
-                }
-            }
+            return;
         }
+
+        if (candidate >= 0 && (!continuous || candidate != CurrentElement))
+            CurrentElement = candidate;
     }
 
     public void InitializeVertexBuffer()
     {
-        _vertexRadius = VertexSphereRadius * 0.5f;
+        _vertexRadius = GetVertexDiameter() * 0.5f;
         _normalLength = _vertexRadius * 6.0f;
         InvalidateMesh();
     }
