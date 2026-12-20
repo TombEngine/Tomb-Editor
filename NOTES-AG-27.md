@@ -28,8 +28,10 @@
 
 ### For AG-17 (level checks)
 
-The check is a plain function returning findings with room, sector, face, message and suggested fix; the registry adds it
-with one line over `SeamCheck.Check(level)` (each `SeamFinding` has `Room`, `Sector`, `Face`, `Message`, `SuggestedFix`).
+The check is a plain function returning findings with room, sector, face, message and suggested fix. At the merge,
+`SeamLevelCheck` (`TombLib/TombLib/LevelData/Analysis/Checks`, id `seams`) joined `LevelChecks.All`: each `SeamFinding` is a
+warning on its room and sector, with its message and suggested fix, so `level.check` and the check counts of
+`level.compile` list the seams too.
 
 ### Agent query
 

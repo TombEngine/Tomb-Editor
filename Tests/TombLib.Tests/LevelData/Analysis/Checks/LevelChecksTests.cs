@@ -154,6 +154,22 @@ public class LevelChecksTests
     }
 
     [TestMethod]
+    public void ARaisedFloorBesideAWallIsASeamWarningOnTheWallWhoseEdgeItSplits()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder room = builder.AddRoom("Steps", 6, 3);
+        room.Floor(new RectangleInt2(2, 1, 2, 1), 512);
+        Level level = builder.Build();
+
+        LevelFinding[] findings = [.. LevelChecks.Run(level).Where(static finding => finding.Check == SeamLevelCheck.CheckId)];
+
+        Assert.AreEqual(4, findings.Length, "The walls of the border rows on both sides of the raised sector.");
+        Assert.IsTrue(findings.All(finding => finding.Severity == LevelFindingSeverity.Warning && finding.Room == room.Room));
+        CollectionAssert.Contains(findings.Select(static finding => finding.Sector).ToArray(), new VectorInt2(1, 0));
+        Assert.IsTrue(findings.All(static finding => finding.Suggestion is not null));
+    }
+
+    [TestMethod]
     public void TheIdsOfTheChecksAreUnique_AndARunOfSomeChecksGivesOnlyTheirFindings()
     {
         Level level = Connected(out _, out _).Build();

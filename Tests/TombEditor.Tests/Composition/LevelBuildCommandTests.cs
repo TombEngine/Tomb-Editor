@@ -103,11 +103,13 @@ public class LevelBuildCommandTests
                 HostRuns.Run(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"nothing\"]}", asAgent: true));
         });
 
-        LevelFindingEntry start = noLara.Findings.Single();
+        // The fixture's hall has a step beside a wall that splits the wall's edge, so the seams check finds it there and in the flip room of the hall: two warnings after the others.
+        LevelFindingEntry start = noLara.Findings.Single(static finding => finding.Check != SeamLevelCheck.CheckId);
+        Assert.AreEqual(2, noLara.Findings.Count(static finding => finding.Check == SeamLevelCheck.CheckId));
         Assert.AreEqual((LaraCheck.CheckId, LevelFindingSeverity.Error, (int?)null), (start.Check, start.Severity, start.Room), "No Lara concerns the level as a whole.");
         CollectionAssert.AreEqual(LevelChecks.All.Select(static check => check.Id).ToArray(), noLara.Checks.Select(static check => check.Id).ToArray(), "Every check ran.");
 
-        Assert.AreEqual(2, withLara.Total);
+        Assert.AreEqual(4, withLara.Total);
         LevelFindingEntry lara = withLara.Findings[0];
         Assert.AreEqual((LaraCheck.CheckId, (int?)FixtureLevel.HallSlot, (int?)7, (int?)7), (lara.Check, lara.Room, lara.X, lara.Z), "The fixture has no wad, so Lara is left out: named at her sector.");
         LevelFindingEntry cutOff = withLara.Findings[1];
@@ -121,7 +123,7 @@ public class LevelBuildCommandTests
         Assert.AreEqual(0, portalsOnly.Total, "The portals of the fixture were made the way the editor makes them.");
 
         Assert.AreEqual(lara, firstPage.Findings.Single());
-        Assert.AreEqual((2, 1), (firstPage.Total, firstPage.Remaining));
+        Assert.AreEqual((4, 3), (firstPage.Total, firstPage.Remaining));
         Assert.AreNotEqual(noLara.Fingerprint, withLara.Fingerprint);
 
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, unknown.Outcome);

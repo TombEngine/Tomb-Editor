@@ -20,7 +20,8 @@ public static class LevelChecks
     [
         new LaraCheck(),
         new PortalCheck(),
-        new ReachabilityCheck()
+        new ReachabilityCheck(),
+        new SeamLevelCheck()
     ];
 
     /// <summary>Finds a check by its id.</summary>
