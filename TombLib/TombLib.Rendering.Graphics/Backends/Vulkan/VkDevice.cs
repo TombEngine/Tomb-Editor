@@ -808,7 +808,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         var memory = AllocMemory(memoryReq.Size, memoryReq.MemoryTypeBits, MemoryPropertyFlags.DeviceLocalBit);
         Api.BindImageMemory(Device, image, memory, 0);
 
-        var view = CreateImageView(image, AttachmentFormat(desc.Format), aspect, (uint)mipLevels, (uint)desc.ArrayLayers);
+        var view = CreateImageView(image, AttachmentFormat(desc.Format), aspect, (uint)mipLevels, (uint)desc.ArrayLayers, desc.Kind);
 
         var textureRes = new VkTextureRes
         {
@@ -848,13 +848,13 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         return new TextureHandle(id);
     }
 
-    private ImageView CreateImageView(Image image, VkFormat format, ImageAspectFlags aspect, uint mipLevels, uint arrayLayers = 1)
+    private ImageView CreateImageView(Image image, VkFormat format, ImageAspectFlags aspect, uint mipLevels, uint arrayLayers, TextureKind kind)
     {
         var viewInfo = new ImageViewCreateInfo
         {
             SType    = StructureType.ImageViewCreateInfo,
             Image    = image,
-            ViewType = arrayLayers > 1 ? ImageViewType.Type2DArray : ImageViewType.Type2D,
+            ViewType = kind == TextureKind.Texture2DArray || arrayLayers > 1 ? ImageViewType.Type2DArray : ImageViewType.Type2D,
             Format   = format,
             SubresourceRange = new ImageSubresourceRange
             {

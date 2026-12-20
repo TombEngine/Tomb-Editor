@@ -329,25 +329,15 @@ public sealed class TextureAtlas : IDisposable
             BlitAndPad(_layerBytes[job.Layer]!, atlasSize, job.InnerOrigin,
                        job.Src, job.SrcStride, job.SrcX, job.SrcY, job.W, job.H));
 
-        // --- 8) Create the array texture sized to the layers we actually
-        // packed into, then upload each layer separately. UpdateTexture uses
-        // the DX-style subresource = mip + layer * mipLevels encoding, so
-        // mipLevels = 1 means subresource == layer.
-        //
-        // Always allocate AT LEAST 2 array layers so every backend picks a
-        // Texture2DArray view: DX11 auto-selects D3D11_SRV_DIMENSION_TEXTURE2D
-        // when ArraySize == 1 (mismatching the shader's Texture2DArray
-        // declaration); VK / GL do the same. The unused layer stays zero,
-        // which only the white-pixel fallback would ever sample.
+        // The shader samples a texture array even when the level fits in one layer.
         LayerCount = usedLayers;
-        int allocatedLayers = Math.Max(usedLayers, 2);
         if (usedLayers > 1)
             _logger.Info("Level atlas pool: {0}/{1} layers populated.", usedLayers, MaxLayers);
 
         Texture = device.CreateTexture(
-            new TextureDesc(TextureKind.Texture2D, atlasSize, atlasSize,
+            new TextureDesc(TextureKind.Texture2DArray, atlasSize, atlasSize,
                             Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource,
-                            mipLevels: 1, arrayLayers: allocatedLayers, debugName: "LevelAtlas"),
+                            mipLevels: 1, arrayLayers: usedLayers, debugName: "LevelAtlas"),
             ReadOnlySpan<byte>.Empty);
         for (int layer = 0; layer < usedLayers; layer++)
         {
