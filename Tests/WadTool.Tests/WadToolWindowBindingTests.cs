@@ -8,7 +8,6 @@ using System.Windows.Data;
 using TestSupport;
 using TombLib.Workbench.Wpf.Commands;
 using WadTool.Commands;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

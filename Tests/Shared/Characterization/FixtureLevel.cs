@@ -7,7 +7,7 @@ using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
 using TombLib.Wad;
 
-namespace TombEditor.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>The game versions that the fixture is built for.</summary>
 public enum FixtureKind
@@ -51,7 +51,7 @@ public static class FixtureLevel
     public static (Level Level, FixtureHandles Handles) CreateLevel(FixtureKind kind = FixtureKind.TombEngine)
     {
         // The editor always runs with the engine catalogs loaded; loading them here also keeps the goldens independent of test order.
-        EngineCatalog.EnsureLoaded();
+        CatalogSetup.Ensure();
 
         bool tombEngine = kind == FixtureKind.TombEngine;
         Level level = Level.CreateSimpleLevel(tombEngine ? TRVersion.Game.TombEngine : TRVersion.Game.TR2);

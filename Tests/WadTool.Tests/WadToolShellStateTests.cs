@@ -11,7 +11,6 @@ using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
 using WadTool.Commands;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

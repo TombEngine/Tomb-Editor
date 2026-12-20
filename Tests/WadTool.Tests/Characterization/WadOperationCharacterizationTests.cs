@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using TestSupport;
 using TombLib;
 using TombLib.GeometryIO;
 using TombLib.Graphics;

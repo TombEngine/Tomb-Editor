@@ -1,3 +1,4 @@
+using TestSupport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;

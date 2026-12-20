@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
+using TestSupport;
 using TombLib.Wad;
 
 namespace WadTool.Tests.Characterization;

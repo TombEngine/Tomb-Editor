@@ -8,7 +8,7 @@ using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
 
-namespace WadTool.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>
 /// Builds the small wads of the characterization tests in code: no external files, every value from a formula, so every run

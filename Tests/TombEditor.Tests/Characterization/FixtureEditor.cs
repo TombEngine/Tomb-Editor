@@ -1,3 +1,4 @@
+using TestSupport;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Characterization;

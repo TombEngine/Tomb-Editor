@@ -13,7 +13,6 @@ using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

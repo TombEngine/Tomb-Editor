@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
 using System.Linq;
+using TestSupport;
 using TombLib.Wad;
 using WadTool.Settings;
 using WadTool.Tests.Characterization;

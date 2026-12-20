@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using TestSupport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Types;
@@ -12,7 +11,7 @@ using TombLib.Utils;
 using TombLib.Wad;
 using static TestSupport.Invariant;
 
-namespace WadTool.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>
 /// Renders a <see cref="Wad2"/> as a deterministic, readable text, so that a characterization test can compare what a wad operation

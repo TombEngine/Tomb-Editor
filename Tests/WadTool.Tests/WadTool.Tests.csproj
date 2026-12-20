@@ -7,9 +7,12 @@
   </ItemGroup>
   <!-- The view tests run on one UI thread that gives the application the DarkUI.WPF templates, metrics and palette (shared with the other test projects). -->
   <ItemGroup>
+    <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\Characterization\Invariant.cs" Link="Shared\Characterization\Invariant.cs" />
     <Compile Include="..\Shared\Characterization\TextChecksum.cs" Link="Shared\Characterization\TextChecksum.cs" />
+    <Compile Include="..\Shared\Characterization\WadFixture.cs" Link="Shared\Characterization\WadFixture.cs" />
+    <Compile Include="..\Shared\Characterization\WadTextDump.cs" Link="Shared\Characterization\WadTextDump.cs" />
     <Compile Include="..\Shared\DarkUiTestApplication.cs" Link="Shared\DarkUiTestApplication.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />

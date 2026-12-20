@@ -5,7 +5,6 @@ using System.Numerics;
 using TestSupport;
 using TombLib.Wad;
 using WadTool.Features.Dialogs.StaticEditor;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

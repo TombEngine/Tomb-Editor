@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using TombLib.Wad.Catalog;
 
-namespace WadTool.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>Loads the object catalog once per process, the way the editors do at start-up (the Tomb Engine slot mapping depends on it).</summary>
 internal static class CatalogSetup
