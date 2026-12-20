@@ -102,7 +102,11 @@ WadTool and SoundTool use the same catalog, router and palette; they do not use 
 - `Agent`: the agent bridge. It starts only when the user turns it on in the options (off by default and not settable by a project), serves one pipe per
   application, applies the mode of TombIDE (Auto, Ask before every edit or Full control) to the next call as it changes, and routes edits through a
   reviewed change model; `Copy Agent Setup` puts the configuration for an agent on the clipboard, and `--mcp-relay` of the executable relays a
-  standard-input agent to the pipe.
+  standard-input agent to the pipe. An agent may also write without a review (`editor.applyChange`, `files.write`, `files.create`, `files.rename`):
+  each write is one undo step of the studio named after the command, the written files open in tabs without the focus and are saved, except a
+  document with unsaved text of the user, which the change joins unsaved. `script.check` waits until the language analysis has caught up with the
+  open files and answers the problems. `api.list`, `api.read` and `api.search` serve the library folders that the languages read (for TombEngine,
+  the Lua API stubs in `.API`) as the API reference.
 
 Startup and stop work is a list of steps run stage by stage (`StudioStage`), so the stage, not the order of registration, says whether a step needs
 the window, the language modules or the restored tabs. The same holds for the menu order.

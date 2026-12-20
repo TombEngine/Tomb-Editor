@@ -12,7 +12,7 @@ Scope for now is **one agent at a time** per tool. Several agents editing one le
 
 | Tool | Bridge | What an agent can do today |
 |---|---|---|
-| TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window |
+| TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window, or written at once (each one undo step); create, rename and list files; check the script; read the TombEngine Lua API reference |
 | SoundTool | starts from the options | open and save files, add, create, select and delete sounds, add and delete samples, play, build TR2 and TR3 sound files, unpack; by id: sound.get, sound.edit, sound.setSamples, sound.assignId, sound.remove and sound.setIncluded, with a fingerprint in their answers; saving, opening and building still ask the user for files (Interactive) |
 | WadTool | starts from the options | wad info, list objects, remove an object, assign an id, two lighting and two UV conversions, consolidate textures |
 | Tomb Editor | **not started anywhere** | about 50 commands are written and tested (rooms, sectors, objects; queries `rooms.list`, `sectors.get`, `objects.list`), with an allow-list in `TombEditor/Agent/TombEditorAgentRules.cs`, but no code starts the bridge |
@@ -58,8 +58,9 @@ of the current user (no network port), off by default, with an explicit allow-li
     listen.
   - When on, one mode, and no other choice is needed:
     - **Auto** (recommended, the default once the switch is on): queries and the recommended edits run without a
-      prompt: every edit the user reviews or can undo, and the agent undoing its own steps. Destructive or
-      file-writing commands, and anything that touches the user's steps, still ask.
+      prompt: every edit the user reviews or can undo, file writes that are one undo step included, and the agent
+      undoing its own steps. Saving the user's work, building, deleting and anything that touches the user's steps
+      still ask.
     - **Ask before every edit**: queries run; every edit asks, with "Allow once", "Allow for this session" and
       "Allow all listed commands for this session".
     - **Full control**: nothing asks, including undo and redo of the user's steps, saving and deleting.

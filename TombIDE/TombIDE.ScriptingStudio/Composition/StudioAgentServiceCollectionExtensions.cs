@@ -19,12 +19,15 @@ namespace TombIDE.ScriptingStudio.Composition;
 /// </summary>
 public static class StudioAgentServiceCollectionExtensions
 {
-	/// <summary>The text that tells an agent what the application cannot say through its tools: how positions are counted, and how to change a document.</summary>
+	/// <summary>The text that tells an agent what the application cannot say through its tools: how positions are counted, how to change a document, and how to check it.</summary>
 	internal const string Instructions =
 		"This is TombIDE, the script editor of Tomb Raider level projects. Lines and characters count from 0, in UTF-16 code units, as editor.getContext reports them. "
-		+ "Call editor.getContext to see what the user has open and selected, and editor.goTo to show them a place. Change a document with editor.proposeChange: the user reviews the change "
-		+ "and applies or rejects it, and an applied change stays unsaved until the user saves it. After a change, build with build.start and read the problems with "
-		+ "editor.getWorkspaceDiagnostics. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
+		+ "Call editor.getContext to see what the user has open and selected, and editor.goTo to show them a place. Paths are relative to the script folder; files.list lists them. "
+		+ "Change a document with editor.proposeChange when the user should review the change first, or write at once with editor.applyChange, files.write, files.create and "
+		+ "files.rename: each write is one undo step of the studio, so the user can take it back. After a write, call script.check and fix what it reports; build.start runs the "
+		+ "compiler of an engine that has one. Before writing a TombEngine level script, look the API up with api.search, api.list and api.read: they serve the Lua API of the "
+		+ "engine version of the project. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit "
+		+ "may first ask the user, who can refuse it.";
 
 	/// <summary>
 	/// Registers the agent bridge host (off until the switch of TombIDE in the agent settings of the suite turns it on) and the agent commands, the controller, the status of a connected
@@ -61,6 +64,13 @@ public static class StudioAgentServiceCollectionExtensions
 		services.AddScoped<AgentChangeReview>();
 		services.AddScoped<AgentCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentCommands>());
+		services.AddScoped<AgentDocumentWriter>();
+		services.AddScoped<AgentFileCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentFileCommands>());
+		services.AddScoped<AgentCheckCommand>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentCheckCommand>());
+		services.AddScoped<AgentApiCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentApiCommands>());
 
 		services.AddSingleton<AgentBridgeUserRequest>();
 		services.AddScoped(static provider => new AgentToolController(

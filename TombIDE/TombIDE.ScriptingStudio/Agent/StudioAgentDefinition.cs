@@ -13,8 +13,8 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// of the suite (<see cref="SuiteAgentSettingsStore"/>), a file of the Windows account; a project file that travels with a zipped or shared project cannot turn the bridge on or widen the list.
 /// </para>
 /// <para>
-/// Every query is recommended, and so is every action that the user reviews or can take back: opening a file, moving the caret, a change that the user reviews. Auto asks about the
-/// build, because it saves every modified file first.
+/// Every query is recommended, and so is every action that the user reviews or can take back: opening a file, moving the caret, a change that the user reviews, and a change, a new
+/// file or a rename that is written at once, because each of them is one undo step of the studio. Auto asks about the build, because it saves every modified file first.
 /// </para>
 /// </remarks>
 public static class StudioAgentDefinition
@@ -33,10 +33,22 @@ public static class StudioAgentDefinition
 		AgentCommandIds.Select,
 		AgentCommandIds.RevealLine,
 		AgentCommandIds.ProposeChange,
+		AgentCommandIds.ApplyChange,
+		AgentCommandIds.WriteFile,
+		AgentCommandIds.CreateFile,
+		AgentCommandIds.RenameFile,
+		AgentCommandIds.ListFiles,
+		AgentCommandIds.CheckScript,
+		AgentCommandIds.ListApi,
+		AgentCommandIds.ReadApi,
+		AgentCommandIds.SearchApi,
 		AgentCommandIds.Build
 	];
 
-	/// <summary>Gets the ids of the listed actions that write files, so Auto asks about them: the build saves every modified file first.</summary>
+	/// <summary>
+	/// Gets the ids of the listed actions that Auto asks about: the build, because it first saves every modified file of the user at once, which is no undo step. The other writes run
+	/// in Auto, because each is one undo step of the studio.
+	/// </summary>
 	public static IReadOnlyList<string> OffByDefault { get; } = [AgentCommandIds.Build];
 
 	/// <summary>
