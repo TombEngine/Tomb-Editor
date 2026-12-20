@@ -26,10 +26,14 @@ heights.
 5. Check as Lara: `space.sector` (what she meets at a sector), `space.route` (a way between two sectors),
    `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture).
 6. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
-   `triggers.add` for other triggers (`triggers.options` lists the types of the engine).
-7. Light: see Lighting. Then `level.check` and `level.compile`.
+   `triggers.add` for other triggers (`triggers.options` lists the types of the engine). For enemies,
+   `pathfinding.summary`, `pathfinding.map` and `pathfinding.reach` show where each kind can walk and whether it
+   reaches Lara, without a compile.
+7. Light: see Lighting. Then `level.check`, whose playability check plays the level from Lara's start through its
+   doors, keys and puzzles (`level.playability` lists what she reaches and at which step), and `level.compile`.
 
-Every edit is one undo step; `edit.undo-own` takes back your own steps.
+Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
+steps.
 
 ## Movement limits of this level
 
@@ -177,6 +181,7 @@ Gaps are counted as empty sectors between the edge Lara runs off and the edge sh
   `heavy` and more; `triggers.options` lists what the engine has), `triggers.edit` to change one. A trigger with
   `oneShot` works once; `codeBits` let several triggers open one object together.
 - `space.route` ignores doors and objects: make sure the opener is reachable before the door it opens.
+  `level.playability` follows the doors and keys and says which door or hole stays shut and why.
 
 ## Lighting
 

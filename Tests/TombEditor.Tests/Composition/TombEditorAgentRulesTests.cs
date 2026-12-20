@@ -21,6 +21,7 @@ using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
+using TombEditor.Commands.Playability;
 using TombEditor.Commands.Rules;
 using TombEditor.Commands.Seams;
 using TombEditor.Commands.Spatial;
@@ -104,6 +105,7 @@ public class TombEditorAgentRulesTests
         LevelInfoCommandIds.ListTextures,
         LevelBuildCommandIds.CompileLog,
         LevelBuildCommandIds.Check,
+        PlayabilityCommandIds.Check,
         SpatialCommandIds.At,
         SpatialCommandIds.Sector,
         SpatialCommandIds.Connection,
@@ -614,6 +616,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(LevelBuildCommandIds.Compile, (Selection.InRoom, static (editor, _) => NoCompile(editor)));
         runs.TryAdd(LevelBuildCommandIds.CompileLog, (Selection.InRoom, (_, _) => "{\"kinds\": [\"warning\", \"error\"]}"));
         runs.TryAdd(LevelBuildCommandIds.Check, (Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(PlayabilityCommandIds.Check, (Selection.InRoom, (_, _) => "{\"kinds\": [\"room\", \"door\"]}"));
 
         return runs;
     }

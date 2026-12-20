@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Analysis.Spatial;
 using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.Checks;
@@ -42,8 +43,8 @@ public sealed class ReachabilityCheck : ILevelCheck
             return [];
 
         Room start = laraRoom.AlternateBaseRoom ?? laraRoom;
-        HashSet<Room> passable = Reached(start, passableOnly: true);
-        HashSet<Room> any = Reached(start, passableOnly: false);
+        HashSet<Room> passable = RoomConnections.JoinedTo(start, passableOnly: true);
+        HashSet<Room> any = RoomConnections.JoinedTo(start, passableOnly: false);
         string from = " from the room '" + start.Name + "' where Lara starts";
 
         return [.. level.ExistingRooms.Where(room => room.AlternateBaseRoom is null && !passable.Contains(room)).Select(room => new LevelFinding(
@@ -55,31 +56,5 @@ public sealed class ReachabilityCheck : ILevelCheck
                 ? "No chain of portals that can be passed leads to this room" + from + ": the way in is through portals with solid faces only."
                 : "No chain of portals leads to this room" + from + ".",
             "Connect the room with a portal, or leave it if it is not meant to be reached (a room for flyby cameras or a store of objects)."))];
-    }
-
-    // The base rooms that chains of portals reach from a room. The portals of a flip room are followed too: the editor gives a room and its flip room the same portals, but a level may
-    // not hold to that.
-    private static HashSet<Room> Reached(Room start, bool passableOnly)
-    {
-        var reached = new HashSet<Room>(ReferenceEqualityComparer.Instance) { start };
-        var queue = new Queue<Room>();
-        queue.Enqueue(start);
-
-        while (queue.Count > 0)
-        {
-            Room room = queue.Dequeue();
-            IEnumerable<PortalInstance> portals = room.AlternateRoom is { } flipped ? room.Portals.Concat(flipped.Portals) : room.Portals;
-
-            foreach (PortalInstance portal in portals)
-            {
-                if (passableOnly && !portal.IsTraversable)
-                    continue;
-
-                if (reached.Add(portal.AdjoiningRoom))
-                    queue.Enqueue(portal.AdjoiningRoom);
-            }
-        }
-
-        return reached;
     }
 }

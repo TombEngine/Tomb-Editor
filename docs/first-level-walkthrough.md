@@ -171,7 +171,18 @@ the light jumps along such an edge, and it can show a crack. The level has none.
 ```
 
 ```json answer
-{"checks": [{"id": "seams", "errors": 0, "warnings": 0}], "findings": []}
+{"checks": [{"id": "seams", "errors": 0, "warnings": 0}, {"id": "playability", "errors": 0, "warnings": 0}], "findings": []}
+```
+
+`level.playability` answers the play-through as a list: where Lara gets to, step by step, as doors open. This level has
+no door, so she reaches the medipack at step 0, and with no finish trigger `finishable` is null.
+
+```json query_command
+{"id": "level.playability", "arguments": {"kinds": ["pickup"]}}
+```
+
+```json answer
+{"allOpen": true, "finishable": null, "steps": 0, "entries": [{"kind": "pickup", "room": 1, "x": 3, "z": 6, "reached": true, "step": 0, "problem": "none"}], "total": 1}
 ```
 
 The walls are 12 clicks high and one sector wide, so one square tile on a wall face would be stretched to three times
@@ -328,14 +339,26 @@ the level. She walks from her start through the passage and up the ramp to the m
 ```
 
 `level.check` runs every level check: one Lara that a wad has, portals that lead somewhere and back, every room joined
-to Lara's start, and the seams. It finds nothing.
+to Lara's start, the seams, and the play-through from her start (doors, keys and puzzles, secrets, the finish). It
+finds nothing.
 
 ```json query_command
 {"id": "level.check"}
 ```
 
 ```json answer
-{"checks": [{"id": "lara", "errors": 0, "warnings": 0}, {"id": "portals", "errors": 0, "warnings": 0}, {"id": "reachability", "errors": 0, "warnings": 0}, {"id": "seams", "errors": 0, "warnings": 0}], "findings": []}
+{"checks": [{"id": "lara", "errors": 0, "warnings": 0}, {"id": "portals", "errors": 0, "warnings": 0}, {"id": "reachability", "errors": 0, "warnings": 0}, {"id": "seams", "errors": 0, "warnings": 0}, {"id": "playability", "errors": 0, "warnings": 0}], "findings": []}
+```
+
+`level.playability` answers the play-through as a list: where Lara gets to, step by step, as doors open. This level has
+no door, so she reaches the medipack at step 0, and with no finish trigger `finishable` is null.
+
+```json query_command
+{"id": "level.playability", "arguments": {"kinds": ["pickup"]}}
+```
+
+```json answer
+{"allOpen": true, "finishable": null, "steps": 0, "entries": [{"kind": "pickup", "room": 1, "x": 3, "z": 6, "reached": true, "step": 0, "problem": "none"}], "total": 1}
 ```
 
 ## Save and compile
@@ -427,5 +450,5 @@ play test.
 ```
 
 Starting the game shows it to the user, who plays it: no command reads what happens on the screen. What an agent can
-check without the game, it checks in Tomb Editor: the route to every pickup (`space.route`), the level checks and the
-compile log.
+check without the game, it checks in Tomb Editor: the route to every pickup (`space.route`), the play-through
+(`level.playability`), the level checks and the compile log.
