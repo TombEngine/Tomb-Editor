@@ -62,7 +62,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     private readonly object _gate = new();
 
     private readonly HashSet<string> _allowAllClients = new(StringComparer.Ordinal);
-    private readonly SemaphoreSlim _oneQuestionAtATime = new(1, 1);
 
     private AgentAllowRule _allowRule;
     private CommandMcpServer? _server;
@@ -364,6 +363,8 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    // The library calls this on the thread of the command handlers, the UI thread, and never twice at once: a request that waited behind an open box is called only when its
+    // turn comes, so it is decided here, after the answer "allow all" or with auto mode turned on meanwhile, and shows no box of its own.
     private async Task<CommandMcpApprovalDecision> AskAsync(CommandMcpApprovalRequest request, CancellationToken cancellationToken)
     {
         if (_prompt is not { } prompt)
@@ -373,46 +374,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         if (request.Command.Kind is CommandKind.Query)
             return CommandMcpApprovalDecision.AllowOnce;
 
-        if (DecideWithoutAsking(request.ClientName) is { } decided)
-            return decided;
-
-        // One question at a time, so a request that waited behind an open box is decided again when its turn comes: after the answer "allow all", or with auto mode turned
-        // on meanwhile, it shows no box of its own.
-        try
-        {
-            await _oneQuestionAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
-        }
-        catch (OperationCanceledException)
-        {
-            return CommandMcpApprovalDecision.Deny;
-        }
-
-        try
-        {
-            return await AskInTurnAsync(prompt, request, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            _oneQuestionAtATime.Release();
-        }
-    }
-
-    // The answer that needs no question: "allow all" for the client, or auto mode of the tool; null when the user is asked.
-    private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName)
-    {
-        lock (_gate)
-        {
-            if (_allowAllClients.Contains(clientName))
-                return CommandMcpApprovalDecision.AllowForSession;
-        }
-
-        // Once, and not for the session, so auto mode that the user turns off asks again at the next call.
-        return _options.IsAutoMode?.Invoke() is true ? CommandMcpApprovalDecision.AllowOnce : null;
-    }
-
-    // Runs on the thread of the command handlers, the UI thread, with the turn of the question.
-    private async Task<CommandMcpApprovalDecision> AskInTurnAsync(IAgentApprovalPrompt prompt, CommandMcpApprovalRequest request, CancellationToken cancellationToken)
-    {
         if (DecideWithoutAsking(request.ClientName) is { } decided)
             return decided;
 
@@ -441,6 +402,19 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             AgentApprovalDecision.AllowForSession or AgentApprovalDecision.AllowAllForSession => CommandMcpApprovalDecision.AllowForSession,
             _ => CommandMcpApprovalDecision.Deny
         };
+    }
+
+    // The answer that needs no question: "allow all" for the client, or auto mode of the tool; null when the user is asked.
+    private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName)
+    {
+        lock (_gate)
+        {
+            if (_allowAllClients.Contains(clientName))
+                return CommandMcpApprovalDecision.AllowForSession;
+        }
+
+        // Once, and not for the session, so auto mode that the user turns off asks again at the next call.
+        return _options.IsAutoMode?.Invoke() is true ? CommandMcpApprovalDecision.AllowOnce : null;
     }
 
     private void HandleAgentCommandRunCompleted(object? sender, CommandRunCompletedEventArgs e)

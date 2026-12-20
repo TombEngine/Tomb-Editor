@@ -347,7 +347,8 @@ public class AgentBridgeHostTests
         for (int i = 0; i < 100 && kit.Prompt.Requests.Count == 0; i++)
             await Task.Delay(20);
 
-        // The second request comes while the box of the first is open, and waits for its turn.
+        // The second request comes while the box of the first is open. The library asks one question at a time, so it calls the approval of the host for the second
+        // request only when the box of the first has closed, and the host decides it then.
         Task<CallToolResult> second = AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"build.run"}""");
 
         await Task.Delay(200);

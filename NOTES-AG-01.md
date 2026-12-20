@@ -53,10 +53,11 @@ No test and no WPF window was run: the container is Linux.
   at every call): listed actions run without a question.
 - Approval prompt has a fourth choice, "Allow all listed commands for this session"
   (`AgentApprovalDecision.AllowAllForSession`); it holds for the connected client
-  until an agent connects or leaves, or the bridge starts or stops. The host asks
-  one question at a time and decides a request that waited behind an open box
-  again, so a request queued behind "Allow all" (or behind a box while auto mode
-  was turned on) shows no box of its own.
+  until an agent connects or leaves, or the bridge starts or stops. The library
+  (`Nickelony.Toolkit.Commands.Mcp`) asks one question at a time and calls the
+  approval callback of a request only when its turn comes; the host decides it
+  then (`DecideWithoutAsking`), so a request queued behind "Allow all" (or behind
+  a box while auto mode was turned on) shows no box of its own.
 - `ActiveCommandTitle` and `StateChanged` feed the status indicator.
 
 ### Shared UI (`TombLib.Workbench.Wpf.Hosting/AgentBridge`)
