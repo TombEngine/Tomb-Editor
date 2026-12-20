@@ -42,6 +42,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\ChunkTreeDump.cs" Link="Shared\Characterization\ChunkTreeDump.cs" />
+    <Compile Include="..\Shared\Characterization\CollectingProgressReporter.cs" Link="Shared\Characterization\CollectingProgressReporter.cs" />
     <Compile Include="..\Shared\Characterization\CompiledPathfinding.cs" Link="Shared\Characterization\CompiledPathfinding.cs" />
     <Compile Include="..\Shared\Characterization\FixtureLevel.cs" Link="Shared\Characterization\FixtureLevel.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />

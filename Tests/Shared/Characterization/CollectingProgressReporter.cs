@@ -1,6 +1,6 @@
 using TombLib.Utils;
 
-namespace TombLib.Tests.Infrastructure;
+namespace TestSupport;
 
 /// <summary>A progress reporter that keeps the warnings a level compiler reports, so a test can check them.</summary>
 internal sealed class CollectingProgressReporter : IProgressReporter

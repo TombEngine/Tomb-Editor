@@ -1,7 +1,6 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
-using TombLib.Tests.Infrastructure;
 
 namespace TombLib.Tests.LevelData.Compilers;
 
