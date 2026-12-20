@@ -1,7 +1,6 @@
-using System.Numerics;
 using System.Runtime.InteropServices;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
-using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Graphics.Tests.Infrastructure;
 
 namespace TombLib.Rendering.Graphics.Tests.Rhi;
 
@@ -25,24 +24,8 @@ public sealed class MetalSurfaceTests
             Assert.AreNotEqual(IntPtr.Zero, layer);
             var setSize = Selector("setDrawableSize:");
             SetDrawableSize(layer, setSize, new NativeSize(128, 96));
-            var device = new VkDevice(WindowSystem.Metal);
-
-            using (device)
-            {
-                Assert.IsTrue(device.ValidationEnabled);
-                using var surface = new RenderSurface(device, new SwapchainDesc(layer, IntPtr.Zero, 128, 96,
-                    Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt));
-                int frames = 0;
-                surface.Draw(Vector4.UnitX, _ => frames++);
-                Assert.AreEqual(1, frames);
-
-                SetDrawableSize(layer, setSize, new NativeSize(192, 128));
-                surface.Resize(192, 128);
-                surface.Draw(Vector4.UnitY, _ => frames++);
-                Assert.AreEqual(2, frames);
-            }
-
-            Assert.AreEqual(0, device.ValidationErrorCount);
+            NativeSurfaceCheck.Verify(WindowSystem.Metal, layer, IntPtr.Zero,
+                (width, height) => SetDrawableSize(layer, setSize, new NativeSize(width, height)));
         }
         finally
         {
