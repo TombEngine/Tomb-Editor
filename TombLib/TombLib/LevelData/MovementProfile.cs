@@ -1,6 +1,6 @@
 #nullable enable
 
-namespace TombLib.LevelData.Analysis.Spatial;
+namespace TombLib.LevelData;
 
 /// <summary>
 /// The movement limits of Lara that the spatial queries judge a level by: how high she steps, climbs and crawls, how much room she needs, how far she

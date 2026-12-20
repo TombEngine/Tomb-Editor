@@ -1,7 +1,7 @@
 #nullable enable
 
 using System.ComponentModel;
-using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData;
 
 namespace TombEditor.Commands.Spatial;
 
