@@ -75,5 +75,5 @@ internal static class SpatialLevels
         => new((room.Position.X + x + 0.5f) * Level.SectorSizeUnit, room.Position.Y + height, (room.Position.Z + z + 0.5f) * Level.SectorSizeUnit);
 
     private static MovementRules RulesOf(Level level, TRVersion.Game game)
-        => new(new LevelSpace(level), MovementProfile.ForGame(game));
+        => new(new LevelSpace(level), MovementProfile.Default.ForGame(game));
 }

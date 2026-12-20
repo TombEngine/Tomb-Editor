@@ -187,7 +187,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     }
 
     private static MovementRules RulesOf(Level level)
-        => new(new LevelSpace(level), MovementProfile.ForGame(level.Settings.GameVersion));
+        => new(new LevelSpace(level), level.Settings.MovementProfile.ForGame(level.Settings.GameVersion));
 
     private static Room BaseRoomOf(Level level, int slot)
     {
@@ -280,8 +280,10 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     {
         string landing = profile.LandingGap.ToString(CultureInfo.InvariantCulture);
         string grab = profile.GrabGap.ToString(CultureInfo.InvariantCulture);
+        bool builderGaps = profile.LandingGap == MovementProfile.Default.LandingGap && profile.GrabGap == MovementProfile.Default.GrabGap;
+        string source = builderGaps ? "The builders' rules of thumb, not a measurement" : "The movement setting of the level (rules.get), not a measurement by the editor";
 
-        return $"The builders' rules of thumb, not a measurement: Lara lands on her feet across a gap of {landing} sectors and grabs the edge across {grab}. "
+        return $"{source}: Lara lands on her feet across a gap of {landing} sectors and grabs the edge across {grab}. "
             + "The exact reach from Lara's animations is slightly over 3 sectors with a grab, and a target lower than the take-off is reached a little further. "
             + "The rise limits are rules of thumb too, and the run-up is not checked.";
     }

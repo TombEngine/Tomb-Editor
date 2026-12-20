@@ -75,6 +75,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             Font = CreateCustomResource("Font.pc", "BrowseFontTitle", () => _settings.FontTextureFilePath, path => _settings.FontTextureFilePath = path, _settings.LoadFontTexture);
             Sky = CreateCustomResource("pcsky.raw", "BrowseSkyTitle", () => _settings.SkyTextureFilePath, path => _settings.SkyTextureFilePath = path, _settings.LoadSkyTexture);
             Tr5Sprites = CreateCustomResource("Extra.Tr5.pc", "BrowseTr5SpritesTitle", () => _settings.Tr5ExtraSpritesFilePath, path => _settings.Tr5ExtraSpritesFilePath = path, _settings.LoadTr5ExtraSprites);
+            PlayerMovement = new PlayerMovementViewModel(_settings, _localizationService);
 
             BuildStaticMeshMerges();
 
@@ -330,6 +331,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             OnPropertyChanged(nameof(SupportsSamplePaths));
             OnPropertyChanged(nameof(CatalogsPrompt));
             OnPropertyChanged(nameof(SamplesPrompt));
+            PlayerMovement.NotifyGameVersionChanged();
             RaiseAllValidity();
             PopulateSoundInfoList();
         }
@@ -439,6 +441,10 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public CustomResourceViewModel Font { get; }
         public CustomResourceViewModel Sky { get; }
         public CustomResourceViewModel Tr5Sprites { get; }
+
+        // Gameplay tab.
+
+        public PlayerMovementViewModel PlayerMovement { get; }
 
         // Misc tab.
 

@@ -22,6 +22,7 @@ using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
+using TombEditor.Commands.Rules;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
@@ -144,6 +145,10 @@ public static class TombEditorServiceCollectionExtensions
         // Space: the queries that read the level as space for Lara (a point, a sector, room connections, routes, jumps and lines of sight).
         services.AddSingleton<ISpatialServices, SpatialServices>();
         services.AddCommandGroup<SpatialCommandContributor>();
+
+        // Rules: the movement limits of Lara and the limits of the engine that the level is built against, and the edits of the movement limits.
+        services.AddSingleton<IRulesServices, RulesServices>();
+        services.AddCommandGroup<RulesCommandContributor>();
 
         // Text views: the queries that draw a room as text, a top-down map and a side section.
         services.AddSingleton<ITextViewServices, TextViewServices>();

@@ -1,7 +1,7 @@
 #nullable enable
 
 using System.ComponentModel;
-using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData;
 
 namespace TombEditor.Commands.Spatial;
 
@@ -25,8 +25,8 @@ public sealed record MovementLimits(
     [property: Description("The least room in water that Lara swims through, in world units.")] int SwimHeight,
     [property: Description("The longest fall that does not hurt Lara, in world units; ten clicks in the engines.")] int SafeDropHeight,
     [property: Description("The highest floor above the water surface that Lara climbs out onto, in world units; just under two clicks in the engines.")] int WaterExitHeight,
-    [property: Description("The longest gap, in sectors, that Lara clears with a running jump and lands on her feet. A builders' rule of thumb.")] float LandingGap,
-    [property: Description("The longest gap, in sectors, that Lara clears with a running jump by grabbing the far edge. A builders' rule of thumb; the exact reach from Lara's animations is slightly longer.")] float GrabGap,
+    [property: Description("The longest gap, in sectors, that Lara clears with a running jump and lands on her feet. A setting of the level (rules.get); the default is the builders' rule of thumb of 2.")] float LandingGap,
+    [property: Description("The longest gap, in sectors, that Lara clears with a running jump by grabbing the far edge. A setting of the level (rules.get); the default is the builders' rule of thumb of 3, and the exact reach from Lara's animations is slightly longer.")] float GrabGap,
     [property: Description("How much higher than the take-off a floor may be for a running jump to land on it, in world units. A rule of thumb.")] int JumpLandingRise,
     [property: Description("How much higher than the take-off an edge may be for a running jump to grab it, in world units. A rule of thumb.")] int JumpGrabRise)
 {

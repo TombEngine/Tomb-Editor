@@ -252,6 +252,14 @@ namespace TombLib.LevelData
         public bool TrxConvertFlybysToCinematicFrames { get; set; } = false;
         public bool TrxUseAlternateGroups { get; set; } = false;
 
+        // Gameplay
+
+        /// <summary>
+        /// Gets or sets the movement limits of Lara that the editor judges the level by (the spatial queries, the routes and the jumps). The defaults are those of the
+        /// engines; a builder changes them for shorter jumps or for the reach measured from the animations of Lara.
+        /// </summary>
+        public MovementProfile MovementProfile { get; set; } = MovementProfile.Default;
+
         public LevelSettings Clone()
         {
             LevelSettings result = (LevelSettings)MemberwiseClone();

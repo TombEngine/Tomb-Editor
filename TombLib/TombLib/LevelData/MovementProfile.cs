@@ -1,6 +1,9 @@
 #nullable enable
 
-namespace TombLib.LevelData.Analysis.Spatial;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace TombLib.LevelData;
 
 /// <summary>
 /// The movement limits of Lara that the spatial queries judge a level by: how high she steps, climbs and crawls, how much room she needs, how far she
@@ -16,10 +19,14 @@ namespace TombLib.LevelData.Analysis.Spatial;
 /// her feet across two empty sectors and grabs the edge across three. The exact reach comes from the animations of Lara in the wad and is slightly longer
 /// than three sectors with a grab. The rise limits of a jump are rules of thumb too.
 /// </para>
+/// <para>
+/// A level keeps its own profile in its settings (<see cref="LevelSettings.MovementProfile"/>, saved with the project), so a builder who wants shorter jumps or the
+/// reach measured from the animations sets it once, and every judgement of the level follows it. <see cref="ForGame"/> gives the profile that a game version uses.
+/// </para>
 /// </remarks>
 /// <param name="StepHeight">The highest step Lara walks up or down without climbing or dropping.</param>
 /// <param name="ClimbHeight">The highest ledge Lara reaches from the floor, by pulling up or by jumping up and grabbing it.</param>
-/// <param name="CrawlHeight">The least room between floor and ceiling that Lara crawls through, or 0 when the engine has no crawling.</param>
+/// <param name="CrawlHeight">The least room between floor and ceiling that Lara crawls through, or 0 when she does not crawl.</param>
 /// <param name="Headroom">The least room between floor and ceiling that Lara stands and walks in.</param>
 /// <param name="SwimHeight">The least room in water that Lara swims through.</param>
 /// <param name="SafeDropHeight">The longest fall that does not hurt Lara.</param>
@@ -41,6 +48,12 @@ public sealed record MovementProfile(
     int JumpLandingRise,
     int JumpGrabRise)
 {
+    /// <summary>The highest value of a height of a profile, in world units: 32 clicks.</summary>
+    public const int MaxHeight = 32 * Click;
+
+    /// <summary>The longest gap of a profile, in sectors.</summary>
+    public const float MaxGap = 8.0f;
+
     private const int Click = Level.FullClickHeight;
 
     /// <summary>
@@ -80,12 +93,65 @@ public sealed record MovementProfile(
         => CrawlHeight > 0;
 
     /// <summary>
-    /// Gets the profile of the engine of a game: the default one, without crawling for the first two games, which have none.
+    /// Gets the profile that a game version uses: this one, without crawling for the first two games, whose engines have none.
     /// </summary>
     /// <param name="game">The game version of the level.</param>
     /// <returns>The profile.</returns>
-    public static MovementProfile ForGame(TRVersion.Game game)
-        => game.Native() is TRVersion.Game.TR1 or TRVersion.Game.TR2 ? Default with { CrawlHeight = 0 } : Default;
+    public MovementProfile ForGame(TRVersion.Game game)
+        => game.Native() is TRVersion.Game.TR1 or TRVersion.Game.TR2 ? this with { CrawlHeight = 0 } : this;
+
+    /// <summary>
+    /// Finds what makes the profile unusable: a height outside 0 to <see cref="MaxHeight"/>, a gap outside 0 to <see cref="MaxGap"/>, a step, headroom or swim
+    /// height of 0, a climb lower than a step, a crawl height above the headroom, or a landing gap or rise above the grab gap or rise.
+    /// </summary>
+    /// <returns>One sentence per problem, naming the values; empty when the profile can be used.</returns>
+    public IReadOnlyList<string> FindProblems()
+    {
+        var problems = new List<string>();
+
+        void Height(string name, int value, int minimum)
+        {
+            if (value < minimum || value > MaxHeight)
+                problems.Add($"The {name} is {value}; it must be from {minimum} to {MaxHeight} world units.");
+        }
+
+        void Gap(string name, float value)
+        {
+            if (float.IsFinite(value) && value >= 0.0f && value <= MaxGap)
+                return;
+
+            string given = value.ToString(CultureInfo.InvariantCulture);
+            string longest = MaxGap.ToString(CultureInfo.InvariantCulture);
+
+            problems.Add($"The {name} is {given}; it must be from 0 to {longest} sectors.");
+        }
+
+        Height("step height", StepHeight, 1);
+        Height("climb height", ClimbHeight, 0);
+        Height("crawl height", CrawlHeight, 0);
+        Height("headroom", Headroom, 1);
+        Height("swim height", SwimHeight, 1);
+        Height("safe drop height", SafeDropHeight, 0);
+        Height("water exit height", WaterExitHeight, 0);
+        Height("jump landing rise", JumpLandingRise, 0);
+        Height("jump grab rise", JumpGrabRise, 0);
+        Gap("landing gap", LandingGap);
+        Gap("grab gap", GrabGap);
+
+        if (ClimbHeight < StepHeight)
+            problems.Add($"The climb height ({ClimbHeight}) is lower than the step height ({StepHeight}): a ledge that is no step must be one Lara climbs.");
+
+        if (CrawlHeight > Headroom)
+            problems.Add($"The crawl height ({CrawlHeight}) is above the headroom ({Headroom}): Lara crawls only where she cannot stand.");
+
+        if (LandingGap > GrabGap)
+            problems.Add("The landing gap is longer than the grab gap: a gap Lara lands across is one she can grab across too.");
+
+        if (JumpLandingRise > JumpGrabRise)
+            problems.Add($"The jump landing rise ({JumpLandingRise}) is above the jump grab rise ({JumpGrabRise}): a floor Lara lands on is an edge she can grab too.");
+
+        return problems;
+    }
 
     /// <summary>Gets the least room that Lara gets through, crawling when she can.</summary>
     public int LeastHeight
