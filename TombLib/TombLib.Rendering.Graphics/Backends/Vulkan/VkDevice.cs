@@ -99,11 +99,20 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     {
         _windowSystem = windowSystem;
         Api = Vk.GetApi();
-        CreateInstance();
-        PickPhysicalDevice();
-        CreateLogicalDevice();
-        CreateSharedDescriptorLayout();
-        CreateFrameResources();
+
+        try
+        {
+            CreateInstance();
+            PickPhysicalDevice();
+            CreateLogicalDevice();
+            CreateSharedDescriptorLayout();
+            CreateFrameResources();
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
 
         Capabilities = new RhiCapabilities(
             backend:        RhiBackendKind.Vulkan,
@@ -172,8 +181,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
                     EnabledLayerCount       = (uint)layers.Count,
                     PpEnabledLayerNames     = ppLayers,
                 };
-                if (Api.CreateInstance(in instanceInfo, null, out Instance) != Result.Success)
-                    throw new InvalidOperationException("vkCreateInstance failed");
+                CheckResult(Api.CreateInstance(in instanceInfo, null, out var instance), "vkCreateInstance");
+                Instance = instance;
             }
         }
         finally
@@ -210,7 +219,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
                                 | DebugUtilsMessageTypeFlagsEXT.PerformanceBitExt,
                 PfnUserCallback = new PfnDebugUtilsMessengerCallbackEXT(DebugCallback),
             };
-            CheckResult(DebugUtils.CreateDebugUtilsMessenger(Instance, in messengerInfo, null, out DebugMessenger), "vkCreateDebugUtilsMessengerEXT");
+            CheckResult(DebugUtils.CreateDebugUtilsMessenger(Instance, in messengerInfo, null, out var messenger), "vkCreateDebugUtilsMessengerEXT");
+            DebugMessenger = messenger;
             DebugLog("VkDevice debug messenger attached");
         }
     }
@@ -263,24 +273,43 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
     // ============================================ Physical / logical device
 
+    private ReadOnlySpan<PhysicalDevice> EnumeratePhysicalDevices()
+    {
+        // The adapter list can change between the count and handle queries.
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            uint count = 0;
+            CheckResult(Api.EnumeratePhysicalDevices(Instance, ref count, null), "vkEnumeratePhysicalDevices");
+
+            if (count == 0)
+                throw new InvalidOperationException("No Vulkan physical devices.");
+
+            var devices = new PhysicalDevice[count];
+            Result result;
+
+            fixed (PhysicalDevice* handles = devices)
+                result = Api.EnumeratePhysicalDevices(Instance, ref count, handles);
+
+            if (result == Result.Incomplete)
+                continue;
+
+            CheckResult(result, "vkEnumeratePhysicalDevices");
+            return devices.AsSpan(0, (int)count);
+        }
+
+        throw new InvalidOperationException("The Vulkan device list kept changing during enumeration.");
+    }
+
     private void PickPhysicalDevice()
     {
-        uint count = 0;
-        Api.EnumeratePhysicalDevices(Instance, ref count, null);
-        if (count == 0)
-            throw new InvalidOperationException("No Vulkan physical devices");
-
-        var devices = new PhysicalDevice[count];
-        fixed (PhysicalDevice* pDevices = devices)
-            Api.EnumeratePhysicalDevices(Instance, ref count, pDevices);
-
+        var devices = EnumeratePhysicalDevices();
         PhysicalDevice best = default;
         int bestScore = -1;
         for (int i = 0; i < devices.Length; i++)
         {
             var candidate = devices[i];
             Api.GetPhysicalDeviceProperties(candidate, out var properties);
-            if (!HasGraphicsQueue(candidate))
+            if (properties.ApiVersion < Vk.Version11 || !HasGraphicsQueue(candidate))
                 continue;
             if (PresentationEnabled && !HasExtension(candidate, "VK_KHR_swapchain"))
                 continue;
@@ -294,11 +323,13 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             if (score > bestScore) { best = candidate; bestScore = score; }
         }
         if (bestScore < 0)
-            throw new InvalidOperationException("No Vulkan graphics device supports the requested configuration.");
+            throw new InvalidOperationException("No Vulkan 1.1 or newer graphics device supports the requested configuration.");
 
         PhysicalDevice = best;
         Api.GetPhysicalDeviceMemoryProperties(PhysicalDevice, out MemoryProperties);
         Api.GetPhysicalDeviceProperties(PhysicalDevice, out var deviceProperties);
+        string name = Marshal.PtrToStringUTF8((IntPtr)deviceProperties.DeviceName) ?? "Unknown";
+        System.Diagnostics.Trace.WriteLine($"Vulkan selected {name} ({deviceProperties.DeviceType}) from {devices.Length} adapters.");
         Limits = deviceProperties.Limits;
         var samples = Limits.FramebufferColorSampleCounts & Limits.FramebufferDepthSampleCounts & Limits.FramebufferStencilSampleCounts;
         SampleCount = (samples & SampleCountFlags.Count4Bit) != 0 ? 4 : 1;
@@ -408,8 +439,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
                     PpEnabledExtensionNames = ppDeviceExtensions,
                     PEnabledFeatures        = &enabledFeatures,
                 };
-                if (Api.CreateDevice(PhysicalDevice, in deviceInfo, null, out Device) != Result.Success)
-                    throw new InvalidOperationException("vkCreateDevice failed");
+                CheckResult(Api.CreateDevice(PhysicalDevice, in deviceInfo, null, out var device), "vkCreateDevice");
+                Device = device;
             }
         }
         finally
@@ -507,8 +538,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             BindingCount = 3,
             PBindings    = layoutBindings,
         };
-        if (Api.CreateDescriptorSetLayout(Device, in layoutInfo, null, out SharedDescLayout) != Result.Success)
-            throw new InvalidOperationException("vkCreateDescriptorSetLayout failed");
+        CheckResult(Api.CreateDescriptorSetLayout(Device, in layoutInfo, null, out var descriptorLayout), "vkCreateDescriptorSetLayout");
+        SharedDescLayout = descriptorLayout;
 
         var pushConstantRange = new PushConstantRange
         {
@@ -525,8 +556,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             PushConstantRangeCount = 1,
             PPushConstantRanges    = &pushConstantRange,
         };
-        if (Api.CreatePipelineLayout(Device, in pipelineLayoutInfo, null, out SharedPipelineLayout) != Result.Success)
-            throw new InvalidOperationException("vkCreatePipelineLayout failed");
+        CheckResult(Api.CreatePipelineLayout(Device, in pipelineLayoutInfo, null, out var pipelineLayout), "vkCreatePipelineLayout");
+        SharedPipelineLayout = pipelineLayout;
     }
 
     private void CreateFrameResources()
@@ -537,8 +568,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             QueueFamilyIndex = GraphicsQueueFamily,
             Flags            = CommandPoolCreateFlags.ResetCommandBufferBit,
         };
-        if (Api.CreateCommandPool(Device, in commandPoolInfo, null, out GraphicsPool) != Result.Success)
-            throw new InvalidOperationException("vkCreateCommandPool failed");
+        CheckResult(Api.CreateCommandPool(Device, in commandPoolInfo, null, out var commandPool), "vkCreateCommandPool");
+        GraphicsPool = commandPool;
 
         var commandBufferAllocInfo = new CommandBufferAllocateInfo
         {
@@ -559,7 +590,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             SType = StructureType.FenceCreateInfo,
             Flags = FenceCreateFlags.SignaledBit, // start signalled so the first WaitForFences passes
         };
-        CheckResult(Api.CreateFence(Device, in fenceInfo, null, out FrameFence), "vkCreateFence");
+        CheckResult(Api.CreateFence(Device, in fenceInfo, null, out var fence), "vkCreateFence");
+        FrameFence = fence;
 
         // Transient descriptor pool -- sized to one descriptor of each type per
         // allocation x MaxSets. SetBindings allocates a fresh descriptor set
@@ -579,8 +611,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             PPoolSizes    = poolSizes,
             Flags         = 0, // no individual free -- the whole pool resets each frame
         };
-        if (Api.CreateDescriptorPool(Device, in descriptorPoolInfo, null, out TransientDescPool) != Result.Success)
-            throw new InvalidOperationException("vkCreateDescriptorPool failed");
+        CheckResult(Api.CreateDescriptorPool(Device, in descriptorPoolInfo, null, out var descriptorPool), "vkCreateDescriptorPool");
+        TransientDescPool = descriptorPool;
     }
 
     internal uint AllocHandle() => _nextHandle++;
