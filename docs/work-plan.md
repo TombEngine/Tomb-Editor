@@ -7,8 +7,8 @@ the remaining cleanup lanes. Repository rules are in `AGENTS.md`.
 ## Working from a cloud session
 
 - A cloud session clones this repository and works on Linux. The WPF tools and the tests that start WPF cannot run
-  there, and `TombLib.Rendering` compiles its shaders with `fxc.exe`, which is Windows-only. Item AG-00 of
-  [agents.md](agents.md) adds a Linux compile check; until it lands, a session cannot build the solution.
+  there. Item AG-00 of [agents.md](agents.md) adds the Linux compile check (see `NOTES-AG-00.md`), and
+  `Tools/CloudSession/run-tests-linux.sh` runs the tests that need no WPF.
 - Cloud work is best effort: write the code, make it compile on Linux, and leave the Windows checks (tests, the apps,
   the GUI) for a later session on Windows. Say in the branch notes what was not verified.
 - Push branches only, no pull requests: `ci.yml` builds every pull request, while pushes to working branches run no

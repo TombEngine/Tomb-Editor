@@ -52,20 +52,25 @@ of the current user (no network port), off by default, with an explicit allow-li
 
 ### Turning it on
 
-- **One mode per tool**, one selector in its options and in a menu, like Roblox Studio's one switch. The modes live in
-  one suite settings file, so TombIDE can show an **AI agents** page that lists every tool with its mode and one
-  **Copy agent setup** that writes the MCP client entries for all tools at once. Four modes, no other choices needed:
-  - **Off** (the default): the tool does not listen.
-  - **Ask**: queries run; every edit asks, with "Allow once", "Allow for this session" and "Allow all listed commands
-    for this session".
-  - **Auto**: queries and the recommended edits run without a prompt: every edit the user reviews or can undo, and
-    the agent undoing its own steps. Destructive or file-writing commands, and anything that touches the user's
-    steps, still ask.
-  - **Full control**: nothing asks, including undo and redo of the user's steps, saving and deleting.
-- **The permission list stays, folded away** under "Customize what Auto allows", with the recommended choices and a
-  reset; most users only ever touch the mode.
-- A status indicator shows that an agent is working, with a Stop button; in Full control it says so in a stronger
-  color.
+- **One switch, then a mode.** Every tool shows the same settings control, with the same layout and words; each
+  tool supplies only its name, its command list and its extras. Like Roblox Studio's one switch:
+  - **Let AI agents work in <tool>**: off by default, since turning it on opens a connection. Off, the tool does not
+    listen.
+  - When on, one mode, and no other choice is needed:
+    - **Auto** (recommended, the default once the switch is on): queries and the recommended edits run without a
+      prompt: every edit the user reviews or can undo, and the agent undoing its own steps. Destructive or
+      file-writing commands, and anything that touches the user's steps, still ask.
+    - **Ask before every edit**: queries run; every edit asks, with "Allow once", "Allow for this session" and
+      "Allow all listed commands for this session".
+    - **Full control**: nothing asks, including undo and redo of the user's steps, saving and deleting.
+  - **Advanced**, collapsed: "Customize what Auto allows" (the per-command list, with the recommended choices and a
+    reset) and any extras of one tool. Differences between the tools appear only here; most users never open it.
+- The settings live in one suite settings file, so TombIDE's **AI agents** page shows the same control once per tool,
+  with one **Copy agent setup** that writes the MCP client entries for all tools at once.
+- The same status indicator in every tool shows that an agent is working, with a Stop button; in Full control it
+  says so in a stronger color.
+- Approval prompts stay message boxes. A slim Allow/Deny bar in the tool is a later idea, not built now.
+- Nothing here has shipped: setting keys and shapes change freely, with no migration of earlier settings.
 
 ## Work items
 
@@ -74,13 +79,12 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 ### Enablers
 
 - **AG-00. Compile check off Windows.** Cloud sessions run on Linux. Find out what builds there (WPF projects with
-  `EnableWindowsTargeting`; `TombLib.Rendering` needs `fxc.exe`) and add the smallest switch that lets a Linux session
-  compile everything, for example prebuilt shader blobs used when `fxc` is missing. Done: `dotnet build` of the solution
-  succeeds on Linux with the switch, and Windows builds are unchanged. Tests that start WPF still need Windows (CI).
+  `EnableWindowsTargeting`) and add the smallest switch that lets a Linux session compile everything. Done:
+  `dotnet build` of the solution succeeds on Linux with the switch, and Windows builds are unchanged; the new renderer
+  ships precompiled SPIR-V shaders, so no shader compiler is needed. Tests that start WPF still need Windows (CI).
 - **AG-01. Agent settings and auto mode** (`TombLib/TombLib.Workbench*`, `TombLib.WPF`, each tool's options). The suite
   settings file, master switch per tool, recommended permissions, auto mode, the status indicator with Stop, the
-  allow-all choice in the prompt, the TombIDE AI agents page, and one Copy agent setup for the suite. Existing settings
-  move into it on first run.
+  allow-all choice in the prompt, the TombIDE AI agents page, and one Copy agent setup for the suite.
 - **AG-02. Instances.** A tool that runs twice gets two pipes; an agent can list the running tools of the suite (tool,
   open file or project, process) and pick one, like Roblox Studio's instance list.
 - **AG-03. Batches and preview.** One command that runs a list of edits as one undo step, all or nothing: if one
@@ -95,9 +99,10 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   description tells the agent to ask the user first). When an agent session starts, the editor saves a backup copy
   of the level next to it, so no agent session can lose the user's work.
 - **AG-04. Agent modes.** Turn AG-01's master switch, auto mode check box and the prompt's allow-all choice into
-  the four modes of "Turning it on" (Off, Ask, Auto, Full control) in the suite settings file and every tool's
-  options, with the permission list folded under "Customize what Auto allows". Earlier settings move in: off is Off,
-  on is Ask, on with auto mode is Auto.
+  exactly the control of "Turning it on" (the switch, then Auto, Ask before every edit or Full control, with
+  Advanced folded), built once in `TombLib.Workbench.Wpf.Hosting` from AG-01's shared options view and hosted by every
+  tool's options and by TombIDE's AI agents page, which loses its old granular layout. No migration: rename or reshape
+  the setting keys as the design needs.
 - **AG-10. Start the bridge** (`TombEditor/Agent`). Controller, setting, approval prompt and relay, copied from WadTool
   and SoundTool; the existing allow-list goes live. Depends on AG-01. Two more commands come with it: an agent may undo its own newest steps,
   and only while no step of the user's came after them, using the author of each undo step that the Toolkit undo
@@ -249,6 +254,8 @@ their command. No conflict checks, claims or per-agent undo are built now.
 - **Several agents editing at once**: conflict checks (refusing an edit based on a stale fingerprint), claims on
   rooms, a change feed of other agents' edits, and per-agent undo. Undo with several timelines is a general problem
   and belongs in the Toolkit undo library (IDEKit), not in the suite.
+- **Detail geometry** (subdivision, sculpting, texture painting): a design sketch for after the agent work, in
+  [detail-geometry.md](detail-geometry.md).
 
 ## Order
 
