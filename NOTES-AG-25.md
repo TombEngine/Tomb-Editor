@@ -33,7 +33,7 @@ The rules (all in `RoomBlueprintPlanner`, described for the model in the command
   room starts at x 0, z 0 and needs a plan grid; without floor and ceiling grids its floors are at 0 and its ceilings at 12 clicks (`Room.DefaultHeight`).
 - **Portals.** Existing portals stay where the map draws them: a blueprint cannot remove, move or open one (`objects.delete` removes one). A letter that no
   portal of the room has marks a new portal on a rectangle of sectors: on the border a wall portal (no corners), inside an opening in the floor (plan and
-  floor grids) or in the ceiling (ceiling grid). The editor finds the room on the other side with `EditorActions.FindPortalCandidates` (the same search as
+  floor grids) or in the ceiling (ceiling grid). The editor finds the room on the other side with `PortalCandidates.Find` (the same search as
   `geometry.add-portal`), filtered to the side the blueprint gives; `portalRooms` chooses when several rooms fit. A new floor or ceiling opening takes the
   heights of the other room there, so it opens and the map draws its letter; `Room.AddObject` copies the portal into the flip room of the room, and that
   copy's sectors are lifted the same way. The views hear an object Add for every portal that `AddObject` made (the portal, its flip copy and the portals
@@ -117,7 +117,7 @@ Need Windows:
 ## Not verified
 
 - Nothing ran through the real command host or the MCP bridge; the TombEditor side is compile-checked only. In particular the rollback of a refused new
-  portal (`RoomStructureUndoInstance` disposed without a push) and `FindPortalCandidates` on a room built in the same step are covered by Windows tests only.
+  portal (`RoomStructureUndoInstance` disposed without a push) and `PortalCandidates.Find` on a room built in the same step are covered by Windows tests only.
 - Lighting: the rooms are rebuilt with the editor's relight setting, as the crop does; how the lighting looks after a build was not checked.
 
 ## Left out

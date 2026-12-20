@@ -10,6 +10,7 @@ using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
+using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Building;
 using TombLib.LevelData.SectorEnums;
@@ -104,7 +105,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         if (from.CornerSelected(plan.Area))
             throw new CommandRefusedException(EditorActions.PortalCornerMessage, PopupType.Warning);
 
-        if (!EditorActions.FindPortalCandidates(from, plan.Area).Any(candidate => candidate.Item1 == plan.Direction && candidate.Item2 == to))
+        if (!PortalCandidates.Find(Level, from, plan.Area).Any(candidate => candidate.Item1 == plan.Direction && candidate.Item2 == to))
         {
             throw new CommandRefusedException(
                 $"The editor takes no {plan.Direction} portal from room {arguments.From} to room {arguments.To} over ({plan.Area.X0}, {plan.Area.Y0})-({plan.Area.X1}, {plan.Area.Y1}): the heights of the rooms do not meet there.",

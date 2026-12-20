@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.Analysis.TextViews;
 using TombLib.LevelData.Blueprints;
 using TombLib.Utils;
@@ -26,8 +27,8 @@ namespace TombEditor.Commands.Blueprints;
 /// and the step then puts the level back as it was.
 /// </para>
 /// <para>
-/// The editor comes from the <see cref="EditorAccessor"/> and is read when the command runs. <see cref="EditorActions.FindPortalCandidates"/> reaches the editor through
-/// <see cref="Editor.Instance"/>, so the editor of the accessor must be that instance, as it is in production and in every test of the editor.
+/// The editor comes from the <see cref="EditorAccessor"/> and is read when the command runs. The rooms that a new portal can lead to come from
+/// <see cref="PortalCandidates.Find"/> on the level of that editor.
 /// </para>
 /// </remarks>
 /// <param name="editor">Gives the editor whose level the command changes.</param>
@@ -172,7 +173,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
     // The room on the other side of a new portal: the one room that the editor would connect there, or the one that the arguments chose.
     private static Room Destination(Level level, Room room, BlueprintPortal portal, Dictionary<char, Room> chosen)
     {
-        List<Room> candidates = [.. EditorActions.FindPortalCandidates(room, portal.Area)
+        List<Room> candidates = [.. PortalCandidates.Find(level, room, portal.Area)
             .Where(candidate => candidate.Item1 == portal.Direction)
             .Select(static candidate => candidate.Item2)
             .Distinct()];
