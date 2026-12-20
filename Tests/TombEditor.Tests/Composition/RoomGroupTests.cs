@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.TextViews;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
@@ -30,10 +31,14 @@ public class RoomGroupTests
         "SelectQuicksandRooms"
     ];
 
-    // The cores that only change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
+    // The rooms.* ids that other groups declare: the text views of a room belong to the text-views group, which TextViewQueryTests covers.
+    private static readonly HashSet<string> s_ofOtherGroups = new(StringComparer.Ordinal) { TextViewCommandIds.Map, TextViewCommandIds.Section };
+
+    // The cores that only read the level or change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
     private static readonly Dictionary<string, (string Arguments, string Reason)> s_noStep = new(StringComparer.Ordinal)
     {
         [RoomCommandIds.List] = (string.Empty, "it only reads the rooms"),
+        [RoomCommandIds.Get] = ("{\"room\": 0}", "it only reads the room"),
         [RoomCommandIds.SelectConnected] = ("{\"rooms\": [0]}", "it changes the selection only"),
         [RoomCommandIds.SelectWhere] = ("{\"kind\": \"water\"}", "it changes the selection only"),
         [RoomCommandIds.SelectByTags] = ("{\"tags\": [\"main\"]}", "it changes the selection only"),
@@ -124,7 +129,7 @@ public class RoomGroupTests
             GroupCommandRow.Verify(rig.Host, RoomGroupTable.Rows);
             CollectionAssert.AreEquivalent(
                 RoomGroupTable.Rows.Select(static row => row.Id).ToArray(),
-                rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(static id => id.StartsWith("rooms.", StringComparison.Ordinal)).ToArray(),
+                rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(IsCoreOfTheGroup).ToArray(),
                 "The table names every core of the group, and the group has no other.");
 
             Assert.AreEqual(RoomGroupTable.Rows.Count, RoomGroupTable.Rows.Select(static row => row.TextKey).Distinct(StringComparer.Ordinal).Count());
@@ -689,7 +694,7 @@ public class RoomGroupTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            catalog = [.. rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(static id => id.StartsWith("rooms.", StringComparison.Ordinal))];
+            catalog = [.. rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(IsCoreOfTheGroup)];
         });
 
         foreach (string id in catalog)
@@ -717,6 +722,10 @@ public class RoomGroupTests
             Assert.AreEqual(0, steps, id + " makes no step: " + reason);
         }
     }
+
+    // The cores of the catalog that the group declares: the rooms.* ids that no other group declares.
+    private static bool IsCoreOfTheGroup(string id)
+        => id.StartsWith("rooms.", StringComparison.Ordinal) && !s_ofOtherGroups.Contains(id);
 
     private static int? RunDeleteOfTheHall(bool withTrigger)
     {

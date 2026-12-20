@@ -10,10 +10,18 @@ namespace TombLib.LevelData.Analysis.TextViews;
 /// Gives each portal of a room the letter that marks it in the text views: A to Z, then a to z, in the order of the direction of the portal and then
 /// of its lowest sector, so the letters do not depend on the order in which the portals were made.
 /// </summary>
+/// <remarks>
+/// The letters that the grids use as symbols of their own are skipped, so a cell never means two things: F, J and L (diagonal walls on the plan grid), and
+/// a, b, h and v (the heights and slopes of the floor and ceiling grids and their legend). A room has 45 letters; the portals beyond them share
+/// <see cref="Overflow"/>.
+/// </remarks>
 internal sealed class PortalLetters
 {
-    private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    private const char Overflow = '?';
+    /// <summary>The letters of the portals, in the order they are given.</summary>
+    public const string Letters = "ABCDEGHIKMNOPQRSTUVWXYZcdefgijklmnopqrstuwxyz";
+
+    /// <summary>The mark of the portals beyond the last letter.</summary>
+    public const char Overflow = '?';
 
     private readonly Dictionary<PortalInstance, char> _letters = new(ReferenceEqualityComparer.Instance);
     private readonly List<PortalInstance> _portals;
@@ -62,9 +70,14 @@ internal sealed class PortalLetters
     /// <returns>An entry for each letter that the grid holds, in the order of the letters.</returns>
     public static IEnumerable<LegendEntry> Legend(IReadOnlyList<MapPortal> portals, IReadOnlySet<string> used)
     {
-        return portals.Where(portal => used.Contains(portal.Letter)).Select(static portal => new LegendEntry(
+        string overflow = Overflow.ToString();
+        IEnumerable<LegendEntry> lettered = portals.Where(portal => portal.Letter != overflow && used.Contains(portal.Letter)).Select(static portal => new LegendEntry(
             portal.Letter,
             $"portal {portal.Letter}, an opening in the {DescribeSide(portal.Direction)} into room {portal.Room}" + (portal.Traversable ? string.Empty : "; its faces are solid, so it cannot be passed")));
+
+        return used.Contains(overflow)
+            ? lettered.Append(new LegendEntry(overflow, $"a portal beyond the {Letters.Length} letters of a room; the list of the portals gives its sectors and where it leads"))
+            : lettered;
     }
 
     private static string DescribeSide(PortalDirection direction)

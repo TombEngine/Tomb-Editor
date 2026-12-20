@@ -66,18 +66,19 @@ public class TextViewQueryTests
     }
 
     [TestMethod]
-    public void TheQueriesRefuseARoomAnAreaALayerListAndACutThatDoNotExist()
+    public void TheQueriesRefuseARoomAnAreaAnEmptyFilterAndACutThatDoNotExist()
     {
         CommandRunOutcome[] outcomes = WithFixture(static editor => new[]
         {
             HostRuns.Run(editor, TextViewCommandIds.Map, "{\"room\": 99}", asAgent: true).Outcome,
             HostRuns.Run(editor, TextViewCommandIds.Map, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 0, \"x1\": 12, \"z1\": 2}}", asAgent: true).Outcome,
             HostRuns.Run(editor, TextViewCommandIds.Map, "{\"room\": 0, \"layers\": []}", asAgent: true).Outcome,
+            HostRuns.Run(editor, TextViewCommandIds.Map, "{\"room\": 0, \"objectKinds\": []}", asAgent: true).Outcome,
             HostRuns.Run(editor, TextViewCommandIds.Section, "{\"room\": 0, \"axis\": \"x\", \"at\": 10}", asAgent: true).Outcome,
             HostRuns.Run(editor, TextViewCommandIds.Section, "{\"room\": 0, \"axis\": \"z\", \"at\": 2, \"from\": 5, \"to\": 3}", asAgent: true).Outcome
         });
 
-        CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 5).ToArray(), outcomes);
+        CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 6).ToArray(), outcomes);
     }
 
     [TestMethod]
@@ -99,6 +100,22 @@ public class TextViewQueryTests
         Assert.AreEqual(PortalDirection.Ceiling, upper.Direction);
         Assert.IsTrue(before.Section.Rows[1].Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(upper.Letter), "The top row, above the ceiling, opens into the upper room.");
         Assert.AreNotEqual(before.Fingerprint, after.Fingerprint);
+    }
+
+    [TestMethod]
+    public void TheQueriesMakeNoStepOfTheUndoHistory()
+    {
+        int steps = WithFixture(static editor =>
+        {
+            int before = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+            _ = Run<RoomMapResult>(editor, TextViewCommandIds.Map, "{\"room\": 0}");
+            _ = Run<RoomSectionResult>(editor, TextViewCommandIds.Section, "{\"room\": 0, \"axis\": \"z\", \"at\": 3}");
+
+            return editor.UndoManager.Bridge.History.UndoDescriptions.Count - before;
+        });
+
+        Assert.AreEqual(0, steps, "A text view only reads the room.");
     }
 
     private static T Run<T>(Editor editor, string id, string? argumentsJson)

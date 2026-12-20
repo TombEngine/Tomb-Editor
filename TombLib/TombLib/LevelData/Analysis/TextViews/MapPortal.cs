@@ -14,9 +14,9 @@ namespace TombLib.LevelData.Analysis.TextViews;
 /// <param name="Z1">The highest Z of the sectors of the portal.</param>
 /// <param name="Traversable">Whether the player can pass the portal.</param>
 public sealed record MapPortal(
-    [property: Description("The letter that marks the portal in the grids: A to Z, then a to z; ? when a room has more than 52 portals.")] string Letter,
+    [property: Description("The letter that marks the portal in the grids: A to Z, then a to z, without F, J, L, a, b, h and v, which the grids use as symbols; ? for the portals of a room beyond the 45 letters.")] string Letter,
     [property: Description("The side of the room that the portal is on: floor (it opens down), ceiling (it opens up), or a wall: wallPositiveZ (north), wallNegativeZ (south), wallPositiveX (east) or wallNegativeX (west).")] PortalDirection Direction,
-    [property: Description("The slot of the room that the portal leads to.")] int Room,
+    [property: Description("The slot of the room that the portal leads to; -1 when that room is not in the level.")] int Room,
     [property: Description("The lowest x of the sectors of the portal, in the sectors of this room.")] int X0,
     [property: Description("The lowest z of the sectors of the portal.")] int Z0,
     [property: Description("The highest x of the sectors of the portal.")] int X1,

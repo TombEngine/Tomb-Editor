@@ -167,7 +167,49 @@ public class RoomTextMapTests
             HashSet<string> legend = [.. layer.Legend.Select(static entry => entry.Symbol)];
 
             Assert.IsTrue(symbols.SetEquals(legend), $"{layer.Name}: the grid holds {string.Join(" ", symbols.Order())}, the legend {string.Join(" ", legend.Order())}.");
+            Assert.AreEqual(legend.Count, layer.Legend.Count, $"{layer.Name}: no symbol has two entries.");
         }
+    }
+
+    [TestMethod]
+    public void InARoomWithManyPortalsEverySymbolKeepsOneMeaning_AndThePortalsBeyondTheLettersShareOneMark()
+    {
+        // Every diagonal wall and a flat floor sit beside 60 floor openings into the cellar, more portals than a room has letters.
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 10, 10)
+            .DiagonalWall(1, 8, DiagonalSplit.XnZp)
+            .DiagonalWall(2, 8, DiagonalSplit.XpZp)
+            .DiagonalWall(3, 8, DiagonalSplit.XnZn)
+            .DiagonalWall(4, 8, DiagonalSplit.XpZn);
+        RoomBuilder cellar = builder.AddRoom("Cellar", 10, 10, new VectorInt3(0, -3072, 0), ceiling: 3072);
+
+        for (int x = 1; x <= 8; x++)
+        {
+            for (int z = 1; z <= 8; z++)
+            {
+                if (z < 8 || x > 4)
+                    hall.Portal(new RectangleInt2(x, z, x, z), PortalDirection.Floor, cellar.Room);
+            }
+        }
+
+        builder.Build();
+
+        RoomMapView map = RoomTextMap.Render(hall.Room);
+        string[] letters = [.. map.Portals.Select(static portal => portal.Letter)];
+
+        foreach (TextLayer layer in map.Layers.Where(static layer => layer.Name is "plan" or "floor"))
+        {
+            string[] symbols = [.. layer.Legend.Select(static entry => entry.Symbol)];
+
+            CollectionAssert.AllItemsAreUnique(symbols, layer.Name + ": a symbol of the grid is never also the letter of a portal.");
+        }
+
+        Assert.AreEqual(60, letters.Length);
+        Assert.AreEqual(45, letters.Where(static letter => letter != "?").Distinct().Count(), "The first 45 portals have a letter each.");
+        Assert.AreEqual(15, letters.Count(static letter => letter == "?"), "The other 15 share one mark.");
+
+        StringAssert.Contains(Layer(map, "plan").Legend.Single(static entry => entry.Symbol == "F").Meaning, "diagonal wall");
+        StringAssert.Contains(Layer(map, "floor").Legend.Single(static entry => entry.Symbol == "h").Meaning, "flat floor");
     }
 
     [TestMethod]

@@ -35,6 +35,9 @@ public sealed class TextViewServices(EditorAccessor editor) : ITextViewServices
         if (arguments.Layers is { Count: 0 })
             throw new CommandInvalidArgumentsException("The list of layers is empty. Name at least one of plan, floor, ceiling, objects and flags, or leave layers out for all of them.");
 
+        if (arguments.ObjectKinds is { Count: 0 })
+            throw new CommandInvalidArgumentsException("The list of object kinds is empty. Name at least one kind, or leave objectKinds out for every kind.");
+
         RoomMapView view = RoomTextMap.Render(room, window, arguments.Layers, arguments.ObjectKinds);
         var book = new ObjectAddressBook(level);
         IReadOnlyList<ObjectInstance> objects = book.ObjectsOf(room);
