@@ -114,7 +114,10 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 
 - **AG-20. Lighting assistant.** Read the light levels a room will have (an estimate per sector from the lights and
   ambient), report rooms that are too dark or flat, and suggest or apply a light layout for a room type (corridor,
-  hall, outdoor with sun).
+  hall, outdoor with sun). A room is flat when its faces get about the same light whatever way they
+  face: lights but no directional light. A sun light is directional (its strength on a face depends on the face's
+  normal, not on distance, `RoomGeometry.CalculateSunLight`), so a subtle sun gives the geometry depth, like light
+  bouncing off the walls; the report flags flat rooms and suggests one, except in rooms meant to be dark.
 - **AG-21. Texturing assistant.** Texture a room from a palette of the level's textures by rule (floor, wall, trim,
   ceiling, slope), keep tiling aligned across sectors and rooms, and flag stretched or misaligned faces.
 - **AG-22. Building blocks.** Higher-level commands an agent reaches for often: carve a corridor between two rooms, add
@@ -129,7 +132,10 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   doorway heights, step, climb and jump limits, slopes that slide, ladders, monkey swings, water, doors with their
   triggers, and which building-block commands make each. Every number comes from AG-23 with the engine source it was
   read from (TombEngine for TEN, the TRX project for the classic engines). The server of Tomb Editor serves it (an MCP
-  resource or prompt), so every MCP client gets it, not only one vendor's skill format; the text lives in `docs/`.
+  resource or prompt), so every MCP client gets it, not only one vendor's skill format; the text lives in `docs/`. It covers lighting craft too: most rooms get a subtle sun light for
+  depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be
+  dark get none; TR1 and TR2 have no sun lights (the compiler drops them). Whether an engine limits sun lights per room
+  is unverified: check the engine sources before the guide states a limit.
 - **AG-25. Rooms from a text blueprint.** The reverse of the text views (AG-13): the agent writes a room as a
   character grid with floor and ceiling heights, walls, portals and slopes, and one command builds or reshapes the
   room from it as one undo step. The blueprint format is the same one the text map answers, so an agent can read a
