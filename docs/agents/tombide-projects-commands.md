@@ -86,7 +86,7 @@ None.
 | `templates` | array of object | The engines that a new project can use, in the order of the New Project page. |
 | `templates[].engineId` | string | The id of the engine, which projects.create takes. |
 | `templates[].engineName` | string | The name of the engine. |
-| `templates[].availability` | string | Where the package of the engine comes from: Bundled (ships with TombIDE), Installed (installed from a file by the user), Download, UnavailableOffline or NotAvailable. |
+| `templates[].availability` | string | Where the package of the engine comes from: Bundled (ships with TombIDE), Installed (installed from a file by the user), Download, UnavailableOffline, NotAvailable or DownloadSeparately (the user downloads the package from the makers of the engine and installs it from the file in TombIDE). |
 | `templates[].canCreate` | boolean | Whether a project of this engine can be created now: there is a package to install. |
 | `templates[].packageVersion` | string or null | The version of the engine package, or nothing when it has none. |
 | `templates[].hasPlugins` | boolean | Whether the engine has plugins (plugins.install). |

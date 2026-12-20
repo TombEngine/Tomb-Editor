@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Every edit you make is one undo step named "Agent: " and the title of its command. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. Every path is a full path. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level and the commands that make each. Every edit you make is one undo step named "Agent: " and the title of its command. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. Every path is a full path. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -38,6 +38,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`rules.get`](#rulesget) | Query | runs | Level rules |
 | [`rules.set-movement`](#rulesset-movement) | Action | runs | Set movement limits |
 | [`rules.reset-movement`](#rulesreset-movement) | Action | runs | Reset movement limits |
+| [`rules.guide`](#rulesguide) | Query | runs | Level-building guide |
 | [`rooms.list`](#roomslist) | Query | runs | List rooms |
 | [`rooms.get`](#roomsget) | Query | runs | Read room |
 | [`rooms.add`](#roomsadd) | Action | runs | Add new room |
@@ -164,7 +165,7 @@ None.
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
 | `unsavedChanges` | boolean | Whether the level has changes that are not saved. |
 | `rooms` | integer | The number of rooms, flip rooms included (rooms.list lists them). |
 | `maxRooms` | integer | The number of room slots of the level; a level cannot have more rooms. |
@@ -518,7 +519,7 @@ Replaces the level with a new level of one empty room, of the given game version
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine, null | no |  | The game version of the new level, with the names that level.summary answers as its engine: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG) or tombEngine. Without it the default game version of the options of the editor. |
+| `gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | no |  | The game version of the new level, with the names that level.summary answers as its engine: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. Without it the default game version of the options of the editor. |
 | `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the level. Without it the command is refused while the level has unsaved changes. Ask the user first: save the level with level.save, or give this only after the user agreed to lose the changes. |
 
 **Answer**
@@ -526,7 +527,7 @@ Replaces the level with a new level of one empty room, of the given game version
 | Field | Type | Description |
 |---|---|---|
 | `level` | object | The level after the command, as level.summary answers it; its paths give the level file. |
-| `level.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
+| `level.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
 | `level.unsavedChanges` | boolean | Whether the level has changes that are not saved. |
 | `level.rooms` | integer | The number of rooms, flip rooms included (rooms.list lists them). |
 | `level.maxRooms` | integer | The number of room slots of the level; a level cannot have more rooms. |
@@ -579,7 +580,7 @@ Opens a Tomb Editor level file (.prj2) by its full path in place of the level, a
 | Field | Type | Description |
 |---|---|---|
 | `level` | object | The level after the command, as level.summary answers it; its paths give the level file. |
-| `level.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
+| `level.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
 | `level.unsavedChanges` | boolean | Whether the level has changes that are not saved. |
 | `level.rooms` | integer | The number of rooms, flip rooms included (rooms.list lists them). |
 | `level.maxRooms` | integer | The number of room slots of the level; a level cannot have more rooms. |
@@ -632,7 +633,7 @@ Saves the level to its own file, or with a full path to another .prj2 file, whic
 | Field | Type | Description |
 |---|---|---|
 | `level` | object | The level after the command, as level.summary answers it; its paths give the level file. |
-| `level.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
+| `level.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
 | `level.unsavedChanges` | boolean | Whether the level has changes that are not saved. |
 | `level.rooms` | integer | The number of rooms, flip rooms included (rooms.list lists them). |
 | `level.maxRooms` | integer | The number of room slots of the level; a level cannot have more rooms. |
@@ -1142,7 +1143,7 @@ None.
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version that the level is built for, which decides the engine limits and whether Lara crawls. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the level is built for, which decides the engine limits and whether Lara crawls. |
 | `movement` | object | The movement limits of Lara that the level is judged by: space.sector, space.route, space.jump and the level-building rules follow them. They are a setting of the level, saved with it (rules.set-movement changes them). |
 | `movement.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
 | `movement.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
@@ -1259,6 +1260,31 @@ None.
 | `movement.jumpGrabRise` | integer | How much higher than the take-off an edge may be for a running jump to grab it, in world units. A rule of thumb. |
 | `movementIsDefault` | boolean | Whether the movement limits are now the engine defaults. |
 | `fingerprint` | string | The fingerprint that rules.get answers after the change, so the rules need not be read again to compare them later. |
+
+### `rules.guide`
+
+**Level-building guide**. Query: it reads and never asks.
+
+Reads the guide for building a level that Lara can play, once per session before you build: corridor, crawlspace and doorway heights, steps, ledges and drops, running jumps, slopes that slide, climbable walls, monkey swings, water and doors with their triggers, each with the commands that make it, and lighting craft (a subtle sun for depth, colored for the space, none in rooms meant to be dark, and what each engine does with sun lights). The movement limits of this level are filled into the text (rules.get reads them; the engine defaults unless the builder changed them); engine facts name the engine source they were read from. Answers the guide in Markdown with its sections; pass section to read one again. The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `section` | string or null | no |  | The id of one section to read on its own, as sections lists them (for example jumps, water or lighting); without it the whole guide. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level: the text has the movement limits this version uses (no crawling in TR1 and TR2), and its notes on the engines say which moves and limits apply to it. |
+| `movementIsDefault` | boolean | Whether the movement limits filled into the text are the engine defaults; false when the builder changed them for this level (rules.get reads them). |
+| `sections` | array of object | The sections of the guide, in their order. |
+| `sections[].id` | string | The id of the section, to pass as section to read it on its own. |
+| `sections[].title` | string | The title of the section. |
+| `section` | string or null | The id of the section answered, or null for the whole guide. |
+| `text` | string | The guide in Markdown: heights in world units (256 per click, 1024 per sector) with clicks, gaps in sectors, the movement limits those of this level, and the engine facts with the source they were read from (TRX for the classic engines, TombEngine for TEN). |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when the movement limits of the level or the game version change. |
 
 ## Rooms
 
@@ -3026,7 +3052,7 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level, whose catalog names the objects: tR1 to tR5, tR1X to tR3X, trng or tombEngine. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level, whose catalog names the objects: tR1 to tR5, tR1X to tR3X, trng, trngce (TRNG Community Edition, which names them as TRNG does) or tombEngine. |
 | `objects` | array of object | The objects of this page: the moveables, then the static meshes, then the sprite sequences, each kind by slot id. |
 | `objects[].kind` | one of: moveable, static, spriteSequence | The kind of the object: moveable, static or spriteSequence. Sprite sequences are listed for information only, because objects.add kind sprite cannot choose the sequence or the frame. |
 | `objects[].itemId` | integer | The slot id of the object in its kind: the itemId that objects.add takes to place a moveable or a static mesh, and the itemId that objects.get answers for a placed one. |
@@ -4436,7 +4462,7 @@ Lists what a trigger can be in the game version of the level: the trigger types,
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level, which decides the trigger and target types. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level, which decides the trigger and target types. |
 | `types` | array of (one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey) | The trigger types that the level has. |
 | `type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The trigger type that the target types and the parameters are about. |
 | `targetTypes` | array of (one of: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, actionNg, flyByCamera, parameterNg, fmvNg, timerfieldNg, volumeEvent, globalEvent) | The target types that this trigger type has in the level. |
@@ -5188,7 +5214,7 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level. |
 | `maxGroup` | integer | The highest flip group that the editor offers for the game version: 254 in Tomb Engine, 9 in TRX when the level uses the flip groups of TRX, 14 otherwise. |
 | `freeSlots` | integer | The number of free room slots; each new flip room takes one. |
 | `groups` | array of object | The groups of the page, in the order of their numbers. |
@@ -5410,7 +5436,7 @@ Lists the flyby sequences of the level: their cameras in the order of their numb
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level. |
 | `available` | boolean | Whether the game plays flyby sequences: from TR4, and in TRX unless the level converts its flyby cameras to cinematic frames. |
 | `flags` | array of object | The 16 flags of a flyby camera with what each does in the game version. |
 | `flags[].bit` | integer | The bit of the flag, from 0 to 15. |
@@ -5955,7 +5981,7 @@ None.
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level. |
 | `paths` | object | The paths of the level settings. |
 | `paths.levelFile` | object | The project file of the level; null for a level that was never saved. |
 | `paths.levelFile.stored` | string or null | The path as the level stores it, with variables such as $(GameDirectory); null for the default. |
@@ -6019,7 +6045,7 @@ None.
 | `wads[].path.resolved` | string or null | The full path with the variables replaced; null for the default. |
 | `wads[].loaded` | boolean | Whether the file loaded. |
 | `wads[].error` | string or null | Why the file did not load, or null. |
-| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
+| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
 | `wads[].count` | integer | The number of moveables and static meshes of a wad, or of sounds of a catalog. |
 | `moreWads` | integer | The number of wads after the 200 listed. |
 | `soundCatalogs` | array of (same shape as wads[]) | The sound catalogs, at most 200. |
@@ -6039,7 +6065,7 @@ Changes the game version (the compiled file extension follows it), the paths, th
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine, null | no |  | The game version: tr1, tr2, tr3, tr4, trng, tr5, tombEngine, tr1x, tr2x or tr3x. The extension of the compiled level file follows it, as in the level settings window; the wads stay as they are. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | no |  | The game version: tr1, tr2, tr3, tr4, trng, trngce (TRNG Community Edition, which has every feature that the descriptions call TRNG), tr5, tombEngine, tr1x, tr2x or tr3x. The extension of the compiled level file follows it, as in the level settings window; the wads stay as they are. |
 | `gameDirectory` | string or null | no |  | The folder of the game; it may use the variables of the level settings window such as $(EditorDirectory). |
 | `gameLevelFilePath` | string or null | no |  | The compiled level file, which may start with $(GameDirectory). |
 | `gameExecutableFilePath` | string or null | no |  | The game executable that the editor starts, which may start with $(GameDirectory). |
@@ -6082,7 +6108,7 @@ Changes the game version (the compiled file extension follows it), the paths, th
 | Field | Type | Description |
 |---|---|---|
 | `settings` | object | The level settings after the change, as levelSettings.get answers them. |
-| `settings.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level. |
+| `settings.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level. |
 | `settings.paths` | object | The paths of the level settings. |
 | `settings.paths.levelFile` | object | The project file of the level; null for a level that was never saved. |
 | `settings.paths.levelFile.stored` | string or null | The path as the level stores it, with variables such as $(GameDirectory); null for the default. |
@@ -6146,7 +6172,7 @@ Changes the game version (the compiled file extension follows it), the paths, th
 | `settings.wads[].path.resolved` | string or null | The full path with the variables replaced; null for the default. |
 | `settings.wads[].loaded` | boolean | Whether the file loaded. |
 | `settings.wads[].error` | string or null | Why the file did not load, or null. |
-| `settings.wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
+| `settings.wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
 | `settings.wads[].count` | integer | The number of moveables and static meshes of a wad, or of sounds of a catalog. |
 | `settings.moreWads` | integer | The number of wads after the 200 listed. |
 | `settings.soundCatalogs` | array of (same shape as settings.wads[]) | The sound catalogs, at most 200. |
@@ -6176,7 +6202,7 @@ Loads wad files into the level without a dialog, first in the list as the Add wa
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level after the change. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level after the change. |
 | `engineChanged` | boolean | Whether the game version changed to follow the wads. |
 | `wads` | array of object | The wads after the change, at most 200. |
 | `wads[].index` | integer | The index of the file in its list, from 0; for wads the first file wins when two hold the same object. |
@@ -6185,7 +6211,7 @@ Loads wad files into the level without a dialog, first in the list as the Add wa
 | `wads[].path.resolved` | string or null | The full path with the variables replaced; null for the default. |
 | `wads[].loaded` | boolean | Whether the file loaded. |
 | `wads[].error` | string or null | Why the file did not load, or null. |
-| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
+| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
 | `wads[].count` | integer | The number of moveables and static meshes of a wad, or of sounds of a catalog. |
 | `soundCatalogs` | array of (same shape as wads[]) | The sound catalogs after the change, at most 200. |
 | `selectedSounds` | integer | The number of sounds selected for the compiler. |
@@ -6210,7 +6236,7 @@ Removes a wad by its index, checked with the fingerprint of levelSettings.get. T
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level after the change. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level after the change. |
 | `engineChanged` | boolean | Whether the game version changed to follow the wads. |
 | `wads` | array of object | The wads after the change, at most 200. |
 | `wads[].index` | integer | The index of the file in its list, from 0; for wads the first file wins when two hold the same object. |
@@ -6219,7 +6245,7 @@ Removes a wad by its index, checked with the fingerprint of levelSettings.get. T
 | `wads[].path.resolved` | string or null | The full path with the variables replaced; null for the default. |
 | `wads[].loaded` | boolean | Whether the file loaded. |
 | `wads[].error` | string or null | Why the file did not load, or null. |
-| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
+| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
 | `wads[].count` | integer | The number of moveables and static meshes of a wad, or of sounds of a catalog. |
 | `soundCatalogs` | array of (same shape as wads[]) | The sound catalogs after the change, at most 200. |
 | `selectedSounds` | integer | The number of sounds selected for the compiler. |
@@ -6244,7 +6270,7 @@ Loads a sound catalog into the level without a dialog, last in the list, and sel
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level after the change. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level after the change. |
 | `engineChanged` | boolean | Whether the game version changed to follow the wads. |
 | `wads` | array of object | The wads after the change, at most 200. |
 | `wads[].index` | integer | The index of the file in its list, from 0; for wads the first file wins when two hold the same object. |
@@ -6253,7 +6279,7 @@ Loads a sound catalog into the level without a dialog, last in the list, and sel
 | `wads[].path.resolved` | string or null | The full path with the variables replaced; null for the default. |
 | `wads[].loaded` | boolean | Whether the file loaded. |
 | `wads[].error` | string or null | Why the file did not load, or null. |
-| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
+| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
 | `wads[].count` | integer | The number of moveables and static meshes of a wad, or of sounds of a catalog. |
 | `soundCatalogs` | array of (same shape as wads[]) | The sound catalogs after the change, at most 200. |
 | `selectedSounds` | integer | The number of sounds selected for the compiler. |
@@ -6278,7 +6304,7 @@ Removes a sound catalog by its index, checked with the fingerprint of levelSetti
 
 | Field | Type | Description |
 |---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine | The game version of the level after the change. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level after the change. |
 | `engineChanged` | boolean | Whether the game version changed to follow the wads. |
 | `wads` | array of object | The wads after the change, at most 200. |
 | `wads[].index` | integer | The index of the file in its list, from 0; for wads the first file wins when two hold the same object. |
@@ -6287,7 +6313,7 @@ Removes a sound catalog by its index, checked with the fingerprint of levelSetti
 | `wads[].path.resolved` | string or null | The full path with the variables replaced; null for the default. |
 | `wads[].loaded` | boolean | Whether the file loaded. |
 | `wads[].error` | string or null | Why the file did not load, or null. |
-| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
+| `wads[].gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | The game version of a wad, or null for a sound catalog or a wad that did not load. |
 | `wads[].count` | integer | The number of moveables and static meshes of a wad, or of sounds of a catalog. |
 | `soundCatalogs` | array of (same shape as wads[]) | The sound catalogs after the change, at most 200. |
 | `selectedSounds` | integer | The number of sounds selected for the compiler. |
