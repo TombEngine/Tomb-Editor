@@ -28,11 +28,53 @@ namespace TombLib.Rendering.Preview;
 /// </summary>
 public static class WadMoveablePose
 {
-    public static Matrix4x4[] ComputeBoneTransforms(WadMoveable mv, WadKeyFrame? frame)
+    public readonly record struct Part(WadMesh Mesh, Matrix4x4 Transform);
+
+    /// <summary>A skin only replaces hidden rigid meshes when it can draw triangles.</summary>
+    public static WadMesh? GetRenderableSkin(WadMoveable model)
+    {
+        return model.Skin is { VertexPositions.Count: > 0, Polys.Count: > 0 } skin ? skin : null;
+    }
+
+    /// <summary>Uses the skeleton's first pose even when a separate model supplies the meshes.</summary>
+    public static Part[] BuildDefaultPose(WadMoveable skeleton, WadMoveable model, bool showSkin)
+    {
+        if (skeleton.Bones.Count != model.Bones.Count)
+            throw new ArgumentException("The mesh and skeleton bone counts must match.", nameof(model));
+
+        var animations = skeleton.Animations;
+        var frame = animations.Count > 0 && animations[0].KeyFrames.Count > 0 ? animations[0].KeyFrames[0] : null;
+        var transforms = ComputeBoneTransforms(skeleton, frame);
+        var skin = showSkin ? GetRenderableSkin(model) : null;
+        var bones = model.Bones;
+        int count = skin is null ? 0 : 1;
+
+        foreach (var bone in bones)
+        {
+            if (bone.Mesh is { } mesh && (skin is null || !mesh.Hidden))
+                count++;
+        }
+
+        var parts = new Part[count];
+        int index = 0;
+
+        if (skin is not null)
+            parts[index++] = new Part(BakeSkin(skeleton, skin, transforms), Matrix4x4.Identity);
+
+        for (int i = 0; i < bones.Count; i++)
+        {
+            if (bones[i].Mesh is { } mesh && (skin is null || !mesh.Hidden))
+                parts[index++] = new Part(mesh, transforms[i]);
+        }
+
+        return parts;
+    }
+
+    private static Matrix4x4[] ComputeBoneTransforms(WadMoveable mv, WadKeyFrame? frame)
     {
         int n = mv.Bones.Count;
         var transforms = new Matrix4x4[n];
-        for (int i = 0; i < n; i++) transforms[i] = Matrix4x4.Identity;
+
         if (n == 0)
             return transforms;
 
@@ -82,7 +124,7 @@ public static class WadMoveablePose
     }
 
     /// <summary>Deforms a fixed pose once for instanced drawing, bounds and triangle picking.</summary>
-    public static WadMesh BakeSkin(WadMoveable skeleton, WadMesh skin, ReadOnlySpan<Matrix4x4> transforms)
+    private static WadMesh BakeSkin(WadMoveable skeleton, WadMesh skin, ReadOnlySpan<Matrix4x4> transforms)
     {
         var bind = ComputeBoneTransforms(skeleton, null);
         Span<Matrix4x4> palette = stackalloc Matrix4x4[SkinWeight.MaxBones];
@@ -1047,18 +1089,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         var ranges = new List<DrawRange>(4);
 
-        Matrix4x4[] transforms = [];
-        WadMesh? posedSkin = null;
+        WadMoveablePose.Part[] parts = [];
 
         if (obj is WadMoveable moveable)
-        {
-            var animations = moveable.Animations;
-            var frame = animations.Count > 0 && animations[0].KeyFrames.Count > 0 ? animations[0].KeyFrames[0] : null;
-            transforms = WadMoveablePose.ComputeBoneTransforms(moveable, frame);
-
-            if (moveable.Skin is { VertexPositions.Count: > 0 } skin)
-                posedSkin = WadMoveablePose.BakeSkin(moveable, skin, transforms);
-        }
+            parts = WadMoveablePose.BuildDefaultPose(moveable, moveable, showSkin: true);
 
         // Group across all bones so additive faces follow the opaque geometry.
         for (int material = 0; material < 4; material++)
@@ -1073,16 +1107,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             {
                 AppendWadMesh(verts, mesh, Matrix4x4.Identity, AccBounds, material);
             }
-            else if (obj is WadMoveable animated)
+            else
             {
-                if (posedSkin is not null)
-                    AppendWadMesh(verts, posedSkin, Matrix4x4.Identity, AccBounds, material);
-
-                for (int i = 0; i < animated.Bones.Count; i++)
-                {
-                    if (animated.Bones[i].Mesh is { } part && (posedSkin is null || !part.Hidden))
-                        AppendWadMesh(verts, part, transforms[i], AccBounds, material);
-                }
+                foreach (var part in parts)
+                    AppendWadMesh(verts, part.Mesh, part.Transform, AccBounds, material);
             }
 
             if (verts.Count > first)

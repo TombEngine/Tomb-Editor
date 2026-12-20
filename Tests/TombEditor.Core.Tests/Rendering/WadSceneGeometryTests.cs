@@ -2,6 +2,7 @@ using System.Numerics;
 using TombEditor.Rendering;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Rendering.Preview;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.Rendering;
@@ -96,6 +97,47 @@ public sealed class WadSceneGeometryTests
         settings.GameVersion = TRVersion.Game.TR4;
         geometry.Clear();
         Assert.AreEqual(2, geometry.GetPose(moveable, settings).Length);
+    }
+
+    [TestMethod]
+    public void SkinWithoutFacesKeepsRigidBonesVisibleAndPickable()
+    {
+        var geometry = new WadSceneGeometry();
+        var settings = new LevelSettings { GameVersion = TRVersion.Game.TombEngine };
+        var moveable = new WadMoveable(new WadMoveableId(1))
+        {
+            Skin = new WadMesh { VertexPositions = [Vector3.Zero] }
+        };
+        var mesh = CreateQuad();
+        mesh.Hidden = true;
+        moveable.Bones.Add(new WadBone { Mesh = mesh });
+        var pose = geometry.GetPose(moveable, settings);
+        Assert.AreEqual(1, pose.Length);
+        Assert.AreSame(mesh, pose[0].Mesh);
+
+        float nearest = float.PositiveInfinity;
+        var ray = new Ray(new Vector3(0.25f, 0.75f, -1.0f), Vector3.UnitZ);
+        Assert.IsTrue(geometry.Picker.TryPick(pose[0].Mesh, pose[0].Transform, ray, ref nearest));
+    }
+
+    [TestMethod]
+    public void SeparateSkinModelSuppliesGeometryWhileLaraSuppliesThePose()
+    {
+        var skeleton = new WadMoveable(WadMoveableId.Lara);
+        skeleton.Bones.Add(new WadBone());
+        skeleton.Bones.Add(new WadBone { Translation = Vector3.UnitX });
+        var animation = new WadAnimation();
+        animation.KeyFrames.Add(new WadKeyFrame { Offset = Vector3.UnitZ });
+        skeleton.Animations.Add(animation);
+
+        var model = new WadMoveable(new WadMoveableId(8));
+        model.Bones.Add(new WadBone { Mesh = CreateQuad() });
+        var hand = CreateQuad();
+        model.Bones.Add(new WadBone { Mesh = hand, Translation = Vector3.UnitY });
+
+        var pose = WadMoveablePose.BuildDefaultPose(skeleton, model, showSkin: false);
+        Assert.AreSame(hand, pose[1].Mesh);
+        Assert.AreEqual(Vector3.UnitX + Vector3.UnitZ, pose[1].Transform.Translation);
     }
 
     private static WadMesh CreateQuad() => new()

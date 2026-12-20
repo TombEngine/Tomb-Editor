@@ -190,14 +190,18 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
         bool animated = _editor.ValidAnimationAndFrames;
         int selected = SelectedBoneIndex;
-        bool showSkin = _editor.Wad.GameVersion == TRVersion.Game.TombEngine && Configuration.AnimationEditor_ShowSkin && display.Skin is not null;
+        WadMesh? skin = null;
+
+        if (_editor.Wad.GameVersion == TRVersion.Game.TombEngine && Configuration.AnimationEditor_ShowSkin)
+            skin = WadMoveablePose.GetRenderableSkin(display);
+
         viewport.Begin();
 
         for (int i = 0; i < display.Bones.Count; i++)
         {
             var mesh = display.Bones[i].Mesh;
 
-            if (mesh is null || mesh.Polys.Count == 0 || (showSkin && mesh.Hidden))
+            if (mesh is null || mesh.Polys.Count == 0 || (skin is not null && mesh.Hidden))
                 continue;
 
             var transform = animated ? Model.AnimationTransforms[i] : Model.Bones[i].GlobalTransform;
@@ -208,7 +212,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
         viewport.Objects.FlushMeshBatch(commands, viewProjection);
 
-        if (showSkin && display.Skin is { } skin)
+        if (skin is not null)
             viewport.DrawSkin(commands, skin, Model, viewProjection, animated);
 
         if (selected >= 0)

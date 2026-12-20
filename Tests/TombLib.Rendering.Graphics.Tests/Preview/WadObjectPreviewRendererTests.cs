@@ -66,6 +66,15 @@ public sealed class WadObjectPreviewRendererTests
 
             Assert.AreEqual(0xFFFFFFFFu, Center(item));
             Assert.AreEqual(0xFFFFFFFFu, Center(moveable));
+
+            var incomplete = new WadMoveable(new WadMoveableId(2))
+            {
+                Skin = new WadMesh { VertexPositions = [Vector3.Zero] }
+            };
+            var rigid = mesh.Clone();
+            rigid.Hidden = true;
+            incomplete.Bones.Add(new WadBone { Mesh = rigid });
+            Assert.AreEqual(0xFFFFFFFFu, Center(incomplete));
         }
 
         Assert.AreEqual(0, device.ValidationErrorCount);
