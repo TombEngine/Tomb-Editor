@@ -488,25 +488,23 @@ public sealed class LevelRenderer : IDisposable
         bool textured = texturing || lighting;
 
         // Reserve both draw ranges in one upload, preserving triangle order in each.
-        int opaqueCount = textured ? 0 : singleSidedVertexCount;
+        int opaqueCount = 0;
         int transparentCount = 0;
 
-        if (textured)
+        for (int i = 0; i < triCount; i++)
         {
-            for (int i = 0; i < triCount; i++)
-            {
-                var texture = geom.TriangleTextureAreas[i];
+            var texture = geom.TriangleTextureAreas[i];
 
-                if (texture.TextureIsInvisible)
-                    continue;
+            if (textured && texture.TextureIsInvisible)
+                continue;
 
-                if (texture.BlendMode >= BlendMode.Additive)
-                    transparentCount += 3;
-                else
-                    opaqueCount += 3;
-            }
+            int count = texture.DoubleSided ? 6 : 3;
+
+            if (textured && texture.BlendMode >= BlendMode.Additive)
+                transparentCount += count;
+            else
+                opaqueCount += count;
         }
-
         if (opaqueCount + transparentCount == 0)
             return new RoomMesh(default, 0, 0);
 
@@ -667,6 +665,15 @@ public sealed class LevelRenderer : IDisposable
                 GridUvV    = (Half)eu2.Y,
                 Layer      = layer,
             };
+
+            // Reverse the winding without changing the UVs or switching culling pipelines.
+            if (ta.DoubleSided)
+            {
+                verts[next] = verts[next - 1];
+                verts[next + 1] = verts[next - 2];
+                verts[next + 2] = verts[next - 3];
+                next += 3;
+            }
         }
 
         var bytes = MemoryMarshal.AsBytes(verts.AsSpan());

@@ -296,6 +296,56 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void OnlyDoubleSidedRoomFacesAreVisibleFromBelowAfterPainting()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var (level, camera, _) = CreateRedFloor();
+        var room = level.Rooms[0];
+        var target = room.WorldPos + new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
+        var projection = Matrix4x4.CreateLookAtLeftHanded(target - Vector3.UnitY * 512, target, Vector3.UnitZ) *
+            Matrix4x4.CreateOrthographicLeftHanded(768, 768, 1, 1024);
+        var colors = new SectorColoringInfo(new ColorScheme { ColorSelection = new Vector4(0, 1, 0, 1) });
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Sample(EditorMode mode)
+        {
+            var selection = mode == EditorMode.Geometry ? new RectangleInt2(3, 3, 3, 3) : default;
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                selection, default, default, colors, false, false, false, false, false, false,
+                false, false, false, false, false, mode, 1.0f / 1024.0f);
+            var pixels = surface.Draw(Vector4.UnitZ, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 12) * 4) & 0xFFFFFF;
+        }
+
+        var tile = room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
+
+        void Paint(bool doubleSided, BlendMode blend)
+        {
+            bool previous = tile.DoubleSided;
+            tile.DoubleSided = doubleSided;
+            tile.BlendMode = blend;
+            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, previous);
+            renderer.InvalidateRoomMesh(room);
+        }
+
+        Assert.AreEqual(0x0000FFu, Sample(EditorMode.FaceEdit));
+        Paint(true, BlendMode.Normal);
+        Assert.AreEqual(0xFF0000u, Sample(EditorMode.FaceEdit));
+        Assert.AreEqual(0x00FF00u, Sample(EditorMode.Geometry));
+        Paint(true, BlendMode.Additive);
+        Assert.AreEqual(0xFF00FFu, Sample(EditorMode.FaceEdit));
+        Paint(false, BlendMode.Additive);
+        Assert.AreEqual(0x0000FFu, Sample(EditorMode.FaceEdit));
+        Assert.AreEqual(0x0000FFu, Sample(EditorMode.Geometry));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void TexturedSelectionUsesSchemeOutlineAndHighlightBrightensTheFace()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
