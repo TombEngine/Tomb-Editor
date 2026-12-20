@@ -14,8 +14,10 @@
     <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
   </ItemGroup>
 
-  <!-- The view tests give their own application the DarkUI.WPF templates, metrics and palette through one helper. -->
+  <!-- The view tests give their own application the DarkUI.WPF templates, metrics and palette through one helper. The end-to-end tests of the agent bridge share their agent and their approval prompt with the other tools. -->
   <ItemGroup>
+    <Compile Include="../Shared/AgentRelayClient.cs" Link="Shared/AgentRelayClient.cs" />
+    <Compile Include="../Shared/RecordingAgentPrompt.cs" Link="Shared/RecordingAgentPrompt.cs" />
     <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
