@@ -24,7 +24,7 @@ internal sealed class ObjectRenderer : IDisposable
     private readonly PipelineHandle[] _materials = new PipelineHandle[6];
     private readonly List<ObjectVertex>[] _vertices = [[], [], [], []];
     private readonly List<ObjectVertex> _combined = [];
-    private readonly List<(GpuMesh Mesh, int InstanceOffset, int InstanceCount)> _groups = [];
+    private readonly List<(GpuMesh Mesh, int InstanceOffset, int InstanceCount, bool Opaque)> _groups = [];
     // The horizon is a background without editor overlays or depth writes.
     private PipelineHandle      _skyboxPipeline;
     private BufferHandle        _skyboxInstanceVb; // single InstanceData per frame
@@ -287,6 +287,27 @@ internal sealed class ObjectRenderer : IDisposable
         var level = scene.Level;
         var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
         var selTint = scene.SelectionTint with { W = 1.0f };
+        var opaque = scene.HideTransparentFaces ? scene.Highlighted?.SingleSelection : null;
+
+        if (scene.DisablePickingForImportedGeometry && opaque is ImportedGeometryInstance)
+            opaque = null;
+
+        List<InstanceData>? selectedBatch = null;
+        int selectedIndex = -1;
+
+        int SelectedIndex(List<InstanceData> batch) => batch == selectedBatch ? selectedIndex : -1;
+
+        void AddInstance(List<InstanceData> batch, ObjectInstance instance, InstanceData data)
+        {
+            if (instance == opaque)
+            {
+                selectedBatch = batch;
+                selectedIndex = batch.Count;
+            }
+
+            batch.Add(data);
+        }
+
         foreach (var v in _staticBatch.Values)   v.Clear();
         foreach (var v in _moveableBatch.Values) v.Clear();
         foreach (var v in _importedBatch.Values) v.Clear();
@@ -305,7 +326,7 @@ internal sealed class ObjectRenderer : IDisposable
                             if (s?.Mesh == null) continue;
                             if (!_staticBatch.TryGetValue(s, out var list))
                                 _staticBatch[s] = list = new List<InstanceData>();
-                            list.Add(new InstanceData
+                            AddInstance(list, obj, new InstanceData
                             {
                                 Model = Matrix4x4.Transpose(si.ObjectMatrix),
                                 Tint = isSelected ? selTint : StaticTint(scene, si, s.Mesh),
@@ -318,7 +339,7 @@ internal sealed class ObjectRenderer : IDisposable
                             if (mv == null) continue;
                             if (!_moveableBatch.TryGetValue(mv, out var list))
                                 _moveableBatch[mv] = list = new List<InstanceData>();
-                            list.Add(MoveableData(scene, mi, isSelected ? selTint : null));
+                            AddInstance(list, obj, MoveableData(scene, mi, isSelected ? selTint : null));
                             break;
                         }
                     case ImportedGeometryInstance ig when scene.ShowImportedGeometry:
@@ -328,7 +349,7 @@ internal sealed class ObjectRenderer : IDisposable
                             if (!_importedBatch.TryGetValue(ig.Model, out var list))
                                 _importedBatch[ig.Model] = list = new List<InstanceData>();
                             var m = ig.ObjectMatrix;
-                            list.Add(new InstanceData
+                            AddInstance(list, obj, new InstanceData
                             {
                                 Model = Matrix4x4.Transpose(m),
                                 Tint = isSelected ? selTint : ImportedTint(scene, ig),
@@ -355,13 +376,13 @@ internal sealed class ObjectRenderer : IDisposable
         foreach (var (asset, instances) in _staticBatch)
         {
             if (instances.Count > 0)
-                AddGroup(GetOrBuildStatic(asset), instances, ref offset);
+                AddGroup(GetOrBuildStatic(asset), instances, SelectedIndex(instances), ref offset);
         }
 
         foreach (var (asset, instances) in _moveableBatch)
         {
             if (instances.Count > 0)
-                AddGroup(GetOrBuildMoveable(asset, level.Settings), instances, ref offset);
+                AddGroup(GetOrBuildMoveable(asset, level.Settings), instances, SelectedIndex(instances), ref offset);
         }
 
         int firstImported = _groups.Count;
@@ -369,7 +390,7 @@ internal sealed class ObjectRenderer : IDisposable
         foreach (var (asset, instances) in _importedBatch)
         {
             if (instances.Count > 0)
-                AddGroup(GetOrBuildImported(asset), instances, ref offset);
+                AddGroup(GetOrBuildImported(asset), instances, SelectedIndex(instances), ref offset);
         }
 
         if (offset == 0)
@@ -389,7 +410,7 @@ internal sealed class ObjectRenderer : IDisposable
     {
         for (int material = 0; material < _vertices.Length; material++)
         {
-            bool bound = false;
+            bool? boundTransparency = null;
 
             for (int i = start; i < end; i++)
             {
@@ -399,10 +420,12 @@ internal sealed class ObjectRenderer : IDisposable
                 if (range.Count == 0)
                     continue;
 
-                if (!bound)
+                bool blend = forceAdditive || (transparency && !group.Opaque);
+
+                if (boundTransparency != blend)
                 {
-                    cl.SetPipeline(MaterialPipeline(material, transparency, forceAdditive));
-                    bound = true;
+                    cl.SetPipeline(MaterialPipeline(material, blend, forceAdditive));
+                    boundTransparency = blend;
                 }
 
                 _scratchVbs[0] = new VertexBufferBinding(group.Mesh.Vb, 0);
@@ -413,14 +436,33 @@ internal sealed class ObjectRenderer : IDisposable
         }
     }
 
-    private void AddGroup(GpuMesh mesh, List<InstanceData> instances, ref int offset)
+    private void AddGroup(GpuMesh mesh, List<InstanceData> instances, int selected, ref int offset)
     {
         if (mesh.VertexCount == 0)
             return;
 
         var bytes = MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(instances));
         bytes.CopyTo(_instanceCpu.AsSpan(offset));
-        _groups.Add((mesh, offset, instances.Count));
+
+        // Preserve instance order and the single upload when only one instance overrides material blending.
+        if (selected < 0)
+        {
+            _groups.Add((mesh, offset, instances.Count, false));
+        }
+        else
+        {
+            if (selected > 0)
+                _groups.Add((mesh, offset, selected, false));
+
+            int selectedOffset = offset + selected * InstanceStride;
+            _groups.Add((mesh, selectedOffset, 1, true));
+
+            int remaining = instances.Count - selected - 1;
+
+            if (remaining > 0)
+                _groups.Add((mesh, selectedOffset + InstanceStride, remaining, false));
+        }
+
         offset += bytes.Length;
     }
 

@@ -34,7 +34,8 @@ public sealed class LevelRendererTests
         wad.Statics.Add(item.Id, item);
         level.Settings.Wads.Add(InMemoryWad.Create(wad));
         var center = room.GetLocalCenter();
-        room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center, Color = new Vector3(0.5f) });
+        var instance = new StaticInstance { WadObjectId = item.Id, Position = center, Color = new Vector3(0.5f) };
+        room.AddObject(level, instance);
         room.BuildGeometry();
 
         var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
@@ -50,14 +51,18 @@ public sealed class LevelRendererTests
             using var surface = new OffscreenSurface(device, 65, 65);
 
             var background = Vector4.Zero;
+            HighlightedObjects? highlighted = null;
+            byte[] pixels = [];
+
+            uint Pixel(int x) => BitConverter.ToUInt32(pixels, (32 * 65 + x) * 4) & 0xFFFFFF;
 
             uint CenterPixel(bool showStatics, bool hideTransparentFaces, EditorMode mode = EditorMode.FaceEdit, bool realTint = false)
             {
                 var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
                     default, default, default, colors, false, false, false, false, false, showStatics, false, false,
-                    false, false, false, mode, 10, hideTransparentFaces: hideTransparentFaces, showRealTintForObjects: realTint);
-                var pixels = surface.Draw(background, commands => renderer.RenderFrame(commands, scene, [room]));
-                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+                    false, false, false, mode, 10, highlighted: highlighted, hideTransparentFaces: hideTransparentFaces, showRealTintForObjects: realTint);
+                pixels = surface.Draw(background, commands => renderer.RenderFrame(commands, scene, [room]));
+                return Pixel(32);
             }
 
             Assert.AreEqual(0u, CenterPixel(false, true));
@@ -77,6 +82,17 @@ public sealed class LevelRendererTests
             background = new Vector4(0.0f, 0.0f, 1.0f, 1.0f);
             Assert.AreEqual(0xFF00FFu, CenterPixel(true, true));
             Assert.AreEqual(0xFF0000u, CenterPixel(true, false));
+
+            var other = new StaticInstance { WadObjectId = item.Id, Position = center + Vector3.UnitX * 384.0f };
+            room.AddObject(level, other);
+            room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center - Vector3.UnitX * 384.0f });
+            highlighted = HighlightedObjects.Create(instance);
+            Assert.AreEqual(0xFF0000u, CenterPixel(true, true));
+            Assert.AreEqual(0xFF00FFu, Pixel(8));
+            highlighted = HighlightedObjects.Create(other);
+            Assert.AreEqual(0xFF00FFu, CenterPixel(true, true));
+            Assert.AreEqual(0xFF0000u, Pixel(8));
+            Assert.AreEqual(0xFF00FFu, Pixel(56));
         }
 
         Assert.AreEqual(0, device.ValidationErrorCount);
