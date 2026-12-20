@@ -376,6 +376,7 @@ public sealed class LevelRendererTests
     [DataRow(BlendMode.Normal, 255, 0xFF0000u)]
     [DataRow(BlendMode.Normal, 0, 0x0000FFu)]
     [DataRow(BlendMode.AlphaTest, 64, 0x4000BFu)]
+    [DataRow(BlendMode.Additive, 255, 0xFF00FFu)]
     public void PaintingAnUnusedRegionPreservesPreviousUvsAndAlpha(BlendMode mode, int alpha, uint expected)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
@@ -402,7 +403,11 @@ public sealed class LevelRendererTests
             TexCoord3 = new Vector2(u, 64)
         };
 
+        var neighbor = Tile(0);
+        neighbor.BlendMode = mode == BlendMode.Additive ? BlendMode.Normal : BlendMode.Additive;
+        room.Sectors[2, 3].SetFaceTexture(SectorFace.Floor, neighbor);
         room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, Tile(0));
+        room.Sectors[4, 3].SetFaceTexture(SectorFace.Floor, neighbor);
         room.BuildGeometry();
         var target = room.WorldPos + new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
         var camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
@@ -428,7 +433,7 @@ public sealed class LevelRendererTests
             Assert.AreEqual(expected, Sample());
             room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(64), false);
             renderer.InvalidateRoom(room);
-            Assert.AreEqual(0x00FF00u, Sample());
+            Assert.AreEqual(mode == BlendMode.Additive ? 0x00FFFFu : 0x00FF00u, Sample());
             room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(0), false);
             renderer.InvalidateRoom(room);
             Assert.AreEqual(expected, Sample());

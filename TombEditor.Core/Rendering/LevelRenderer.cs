@@ -84,7 +84,7 @@ public sealed class LevelRenderer : IDisposable
         public int RoomLightMode;
     }
 
-    // Packed vertex layout (24 B vs the 40 B float-only version):
+    // Packed vertex layout (28 B):
     //   Position : float3              (12 B)
     //   Color    : R8G8B8A8_UNorm      ( 4 B)
     //   AtlasUv  : R16G16_UNorm        ( 4 B)
@@ -487,43 +487,43 @@ public sealed class LevelRenderer : IDisposable
         float colorScale = lighting ? 128.0f : 255.0f;
         bool textured = texturing || lighting;
 
-        // Count visible triangles. Hidden / Invisible drop out of the VB.
-        // Invisible faces (no texture / TextureInvisible) are skipped in
-        // textured / lighting passes only -- in geometry mode they still
-        // need to draw so the sector outline / classification stays visible.
-        int visibleTris = 0;
-        var triResults = new SectorTextureResult[triCount];
-        for (int i = 0; i < triCount; i++)
+        // Reserve both draw ranges in one upload, preserving triangle order in each.
+        int opaqueCount = textured ? 0 : singleSidedVertexCount;
+        int transparentCount = 0;
+
+        if (textured)
         {
-            var ta = geom.TriangleTextureAreas[i];
-            if (textured && ta.TextureIsInvisible) continue;
+            for (int i = 0; i < triCount; i++)
+            {
+                var texture = geom.TriangleTextureAreas[i];
 
-            SectorFaceIdentity faceId = geom.TriangleSectorInfo[i];
-            triResults[i] = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
+                if (texture.TextureIsInvisible)
+                    continue;
 
-            if (triResults[i].Hidden) continue;
-            visibleTris++;
+                if (texture.BlendMode >= BlendMode.Additive)
+                    transparentCount += 3;
+                else
+                    opaqueCount += 3;
+            }
         }
 
-        if (visibleTris == 0)
+        if (opaqueCount + transparentCount == 0)
             return new RoomMesh(default, 0, 0);
 
+        var verts = GC.AllocateUninitializedArray<RoomVertex>(opaqueCount + transparentCount);
+        int nextOpaque = 0;
+        int nextTransparent = opaqueCount;
         Vector3 wp = room.WorldPos;
-        // Faces split into opaque (Normal / AlphaTest) and transparent
-        // (additive / alpha-blended) groups, drawn in two passes with the
-        // matching pipeline.
-        var opaqueVerts      = new List<RoomVertex>(visibleTris * 3);
-        var transparentVerts = new List<RoomVertex>();
 
         for (int i = 0; i < triCount; i++)
         {
             var ta = geom.TriangleTextureAreas[i];
-            if (textured && ta.TextureIsInvisible) continue;
 
-            var res = triResults[i];
-            if (res.Hidden) continue;
+            if (textured && ta.TextureIsInvisible)
+                continue;
 
-            Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
+            SectorFaceIdentity faceId = geom.TriangleSectorInfo[i];
+            var res = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);            Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
             Vector2 eu1 = geom.VertexEditorUVs[i * 3 + 1];
             Vector2 eu2 = geom.VertexEditorUVs[i * 3 + 2];
 
@@ -624,23 +624,7 @@ public sealed class LevelRenderer : IDisposable
                 }
             }
 
-            // The face BlendMode decides which pass the triangle joins. In
-            // Geometry mode there are no real textures, so the alpha byte
-            // keeps its sector-overlay meaning and every face is opaque.
-            uint alphaByte;
-            bool transparent;
-            if (texturing || lighting)
-            {
-                int bm      = (int)ta.BlendMode;
-                alphaByte   = (uint)Math.Clamp(bm, 0, 15);
-                transparent = bm >= 2;   // Additive(2) and up are blended
-            }
-            else
-            {
-                alphaByte   = overlay ? 255u : 0u;
-                transparent = false;
-            }
-
+            uint alphaByte = textured ? Math.Min((uint)ta.BlendMode, 15u) : (overlay ? 255u : 0u);
             // RoomGeometry.hlsl reads the layer from the low six bits, then two
             // sector flags and the selection outline RGB from the upper bytes.
             if (res.Highlighted)
@@ -652,8 +636,8 @@ public sealed class LevelRenderer : IDisposable
                 layer |= 0x80u | (PackColor(outline, 0, 255.0f) << 8);
             }
 
-            var dst = transparent ? transparentVerts : opaqueVerts;
-            dst.Add(new RoomVertex
+            ref int next = ref (textured && ta.BlendMode >= BlendMode.Additive ? ref nextTransparent : ref nextOpaque);
+            verts[next++] = new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 0] + wp,
                 ColorRgba8 = PackColor(c0, alphaByte, colorScale),
@@ -662,8 +646,8 @@ public sealed class LevelRenderer : IDisposable
                 GridUvU    = (Half)eu0.X,
                 GridUvV    = (Half)eu0.Y,
                 Layer      = layer,
-            });
-            dst.Add(new RoomVertex
+            };
+            verts[next++] = new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 1] + wp,
                 ColorRgba8 = PackColor(c1, alphaByte, colorScale),
@@ -672,8 +656,8 @@ public sealed class LevelRenderer : IDisposable
                 GridUvU    = (Half)eu1.X,
                 GridUvV    = (Half)eu1.Y,
                 Layer      = layer,
-            });
-            dst.Add(new RoomVertex
+            };
+            verts[next++] = new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 2] + wp,
                 ColorRgba8 = PackColor(c2, alphaByte, colorScale),
@@ -682,17 +666,8 @@ public sealed class LevelRenderer : IDisposable
                 GridUvU    = (Half)eu2.X,
                 GridUvV    = (Half)eu2.Y,
                 Layer      = layer,
-            });
+            };
         }
-
-        // Opaque first, transparent appended after - the render loop draws
-        // [0, OpaqueVertexCount) then [OpaqueVertexCount, VertexCount).
-        int opaqueCount = opaqueVerts.Count;
-        var verts = new RoomVertex[opaqueCount + transparentVerts.Count];
-        opaqueVerts.CopyTo(verts, 0);
-        transparentVerts.CopyTo(verts, opaqueCount);
-        if (verts.Length == 0)
-            return new RoomMesh(default, 0, 0);
 
         var bytes = MemoryMarshal.AsBytes(verts.AsSpan());
         var vb = _device.CreateBuffer(
