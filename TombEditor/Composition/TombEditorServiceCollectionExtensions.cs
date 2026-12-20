@@ -10,6 +10,7 @@ using NLog.Extensions.Logging;
 using System;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Lights;
@@ -135,6 +136,10 @@ public static class TombEditorServiceCollectionExtensions
         // Text views: the queries that draw a room as text, a top-down map and a side section.
         services.AddSingleton<ITextViewServices, TextViewServices>();
         services.AddCommandGroup<TextViewCommandContributor>();
+
+        // Blueprints: a room built or reshaped from the grids of a text map.
+        services.AddSingleton<IBlueprintServices, BlueprintServices>();
+        services.AddCommandGroup<BlueprintCommandContributor>();
 
         // Texturing: the pictures of texture tiles, the texturing of faces and the level textures and animated texture sets.
         services.AddSingleton<ITexturingServices, TexturingServices>();
