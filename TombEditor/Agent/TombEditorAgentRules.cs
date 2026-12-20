@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using TombEditor.Commands;
+using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.FlipMaps;
@@ -55,8 +56,8 @@ namespace TombEditor.Agent;
 /// select nothing and answer the slot or address of what they made, <c>geometry.add-portal</c> neither resets the selection nor cancels the tool action of the user, and <c>rooms.transform</c> leaves the
 /// selection and the camera as they are (a selected room that it transformed is swapped for its new room in the selection, and the camera stays). The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
 /// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>,
-/// <c>objects.delete</c>, <c>objects.split-sector-object</c> and <c>flipMaps.remove-room</c> (a selection on the removed, merged, split or cropped room, object or sectors), and <c>rooms.transform</c> (a selected room that was
-/// transformed is replaced in the selection by its new room). <c>level.new</c> and <c>level.open</c> replace the whole level, so the selection and the view of the old level go with it. A test runs every listed Action through the agent path and pins
+/// <c>objects.delete</c>, <c>objects.split-sector-object</c> and <c>flipMaps.remove-room</c> (a selection on the removed, merged, split or cropped room, object or sectors), <c>rooms.transform</c> (a selected room that was
+/// transformed is replaced in the selection by its new room), and <c>rooms.build</c> (a selection of sectors in a room that it grew west or south moves with the sectors). <c>level.new</c> and <c>level.open</c> replace the whole level, so the selection and the view of the old level go with it. A test runs every listed Action through the agent path and pins
 /// both facts; the commands of the history and the view have tests of their own.
 /// </para>
 /// <para>
@@ -266,7 +267,10 @@ public static class TombEditorAgentRules
         BuildingCommandIds.Stairs,
         BuildingCommandIds.Slope,
         BuildingCommandIds.Pit,
-        BuildingCommandIds.Ledge
+        BuildingCommandIds.Ledge,
+
+        // Blueprints.
+        BlueprintCommandIds.Build
     ];
 
     /// <summary>

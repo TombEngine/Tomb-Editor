@@ -7,6 +7,7 @@ using System.Text.Json;
 using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
@@ -587,6 +588,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Selection.InRoom, (_, _) => "{\"texture\": 0}"));
         runs.TryAdd(TexturingAssistantCommandIds.Check, (Selection.InRoom, (_, _) => "{\"rooms\": [0]}"));
         runs.TryAdd(SeamCommandIds.List, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(BlueprintCommandIds.Build, (Selection.InRoom, (_, _) => "{\"blueprint\": \"plan\\nz\\\\x 0 1 2\\n2 # # #\\n1 # . #\\n0 # # #\", \"x\": 60, \"z\": 60}"));
         runs.TryAdd(PlaceablesCommandIds.List, (Selection.InRoom, (_, _) => "{\"category\": \"enemy\"}"));
         runs.TryAdd(LightingAssistantCommandIds.Levels, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(LightingAssistantCommandIds.Check, (Selection.InRoom, (_, _) => "{\"all\": true}"));

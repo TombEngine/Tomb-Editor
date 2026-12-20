@@ -46,6 +46,16 @@ internal sealed class PortalLetters
     public char Of(PortalInstance portal)
         => _letters[portal];
 
+    /// <summary>Gets the portal of the room that a letter marks.</summary>
+    /// <param name="letter">The letter.</param>
+    /// <returns>The portal, or <see langword="null"/> when no portal of the room has the letter (<see cref="Overflow"/> marks no single portal).</returns>
+    public PortalInstance? PortalOf(char letter)
+    {
+        int index = Letters.IndexOf(letter);
+
+        return index >= 0 && index < _portals.Count ? _portals[index] : null;
+    }
+
     /// <summary>Describes the portals that cover a sector of an area, in the order of their letters.</summary>
     /// <param name="area">The area, in the sectors of the room.</param>
     /// <returns>The portals.</returns>
@@ -80,7 +90,10 @@ internal sealed class PortalLetters
             : lettered;
     }
 
-    private static string DescribeSide(PortalDirection direction)
+    /// <summary>Names the side of a room that a portal is on, as the legends write it.</summary>
+    /// <param name="direction">The direction of the portal.</param>
+    /// <returns>The side, for example <c>floor</c> or <c>north wall</c>.</returns>
+    public static string DescribeSide(PortalDirection direction)
     {
         return direction switch
         {

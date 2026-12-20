@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.TextViews;
 using TombEditor.Tests.Characterization;
 using TombLib;
@@ -31,8 +32,9 @@ public class RoomGroupTests
         "SelectQuicksandRooms"
     ];
 
-    // The rooms.* ids that other groups declare: the text views of a room belong to the text-views group, which TextViewQueryTests covers.
-    private static readonly HashSet<string> s_ofOtherGroups = new(StringComparer.Ordinal) { TextViewCommandIds.Map, TextViewCommandIds.Section };
+    // The rooms.* ids that other groups declare: the text views of a room belong to the text-views group, which TextViewQueryTests covers, and the build from a
+    // blueprint to the blueprints group, which BlueprintCommandTests covers.
+    private static readonly HashSet<string> s_ofOtherGroups = new(StringComparer.Ordinal) { TextViewCommandIds.Map, TextViewCommandIds.Section, BlueprintCommandIds.Build };
 
     // The cores that only read the level or change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
     private static readonly Dictionary<string, (string Arguments, string Reason)> s_noStep = new(StringComparer.Ordinal)
