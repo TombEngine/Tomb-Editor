@@ -20,13 +20,13 @@ No test and no WPF window was run: the container is Linux.
   `Changed`), `MoveInEarlierSettings` (runs once per tool: only when the file has
   no entry for it yet).
 - Tools: `AgentTools` = `tombeditor` (entry and switch definition only,
-  `IsAvailable = false`), `wadtool`, `soundtool`, `tombide`. The id is also the
-  bridge name: `WadToolAgentRules.BridgeName` and `SoundToolAgentRules.BridgeName`
-  are `AgentTools.WadToolId` and `AgentTools.SoundToolId`, and `tombide` is
-  `AgentBridgeOptions.DefaultName`. `TombEditorAgentRules.BridgeName` is still the
-  literal `"tombeditor"` (equal to the id); the Tomb Editor bridge item should make
-  it `AgentTools.TombEditorId` (left alone here because the parallel Tomb Editor
-  command item edits that file).
+  `IsAvailable = false`), `wadtool`, `soundtool`, `tombide`, and (added when
+  AG-30-31 was merged) `tombide-projects`, the bridge of the TombIDE shell, whose
+  `AgentTool.RelayArguments` are `--mcp-relay projects`. The id is also the
+  bridge name: `WadToolAgentRules.BridgeName`, `SoundToolAgentRules.BridgeName`
+  and `TombEditorAgentRules.BridgeName` are `AgentTools.WadToolId`,
+  `AgentTools.SoundToolId` and `AgentTools.TombEditorId`, and `tombide` is
+  `AgentBridgeOptions.DefaultName`.
 - `AgentPermissionSet.FromCatalog(catalog, ids, offByDefault)`: recommended
   permissions. Every listed query and every listed edit that the user reviews or
   can undo is on by default; the ids in `offByDefault` (destructive or file-writing

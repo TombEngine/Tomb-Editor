@@ -45,7 +45,7 @@ namespace TombEditor.Agent;
 public static class TombEditorAgentRules
 {
     /// <summary>The name of the bridge, which the pipe and the relay of an agent derive from.</summary>
-    public const string BridgeName = "tombeditor";
+    public const string BridgeName = AgentTools.TombEditorId;
 
     /// <summary>Gets the ids of the commands that an agent can reach, grouped by area.</summary>
     public static IReadOnlyList<string> CommandIds { get; } =
