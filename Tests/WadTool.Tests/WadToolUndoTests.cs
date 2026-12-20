@@ -4,11 +4,14 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TestSupport;
+using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Keys;
 using WadTool.Commands;
@@ -36,6 +39,11 @@ public class WadToolUndoTests
     {
         [WadToolCommandIds.FileClearRecent] = "changes the settings, not the wad",
         [WadToolCommandIds.ReferenceUnload] = "unloads the reference level, which is not part of the wad",
+        [WadToolCommandIds.WadNew] = "replaces the destination, which ends the history",
+        [WadToolCommandIds.WadOpen] = "replaces the destination, which ends the history, or loads the source, which has none",
+        [WadToolCommandIds.WadSave] = "writes the file and marks the saved point",
+        [WadToolCommandIds.MeshExport] = "writes a file, not the wad",
+        [WadToolCommandIds.TextureExport] = "writes a file, not the wad",
         ["edit.undo"] = "is the undo",
         ["edit.redo"] = "is the redo"
     };
@@ -43,8 +51,24 @@ public class WadToolUndoTests
     [TestMethod]
     public void EveryActionThatChangesTheWadUndoesAndRedoesThroughTheHost_AndTheWadIsTheSameAfterEachStep()
     {
+        // The imports read files that a case writes first: a mesh that the export wrote, and an image.
+        string folder = Directory.CreateTempSubdirectory("WadToolUndoTests").FullName;
+        string meshFile = Path.Combine(folder, "mesh.obj");
+        string imageFile = Path.Combine(folder, "image.png");
+        var fan = new WadObjectIdArgument(WadObjectIdArgument.Moveable, 470);
+
         var cases = new (string Id, Action<WadToolTestHost> Arrange, object Arguments)[]
         {
+            (WadToolCommandIds.ObjectCreate, _ => { }, new CreateObjectArguments(new(WadObjectIdArgument.Moveable, 50))),
+            (WadToolCommandIds.ObjectCopy, host => host.Tool.SourceWad = WadFixture.CreateSource(), new CopyObjectsArguments([new(new(WadObjectIdArgument.Moveable, WadFixture.SourceMoveableId)), new(new(WadObjectIdArgument.Static, WadFixture.SourceStaticId), new(WadObjectIdArgument.Static, 5))], Replace: true)),
+            (WadToolCommandIds.ObjectSetLuaProperties, host => AddFan(host), new SetLuaPropertiesArguments(fan, [new("Damage", "500")])),
+            (WadToolCommandIds.StaticImport, host => ExportMesh(host, meshFile), new ImportStaticArguments(meshFile, Slot: 50)),
+            (WadToolCommandIds.StaticSetProperties, _ => { }, new SetStaticPropertiesArguments(new(WadObjectIdArgument.Static, 5), AmbientLight: 17, Shatter: true, FitCollisionBoxToMesh: true)),
+            (WadToolCommandIds.MeshImport, host => ExportMesh(host, meshFile), new ImportMeshArguments(new(WadObjectIdArgument.Static, 6), meshFile)),
+            (WadToolCommandIds.TextureReplace, _ => WriteImage(imageFile), new ReplaceTextureArguments(new(WadObjectIdArgument.Static, 5), 0, imageFile)),
+            (WadToolCommandIds.AnimationAdd, _ => { }, new AddAnimationArguments(new(WadObjectIdArgument.Moveable, 35), CopyFrom: new(new(WadObjectIdArgument.Moveable, 35), 0))),
+            (WadToolCommandIds.AnimationDelete, _ => { }, new DeleteAnimationArguments(new(WadObjectIdArgument.Moveable, 35), 0)),
+            (WadToolCommandIds.AnimationSetProperties, _ => { }, new SetAnimationPropertiesArguments(new(WadObjectIdArgument.Moveable, 35), 0, Name: "Renamed", FrameRate: 2, StateId: 3)),
             (WadToolCommandIds.LightingToVertexColors, _ => { }, new ObjectIdsArguments(s_everything)),
             (WadToolCommandIds.LightingToNormals, _ => { }, new ObjectIdsArguments(s_everything)),
             (WadToolCommandIds.UvToUvMapped, _ => { }, new ObjectIdsArguments(s_everything)),
@@ -64,44 +88,55 @@ public class WadToolUndoTests
             Assert.AreEqual(string.Empty, string.Join(", ", unclassified), "An Action that changes the wad needs a case here, or a reason in the list of those that are not recorded.");
         });
 
-        foreach (var (id, arrange, arguments) in cases)
+        try
         {
-            StaUiThread.Run(() =>
-            {
-                using var host = new WadToolTestHost();
-
-                host.Tool.DestinationWad = WadFixture.Create();
-                host.Tool.ToggleUnsavedChanges(false);
-                arrange(host);
-                host.Tool.ToggleUnsavedChanges(false);
-
-                string before = WadTextDump.Dump(host.Tool.DestinationWad);
-                int steps = host.History.UndoDescriptions.Count;
-
-                var run = RunWith(host, id, arguments);
-
-                Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
-
-                string after = WadTextDump.Dump(host.Tool.DestinationWad);
-
-                Assert.AreNotEqual(before, after, id + " changed nothing, so the case proves nothing.");
-                Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count, id + " is one step.");
-                Assert.IsTrue(host.Tool.HasUnsavedChanges);
-
-                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, "edit.undo").Outcome, id);
-                Assert.AreEqual(before, WadTextDump.Dump(host.Tool.DestinationWad), id + " is undone exactly.");
-                Assert.IsFalse(host.Tool.HasUnsavedChanges, "Back at the saved point the wad has no unsaved changes.");
-
-                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, "edit.redo").Outcome, id);
-                Assert.AreEqual(after, WadTextDump.Dump(host.Tool.DestinationWad), id + " is redone exactly.");
-                Assert.IsTrue(host.Tool.HasUnsavedChanges);
-
-                Run(host, "edit.undo");
-                Run(host, "edit.redo");
-
-                Assert.AreEqual(after, WadTextDump.Dump(host.Tool.DestinationWad), id + " survives a second round.");
-            });
+            foreach (var (id, arrange, arguments) in cases)
+                CheckUndoAndRedo(id, arrange, arguments);
         }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // Runs one case: one step, undone exactly, redone exactly, twice.
+    private static void CheckUndoAndRedo(string id, Action<WadToolTestHost> arrange, object arguments)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+
+            host.Tool.DestinationWad = WadFixture.Create();
+            host.Tool.ToggleUnsavedChanges(false);
+            arrange(host);
+            host.Tool.ToggleUnsavedChanges(false);
+
+            string before = WadTextDump.Dump(host.Tool.DestinationWad);
+            int steps = host.History.UndoDescriptions.Count;
+
+            var run = RunWith(host, id, arguments);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
+
+            string after = WadTextDump.Dump(host.Tool.DestinationWad);
+
+            Assert.AreNotEqual(before, after, id + " changed nothing, so the case proves nothing.");
+            Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count, id + " is one step.");
+            Assert.IsTrue(host.Tool.HasUnsavedChanges);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, "edit.undo").Outcome, id);
+            Assert.AreEqual(before, WadTextDump.Dump(host.Tool.DestinationWad), id + " is undone exactly.");
+            Assert.IsFalse(host.Tool.HasUnsavedChanges, "Back at the saved point the wad has no unsaved changes.");
+
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, "edit.redo").Outcome, id);
+            Assert.AreEqual(after, WadTextDump.Dump(host.Tool.DestinationWad), id + " is redone exactly.");
+            Assert.IsTrue(host.Tool.HasUnsavedChanges);
+
+            Run(host, "edit.undo");
+            Run(host, "edit.redo");
+
+            Assert.AreEqual(after, WadTextDump.Dump(host.Tool.DestinationWad), id + " survives a second round.");
+        });
     }
 
     [TestMethod]
@@ -457,6 +492,37 @@ public class WadToolUndoTests
             ObjectIdsArguments ids => Run(host, id, ids),
             RemoveObjectsArguments remove => Run(host, id, remove),
             AssignIdArguments assign => Run(host, id, assign),
+            CreateObjectArguments create => Run(host, id, create),
+            CopyObjectsArguments copy => Run(host, id, copy),
+            SetLuaPropertiesArguments lua => Run(host, id, lua),
+            ImportStaticArguments importStatic => Run(host, id, importStatic),
+            SetStaticPropertiesArguments staticProperties => Run(host, id, staticProperties),
+            ImportMeshArguments importMesh => Run(host, id, importMesh),
+            ExportMeshArguments exportMesh => Run(host, id, exportMesh),
+            ReplaceTextureArguments texture => Run(host, id, texture),
+            AddAnimationArguments addAnimation => Run(host, id, addAnimation),
+            DeleteAnimationArguments deleteAnimation => Run(host, id, deleteAnimation),
+            SetAnimationPropertiesArguments animationProperties => Run(host, id, animationProperties),
             _ => throw new AssertFailedException("The case has arguments of a type that the test does not know.")
         };
+
+    // The Lua properties come from the property catalogs of the newer engine, which define the damage of the fan (moveable 470).
+    private static void AddFan(WadToolTestHost host)
+    {
+        var wad = host.Tool.DestinationWad;
+
+        wad.GameVersion = TRVersion.Game.TombEngine;
+        wad.Moveables.Add(new WadMoveableId(470), WadFixture.BareMoveable(470, WadFixture.CheckerTexture(8, 8)));
+    }
+
+    private static void ExportMesh(WadToolTestHost host, string path)
+        => RunUnrecorded(host, WadToolCommandIds.MeshExport, new ExportMeshArguments(new(WadObjectIdArgument.Static, 5), path, Overwrite: true));
+
+    private static void WriteImage(string path)
+    {
+        var image = ImageC.CreateNew(256, 256);
+
+        image.Fill(new ColorC(40, 80, 120, 255));
+        image.SaveToFile(path);
+    }
 }

@@ -1,0 +1,134 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TombLib.GeometryIO;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace WadTool.Operations;
+
+/// <summary>
+/// Imports meshes from 3D files and exports them, without the file dialogs and the settings window: the cores of the mesh commands. The settings are a preset of the window, by its name.
+/// </summary>
+internal static class WadMeshFiles
+{
+    /// <summary>Finds an import preset of the 3D window.</summary>
+    /// <param name="name">The name, or <see langword="null"/> for the default.</param>
+    /// <param name="lastUsed">The name of the preset that the user used last, which is the default when it is a preset of the list.</param>
+    /// <returns>The settings of the preset, for a wad mesh.</returns>
+    /// <exception cref="ArgumentException">No preset has the name.</exception>
+    public static IOGeometrySettings GetImportSettings(string? name, string? lastUsed)
+        => FindPreset(IOSettingsPresets.GeometryImportSettingsPresets, name, lastUsed, "import").Settings with { ImportWadMesh = true, ProcessUntexturedGeometry = true };
+
+    /// <summary>Finds an export preset of the 3D window.</summary>
+    /// <param name="name">The name, or <see langword="null"/> for the default.</param>
+    /// <param name="lastUsed">The name of the preset that the user used last, which is the default when it is a preset of the list.</param>
+    /// <returns>The settings of the preset.</returns>
+    /// <exception cref="ArgumentException">No preset has the name.</exception>
+    public static IOGeometrySettings GetExportSettings(string? name, string? lastUsed)
+        => FindPreset(IOSettingsPresets.GeometryExportSettingsPresets, name, lastUsed, "export").Settings with { Export = true };
+
+    /// <summary>Checks that a 3D file can be imported.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The full path.</returns>
+    /// <exception cref="ArgumentException">The file is missing, is of a format that the importer does not read, or has a path that the importer cannot read.</exception>
+    public static string RequireImportable(string? path)
+    {
+        string fullPath = WadFiles.RequireExistingFile(path, "3D file");
+
+        RequireFormat(fullPath, BaseGeometryImporter.FileExtensions, "import");
+        RequireAnsiPath(fullPath);
+
+        return fullPath;
+    }
+
+    /// <summary>Checks that a 3D file can be written.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="overwrite">Whether an existing file may be replaced.</param>
+    /// <returns>The full path.</returns>
+    /// <exception cref="ArgumentException">The path is not a full path, its folder is missing, its format cannot be written, or the file exists without <paramref name="overwrite"/>.</exception>
+    public static string RequireExportable(string? path, bool overwrite)
+    {
+        string fullPath = WadFiles.RequireWritablePath(path, "3D file");
+
+        RequireFormat(fullPath, BaseGeometryExporter.FileExtensions, "export");
+        RequireAnsiPath(fullPath);
+        WadFiles.RequireFreeOrOverwrite(fullPath, overwrite);
+
+        return fullPath;
+    }
+
+    /// <summary>Imports the meshes of a 3D file merged into one mesh.</summary>
+    /// <param name="wad">The wad that the mesh goes into, whose first texture is the placeholder of untextured polygons.</param>
+    /// <param name="fullPath">The file.</param>
+    /// <param name="settings">The settings.</param>
+    /// <returns>The mesh.</returns>
+    /// <exception cref="InvalidOperationException">The file has no mesh that could be read.</exception>
+    public static WadMesh Import(Wad2 wad, string fullPath, IOGeometrySettings settings)
+    {
+        WadMesh? mesh;
+
+        try
+        {
+            mesh = WadMesh.ImportFromExternalModel(fullPath, settings, wad.MeshTexInfosUnique.FirstOrDefault());
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            throw new InvalidOperationException("The 3D file could not be imported: " + exception.Message, exception);
+        }
+
+        return mesh ?? throw new InvalidOperationException("The 3D file has no mesh that could be imported; check that its format is supported, that it is textured and that its texture files are there.");
+    }
+
+    /// <summary>Writes a mesh to a 3D file, with its textures next to it.</summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <param name="fullPath">The file.</param>
+    /// <param name="settings">The settings.</param>
+    /// <exception cref="InvalidOperationException">The mesh could not be written.</exception>
+    public static void Export(WadMesh mesh, string fullPath, IOGeometrySettings settings)
+    {
+        bool written;
+
+        try
+        {
+            var exporter = BaseGeometryExporter.CreateForFile(fullPath, settings, static _ => string.Empty);
+            var model = WadMesh.PrepareForExport(fullPath, settings, mesh);
+
+            written = model is not null && exporter.ExportToFile(model, fullPath);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            throw new InvalidOperationException("The mesh could not be exported: " + exception.Message, exception);
+        }
+
+        if (!written)
+            throw new InvalidOperationException("The mesh is broken and cannot be exported; replace it with another.");
+    }
+
+    private static IOGeometrySettingsPreset FindPreset(IReadOnlyList<IOGeometrySettingsPreset> presets, string? name, string? lastUsed, string what)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return presets.FirstOrDefault(preset => string.Equals(preset.Name, lastUsed, StringComparison.Ordinal)) ?? presets[0];
+
+        return presets.FirstOrDefault(preset => string.Equals(preset.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException("No " + what + " preset is named \"" + name + "\"; the presets are " + string.Join(", ", presets.Select(static preset => "\"" + preset.Name + "\"")) + ".");
+    }
+
+    private static void RequireFormat(string fullPath, IReadOnlyList<FileFormat> formats, string what)
+    {
+        string extension = Path.GetExtension(fullPath).TrimStart('.');
+
+        if (!formats.Any(format => format.Extensions.Any(candidate => string.Equals(candidate, extension, StringComparison.OrdinalIgnoreCase))))
+            throw new ArgumentException("The 3D " + what + " does not handle ." + extension + " files; it handles " + string.Join(", ", formats.SelectMany(static format => format.Extensions).Select(static candidate => "." + candidate)) + ".");
+    }
+
+    // The geometry importers and exporters read and write their paths with a narrow character set; the window refuses other paths in the same way.
+    private static void RequireAnsiPath(string fullPath)
+    {
+        if (!fullPath.IsANSI())
+            throw new ArgumentException("The path \"" + fullPath + "\" has characters that the 3D importers and exporters cannot handle; use a path of plain letters, digits and punctuation.");
+    }
+}

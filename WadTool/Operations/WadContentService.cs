@@ -1,0 +1,440 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TombLib.Utils;
+using TombLib.Wad;
+using WadTool.History;
+
+namespace WadTool.Operations;
+
+/// <summary>
+/// Changes the objects, the meshes, the textures and the animations of the destination wad without a dialog, and reads and exports what the reads need: the operations of the commands with ids.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Every change is one recorded step of <see cref="WadHistory"/> and tells the tool object about it. A change checks its arguments before the step begins and throws
+/// <see cref="ArgumentException"/> for a bad argument and <see cref="InvalidOperationException"/> for a state that does not allow it; nothing has changed then. A change that would change
+/// nothing records no step and returns <see langword="false"/> or its unchanged result.
+/// </para>
+/// <para>
+/// An object is never changed in place, apart from the polygons of the texture replacement, which the history captures as the conversions do: the change puts a new instance into the slot
+/// (see <see cref="WadObjectEdits"/>), so the step can put the old one back.
+/// </para>
+/// </remarks>
+public sealed class WadContentService
+{
+    private readonly WadToolClass _tool;
+    private readonly WadHistory _history;
+
+    /// <summary>Initializes a new instance of the <see cref="WadContentService"/> class.</summary>
+    /// <param name="tool">The tool object whose wads the operations read and change.</param>
+    /// <param name="history">The undo history of the destination wad, which records every change.</param>
+    public WadContentService(WadToolClass tool, WadHistory history)
+    {
+        _tool = tool;
+        _history = history;
+    }
+
+    /// <summary>Gets an open wad.</summary>
+    /// <param name="area">The wad.</param>
+    /// <returns>The wad.</returns>
+    /// <exception cref="InvalidOperationException">The wad is not open.</exception>
+    public Wad2 RequireWad(WadArea area)
+        => _tool.GetWad(area) ?? throw new InvalidOperationException(area == WadArea.Source ? "No source wad is open." : "No destination wad is open.");
+
+    /// <summary>Gets an object of an open wad.</summary>
+    /// <param name="area">The wad.</param>
+    /// <param name="id">The object.</param>
+    /// <returns>The object.</returns>
+    /// <exception cref="InvalidOperationException">The wad is not open.</exception>
+    /// <exception cref="ArgumentException">The wad has no object with the id.</exception>
+    public IWadObject RequireObject(WadArea area, IWadObjectId id)
+    {
+        var wad = RequireWad(area);
+
+        return wad.TryGet(id) ?? throw new ArgumentException("The " + (area == WadArea.Source ? "source" : "destination") + " wad has no object in the slot " + id.ToString(wad.GameVersion) + ".");
+    }
+
+    /// <summary>Gets a moveable of an open wad.</summary>
+    /// <param name="area">The wad.</param>
+    /// <param name="id">The moveable.</param>
+    /// <returns>The moveable.</returns>
+    /// <exception cref="InvalidOperationException">The wad is not open.</exception>
+    /// <exception cref="ArgumentException">The id is not of a moveable, or the wad has no moveable with it.</exception>
+    public WadMoveable RequireMoveable(WadArea area, IWadObjectId id)
+    {
+        if (id is not WadMoveableId)
+            throw new ArgumentException("Only a moveable has animations; the object is a " + (id is WadStaticId ? "static" : "sprite sequence") + ".");
+
+        return (WadMoveable)RequireObject(area, id);
+    }
+
+    /// <summary>Creates an object in a free slot of the destination wad.</summary>
+    /// <param name="id">The slot.</param>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">The slot is occupied.</exception>
+    public void CreateObject(IWadObjectId id)
+    {
+        var wad = RequireWad(WadArea.Destination);
+
+        if (wad.Contains(id))
+            throw new ArgumentException("The slot " + id.ToString(wad.GameVersion) + " is already occupied.");
+
+        var wadObject = WadObjectEdits.CreateEmpty(id);
+
+        Record("StepCreateObject", () => WadObjectEdits.Replace(wad, wadObject));
+    }
+
+    /// <summary>Copies objects into the destination wad.</summary>
+    /// <param name="from">The wad to copy from: the source, or the destination itself.</param>
+    /// <param name="requests">The objects and their slots.</param>
+    /// <param name="replace">Whether a copy may replace an object of the destination.</param>
+    /// <param name="useReferenceLara">Whether Lara of an older game is replaced by the Lara of the reference wad.</param>
+    /// <param name="texturesConsolidated">Whether the textures of the copies were packed, which the options ask for.</param>
+    /// <returns>The plan that was carried out.</returns>
+    /// <exception cref="InvalidOperationException">A wad is not open, or the reference Lara is missing.</exception>
+    /// <exception cref="ArgumentException">The plan is not possible (see <see cref="WadObjectCopy.Plan"/>).</exception>
+    internal CopyPlan Copy(WadArea from, IReadOnlyList<CopyRequest> requests, bool replace, bool useReferenceLara, out bool texturesConsolidated)
+    {
+        var source = RequireWad(from);
+        var destination = RequireWad(WadArea.Destination);
+        var plan = WadObjectCopy.Plan(source, destination, requests, replace, useReferenceLara, WadActions.ReferenceWadPath);
+        bool consolidate = _tool.Configuration.Tool_AutoConsolidateTexturesOnCopy && plan.Items.Count > 0;
+
+        texturesConsolidated = false;
+
+        if (plan.Items.Count == 0)
+            return plan;
+
+        texturesConsolidated = Record("StepCopyObjects", () =>
+        {
+            WadObjectCopy.Copy(source, destination, plan, useReferenceLara);
+
+            // The copies are new instances, so packing their textures in place is part of the step.
+            if (!consolidate)
+                return false;
+
+            var meshes = WadObjectOperations.GatherObjectMeshes(destination, plan.Items.Select(static item => item.To), out _);
+
+            return WadMesh.ConsolidateTextures(meshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
+        });
+
+        return plan;
+    }
+
+    /// <summary>Sets or removes Lua property values of a moveable or a static of the destination wad.</summary>
+    /// <param name="id">The object.</param>
+    /// <param name="values">The values by internal name; a <see langword="null"/> value removes the value.</param>
+    /// <param name="clearOthers">Whether the values that are not named are removed.</param>
+    /// <returns><see langword="true"/> when something changed.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">The object is missing, or a name or a value is not valid for it.</exception>
+    public bool SetLuaProperties(IWadObjectId id, IReadOnlyList<KeyValuePair<string, string?>> values, bool clearOthers)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var replacement = WadObjectEdits.WithLuaProperties(wad, RequireObject(WadArea.Destination, id), values, clearOthers);
+
+        return replacement is not null && Commit("StepSetLuaProperties", wad, replacement);
+    }
+
+    /// <summary>Changes the properties of a static of the destination wad.</summary>
+    /// <param name="id">The static.</param>
+    /// <param name="changes">The changes.</param>
+    /// <returns><see langword="true"/> when something changed.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">The object is missing or not a static, or a value is not valid.</exception>
+    public bool SetStaticProperties(IWadObjectId id, StaticChanges changes)
+    {
+        var wad = RequireWad(WadArea.Destination);
+
+        if (RequireObject(WadArea.Destination, id) is not WadStatic wadStatic)
+            throw new ArgumentException("The object " + id.ToString(wad.GameVersion) + " is not a static.");
+
+        var replacement = WadObjectEdits.WithProperties(wadStatic, changes);
+
+        return replacement is not null && Commit("StepSetStaticProperties", wad, replacement);
+    }
+
+    /// <summary>Imports a 3D file as a new static of the destination wad, with its boxes at the bounds of the mesh.</summary>
+    /// <param name="path">The 3D file.</param>
+    /// <param name="slot">The slot, or <see langword="null"/> for the first free one.</param>
+    /// <param name="preset">The import preset, or <see langword="null"/> for the default.</param>
+    /// <returns>The id of the new static.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, or the file has no mesh.</exception>
+    /// <exception cref="ArgumentException">The file, the slot or the preset is not valid.</exception>
+    public WadStaticId ImportStatic(string? path, uint? slot, string? preset)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        string fullPath = WadMeshFiles.RequireImportable(path);
+        var settings = WadMeshFiles.GetImportSettings(preset, _tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
+        var id = slot is { } typeId ? new WadStaticId(typeId) : wad.GetFirstFreeStaticMesh();
+
+        if (wad.Contains(id))
+            throw new ArgumentException("The slot " + id.ToString(wad.GameVersion) + " is already occupied; give a free slot, or replace the mesh of that static with mesh.import.");
+
+        var mesh = WadMeshFiles.Import(wad, fullPath, settings);
+        var wadStatic = new WadStatic(id) { Mesh = mesh, VisibilityBox = mesh.BoundingBox, CollisionBox = mesh.BoundingBox };
+
+        Record("StepImportStatic", () => WadObjectEdits.Replace(wad, wadStatic));
+
+        return id;
+    }
+
+    /// <summary>Replaces the mesh of a static, or of a bone of a moveable, of the destination wad with the meshes of a 3D file merged into one.</summary>
+    /// <param name="id">The object.</param>
+    /// <param name="bone">The bone of a moveable, or <see langword="null"/> for a static.</param>
+    /// <param name="path">The 3D file.</param>
+    /// <param name="preset">The import preset, or <see langword="null"/> for the default.</param>
+    /// <param name="fitBoxes">Whether the boxes of a static become the bounds of the new mesh.</param>
+    /// <exception cref="InvalidOperationException">No destination wad is open, or the file has no mesh.</exception>
+    /// <exception cref="ArgumentException">The object, the bone, the file or the preset is not valid.</exception>
+    public void ImportMesh(IWadObjectId id, int? bone, string? path, string? preset, bool fitBoxes)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var wadObject = RequireObject(WadArea.Destination, id);
+
+        // The bone is checked before the file is read.
+        _ = WadObjectEdits.GetMesh(wadObject, bone);
+
+        string fullPath = WadMeshFiles.RequireImportable(path);
+        var settings = WadMeshFiles.GetImportSettings(preset, _tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
+        var mesh = WadMeshFiles.Import(wad, fullPath, settings);
+
+        Commit("StepImportMesh", wad, WadObjectEdits.WithMesh(wadObject, bone, mesh, fitBoxes));
+    }
+
+    /// <summary>Writes the mesh of a static, or of a bone of a moveable, to a 3D file.</summary>
+    /// <param name="area">The wad of the object.</param>
+    /// <param name="id">The object.</param>
+    /// <param name="bone">The bone of a moveable, or <see langword="null"/> for a static.</param>
+    /// <param name="path">The 3D file.</param>
+    /// <param name="preset">The export preset, or <see langword="null"/> for the default.</param>
+    /// <param name="overwrite">Whether an existing file may be replaced.</param>
+    /// <returns>The file that was written.</returns>
+    /// <exception cref="InvalidOperationException">The wad is not open, or the mesh could not be written.</exception>
+    /// <exception cref="ArgumentException">The object, the bone, the file or the preset is not valid.</exception>
+    public string ExportMesh(WadArea area, IWadObjectId id, int? bone, string? path, string? preset, bool overwrite)
+    {
+        var mesh = WadObjectEdits.GetMesh(RequireObject(area, id), bone);
+        string fullPath = WadMeshFiles.RequireExportable(path, overwrite);
+        var settings = WadMeshFiles.GetExportSettings(preset, _tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName);
+
+        WadMeshFiles.Export(mesh, fullPath, settings);
+
+        return fullPath;
+    }
+
+    /// <summary>Gets a texture of an object by its index in the texture list, after checking the fingerprint of the list.</summary>
+    /// <param name="wadObject">The object.</param>
+    /// <param name="index">The index.</param>
+    /// <param name="fingerprint">The fingerprint of the list, or <see langword="null"/> to skip the check.</param>
+    /// <returns>The texture.</returns>
+    /// <exception cref="InvalidOperationException">The list changed since the fingerprint was taken.</exception>
+    /// <exception cref="ArgumentException">The index is out of range.</exception>
+    public static WadTexture RequireTexture(IWadObject wadObject, int index, string? fingerprint)
+    {
+        var textures = WadObjectEdits.GetTextures(wadObject);
+
+        if (fingerprint is not null && !string.Equals(fingerprint, WadObjectEdits.TextureFingerprint(textures), StringComparison.Ordinal))
+            throw new InvalidOperationException("The textures of the object changed since they were listed: list them again with textures.list.");
+
+        if (index < 0 || index >= textures.Count)
+            throw new ArgumentException("The object has no texture " + index + "; it has " + textures.Count + ".");
+
+        return textures[index].Texture;
+    }
+
+    /// <summary>Replaces a texture in the meshes of a moveable or a static of the destination wad with an image file.</summary>
+    /// <param name="id">The object.</param>
+    /// <param name="index">The index of the texture in the texture list of the object.</param>
+    /// <param name="fingerprint">The fingerprint of the list, or <see langword="null"/> to skip the check.</param>
+    /// <param name="path">The image file.</param>
+    /// <param name="external">Whether the texture keeps the path of the image.</param>
+    /// <returns>The number of polygons that changed.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, the list changed, or the image could not be read.</exception>
+    /// <exception cref="ArgumentException">The object, the index or the image is not valid.</exception>
+    public int ReplaceTexture(IWadObjectId id, int index, string? fingerprint, string? path, bool external)
+    {
+        var wadObject = RequireObject(WadArea.Destination, id);
+        var texture = RequireTexture(wadObject, index, fingerprint);
+        string fullPath = WadFiles.RequireExistingFile(path, "image");
+        ImageC image;
+
+        try
+        {
+            image = ImageC.FromFile(fullPath);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            throw new InvalidOperationException("The image could not be read: " + exception.Message, exception);
+        }
+
+        WadObjectEdits.RequireReplacementFits(wadObject, texture, image);
+
+        // The mesh editor makes magenta transparent, and an embedded texture forgets the file it came from.
+        image.ReplaceColor(new ColorC(255, 0, 255, 255), new ColorC(0, 0, 0, 0));
+
+        if (!external)
+            image.FileName = string.Empty;
+
+        var replacement = new WadTexture(image) { AbsolutePath = external ? fullPath : null };
+        var meshes = WadObjectEdits.GetMeshes(wadObject);
+
+        return _history.RunRecorded(
+            "StepReplaceTexture",
+            () =>
+            {
+                int changed = WadObjectEdits.ReplaceTexture(wadObject, texture, replacement);
+
+                if (changed > 0)
+                    _tool.WadChanged(WadArea.Destination);
+
+                return changed;
+            },
+            meshes,
+            WadMeshParts.Polygons);
+    }
+
+    /// <summary>Writes a texture of an object to an image file.</summary>
+    /// <param name="area">The wad of the object.</param>
+    /// <param name="id">The object.</param>
+    /// <param name="index">The index of the texture in the texture list of the object.</param>
+    /// <param name="fingerprint">The fingerprint of the list, or <see langword="null"/> to skip the check.</param>
+    /// <param name="path">The image file.</param>
+    /// <param name="overwrite">Whether an existing file may be replaced.</param>
+    /// <returns>The file that was written.</returns>
+    /// <exception cref="InvalidOperationException">The wad is not open, the list changed, or the image could not be written.</exception>
+    /// <exception cref="ArgumentException">The object, the index or the path is not valid.</exception>
+    public string ExportTexture(WadArea area, IWadObjectId id, int index, string? fingerprint, string? path, bool overwrite)
+    {
+        var texture = RequireTexture(RequireObject(area, id), index, fingerprint);
+        string fullPath = WadFiles.RequireWritablePath(path, "image");
+
+        if (!ImageC.SaveFileFileExtensions.Matches(Path.GetExtension(fullPath)))
+            throw new ArgumentException("An image is written as .png, .bmp, .jpg or .gif; the path \"" + fullPath + "\" has another extension.");
+
+        WadFiles.RequireFreeOrOverwrite(fullPath, overwrite);
+
+        try
+        {
+            texture.Image.SaveToFile(fullPath);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            throw new InvalidOperationException("The texture could not be written: " + exception.Message, exception);
+        }
+
+        return fullPath;
+    }
+
+    /// <summary>Adds an animation at the end of the list of a moveable of the destination wad.</summary>
+    /// <param name="id">The moveable.</param>
+    /// <param name="name">The name, or <see langword="null"/> for the name of the copied animation or a new name.</param>
+    /// <param name="copyFrom">The animation to copy, or <see langword="null"/> for one key frame in the rest pose.</param>
+    /// <param name="fingerprint">The fingerprint of the animation list, or <see langword="null"/> to skip the check.</param>
+    /// <returns>The index of the new animation.</returns>
+    /// <exception cref="InvalidOperationException">A wad is not open, or the list changed.</exception>
+    /// <exception cref="ArgumentException">The moveable or the animation to copy is not valid, or the skeletons differ.</exception>
+    public int AddAnimation(IWadObjectId id, string? name, (WadArea Area, IWadObjectId Id, int Index)? copyFrom, string? fingerprint)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var moveable = RequireMoveable(WadArea.Destination, id);
+
+        WadAnimationEdits.RequireFingerprint(moveable, fingerprint);
+
+        if (name is not null && string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("The name of an animation must not be empty.");
+
+        WadAnimation animation;
+
+        if (copyFrom is { } source)
+        {
+            var sourceMoveable = RequireMoveable(source.Area, source.Id);
+
+            WadAnimationEdits.RequireIndex(sourceMoveable, source.Index);
+            animation = WadAnimationEdits.Clone(sourceMoveable.Animations[source.Index]);
+            animation.Name = name?.Trim() ?? animation.Name;
+        }
+        else
+        {
+            animation = WadAnimationEdits.CreateRestPose(moveable, name?.Trim() ?? "New Animation " + moveable.Animations.Count);
+        }
+
+        // The new animation goes to the end of the list: its index is the number of animations before it.
+        int index = moveable.Animations.Count;
+
+        Commit("StepAddAnimation", wad, WadAnimationEdits.WithAdded(moveable, animation));
+
+        return index;
+    }
+
+    /// <summary>Deletes an animation of a moveable of the destination wad.</summary>
+    /// <param name="id">The moveable.</param>
+    /// <param name="index">The index of the animation.</param>
+    /// <param name="fingerprint">The fingerprint of the animation list, or <see langword="null"/> to skip the check.</param>
+    /// <returns>The indices, after the deletion, of the animations that pointed at the deleted animation.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, or the list changed.</exception>
+    /// <exception cref="ArgumentException">The moveable or the index is not valid.</exception>
+    public IReadOnlyList<int> DeleteAnimation(IWadObjectId id, int index, string? fingerprint)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var moveable = RequireMoveable(WadArea.Destination, id);
+
+        WadAnimationEdits.RequireFingerprint(moveable, fingerprint);
+
+        var replacement = WadAnimationEdits.WithDeleted(moveable, index, out var orphaned);
+
+        Commit("StepDeleteAnimation", wad, replacement);
+
+        return orphaned;
+    }
+
+    /// <summary>Changes the parameters of an animation of a moveable of the destination wad.</summary>
+    /// <param name="id">The moveable.</param>
+    /// <param name="index">The index of the animation.</param>
+    /// <param name="fingerprint">The fingerprint of the animation list, or <see langword="null"/> to skip the check.</param>
+    /// <param name="changes">The changes.</param>
+    /// <returns><see langword="true"/> when something changed.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, or the list changed.</exception>
+    /// <exception cref="ArgumentException">The moveable, the index or a value is not valid.</exception>
+    public bool SetAnimationProperties(IWadObjectId id, int index, string? fingerprint, AnimationChanges changes)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var moveable = RequireMoveable(WadArea.Destination, id);
+
+        WadAnimationEdits.RequireFingerprint(moveable, fingerprint);
+
+        var replacement = WadAnimationEdits.WithProperties(moveable, index, changes);
+
+        return replacement is not null && Commit("StepSetAnimationProperties", wad, replacement);
+    }
+
+    // Puts a new instance of an object into its slot as one step.
+    private bool Commit(string step, Wad2 wad, IWadObject replacement)
+    {
+        Record(step, () => WadObjectEdits.Replace(wad, replacement));
+
+        return true;
+    }
+
+    private void Record(string step, Action change)
+        => Record(step, () =>
+        {
+            change();
+
+            return true;
+        });
+
+    private T Record<T>(string step, Func<T> change)
+        => _history.RunRecorded(step, () =>
+        {
+            T result = change();
+
+            _tool.WadChanged(WadArea.Destination);
+
+            return result;
+        });
+}

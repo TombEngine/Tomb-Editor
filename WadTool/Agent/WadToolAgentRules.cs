@@ -11,15 +11,20 @@ namespace WadTool.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The list is small on purpose. Two queries read the open wads (<c>wad.info</c>, <c>objects.list</c>), and the actions that change objects take their ids as arguments (the
-/// conversions of the lighting and of the texture mapping, the consolidation of the textures, <c>object.remove</c> and <c>object.assignId</c>). Those commands never read what the
-/// user has selected: an action that the user starts from a menu is run with the selected objects as its argument, and a run without ids is invalid.
+/// The reads describe the open wads, one object in full, its textures and the animations of a moveable. The actions name every object by kind and slot, and an animation or a texture by its
+/// index with the fingerprint of the list that gave the index; they never read what the user has selected: an action that the user starts from a menu is run with the selected objects as its
+/// argument, and a run without ids is invalid. Every change of the destination wad is one undo step of the user.
 /// </para>
 /// <para>
-/// Left out, with the reason: every Interactive command (the library refuses them as well: they open dialogs, and the agent would wait for a person); opening and saving wads
-/// and the reference level (they replace the wad of the user or write the files of the user, and the commands that take a path are Interactive); <c>file.clearRecent</c> and
-/// <c>reference.unload</c> (they change what the user set up, not the wad); and Undo and Redo, because an agent that undid the newest step would take back the work of the user, and
-/// its next change would clear the redo list of the user. The user undoes what an agent did: every step of an agent is labeled with the name of the command and the word Agent.
+/// The wad files are reached through the commands that take a full path and never ask: <c>wad.new</c> and <c>wad.open</c> refuse while the destination has unsaved changes unless the agent
+/// says to drop them, and <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> replace an existing file only when the agent says so. The user is asked before the first run of each
+/// command in a session.
+/// </para>
+/// <para>
+/// Left out, with the reason: every Interactive command (the library refuses them as well: they open dialogs, and the agent would wait for a person), which includes New, Open and Save of the
+/// menus, the editors and the commands of the reference level that ask for a file; <c>file.clearRecent</c> and <c>reference.unload</c> (they change what the user set up, not the wad); and
+/// Undo and Redo, because an agent that undid the newest step would take back the work of the user, and its next change would clear the redo list of the user. The user undoes what an agent
+/// did: every step of an agent is labeled with the name of the command and the word Agent.
 /// </para>
 /// </remarks>
 public static class WadToolAgentRules
@@ -27,18 +32,36 @@ public static class WadToolAgentRules
     /// <summary>The name of the bridge, which the pipe and the relay of an agent derive from.</summary>
     public const string BridgeName = "wadtool";
 
-    /// <summary>Gets the ids of the commands that an agent can reach, in the order of the catalog.</summary>
+    /// <summary>Gets the ids of the commands that an agent can reach: the reads first, then the changes by family.</summary>
     public static IReadOnlyList<string> CommandIds { get; } =
     [
         WadToolCommandIds.WadInfo,
         WadToolCommandIds.ObjectsList,
+        WadToolCommandIds.ObjectGet,
+        WadToolCommandIds.TexturesList,
+        WadToolCommandIds.AnimationsList,
+        WadToolCommandIds.WadNew,
+        WadToolCommandIds.WadOpen,
+        WadToolCommandIds.WadSave,
+        WadToolCommandIds.ObjectCreate,
+        WadToolCommandIds.ObjectCopy,
         WadToolCommandIds.ObjectRemove,
         WadToolCommandIds.ObjectAssignId,
+        WadToolCommandIds.ObjectSetLuaProperties,
+        WadToolCommandIds.StaticImport,
+        WadToolCommandIds.StaticSetProperties,
+        WadToolCommandIds.MeshImport,
+        WadToolCommandIds.MeshExport,
         WadToolCommandIds.LightingToVertexColors,
         WadToolCommandIds.LightingToNormals,
         WadToolCommandIds.UvToTiled,
         WadToolCommandIds.UvToUvMapped,
-        WadToolCommandIds.TexturesConsolidate
+        WadToolCommandIds.TexturesConsolidate,
+        WadToolCommandIds.TextureReplace,
+        WadToolCommandIds.TextureExport,
+        WadToolCommandIds.AnimationAdd,
+        WadToolCommandIds.AnimationDelete,
+        WadToolCommandIds.AnimationSetProperties
     ];
 
     /// <summary>Creates the rule.</summary>
