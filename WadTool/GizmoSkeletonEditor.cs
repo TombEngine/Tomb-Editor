@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Numerics;
-using TombLib;
 using TombLib.Graphics;
 using WadTool.Controls;
 
@@ -42,7 +41,7 @@ namespace WadTool
 
         }
 
-        protected override Vector3 Position => _control.SelectedNode is not null ? _control.SelectedNode.Center : Vector3.Zero;
+        protected override Vector3 Position => _control.SelectedCenter;
         protected override float RotationY => 0;
         protected override float RotationX => 0;
         protected override float RotationZ => 0;

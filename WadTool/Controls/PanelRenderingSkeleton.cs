@@ -64,6 +64,20 @@ public class PanelRenderingSkeleton : RenderingPanel
         }
     }
 
+    internal Vector3 SelectedCenter
+    {
+        get
+        {
+            if (SelectedNode is not { } node)
+                return Vector3.Zero;
+
+            if (_viewport is not null && _viewport.Objects.TryGetMeshBounds(node.Mesh, out var bounds))
+                return Vector3.Transform(bounds.Center, node.GlobalTransform);
+
+            return node.Center;
+        }
+    }
+
     public Matrix4x4 GizmoTransform
     {
         get
@@ -146,7 +160,7 @@ public class PanelRenderingSkeleton : RenderingPanel
             if (viewport.Objects.TryGetMeshBounds(selected.Mesh, out var bounds))
                 viewport.Lines.AddBox(bounds, selected.GlobalTransform, 0xFF00FF00);
 
-            var anchor = selected.Center - Vector3.UnitY * 128.0f;
+            var anchor = SelectedCenter - Vector3.UnitY * 128.0f;
             string label = $"Name: {selected.Bone.Name}\nLocal offset: {selected.Bone.Translation}";
             viewport.AddLabel(TextLabel.World(label, anchor, Vector4.One, true, Vector2.Zero));
         }
