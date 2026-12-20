@@ -59,6 +59,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
     private WadStatic? _static;
     internal float GizmoScale { get; private set; } = 0.1f;
     private WadViewportRenderer? _viewport;
+    private bool _lightingDirty;
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ArcBallCamera Camera { get; set; } = new ArcBallCamera(new Vector3(0.0f, 256.0f, 0.0f), 0, 0, -(float)Math.PI / 2, (float)Math.PI / 2, 2048.0f, 100, 1000000, (float)Math.PI / 4.0f);
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -196,6 +197,13 @@ public class PanelRenderingStaticEditor : RenderingPanel
         var world = GizmoTransform;
         viewport.Begin();
         viewport.Objects.UseVertexLuminance = _tool?.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
+
+        if (_lightingDirty)
+        {
+            viewport.Objects.UpdateDeformation(commands, Static.Mesh, colorsOnly: true);
+            _lightingDirty = false;
+        }
+
         viewport.Objects.QueueLitMesh(Static.Mesh, world);
         viewport.Objects.FlushMeshBatch(commands, viewProjection);
 
@@ -483,13 +491,14 @@ public class PanelRenderingStaticEditor : RenderingPanel
             mesh.VertexColors.Add(new Vector3(Math.Min(shade, 1.0f)));
         }
 
-        _viewport?.Objects.InvalidateMesh(mesh);
+        _lightingDirty = true;
         _tool?.StaticLightsChanged();
         Invalidate();
     }
 
     public void UpdateMesh()
     {
+        _lightingDirty = false;
         var mesh = Static.Mesh;
         GizmoScale = mesh.VertexPositions.Count == 0 ? 0.1f : Math.Max(mesh.CalculateBoundingSphere().Radius / (Level.SectorSizeUnit * 2), 0.1f);
         _viewport?.Objects.InvalidateAll();

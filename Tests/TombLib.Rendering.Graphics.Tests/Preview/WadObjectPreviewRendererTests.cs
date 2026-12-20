@@ -119,6 +119,55 @@ public sealed class WadObjectPreviewRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void RepeatedLightingEditsMatchRebuiltQuadColorsAndPreserveBounds()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
+        mesh.VertexPositions = [new(-1, -1, 0.5f), new(1, -1, 0.5f), new(1, 1, 0.5f), new(-1, 1, 0.5f)];
+        mesh.VertexColors.Add(Vector3.UnitX);
+        var quad = mesh.Polys[0];
+        quad.Shape = WadPolygonShape.Quad;
+        quad.Index3 = 3;
+        quad.Texture.TexCoord2 = new Vector2(4, 4);
+        quad.Texture.TexCoord3 = new Vector2(0, 4);
+        mesh.Polys[0] = quad;
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        Assert.IsTrue(device.ValidationEnabled);
+        using var renderer = new WadObjectPreviewRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        byte[] Draw(bool relight) => surface.Draw(Vector4.Zero, commands =>
+        {
+            renderer.BeginMeshBatch();
+
+            if (relight)
+                renderer.UpdateDeformation(commands, mesh, colorsOnly: true);
+
+            renderer.QueueLitMesh(mesh, Matrix4x4.Identity);
+            renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+        });
+
+        var red = Draw(false);
+        mesh.VertexColors = [Vector3.UnitY, Vector3.UnitZ, Vector3.One, Vector3.UnitX];
+        var firstEdit = Draw(true);
+        Assert.IsFalse(red.AsSpan().SequenceEqual(firstEdit));
+
+        mesh.VertexColors.Reverse();
+        var secondEdit = Draw(true);
+        Assert.IsFalse(firstEdit.AsSpan().SequenceEqual(secondEdit));
+        Assert.IsTrue(renderer.TryGetMeshBounds(mesh, out var bounds));
+        Assert.AreEqual(mesh.CalculateBoundingBox(), bounds);
+
+        renderer.InvalidateMesh(mesh);
+        CollectionAssert.AreEqual(secondEdit, Draw(false));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SkinAndRigidMeshShareTheSelectedTextureFilter()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

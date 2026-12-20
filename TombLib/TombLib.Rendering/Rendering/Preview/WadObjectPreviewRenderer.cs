@@ -624,7 +624,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     /// Updates animated positions and colors without rebuilding material ranges or texture coordinates.
     /// Invalidate the mesh when its topology or texture mapping changes.
     /// </summary>
-    public void UpdateDeformation(ICommandList commands, WadMesh mesh)
+    /// <param name="colorsOnly">Keep the cached positions and bounds when editing lighting alone.</param>
+    public void UpdateDeformation(ICommandList commands, WadMesh mesh, bool colorsOnly = false)
     {
         if (!_meshCache.TryGetValue(mesh, out var cached) || cached.DynamicVertices is not { } vertices)
         {
@@ -640,14 +641,20 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         for (int i = 0; i < vertices.Length; i++)
         {
             int index = cached.SourceIndices[i];
+            vertices[i].Color = PackVertexColor(hasColors ? mesh.VertexColors[index] : Vector3.One);
+
+            if (colorsOnly)
+                continue;
+
             var position = mesh.VertexPositions[index];
             vertices[i].Position = position;
-            vertices[i].Color = PackVertexColor(hasColors ? mesh.VertexColors[index] : Vector3.One);
             minimum = Vector3.Min(minimum, position);
             maximum = Vector3.Max(maximum, position);
         }
 
-        cached.Bounds = new BoundingBox(minimum, maximum);
+        if (!colorsOnly)
+            cached.Bounds = new BoundingBox(minimum, maximum);
+
         commands.UpdateBuffer(cached.Vb, 0, MemoryMarshal.AsBytes(vertices.AsSpan()));
     }
 
