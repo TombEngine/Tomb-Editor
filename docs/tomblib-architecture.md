@@ -479,7 +479,8 @@ G6 needs no lane (AG-29). G8 is part of TL-22.
 
 #### TL-20. Lean seams (content only)
 
-- Scope: S10, S11, S14, S16 (section 4.4). No file moves.
+- Scope: S10, S11, S16 (section 4.4). No file moves. S14 is done: `GetGeometryStatistics` is an extension method in
+  `LevelData/Compilers/RoomGeometryStatistics.cs`.
 - Risk: low. Check: B, T-all goldens unchanged.
 - Depends on: TL-03, TL-11 to TL-13, TL-14.
 

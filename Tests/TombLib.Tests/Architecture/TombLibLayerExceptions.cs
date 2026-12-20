@@ -47,10 +47,7 @@ internal static class TombLibLayerExceptions
         new("Wad/WadSounds.cs", "GetFormattedList reads the level.", "TombLib.LevelData.Level", "TombLib.LevelData.TRVersion"),
         new("GeometryIO/IOSettingsPresets.cs", "The presets scale by the sector size; it becomes a constant below the level model.", "TombLib.LevelData.Level"),
 
-        // The level model reaching into the compilers and the renderer.
-        new("LevelData/Room.cs",
-            "GetGeometryStatistics counts compiled vertices; it moves next to the classic compiler.",
-            "TombLib.LevelData.Compilers.LevelCompilerClassicTR", "TombLib.LevelData.Compilers.tr_room_vertex", "TombLib.LevelData.Compilers.tr_vertex"),
+        // The level model reaching into the renderer.
         new("LevelData/ImportedGeometry.cs", "Imported geometry groups its triangles by material in the Submesh of the renderer folder; that grouping moves below the renderer.",
             "TombLib.Graphics.Submesh"),
     ];

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
 using TombLib.NG;
 using TombLib.Wad.Catalog;
@@ -15,7 +16,8 @@ namespace TombLib.LevelData.Compilers
         // sectors to reference same floordata entry, which in turn DRASTICALLY
         // reduces floordata size (up to 4-5 times).
 
-        private class FloordataSequence
+#nullable enable
+        internal class FloordataSequence
         {
             public List<ushort> FDList { get; private set; } = new List<ushort>();
             public List<byte> PluginList { get; private set; } = new List<byte>();
@@ -45,17 +47,32 @@ namespace TombLib.LevelData.Compilers
                 RecalculateHash();
             }
 
+            // Sequences are equal only when their entries are equal; the hash is the same on every run, so the
+            // packed floordata does not depend on the process.
             private void RecalculateHash()
             {
-                string hash = "";
-                FDList.ForEach(entry => hash += entry.ToString() + " ");
-                PluginList.ForEach(entry => hash += entry.ToString() + " ");
-                _hash = hash.GetHashCode();
+                int hash = StableHash.Add(StableHash.Start, FDList.Count);
+
+                foreach (ushort entry in FDList)
+                    hash = StableHash.Add(hash, entry);
+
+                foreach (byte entry in PluginList)
+                    hash = StableHash.Add(hash, entry);
+
+                _hash = hash;
             }
 
             public override int GetHashCode() => _hash;
-            public override bool Equals(object obj) => (obj != null) && (obj is FloordataSequence) && (((FloordataSequence)obj)._hash == _hash);
+
+            public override bool Equals(object? obj)
+            {
+                return obj is FloordataSequence other &&
+                       other._hash == _hash &&
+                       other.FDList.SequenceEqual(FDList) &&
+                       other.PluginList.SequenceEqual(PluginList);
+            }
         }
+#nullable restore
 
         private bool IsWallSurroundedByWalls(int x, int z, Room room)
         {
