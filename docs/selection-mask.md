@@ -95,7 +95,7 @@ Storage: `Bounds` + `ulong[]? _bits` (null = every cell of Bounds) + `Dictionary
 `SectorPart` = Whole, or Half(corner, surface): `corner` is the triangle's off-diagonal corner (SectorEdge XnZp/XpZp/
 XpZn/XnZn), `surface` is floor or ceiling (they split independently). Geometric naming is used on purpose: face names
 do not map to fixed triangles (RoomGeometry.cs:578-640: `face1` is the flat triangle for XpZn/XnZn but the sloped one
-for XnZp/XpZp), and a 180° transform (EditSectorGeometry 361, Room.cs:1982) keeps the same corner valid.
+for XnZp/XpZp), and a 180 deg transform (EditSectorGeometry 361, Room.cs:1982) keeps the same corner valid.
 - **Valid only where that surface has `DiagonalSplit != None`** (incl. diagonal walls). Non-planar quads that render as two
   triangles stay Whole for now: raising one triangle would move shared corners; when the independent-half-heights
   design lands, widen this one validity rule, the model does not change.
@@ -114,7 +114,7 @@ for XnZp/XpZp), and a 180° transform (EditSectorGeometry 361, Room.cs:1982) kee
   triangle; the solid half emits no horizontal triangle (`!isWall`, 588/607/626), so its `Wall_Diagonal_*` face selects it.
   New helper `SectorHalf.FromFace(sector, face)` -> part.
 - Owner decision: **default = half** on a valid split; setting for the old behaviour (4.3); double-click toggles that
-  cell half ↔ whole (4.2).
+  cell half <-> whole (4.2).
 
 ### 2.4 How each tool treats a half (explicit in the API)
 No overload enumerates "sectors" without choosing: tools call `Cells` (half-aware) or `SectorsWidened()` (explicit
@@ -220,7 +220,7 @@ arrow keys (+Ctrl/Shift) navigate (234-264). The room map (Panel2DMap) selects r
   (Panel3DMouseUp.cs:45-73) and is muscle memory.
 - A free modifier: **none left** - Alt = flip split (Geometry) / pick texture (Face Edit); Shift = rotate sectors / rotate
   texture; Ctrl = corner arrows / rubber band / mirror; Ctrl+Shift is taken by multi-select (3.3).
-- **Recommended: double-click on a sector of the selected room toggles that cell half ↔ whole** (with the setting on:
+- **Recommended: double-click on a sector of the selected room toggles that cell half <-> whole** (with the setting on:
   click = half, double-click = whole; setting off: click = whole, double-click = the half under the cursor). It is unused
   today and is the usual "select more" gesture. Implementation note: the second click's mouse-up must not also cycle the
   arrow - Panel3D gets `OnMouseDoubleClickedLeft`, so set a flag there and skip (or revert) the arrow change.

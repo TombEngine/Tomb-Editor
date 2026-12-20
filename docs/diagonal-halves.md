@@ -159,7 +159,7 @@ Options for the feature:
 
 **Is per-sector memory worth caring about?** Only a little, and this is an estimate:
 - `RoomGeometry` per sector is probably larger than the `Sector` itself. It keeps vertex lists (32 B per vertex), a 64 B `TextureArea` per triangle, the `SharedVertices` dictionary of lists, and the range lookup (RoomGeometry.cs:35-45).
-- Level texture images take 4 B per pixel (16 MB per 2048² page) plus render copies, and wad sound samples add more. I did not measure these; the owner's suspicion that textures and sounds dominate is very likely right.
+- Level texture images take 4 B per pixel (16 MB per 2048^2 page) plus render copies, and wad sound samples add more. I did not measure these; the owner's suspicion that textures and sounds dominate is very likely right.
 - Even 1M sectors x 70 B is about 70 MB, so the sector graph matters only for extreme TEN levels.
 
 ### Memory of subdivisions
