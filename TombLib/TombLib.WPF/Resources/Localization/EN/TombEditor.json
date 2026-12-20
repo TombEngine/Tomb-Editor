@@ -1573,6 +1573,11 @@
             "ListEventSetsDescription": "Lists the volume event sets and the global event sets of the level (Tomb Engine) by index: each with its name, folder, what sets off a volume set, the events that do something (the Lua function and argument of a level script event, or the number of node chains of a node editor event, with the call count) and the number of volumes that run it. The answer has a fingerprint of its values. Changes nothing.",
             "ListTextures": "List textures",
             "ListTexturesDescription": "Lists the level textures by index (the texture ids that sectors.get gives for the faces), with name, path, load state and size in pixels, and the animated texture sets with their kind, speed and frames (the texture index and rectangle in pixels of each frame). The answer has a fingerprint of its values. Changes nothing."
+        },
+        "Placeables": {
+            "Category": "Wads",
+            "List": "List placeable objects",
+            "ListDescription": "Lists what the loaded wads of the level offer to place, as opposed to objects.list, which lists what is placed: every moveable, static mesh and sprite sequence, each with its kind, its item id (the itemId that objects.add takes), its name in the catalog of the engine, its category (lara, enemy, pickup, keyItem, puzzleItem, keyHole, puzzleHole, switch, door, trap, vehicle, aiObject, shatterable, internal or other), the category that the engine catalog gives it, its Tomb Engine slot in a classic level, the wad that has it and the number of sprites of a sprite sequence. The categories are read from the engine catalogs and the property catalog of Tomb Engine, so an enemy or a trap that neither catalog describes is listed as other. Filter by kind, category and name; internal objects (animations of Lara, mesh swaps) are left out unless asked for. The answer is paged (50 objects by default, at most 200): it gives the number of matches, the offset of the page and how many matches remain after it, and counts the objects of the wads by category. Moveables and static meshes are placed with objects.add (kind moveable or static, with the item id); room sprites only in TR1 and TR2, with objects.add kind sprite. The answer has a fingerprint of its values. Changes nothing."
         }
     }
 }
