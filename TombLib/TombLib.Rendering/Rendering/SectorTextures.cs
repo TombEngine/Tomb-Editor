@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData;
@@ -237,421 +239,11 @@ namespace TombLib.Rendering
             // Draw selection
             if (SelectionArea.Contains(new VectorInt2(x, z)))
             {
-                SectorTexture = SectorTexture.None;
                 Color = ColoringInfo.SectorColorScheme.ColorSelection; // Selection color
                 Overlay = Color; // Overlay is the same as color if sector is selected
 
-                if (face.IsFloor())
-                {
-                    switch (SelectionArrow)
-                    {
-                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_up; break;
-                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_right; break;
-                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_down; break;
-                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_left; break;
-                        case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_nw; break;
-                        case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_ne; break;
-                        case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_se; break;
-                        case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_sw; break;
-                    }
-                }
-                else if (face.IsCeiling())
-                {
-                    switch (SelectionArrow)
-                    {
-                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_up; break;
-                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_right; break;
-                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_down; break;
-                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_left; break;
-                        case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_nw; break;
-                        case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_ne; break;
-                        case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_se; break;
-                        case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_sw; break;
-                    }
-                }
-                else
-                {
-                    SectorFaceType faceType = face.GetFaceType();
-
-                    switch (direction)
-                    {
-                        case Direction.PositiveZ:
-                            switch (faceType)
-                            {
-                                case SectorFaceType.Floor:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_up; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_nw; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_ne; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_ne; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_nw; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Ceiling:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_down; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_sw; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_se; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_se; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_sw; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Wall:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_up_down; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                    }
-                                    break;
-                            }
-                            break;
-
-                        case Direction.PositiveX:
-                            switch (faceType)
-                            {
-                                case SectorFaceType.Floor:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_ne; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_up; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_nw; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_ne; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_nw; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Ceiling:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_se; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_down; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_sw; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_se; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_sw; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Wall:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_up_down; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                    }
-                                    break;
-                            }
-                            break;
-
-                        case Direction.NegativeZ:
-                            switch (faceType)
-                            {
-                                case SectorFaceType.Floor:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_ne; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_up; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_nw; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_ne; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_nw; break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Ceiling:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_se; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_down; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_sw; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_se; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_sw; break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Wall:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_up_down; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                    }
-                                    break;
-                            }
-                            break;
-
-                        case Direction.NegativeX:
-                            switch (faceType)
-                            {
-                                case SectorFaceType.Floor:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_nw; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_ne; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_up; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_nw; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_ne; break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Ceiling:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_sw; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_se; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_down; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_sw; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_se; break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Wall:
-                                    switch (SelectionArrow)
-                                    {
-                                        case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                        case ArrowType.EdgeE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                        case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_up_down; break;
-                                        case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                        case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                        case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                    }
-                                    break;
-                            }
-                            break;
-
-                        case Direction.Diagonal:
-                            switch (faceType)
-                            {
-                                case SectorFaceType.Floor:
-                                    switch (room.Sectors[x, z].Floor.DiagonalSplit)
-                                    {
-                                        case DiagonalSplit.XnZp: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN:
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_ne; break;
-                                                case ArrowType.EdgeS:
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_nw; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_ne; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_nw; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XnZn: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeS:
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_nw; break;
-                                                case ArrowType.EdgeN:
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_ne; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_ne; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_nw; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XpZn: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN:
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_nw; break;
-                                                case ArrowType.EdgeS:
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_ne; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_nw; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_ne; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XpZp: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN:
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_nw; break;
-                                                case ArrowType.EdgeS:
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_ne; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_nw; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_ne; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                            }
-                                            break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Ceiling:
-                                    switch (room.Sectors[x, z].Floor.DiagonalSplit)
-                                    {
-                                        case DiagonalSplit.XnZp: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN:
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_se; break;
-                                                case ArrowType.EdgeS:
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_sw; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_se; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_sw; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XnZn: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeS:
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_sw; break;
-                                                case ArrowType.EdgeN:
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_se; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_se; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_sw; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XpZn: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN:
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_sw; break;
-                                                case ArrowType.EdgeS:
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_se; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_sw; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_se; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XpZp: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN:
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_sw; break;
-                                                case ArrowType.EdgeS:
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_se; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_sw; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_se; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                            }
-                                            break;
-                                    }
-                                    break;
-
-                                case SectorFaceType.Wall:
-                                    switch (room.Sectors[x, z].Floor.DiagonalSplit)
-                                    {
-                                        case DiagonalSplit.XnZp: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XnZn: //OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XpZn: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                            }
-                                            break;
-
-                                        case DiagonalSplit.XpZp: // OK
-                                            switch (SelectionArrow)
-                                            {
-                                                case ArrowType.EdgeN: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.EdgeE: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.EdgeS: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.EdgeW: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.CornerNW: SectorTexture = SectorTexture.arrow_nw_sw; break;
-                                                case ArrowType.CornerNE: SectorTexture = SectorTexture.cross; break;
-                                                case ArrowType.CornerSE: SectorTexture = SectorTexture.arrow_ne_se; break;
-                                                case ArrowType.CornerSW: SectorTexture = SectorTexture.cross; break;
-                                            }
-                                            break;
-                                    }
-                                    break;
-                            }
-                            break;
-                    }
-                }
+                var faceType = direction == Direction.None ? default : face.GetFaceType();
+                SectorTexture = GetSelectionTexture(SelectionArrow, direction, faceType, room.Sectors[x, z].Floor.DiagonalSplit);
             }
 
             return new SectorTextureResult
@@ -664,6 +256,410 @@ namespace TombLib.Rendering
                 Selected = (SelectionArea.Contains(new VectorInt2(x, z))),
                 Highlighted = (HighlightArea.Contains(new VectorInt2(x, z)))
             };
+        }
+
+        /// <summary>Maps a selection handle to the overlay on a horizontal, vertical or diagonal face.</summary>
+        public static SectorTexture GetSelectionTexture(ArrowType arrow, Direction direction, SectorFaceType faceType, DiagonalSplit split)
+        {
+            var texture = SectorTexture.None;
+
+            if (direction == Direction.None)
+            {
+                switch (arrow)
+                {
+                    case ArrowType.EdgeN: texture = SectorTexture.arrow_up; break;
+                    case ArrowType.EdgeE: texture = SectorTexture.arrow_right; break;
+                    case ArrowType.EdgeS: texture = SectorTexture.arrow_down; break;
+                    case ArrowType.EdgeW: texture = SectorTexture.arrow_left; break;
+                    case ArrowType.CornerNW: texture = SectorTexture.arrow_nw; break;
+                    case ArrowType.CornerNE: texture = SectorTexture.arrow_ne; break;
+                    case ArrowType.CornerSE: texture = SectorTexture.arrow_se; break;
+                    case ArrowType.CornerSW: texture = SectorTexture.arrow_sw; break;
+                }
+            }
+            else
+            {
+                switch (direction)
+                {
+                    case Direction.PositiveZ:
+                        switch (faceType)
+                        {
+                            case SectorFaceType.Floor:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_up; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_nw; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_ne; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.arrow_ne; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.arrow_nw; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                }
+                                break;
+
+                            case SectorFaceType.Ceiling:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_down; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_sw; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_se; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.arrow_se; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.arrow_sw; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                }
+                                break;
+
+                            case SectorFaceType.Wall:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_up_down; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_nw_sw; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_ne_se; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.arrow_ne_se; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.arrow_nw_sw; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                }
+                                break;
+                        }
+                        break;
+
+                    case Direction.PositiveX:
+                        switch (faceType)
+                        {
+                            case SectorFaceType.Floor:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_ne; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_up; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_nw; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.arrow_ne; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.arrow_nw; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                }
+                                break;
+
+                            case SectorFaceType.Ceiling:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_se; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_down; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_sw; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.arrow_se; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.arrow_sw; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                }
+                                break;
+
+                            case SectorFaceType.Wall:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_ne_se; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_up_down; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_nw_sw; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.arrow_ne_se; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.arrow_nw_sw; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                }
+                                break;
+                        }
+                        break;
+
+                    case Direction.NegativeZ:
+                        switch (faceType)
+                        {
+                            case SectorFaceType.Floor:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_ne; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_up; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_nw; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.arrow_ne; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.arrow_nw; break;
+                                }
+                                break;
+
+                            case SectorFaceType.Ceiling:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_se; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_down; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_sw; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.arrow_se; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.arrow_sw; break;
+                                }
+                                break;
+
+                            case SectorFaceType.Wall:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.arrow_ne_se; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_up_down; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_nw_sw; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.arrow_ne_se; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.arrow_nw_sw; break;
+                                }
+                                break;
+                        }
+                        break;
+
+                    case Direction.NegativeX:
+                        switch (faceType)
+                        {
+                            case SectorFaceType.Floor:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_nw; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_ne; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_up; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.arrow_nw; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.arrow_ne; break;
+                                }
+                                break;
+
+                            case SectorFaceType.Ceiling:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_sw; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_se; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_down; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.arrow_sw; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.arrow_se; break;
+                                }
+                                break;
+
+                            case SectorFaceType.Wall:
+                                switch (arrow)
+                                {
+                                    case ArrowType.EdgeN: texture = SectorTexture.arrow_nw_sw; break;
+                                    case ArrowType.EdgeE: texture = SectorTexture.cross; break;
+                                    case ArrowType.EdgeS: texture = SectorTexture.arrow_ne_se; break;
+                                    case ArrowType.EdgeW: texture = SectorTexture.arrow_up_down; break;
+                                    case ArrowType.CornerNW: texture = SectorTexture.arrow_nw_sw; break;
+                                    case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                    case ArrowType.CornerSW: texture = SectorTexture.arrow_ne_se; break;
+                                }
+                                break;
+                        }
+                        break;
+
+                    case Direction.Diagonal:
+                        switch (faceType)
+                        {
+                            case SectorFaceType.Floor:
+                                switch (split)
+                                {
+                                    case DiagonalSplit.XnZp: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN:
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_ne; break;
+                                            case ArrowType.EdgeS:
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_nw; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.arrow_ne; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.arrow_nw; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XnZn: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeS:
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_nw; break;
+                                            case ArrowType.EdgeN:
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_ne; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.arrow_ne; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.arrow_nw; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XpZn: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN:
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_nw; break;
+                                            case ArrowType.EdgeS:
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_ne; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.arrow_nw; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.arrow_ne; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XpZp: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN:
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_nw; break;
+                                            case ArrowType.EdgeS:
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_ne; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.arrow_nw; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.arrow_ne; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                        }
+                                        break;
+                                }
+                                break;
+
+                            case SectorFaceType.Ceiling:
+                                switch (split)
+                                {
+                                    case DiagonalSplit.XnZp: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN:
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_se; break;
+                                            case ArrowType.EdgeS:
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_sw; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.arrow_se; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.arrow_sw; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XnZn: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeS:
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_sw; break;
+                                            case ArrowType.EdgeN:
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_se; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.arrow_se; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.arrow_sw; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XpZn: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN:
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_sw; break;
+                                            case ArrowType.EdgeS:
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_se; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.arrow_sw; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.arrow_se; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XpZp: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN:
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_sw; break;
+                                            case ArrowType.EdgeS:
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_se; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.arrow_sw; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.arrow_se; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                        }
+                                        break;
+                                }
+                                break;
+
+                            case SectorFaceType.Wall:
+                                switch (split)
+                                {
+                                    case DiagonalSplit.XnZp: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.EdgeS: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.arrow_nw_sw; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XnZn: //OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.EdgeS: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XpZn: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.EdgeS: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.arrow_ne_se; break;
+                                        }
+                                        break;
+
+                                    case DiagonalSplit.XpZp: // OK
+                                        switch (arrow)
+                                        {
+                                            case ArrowType.EdgeN: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.EdgeE: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.EdgeS: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.EdgeW: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.CornerNW: texture = SectorTexture.arrow_nw_sw; break;
+                                            case ArrowType.CornerNE: texture = SectorTexture.cross; break;
+                                            case ArrowType.CornerSE: texture = SectorTexture.arrow_ne_se; break;
+                                            case ArrowType.CornerSW: texture = SectorTexture.cross; break;
+                                        }
+                                        break;
+                                }
+                                break;
+                        }
+                        break;
+                }
+            }
+
+            return texture;
         }
     }
 }

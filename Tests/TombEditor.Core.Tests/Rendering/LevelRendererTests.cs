@@ -404,6 +404,46 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void GeometrySelectionChangesArrowsAndRoomsWithoutRebuildingTheFloor()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        var other = new Room(level, 4, 4, Vector3.One);
+        var colors = new SectorColoringInfo(new ColorScheme { ColorSelection = new Vector4(0, 0.8f, 0, 1) });
+        var sector = new RectangleInt2(3, 3, 3, 3);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        byte[] Draw(Room active, ArrowType arrow, RectangleInt2 area)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, active,
+                area, default, arrow, colors, false, false, false, false, false, false, false,
+                false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        var floor = Draw(room, ArrowType.EntireFace, default);
+        var selections = new List<byte[]>();
+
+        foreach (var arrow in Enum.GetValues<ArrowType>())
+        {
+            var selected = Draw(room, arrow, sector);
+            Assert.IsFalse(floor.AsSpan().SequenceEqual(selected), arrow.ToString());
+            Assert.IsFalse(selections.Any(previous => previous.AsSpan().SequenceEqual(selected)), arrow.ToString());
+            selections.Add(selected);
+            CollectionAssert.AreEqual(floor, Draw(other, arrow, sector));
+        }
+
+        CollectionAssert.AreEqual(floor, Draw(room, ArrowType.EdgeN, default));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void TexturedSelectionUsesSchemeOutlineAndHighlightBrightensTheFace()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

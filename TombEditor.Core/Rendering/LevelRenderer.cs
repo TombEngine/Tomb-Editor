@@ -6,6 +6,8 @@ using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 
@@ -64,7 +66,19 @@ public sealed class LevelRenderer : IDisposable
     private readonly SamplerHandle[]        _scratchSamp     = new SamplerHandle[1];
     private readonly VertexBufferBinding[]  _scratchVb       = new VertexBufferBinding[1];
 
-    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 256)]
+    // One horizontal face, three wall bands per compass direction and per diagonal split.
+    [InlineArray(28)]
+    private struct ArrowTable
+    {
+        private ArrowTile _first;
+    }
+
+    private readonly record struct ArrowTile(uint Start, uint End, uint Layer, uint Overlay);
+
+    private ArrowTable _arrows;
+    private ArrowType? _cachedArrow;
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 768)]
     private struct ViewParams
     {
         public SceneView Scene;
@@ -82,6 +96,7 @@ public sealed class LevelRenderer : IDisposable
         public Vector3 SelectionOutline;
         public RectangleInt2 SelectionArea;
         public RectangleInt2 HighlightArea;
+        public ArrowTable Arrows;
     }
 
     // Packed vertex layout (28 B):
@@ -113,7 +128,7 @@ public sealed class LevelRenderer : IDisposable
         uint g = (uint)Math.Clamp((int)(c.Y * scale + 0.5f), 0, 255);
         uint b = (uint)Math.Clamp((int)(c.Z * scale + 0.5f), 0, 255);
         // The alpha byte is mode-dependent metadata, not opacity: in Geometry
-        // mode it is the sector-overlay flag (255 = composite sprite add/sub),
+        // mode it encodes the arrow index, dimming and sector overlay flags,
         // in Texturing / Lighting mode it carries the face BlendMode (0-15).
         uint a = Math.Clamp(alphaByte, 0u, 255u);
         return r | (g << 8) | (b << 16) | (a << 24);
@@ -251,6 +266,19 @@ public sealed class LevelRenderer : IDisposable
             vp.BrushRotation = brush.Rotation;
         }
 
+        if (scene.Level != null)
+        {
+            EnsureAtlas(scene.Level, scene.ObjectQuality, visibleRooms);
+
+            if (scene.DrawKind == RenderScene.RoomDrawKind.Geometry)
+            {
+                if (_cachedArrow != scene.SelectionArrow)
+                    UpdateArrowTable(scene.SelectionArrow, _atlas!);
+
+                vp.Arrows = _arrows;
+            }
+        }
+
         // Same params with a reduced RoomAlpha - bound for the hidden-room pass.
         var vpHidden = vp;
         vpHidden.Scene.RoomAlpha = 0.4f;
@@ -262,8 +290,6 @@ public sealed class LevelRenderer : IDisposable
 
         if (scene.Level != null)
         {
-            EnsureAtlas(scene.Level, scene.ObjectQuality, visibleRooms);
-
             // Warning tiles are baked into the UVs and depend on the target engine.
             float maxTexCoordSpan = scene.Level.IsTombEngine ? 1024.0f : 256.0f;
 
@@ -436,12 +462,48 @@ public sealed class LevelRenderer : IDisposable
             _objects?.InvalidateAll();
         }
 
+        _cachedArrow = null;
         _atlas = new TextureAtlas(_device, level, quality: quality);
         _atlasQuality = quality;
         _atlasLevel = level;
         // Mesh UVs depend on the atlas layout, so previously cached meshes
         // (built against the OLD atlas) become invalid the moment we swap.
         DropRoomMeshes();
+    }
+
+    private static int ArrowIndex(Direction direction, SectorFaceType type, DiagonalSplit split)
+    {
+        if (direction == Direction.None)
+            return 0;
+
+        int group = direction == Direction.Diagonal ? 4 + (int)split : (int)direction - 1;
+        return 1 + group * 3 + (int)type;
+    }
+
+    private void UpdateArrowTable(ArrowType arrow, TextureAtlas atlas)
+    {
+        SetTile(Direction.None, default, default);
+
+        for (var type = SectorFaceType.Floor; type <= SectorFaceType.Wall; type++)
+        {
+            for (var direction = Direction.PositiveZ; direction <= Direction.NegativeX; direction++)
+                SetTile(direction, type, default);
+
+            for (var split = DiagonalSplit.None; split <= DiagonalSplit.XnZn; split++)
+                SetTile(Direction.Diagonal, type, split);
+        }
+
+        _cachedArrow = arrow;
+
+        void SetTile(Direction direction, SectorFaceType type, DiagonalSplit split)
+        {
+            var texture = SectorTextureDefault.GetSelectionTexture(arrow, direction, type, split);
+            var (layer, start) = atlas.GetSectorOverlayUv(texture, Vector2.Zero);
+            var (_, end) = atlas.GetSectorOverlayUv(texture, Vector2.One);
+            _arrows[ArrowIndex(direction, type, split)] = new ArrowTile(Pack(start), Pack(end), (uint)layer, texture == SectorTexture.None ? 0u : 1u);
+        }
+
+        static uint Pack(Vector2 uv) => PackUNorm16(uv.X) | ((uint)PackUNorm16(uv.Y) << 16);
     }
 
     private RoomMesh GetOrCreateRoomMesh(Room room, in RenderScene scene)
@@ -451,11 +513,6 @@ public sealed class LevelRenderer : IDisposable
         if (_roomMeshes.TryGetValue(key, out var existing))
             return existing;
 
-        bool selected = ReferenceEquals(room, scene.SelectedRoom);
-        var empty = new RectangleInt2(-1, -1, -1, -1);
-        _sectorTextures.SelectionArea = selected ? scene.SelectionArea : empty;
-        _sectorTextures.HighlightArea = selected ? scene.HighlightArea : empty;
-        _sectorTextures.SelectionArrow = selected ? scene.SelectionArrow : ArrowType.EntireFace;
         _sectorTextures.ColoringInfo = scene.ColoringInfo;
         _sectorTextures.DrawIllegalSlopes = scene.ShowIllegalSlopes;
         _sectorTextures.DrawSlideDirections = scene.ShowSlideDirections;
@@ -504,7 +561,7 @@ public sealed class LevelRenderer : IDisposable
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
     }
 
-    internal void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
+    private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
         if (_roomMeshes.Remove(new RoomMeshKey(room, kind), out var mesh))
             _device.Destroy(mesh.Vb);
@@ -576,10 +633,12 @@ public sealed class LevelRenderer : IDisposable
             Vector3 c0, c1, c2;
             Vector2 uv0, uv1, uv2;
             uint    layer = (uint)_atlas.WhitePixelLayer;
-            bool    overlay = false;
+            uint alphaByte;
 
             if (textured)
             {
+                alphaByte = Math.Min((uint)ta.BlendMode, 15u);
+
                 if (ta.TextureIsUnavailable)
                 {
                     (int ul, Vector2 u0) = _atlas.GetUnavailableUv(eu0);
@@ -620,6 +679,10 @@ public sealed class LevelRenderer : IDisposable
             else
             {
                 var res = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
+                var direction = faceId.Face.GetDirection();
+                var type = direction == Direction.None ? default : faceId.Face.GetFaceType();
+                var split = room.Sectors[faceId.Position.X, faceId.Position.Y].Floor.DiagonalSplit;
+                alphaByte = ((uint)ArrowIndex(direction, type, split) << 2) | (res.Dimmed ? 2u : 0u);
                 var color = res.SectorTexture == SectorTexture.None ? res.Color : res.Overlay;
                 c0 = c1 = c2 = new Vector3(color.X, color.Y, color.Z) * (res.Dimmed ? 0.7f : 1.0f);
 
@@ -630,7 +693,7 @@ public sealed class LevelRenderer : IDisposable
                     var (_,       ov2) = _atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu2));
                     uv0 = ov0; uv1 = ov1; uv2 = ov2;
                     layer   = (uint)ovLayer;
-                    overlay = true;
+                    alphaByte |= 1u;
                 }
                 else
                 {
@@ -638,7 +701,6 @@ public sealed class LevelRenderer : IDisposable
                 }
             }
 
-            uint alphaByte = textured ? Math.Min((uint)ta.BlendMode, 15u) : (overlay ? 255u : 0u);
             // Keep the 28-byte vertex layout. Each face carries its sector even on shared edges.
             layer |= (uint)faceId.Position.X << 8 | (uint)faceId.Position.Y << 20;
 

@@ -33,6 +33,7 @@ cbuffer ViewParams : register(b0)
     float3 SelectionOutline;
     int4 SelectionArea;
     int4 HighlightArea;
+    uint4 Arrows[28];
 };
 
 VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
@@ -41,10 +42,7 @@ VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
 struct VsIn
 {
     VK_LOCATION(0) float3 PositionWS : POSITION;
-    // Color.rgb = vertex tint (sector classification colour, or lighting in
-    // texturing mode). Color.a is a sector-overlay flag (1.0 = sprite is a
-    // SectorTexture arrow/icon and should be additively/subtractively
-    // composited like the legacy shader, 0.0 = plain multiply).
+    // Alpha carries the blend mode or the geometry arrow index and overlay flags.
     VK_LOCATION(1) float4 Color      : COLOR;
     VK_LOCATION(2) float2 Uv         : TEXCOORD0;
     VK_LOCATION(3) float2 GridUv     : TEXCOORD1;
@@ -93,6 +91,11 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.WorldPosition = input.PositionWS;
     o.Layer = input.Layer & 63u;
 
+    uint flags = (uint)(input.Color.a * 255.0 + 0.5);
+
+    if (GridEnabled >= 0.5)
+        o.Color.a = flags & 1u;
+
     if (activeRoom != 0u)
     {
         int2 sector = int2((input.Layer >> 8) & 4095u, input.Layer >> 20);
@@ -101,7 +104,23 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
             o.Layer |= 64u;
 
         if (all(sector >= SelectionArea.xy) && all(sector <= SelectionArea.zw))
-            o.Layer |= input.Layer & 128u;
+        {
+            if (GridEnabled >= 0.5)
+            {
+                uint4 tile = Arrows[flags >> 2];
+                float2 start = float2(tile.x & 65535u, tile.x >> 16);
+                float2 end = float2(tile.y & 65535u, tile.y >> 16);
+                o.Uv = lerp(start, end, abs(input.GridUv)) / 65535.0;
+                o.Layer = (o.Layer & 64u) | tile.z;
+                float dim = (flags & 2u) != 0u ? 0.7 : 1.0;
+                o.Color.rgb = floor(saturate(SelectionOutline * dim) * 255.0 + 0.5) / 255.0;
+                o.Color.a = tile.w;
+            }
+            else
+            {
+                o.Layer |= input.Layer & 128u;
+            }
+        }
     }
 
     return o;
