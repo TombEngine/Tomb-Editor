@@ -41,6 +41,14 @@ Prompt for an item session:
 > (no pull request), and write `NOTES-AG-nn.md` at the branch root: what was built, what is not verified, and what to
 > check on Windows. Never push to `Nickelony/Cleanup`, `master`, `develop` or `agents/integration`.
 
+## TombLib cleanup and split
+
+The dependency map, the cleanup of code that IDEKit or the framework already covers, the golden safety net and the
+split of TombLib into a platform-neutral `TombLib.Data` and the Windows parts are planned in
+[tomblib-architecture.md](tomblib-architecture.md), with lanes TL-00 to TL-34. TL-00 and the goldens (TL-10 to TL-13,
+TL-17) add only tests and run alongside the agent waves; the moves wait for the waves. Section 7 of that file says where
+the agent waves put new TombLib code.
+
 ## Planned tooling: formatters
 
 The repository will format code with XAML Styler, dotnet format, Stanza and CSharpier. Once their configurations are in
