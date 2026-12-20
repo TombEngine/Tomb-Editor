@@ -1,0 +1,60 @@
+name: Vulkan renderer tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renderer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      TOMBEDITOR_VK_VALIDATION: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Lavapipe and validation layers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-validationlayers vulkan-tools
+          icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          test -f "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+
+      - name: Install MoltenVK and validation layers
+        if: runner.os == 'macOS'
+        run: |
+          brew install vulkan-loader molten-vk vulkan-validationlayers vulkan-tools
+          icd=$(find -L "$(brew --prefix molten-vk)" -name 'MoltenVK_icd.json' -print -quit)
+          layer=$(find -L "$(brew --prefix vulkan-validationlayers)" -name 'VkLayer_khronos_validation.json' -print -quit)
+          test -f "$icd"
+          test -f "$layer"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VK_LAYER_PATH=$(dirname "$layer")" >> "$GITHUB_ENV"
+          echo "DYLD_LIBRARY_PATH=$(brew --prefix vulkan-loader)/lib:$(brew --prefix)/lib" >> "$GITHUB_ENV"
+
+      - name: Report Vulkan adapters and layers
+        run: vulkaninfo --summary
+
+      - name: Test graphics and WAD previews
+        run: dotnet test Tests/TombLib.Rendering.Graphics.Tests -c Release --logger trx --results-directory TestResults
+
+      - name: Test level rendering
+        run: dotnet test Tests/TombEditor.Core.Tests -c Release --logger trx --results-directory TestResults
+
+      - name: Collect rendering test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderer-${{ matrix.os }}
+          path: TestResults/*.trx
