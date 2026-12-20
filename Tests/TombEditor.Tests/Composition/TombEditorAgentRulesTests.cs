@@ -13,6 +13,7 @@ using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
+using TombEditor.Commands.Texturing;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
@@ -97,7 +98,9 @@ public class TombEditorAgentRulesTests
         ObjectsCommandIds.List,
         ObjectsCommandIds.Get,
         TextViewCommandIds.Map,
-        TextViewCommandIds.Section
+        TextViewCommandIds.Section,
+        TexturingCommandIds.Preview,
+        TexturingCommandIds.Sheet
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
@@ -515,6 +518,9 @@ public class TombEditorAgentRulesTests
             if (outcome == CommandRunOutcome.Completed)
                 runs.TryAdd(id, (Selection.InSectors, arguments));
         }
+
+        foreach ((string id, Func<Editor, FixtureHandles, string?> arguments) in TexturingCommandTests.AgentRuns())
+            runs.TryAdd(id, (Selection.InRoom, arguments));
 
         runs.TryAdd(RoomCommandIds.List, (Selection.InRoom, (_, _) => null));
         runs.TryAdd(RoomCommandIds.Get, (Selection.InRoom, (_, _) => "{\"room\": 0}"));

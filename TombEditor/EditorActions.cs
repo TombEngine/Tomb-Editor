@@ -21,6 +21,7 @@ using TextDataFormat = System.Windows.TextDataFormat;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Texturing;
 using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Features.Dialogs.FlybyCamera;
@@ -44,6 +45,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorServices;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.Texturing;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Rendering;
 using TombLib.Services;
@@ -1697,7 +1699,7 @@ namespace TombEditor
 
         // Pushes the undo step of a texture application. When the application switches the room to a skybox, the
         // step holds the geometry and the room properties, so one undo restores both, and the switch happens here.
-        private static void PushTextureUndo(Room room, TextureArea texture)
+        internal static void PushTextureUndo(Room room, TextureArea texture)
         {
             if (!ShouldAutoSwitchToSkybox(room, texture))
             {
@@ -1709,8 +1711,12 @@ namespace TombEditor
             SwitchToSkybox(room);
         }
 
-        private static bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true)
+        // The options of an agent command give the UV fixer and the warnings explicitly; without them the toolbar and the configuration decide.
+        internal static bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true, FaceTexturingOptions? options = null)
         {
+            bool uvFixer = options?.UvFixer ?? _editor.Tool.TextureUVFixer;
+            bool warn = options?.WarnAboutAttributes ?? true;
+
             // Callers that push their own undo step switch the room before this point. Only callers that disabled
             // undo (brush and grid-paint drags) get here with the switch pending, and it gets its own step.
             if (ShouldAutoSwitchToSkybox(room, texture))
@@ -1730,7 +1736,7 @@ namespace TombEditor
             // HACK: Ceiling vertex order is hardly messed up, we need to do some transforms.
             if (autocorrectCeiling && face.IsCeiling()) texture.Mirror();
 
-            if (!_editor.Tool.TextureUVFixer ||
+            if (!uvFixer ||
                 (shape == FaceShape.Triangle && texture.TextureIsTriangle))
             {
                 if (shape == FaceShape.Triangle)
@@ -1745,7 +1751,8 @@ namespace TombEditor
                 if (textureApplied)
                 {
                     TextureArea currentTexture = sector.GetFaceTexture(face);
-                    CheckTextureAttributes(room, pos, face, currentTexture);
+                    if (warn)
+                        CheckTextureAttributes(room, pos, face, currentTexture);
                     room.RoomGeometry.UpdateFaceTexture(pos.X, pos.Y, face, currentTexture, wasDoubleSided);
                 }
 
@@ -1926,7 +1933,8 @@ namespace TombEditor
             if (textureApplied)
             {
                 TextureArea currentTexture = sector.GetFaceTexture(face);
-                CheckTextureAttributes(room, pos, face, currentTexture);
+                if (warn)
+                    CheckTextureAttributes(room, pos, face, currentTexture);
                 room.RoomGeometry.UpdateFaceTexture(pos.X, pos.Y, face, currentTexture, wasDoubleSided);
             }
 
@@ -2176,7 +2184,7 @@ namespace TombEditor
             return new float[2] { minHeight, maxHeight };
         }
 
-        public static void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[] overrideHeights = null)
+        public static void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[] overrideHeights = null, FaceTexturingOptions? options = null)
         {
             if (subdivisions < 0 || iteration < 0)
                 subdivisions = 0;
@@ -2265,11 +2273,11 @@ namespace TombEditor
                     }
                 }
 
-                ApplyTextureToFace(room, pos, segment.Key, processedTexture);
+                ApplyTextureToFace(room, pos, segment.Key, processedTexture, options: options);
             }
         }
 
-        public static void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false)
+        public static void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false, FaceTexturingOptions? options = null)
         {
             if (!disableUndo)
                 PushTextureUndo(room, texture);
@@ -2295,65 +2303,43 @@ namespace TombEditor
                         {
                             case Direction.PositiveZ:
                             case Direction.NegativeZ:
-                                TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null);
+                                TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options);
                                 break;
 
                             case Direction.PositiveX:
                             case Direction.NegativeX:
-                                TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null);
+                                TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options);
                                 break;
 
                             case Direction.Diagonal:
-                                TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture);
+                                TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture, options: options);
                                 break;
                         }
                     }
             }
             else
             {
-                Vector2 verticalUVStride = (texture.TexCoord3 - texture.TexCoord2) / (area.Y1 - area.Y0 + 1);
-                Vector2 horizontalUVStride = (texture.TexCoord2 - texture.TexCoord1) / (area.X1 - area.X0 + 1);
-
-                for (int x = area.X0, x1 = 0; x <= area.X1; x++, x1++)
+                for (int x = area.X0; x <= area.X1; x++)
                 {
-                    Vector2 currentX = horizontalUVStride * x1;
-
-                    for (int z = area.Y0, z1 = 0; z <= area.Y1; z++, z1++)
+                    for (int z = area.Y0; z <= area.Y1; z++)
                     {
                         if (room.CoordinateInvalid(x, z) || (workArea != SectorSelection.None && !workArea.Area.Contains(new VectorInt2(x, z))))
                             continue;
 
-                        TextureArea currentTexture = texture;
-                        Vector2 currentZ = verticalUVStride * z1;
-
-                        currentTexture.ParentArea = texture.GetRect();
-                        currentTexture.TexCoord0 -= currentZ - currentX;
-                        currentTexture.TexCoord1 = currentTexture.TexCoord0 - verticalUVStride;
-                        currentTexture.TexCoord3 = currentTexture.TexCoord0 + horizontalUVStride;
-                        currentTexture.TexCoord2 = currentTexture.TexCoord0 + horizontalUVStride - verticalUVStride;
-
-                        // Round textures to 5 decimal digits
-                        currentTexture.TexCoord0.X = (float)Math.Round(currentTexture.TexCoord0.X, 5);
-                        currentTexture.TexCoord0.Y = (float)Math.Round(currentTexture.TexCoord0.Y, 5);
-                        currentTexture.TexCoord1.X = (float)Math.Round(currentTexture.TexCoord1.X, 5);
-                        currentTexture.TexCoord1.Y = (float)Math.Round(currentTexture.TexCoord1.Y, 5);
-                        currentTexture.TexCoord2.X = (float)Math.Round(currentTexture.TexCoord2.X, 5);
-                        currentTexture.TexCoord2.Y = (float)Math.Round(currentTexture.TexCoord2.Y, 5);
-                        currentTexture.TexCoord3.X = (float)Math.Round(currentTexture.TexCoord3.X, 5);
-                        currentTexture.TexCoord3.Y = (float)Math.Round(currentTexture.TexCoord3.Y, 5);
+                        TextureArea currentTexture = TextureSpan.ForSector(texture, area, new VectorInt2(x, z));
 
                         switch (pickedFace)
                         {
                             case SectorFace.Floor:
                             case SectorFace.Floor_Triangle2:
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor, currentTexture);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor_Triangle2, currentTexture);
+                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor, currentTexture, options: options);
+                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor_Triangle2, currentTexture, options: options);
                                 break;
 
                             case SectorFace.Ceiling:
                             case SectorFace.Ceiling_Triangle2:
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling, currentTexture, false);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling_Triangle2, currentTexture, false);
+                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling, currentTexture, false, options);
+                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling_Triangle2, currentTexture, false, options);
                                 break;
                         }
                     }

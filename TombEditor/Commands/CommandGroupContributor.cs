@@ -163,6 +163,27 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     }
 
     /// <summary>
+    /// Creates the descriptor of a query that answers with data and with attachments, such as pictures: the query adds them to the context of the run. A refusal of the state ends the
+    /// run as unavailable, as for <see cref="Core{TArguments, TResult}"/>.
+    /// </summary>
+    /// <typeparam name="TArguments">The arguments record.</typeparam>
+    /// <typeparam name="TResult">The answer.</typeparam>
+    /// <param name="id">The id of the query, <c>area.action</c>.</param>
+    /// <param name="textKey">The key of the title below <c>TombEditor.Commands</c>, as for <see cref="Core{TArguments, TResult}"/>.</param>
+    /// <param name="run">Runs the query; it attaches through the context (<see cref="CommandContext.Attach"/>).</param>
+    /// <returns>The descriptor.</returns>
+    protected CommandDescriptor Query<TArguments, TResult>(string id, string textKey, Func<TArguments, CommandContext, TResult> run)
+    {
+        return CommandDescriptor.Create<TArguments, TResult>(
+                id,
+                CommandKind.Query,
+                (arguments, context, _) => Task.FromResult(Invoke(() => run(arguments, context))))
+            .WithTitle(Text(textKey))
+            .WithCategory(Text(CategoryKey))
+            .WithDescription(Text(textKey + "Description"));
+    }
+
+    /// <summary>
     /// Gets the text of a key, or the key itself when the language service has none (a container that has no language service).
     /// </summary>
     /// <param name="key">The key below <c>TombEditor.Commands</c>.</param>

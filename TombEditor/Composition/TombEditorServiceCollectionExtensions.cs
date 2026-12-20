@@ -16,6 +16,7 @@ using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
+using TombEditor.Commands.Texturing;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
 using TombLib.Utils;
@@ -132,6 +133,10 @@ public static class TombEditorServiceCollectionExtensions
         // Text views: the queries that draw a room as text, a top-down map and a side section.
         services.AddSingleton<ITextViewServices, TextViewServices>();
         services.AddCommandGroup<TextViewCommandContributor>();
+
+        // Texturing: the pictures of texture tiles, the texturing of faces and the level textures and animated texture sets.
+        services.AddSingleton<ITexturingServices, TexturingServices>();
+        services.AddCommandGroup<TexturingCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();

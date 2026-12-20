@@ -1,0 +1,79 @@
+#nullable enable
+
+using System.Collections.Generic;
+using System.ComponentModel;
+using TombEditor.Commands.LevelInfo;
+
+namespace TombEditor.Commands.Texturing;
+
+/// <summary>What <c>textures.apply</c>, <c>textures.apply-faces</c> and <c>textures.clear</c> answer.</summary>
+/// <param name="Room">The slot of the room.</param>
+/// <param name="Area">The sectors that the command worked on.</param>
+/// <param name="FacesMatched">The faces that the command took.</param>
+/// <param name="FacesChanged">The faces whose texture changed.</param>
+/// <param name="Changed">The first faces whose texture changed.</param>
+/// <param name="MoreChanged">The changed faces that are not listed.</param>
+/// <param name="RoomSetToOutside">Whether the room was switched to an outside room.</param>
+/// <param name="Fingerprint">The fingerprint of the face textures of the area.</param>
+public sealed record TexturingResult(
+    [property: Description("The slot of the room.")] int Room,
+    [property: Description("The sectors that the command worked on, in the coordinates of the room.")] SectorRect Area,
+    [property: Description("The number of faces that the faces rule or the list took.")] int FacesMatched,
+    [property: Description("The number of faces whose texture changed; a face that already had the texture is not counted.")] int FacesChanged,
+    [property: Description("The faces whose texture changed, at most 64; read their textures back with sectors.get and faces: true.")] IReadOnlyList<FaceAddress> Changed,
+    [property: Description("The number of changed faces that are not listed in changed.")] int MoreChanged,
+    [property: Description("Whether the room was switched to an outside room (a skybox) because a face became invisible, as the settings of the user ask.")] bool RoomSetToOutside,
+    [property: Description("The fingerprint of the textures of every face of the area after the change.")] string Fingerprint);
+
+/// <summary>What <c>textures.copy-room</c> answers.</summary>
+/// <param name="SourceRoom">The slot of the source room.</param>
+/// <param name="SourceArea">The sectors that were copied.</param>
+/// <param name="TargetRoom">The slot of the target room.</param>
+/// <param name="TargetArea">The sectors that took the texturing.</param>
+/// <param name="FacesCopied">The faces whose texture changed.</param>
+/// <param name="FacesSkipped">The textured faces of the source that the target does not draw.</param>
+/// <param name="Changed">The first faces whose texture changed.</param>
+/// <param name="MoreChanged">The changed faces that are not listed.</param>
+/// <param name="Fingerprint">The fingerprint of the face textures of the target area.</param>
+public sealed record CopyTexturingResult(
+    [property: Description("The slot of the room that the texturing was copied from.")] int SourceRoom,
+    [property: Description("The sectors of the source room that were copied.")] SectorRect SourceArea,
+    [property: Description("The slot of the room that the texturing was copied to.")] int TargetRoom,
+    [property: Description("The sectors of the target room that took the texturing.")] SectorRect TargetArea,
+    [property: Description("The number of faces of the target whose texture changed.")] int FacesCopied,
+    [property: Description("The number of textured faces of the source that the target room does not draw (where the rooms differ in shape), which were left out.")] int FacesSkipped,
+    [property: Description("The faces of the target whose texture changed, at most 64.")] IReadOnlyList<FaceAddress> Changed,
+    [property: Description("The number of changed faces that are not listed in changed.")] int MoreChanged,
+    [property: Description("The fingerprint of the textures of every face of the target area after the change.")] string Fingerprint);
+
+/// <summary>What <c>textures.load</c> answers.</summary>
+/// <param name="Loaded">The textures that were added.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
+public sealed record LoadTexturesResult(
+    [property: Description("The textures that were added, with their new indexes, at the end of the list.")] IReadOnlyList<LevelTextureInfo> Loaded,
+    [property: Description("The fingerprint that textures.list answers now; pass it to the next command that names a texture or an animated set by its index.")] string Fingerprint);
+
+/// <summary>What <c>textures.remove</c> answers.</summary>
+/// <param name="Removed">The name of the texture.</param>
+/// <param name="FacesUntextured">The faces that lost their texture.</param>
+/// <param name="FramesRemoved">The frames of animated sets that were removed.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
+public sealed record RemoveTextureResult(
+    [property: Description("The name of the texture that was removed. The textures after it moved down by one index.")] string Removed,
+    [property: Description("The number of faces in the level that showed the texture and are untextured now.")] int FacesUntextured,
+    [property: Description("The number of frames of animated texture sets that showed the texture and were removed; a set left without frames is removed.")] int FramesRemoved,
+    [property: Description("The fingerprint that textures.list answers now.")] string Fingerprint);
+
+/// <summary>What <c>animatedSets.add</c> and <c>animatedSets.edit</c> answer.</summary>
+/// <param name="Set">The set.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
+public sealed record AnimatedSetResult(
+    [property: Description("The animated texture set as textures.list gives it, with its index.")] AnimatedSetInfo Set,
+    [property: Description("The fingerprint that textures.list answers now.")] string Fingerprint);
+
+/// <summary>What <c>animatedSets.remove</c> answers.</summary>
+/// <param name="Removed">The set that was removed.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
+public sealed record RemoveAnimatedSetResult(
+    [property: Description("The set that was removed, as textures.list gave it. The sets after it moved down by one index.")] AnimatedSetInfo Removed,
+    [property: Description("The fingerprint that textures.list answers now.")] string Fingerprint);
