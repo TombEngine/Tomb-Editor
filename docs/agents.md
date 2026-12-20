@@ -142,8 +142,10 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   compiler writes): a vertex that lies inside another face's edge instead of on one of its corners, within a room and
   across portals. With vertex lighting these show as a jump in the light and can show as a crack. Each finding names
   the room, sector and face and suggests a fix (match the neighbouring heights, add a subdivision); the check is pure
-  geometry in `TombLib`, tested, and its findings join the level checks of AG-17. A drawn overlay in the viewport
-  waits for the renderer rewrite (see "Not now").
+  geometry in `TombLib`, tested, and its findings join the level checks of AG-17. In the editor, a "Draw seam
+  cracks" toggle next to "Draw illegal slopes" tints the faces next to a T-junction with their own color of the
+  color schemes (no warning icon), the same per-face coloring `SectorTextures` uses for illegal slopes, with the
+  findings cached per room until its geometry changes.
 - **AG-28. Enemy pathfinding preview.** Run the pathfinding data generator the level compiler already has (boxes,
   overlaps and zones, per engine: `LevelData/Compilers/Pathfinding*.cs` and its TombEngine version) on demand,
   without a full compile, cached until the level changes, and answer: where each enemy class (the zone types: skeleton,
