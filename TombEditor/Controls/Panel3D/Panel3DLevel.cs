@@ -37,6 +37,7 @@ public partial class Panel3D
             selectionArrow: _editor.SelectedSectors.Arrow,
             coloringInfo: _editor.SectorColoringManager.ColoringInfo,
             showIllegalSlopes: ShowIllegalSlopes,
+            showSeamCracks: ShowSeamCracks,
             showSlideDirections: ShowSlideDirections,
             probeAttributesThroughPortals: _editor.Configuration.UI_ProbeAttributesThroughPortals,
             hideHiddenRooms: DisablePickingForHiddenRooms,
@@ -86,6 +87,16 @@ public partial class Panel3D
 
         _visibility.Invalidate(room);
         _levelRenderer?.InvalidateRoom(room);
+    }
+
+    // Rebuilds the rooms whose seam check reads the faces of a room: the rooms beyond its portals and their flip rooms.
+    private void InvalidateSeamNeighbours(Room room)
+    {
+        foreach (PortalInstance portal in room.Portals)
+        {
+            InvalidateRoom(portal.AdjoiningRoom);
+            InvalidateRoom(portal.AdjoiningRoom.AlternateRoom);
+        }
     }
 
     private void InvalidateLevel()

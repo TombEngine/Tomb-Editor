@@ -74,6 +74,7 @@ namespace TombEditor
         public bool Rendering3D_ShowHorizon { get; set; } = false;
         public bool Rendering3D_ShowAllRooms { get; set; } = false;
         public bool Rendering3D_ShowIllegalSlopes { get; set; } = false;
+        public bool Rendering3D_ShowSeamCracks { get; set; } = false;
         public bool Rendering3D_ShowMoveables { get; set; } = true;
         public bool Rendering3D_ShowStatics { get; set; } = true;
         public bool Rendering3D_ShowImportedGeometry { get; set; } = true;
@@ -224,7 +225,7 @@ namespace TombEditor
             "DrawPortals", "DrawAllRooms", "DrawHorizon",
             "DrawRoomNames", "DrawCardinalDirections",
             "DrawExtraBlendingModes", "HideTransparentFaces", "BilinearFilter", "DrawStaticTint",
-            "DrawIllegalSlopes", "DrawSlideDirections", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
+            "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
             "FlipMap", "|",
             "Copy", "Paste", "Stamp", "|",
             "OpacityNone", "OpacitySolidFaces", "OpacityTraversableFaces", "Mirror","|",

@@ -25,12 +25,12 @@ namespace TombEditor.Tests.Theming;
 [DoNotParallelize]
 public class OptionsThemePickerTests
 {
-    // The view colors in the order of the tab: the 26 colors of the scheme after the preset.
+    // The view colors in the order of the tab: the 27 colors of the scheme after the preset.
     private static readonly string[] s_viewColors =
     [
         "ColorSelection", "Color3DBackground", "Color2DBackground", "ColorFlipRoom", "ColorPortal", "ColorPortalEffect", "ColorPortalFace", "ColorFloor",
         "ColorBorderWall", "ColorWall", "ColorWallLower", "ColorWallUpper", "ColorTrigger", "ColorMonkey", "ColorClimb", "ColorBox", "ColorDeath",
-        "ColorNotWalkable", "ColorBeetle", "ColorTriggerTriggerer", "ColorForceSolidFloor", "ColorIllegalSlope", "ColorSlideDirection", "Color2DRoomsAbove",
+        "ColorNotWalkable", "ColorBeetle", "ColorTriggerTriggerer", "ColorForceSolidFloor", "ColorIllegalSlope", "ColorSeamCrack", "ColorSlideDirection", "Color2DRoomsAbove",
         "Color2DRoomsBelow", "Color2DRoomsMoved"
     ];
 

@@ -1594,6 +1594,12 @@ namespace TombEditor
                 args.Editor.ConfigurationChange();
             });
 
+            AddCommand("DrawSeamCracks", "Draw seam cracks", CommandType.View, delegate (CommandArgs args)
+            {
+                args.Editor.Configuration.Rendering3D_ShowSeamCracks = !args.Editor.Configuration.Rendering3D_ShowSeamCracks;
+                args.Editor.ConfigurationChange();
+            });
+
             AddCommand("DrawMoveables", "Draw moveables", CommandType.View, delegate (CommandArgs args)
             {
                 args.Editor.Configuration.Rendering3D_ShowMoveables = !args.Editor.Configuration.Rendering3D_ShowMoveables;

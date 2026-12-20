@@ -19,6 +19,7 @@ using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Rules;
+using TombEditor.Commands.Seams;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
@@ -113,6 +114,7 @@ public class TombEditorAgentRulesTests
         ObjectsCommandIds.Get,
         TextViewCommandIds.Map,
         TextViewCommandIds.Section,
+        SeamCommandIds.List,
         TexturingCommandIds.Preview,
         TexturingCommandIds.Sheet,
         TexturingAssistantCommandIds.Tiles,
@@ -584,6 +586,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(TextViewCommandIds.Section, (Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
         runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Selection.InRoom, (_, _) => "{\"texture\": 0}"));
         runs.TryAdd(TexturingAssistantCommandIds.Check, (Selection.InRoom, (_, _) => "{\"rooms\": [0]}"));
+        runs.TryAdd(SeamCommandIds.List, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(PlaceablesCommandIds.List, (Selection.InRoom, (_, _) => "{\"category\": \"enemy\"}"));
         runs.TryAdd(LightingAssistantCommandIds.Levels, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(LightingAssistantCommandIds.Check, (Selection.InRoom, (_, _) => "{\"all\": true}"));

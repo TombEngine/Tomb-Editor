@@ -1,0 +1,39 @@
+using System.Numerics;
+using TestSupport;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Rendering;
+
+namespace TombLib.Tests.Rendering;
+
+/// <summary>The sector coloring of the geometry view tints the faces next to a T-junction with the seam crack color of the scheme, only while seam cracks are drawn.</summary>
+[TestClass]
+public class SectorTexturesTests
+{
+    [TestMethod]
+    public void TheFacesNextToAJunctionTakeTheSeamCrackColor_OnlyWhileSeamCracksAreDrawn()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder corridor = builder.AddRoom("Corridor", 12, 3);
+
+        // The raised sector (3, 1) splits the edges of the border walls beside it; the wall at (7, 0) is far from it.
+        corridor.Floor(new RectangleInt2(3, 1, 3, 1), 512);
+        builder.Build();
+
+        Room room = corridor.Room;
+        var textures = new SectorTextureDefault { DrawSeamCracks = true };
+        ColorScheme scheme = textures.ColoringInfo.SectorColorScheme;
+
+        Vector4 beside = textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).Color;
+        Vector4 step = textures.Get(room, 3, 1, SectorFace.Wall_NegativeX_QA).Color;
+        Vector4 far = textures.Get(room, 7, 0, SectorFace.Wall_PositiveZ_Middle).Color;
+
+        textures.DrawSeamCracks = false;
+
+        Assert.AreEqual(scheme.ColorSeamCrack, beside, "The wall whose edge the step splits.");
+        Assert.AreEqual(scheme.ColorSeamCrack, step, "The step that meets the split edge.");
+        Assert.AreEqual(scheme.ColorWall, far);
+        Assert.AreEqual(scheme.ColorWall, textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).Color);
+        Assert.AreEqual(SectorTexture.None, textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).SectorTexture, "The tint draws no icon.");
+    }
+}

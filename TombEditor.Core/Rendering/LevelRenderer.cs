@@ -537,6 +537,7 @@ public sealed class LevelRenderer : IDisposable
 
         _sectorTextures.ColoringInfo = scene.ColoringInfo;
         _sectorTextures.DrawIllegalSlopes = scene.ShowIllegalSlopes;
+        _sectorTextures.DrawSeamCracks = scene.ShowSeamCracks;
         _sectorTextures.DrawSlideDirections = scene.ShowSlideDirections;
         _sectorTextures.ProbeAttributesThroughPortals = scene.ProbeAttributesThroughPortals;
 

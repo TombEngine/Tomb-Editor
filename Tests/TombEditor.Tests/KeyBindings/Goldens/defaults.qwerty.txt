@@ -67,6 +67,7 @@ DrawMoveables | Global | -
 DrawOtherObjects | Global | -
 DrawPortals | Global | -
 DrawRoomNames | Global | -
+DrawSeamCracks | Global | -
 DrawSlideDirections | Global | -
 DrawStatics | Global | -
 DrawVolumes | Global | -

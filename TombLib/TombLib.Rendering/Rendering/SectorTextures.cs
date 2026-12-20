@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -69,8 +70,12 @@ namespace TombLib.Rendering
         public ArrowType SelectionArrow = ArrowType.EntireFace;
         public bool ProbeAttributesThroughPortals = true;
         public bool DrawIllegalSlopes = true;
+        public bool DrawSeamCracks = false;
         public bool DrawSlideDirections = true;
         public bool HideHiddenRooms = true;
+
+        // The T-junctions of the rooms, checked again only when the geometry of a room or of a room beyond its portals changes.
+        private readonly SeamCache _seamCracks = new SeamCache();
 
         public static readonly HashSet<SectorColoringType> IgnoredHighlights = new HashSet<SectorColoringType>
         {
@@ -182,6 +187,10 @@ namespace TombLib.Rendering
                         Color = ColoringInfo.SectorColorScheme.ColorClimb;
                     break;
             }
+
+            // Draw seam cracks: the faces next to a T-junction take their own color, with no icon
+            if (DrawSeamCracks && _seamCracks.FacesOf(room).Contains(new SectorFaceIdentity(x, z, face)))
+                Color = ColoringInfo.SectorColorScheme.ColorSeamCrack;
 
             // Draw slopes
             if (DrawSlideDirections && face.IsFloor() && room.Sectors[x, z].Floor.HasSlope())

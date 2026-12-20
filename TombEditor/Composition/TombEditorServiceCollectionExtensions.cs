@@ -24,6 +24,7 @@ using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Rules;
+using TombEditor.Commands.Seams;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
@@ -150,6 +151,10 @@ public static class TombEditorServiceCollectionExtensions
         // Rules: the movement limits of Lara and the limits of the engine that the level is built against, and the edits of the movement limits.
         services.AddSingleton<IRulesServices, RulesServices>();
         services.AddCommandGroup<RulesCommandContributor>();
+
+        // Seams: the query that checks the room geometry for T-junctions, where vertex lighting jumps and cracks can show.
+        services.AddSingleton<ISeamServices, SeamServices>();
+        services.AddCommandGroup<SeamCommandContributor>();
 
         // Text views: the queries that draw a room as text, a top-down map and a side section.
         services.AddSingleton<ITextViewServices, TextViewServices>();

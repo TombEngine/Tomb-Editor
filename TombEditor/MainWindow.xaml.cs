@@ -429,6 +429,7 @@ public partial class MainWindow : Window
         _panel3D.ShowRoomNames = settings.Rendering3D_ShowRoomNames;
         _panel3D.ShowCardinalDirections = settings.Rendering3D_ShowCardinalDirections;
         _panel3D.ShowIllegalSlopes = settings.Rendering3D_ShowIllegalSlopes;
+        _panel3D.ShowSeamCracks = settings.Rendering3D_ShowSeamCracks;
         _panel3D.ShowMoveables = settings.Rendering3D_ShowMoveables;
         _panel3D.ShowStatics = settings.Rendering3D_ShowStatics;
         _panel3D.ShowImportedGeometry = settings.Rendering3D_ShowImportedGeometry;

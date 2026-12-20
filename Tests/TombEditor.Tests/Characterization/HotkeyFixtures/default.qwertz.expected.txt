@@ -66,6 +66,7 @@ DrawMoveables: -
 DrawOtherObjects: -
 DrawPortals: -
 DrawRoomNames: -
+DrawSeamCracks: -
 DrawSlideDirections: -
 DrawStatics: -
 DrawVolumes: -
