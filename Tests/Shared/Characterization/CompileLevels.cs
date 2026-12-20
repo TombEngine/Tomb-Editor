@@ -1,0 +1,380 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+
+namespace TestSupport;
+
+/// <summary>
+/// Small levels built in code for the golden tests of the compiled level files: the floor and portal levels of <see cref="PathfindingLevels"/> (steps,
+/// slopes, diagonal splits, walls, water, monkey swings, wall and floor portals, flip rooms, ghost blocks) and three levels of their own for ceilings,
+/// room shading and objects with triggers. Every face is textured and every level gets a wad with Lara, so the compilers write rooms, meshes and
+/// animations as they do for a real level.
+/// </summary>
+/// <remarks>
+/// The texture lives in memory (no file), the wad is built in code by <see cref="WadFixture"/>, and the animated texture set animates frames but does not
+/// rotate UVs: the classic compilers resample UV rotations through GDI+. Heights are world units relative to the room (256 is one click); room positions are sectors on X and
+/// Z and world units on Y.
+/// </remarks>
+public static class CompileLevels
+{
+    private const int Click = Level.FullClickHeight;
+
+    // The path that the texture of the levels pretends to have. No file is read from it; the TombEngine compiler names its material after it.
+    private const string TexturePath = "textures/compile.png";
+
+    // The id of the second moveable of the wad, and of the sound that the sound source of the objects level plays.
+    private const uint SecondMoveableId = 35;
+    private const int SoundId = 5;
+
+    // The pathfinding levels whose floors, walls and portals the floor data, the collision and the room geometry of the compilers read.
+    private static readonly string[] s_pathfindingLevels =
+        ["Steps", "Slopes", "DiagonalSplits", "Walls", "Water", "MonkeySwings", "WallPortals", "FloorPortals", "FlipRooms", "GhostBlocks"];
+
+    private static readonly Dictionary<string, Action<LevelBuilder>> s_levels = new(StringComparer.Ordinal)
+    {
+        ["Ceilings"] = Ceilings,
+        ["Shading"] = Shading,
+        ["Objects"] = Objects
+    };
+
+    /// <summary>Gets the names of the levels, in a fixed order.</summary>
+    public static IReadOnlyList<string> Names { get; } = [.. s_pathfindingLevels, .. s_levels.Keys];
+
+    /// <summary>Builds one of the levels for a game version, with the texture on every face, the wad and Lara.</summary>
+    /// <param name="name">The name of the level, one of <see cref="Names"/>.</param>
+    /// <param name="version">The game version of the level.</param>
+    /// <exception cref="ArgumentOutOfRangeException">There is no level of that name.</exception>
+    public static Level Build(string name, TRVersion.Game version)
+    {
+        // The editors load the catalog of the extended trigger set at start-up; the compilers check triggers against it.
+        NgCatalogLoader.EnsureLoaded();
+
+        Level level;
+
+        if (s_levels.TryGetValue(name, out Action<LevelBuilder>? shape))
+        {
+            var builder = new LevelBuilder(version);
+            shape(builder);
+            level = builder.Build();
+        }
+        else if (s_pathfindingLevels.Contains(name, StringComparer.Ordinal))
+        {
+            level = PathfindingLevels.Build(name, version);
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(name), name, "There is no compile level of that name.");
+        }
+
+        var texture = new InMemoryTexture(level.Settings, TexturePath);
+
+        level.Settings.Textures.Add(texture);
+        level.Settings.AnimatedTextureSets.Add(AnimatedSet(texture));
+        level.Settings.Wads.Add(InMemoryWad.Create(CreateWad()));
+
+        foreach (Room room in level.ExistingRooms)
+            TextureFaces(room, texture);
+
+        if (!level.ExistingRooms.SelectMany(room => room.Objects).OfType<MoveableInstance>().Any(item => item.WadObjectId == WadMoveableId.Lara))
+            AddLara(level.ExistingRooms.First());
+
+        return level;
+    }
+
+    // The wad of the levels: Lara with four bones, a skin, three animations, state changes and commands; a second moveable; two statics; and a sprite
+    // sequence of two sprites. The ids are the same for every game version; the compilers write them as they are.
+    private static Wad2 CreateWad()
+    {
+        WadTexture first = WadFixture.GradientTexture(64, 64);
+        WadTexture second = WadFixture.CheckerTexture(32, 32);
+        WadTexture third = WadFixture.StripeTexture(128, 32);
+
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TR4 };
+
+        wad.Moveables.Add(WadMoveableId.Lara, WadFixture.RichMoveable(WadMoveableId.Lara.TypeId, first, second));
+        wad.Moveables.Add(new WadMoveableId(SecondMoveableId), WadFixture.SimpleMoveable(SecondMoveableId, second, third));
+        wad.Statics.Add(new WadStaticId(0), WadFixture.Static(0, first, WadMeshLightingType.VertexColors));
+        wad.Statics.Add(new WadStaticId(1), WadFixture.Static(1, third, WadMeshLightingType.Normals));
+
+        var sequence = new WadSpriteSequence(new WadSpriteSequenceId(WadFixture.SpriteSequenceId));
+        sequence.Sprites.Add(WadFixture.Sprite(16, 16, 1));
+        sequence.Sprites.Add(WadFixture.Sprite(32, 16, 2));
+        wad.SpriteSequences.Add(sequence.Id, sequence);
+
+        return wad;
+    }
+
+    /// <summary>
+    /// Puts what a level needs from the game folder there before it is compiled: for the objects level, a sound catalog with the sound of its sound
+    /// source and the sample of that sound (a short tone in the sample format of the game version), selected in the level settings. TR5 levels get no
+    /// sound: their samples are compressed through the Windows audio codecs. The other levels need nothing.
+    /// </summary>
+    /// <param name="name">The name of the level, one of <see cref="Names"/>.</param>
+    /// <param name="level">The level, built by <see cref="Build"/>.</param>
+    /// <param name="gameFolder">The game folder that the level is compiled into.</param>
+    public static void FillGameFolder(string name, Level level, string gameFolder)
+    {
+        TRVersion.Game version = level.Settings.GameVersion;
+
+        if (name != "Objects" || version == TRVersion.Game.TR5)
+            return;
+
+        string samples = Path.Combine(gameFolder, "Sound", "Samples");
+        string catalog = Path.Combine(gameFolder, "Sound", "compile.xml");
+        var sound = new WadSoundInfo(SoundId)
+        {
+            Name = "COMPILE_TONE",
+            Volume = 80,
+            RangeInSectors = 10,
+            Chance = 90,
+            PitchFactor = 4,
+            RandomizePitch = true,
+            LoopBehaviour = WadSoundLoopBehaviour.OneShotRewound,
+            Indexed = true,
+            Samples = [new WadSample("compile_tone.wav")]
+        };
+
+        Directory.CreateDirectory(samples);
+        File.WriteAllBytes(Path.Combine(samples, "compile_tone.wav"), Tone(TrCatalog.GetLimit(version, Limit.SoundSampleRate), TrCatalog.GetLimit(version, Limit.SoundBitsPerSample)));
+        WadSounds.SaveToXml(catalog, new WadSounds([sound]));
+
+        level.Settings.SoundCatalogs.Add(new ReferencedSoundCatalog(level.Settings, catalog));
+        level.Settings.SelectedSounds.Add(SoundId);
+    }
+
+    // A mono PCM wave file of a quarter second of a sawtooth tone, in the sample rate and bits of a game version, so the compilers take it as it is.
+    private static byte[] Tone(int sampleRate, int bits)
+    {
+        int count = sampleRate / 4;
+        int bytesPerSample = bits / 8;
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+
+        writer.Write("RIFF"u8);
+        writer.Write(36 + count * bytesPerSample);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(sampleRate);
+        writer.Write(sampleRate * bytesPerSample);
+        writer.Write((short)bytesPerSample);
+        writer.Write((short)bits);
+        writer.Write("data"u8);
+        writer.Write(count * bytesPerSample);
+
+        for (int i = 0; i < count; i++)
+        {
+            int ramp = i % 64 * 4 - 128;
+
+            if (bytesPerSample == 1)
+                writer.Write((byte)(ramp + 128));
+            else
+                writer.Write((short)(ramp * 64));
+        }
+
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    // A room whose ceiling has slopes rising toward each direction, steps, raised and lowered corners with diagonal splits, ceiling splits, and sectors
+    // where the floor and the ceiling are both shaped; and a room above it joined by a ceiling portal.
+    private static void Ceilings(LevelBuilder builder)
+    {
+        const int High = 12 * Click;
+        RoomBuilder vault = builder.AddRoom("Vault", 14, 12, ceiling: High);
+        RoomBuilder loft = builder.AddRoom("Loft", 6, 6, new VectorInt3(8, High, 6));
+
+        Direction[] directions = [Direction.PositiveX, Direction.NegativeX, Direction.PositiveZ, Direction.NegativeZ];
+
+        for (int d = 0; d < directions.Length; d++)
+        {
+            int column = 1 + 3 * d;
+
+            vault.CeilingSlope(new RectangleInt2(column, 1, column + 1, 2), directions[d], (d + 1) * Click, High - 6 * Click)
+                .CeilingSteps(new RectangleInt2(column, 3, column + 1, 4), directions[d], Click, High - 5 * Click);
+        }
+
+        foreach ((DiagonalSplit split, int x) in new[] { (DiagonalSplit.XnZp, 1), (DiagonalSplit.XpZp, 3), (DiagonalSplit.XpZn, 5), (DiagonalSplit.XnZn, 7) })
+        {
+            int Corner(DiagonalSplit corner) => corner == split ? High - 2 * Click : High;
+
+            vault.CeilingCorners(x, 6, Corner(DiagonalSplit.XnZp), Corner(DiagonalSplit.XpZp), Corner(DiagonalSplit.XpZn), Corner(DiagonalSplit.XnZn), split)
+                .CeilingCorners(x, 8, Corner(DiagonalSplit.XnZp), Corner(DiagonalSplit.XpZp), Corner(DiagonalSplit.XpZn), Corner(DiagonalSplit.XnZn), split, splitToggled: true);
+        }
+
+        vault.CeilingCorners(1, 10, High, High - 2 * Click, High, High - 2 * Click)
+            .CeilingCorners(3, 10, High - Click, High - 3 * Click, High - 2 * Click, High)
+            .CeilingSplit(5, 10, new SectorSplit(High - 2 * Click))
+            .FloorCorners(7, 10, Click, 0, 0, 2 * Click, DiagonalSplit.XpZn)
+            .CeilingCorners(7, 10, High, High - 2 * Click, High - 2 * Click, High, DiagonalSplit.XnZp)
+            .FloorSlope(new RectangleInt2(9, 10, 9, 10), Direction.PositiveX, 2 * Click)
+            .CeilingSlope(new RectangleInt2(9, 10, 9, 10), Direction.NegativeZ, 2 * Click, High - 4 * Click);
+
+        vault.Portal(new RectangleInt2(10, 7, 11, 9), PortalDirection.Ceiling, loft.Room);
+    }
+
+    // Two rooms of other ambient light joined by a wall portal, lit by a point, a spot, a sun, a shadow and an effect light; a water room under a
+    // floor portal of the first one; and a room with a glowing, moving light effect.
+    private static void Shading(LevelBuilder builder)
+    {
+        RoomBuilder hall = builder.AddRoom("Hall", 8, 8);
+        RoomBuilder side = builder.AddRoom("Side", 8, 8, new VectorInt3(6, 0, 0));
+        RoomBuilder pool = builder.AddRoom("Pool", 6, 6, new VectorInt3(1, -4 * Click, 1));
+        RoomBuilder glow = builder.AddRoom("Glow", 5, 5, new VectorInt3(20, 0, 0));
+
+        hall.Room.Properties.AmbientLight = new Vector3(0.2f, 0.25f, 0.4f);
+        side.Room.Properties.AmbientLight = new Vector3(0.6f, 0.4f, 0.2f);
+        pool.Room.Properties.Type = RoomType.Water;
+        pool.Room.Properties.AmbientLight = new Vector3(0.1f, 0.3f, 0.5f);
+        glow.Room.Properties.LightEffect = RoomLightEffect.GlowAndMovement;
+        glow.Room.Properties.LightEffectStrength = 2;
+        glow.Room.Properties.FlagOutside = true;
+
+        hall.FloorSlope(new RectangleInt2(5, 5, 6, 6), Direction.PositiveZ, Click);
+        hall.Portal(new RectangleInt2(7, 1, 7, 6), PortalDirection.WallPositiveX, side.Room);
+        hall.Portal(new RectangleInt2(2, 2, 3, 3), PortalDirection.Floor, pool.Room);
+
+        hall.Add(new LightInstance(LightType.Point) { Position = new Vector3(3.5f * 1024.0f, 2.0f * Click, 3.5f * 1024.0f), Color = new Vector3(1.0f, 0.8f, 0.6f), Intensity = 0.9f, InnerRange = 1.0f, OuterRange = 4.0f });
+        hall.Add(new LightInstance(LightType.Shadow) { Position = new Vector3(1.5f * 1024.0f, Click, 5.5f * 1024.0f), InnerRange = 0.5f, OuterRange = 2.0f });
+        side.Add(new LightInstance(LightType.Spot) { Position = new Vector3(4.5f * 1024.0f, 3.0f * Click, 4.5f * 1024.0f), RotationX = -60.0f, RotationY = 45.0f, Color = new Vector3(0.4f, 0.6f, 1.0f), Intensity = 0.7f });
+        side.Add(new LightInstance(LightType.Sun) { Position = new Vector3(2.5f * 1024.0f, 3.0f * Click, 2.5f * 1024.0f), RotationX = -45.0f, RotationY = 120.0f, Intensity = 0.4f });
+        side.Add(new LightInstance(LightType.Effect) { Position = new Vector3(5.5f * 1024.0f, Click, 1.5f * 1024.0f), Color = new Vector3(1.0f, 0.2f, 0.2f) });
+        pool.Add(new LightInstance(LightType.Point) { Position = new Vector3(3.0f * 1024.0f, 2.0f * Click, 3.0f * 1024.0f), Color = new Vector3(0.2f, 0.9f, 0.9f), OuterRange = 3.0f });
+    }
+
+    // Lara and the other objects of the wad, a camera, a sink, two flyby cameras, a sound source and triggers of several kinds: they all go into the
+    // item and camera tables and the trigger lists of the floor data.
+    private static void Objects(LevelBuilder builder)
+    {
+        RoomBuilder start = builder.AddRoom("Start", 10, 8);
+        RoomBuilder annex = builder.AddRoom("Annex", 6, 8, new VectorInt3(8, 0, 0));
+
+        start.FloorSteps(new RectangleInt2(6, 5, 7, 6), Direction.PositiveX, Click);
+        start.Portal(new RectangleInt2(9, 1, 9, 6), PortalDirection.WallPositiveX, annex.Room);
+
+        start.Add(new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = Center(2, 2), RotationY = 90.0f });
+        MoveableInstance guard = start.Add(new MoveableInstance { WadObjectId = new WadMoveableId(SecondMoveableId), Position = Center(4, 5), RotationY = 180.0f, Ocb = 3, CodeBits = 0x15 });
+        MoveableInstance far = annex.Add(new MoveableInstance { WadObjectId = new WadMoveableId(SecondMoveableId), Position = Center(3, 3), Invisible = true });
+
+        start.Add(new StaticInstance { WadObjectId = new WadStaticId(0), Position = Center(1, 6), RotationY = 270.0f });
+        annex.Add(new StaticInstance { WadObjectId = new WadStaticId(1), Position = Center(4, 6), RotationY = 45.0f, Color = new Vector3(0.6f, 0.7f, 0.8f) });
+
+        CameraInstance camera = start.Add(new CameraInstance { Position = Center(7, 2) + new Vector3(0.0f, 3.0f * Click, 0.0f), CameraMode = CameraInstanceMode.Locked, MoveTimer = 4 });
+        SinkInstance sink = annex.Add(new SinkInstance { Position = Center(2, 5) + new Vector3(0.0f, Click, 0.0f), Strength = 3 });
+
+        start.Add(new FlybyCameraInstance { Position = Center(2, 4) + new Vector3(0.0f, 2.0f * Click, 0.0f), Sequence = 0, Number = 0, Timer = 8, Speed = 2.0f });
+        start.Add(new FlybyCameraInstance { Position = Center(6, 4) + new Vector3(0.0f, 2.0f * Click, 0.0f), Sequence = 0, Number = 1, RotationY = 90.0f });
+        start.Add(new SoundSourceInstance { Position = Center(5, 2) + new Vector3(0.0f, Click, 0.0f), SoundId = SoundId, PlayMode = SoundSourcePlayMode.Always });
+
+        start.Add(new TriggerInstance(new RectangleInt2(3, 1, 4, 2)) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.Object, Target = guard, Timer = new TriggerParameterUshort(0) });
+        start.Add(new TriggerInstance(new RectangleInt2(3, 1, 3, 1)) { TriggerType = TriggerType.Pad, TargetType = TriggerTargetType.Camera, Target = camera, Timer = new TriggerParameterUshort(2) });
+        start.Add(new TriggerInstance(new RectangleInt2(6, 1, 6, 1)) { TriggerType = TriggerType.Switch, TargetType = TriggerTargetType.Object, Target = far, Timer = new TriggerParameterUshort(5), OneShot = true, CodeBits = 0x1F });
+        start.Add(new TriggerInstance(new RectangleInt2(6, 1, 6, 1)) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.Object, Target = guard, Timer = new TriggerParameterUshort(0) });
+        start.Add(new TriggerInstance(new RectangleInt2(6, 5, 7, 6)) { TriggerType = TriggerType.Heavy, TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort(7), Timer = new TriggerParameterUshort(0) });
+        annex.Add(new TriggerInstance(new RectangleInt2(2, 2, 3, 3)) { TriggerType = TriggerType.Antipad, TargetType = TriggerTargetType.Sink, Target = sink, Timer = new TriggerParameterUshort(0) });
+        annex.Add(new TriggerInstance(new RectangleInt2(4, 1, 4, 2)) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
+        annex.Add(new TriggerInstance(new RectangleInt2(1, 5, 1, 6)) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1), Timer = new TriggerParameterUshort(0) });
+    }
+
+    private static Vector3 Center(int x, int z)
+        => new((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit);
+
+    // Lara on the first sector inside the border of a room, on its floor.
+    private static void AddLara(Room room)
+    {
+        Sector sector = room.Sectors[1, 1];
+        var lara = new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = Center(1, 1) + new Vector3(0.0f, sector.Floor.Max, 0.0f) };
+
+        room.AddObject(room.Level, lara);
+    }
+
+    // Gives every face of every sector of a room one of eight areas of the texture, picked from the sector and the face, so the rooms use many object
+    // textures; some of them double-sided and some blended. Faces that have no geometry are skipped by the compilers.
+    private static void TextureFaces(Room room, LevelTexture texture)
+    {
+        SectorFace[] faces = Enum.GetValues<SectorFace>();
+
+        for (int x = 0; x < room.NumXSectors; x++)
+        {
+            for (int z = 0; z < room.NumZSectors; z++)
+            {
+                foreach (SectorFace face in faces)
+                {
+                    int pick = (x * 7 + z * 3 + (int)face) % 8;
+                    room.Sectors[x, z].SetFaceTexture(face, Area(texture, pick));
+                }
+            }
+        }
+    }
+
+    // A frame animation over the first three areas of the texture, so the faces that have one of them are compiled as animated.
+    private static AnimatedTextureSet AnimatedSet(LevelTexture texture)
+    {
+        var set = new AnimatedTextureSet { Name = "Compile", AnimationType = AnimatedTextureAnimationType.Frames, Fps = 6.0f };
+
+        for (int pick = 0; pick < 3; pick++)
+        {
+            TextureArea area = Area(texture, pick);
+
+            set.Frames.Add(new AnimatedTextureFrame
+            {
+                Texture = texture,
+                TexCoord0 = area.TexCoord0,
+                TexCoord1 = area.TexCoord1,
+                TexCoord2 = area.TexCoord2,
+                TexCoord3 = area.TexCoord3,
+                Repeat = pick + 1
+            });
+        }
+
+        return set;
+    }
+
+    private static TextureArea Area(LevelTexture texture, int pick)
+    {
+        float left = pick % 4 * 64.0f;
+        float top = pick / 4 * 64.0f;
+
+        return new TextureArea
+        {
+            Texture = texture,
+            TexCoord0 = new Vector2(left, top),
+            TexCoord1 = new Vector2(left + 64.0f, top),
+            TexCoord2 = new Vector2(left + 64.0f, top + 64.0f),
+            TexCoord3 = new Vector2(left, top + 64.0f),
+            ParentArea = new Rectangle2(left, top, left + 64.0f, top + 64.0f),
+            BlendMode = pick == 5 ? BlendMode.Additive : BlendMode.Normal,
+            DoubleSided = pick == 6
+        };
+    }
+
+    /// <summary>A level texture of 256 by 256 pixels that lives in memory, with footstep sounds; its path names no file.</summary>
+    private sealed class InMemoryTexture : LevelTexture
+    {
+        public InMemoryTexture(LevelSettings settings, string path)
+            : base(settings, path)
+        {
+            ImageC image = TexturePictures.ColoredTiles(256, 256, 64, seed: 11);
+
+            // The TombEngine compiler keys its materials by the file name of the image.
+            image.FileName = path;
+            Image = image;
+            LoadException = null;
+
+            ResizeFootStepSounds(4, 4);
+            SetFootStepSound(1, 0, TextureFootStep.Type.Wood);
+            SetFootStepSound(2, 1, TextureFootStep.Type.Metal);
+            SetFootStepSound(3, 3, TextureFootStep.Type.Water);
+        }
+    }
+}

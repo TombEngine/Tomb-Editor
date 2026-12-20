@@ -16,6 +16,10 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 | `FixtureLevel.cs` | The fixture level of the editor tests (TombEngine and TR2), built with `LevelBuilder`. |
 | `PathfindingLevels.cs` | Small levels for the enemy pathfinding goldens: steps, slopes, diagonal splits, jumps, water, monkey swings, portals, flip rooms, ghost blocks and the no-pathfinding flags. |
 | `CompiledPathfinding.cs` | Runs the level compiler of a level's engine up to its pathfinding data (by reflection, no wads or game folder needed) and dumps the boxes, overlaps, zones and sector boxes as text. |
+| `CompileLevels.cs` | Levels for full compiles: the floor and portal levels of `PathfindingLevels`, ceilings, shading and objects, every face textured, a wad with Lara, and the sound catalog and sample the objects level needs in the game folder. |
+| `CompiledLevel.cs` | Compiles a level with the compiler of its engine into a temporary game folder and keeps the file and the warnings. |
+| `CompiledOutput.cs` | The compiled output as golden text: the sections of the compiler's lists (and the decoded atlases of TombEngine) for every platform, the checksums of the whole file and its blocks for Windows. |
+| `CompilerStateText.cs` | Reads the private lists of a compiler by reflection and writes them as lines and checksums. |
 | `CollectingProgressReporter.cs` | A progress reporter that keeps the warnings a level compiler reports, for the pathfinding dump and the compiler tests. |
 | `WadFixture.cs` | The fixture wads of the WadTool tests, built in code. |
 
@@ -75,3 +79,11 @@ children when its bytes end in chunks whose ids the format knows; `ChunkTreeDump
 the ids a format declares, and `Prj2Chunks.ChunkList` has those of PRJ2. Sizes and checksums are those of the
 inflated chunk stream, so a compressed file gives the same tree. `maxDepth` shows the deeper parents as single leaves,
 which keeps the dump of a large file short.
+
+## Goldens that only Windows writes
+
+Some output goes through GDI+, DirectXTex or the Windows audio codecs, or carries float bits that the C runtimes of
+Windows and Linux can compute differently. A test keeps that part in its own golden, named `<case>.windows.txt`, marks
+the test with `[TestCategory("WindowsGolden")]` and ends as inconclusive on other platforms. Those goldens are written
+on Windows with `TE_UPDATE_GOLDENS=1`; the other goldens of the same test are compared on every platform. The compiled
+output goldens (`CompiledOutput`) are split this way.
