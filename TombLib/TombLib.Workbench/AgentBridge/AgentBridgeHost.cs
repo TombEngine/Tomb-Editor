@@ -62,6 +62,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     private readonly object _gate = new();
 
     private readonly HashSet<string> _allowAllClients = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _oneQuestionAtATime = new(1, 1);
 
     private AgentAllowRule _allowRule;
     private CommandMcpServer? _server;
@@ -179,26 +180,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
             return _stopTask;
         }
-    }
-
-    /// <summary>
-    /// Ends the sessions of every agent and cancels the commands they started, and listens again when the bridge was running, so an agent that connects anew starts
-    /// without any approval of the old sessions. This is the Stop of the status of an agent.
-    /// </summary>
-    /// <returns>How the bridge started again, or <see langword="null"/> when it was off and stays off.</returns>
-    public async Task<AgentBridgeStartResult?> StopAgentsAsync()
-    {
-        bool wasRunning = IsRunning;
-
-        await StopAsync().ConfigureAwait(false);
-
-        lock (_gate)
-        {
-            if (_isDisposed)
-                return null;
-        }
-
-        return wasRunning ? Start() : null;
     }
 
     /// <summary>
@@ -385,22 +366,55 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
     private async Task<CommandMcpApprovalDecision> AskAsync(CommandMcpApprovalRequest request, CancellationToken cancellationToken)
     {
-        if (_prompt is null)
+        if (_prompt is not { } prompt)
             return CommandMcpApprovalDecision.Deny;
 
         // A query only reads: the switch that started the bridge and the rule that lists it are its approval. Allowing it once keeps every call subject to the rule.
         if (request.Command.Kind is CommandKind.Query)
             return CommandMcpApprovalDecision.AllowOnce;
 
+        if (DecideWithoutAsking(request.ClientName) is { } decided)
+            return decided;
+
+        // One question at a time, so a request that waited behind an open box is decided again when its turn comes: after the answer "allow all", or with auto mode turned
+        // on meanwhile, it shows no box of its own.
+        try
+        {
+            await _oneQuestionAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return CommandMcpApprovalDecision.Deny;
+        }
+
+        try
+        {
+            return await AskInTurnAsync(prompt, request, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _oneQuestionAtATime.Release();
+        }
+    }
+
+    // The answer that needs no question: "allow all" for the client, or auto mode of the tool; null when the user is asked.
+    private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName)
+    {
         lock (_gate)
         {
-            if (_allowAllClients.Contains(request.ClientName))
+            if (_allowAllClients.Contains(clientName))
                 return CommandMcpApprovalDecision.AllowForSession;
         }
 
         // Once, and not for the session, so auto mode that the user turns off asks again at the next call.
-        if (_options.IsAutoMode?.Invoke() is true)
-            return CommandMcpApprovalDecision.AllowOnce;
+        return _options.IsAutoMode?.Invoke() is true ? CommandMcpApprovalDecision.AllowOnce : null;
+    }
+
+    // Runs on the thread of the command handlers, the UI thread, with the turn of the question.
+    private async Task<CommandMcpApprovalDecision> AskInTurnAsync(IAgentApprovalPrompt prompt, CommandMcpApprovalRequest request, CancellationToken cancellationToken)
+    {
+        if (DecideWithoutAsking(request.ClientName) is { } decided)
+            return decided;
 
         var question = new AgentApprovalRequest(
             request.Command.Id,
@@ -409,7 +423,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             request.ClientName,
             FormatArguments(request.Arguments));
 
-        AgentApprovalDecision decision = await _prompt.AskAsync(question, cancellationToken).ConfigureAwait(false);
+        AgentApprovalDecision decision = await prompt.AskAsync(question, cancellationToken).ConfigureAwait(false);
 
         if (decision is AgentApprovalDecision.AllowAllForSession)
         {

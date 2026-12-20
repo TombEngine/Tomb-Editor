@@ -19,7 +19,8 @@ namespace TombLib.Workbench.Wpf.AgentBridge;
 /// is shown.
 /// </para>
 /// <para>
-/// A model of a tool whose commands this process does not know (another tool, on the AI agents page) has no permissions and edits the switch and auto mode only.
+/// A model of a tool whose commands this process does not know (another tool, on the AI agents page) has no permissions and edits the switch and auto mode only. A reset
+/// to the defaults drops every command choice of the tool all the same, also the ones of commands that this process does not know.
 /// </para>
 /// </remarks>
 public sealed partial class AgentToolOptionsViewModel : ObservableObject
@@ -31,6 +32,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
     private readonly Func<string, bool> _copyText;
 
     private AgentToolSettings _baseline;
+    private bool _isReset;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSetupMessage))]
@@ -97,7 +99,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
     /// <summary>Gets the text of the check box of auto mode.</summary>
     public string AutoModeText => _localization["AutoMode"];
 
-        /// <summary>Gets the commands an agent may reach, each with the check box of the user.</summary>
+    /// <summary>Gets the commands an agent may reach, each with the check box of the user.</summary>
     public IReadOnlyList<AgentPermissionItemViewModel> Permissions { get; private set; } = [];
 
     /// <summary>Gets a value indicating whether the list of commands has anything to show.</summary>
@@ -120,6 +122,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
     {
         AgentToolSettings baseline = _baseline;
         AgentToolSettings draft = CreateDraft();
+        bool isReset = _isReset;
 
         if (draft.HasSameValues(baseline))
             return null;
@@ -127,12 +130,13 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
         AgentSettingsWriteResult result;
 
         using (_request?.Begin())
-            result = _settings.Update(Tool.Id, current => Merge(baseline, draft, current));
+            result = _settings.Update(Tool.Id, current => Merge(baseline, draft, current, isReset));
 
         if (!result.IsSaved)
             return _localization.Format("NotSaved", Tool.DisplayName, result.Reason ?? string.Empty);
 
         _baseline = _settings.Get(Tool.Id);
+        _isReset = false;
         Show(_baseline);
 
         return null;
@@ -142,12 +146,19 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
     public void Cancel()
     {
         _baseline = _settings.Get(Tool.Id);
+        _isReset = false;
         Show(_baseline);
     }
 
-    /// <summary>Puts the draft to the defaults: the switch and auto mode off, and every command at its recommendation. Apply writes it.</summary>
+    /// <summary>
+    /// Puts the draft to the defaults: the switch and auto mode off, and every command at its recommendation, including the commands this model does not list. Apply writes it.
+    /// </summary>
     public void ResetToDefaults()
-        => Show(AgentToolSettings.Off);
+    {
+        Show(AgentToolSettings.Off);
+        _isReset = true;
+        OnPropertyChanged(nameof(HasChanges));
+    }
 
     /// <summary>Puts every command of the draft to its recommendation; the switch and auto mode stay. Apply writes it.</summary>
     [RelayCommand]
@@ -170,10 +181,12 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
             IsEnabled = false;
     }
 
-    // Applies only what the user changed in the window onto the settings in the file, so a value that changed elsewhere meanwhile and that the user left alone is kept.
-    private AgentToolSettings Merge(AgentToolSettings baseline, AgentToolSettings draft, AgentToolSettings current)
+    // Applies only what the user changed in the window onto the settings in the file, so a value that changed elsewhere meanwhile and that the user left alone is kept. A
+    // reset drops every command choice in the file, so the choices the user made after it count against the recommendations.
+    private AgentToolSettings Merge(AgentToolSettings baseline, AgentToolSettings draft, AgentToolSettings current, bool isReset)
     {
-        AgentToolSettings merged = current;
+        AgentToolSettings merged = isReset ? current.WithRecommendedCommands() : current;
+        AgentToolSettings commandsBaseline = isReset ? baseline.WithRecommendedCommands() : baseline;
 
         if (draft.Enabled != baseline.Enabled)
             merged = merged with { Enabled = draft.Enabled };
@@ -185,7 +198,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
         {
             bool allowed = AgentPermissionSet.IsAllowed(draft, permission);
 
-            if (allowed != AgentPermissionSet.IsAllowed(baseline, permission))
+            if (allowed != AgentPermissionSet.IsAllowed(commandsBaseline, permission))
                 merged = merged.WithCommand(permission, allowed);
         }
 
@@ -194,7 +207,8 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
 
     private AgentToolSettings CreateDraft()
     {
-        AgentToolSettings draft = _baseline with { Enabled = IsEnabled, AutoMode = IsAutoMode };
+        AgentToolSettings start = _isReset ? _baseline.WithRecommendedCommands() : _baseline;
+        AgentToolSettings draft = start with { Enabled = IsEnabled, AutoMode = IsAutoMode };
 
         foreach (AgentPermissionItemViewModel item in Permissions)
             draft = draft.WithCommand(item.Permission, item.IsAllowed);

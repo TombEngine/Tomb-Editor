@@ -76,7 +76,10 @@ public sealed class AgentSuiteViewModel : ObservableObject
             tool.Cancel();
     }
 
-    /// <summary>Puts every tool to the defaults in the drafts; Apply writes them.</summary>
+    /// <summary>
+    /// Puts every tool to the defaults in the drafts: the switches and auto mode off, and the command choices of every tool dropped, those of the other tools too. Apply
+    /// writes them.
+    /// </summary>
     public void ResetToDefaults()
     {
         foreach (AgentToolOptionsViewModel tool in Tools)

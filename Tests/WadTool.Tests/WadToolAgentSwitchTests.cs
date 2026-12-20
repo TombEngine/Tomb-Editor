@@ -609,6 +609,35 @@ public class WadToolAgentSwitchTests
     }
 
     [TestMethod]
+    public void TheStopOfTheStatusTurnsAutoModeOffAndListensAgain_ButNotWhenTheFileSaysOffWhileThePipeCloses()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost(agentEnabled: true);
+            using var other = OpenOther(host);
+            var controller = host.AgentController;
+
+            controller.Start();
+
+            // Another window turns auto mode on, which this window has not heard of (it does not watch the file in this test).
+            Assert.IsTrue(other.Update(AgentTools.WadToolId, static current => current with { AutoMode = true }).IsSaved, "The test wrote the file.");
+
+            Pump(controller.StopAgentsAsync());
+
+            Assert.IsTrue(controller.Bridge.IsRunning, "The switch is on, so the bridge listens again.");
+            Assert.AreEqual(false, other.ReadFresh(AgentTools.WadToolId)?.AutoMode, "The Stop turned auto mode off in the file.");
+
+            // The switch goes off in another window: the Stop closes the pipe and does not open it again, although this window still thinks it is on.
+            SetEnabled(other, false);
+            Pump(controller.StopAgentsAsync());
+
+            Assert.IsFalse(controller.Bridge.IsRunning, "The file says off, so the pipe stays closed.");
+
+            Pump(controller.StopAsync());
+        });
+    }
+
+    [TestMethod]
     public void AStartIsTheUsersRequestOnlyWhenTheUserTurnedTheSwitchOnInThisWindow()
     {
         StaUiThread.Run(() =>

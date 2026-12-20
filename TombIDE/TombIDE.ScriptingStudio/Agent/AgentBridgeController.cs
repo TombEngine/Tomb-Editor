@@ -76,16 +76,13 @@ internal sealed partial class AgentBridgeController(
 		_registration?.Dispose();
 	}
 
-	[LoggerMessage(Level = LogLevel.Information, Message = "The agent settings of an earlier version moved into {File}.")]
-	private static partial void LogMovedIn(ILogger logger, string file);
-
 	[LoggerMessage(Level = LogLevel.Warning, Message = "The agent settings of an earlier version did not move into the agent settings of the suite: {Reason}")]
 	private static partial void LogNotMovedIn(ILogger logger, string? reason);
 
 	// Earlier versions kept the switch and the permissions in an account file of TombIDE. They move once, when the suite file has no entry for TombIDE yet, and the old file stays as it is.
 	private void MoveInEarlierSettings()
 	{
-		if (options.EarlierAgentSettingsFile is not { } earlierFile || controller.Settings.Contains(controller.Tool.Id))
+		if (options.EarlierAgentSettingsFile is not { } earlierFile)
 			return;
 
 		AgentSettingsWriteResult result = controller.Settings.MoveInEarlierSettings(
@@ -94,8 +91,6 @@ internal sealed partial class AgentBridgeController(
 
 		if (!result.IsSaved)
 			LogNotMovedIn(logger, result.Reason);
-		else if (controller.Settings.Contains(controller.Tool.Id))
-			LogMovedIn(logger, controller.Settings.FilePath);
 	}
 
 	// The check mark of the switch follows the file, which the Options window, another window or another tool of the suite may write.

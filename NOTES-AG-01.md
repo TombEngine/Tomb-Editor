@@ -20,7 +20,13 @@ No test and no WPF window was run: the container is Linux.
   `Changed`), `MoveInEarlierSettings` (runs once per tool: only when the file has
   no entry for it yet).
 - Tools: `AgentTools` = `tombeditor` (entry and switch definition only,
-  `IsAvailable = false`), `wadtool`, `soundtool`, `tombide`.
+  `IsAvailable = false`), `wadtool`, `soundtool`, `tombide`. The id is also the
+  bridge name: `WadToolAgentRules.BridgeName` and `SoundToolAgentRules.BridgeName`
+  are `AgentTools.WadToolId` and `AgentTools.SoundToolId`, and `tombide` is
+  `AgentBridgeOptions.DefaultName`. `TombEditorAgentRules.BridgeName` is still the
+  literal `"tombeditor"` (equal to the id); the Tomb Editor bridge item should make
+  it `AgentTools.TombEditorId` (left alone here because the parallel Tomb Editor
+  command item edits that file).
 - `AgentPermissionSet.FromCatalog(catalog, ids, offByDefault)`: recommended
   permissions. Every listed query and every listed edit that the user reviews or
   can undo is on by default; the ids in `offByDefault` (destructive or file-writing
@@ -47,18 +53,29 @@ No test and no WPF window was run: the container is Linux.
   at every call): listed actions run without a question.
 - Approval prompt has a fourth choice, "Allow all listed commands for this session"
   (`AgentApprovalDecision.AllowAllForSession`); it holds for the connected client
-  until an agent connects or leaves, or the bridge starts or stops.
-- `StopAgentsAsync` ends the agent sessions and listens again (Stop button of the
-  status indicator); `ActiveCommandTitle` and `StateChanged` feed the indicator.
+  until an agent connects or leaves, or the bridge starts or stops. The host asks
+  one question at a time and decides a request that waited behind an open box
+  again, so a request queued behind "Allow all" (or behind a box while auto mode
+  was turned on) shows no box of its own.
+- `ActiveCommandTitle` and `StateChanged` feed the status indicator.
 
 ### Shared UI (`TombLib.Workbench.Wpf.Hosting/AgentBridge`)
 
 - `AgentToolController`: starts and stops the bridge of one tool from the switch,
   follows the file, shows a start failure only when the user asked.
+  `StopAgentsAsync` (the Stop button of the status indicator) turns auto mode off
+  in the file (read fresh, so a change of another window counts), then closes the
+  pipe and listens again as a step of the controller's queue, on the UI thread,
+  only while the switch is on in this window and in the file. A switch that goes
+  off while the pipe closes therefore leaves it closed.
 - `AgentToolOptionsView`/`AgentToolOptionsViewModel`: master switch, auto mode,
-  permission list with recommended defaults, reset, Copy agent setup.
+  permission list with recommended defaults, reset, Copy agent setup. A reset
+  drops every stored command choice of the tool (`WithRecommendedCommands`),
+  including commands the page does not list; choices made after the reset are
+  applied on top.
 - `AgentSuiteView`/`AgentSuiteViewModel`: every tool of the suite on one page (the
-  TombIDE AI agents page).
+  TombIDE AI agents page). Its reset also drops the command choices of the tools
+  that this process does not run.
 - `AgentStatusIndicator`/`AgentStatusViewModel`: shows a connected agent, auto mode
   and the running command, with a Stop button.
 - `AgentSwitchViewModel`: master switch and Copy agent setup for a menu.
@@ -85,12 +102,15 @@ No test and no WPF window was run: the container is Linux.
 ## Tests changed or added (compile only, not run)
 
 - `Tests/TombLib.Workbench.Tests/AgentBridge/SuiteAgentSettingsTests.cs` (new),
-  `AgentBridgeHostTests.cs`, `AgentApprovalPromptTests.cs`.
-- `Tests/WadTool.Tests`: `WadToolAgentSwitchTests.cs` (rewritten),
+  `AgentBridgeHostTests.cs` (a request queued behind "Allow all" shows no box; a
+  stop and start drop the approvals), `AgentApprovalPromptTests.cs`.
+- `Tests/WadTool.Tests`: `WadToolAgentSwitchTests.cs` (rewritten; includes the Stop
+  of the status: auto mode off, listens again, stays closed when the file says off),
   `WadToolAgentBridgeTests.cs`, `WadToolTestHost.cs`, `TestDoubles.cs`.
 - `Tests/SoundTool.Tests`: `SoundToolAgentBridgeTests.cs`, `SoundToolSettingsTests.cs`,
   `OptionsThemeTests.cs`, `SoundToolTestHost.cs`, `TestDoubles.cs`.
-- `Tests/TombIDE.ScriptingStudio.Tests`: `Agent/AgentBridgeTests.cs`,
+- `Tests/TombIDE.ScriptingStudio.Tests`: `Agent/AgentBridgeTests.cs` (includes the
+  reset of the AI agents page for every tool),
   `Composition/SettingsSliceTests.cs`, `Hosting/TwoRunningStudiosTests.cs`,
   `Localization/LiteralKeysTests.cs`, harness files; `AgentAccountSettingsTests.cs`
   removed (the account-routed store is gone).

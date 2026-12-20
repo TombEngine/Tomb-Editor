@@ -18,6 +18,7 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.WPF.Services;
 
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
@@ -218,6 +219,32 @@ public class AgentBridgeTests
 		Assert.IsFalse(StudioAgentDefinition.CommandIds.Any(static id => id.StartsWith(AgentAllowRule.ReservedPrefix, StringComparison.Ordinal)), "The setup command and the switch are the user's, never an agent's.");
 		Assert.ThrowsException<ArgumentException>(() => new AgentAllowRule(["agent.copySetup"]));
 		Assert.ThrowsException<ArgumentException>(() => new AgentAllowRule(["agent.toggle"]));
+	});
+
+	[TestMethod]
+	public void ResetOnTheAgentsPage_DropsTheCommandChoicesOfEveryTool_AndKeepsTheChoicesMadeAfterIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Kit kit = await StartAsync();
+
+		Assert.IsTrue(kit.Agents.Update(AgentTools.WadToolId, static current => current with { Enabled = true, CommandChoices = new Dictionary<string, bool> { ["wad.info"] = false } }).IsSaved);
+
+		var page = new AgentSuiteViewModel(kit.Agents, kit.Controller.Tool, kit.Controller.Permissions, static () => new LocalizationService(), copyText: static _ => true);
+
+		page.ResetToDefaults();
+
+		Assert.IsTrue(page.HasChanges, "The command choices that the page does not list are a change too.");
+
+		// After the reset the user refuses one recommended command of TombIDE again.
+		page.HomeTool.Permissions.First(static item => item.Permission.CommandId == AgentCommandIds.GetContext).IsAllowed = false;
+
+		Assert.IsNull(page.Apply());
+
+		AgentToolSettings wadTool = kit.Agents.Get(AgentTools.WadToolId);
+		AgentToolSettings tombIde = kit.Agents.Get(AgentTools.TombIdeId);
+
+		Assert.IsFalse(wadTool.Enabled);
+		Assert.AreEqual(0, wadTool.CommandChoices.Count, "The choices of a tool that this process does not run are dropped.");
+		CollectionAssert.AreEquivalent(new[] { AgentCommandIds.GetContext }, tombIde.CommandChoices.Keys.ToArray(), "Only the choice made after the reset is kept.");
 	});
 
 	[TestMethod]

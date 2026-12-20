@@ -138,12 +138,14 @@ public sealed partial class AgentToolController : IDisposable
 
     /// <summary>
     /// The Stop of the status of an agent: auto mode of the tool goes off, so the next action of an agent asks the user again, and the sessions of the agents end, which
-    /// cancels the command they run and drops every approval they had. The bridge listens again, as the switch says.
+    /// cancels the command they run and drops every approval they had. A bridge that was serving listens again, unless the switch went off while the pipe was closing.
     /// </summary>
-    /// <returns>A task that ends when the agents are disconnected.</returns>
-    public async Task StopAgentsAsync()
+    /// <returns>A task that ends when the agents are disconnected and the bridge listens again or stays closed.</returns>
+    /// <remarks>The stop is a step of the queue of the changes, so a change of the switch that comes meanwhile is applied after it and has the last word.</remarks>
+    public Task StopAgentsAsync()
     {
-        if (_settings.Get(Tool.Id).AutoMode)
+        // The bridge reads auto mode from the file on the disk, so the file decides, not what this process read last: another window may have turned it on.
+        if (_settings.ReadFresh(Tool.Id) is not { AutoMode: false })
         {
             AgentSettingsWriteResult result = _settings.Update(Tool.Id, static current => current with { AutoMode = false });
 
@@ -151,10 +153,9 @@ public sealed partial class AgentToolController : IDisposable
                 LogAutoModeNotSaved(_logger, Tool.Id, result.Reason);
         }
 
-        AgentBridgeStartResult? restart = await _bridge.StopAgentsAsync().ConfigureAwait(true);
+        _pending = RestartAsync(_pending);
 
-        if (restart is { IsRunning: false })
-            LogStartFailed(_logger, Tool.Id, restart.Outcome, restart.Message);
+        return _pending;
     }
 
     /// <summary>Stops following the settings, waits for the changes that are still being applied, and stops the bridge.</summary>
@@ -272,6 +273,30 @@ public sealed partial class AgentToolController : IDisposable
             }
 
             Report(_bridge.Start(), userAsked, quiet);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            LogSwitchFailed(_logger, Tool.Id, exception);
+        }
+    }
+
+    private async Task RestartAsync(Task previous)
+    {
+        try
+        {
+            await previous.ConfigureAwait(true);
+
+            if (!_bridge.IsRunning)
+                return;
+
+            await _bridge.StopAsync().ConfigureAwait(true);
+
+            // The switch may have gone off in this window, in the file or in another tool while the pipe was closing, or the controller may have been shut down: then the
+            // pipe stays closed.
+            if (!_isStarted || !_appliedEnabled || !_switch.IsAllowed())
+                return;
+
+            Report(_bridge.Start(), userAsked: false, quiet: false);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {

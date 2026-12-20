@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.UserPipes;
 using TombLib.Workbench.AgentBridge;
@@ -331,7 +332,39 @@ public class AgentBridgeHostTests
     }
 
     [TestMethod]
-    public async Task StopAgentsEndsTheSessionsAndListensAgain_SoEveryApprovalIsAskedAnew()
+    public async Task ARequestThatWaitedBehindTheBoxThatAllowedAll_RunsWithoutABoxOfItsOwn()
+    {
+        await using var kit = new AgentBridgeTestKit();
+
+        var answer = new TaskCompletionSource<AgentApprovalDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        kit.Prompt.Answer = (_, _) => answer.Task;
+        kit.Host.Start();
+
+        McpClient client = await kit.ConnectAsync();
+        Task<CallToolResult> first = AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""");
+
+        for (int i = 0; i < 100 && kit.Prompt.Requests.Count == 0; i++)
+            await Task.Delay(20);
+
+        // The second request comes while the box of the first is open, and waits for its turn.
+        Task<CallToolResult> second = AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"build.run"}""");
+
+        await Task.Delay(200);
+
+        Assert.AreEqual(1, kit.Prompt.Requests.Count, "One box is open at a time.");
+
+        answer.SetResult(AgentApprovalDecision.AllowAllForSession);
+
+        await Task.WhenAll(first, second);
+
+        Assert.AreEqual(1, kit.Prompt.Requests.Count, "The answer allowed the request that waited too.");
+        Assert.AreEqual(1, kit.RunsOf("edit.insert"));
+        Assert.AreEqual(1, kit.RunsOf("build.run"));
+    }
+
+    [TestMethod]
+    public async Task AStopAndAStartEndTheSessions_SoEveryApprovalIsAskedAnew()
     {
         await using var kit = new AgentBridgeTestKit();
 
@@ -345,12 +378,13 @@ public class AgentBridgeHostTests
         for (int i = 0; i < 100 && kit.Host.ConnectedAgents == 0; i++)
             await Task.Delay(20);
 
-        AgentBridgeStartResult? restart = await kit.Host.StopAgentsAsync();
+        await kit.Host.StopAsync();
 
-        Assert.IsNotNull(restart, "The bridge was running, so it listens again.");
-        Assert.IsTrue(restart.IsRunning, restart.Message);
-        Assert.IsTrue(kit.Host.IsRunning);
         Assert.AreEqual(0, kit.Host.ConnectedAgents, "The agent was disconnected.");
+
+        AgentBridgeStartResult restart = kit.Host.Start();
+
+        Assert.IsTrue(restart.IsRunning, restart.Message);
 
         McpClient again = await kit.ConnectAsync();
 
@@ -358,11 +392,6 @@ public class AgentBridgeHostTests
 
         Assert.AreEqual(2, kit.Prompt.Requests.Count, "The approval of the session that ended is gone.");
         Assert.IsNull(kit.Host.ActiveCommandTitle, "No command runs now.");
-
-        await kit.Host.StopAsync();
-
-        Assert.IsNull(await kit.Host.StopAgentsAsync(), "A bridge that was off stays off.");
-        Assert.IsFalse(kit.Host.IsRunning);
     }
 
     [TestMethod]

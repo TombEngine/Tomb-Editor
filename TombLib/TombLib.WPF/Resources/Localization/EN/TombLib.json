@@ -231,7 +231,7 @@
         "Switch": "Allow AI agents to use {0}",
         "SwitchHint": "A local AI agent (an MCP client) can then reach the commands allowed below. It connects through a pipe of your Windows account only, never through the network. The switch is shared by every window of the tool and by the AI agents page of TombIDE.",
         "AutoMode": "Auto mode: run the allowed commands without asking",
-        "AutoModeHint": "Without auto mode you are asked before an agent runs a command that changes something; with it, the allowed commands run at once and the status bar shows that an agent is working, with a Stop button. Queries only read and never ask.",
+        "AutoModeHint": "Without auto mode you are asked before an agent runs a command that changes something; with it, the allowed commands run at once and the main window shows that an agent is working, with a Stop button. Queries only read and never ask.",
         "Unavailable": "{0} cannot serve AI agents yet. Its switch is kept and takes effect in a version that can.",
         "PermissionsHeader": "Commands of {0} an agent may use",
         "KindQuery": "Reads",

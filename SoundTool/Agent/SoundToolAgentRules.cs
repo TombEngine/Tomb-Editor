@@ -30,7 +30,7 @@ namespace SoundTool.Agent;
 public static class SoundToolAgentRules
 {
     /// <summary>The name of the bridge, which the pipe and the relay of an agent derive from.</summary>
-    public const string BridgeName = "soundtool";
+    public const string BridgeName = AgentTools.SoundToolId;
 
     private static readonly string[] s_withheld =
     [

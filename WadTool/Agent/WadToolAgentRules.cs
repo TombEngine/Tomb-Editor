@@ -25,7 +25,7 @@ namespace WadTool.Agent;
 public static class WadToolAgentRules
 {
     /// <summary>The name of the bridge, which the pipe and the relay of an agent derive from.</summary>
-    public const string BridgeName = "wadtool";
+    public const string BridgeName = AgentTools.WadToolId;
 
     /// <summary>Gets the ids of the commands that an agent can reach, in the order of the catalog.</summary>
     public static IReadOnlyList<string> CommandIds { get; } =
