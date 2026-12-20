@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+#nullable enable
+
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -17,12 +19,11 @@ namespace TombLib.GeometryIO.Exporters
 
         public override bool ExportToFile(IOModel model, string filename)
         {
-            var path = Path.GetDirectoryName(filename);
-            var materialPath = path + "\\" + Path.GetFileNameWithoutExtension(filename) + ".mtl";
+            var materialPath = Path.ChangeExtension(filename, ".mtl");
 
             using (var writer = new StreamWriter(filename, false))
             {
-                writer.WriteLine("# Exported by Tomb Editor " + Assembly.GetExecutingAssembly().GetName().Version.ToString() + "\n");
+                writer.WriteLine("# Exported by Tomb Editor " + Assembly.GetExecutingAssembly().GetName().Version + "\n");
                 writer.WriteLine("mtllib " + Path.GetFileNameWithoutExtension(filename) + ".mtl" + "\n");
 
                 // Optimize all data
@@ -176,7 +177,7 @@ namespace TombLib.GeometryIO.Exporters
                     writer.WriteLine("o " + mesh.Name + "\n");
 
                     // Save faces
-                    IOMaterial lastMaterial = null;
+                    IOMaterial? lastMaterial = null;
                     int faceCount = 0;
 
                     foreach (var submesh in mesh.Submeshes)
@@ -184,7 +185,7 @@ namespace TombLib.GeometryIO.Exporters
                         if (submesh.Value.Polygons.Count == 0)
                             continue;
 
-                        if (lastMaterial == null || lastMaterial != submesh.Key)
+                        if (lastMaterial is null || lastMaterial != submesh.Key)
                         {
                             lastMaterial = submesh.Key;
                             writer.WriteLine("\n" + "usemtl " + lastMaterial.Name.ToString());
@@ -249,7 +250,7 @@ namespace TombLib.GeometryIO.Exporters
             using (var writer = new StreamWriter(materialPath, false))
             {
                 writer.WriteLine("# Exported by Tomb Editor " +
-                    Assembly.GetExecutingAssembly().GetName().Version.ToString() + "\n");
+                    Assembly.GetExecutingAssembly().GetName().Version + "\n");
 
                 foreach (var material in model.UsedMaterials)
                 {

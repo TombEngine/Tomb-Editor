@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
@@ -75,6 +76,63 @@ public class ImportedGeometryTests
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
+    [TestMethod]
+    [DataRow(".obj")]
+    [DataRow(".gltf")]
+    [DataRow(".dae")]
+    public void ExportedQuadKeepsItsTextureAndFacesOnReimport(string extension)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var input = WriteQuad(directory);
+            var output = Path.Combine(directory.FullName, "exported" + extension);
+            var settings = new IOGeometrySettings();
+            var importer = BaseGeometryImporter.CreateForFile(input, settings, path => new ImportedGeometryTexture(path));
+            var model = importer.ImportFromFile(input);
+            var texture = Path.Combine(directory.FullName, "floor.png");
+            model.UsedMaterials.Single().Path = texture;
+            var exporter = BaseGeometryExporter.CreateForFile(output, settings, _ => texture);
+            Assert.IsTrue(exporter.ExportToFile(model, output));
+
+            var geometry = new ImportedGeometry();
+            var info = ImportedGeometryInfo.Default;
+            info.Path = output;
+            geometry.Update(new LevelSettings(), [], info);
+            Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
+            Assert.IsNotNull(geometry.DirectXModel);
+            Assert.AreEqual(2, geometry.DirectXModel.TotalTriangles);
+            Assert.IsNotNull(geometry.DirectXModel.Meshes.Single().Submeshes.Values.Single().Material.Texture);
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    private static string WriteQuad(DirectoryInfo directory)
+    {
+        var path = Path.Combine(directory.FullName, "quad.obj");
+        ImageC.Black.SaveToFile(Path.Combine(directory.FullName, "floor.png"));
+        File.WriteAllText(Path.Combine(directory.FullName, "quad.mtl"), "newmtl Floor\nmap_Kd floor.png\n");
+        File.WriteAllText(path, """
+            mtllib quad.mtl
+            o Floor
+            usemtl Floor
+            v 0 0 0
+            v 100 0 0
+            v 100 100 0
+            v 0 100 0
+            vt 0 0
+            vt 1 0
+            vt 1 1
+            vt 0 1
+            f 1/1 2/2 3/3 4/4
+            """);
+        return path;
+    }
+
     private static void LoadQuad(ImportedGeometry geometry, float scale)
     {
         var directory = Directory.CreateTempSubdirectory();
@@ -83,24 +141,7 @@ public class ImportedGeometryTests
         {
             var info = ImportedGeometryInfo.Default;
             info.Scale = scale;
-            info.Path = Path.Combine(directory.FullName, "quad.obj");
-            ImageC.Black.SaveToFile(Path.Combine(directory.FullName, "floor.png"));
-            File.WriteAllText(Path.Combine(directory.FullName, "quad.mtl"), "newmtl Floor\nmap_Kd floor.png\n");
-            File.WriteAllText(info.Path, """
-                mtllib quad.mtl
-                o Floor
-                usemtl Floor
-                v 0 0 0
-                v 100 0 0
-                v 100 100 0
-                v 0 100 0
-                vt 0 0
-                vt 1 0
-                vt 1 1
-                vt 0 1
-                f 1/1 2/2 3/3 4/4
-                """);
-
+            info.Path = WriteQuad(directory);
             geometry.Update(new LevelSettings(), [], info);
             Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
         }
