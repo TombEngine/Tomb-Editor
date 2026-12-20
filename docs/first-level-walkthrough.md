@@ -9,15 +9,19 @@ The level: Lara starts in a hall. A passage leads east into a vault, where a ram
 medipack on it.
 
 The page is also a test. `Tests/TombEditor.Tests/Agent/FirstLevelWalkthroughTests.cs` reads the calls below in order,
-runs each one through the command host of Tomb Editor as an agent would, and compares the answers with the parts shown
-here. A second test checks every call and every answer against the command list of the agent
-(`Tests/TombEditor.Tests/Composition/Goldens/AgentCommands.txt`). If a command changes, this page fails its tests
-until it is brought up to date.
+runs each one through the command host of Tomb Editor as an agent would, and compares the answers and the undo steps
+with what this page says. A second test checks every call and every answer against the command list of the agent
+(`Tests/TombEditor.Tests/Composition/Goldens/AgentCommands.txt`), and
+`Tests/TombIDE.Tests/Agent/PlayTestWalkthroughTests.cs` checks the calls of the play test against the commands of
+TombIDE. If a command changes, this page fails its tests until it is brought up to date.
 
 ## How to read the calls
 
-- Each call is what an agent sends to the `run_command` tool of the Tomb Editor MCP server: the id of the command and
-  its arguments. The tool `describe_command` gives the full description of a command and of every argument.
+- Each call is what an agent sends to a tool of the Tomb Editor MCP server: the id of the command and its arguments.
+  A call that reads the level goes to `query_command`, which runs only commands of kind query and so can never change
+  anything; the server tells agents to prefer it for reading. A call that changes the level goes to `run_command`. In
+  the source of this page, the fence of each call names its tool. The tool `describe_command` gives the full
+  description of a command and of every argument.
 - Under a call, the answer shows only the fields that matter for the step; the real answer has more. A list in an
   answer shows some of its items, in their order; an empty list means that the answer's list is empty.
 - Positions: `x` and `z` count sectors (1024 world units each) from the corner of a room, the border wall included, so
@@ -30,11 +34,18 @@ until it is brought up to date.
   - `<game folder>`: the folder of a Tomb Engine game; the compile writes the level into its `Data` folder, which
     must exist.
 
-In Auto mode, the mode most users run agents in, four calls ask the user first because they replace the level or write
-files: `level.new`, `wads.add`, `level.save` and `level.compile`. Every other call runs without a prompt and is one undo
-step named after its command, so the user can take the work back step by step.
+In Auto mode, the mode most users run agents in, four calls of Tomb Editor ask the user first because they replace the
+level or load or write files: `level.new`, `wads.add`, `level.save` and `level.compile`. In the play test, TombIDE asks
+before `levels.import`, `levels.build`, `game.start` and `game.stop`, which write files or start and stop the game.
+Every other call runs without a prompt.
 
-## 1. Start a level
+Every call of Tomb Editor that edits the level, `wads.add` among them, is one undo step named after its command
+("Agent: " and the title of the command), so the user can take the work back step by step. `level.new` starts a new
+undo history. A query only reads, so it makes no step, and neither do `lights.relight`, `level.save` and
+`level.compile`: the baked lighting is not part of the undo history, and a save or a compile writes files and leaves
+the level as it was.
+
+## Start a level
 
 `level.new` replaces the level of the editor with a new one of one room. When the editor holds unsaved work, it refuses
 and says so: the agent asks the user whether to save it (`level.save`) or to lose it, and passes
@@ -48,7 +59,7 @@ and says so: the agent asks the user whether to save it (`level.save`) or to los
 {"level": {"engine": "tombEngine", "rooms": 1, "laraRoom": null}}
 ```
 
-## 2. Load the wad and find what to place
+## Load the wad and find what to place
 
 A level needs a wad with Lara before it can be compiled, and the objects to place come from its wads.
 
@@ -63,7 +74,7 @@ A level needs a wad with Lara before it can be compiled, and the objects to plac
 `placeables.list` answers what the wads offer, by category, so the agent finds the ids of Lara and of a pickup instead
 of guessing slot names.
 
-```json run_command
+```json query_command
 {"id": "placeables.list", "arguments": {"category": "lara"}}
 ```
 
@@ -71,7 +82,7 @@ of guessing slot names.
 {"objects": [{"kind": "moveable", "itemId": 0, "name": "LARA", "category": "lara"}]}
 ```
 
-```json run_command
+```json query_command
 {"id": "placeables.list", "arguments": {"category": "pickup", "name": "medi"}}
 ```
 
@@ -79,7 +90,7 @@ of guessing slot names.
 {"objects": [{"kind": "moveable", "itemId": 979, "name": "SMALLMEDI_ITEM", "category": "pickup"}]}
 ```
 
-## 3. The hall
+## The hall
 
 The new level has one room of 20 by 20 sectors with its floor at 0 and its ceiling at 12 clicks. `rooms.crop` cuts it
 to 8 by 8 sectors (6 by 6 of open floor inside the border walls), and `rooms.rename` names it.
@@ -94,7 +105,7 @@ to 8 by 8 sectors (6 by 6 of open floor inside the border walls), and `rooms.ren
 
 Edits answer briefly; a query reads the room back.
 
-```json run_command
+```json query_command
 {"id": "rooms.get", "arguments": {"room": 0}}
 ```
 
@@ -102,7 +113,7 @@ Edits answer briefly; a query reads the room back.
 {"room": {"slot": 0, "name": "Hall", "x": 0, "z": 0, "sizeX": 8, "sizeZ": 8}, "lowestFloor": 0, "highestCeiling": 3072}
 ```
 
-## 4. The vault, from a blueprint
+## The vault, from a blueprint
 
 `rooms.build` builds a room from text: the plan grid (`#` wall, `.` floor) and the floor grid (heights in clicks), each
 row starting with its z, north at the top. This is the same text that `rooms.map` answers, so an agent can read a room,
@@ -130,9 +141,9 @@ answers them); a ramp steeper than two clicks per sector would be refused unless
 ```
 
 The ramp spans the room from wall to wall on purpose: a narrower ramp would leave its sides as faces whose corners
-fall inside the faces next to them, the T-junctions that the seams check reports in step 6.
+fall inside the faces next to them, the T-junctions that the seams check reports under Check the shape.
 
-## 5. The passage
+## The passage
 
 `build.corridor` digs a room between two rooms that face each other across a gap and opens a portal at each end. The
 passage is two sectors wide on rows 1 and 2 (`at` counts in the sectors of the first room), and as high as the rooms,
@@ -150,12 +161,12 @@ passage is two sectors wide on rows 1 and 2 (`at` counts in the sectors of the f
 {"id": "rooms.rename", "arguments": {"room": 2, "name": "Passage"}}
 ```
 
-## 6. Check the shape
+## Check the shape
 
 The seams check finds T-junctions: a corner of a face that lies inside the edge of another face. With vertex lighting
 the light jumps along such an edge, and it can show a crack. The level has none.
 
-```json run_command
+```json query_command
 {"id": "level.check", "arguments": {"checks": ["seams"]}}
 ```
 
@@ -183,7 +194,7 @@ T-junctions.
 `rooms.map` draws a room as text. The vault now has its portal (`A`) in the west wall on rows 1 and 2, and the ramp
 rises from 0 to 3 clicks over rows 3 to 5 (`a^b` is a floor that rises from a to b toward north).
 
-```json run_command
+```json query_command
 {"id": "rooms.map", "arguments": {"room": 1, "layers": ["plan", "floor"]}}
 ```
 
@@ -191,7 +202,7 @@ rises from 0 to 3 clicks over rows 3 to 5 (`a^b` is a floor that rises from a to
 {"layers": [{"name": "plan", "rows": ["z\\x  0 1 2 3 4 5 6 7", "  7  # # # # # # # #", "  6  # . . . . . . #", "  5  # . . . . . . #", "  4  # . . . . . . #", "  3  # . . . . . . #", "  2  A . . . . . . #", "  1  A . . . . . . #", "  0  # # # # # # # #"]}, {"name": "floor", "rows": ["z\\x    0   1   2   3   4   5   6   7", "  7    #   #   #   #   #   #   #   #", "  6    #   3   3   3   3   3   3   #", "  5    # 2^3 2^3 2^3 2^3 2^3 2^3   #", "  4    # 1^2 1^2 1^2 1^2 1^2 1^2   #", "  3    # 0^1 0^1 0^1 0^1 0^1 0^1   #", "  2    A   0   0   0   0   0   0   #", "  1    A   0   0   0   0   0   0   #", "  0    #   #   #   #   #   #   #   #"]}], "portals": [{"letter": "A", "direction": "wallNegativeX", "room": 2}]}
 ```
 
-## 7. Texture
+## Texture
 
 `textures.load` adds the texture to the level; it gets index 0. `textures.sheet` would show its tiles with their
 numbers as an image, for a model that can see them.
@@ -223,7 +234,7 @@ null takes the whole room) with tile 0, the whole tile on each face.
 faces around them, and texturing that is turned or shifted where it should run on. It finds nothing: the gridded walls
 show the tile square.
 
-```json run_command
+```json query_command
 {"id": "textures.check"}
 ```
 
@@ -231,7 +242,7 @@ show the tile square.
 {"counts": {"stretched": 0, "scale": 0, "turned": 0, "misaligned": 0}, "findings": []}
 ```
 
-## 8. Light
+## Light
 
 A dim, slightly cool ambient light for all three rooms, a warm lamp in the hall and one over the dais, and a subtle sun
 that shines steeply down toward the north (`directionY` is the heading it shines toward, 0 for north and 90 for east;
@@ -274,7 +285,7 @@ the same whatever way a face turns). It reports none.
 {"rooms": [0, 1, 2]}
 ```
 
-```json run_command
+```json query_command
 {"id": "lights.check"}
 ```
 
@@ -282,7 +293,7 @@ the same whatever way a face turns). It reports none.
 {"checked": 3, "tooDark": 0, "flat": 0, "rooms": []}
 ```
 
-## 9. Lara and the pickup
+## Lara and the pickup
 
 Lara starts in the hall; the small medipack lies on the dais. Objects are placed at the middle of a sector, on its
 floor.
@@ -303,12 +314,12 @@ floor.
 {"object": {"room": 1, "kind": "moveable", "position": {"x": 3584, "y": 768, "z": 6656}, "missing": false}}
 ```
 
-## 10. Check that the level plays
+## Check that the level plays
 
 `space.route` finds a way that Lara can walk, climb and jump from one sector to another, with the movement limits of
 the level. She walks from her start through the passage and up the ramp to the medipack.
 
-```json run_command
+```json query_command
 {"id": "space.route", "arguments": {"from": {"room": 0, "x": 2, "z": 2}, "to": {"room": 1, "x": 3, "z": 6}}}
 ```
 
@@ -319,7 +330,7 @@ the level. She walks from her start through the passage and up the ramp to the m
 `level.check` runs every level check: one Lara that a wad has, portals that lead somewhere and back, every room joined
 to Lara's start, and the seams. It finds nothing.
 
-```json run_command
+```json query_command
 {"id": "level.check"}
 ```
 
@@ -327,7 +338,7 @@ to Lara's start, and the seams. It finds nothing.
 {"checks": [{"id": "lara", "errors": 0, "warnings": 0}, {"id": "portals", "errors": 0, "warnings": 0}, {"id": "reachability", "errors": 0, "warnings": 0}, {"id": "seams", "errors": 0, "warnings": 0}], "findings": []}
 ```
 
-## 11. Save and compile
+## Save and compile
 
 The compile writes the level file that the level settings name. `levelSettings.edit` points the game folder at the
 game and the level file into its `Data` folder (`$(GameDirectory)` is the variable of the level settings window).
@@ -360,7 +371,7 @@ a warning that the executable was not found, which does not stop the compile.
 {"outcome": "succeeded", "errors": []}
 ```
 
-```json run_command
+```json query_command
 {"id": "level.compile-log", "arguments": {"kinds": ["error"]}}
 ```
 
@@ -368,13 +379,13 @@ a warning that the executable was not found, which does not stop the compile.
 {"lines": []}
 ```
 
-## 12. Report
+## Report
 
 `level.summary` is the cheap overview an agent reads first in any session, and the report at the end of this one:
 three rooms with Lara in room 0, five lights (the two lamps and a sun in each room), two moveables, the four sides of
 the two portals and one texture, all saved.
 
-```json run_command
+```json query_command
 {"id": "level.summary"}
 ```
 
@@ -382,34 +393,36 @@ the two portals and one texture, all saved.
 {"engine": "tombEngine", "unsavedChanges": false, "rooms": 3, "laraRoom": 0, "objects": [{"kind": "light", "count": 5}, {"kind": "moveable", "count": 2}, {"kind": "portal", "count": 4}], "textures": 1}
 ```
 
-## 13. Play test, through TombIDE
+## Play test, through TombIDE
 
 TombIDE builds and starts the game of a project, through its own MCP server for projects (`TombIDE.exe --mcp-relay
-projects`), with a TombIDE project of the Tomb Engine open. These calls go to that server, not to Tomb Editor, and the
-test of this page does not run them: they need TombIDE, the engine and a project.
+projects`), with a TombIDE project of the Tomb Engine open. These calls go to that server, not to Tomb Editor; it has
+the same tools, so `game.readLog`, a query, goes to `query_command` and the others to `run_command`. No test runs
+them, since they need TombIDE, the engine and a project, but a test checks that each is a command of that server with
+arguments it takes and that the four calls that Auto mode asks about are the ones marked in the source of this page.
 
 `levels.import` copies the level into the levels folder of the project, sets its game settings to those of the
 project and adds it to the scripts. `levels.build` compiles it into the game, `game.start` starts the game, and
 `game.readLog` reads the end of the log the engine writes, where a script error or a crash shows. `game.stop` ends the
 play test.
 
-```json
+```json run_command projects asks
 {"id": "levels.import", "arguments": {"prj2File": "<level folder>/FirstLevel.prj2", "name": "First Level"}}
 ```
 
-```json
+```json run_command projects asks
 {"id": "levels.build", "arguments": {"level": "First Level"}}
 ```
 
-```json
+```json run_command projects asks
 {"id": "game.start"}
 ```
 
-```json
+```json query_command projects
 {"id": "game.readLog", "arguments": {"maxLines": 50}}
 ```
 
-```json
+```json run_command projects asks
 {"id": "game.stop"}
 ```
 

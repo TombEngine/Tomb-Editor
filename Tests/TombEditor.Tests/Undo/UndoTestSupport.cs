@@ -19,6 +19,12 @@ internal static class UndoTestSupport
         => new(context, new Configuration(), Level.CreateSimpleLevel(version));
 
     /// <summary>
+    /// Builds an editor with a configuration of the test, for example one that keeps more undo steps than the default.
+    /// </summary>
+    public static Editor CreateEditor(Configuration configuration, TRVersion.Game version = TRVersion.Game.TombEngine)
+        => new(new ImmediateSynchronizationContext(), configuration, Level.CreateSimpleLevel(version));
+
+    /// <summary>
     /// An owner for actions that take one but never show a window.
     /// </summary>
     public static IWindowOwner Owner { get; } = new FakeWindowOwner();

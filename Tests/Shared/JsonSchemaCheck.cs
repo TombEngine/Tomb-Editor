@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace TombEditor.Tests.Infrastructure;
+namespace TestSupport;
 
 /// <summary>
 /// Checks a JSON value against the schemas that the command framework writes for the arguments and answers of a command: <c>type</c> (one name or a list),
