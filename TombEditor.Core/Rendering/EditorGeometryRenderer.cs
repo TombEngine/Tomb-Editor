@@ -196,7 +196,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     }
 
     public void Render(ICommandList cl, IReadOnlyList<Room> rooms, Level level,
-                       Matrix4x4 viewProjection, in RenderScene scene)
+                       Matrix4x4 viewProjection, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts = default)
     {
         if (level == null || rooms == null || rooms.Count == 0) return;
 
@@ -204,7 +204,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         for (;;)
         {
             var span = MemoryMarshal.Cast<byte, LineVertex>(_vbCpu.AsSpan());
-            n = Build(span, rooms, level, scene);
+            n = Build(span, rooms, level, scene, ghosts);
             if (n <= _vbCapacity) break;
             AllocVb(Math.Max(n, _vbCapacity * 2));
         }
@@ -217,7 +217,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         for (;;)
         {
             var span = MemoryMarshal.Cast<byte, LineVertex>(_triCpu.AsSpan());
-            tn = BuildTriangles(span, rooms, scene);
+            tn = BuildTriangles(span, rooms, scene, ghosts);
             if (tn <= _triCapacity) break;
             AllocTriVb(Math.Max(tn, _triCapacity * 2));
         }
@@ -278,7 +278,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     // ============================================================ build
 
     private static int Build(Span<LineVertex> v, IReadOnlyList<Room> rooms, Level level,
-                             in RenderScene scene)
+                             in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
     {
         int n = 0;
         var highlighted = scene.Highlighted;
@@ -325,21 +325,17 @@ internal sealed class EditorGeometryRenderer : IDisposable
                             break;
                     }
                 }
-
-            // Ghost blocks are sector-based - held in a separate room collection.
-            if (scene.ShowGhostBlocks && room.GhostBlocks != null)
-                foreach (var ghost in room.GhostBlocks)
-                {
-                    bool gsel = highlighted != null && highlighted.Contains(ghost);
-                    if (gsel && ghost.SelectedCorner is { } corner)
-                    {
-                        var center = ghost.ControlPositions(ghost.SelectedFloor)[(int)corner];
-                        var radius = new Vector3(GhostHandleRadius);
-                        EmitBoxMinMax(v, ref n, center - radius, center + radius, GhostHandleColor(scene.GhostBlockColor));
-                    }
-                }
         }
 
+        foreach (var ghost in ghosts)
+        {
+            if (ghost.SelectedCorner is not { } corner || highlighted?.Contains(ghost) != true)
+                continue;
+
+            var center = ghost.ControlPositions(ghost.SelectedFloor)[(int)corner];
+            var radius = new Vector3(GhostHandleRadius);
+            EmitBoxMinMax(v, ref n, center - radius, center + radius, GhostHandleColor(scene.GhostBlockColor));
+        }
         // ---- Sector split highlights ----
         EmitSectorSplits(v, ref n, scene);
 
@@ -737,7 +733,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     // ============================================ triangle (solid) geometry
 
     private static int BuildTriangles(Span<LineVertex> v, IReadOnlyList<Room> rooms,
-                                      in RenderScene scene)
+                                      in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
     {
         int n = 0;
         var highlighted = scene.Highlighted;
@@ -765,20 +761,17 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         break;
                 }
             }
-
-            // Ghost block solid bodies - same translucent fill the legacy
-            // DrawGhostBlockBodies path drew.
-            if (scene.ShowGhostBlocks && room.GhostBlocks != null)
-                foreach (var ghost in room.GhostBlocks)
-                {
-                    bool gsel = highlighted != null && highlighted.Contains(ghost);
-                    if (gsel)
-                        EmitGhostHandles(v, ref n, ghost, scene.GhostBlockColor, scene.GhostBlockUnfold);
-
-                    EmitGhostBlockBody(v, ref n, ghost, scene.GhostBlockColor, gsel);
-                }
         }
 
+        foreach (var ghost in ghosts)
+        {
+            bool selected = highlighted?.Contains(ghost) == true;
+
+            if (selected)
+                EmitGhostHandles(v, ref n, ghost, scene.GhostBlockColor, scene.GhostBlockUnfold);
+
+            EmitGhostBlockBody(v, ref n, ghost, scene.GhostBlockColor, selected);
+        }
         return n;
     }
 

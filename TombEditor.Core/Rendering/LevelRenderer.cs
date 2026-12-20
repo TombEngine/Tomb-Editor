@@ -58,6 +58,7 @@ public sealed class LevelRenderer : IDisposable
     private SpriteRenderer?                     _sprites;
     // Editor wireframe overlay (room / object bounding boxes, volumes, ghost
     // blocks, flyby paths, the selected object's height line).
+    private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
 
     // Reusable per-frame scratch arrays. Keeping these as fields avoids
@@ -339,14 +340,31 @@ public sealed class LevelRenderer : IDisposable
 
             ServiceObjectRenderer.SelectionOverlay selectedIcons = default;
 
-            if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers || scene.ShowGhostMarkers))
+            _visibleGhosts.Clear();
+
+            if (scene.ShowGhostBlocks)
+            {
+                // A ghost occupies exactly one sector. Share the scan across all overlay passes.
+                foreach (var room in visibleRooms)
+                {
+                    foreach (var sector in room.Sectors)
+                    {
+                        if (sector.GhostBlock is { } ghost)
+                            _visibleGhosts.Add(ghost);
+                    }
+                }
+            }
+
+            var ghosts = CollectionsMarshal.AsSpan(_visibleGhosts);
+
+            if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers || (scene.ShowGhostMarkers && !ghosts.IsEmpty)))
                 selectedIcons = _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
                                  scene.Camera.GetPosition(),
                                  scene.Highlighted, scene.SelectionTint,
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
                                  scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter, gameSprites,
-                                 scene.ShowGhostMarkers, scene.GhostBlockColor);
+                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor);
 
             gameSprites?.DrawThrough(cl, 0.0f);
 
@@ -380,7 +398,7 @@ public sealed class LevelRenderer : IDisposable
             // volumes, ghost blocks, flyby paths, height line. Depth-tested
             // so it sits naturally in the scene.
             if (_editorGeo != null)
-                _editorGeo.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene);
+                _editorGeo.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts);
 
             // Gizmo overlay - depth-disabled, drawn last so it's always
             // visible over the selected object.

@@ -287,7 +287,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
                         bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true,
-                        SpriteRenderer? gameSprites = null, bool showGhostMarkers = false, Vector4 ghostColor = default)
+                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default)
     {
         if (visibleRooms.Count == 0)
             return default;
@@ -300,7 +300,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         _markers.Clear();
         int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
-                          showVolumes, volumeColor, showOtherObjects, showGhostMarkers, ghostColor);
+                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor);
         int spriteN = 0;
         int selectedVertices = 0;
 
@@ -506,31 +506,31 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private static int CollectMarkers(List<Marker> outList, IReadOnlyList<Room> rooms, Level level, Vector3 camera,
                                           in Matrix4x4 viewProjection, HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
-                                          bool showVolumes, Vector4 volumeColor, bool showOtherObjects, bool showGhostMarkers, Vector4 ghostColor)
+                                          bool showVolumes, Vector4 volumeColor, bool showOtherObjects, ReadOnlySpan<GhostBlockInstance> ghosts, Vector4 ghostColor)
     {
         int shadows = 0;
         bool supportsShadows = level.Settings.GameVersion == TRVersion.Game.TombEngine;
         uint selRgba = PackRgba(selectionTint);
 
+        if (!ghosts.IsEmpty)
+        {
+            uint tint = PackRgba(new Vector4(ghostColor.X * 0.4f, ghostColor.Y * 0.4f, ghostColor.Z * 0.4f, 0.9f));
+
+            foreach (var ghost in ghosts)
+            {
+                if (highlighted?.Contains(ghost) == true)
+                    continue;
+
+                var center = ghost.Center(true);
+                var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
+                float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
+                outList.Add(new Marker(center, ServiceObjectTexture.ghost_block, tint, null, Vector3.DistanceSquared(center, camera), depth, false, false));
+            }
+        }
+
         foreach (var room in rooms)
         {
             if (room?.Objects == null) continue;
-            if (showGhostMarkers)
-            {
-                uint tint = PackRgba(new Vector4(ghostColor.X * 0.4f, ghostColor.Y * 0.4f, ghostColor.Z * 0.4f, 0.9f));
-
-                foreach (var ghost in room.GhostBlocks)
-                {
-                    if (highlighted?.Contains(ghost) == true)
-                        continue;
-
-                    var center = ghost.Center(true);
-                    var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
-                    float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
-                    outList.Add(new Marker(center, ServiceObjectTexture.ghost_block, tint, null, Vector3.DistanceSquared(center, camera), depth, false, false));
-                }
-            }
-
             Vector3 wp = room.WorldPos;
             foreach (var obj in room.Objects)
             {
