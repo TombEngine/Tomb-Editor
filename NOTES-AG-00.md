@@ -27,3 +27,14 @@ Checked on Ubuntu 24.04 with SDK 10.0.116: the whole solution, test projects inc
 - `dotnet build "Tomb Editor.slnx" -c Release -p:Platform=x64` still finds `fxc.exe` and embeds real shaders (the
   "Using fxc.exe" message appears and no placeholder warning).
 - Both changes are temporary scaffolding for the cloud work and can be reverted once the agent work is merged.
+
+## Running tests on Linux
+
+`Tools/CloudSession/run-tests-linux.sh <TestProject> [...] [-- dotnet test arguments]` runs a built test project
+without the Windows Desktop runtime: it removes that runtime from the built `runtimeconfig.json` and adds
+System.Drawing.Common 6.0 with Unix support (install `libgdiplus`). Tests that need WPF or Windows still fail;
+`Tools/CloudSession/linux-test-baseline.txt` lists those failing at the base commit, so a failure outside the list is
+new. At the base commit about 2,100 tests pass on Linux (for example 282 of 377 in TombLib.Tests, 199 of 1338 in
+TombEditor.Tests, 1163 of 2657 in TombIDE.Core.Tests). TombIDE.ScriptingStudio.Tests is left out (memory).
+
+Both files are temporary scaffolding and go with the rest of AG-00.
