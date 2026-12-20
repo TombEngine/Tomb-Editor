@@ -47,11 +47,11 @@ namespace TombEditor.Rendering;
 /// </summary>
 public sealed class TextureAtlas : IDisposable
 {
-    public TextureHandle Texture    { get; }
+    public TextureHandle Texture { get; private set; }
     public SamplerHandle Sampler { get; }
     public SamplerHandle PointSampler { get; }
     public VectorInt2    Size       { get; }
-    public int           LayerCount { get; }
+    public int LayerCount { get; private set; }
 
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -60,6 +60,9 @@ public sealed class TextureAtlas : IDisposable
 
     private readonly IRhiDevice _device;
     private readonly RectPackerSimpleStack[] _packers;
+    private readonly Level _level;
+    private readonly int _initialLayers;
+    private bool _requiresRepack;
     private readonly HashSet<Room> _mappedRooms = [];
     private readonly Dictionary<TexRegion, (int Layer, VectorInt2 Origin, Vector2 Scale)> _regions = new();
     private readonly Dictionary<SectorTexture, (int Layer, VectorInt2 Origin, VectorInt2 Size)> _sectorOverlays = new();
@@ -94,7 +97,9 @@ public sealed class TextureAtlas : IDisposable
     public TextureAtlas(IRhiDevice device, Level level, int atlasSize = 4096, ObjectTextureQuality quality = ObjectTextureQuality.High)
     {
         _device = device;
-        Size    = new VectorInt2(atlasSize, atlasSize);
+        _level = level;
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(atlasSize, 2 * Gutter);
+        Size = new VectorInt2(atlasSize, atlasSize);
 
         var packers = new RectPackerSimpleStack[MaxLayers];
         for (int i = 0; i < MaxLayers; i++)
@@ -198,7 +203,7 @@ public sealed class TextureAtlas : IDisposable
             }
         }
 
-        // Shared room, imported and sprite regions retain their native resolution.
+        // Object quality settings only affect regions used exclusively by WAD meshes.
         objectRegions.ExceptWith(regionSet);
         regionSet.UnionWith(objectRegions);
         int limit = quality switch
@@ -229,6 +234,9 @@ public sealed class TextureAtlas : IDisposable
                 width = Math.Max(1, (int)((long)width * limit / longest));
                 height = Math.Max(1, (int)((long)height * limit / longest));
             }
+
+            width = Math.Min(width, atlasSize - 2 * Gutter);
+            height = Math.Min(height, atlasSize - 2 * Gutter);
 
             if (!TryPackPool(packers, width, height, ref usedLayers, out int layer, out var inner))
             {
@@ -261,16 +269,14 @@ public sealed class TextureAtlas : IDisposable
         _sectorOverlays.TryGetValue(SectorTexture.texture_coord_out_of_bounds, out _outOfBoundsPattern);
 
         // The shader samples a texture array even when the level fits in one layer.
+        _initialLayers = usedLayers;
         LayerCount = usedLayers;
-        _packers = packers[..usedLayers];
+        _packers = packers;
         if (usedLayers > 1)
             _logger.Info("Level atlas pool: {0}/{1} layers populated.", usedLayers, MaxLayers);
 
-        Texture = device.CreateTexture(
-            new TextureDesc(TextureKind.Texture2DArray, atlasSize, atlasSize,
-                            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource,
-                            mipLevels: 1, arrayLayers: usedLayers, debugName: "LevelAtlas"),
-            ReadOnlySpan<byte>.Empty);
+        Texture = CreateArray(usedLayers);
+
         try
         {
             UploadLayers(packJobs, whiteBlock);
@@ -286,6 +292,12 @@ public sealed class TextureAtlas : IDisposable
         PointSampler = device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Mirror));
         Sampler = device.CreateSampler(new SamplerDesc(
             FilterMode.Anisotropic, AddressMode.Mirror, maxAnisotropy: 4));
+    }
+
+    private TextureHandle CreateArray(int layers)
+    {
+        return _device.CreateTexture(new TextureDesc(TextureKind.Texture2DArray, Size.X, Size.Y,
+            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, arrayLayers: layers, debugName: "LevelAtlas"), []);
     }
 
     private void UploadLayers(List<PackJob> jobs, VectorInt2 whiteBlock)
@@ -318,20 +330,21 @@ public sealed class TextureAtlas : IDisposable
             }
 
             // Packed rectangles include their gutters and never overlap.
-            Parallel.ForEach(groups[layer], job =>
-            {
-                if (job.SourceWidth > job.W || job.SourceHeight > job.H)
-                {
-                    var pixels = ResizeRegion(job);
-                    BlitAndPad(bytes, Size.X, job.InnerOrigin, pixels, job.W * 4, 0, 0, job.W, job.H);
-                }
-                else
-                {
-                    BlitAndPad(bytes, Size.X, job.InnerOrigin, job.Src, job.SrcStride, job.SrcX, job.SrcY, job.W, job.H);
-                }
-            });
-
+            Parallel.ForEach(groups[layer], job => BlitRegion(bytes, Size.X, job.InnerOrigin, job));
             _device.UpdateTexture(Texture, layer, 0, 0, Size.X, heights[layer], stride, bytes.AsSpan(0, length));
+        }
+    }
+
+    private static void BlitRegion(byte[] destination, int stridePixels, VectorInt2 origin, in PackJob job)
+    {
+        if (job.SourceWidth > job.W || job.SourceHeight > job.H)
+        {
+            var pixels = ResizeRegion(job);
+            BlitAndPad(destination, stridePixels, origin, pixels, job.W * 4, 0, 0, job.W, job.H);
+        }
+        else
+        {
+            BlitAndPad(destination, stridePixels, origin, job.Src, job.SrcStride, job.SrcX, job.SrcY, job.W, job.H);
         }
     }
 
@@ -340,7 +353,11 @@ public sealed class TextureAtlas : IDisposable
     /// <summary>Appends newly painted regions without moving existing UVs. A full pool requires repacking.</summary>
     internal bool TryIncludeRooms(ReadOnlySpan<Room> rooms)
     {
-        Span<Vector2> coordinates = stackalloc Vector2[3];
+        if (_requiresRepack)
+            return false;
+
+        int layers = LayerCount;
+        List<PackJob>? pending = null;
 
         foreach (var room in rooms)
         {
@@ -349,53 +366,124 @@ public sealed class TextureAtlas : IDisposable
 
             foreach (var area in geometry.TriangleTextureAreas)
             {
-                coordinates[0] = area.TexCoord0;
-                coordinates[1] = area.TexCoord1;
-                coordinates[2] = area.TexCoord2;
-
-                if (!TryComputeRegion(area.Texture, coordinates, out var region) || _regions.ContainsKey(region))
+                if (!TryComputeRegion(area, out var region) || _regions.ContainsKey(region))
                     continue;
 
-                if (!TryAppendRegion(region))
+                // If this edit fails, the packers and cached mappings must be rebuilt together.
+                _requiresRepack = true;
+                int width = Math.Min(region.W, Size.X - 2 * Gutter);
+                int height = Math.Min(region.H, Size.Y - 2 * Gutter);
+
+                if (!TryPackPool(_packers, width, height, ref layers, out int layer, out var origin))
                     return false;
+
+                var image = region.Texture.Image;
+                var job = new PackJob(layer, origin, image.ToByteArray(), image.Width * 4,
+                    region.X, region.Y, width, height, region.W, region.H);
+                var scale = new Vector2((float)width / region.W, (float)height / region.H);
+                _regions.Add(region, (layer, origin, scale));
+
+                if (layer < LayerCount)
+                    UploadRegion(Texture, job);
+                else
+                    (pending ??= []).Add(job);
             }
 
             _mappedRooms.Add(room);
         }
 
+        if (pending is not null)
+        {
+            if (HasUnusedPaintLayer())
+                return false;
+
+            GrowArray(layers, pending);
+        }
+
+        _requiresRepack = false;
         return true;
     }
 
-    private bool TryAppendRegion(TexRegion region)
+    private static bool TryComputeRegion(in TextureArea area, out TexRegion region)
     {
-        for (int layer = 0; layer < _packers.Length; layer++)
+        ReadOnlySpan<Vector2> coordinates = [area.TexCoord0, area.TexCoord1, area.TexCoord2];
+        return TryComputeRegion(area.Texture, coordinates, out region);
+    }
+
+    // Only appended layers contain room paint exclusively. Check all rooms, including those
+    // outside the frustum, before paying for another GPU allocation.
+    private bool HasUnusedPaintLayer()
+    {
+        int remaining = LayerCount - _initialLayers;
+
+        if (remaining == 0)
+            return false;
+
+        Span<bool> referenced = stackalloc bool[MaxLayers];
+        referenced.Clear();
+
+        foreach (var room in _level.Rooms)
         {
-            if (!TryPack(_packers[layer], region.W, region.H, out var origin))
+            if (room?.RoomGeometry is not { } geometry)
                 continue;
 
-            var source = region.Texture.Image;
-            int width = region.W + 2 * Gutter;
-            int height = region.H + 2 * Gutter;
-            int length = width * height * 4;
-            var bytes = ArrayPool<byte>.Shared.Rent(length);
-
-            try
+            foreach (var area in geometry.TriangleTextureAreas)
             {
-                BlitAndPad(bytes, width, new VectorInt2(Gutter, Gutter), source.ToByteArray(), source.Width * 4,
-                    region.X, region.Y, region.W, region.H);
-                _device.UpdateTexture(Texture, layer, origin.X - Gutter, origin.Y - Gutter,
-                    width, height, width * 4, bytes.AsSpan(0, length));
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(bytes);
-            }
+                if (!TryComputeRegion(area, out var region) || !_regions.TryGetValue(region, out var entry) ||
+                    entry.Layer < _initialLayers || entry.Layer >= LayerCount || referenced[entry.Layer])
+                    continue;
 
-            _regions.Add(region, (layer, origin, Vector2.One));
-            return true;
+                referenced[entry.Layer] = true;
+
+                if (--remaining == 0)
+                    return false;
+            }
         }
 
-        return false;
+        return true;
+    }
+
+    // One replacement per frame keeps old mesh UVs and layer indices valid, even for bulk edits.
+    private void GrowArray(int layers, List<PackJob> pending)
+    {
+        var replacement = CreateArray(layers);
+
+        try
+        {
+            _device.ClearTexture(replacement, LayerCount);
+            _device.CopyTextureLayers(Texture, replacement);
+
+            foreach (var job in pending)
+                UploadRegion(replacement, job);
+        }
+        catch
+        {
+            _device.Destroy(replacement);
+            throw;
+        }
+
+        _device.Destroy(Texture);
+        Texture = replacement;
+        LayerCount = layers;
+    }
+
+    private void UploadRegion(TextureHandle target, in PackJob job)
+    {
+        int width = job.W + 2 * Gutter;
+        int height = job.H + 2 * Gutter;
+        int length = width * height * 4;
+        var bytes = ArrayPool<byte>.Shared.Rent(length);
+
+        try
+        {
+            BlitRegion(bytes, width, new VectorInt2(Gutter, Gutter), job);
+            _device.UpdateTexture(target, job.Layer, job.InnerOrigin.X - Gutter, job.InnerOrigin.Y - Gutter,
+                width, height, width * 4, bytes.AsSpan(0, length));
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(bytes);
+        }
     }
 
     // ===================================================== Region collection
@@ -685,8 +773,8 @@ public sealed class TextureAtlas : IDisposable
 
         float invW = 1f / Size.X, invH = 1f / Size.Y;
         uvMin = new Vector2(entry.Origin.X * invW, entry.Origin.Y * invH);
-        uvMax = new Vector2((entry.Origin.X + tex.Image.Width) * invW,
-                            (entry.Origin.Y + tex.Image.Height) * invH);
+        uvMax = new Vector2((entry.Origin.X + tex.Image.Width * entry.Scale.X) * invW,
+                            (entry.Origin.Y + tex.Image.Height * entry.Scale.Y) * invH);
         layer = entry.Layer;
         return true;
     }

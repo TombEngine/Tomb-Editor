@@ -15,6 +15,91 @@ public sealed class TextureAtlasTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void PaintingFullPagesPreservesExistingLayersAndRescalesOversizedRegions()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        const int size = 1024;
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+
+        WadTexture Paint(int sector, int side, byte red)
+        {
+            var image = ImageC.CreateNew(side, side);
+
+            for (int y = 0; y < side; y++)
+            {
+                for (int x = 0; x < side; x++)
+                    image.SetPixel(x, y, red, (byte)(x < side / 2 ? 0 : 255), 0);
+            }
+
+            var texture = new WadTexture(image);
+            room.Sectors[sector, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
+            {
+                Texture = texture,
+                TexCoord0 = Vector2.Zero,
+                TexCoord1 = new Vector2(side, 0),
+                TexCoord2 = new Vector2(side, side),
+                TexCoord3 = new Vector2(0, side)
+            });
+            return texture;
+        }
+
+        var original = Paint(2, 64, 45);
+        room.BuildGeometry();
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var atlas = new TextureAtlas(device, level, size);
+            var pixels = new byte[size * size * 4];
+
+            TextureAtlas.FaceUvMapper Map(WadTexture texture)
+                => atlas.MapFace(texture, Vector2.Zero, new Vector2(texture.Image.Width));
+
+            void Check(WadTexture texture, byte red)
+            {
+                var mapping = Map(texture);
+                device.ReadTextureLayer(atlas.Texture, mapping.Layer, pixels);
+
+                foreach (float fraction in new[] { 0.1f, 0.9f })
+                {
+                    var uv = mapping.Map(new Vector2(texture.Image.Width * fraction));
+                    int offset = ((int)(uv.Y * size) * size + (int)(uv.X * size)) * 4;
+                    Assert.AreEqual(red, pixels[offset + 2]);
+                    Assert.AreEqual((byte)(fraction < 0.5f ? 0 : 255), pixels[offset + 1]);
+                }
+            }
+
+            int initialLayers = atlas.LayerCount;
+            var oldMapping = Map(original);
+            var first = Paint(3, size, 90);
+            var second = Paint(4, size * 2, 180);
+            room.BuildGeometry();
+            atlas.InvalidateRoom(room);
+            Assert.IsTrue(atlas.TryIncludeRooms([room]));
+            Assert.AreEqual(initialLayers + 2, atlas.LayerCount);
+            Assert.AreEqual(oldMapping.Layer, Map(original).Layer);
+            Assert.AreEqual(oldMapping.Map(Vector2.One), Map(original).Map(Vector2.One));
+            Check(original, 45);
+            Check(first, 90);
+            Check(second, 180);
+
+            // Replacing an entire page leaves its old layer unused and should trigger compaction.
+            Paint(3, size, 135);
+            room.BuildGeometry();
+            atlas.InvalidateRoom(room);
+            Assert.IsFalse(atlas.TryIncludeRooms([room]));
+            Assert.AreEqual(initialLayers + 2, atlas.LayerCount);
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ExportReadsTheLatestPaintedRegionAndItsGutter()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

@@ -99,8 +99,8 @@ public interface IRhiDevice : IDisposable
     /// </summary>
     void SubmitAndReadTexture(ICommandList commands, TextureHandle texture, Span<byte> destination);
 
-    /// <summary>Initialize all layers of a sampled color texture to transparent black before drawing.</summary>
-    void ClearTexture(TextureHandle texture);
+    /// <summary>Clear a sampled color texture from the specified layer through the last layer to transparent black.</summary>
+    void ClearTexture(TextureHandle texture, int firstLayer = 0);
 
     /// <summary>Synchronously read one uploaded color layer for diagnostics without ending the active frame.</summary>
     void ReadTextureLayer(TextureHandle texture, int layer, Span<byte> destination);
