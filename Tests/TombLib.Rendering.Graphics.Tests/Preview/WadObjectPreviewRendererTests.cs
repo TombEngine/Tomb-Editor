@@ -13,6 +13,43 @@ public sealed class WadObjectPreviewRendererTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void WideSpriteRetainsItsAspectAndSamplesBothEndsOfTheOriginal()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var image = ImageC.CreateNew(4096, 256);
+        var source = MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan());
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            var row = source.Slice(y * image.Width, image.Width);
+            row[..2048].Fill(0xFFFF0000u);
+            row[2048..].Fill(0xFF00FF00u);
+        }
+
+        var sprite = new WadTexture(image);
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 257, 65);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderSprite(commands, sprite, 257, 65));
+            uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, (y * 257 + x) * 4);
+
+            Assert.AreEqual(0xFFFF0000u, Pixel(24, 32));
+            Assert.AreEqual(0xFF00FF00u, Pixel(232, 32));
+            Assert.AreEqual(0u, Pixel(128, 20));
+            Assert.AreEqual(4096, sprite.Image.Width);
+            Assert.AreEqual(256, sprite.Image.Height);
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ExpandingTheAtlasPreservesCachedSpritesAcrossLayers()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

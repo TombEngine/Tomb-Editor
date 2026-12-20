@@ -1,5 +1,7 @@
 #nullable enable
 using NLog;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -158,16 +160,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private int _capacity;
     private bool                   _atlasPoolExhaustedReported;
 
-    private readonly struct AtlasEntry
-    {
-        public readonly int        Layer;
-        public readonly VectorInt2 Origin;
-        public AtlasEntry(int layer, VectorInt2 origin)
-        {
-            Layer  = layer;
-            Origin = origin;
-        }
-    }
+    private readonly record struct AtlasEntry(int Layer, Vector2 Origin, Vector2 Scale);
+
     private readonly Dictionary<Texture, AtlasEntry> _texturePositions = new();
     private AtlasEntry _whitePixel;
 
@@ -815,7 +809,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         pixels.Fill(byte.MaxValue);
         _device.UpdateTexture(_atlasArray, 0, origin.X, origin.Y, WhitePixelBlockSize, WhitePixelBlockSize,
             WhitePixelBlockSize * 4, pixels);
-        _whitePixel = new AtlasEntry(0, new VectorInt2(origin.X + 1, origin.Y + 1));
+        _whitePixel = new AtlasEntry(0, new Vector2(origin.X + 1.5f, origin.Y + 1.5f), Vector2.Zero);
     }
 
     private RectPackerSimpleStack EnsureLayer(int index)
@@ -854,9 +848,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         EnsureAtlasArray();
         AtlasEntry entry = EnsurePacked(tex);
         const float Inv = 1.0f / AtlasSize;
-        return (entry.Layer, new Vector2(
-            (entry.Origin.X + srcPixelCoord.X) * Inv,
-            (entry.Origin.Y + srcPixelCoord.Y) * Inv));
+        return (entry.Layer, (entry.Origin + srcPixelCoord * entry.Scale) * Inv);
     }
 
     private AtlasEntry EnsurePacked(Texture? tex)
@@ -866,10 +858,16 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (_texturePositions.TryGetValue(tex, out var existing))
             return existing;
 
-        var padded = new VectorInt2(tex.Image.Width + Gutter * 2, tex.Image.Height + Gutter * 2);
+        var source = tex.Image;
 
-        if (padded.X > AtlasSize || padded.Y > AtlasSize || tex.Image.Width <= 0 || tex.Image.Height <= 0)
+        if (source.Width <= 0 || source.Height <= 0)
             return _whitePixel;
+
+        // A full-width image starts on the row below the reserved white block.
+        const int limit = AtlasSize - Gutter * 2;
+        int width = Math.Min(source.Width, limit);
+        int height = Math.Min(source.Height, width > limit - WhitePixelBlockSize ? limit - WhitePixelBlockSize : limit);
+        var padded = new VectorInt2(width + Gutter * 2, height + Gutter * 2);
 
         // Try every layer in order, allocating the next on demand. A packer
         // that returned null for one size keeps returning null for it, but a
@@ -882,11 +880,12 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
             int paddedX = pos.Value.X;
             int paddedY = pos.Value.Y;
-            var inner   = new VectorInt2(paddedX + Gutter, paddedY + Gutter);
+            var inner = new Vector2(paddedX + Gutter, paddedY + Gutter);
+            var scale = new Vector2((float)width / source.Width, (float)height / source.Height);
+            var image = width == source.Width && height == source.Height ? source : ResizeForAtlas(source, width, height);
+            UploadRegion(i, paddedX, paddedY, padded, image);
 
-            UploadRegion(i, paddedX, paddedY, padded, tex.Image);
-
-            var entry = new AtlasEntry(i, inner);
+            var entry = new AtlasEntry(i, inner, scale);
             _texturePositions[tex] = entry;
             return entry;
         }
@@ -900,6 +899,15 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                          MaxLayers, AtlasSize);
         }
         return _whitePixel;
+    }
+
+    private static ImageC ResizeForAtlas(ImageC source, int width, int height)
+    {
+        using var image = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(source.ToByteArray(), source.Width, source.Height);
+        image.Mutate(context => context.Resize(width, height, KnownResamplers.Box));
+        var result = ImageC.CreateNew(width, height);
+        image.CopyPixelDataTo(result.ToByteArray());
+        return result;
     }
 
     private void UploadRegion(int layer, int x, int y, VectorInt2 padded, ImageC image)
