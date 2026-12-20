@@ -10,6 +10,7 @@ using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Texturing;
+using TombLib.LevelData.Texturing;
 using static System.FormattableString;
 
 namespace TombEditor.Commands.TexturingAssistant;
@@ -31,8 +32,11 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
     /// <summary>The most findings that <c>textures.check</c> answers.</summary>
     public const int MaxFindings = 100;
 
-    /// <summary>The most faces that one run of <c>textures.check</c> takes, so a run stays short.</summary>
-    public const int MaxFaces = 60000;
+    /// <summary>
+    /// The most faces that one run of <c>textures.check</c> takes. The check runs on the thread of the user interface, and its time grows with the faces and with the edges where
+    /// textures break: each such edge is read again in every turn and mirror of both faces. A level of broken edges throughout takes about a second for this many faces.
+    /// </summary>
+    public const int MaxFaces = 16000;
 
     private const float MinRatio = 1.1f;
     private const float MaxRatio = 100.0f;
@@ -46,21 +50,25 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
     public TextureTilesResult Tiles(TextureTilesArguments arguments)
     {
         LevelTexture texture = TextureLookup.GetLoaded(Level.Settings, arguments.Texture);
-        TileSizeEstimate size = arguments.TileSize is { } given
-            ? new TileSizeEstimate(TextureLookup.GetGrid(texture, given).TileSize, TileSizeSource.Given, 0.0)
-            : _tiles.EstimateTileSize(texture);
-        TextureTileAnalysis analysis = _tiles.Get(texture, size.TileSize);
 
-        if (analysis.Grid.Count == 0)
+        if (arguments.MaxJoins is < 1 or > MaxJoins)
+            throw new CommandInvalidArgumentsException($"Give maxJoins from 1 to {MaxJoins}; it is {arguments.MaxJoins}.");
+
+        if (arguments.Tiles is null && arguments.Count is < 1 or > MaxTiles)
+            throw new CommandInvalidArgumentsException($"Give count from 1 to {MaxTiles}; it is {arguments.Count}.");
+
+        TileSizeEstimate size = arguments.TileSize is { } given ? new TileSizeEstimate(given, TileSizeSource.Given, 0.0) : _tiles.EstimateTileSize(texture);
+        TextureTileGrid grid = TextureLookup.GetGrid(texture, size.TileSize);
+
+        if (grid.Count == 0)
         {
             throw new CommandInvalidArgumentsException(
                 $"Texture {arguments.Texture} has {texture.Image.Width} by {texture.Image.Height} pixels, smaller than one tile of {size.TileSize} pixels. Ask for smaller tiles.");
         }
 
-        if (arguments.MaxJoins is < 1 or > MaxJoins)
-            throw new CommandInvalidArgumentsException($"Give maxJoins from 1 to {MaxJoins}; it is {arguments.MaxJoins}.");
-
-        (IReadOnlyList<int> indexes, int more) = SelectTiles(arguments, analysis.Grid.Count);
+        // The tiles are checked against the grid before the texture is analyzed, so a refused call does not pay for the analysis.
+        (IReadOnlyList<int> indexes, int more) = SelectTiles(arguments, grid.Count);
+        TextureTileAnalysis analysis = _tiles.Get(texture, size.TileSize);
         TileInfo[] tiles = [.. indexes.Select(index => Describe(analysis, index, arguments.Joins ? arguments.MaxJoins : null))];
 
         return new TextureTilesResult(
@@ -96,7 +104,7 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
         TexturedFace[] faces = [.. rooms.SelectMany(room => TexturedFaces.Of(room.Room, area))];
 
         if (faces.Length > MaxFaces)
-            throw new CommandInvalidArgumentsException($"The rooms have {faces.Length} textured faces, more than the {MaxFaces} that one check takes. Check fewer rooms at a time.");
+            throw new CommandInvalidArgumentsException(TooManyFaces(rooms, area, faces.Length));
 
         TextureCheckReport report = TextureConsistencyCheck.Run(faces, options, texture => _tiles.EstimateTileSize(texture).TileSize);
         Dictionary<Room, int> slots = rooms.ToDictionary(static room => room.Room, static room => room.Slot);
@@ -105,11 +113,7 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
         return new TextureCheckResult(
             [.. rooms.Select(static room => room.Slot)],
             report.Faces,
-            report.Edges,
-            report.SeamlessEdges,
-            report.Uncompared,
-            report.InherentSeams,
-            report.OtherSeams,
+            report.Edges is { } edges ? new TextureEdgeSummary(edges.Count, edges.Seamless, edges.Uncompared, edges.InherentSeams, edges.OtherSeams) : null,
             new TextureFindingCounts(
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Stretched),
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Scale),
@@ -138,15 +142,35 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
             return (listed, 0);
         }
 
-        if (arguments.Count is < 1 or > MaxTiles)
-            throw new CommandInvalidArgumentsException($"Give count from 1 to {MaxTiles}; it is {arguments.Count}.");
-
         if (arguments.First < 0 || arguments.First >= count)
             throw new CommandInvalidArgumentsException($"The texture has {count} tiles, numbered from 0; first {arguments.First} is not one of them.");
 
         int last = Math.Min(count, arguments.First + arguments.Count);
 
         return ([.. Enumerable.Range(arguments.First, last - arguments.First)], count - last);
+    }
+
+    // Names the first of the rooms that one check takes, so the agent can check the level in groups of rooms.
+    private static string TooManyFaces(IReadOnlyList<(int Slot, Room Room)> rooms, RectangleInt2? area, int total)
+    {
+        string message = Invariant($"The rooms have {total} textured faces, more than the {MaxFaces} that one check takes. Check fewer rooms at a time");
+        var fitting = new List<int>();
+        int faces = 0;
+
+        foreach ((int slot, Room room) in rooms)
+        {
+            int count = TexturedFaces.Of(room, area).Count;
+
+            if (faces + count > MaxFaces)
+                break;
+
+            fitting.Add(slot);
+            faces += count;
+        }
+
+        return fitting.Count == 0
+            ? message + Invariant($": room {rooms[0].Slot} alone has more; check it by areas.")
+            : message + Invariant($": the first {fitting.Count} of them, rooms {string.Join(", ", fitting)}, have {faces}.");
     }
 
     private static TileInfo Describe(TextureTileAnalysis analysis, int index, int? maxJoins)

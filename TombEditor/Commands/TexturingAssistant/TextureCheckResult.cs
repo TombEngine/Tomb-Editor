@@ -87,14 +87,23 @@ public sealed record TextureFindingCounts(
     [property: Description("The number of faces whose texture runs on when turned or mirrored.")] int Turned,
     [property: Description("The number of faces whose texture runs on when shifted.")] int Misaligned);
 
+/// <summary>How the shared edges of the checked faces join.</summary>
+/// <param name="Count">The compared edges.</param>
+/// <param name="Seamless">The edges that join.</param>
+/// <param name="Uncompared">The edges with too few opaque pixels.</param>
+/// <param name="InherentSeams">The seams of tiles that do not repeat.</param>
+/// <param name="OtherSeams">The other seams.</param>
+public sealed record TextureEdgeSummary(
+    [property: Description("The number of edges where two checked faces meet and a texture could run on: floors with floors, ceilings with ceilings, wall faces of one side next to or above each other, and walls at a corner.")] int Count,
+    [property: Description("The edges where the textures join seamlessly.")] int Seamless,
+    [property: Description("The edges with too few opaque pixels on one side to compare.")] int Uncompared,
+    [property: Description("The edges where both faces show the same rectangle the same way and the tile does not repeat seamlessly in that direction: only another tile hides these seams (textures.tiles tells which tiles repeat).")] int InherentSeams,
+    [property: Description("The other edges that break and that no change of one face fixes: usually a seam by design between unrelated pictures, such as a trim next to a wall, or the edge between two runs of faces that show a texture out of step, which only a change of a whole run fixes. They are not findings.")] int OtherSeams);
+
 /// <summary>What <c>textures.check</c> answers.</summary>
 /// <param name="Rooms">The slots of the checked rooms.</param>
 /// <param name="Faces">The checked faces.</param>
-/// <param name="Edges">The compared edges.</param>
-/// <param name="SeamlessEdges">The edges that join.</param>
-/// <param name="UncomparedEdges">The edges with too few opaque pixels.</param>
-/// <param name="InherentSeams">The seams of tiles that do not repeat.</param>
-/// <param name="OtherSeams">The other seams.</param>
+/// <param name="Edges">How the shared edges join, when they were compared.</param>
 /// <param name="Counts">The findings of each kind.</param>
 /// <param name="FindingsTotal">The number of findings.</param>
 /// <param name="First">The first answered finding.</param>
@@ -104,11 +113,7 @@ public sealed record TextureFindingCounts(
 public sealed record TextureCheckResult(
     [property: Description("The slots of the rooms that were checked.")] IReadOnlyList<int> Rooms,
     [property: Description("The number of faces that were checked: the faces that show a loaded level texture (untextured and invisible faces are left out).")] int Faces,
-    [property: Description("The number of edges where two checked faces meet and a texture could run on: floors with floors, ceilings with ceilings, wall faces of one side next to or above each other, and walls at a corner.")] int Edges,
-    [property: Description("The edges where the textures join seamlessly.")] int SeamlessEdges,
-    [property: Description("The edges with too few opaque pixels on one side to compare.")] int UncomparedEdges,
-    [property: Description("The edges where both faces show the same rectangle the same way and the tile does not repeat seamlessly in that direction: only another tile hides these seams (textures.tiles tells which tiles repeat).")] int InherentSeams,
-    [property: Description("The other edges that break, between pictures that do not join in any way that was tried: usually a seam by design, such as a trim next to a wall. They are not findings.")] int OtherSeams,
+    [property: Description("How the edges where the checked faces meet join; null when kinds asks for neither turned nor misaligned, since then no edge is compared.")] TextureEdgeSummary? Edges,
     [property: Description("The number of findings of each kind.")] TextureFindingCounts Counts,
     [property: Description("The number of findings.")] int FindingsTotal,
     [property: Description("The index of the first answered finding.")] int First,

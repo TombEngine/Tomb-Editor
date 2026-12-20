@@ -28,26 +28,16 @@ internal readonly record struct EdgeStrip(ColorC[] Edge, ColorC[] Inner)
     public EdgeJoin? Join(EdgeStrip other, bool reverseOther = false)
     {
         int count = Math.Min(Length, other.Length);
-        double difference = 0.0;
-        double typical = 0.0;
-        int compared = 0;
+        var join = new JoinSum();
 
         for (int i = 0; i < count; i++)
         {
             int j = reverseOther ? other.Length - 1 - i : i;
 
-            if (Edge[i].A < OpaqueAlpha || Inner[i].A < OpaqueAlpha || other.Edge[j].A < OpaqueAlpha || other.Inner[j].A < OpaqueAlpha)
-                continue;
-
-            difference += Distance(Edge[i], other.Edge[j]);
-            typical += (Distance(Edge[i], Inner[i]) + Distance(other.Edge[j], other.Inner[j])) * 0.5;
-            compared++;
+            join.Add(Edge[i], Inner[i], other.Edge[j], other.Inner[j]);
         }
 
-        if (compared == 0 || compared * 2 < count)
-            return null;
-
-        return new EdgeJoin(difference / compared, typical / compared);
+        return join.ToJoin(count);
     }
 
     /// <summary>
@@ -81,4 +71,53 @@ internal readonly record struct EdgeStrip(ColorC[] Edge, ColorC[] Inner)
     /// <returns>The difference, from 0 to 255.</returns>
     public static double Distance(ColorC first, ColorC second)
         => (Math.Abs(first.R - second.R) + Math.Abs(first.G - second.G) + Math.Abs(first.B - second.B)) / 3.0;
+
+    /// <summary>
+    /// Sums the pixel pairs of two edges that face each other, so a join can be measured while the pixels are read and given up as soon as its jump is sure to be too large.
+    /// </summary>
+    internal struct JoinSum
+    {
+        private double _difference;
+        private double _typical;
+        private int _compared;
+
+        /// <summary>
+        /// Adds a pair of facing pixels with the pixels one step inside them; a pair with a pixel that is not opaque enough is left out.
+        /// </summary>
+        /// <param name="edge">The edge pixel of the first picture.</param>
+        /// <param name="inner">The pixel one step inside it.</param>
+        /// <param name="otherEdge">The edge pixel of the second picture that faces it.</param>
+        /// <param name="otherInner">The pixel one step inside that one.</param>
+        public void Add(ColorC edge, ColorC inner, ColorC otherEdge, ColorC otherInner)
+        {
+            if (edge.A < OpaqueAlpha || inner.A < OpaqueAlpha || otherEdge.A < OpaqueAlpha || otherInner.A < OpaqueAlpha)
+                return;
+
+            _difference += Distance(edge, otherEdge);
+            _typical += (Distance(edge, inner) + Distance(otherEdge, otherInner)) * 0.5;
+            _compared++;
+        }
+
+        /// <summary>
+        /// Tells whether the mean jump of the whole edge is sure to be above a value whatever pixels follow: the sum so far is larger than the value for every pair of the edge.
+        /// </summary>
+        /// <param name="difference">The mean jump, from 0 to 255.</param>
+        /// <param name="count">The pairs of the whole edge.</param>
+        /// <returns><see langword="true"/> when the mean jump will be above the value.</returns>
+        public readonly bool IsSurelyAbove(double difference, int count)
+            => _difference > difference * count;
+
+        /// <summary>
+        /// Gets the join of the pairs added.
+        /// </summary>
+        /// <param name="count">The pairs of the whole edge, those left out included.</param>
+        /// <returns>The join, or <see langword="null"/> when fewer than half of the pairs were opaque on both sides.</returns>
+        public readonly EdgeJoin? ToJoin(int count)
+        {
+            if (_compared == 0 || _compared * 2 < count)
+                return null;
+
+            return new EdgeJoin(_difference / _compared, _typical / _compared);
+        }
+    }
 }

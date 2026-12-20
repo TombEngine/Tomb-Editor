@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
@@ -12,6 +13,11 @@ namespace TombLib.LevelData.Analysis.Texturing;
 /// </summary>
 public static class TexturedFaces
 {
+    private static readonly int[] s_quad = [3, 2, 0, 1];
+    private static readonly int[] s_triangle = [0, 1, 2];
+    private static readonly int[] s_ceilingQuad = [5, 0, 2, 1];
+    private static readonly int[] s_ceilingTriangle = [2, 1, 0];
+
     /// <summary>
     /// Gets the faces of a room that show a loaded texture: invisible and untextured faces, and faces whose texture file is not loaded, are left out.
     /// </summary>
@@ -34,19 +40,15 @@ public static class TexturedFaces
             if (texture.Texture is null || texture.TextureIsInvisible || texture.Texture.IsUnavailable)
                 continue;
 
-            Vector3[] corners = range.Count switch
-            {
-                // A quad is stored as the triangles (p1, p2, p0) and (p3, p0, p2), and corner p0 shows TexCoord1, p1 TexCoord2, p2 TexCoord3 and p3 TexCoord0.
-                6 => [At(geometry, range.Start + 3), At(geometry, range.Start + 2), At(geometry, range.Start), At(geometry, range.Start + 1)],
-                3 => [At(geometry, range.Start), At(geometry, range.Start + 1), At(geometry, range.Start + 2)],
-                _ => []
-            };
+            int[] layout = CornerLayout(identity.Face, range.Count);
 
-            if (corners.Length == 0)
+            if (layout.Length == 0)
                 continue;
 
+            var corners = new Vector3[layout.Length];
+
             for (int i = 0; i < corners.Length; i++)
-                corners[i] += origin;
+                corners[i] = geometry.VertexPositions[range.Start + layout[i]] + origin;
 
             Vector2[] uvs = corners.Length == 4
                 ? [texture.TexCoord0, texture.TexCoord1, texture.TexCoord2, texture.TexCoord3]
@@ -58,6 +60,18 @@ public static class TexturedFaces
         return faces;
     }
 
-    private static Vector3 At(RoomGeometry geometry, int index)
-        => geometry.VertexPositions[index];
+    // Where the corner that shows TexCoord0, TexCoord1 and so on is in the vertex range of a face. A quad is stored as the triangles (p1, p2, p0) and (p3, p0, p2), where p0 shows
+    // TexCoord1, p1 TexCoord2, p2 TexCoord3 and p3 TexCoord0. A ceiling has every triangle reversed (its first and third vertex swapped) so it faces down: a quad becomes
+    // (p0, p2, p1) and (p2, p0, p3), and a triangle (p2, p1, p0).
+    private static int[] CornerLayout(SectorFace face, int vertexCount)
+    {
+        bool ceiling = face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2;
+
+        return vertexCount switch
+        {
+            6 => ceiling ? s_ceilingQuad : s_quad,
+            3 => ceiling ? s_ceilingTriangle : s_triangle,
+            _ => []
+        };
+    }
 }

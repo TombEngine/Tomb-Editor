@@ -20,10 +20,11 @@ namespace TombLib.LevelData.Analysis.Texturing;
 /// larger than the steps next to it (<see cref="EdgeJoin"/>).
 /// </para>
 /// <para>
-/// An edge that breaks is a finding only when a change of one face makes it join and is clearly better: turning or mirroring the texture of a face (the turn that joins and makes
-/// more edges of that face join than before), or, for faces with the same texture, showing the texture where the neighbor's texture would run on: the neighbor's texture continued
-/// across the edge, wrapped into its tile, so a tile that repeats seamlessly lines up. Two faces that show the same rectangle the same way are not offered a turn: their seam is the
-/// tile's own, and only a tile that repeats seamlessly can hide it.
+/// An edge that breaks is a finding only when a change of one face makes it join and makes more edges of that face join than before, so a change that only moves a seam to
+/// another edge of the face is not offered: turning or mirroring the texture of a face (a turn must also at least halve the jump), or, for faces with the same texture, showing the
+/// texture where the neighbor's texture would run on: the neighbor's texture continued across the edge, wrapped into its tile, so a tile that repeats seamlessly lines up. Of the
+/// changes of either face the one that joins the most edges wins. Two faces that show the same rectangle the same way are not offered a turn: their seam is the tile's own, and only
+/// a tile that repeats seamlessly can hide it. The seam between two runs of faces that show a texture out of step is no finding either: only a change of a whole run fixes it.
 /// </para>
 /// </remarks>
 public static class TextureConsistencyCheck
@@ -51,36 +52,35 @@ public static class TextureConsistencyCheck
         if (options.Stretched || options.Scale)
             findings.AddRange(CheckShapes(faces, options));
 
-        Context context = Context.Create(faces, tileSizeOf);
-        EdgeCounts counts = CheckEdges(context, options, findings);
+        // The edges are found and read only when a kind that compares them is asked for: that is most of the work.
+        TextureEdgeCounts? counts = options.Turned || options.Misaligned ? CheckEdges(Context.Create(faces, tileSizeOf), options, findings) : null;
 
         return new TextureCheckReport(
             [.. findings.OrderBy(static entry => entry.Face).ThenBy(static entry => entry.Finding.Kind).Select(static entry => entry.Finding)],
             faces.Count,
-            context.Edges.Count,
-            counts.Seamless,
-            counts.Uncompared,
-            counts.Inherent,
-            counts.Other);
+            counts);
     }
 
     // Sorts the shared edges into seamless, uncompared and broken ones, and adds a finding for each broken edge that a change of one face fixes.
-    private static EdgeCounts CheckEdges(Context context, TextureCheckOptions options, List<(int Face, TextureFinding Finding)> findings)
+    private static TextureEdgeCounts CheckEdges(Context context, TextureCheckOptions options, List<(int Face, TextureFinding Finding)> findings)
     {
         var edgeFindings = new Dictionary<(TextureFindingKind Kind, int Face, string Uvs), EdgeFinding>();
-        var counts = new EdgeCounts();
+        int seamless = 0;
+        int uncompared = 0;
+        int inherent = 0;
+        int other = 0;
 
         for (int i = 0; i < context.Edges.Count; i++)
         {
-            if (context.Joins[i] is not { } join)
+            if (context.JoinOf(i) is not { } join)
             {
-                counts.Uncompared++;
+                uncompared++;
                 continue;
             }
 
             if (join.Seamless)
             {
-                counts.Seamless++;
+                seamless++;
                 continue;
             }
 
@@ -91,9 +91,9 @@ public static class TextureConsistencyCheck
             }
 
             if (context.IsPlainRepeat(context.Edges[i]))
-                counts.Inherent++;
+                inherent++;
             else
-                counts.Other++;
+                other++;
         }
 
         foreach (EdgeFinding found in edgeFindings.Values)
@@ -103,7 +103,7 @@ public static class TextureConsistencyCheck
             findings.Add((found.Face, new TextureFinding(found.Kind, context.Faces[found.Face], neighbors, found.Difference, found.Typical, found.DifferenceAfter, found.Fix)));
         }
 
-        return counts;
+        return new TextureEdgeCounts(context.Edges.Count, seamless, uncompared, inherent, other);
     }
 
     private static IEnumerable<(int Face, TextureFinding Finding)> CheckShapes(IReadOnlyList<TexturedFace> faces, TextureCheckOptions options)
@@ -210,7 +210,7 @@ public static class TextureConsistencyCheck
 
                 Vector2[] uvs = FaceUvs.Change(context.Faces[face].Uvs, change);
 
-                if (context.JoinWith(edgeIndex, face, uvs) is not { Seamless: true } join || join.Difference > ClearImprovement * current.Difference)
+                if (context.JoinWith(edgeIndex, face, uvs, ClearImprovement * current.Difference) is not { Seamless: true } join)
                     continue;
 
                 int gain = context.SeamlessEdges(face, uvs) - context.SeamlessEdges(face, context.Faces[face].Uvs);
@@ -228,15 +228,16 @@ public static class TextureConsistencyCheck
         return best;
     }
 
-    // Looks for the shift that continues the texture of one face onto the other, for faces with the same texture.
+    // Looks for the shift that continues the texture of one face onto the other, for faces with the same texture, and that makes more edges of the shifted face join than before,
+    // so a shift that only moves the seam to another edge of the face (between two runs of faces shown out of step) is not offered. Of the two directions the better one wins.
     private static FixCandidate? FindShift(Context context, int edgeIndex)
     {
         SharedEdge edge = context.Edges[edgeIndex];
-        TexturedFace first = context.Faces[edge.First.Face];
-        TexturedFace second = context.Faces[edge.Second.Face];
 
-        if (!ReferenceEquals(first.Texture, second.Texture))
+        if (!ReferenceEquals(context.Faces[edge.First.Face].Texture, context.Faces[edge.Second.Face].Texture))
             return null;
+
+        FixCandidate? best = null;
 
         foreach ((FaceEdge source, FaceEdge target) in ((FaceEdge, FaceEdge)[])[(edge.First, edge.Second), (edge.Second, edge.First)])
         {
@@ -246,11 +247,21 @@ public static class TextureConsistencyCheck
             if (Continue(context, edge, from, source, onto) is not { } uvs || FaceUvs.Same(uvs, onto.Uvs, SameUvs))
                 continue;
 
-            if (context.JoinWith(edgeIndex, target.Face, uvs) is { Seamless: true } join)
-                return new FixCandidate(TextureFindingKind.Misaligned, target.Face, source.Face, uvs, null, join, 0);
+            if (context.JoinWith(edgeIndex, target.Face, uvs) is not { Seamless: true } join)
+                continue;
+
+            int gain = context.SeamlessEdges(target.Face, uvs) - context.SeamlessEdges(target.Face, onto.Uvs);
+
+            if (gain <= 0)
+                continue;
+
+            var candidate = new FixCandidate(TextureFindingKind.Misaligned, target.Face, source.Face, uvs, null, join, gain);
+
+            if (best is null || candidate.IsBetterThan(best))
+                best = candidate;
         }
 
-        return null;
+        return best;
     }
 
     // The texture coordinates that a face would have if the texture of its neighbor ran on across the shared edge, unfolded onto the plane of the neighbor and wrapped into the tile
@@ -335,22 +346,20 @@ public static class TextureConsistencyCheck
     private static Vector2 Floor(Vector2 value)
         => new(MathF.Floor(value.X), MathF.Floor(value.Y));
 
-    // The faces, their shared edges and how the edges join now.
-    private sealed class Context(IReadOnlyList<TexturedFace> faces, IReadOnlyList<SharedEdge> edges, EdgeJoin?[] joins, List<int>[] edgesOf, Func<Texture, int> tileSizeOf)
+    // The faces, their shared edges and how the edges join now, with the pixels read along each edge so a change of one face reads only that face again.
+    private sealed class Context(IReadOnlyList<TexturedFace> faces, IReadOnlyList<SharedEdge> edges, FaceEdgeSampler.EdgeReading?[] readings, List<int>[] edgesOf, Func<Texture, int> tileSizeOf)
     {
         public IReadOnlyList<TexturedFace> Faces { get; } = faces;
 
         public IReadOnlyList<SharedEdge> Edges { get; } = edges;
 
-        public IReadOnlyList<EdgeJoin?> Joins { get; } = joins;
-
         public Func<Texture, int> TileSizeOf { get; } = tileSizeOf;
 
-        // Finds the shared edges of the faces and measures how each joins with the texturing the faces have.
+        // Finds the shared edges of the faces and reads how each joins with the texturing the faces have.
         public static Context Create(IReadOnlyList<TexturedFace> faces, Func<Texture, int> tileSizeOf)
         {
             IReadOnlyList<SharedEdge> edges = SharedEdgeFinder.Find(faces);
-            var joins = new EdgeJoin?[edges.Count];
+            var readings = new FaceEdgeSampler.EdgeReading?[edges.Count];
             var edgesOf = new List<int>[faces.Count];
 
             for (int i = 0; i < faces.Count; i++)
@@ -362,30 +371,28 @@ public static class TextureConsistencyCheck
                 TexturedFace first = faces[edge.First.Face];
                 TexturedFace second = faces[edge.Second.Face];
 
-                joins[i] = FaceEdgeSampler.Join(edge, first, first.Uvs, second, second.Uvs);
+                readings[i] = FaceEdgeSampler.Read(edge, first, first.Uvs, second, second.Uvs);
                 edgesOf[edge.First.Face].Add(i);
                 edgesOf[edge.Second.Face].Add(i);
             }
 
-            return new Context(faces, edges, joins, edgesOf, tileSizeOf);
+            return new Context(faces, edges, readings, edgesOf, tileSizeOf);
         }
 
-        // How an edge joins when one of its faces has other texture coordinates.
-        public EdgeJoin? JoinWith(int edgeIndex, int face, IReadOnlyList<Vector2> uvs)
-        {
-            SharedEdge edge = Edges[edgeIndex];
-            TexturedFace first = Faces[edge.First.Face];
-            TexturedFace second = Faces[edge.Second.Face];
+        // How an edge joins with the texture coordinates the faces have.
+        public EdgeJoin? JoinOf(int edgeIndex)
+            => readings[edgeIndex]?.Join;
 
-            return FaceEdgeSampler.Join(edge, first, edge.First.Face == face ? uvs : first.Uvs, second, edge.Second.Face == face ? uvs : second.Uvs);
-        }
+        // How an edge joins when one of its faces has other texture coordinates; null also when the jump would be above the given one.
+        public EdgeJoin? JoinWith(int edgeIndex, int face, IReadOnlyList<Vector2> uvs, double giveUpAbove = double.PositiveInfinity)
+            => readings[edgeIndex]?.JoinWith(Edges[edgeIndex].First.Face == face, uvs, giveUpAbove);
 
         // The edges of a face that join when it has the given texture coordinates.
         public int SeamlessEdges(int face, IReadOnlyList<Vector2> uvs)
         {
             bool current = ReferenceEquals(uvs, Faces[face].Uvs);
 
-            return edgesOf[face].Count(edge => (current ? Joins[edge] : JoinWith(edge, face, uvs)) is { Seamless: true });
+            return edgesOf[face].Count(edge => (current ? JoinOf(edge) : JoinWith(edge, face, uvs)) is { Seamless: true });
         }
 
         // Whether both faces of an edge show the same rectangle of the same texture the same way.
@@ -396,18 +403,6 @@ public static class TextureConsistencyCheck
 
             return ReferenceEquals(first.Texture, second.Texture) && FaceUvs.Same(first.Uvs, second.Uvs, SameUvs);
         }
-    }
-
-    // How many shared edges join, could not be compared, or break with no fix: the seams of a tile that does not repeat, and the others.
-    private sealed class EdgeCounts
-    {
-        public int Seamless { get; set; }
-
-        public int Uncompared { get; set; }
-
-        public int Inherent { get; set; }
-
-        public int Other { get; set; }
     }
 
     // A change of one face that makes an edge join.
