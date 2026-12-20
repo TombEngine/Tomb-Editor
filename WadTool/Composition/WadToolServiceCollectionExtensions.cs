@@ -26,6 +26,7 @@ using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Features.Main;
 using WadTool.History;
+using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Settings;
 
@@ -71,6 +72,8 @@ public static class WadToolServiceCollectionExtensions
         services.TryAddSingleton<IWadToolDialogs, WadToolDialogs>();
         services.TryAddSingleton<IPreviewPanelFactory, PreviewPanelFactory>();
         services.AddSingleton<WadToolShell>();
+        services.AddSingleton<WadFileService>();
+        services.AddSingleton<WadContentService>();
         AddUndo(services);
         AddAgent(services, agentBridgeName, agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
 
@@ -84,6 +87,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<WadToolCommandContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
+        services.AddSingleton<ICommandContributor, WadContentCommandContributor>();
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<HostCommands>();
         services.AddSingleton<WadToolCommandBindings>();

@@ -270,7 +270,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return CommandDescriptor.Create<RemoveObjectsArguments, ConversionResult>(
                 WadToolCommandIds.ObjectRemove,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(Guarded(() => new ConversionResult(_shell.RemoveObjects(RequireIds(arguments.Ids))))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => new ConversionResult(_shell.RemoveObjects(RequireIds(arguments.Ids))))))
             .WithTitle(Text("ObjectRemove"))
             .WithCategory(Text("CategoryObject"))
             .WithDescription(Text("ObjectRemoveDescription"));
@@ -281,7 +281,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return CommandDescriptor.Create<AssignIdArguments, WadObjectSummary>(
                 WadToolCommandIds.ObjectAssignId,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(Guarded(() => AssignId(arguments))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => AssignId(arguments))))
             .WithTitle(Text("ObjectAssignId"))
             .WithCategory(Text("CategoryObject"))
             .WithDescription(Text("ObjectAssignIdDescription"));
@@ -302,7 +302,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return CommandDescriptor.Create<ObjectIdsArguments, ConversionResult>(
                 id,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(Guarded(() => new ConversionResult(convert(RequireIds(arguments.Ids))))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => new ConversionResult(convert(RequireIds(arguments.Ids))))))
             .WithTitle(Text(titleKey))
             .WithCategory(Text("CategorySelection"))
             .WithDescription(Text(titleKey + "Description"))
@@ -314,7 +314,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return CommandDescriptor.Create<WadAreaArguments, WadSummary>(
                 WadToolCommandIds.WadInfo,
                 CommandKind.Query,
-                (arguments, _, _) => Task.FromResult(Guarded(() => CreateSummary(ParseArea(arguments.Area)))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => CreateSummary(WadAnswers.ParseArea(arguments.Area)))))
             .WithTitle(Text("WadInfo"))
             .WithCategory(Text("CategoryWad"))
             .WithDescription(Text("WadInfoDescription"));
@@ -325,29 +325,19 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return CommandDescriptor.Create<WadAreaArguments, WadObjectList>(
                 WadToolCommandIds.ObjectsList,
                 CommandKind.Query,
-                (arguments, _, _) => Task.FromResult(Guarded(() => CreateObjectList(ParseArea(arguments.Area)))))
+                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => CreateObjectList(WadAnswers.ParseArea(arguments.Area)))))
             .WithTitle(Text("ObjectsList"))
             .WithCategory(Text("CategoryWad"))
             .WithDescription(Text("ObjectsListDescription"));
     }
 
     private WadSummary CreateSummary(WadArea area)
-    {
-        string name = area == WadArea.Source ? "source" : "destination";
-        var wad = area == WadArea.Source ? _document.SourceWad : _document.DestinationWad;
-
-        if (wad is null)
-            return new WadSummary(name, false, null, null, false, 0, 0, 0);
-
-        bool unsaved = area == WadArea.Destination && _document.HasUnsavedChanges;
-
-        return new WadSummary(name, true, wad.FileName, wad.GameVersion.ToString(), unsaved, wad.Moveables.Count, wad.Statics.Count, wad.SpriteSequences.Count);
-    }
+        => WadAnswers.Summarize(_document, area);
 
     private WadObjectList CreateObjectList(WadArea area)
     {
         var wad = area == WadArea.Source ? _document.SourceWad : _document.DestinationWad;
-        string name = area == WadArea.Source ? "source" : "destination";
+        string name = WadAnswers.NameOf(area);
 
         if (wad is null)
             return new WadObjectList(name, []);
@@ -362,19 +352,6 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return new WadObjectList(name, [.. ids.Select(id => new WadObjectSummary(WadObjectIdArgument.From(id), id.ToString(wad.GameVersion)))]);
     }
 
-    // An argument that cannot be used is the failure of the caller, which the host reports as invalid arguments; a state that does not allow the command is a failed run.
-    private static T Guarded<T>(Func<T> run)
-    {
-        try
-        {
-            return run();
-        }
-        catch (ArgumentException exception)
-        {
-            throw new CommandInvalidArgumentsException(exception.Message, exception);
-        }
-    }
-
     // The ids of an Action are required: a run without them (or with null) is refused, and never takes what the user has selected.
     private static IReadOnlyList<IWadObjectId> RequireIds(IReadOnlyList<WadObjectIdArgument>? ids)
     {
@@ -382,17 +359,6 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
             throw new ArgumentException("The ids of the objects are required.");
 
         return [.. ids.Select(static id => id.ToId())];
-    }
-
-    private static WadArea ParseArea(string? area)
-    {
-        if (string.IsNullOrWhiteSpace(area) || area.Equals("destination", StringComparison.OrdinalIgnoreCase))
-            return WadArea.Destination;
-
-        if (area.Equals("source", StringComparison.OrdinalIgnoreCase))
-            return WadArea.Source;
-
-        throw new ArgumentException("The area is destination or source, not \"" + area + "\".");
     }
 
     private CommandDescriptor Interactive(string id, string titleKey, string categoryKey, Action run, Func<string?>? getUnavailableReason = null)

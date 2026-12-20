@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using TestSupport;
@@ -314,6 +315,98 @@ public class WadToolActionTests
             Assert.AreEqual(id, WadObjectIdArgument.From(id).ToId());
 
         Assert.ThrowsException<ArgumentException>(() => new WadObjectIdArgument("light", 1).ToId());
+    }
+
+    [TestMethod]
+    public void TheContentCommandsReadBackWhatTheyChanged_AndRefuseOccupiedSlotsStaleListsAndLostWork()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var tool = host.Tool;
+            var folder = Directory.CreateTempSubdirectory("WadToolActionTests");
+
+            try
+            {
+                tool.DestinationWad = WadFixture.Create();
+                tool.SourceWad = WadFixture.CreateSource();
+                host.Dialogs.Strict = true;
+                host.Messages.Strict = true;
+
+                var lara = new WadObjectIdArgument(WadObjectIdArgument.Moveable, 35);
+                var details = Run(host, WadToolCommandIds.ObjectGet, new ObjectArguments(lara)).ReadValue<ObjectDetails>() ?? throw new AssertFailedException("object.get answered nothing.");
+
+                Assert.AreEqual(4, details.Moveable?.Bones.Count);
+                Assert.AreEqual(3, details.Moveable?.Animations);
+
+                // The list of animations carries the fingerprint that the edits of an animation check.
+                var list = Run(host, WadToolCommandIds.AnimationsList, new ObjectArguments(lara)).ReadValue<AnimationList>() ?? throw new AssertFailedException("animations.list answered nothing.");
+
+                Assert.AreEqual(3, list.Animations.Count);
+                Assert.AreEqual(CommandRunOutcome.Failed, Run(host, WadToolCommandIds.AnimationDelete, new DeleteAnimationArguments(lara, 1, "0000000000000000")).Outcome, "A stale list is refused.");
+                Assert.AreEqual(3, tool.DestinationWad.Moveables[new WadMoveableId(35)].Animations.Count);
+
+                var deleted = Run(host, WadToolCommandIds.AnimationDelete, new DeleteAnimationArguments(lara, 1, list.Fingerprint));
+                var deletion = deleted.ReadValue<DeleteAnimationResult>() ?? throw new AssertFailedException(deleted.Message);
+
+                Assert.AreEqual(2, deletion.Count);
+                CollectionAssert.AreEqual(new[] { 0 }, deletion.Orphaned.ToArray(), "Stand went on to Walk.");
+                Assert.AreNotEqual(list.Fingerprint, deletion.Fingerprint);
+
+                var edited = Run(host, WadToolCommandIds.AnimationSetProperties, new SetAnimationPropertiesArguments(lara, 1, deletion.Fingerprint, Name: "Leap", NextAnimation: 0))
+                    .ReadValue<AnimationEditResult>() ?? throw new AssertFailedException("animation.setProperties answered nothing.");
+
+                Assert.AreEqual("Leap", edited.Animation.Name);
+                Assert.AreEqual(0, edited.Animation.NextAnimation);
+
+                // A copy into an occupied slot needs replace.
+                var copy = new CopyObjectsArguments([new(new(WadObjectIdArgument.Static, WadFixture.SourceStaticId), new(WadObjectIdArgument.Static, 5))]);
+
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.ObjectCopy, copy).Outcome);
+
+                var copied = Run(host, WadToolCommandIds.ObjectCopy, copy with { Replace = true }).ReadValue<CopyObjectsResult>() ?? throw new AssertFailedException("object.copy answered nothing.");
+
+                Assert.AreEqual(1, copied.Copied.Count);
+                Assert.AreEqual(1, copied.Replaced.Count);
+
+                // The wad with changes is saved to the path of the run.
+                string file = Path.Combine(folder.FullName, "saved.wad2");
+                var saved = Run(host, WadToolCommandIds.WadSave, new SaveWadArguments(file)).ReadValue<WadFileResult>() ?? throw new AssertFailedException("wad.save answered nothing.");
+
+                Assert.AreEqual(file, saved.Wad.File);
+                Assert.IsFalse(saved.Wad.HasUnsavedChanges);
+                Assert.IsFalse(tool.HasUnsavedChanges);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.WadSave, new SaveWadArguments(Path.Combine(folder.FullName, "other.wad"))).Outcome, "WadTool saves .wad2 files.");
+
+                // A wad with changes is not replaced by an open unless the changes may be dropped.
+                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.AnimationSetProperties, new SetAnimationPropertiesArguments(lara, 1, Name: "Jump")).Outcome);
+                Assert.IsTrue(tool.HasUnsavedChanges);
+                Assert.AreEqual(CommandRunOutcome.Failed, Run(host, WadToolCommandIds.WadOpen, new OpenWadFileArguments(file)).Outcome);
+
+                var opened = Run(host, WadToolCommandIds.WadOpen, new OpenWadFileArguments(file, DiscardUnsavedChanges: true)).ReadValue<WadFileResult>() ?? throw new AssertFailedException("wad.open answered nothing.");
+
+                Assert.AreEqual(3, opened.Wad.Moveables);
+                Assert.AreEqual(2, tool.DestinationWad.Moveables[new WadMoveableId(35)].Animations.Count, "The open read the saved wad.");
+                Assert.AreEqual("Leap", tool.DestinationWad.Moveables[new WadMoveableId(35)].Animations[1].Name, "The open dropped the edit after the save.");
+
+                // A new static gets a mesh of its own, not the shared empty mesh.
+                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ObjectCreate, new CreateObjectArguments(new(WadObjectIdArgument.Static, 40))).Outcome);
+                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ObjectCreate, new CreateObjectArguments(new(WadObjectIdArgument.Static, 41))).Outcome);
+
+                var firstMesh = tool.DestinationWad.Statics[new WadStaticId(40)].Mesh;
+                var secondMesh = tool.DestinationWad.Statics[new WadStaticId(41)].Mesh;
+
+                Assert.AreNotSame(firstMesh, secondMesh);
+                Assert.AreNotSame(WadMesh.Empty, firstMesh);
+
+                Assert.AreEqual(0, host.Dialogs.Calls);
+                Assert.AreEqual(0, host.Messages.Calls);
+            }
+            finally
+            {
+                folder.Delete(true);
+            }
+        });
     }
 
     private static CommandRunResult RunJson(WadToolTestHost host, string id, string json)
