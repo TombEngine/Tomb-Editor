@@ -15,8 +15,9 @@ namespace TombLib.LevelData.Building;
 public sealed record FloorPlan(RectangleInt2 Area, IReadOnlyList<PlannedFloor> Floors, SectorFlags AddedFlags = SectorFlags.None)
 {
     /// <summary>
-    /// Writes the floors and the flags into the sectors of a room. The diagonal split of each floor stays as it is (the planners take no sector that has one), and
-    /// the geometry of the room is not rebuilt: the caller rebuilds it and records the undo step.
+    /// Writes the floors and the flags into the sectors of a room. The diagonal split of each floor stays as it is (the planners take no sector that has one). The
+    /// extra floor splits of a sector are kept at or below its new floor, as the editor does when it flattens a floor. The geometry of the room is not rebuilt: the
+    /// caller rebuilds it and records the undo step.
     /// </summary>
     /// <param name="room">The room that the plan was made for.</param>
     public void ApplyTo(Room room)
@@ -29,6 +30,7 @@ public sealed record FloorPlan(RectangleInt2 Area, IReadOnlyList<PlannedFloor> F
             sector.Floor.XpZp = floor.Corners.XpZp;
             sector.Floor.XpZn = floor.Corners.XpZn;
             sector.Floor.XnZn = floor.Corners.XnZn;
+            sector.FixHeights(SectorVerticalPart.QA);
             sector.Flags |= AddedFlags;
         }
     }

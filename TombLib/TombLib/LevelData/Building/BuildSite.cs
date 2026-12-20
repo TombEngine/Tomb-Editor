@@ -193,7 +193,7 @@ public static class BuildSite
         });
     }
 
-    /// <summary>Gets the lowest and highest floor corner of a room in world units, over its open sectors, or of its whole interior when all are walls.</summary>
+    /// <summary>Gets the lowest floor corner and the highest ceiling corner of a room in world units, over its open sectors, or of its whole interior when all are walls.</summary>
     /// <param name="room">The room.</param>
     /// <returns>The world heights.</returns>
     public static (int Bottom, int Top) WorldExtent(Room room)

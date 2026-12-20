@@ -3,6 +3,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Building;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Tests.Infrastructure;
 
 namespace TombLib.Tests.LevelData.Building;
@@ -50,6 +51,22 @@ public class HeightBlockPlannerTests
         Assert.IsTrue(deadly.FallHurts, "A fall of twelve clicks hurts.");
         Assert.IsTrue(hall.Room.Sectors[5, Row].HasFlag(SectorFlags.DeathFire));
         Assert.IsFalse(hall.Room.Sectors[4, Row].HasFlag(SectorFlags.DeathFire), "Only the bottom kills.");
+    }
+
+    [TestMethod]
+    public void APitOverASectorWithAnExtraFloorSplit_KeepsTheSplitAtOrBelowItsBottom()
+    {
+        (_, RoomBuilder hall) = BuildingLevels.Hall();
+        Sector sector = hall.Room.Sectors[5, Row];
+
+        sector.ExtraFloorSplits.Add(new SectorSplit(-256));
+
+        PitPlan plan = HeightBlockPlanner.Pit(hall.Room, new RectangleInt2(5, 1, 6, 3), 7 * 256, deadly: false, escapable: true, s_profile, Level.FullClickHeight);
+
+        plan.Floor.ApplyTo(hall.Room);
+
+        Assert.AreEqual(plan.Bottom, sector.Floor.Max);
+        Assert.IsTrue(sector.ExtraFloorSplits[0].Max <= plan.Bottom, "An extra floor split never stands above the floor.");
     }
 
     [TestMethod]

@@ -18,7 +18,7 @@ it was and answers why, with the numbers and the limit that was crossed.
 | `build.stairs` | `room`, `area`, `up`, `rise`, `base?` | Flat rows that rise toward `up`; each step must be a walkable step, the rise must split into whole clicks, and the headroom over every row must be enough to stand. |
 | `build.slope` | `room`, `area`, `up`, `rise`, `slide`, `base?` | A plane rising toward `up`; walkable (`slide: false`) must stay at or under two clicks per sector, a slide must be steeper. Same headroom rule. |
 | `build.pit` | `room`, `area`, `depth`, `deadly`, `escapable` | Lowers the area below the lowest floor around it. Refuses a pit that cuts into a room below; `escapable` refuses a depth Lara cannot climb out of; `deadly` sets the death flag on the bottom. Answers whether she can climb out and whether the fall hurts. |
-| `build.ledge` | `room`, `area`, `height`, `reachable` | Raises the area; `reachable` refuses a ledge higher than Lara climbs; the room over the top must be enough to stand or (where the engine has it) to crawl, which sets the crawl flag. |
+| `build.ledge` | `room`, `area`, `height`, `reachable` | Raises the area; `reachable` refuses a ledge higher than Lara climbs; the room over the top must be enough to stand or (where the engine has it) to crawl, and the answer reports whether Lara crawls on top. |
 
 The ramp, pit and ledge answers carry the fingerprint of the area as `sectors.get` gives it, the movement limits they
 were checked by, and notes (the step onto and off the block, an uneven approach, objects that keep their heights).
@@ -62,10 +62,18 @@ turn `BuildRefusedException` into `CommandRefusedException`, so a refusal is Una
 - `Tests/TombEditor.Tests/Composition/TombEditorAgentRulesTests.cs`: three lines that take the runs of
   `BuildingCommandTests.AgentRuns()`.
 
+### Review fixes
+
+- `FloorPlan.ApplyTo` calls `Sector.FixHeights(SectorVerticalPart.QA)` after it writes the floor, as
+  `geometry.flatten` (`EditorActions.FlattenRoomArea`) does, so a pit, stairs or slope that lowers a floor keeps the
+  extra floor splits of a sector at or below the new floor instead of leaving them above it.
+- `build.door` also refuses a switch or key hole on the sector that the door blocks (in the door's room): the engine
+  makes that sector impassable while the door is shut, so Lara could not reach the opener.
+
 ## Tests
 
 On Linux (`Tools/CloudSession/run-tests-linux.sh TombLib.Tests -- --filter "FullyQualifiedName~LevelData.Building"`),
-27 tests, all pass; the whole TombLib.Tests run has no failures outside the baseline:
+28 tests, all pass; the whole TombLib.Tests run has no failures outside the baseline:
 
 - `RampPlannerTests`: stairs that the route finder walks without a climb, with the top at the rise and the drop off the
   end noted; stairs that rise west; the base from the floor before them; steps that are climbs refused; a rise that is
@@ -73,7 +81,8 @@ On Linux (`Tools/CloudSession/run-tests-linux.sh TombLib.Tests -- --filter "Full
   area refused; walkable against slide slopes.
 - `HeightBlockPlannerTests`: an escapable pit and the route out; a pit too deep to escape refused, a deadly pit flags
   only its bottom; a pit into a room below refused; a ledge too high refused unless not reachable; a climbable ledge
-  climbed on the route; a low ledge top crawled in TR4 and refused in TR2.
+  climbed on the route; a low ledge top crawled in TR4 and refused in TR2; a pit over a sector with an extra floor
+  split leaves the split at or below its bottom (fails without the `FixHeights` call in `FloorPlan.ApplyTo`).
 - `CorridorPlannerTests`: corridors along X and along -Z with width and `at`, walked by the route finder between the
   rooms; rooms whose border walls lie on one another get a corridor one sector long; touching rooms and rooms that do
   not face each other refused; a room in the way refused unless the corridor

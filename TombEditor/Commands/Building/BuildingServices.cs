@@ -138,7 +138,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             return DoorPlanner.Door(room, sector, Headings.ToDirection(arguments.Blocks), profile);
         });
 
-        (RectangleInt2 area, WallFixturePlan? fixture, uint? openerId) = PlanOpener(arguments, openerSlot, openerRoom, sector, room, game);
+        (RectangleInt2 area, WallFixturePlan? fixture, uint? openerId) = PlanOpener(arguments, openerSlot, openerRoom, door, room, game);
 
         // Everything is checked; from here on the editor changes the level.
         var doorInstance = new MoveableInstance { WadObjectId = new WadMoveableId(doorId), RotationY = door.RotationY };
@@ -257,12 +257,14 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
     }
 
     private static void Plan(Action check)
-        => Plan(() =>
+    {
+        Plan(() =>
         {
             check();
 
             return true;
         });
+    }
 
     private RampAnswer Ramp(int slot, SectorRect rectangle, Func<Room, RectangleInt2, MovementProfile, RampPlan> planner)
     {
@@ -300,7 +302,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             Current.RoomSectorPropertiesChange(room);
     }
 
-    private (RectangleInt2 Area, WallFixturePlan? Fixture, uint? OpenerId) PlanOpener(DoorArguments arguments, int openerSlot, Room openerRoom, VectorInt2 doorSector, Room doorRoom, TRVersion.Game game)
+    private (RectangleInt2 Area, WallFixturePlan? Fixture, uint? OpenerId) PlanOpener(DoorArguments arguments, int openerSlot, Room openerRoom, DoorPlan door, Room doorRoom, TRVersion.Game game)
     {
         bool fixtureGiven = arguments.OpenerX is not null || arguments.OpenerZ is not null || arguments.OpenerWall is not null || arguments.OpenerItemId is not null;
 
@@ -312,7 +314,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             if (arguments.TriggerArea is null && openerRoom != doorRoom)
                 throw new CommandInvalidArgumentsException("Pass triggerArea: without it the trigger is on the sector of the door, which is not in the opener room.");
 
-            RectangleInt2 area = arguments.TriggerArea?.ToArea(openerSlot, openerRoom) ?? new RectangleInt2(doorSector, doorSector);
+            RectangleInt2 area = arguments.TriggerArea?.ToArea(openerSlot, openerRoom) ?? new RectangleInt2(door.Sector, door.Sector);
 
             Plan(() => DoorPlanner.RequireFreeTriggerArea(openerRoom, area));
 
@@ -348,8 +350,11 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             return planned;
         });
 
-        if (openerRoom == doorRoom && sector == doorSector)
+        if (openerRoom == doorRoom && sector == door.Sector)
             throw new CommandInvalidArgumentsException($"The {role} is on the sector of the door. Put it on another sector, where Lara stands while the door is shut.");
+
+        if (openerRoom == doorRoom && sector == door.BlockedSector)
+            throw new CommandInvalidArgumentsException($"The {role} is on the sector that the door blocks, which Lara cannot reach while the door is shut. Put it on another sector.");
 
         return (single, fixture, id);
     }
