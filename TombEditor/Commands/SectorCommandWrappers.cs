@@ -8,6 +8,7 @@ using System.Numerics;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Services;
@@ -228,7 +229,7 @@ internal sealed class SectorCommandWrappers
             // A portal over a corner is refused by the core, which has the toast; the candidates of such an area are not searched for.
             if (!room.CornerSelected(area))
             {
-                List<Tuple<PortalDirection, Room>> candidates = EditorActions.FindPortalCandidates(room, area);
+                List<Tuple<PortalDirection, Room>> candidates = PortalCandidates.Find(editor.Level, room, area);
 
                 if (candidates.Count > 1)
                 {

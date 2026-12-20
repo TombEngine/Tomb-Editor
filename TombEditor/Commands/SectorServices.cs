@@ -7,6 +7,7 @@ using System.Linq;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -209,7 +210,7 @@ public sealed class SectorServices : ISectorServices
         if (room.CornerSelected(area))
             throw new CommandRefusedException(EditorActions.PortalCornerMessage, PopupType.Error);
 
-        List<Tuple<PortalDirection, Room>> candidates = EditorActions.FindPortalCandidates(room, area);
+        List<Tuple<PortalDirection, Room>> candidates = PortalCandidates.Find(Level, room, area);
 
         if (arguments.Destination is { } destinationSlot)
         {
