@@ -1,7 +1,9 @@
-using System.Runtime.CompilerServices;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.Graphics;
@@ -10,11 +12,10 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
-
-using TombLib.Rendering.Preview;
 using TombLib.Rendering.Graphics;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
+using TombLib.Rendering.Preview;
 using TombLib.Utils;
 
 namespace TombEditor.Rendering;
@@ -577,20 +578,15 @@ public sealed class LevelRenderer : IDisposable
         _objects?.InvalidateAll();
     }
 
-    private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet,
-                                    RenderScene.RoomDrawKind kind)
+    private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)
     {
-        bool texturing = kind == RenderScene.RoomDrawKind.Texturing;
-        bool lighting  = kind == RenderScene.RoomDrawKind.Lighting;
         var geom = room.RoomGeometry;
-        int singleSidedVertexCount = geom.VertexPositions.Count;
-        if (singleSidedVertexCount == 0 || _atlas == null)
+        int triCount = geom.VertexPositions.Count / 3;
+
+        if (triCount == 0 || _atlas is null)
             return new RoomMesh(default, 0, 0);
 
-        int triCount = singleSidedVertexCount / 3;
-        // Preserve the extended lighting range in the same packed vertex format.
-        float colorScale = lighting ? 128.0f : 255.0f;
-        bool textured = texturing || lighting;
+        bool textured = kind != RenderScene.RoomDrawKind.Geometry;
 
         // Reserve both draw ranges in one upload, preserving triangle order in each.
         int opaqueCount = 0;
@@ -610,10 +606,46 @@ public sealed class LevelRenderer : IDisposable
             else
                 opaqueCount += count;
         }
-        if (opaqueCount + transparentCount == 0)
+
+        int vertexCount = opaqueCount + transparentCount;
+
+        if (vertexCount == 0)
             return new RoomMesh(default, 0, 0);
 
-        var verts = GC.AllocateUninitializedArray<RoomVertex>(opaqueCount + transparentCount);
+        var buffer = ArrayPool<RoomVertex>.Shared.Rent(vertexCount);
+
+        try
+        {
+            var vertices = buffer.AsSpan(0, vertexCount);
+            FillRoomVertices(room, sectorTextureGet, kind, _atlas, vertices, opaqueCount);
+
+            var bytes = MemoryMarshal.AsBytes(vertices);
+            var vb = _device.CreateBuffer(
+                new BufferDesc(
+                    sizeBytes: bytes.Length,
+                    usage: BufferUsage.Immutable,
+                    bindFlags: BufferBindFlags.Vertex,
+                    debugName: "Room:" + (room.Name ?? "?")),
+                bytes);
+            return new RoomMesh(vb, vertexCount, opaqueCount);
+        }
+        finally
+        {
+            ArrayPool<RoomVertex>.Shared.Return(buffer);
+        }
+    }
+
+    private void FillRoomVertices(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind,
+        TextureAtlas atlas, Span<RoomVertex> verts, int opaqueCount)
+    {
+        var geom = room.RoomGeometry;
+        int triCount = geom.VertexPositions.Count / 3;
+        bool textured = kind != RenderScene.RoomDrawKind.Geometry;
+        bool lighting = kind == RenderScene.RoomDrawKind.Lighting;
+
+        // Preserve the extended lighting range in the same packed vertex format.
+        float colorScale = lighting ? 128.0f : 255.0f;
+
         int nextOpaque = 0;
         int nextTransparent = opaqueCount;
         SectorTextureResult faceTexture = default;
@@ -633,7 +665,7 @@ public sealed class LevelRenderer : IDisposable
 
             Vector3 c0, c1, c2;
             Vector2 uv0, uv1, uv2;
-            uint    layer = (uint)_atlas.WhitePixelLayer;
+            uint    layer = (uint)atlas.WhitePixelLayer;
             uint alphaByte;
 
             if (textured)
@@ -642,24 +674,24 @@ public sealed class LevelRenderer : IDisposable
 
                 if (ta.TextureIsUnavailable)
                 {
-                    (int ul, Vector2 u0) = _atlas.GetUnavailableUv(eu0);
-                    (_,     Vector2 u1) = _atlas.GetUnavailableUv(eu1);
-                    (_,     Vector2 u2) = _atlas.GetUnavailableUv(eu2);
+                    (int ul, Vector2 u0) = atlas.GetUnavailableUv(eu0);
+                    (_,     Vector2 u1) = atlas.GetUnavailableUv(eu1);
+                    (_,     Vector2 u2) = atlas.GetUnavailableUv(eu2);
                     uv0 = u0; uv1 = u1; uv2 = u2;
                     layer = (uint)ul;
                 }
                 else if (ta.AreTriangleCoordsOutOfBounds(_maxTexCoordSpan) ||
                          (!ta.ParentArea.IsZero && !ta.ParentArea.Intersects(ta.GetRect())))
                 {
-                    (int ol, Vector2 o0) = _atlas.GetOutOfBoundsUv(eu0);
-                    (_,     Vector2 o1) = _atlas.GetOutOfBoundsUv(eu1);
-                    (_,     Vector2 o2) = _atlas.GetOutOfBoundsUv(eu2);
+                    (int ol, Vector2 o0) = atlas.GetOutOfBoundsUv(eu0);
+                    (_,     Vector2 o1) = atlas.GetOutOfBoundsUv(eu1);
+                    (_,     Vector2 o2) = atlas.GetOutOfBoundsUv(eu2);
                     uv0 = o0; uv1 = o1; uv2 = o2;
                     layer = (uint)ol;
                 }
                 else
                 {
-                    var mapper = _atlas.MapFace(ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2);
+                    var mapper = atlas.MapFace(ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2);
                     uv0 = mapper.Map(ta.TexCoord0);
                     uv1 = mapper.Map(ta.TexCoord1);
                     uv2 = mapper.Map(ta.TexCoord2);
@@ -693,16 +725,16 @@ public sealed class LevelRenderer : IDisposable
 
                 if (res.SectorTexture != SectorTexture.None)
                 {
-                    var (ovLayer, ov0) = _atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu0));
-                    var (_,       ov1) = _atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu1));
-                    var (_,       ov2) = _atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu2));
+                    var (ovLayer, ov0) = atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu0));
+                    var (_,       ov1) = atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu1));
+                    var (_,       ov2) = atlas.GetSectorOverlayUv(res.SectorTexture, Vector2.Abs(eu2));
                     uv0 = ov0; uv1 = ov1; uv2 = ov2;
                     layer   = (uint)ovLayer;
                     alphaByte |= 1u;
                 }
                 else
                 {
-                    uv0 = uv1 = uv2 = _atlas.WhitePixelUv;
+                    uv0 = uv1 = uv2 = atlas.WhitePixelUv;
                 }
             }
 
@@ -754,15 +786,7 @@ public sealed class LevelRenderer : IDisposable
             }
         }
 
-        var bytes = MemoryMarshal.AsBytes(verts.AsSpan());
-        var vb = _device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: bytes.Length,
-                usage:     BufferUsage.Immutable,
-                bindFlags: BufferBindFlags.Vertex,
-                debugName: "Room:" + (room.Name ?? "?")),
-            bytes);
-        return new RoomMesh(vb, verts.Length, opaqueCount);
+        Debug.Assert(nextOpaque == opaqueCount && nextTransparent == verts.Length);
     }
 
     public void Dispose()
