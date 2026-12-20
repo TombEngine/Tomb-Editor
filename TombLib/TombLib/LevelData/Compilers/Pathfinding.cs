@@ -33,7 +33,7 @@ namespace TombLib.LevelData.Compilers
                 }
             }
 
-            var rules = new ClassicPathfindingRules(_level.Settings.GameVersion, _limits[Limit.BoxLimit], _limits[Limit.OverlapLimit]);
+            var rules = PathfindingRules.ForGame(_level.Settings.GameVersion);
             PathfindingData pathfinding = PathfindingGenerator.Generate(_sortedRooms, rules, _progressReporter);
             _pathfinding = pathfinding;
 
@@ -58,19 +58,18 @@ namespace TombLib.LevelData.Compilers
                 OverlapIndex = (ushort)((CompiledOverlapIndex(box) & _legacyOverlapIndexMask) | (box.Blockable ? 0x8000 : 0))
             }).ToArray();
 
-            // The zones in the order of the level: skeletons, small enemies, crocodiles, humans and flyers.
             _zones = Enumerable.Range(0, _boxes.Length).Select(i => new tr_zone
             {
-                GroundZone1_Normal = (ushort)pathfinding.Zone(0, false, i),
-                GroundZone2_Normal = (ushort)pathfinding.Zone(1, false, i),
-                GroundZone3_Normal = (ushort)pathfinding.Zone(2, false, i),
-                GroundZone4_Normal = (ushort)pathfinding.Zone(3, false, i),
-                FlyZone_Normal = (ushort)pathfinding.Zone(4, false, i),
-                GroundZone1_Alternate = (ushort)pathfinding.Zone(0, true, i),
-                GroundZone2_Alternate = (ushort)pathfinding.Zone(1, true, i),
-                GroundZone3_Alternate = (ushort)pathfinding.Zone(2, true, i),
-                GroundZone4_Alternate = (ushort)pathfinding.Zone(3, true, i),
-                FlyZone_Alternate = (ushort)pathfinding.Zone(4, true, i)
+                GroundZone1_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Skeleton, false, i),
+                GroundZone2_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Basic, false, i),
+                GroundZone3_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Crocodile, false, i),
+                GroundZone4_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Human, false, i),
+                FlyZone_Normal = (ushort)pathfinding.Zone((int)ClassicZone.Flyer, false, i),
+                GroundZone1_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Skeleton, true, i),
+                GroundZone2_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Basic, true, i),
+                GroundZone3_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Crocodile, true, i),
+                GroundZone4_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Human, true, i),
+                FlyZone_Alternate = (ushort)pathfinding.Zone((int)ClassicZone.Flyer, true, i)
             }).ToArray();
 
             ReportProgress(52, "    Number of boxes/zones: " + _boxes.Length);
@@ -79,13 +78,11 @@ namespace TombLib.LevelData.Compilers
             if (_boxes.Length < _limits[Limit.BoxMinCount])
                 _progressReporter.ReportWarn("Level has too few boxes. Add some room geometry or game may crash.");
 
-            var boxLimit = _limits[Limit.BoxLimit];
-            if (_boxes.Length >= boxLimit)
-                _progressReporter.ReportWarn("Box limit is reached, maximum is " + boxLimit + ". Game may crash. Reduce level size or split it.");
+            if (_boxes.Length >= rules.BoxLimit)
+                _progressReporter.ReportWarn("Box limit is reached, maximum is " + rules.BoxLimit + ". Game may crash. Reduce level size or split it.");
 
-            var overlapLimit = _limits[Limit.OverlapLimit] - 2;
-            if (_overlaps.Length >= overlapLimit)
-                _progressReporter.ReportWarn("Overlap limit is reached, maximum is " + overlapLimit + ". Game may crash. Reduce level size or split it.");
+            if (_overlaps.Length >= rules.OverlapLimit)
+                _progressReporter.ReportWarn("Overlap limit is reached, maximum is " + rules.OverlapLimit + ". Game may crash. Reduce level size or split it.");
         }
 
         // The box of a sector shares its word with the footstep sound from TR3 on, and 0x7FF (TR3 on) or 0xFFFF stand for no box. TRX reads the box

@@ -1,36 +1,30 @@
 #nullable enable
 
 using System;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Compilers.Pathfinding;
 
 /// <summary>
 /// The pathfinding rules of the classic engines (TR1 to TR5, TRNG and TRX), as the original level tools had them: heights in clicks, monkey swings from
-/// TR3 on and jumps from TR4 on, and five zones, which the level stores in this order: skeletons (<c>GroundZone1</c>), small enemies such as dogs and
-/// mummies (<c>GroundZone2</c>), crocodiles (<c>GroundZone3</c>), humans (<c>GroundZone4</c>) and flyers (<c>FlyZone</c>).
+/// TR3 on and jumps from TR4 on, the limits of the engine catalog, and the five zones of <see cref="ClassicZone"/>.
 /// </summary>
 internal sealed class ClassicPathfindingRules : PathfindingRules
 {
-    private const int SkeletonZone = 0;
-    private const int BasicZone = 1;
-    private const int CrocodileZone = 2;
-    private const int HumanZone = 3;
-    private const int FlyerZone = 4;
-
     private readonly TRVersion.Game _version;
 
     /// <summary>Creates the rules of a classic game version.</summary>
     /// <param name="version">The game version.</param>
-    /// <param name="boxLimit">The most boxes the engine reads.</param>
-    /// <param name="overlapLimit">The most overlaps the engine reads.</param>
-    public ClassicPathfindingRules(TRVersion.Game version, int boxLimit, int overlapLimit)
+    public ClassicPathfindingRules(TRVersion.Game version)
     {
         _version = version.Native();
-        BoxLimit = boxLimit;
-        OverlapLimit = overlapLimit - 2;
+        BoxLimit = TrCatalog.GetLimit(version, Limit.BoxLimit);
+
+        // The generator stops two overlaps short of the engine limit; the level marks a box without overlaps with the last overlap index.
+        OverlapLimit = TrCatalog.GetLimit(version, Limit.OverlapLimit) - 2;
     }
 
-    public override int ZoneCount => 5;
+    public override int ZoneCount => Enum.GetValues<ClassicZone>().Length;
 
     internal override int NoHeight => 0x7FFF;
 
@@ -83,7 +77,9 @@ internal sealed class ClassicPathfindingRules : PathfindingRules
     // original tools; the engines' own steps and drops are in LOT_Setup (pathing/lot.c of TRX), and docs/pathfinding.md compares them.
     internal override bool CanCross(int zone, PathfindingBox start, PathfindingBox from, PathfindingOverlap overlap, PathfindingBox to)
     {
-        if (zone == FlyerZone)
+        var kind = (ClassicZone)zone;
+
+        if (kind == ClassicZone.Flyer)
             return true;
 
         if (to.Slope)
@@ -92,11 +88,11 @@ internal sealed class ClassicPathfindingRules : PathfindingRules
         bool sameWater = IsWaterRoom(to) == IsWaterRoom(start);
         int step = Math.Abs(StoredFloor(from) - StoredFloor(to));
 
-        return zone switch
+        return kind switch
         {
-            SkeletonZone or BasicZone => sameWater && step <= LevelData.Clicks.ToWorld(1),
-            CrocodileZone => sameWater && step <= LevelData.Clicks.ToWorld(1) || IsWaterRoom(to),
-            HumanZone => sameWater && (step <= (int)Level.SectorSizeUnit || to.Monkey),
+            ClassicZone.Skeleton or ClassicZone.Basic => sameWater && step <= LevelData.Clicks.ToWorld(1),
+            ClassicZone.Crocodile => sameWater && step <= LevelData.Clicks.ToWorld(1) || IsWaterRoom(to),
+            ClassicZone.Human => sameWater && (step <= (int)Level.SectorSizeUnit || to.Monkey),
             _ => throw new ArgumentOutOfRangeException(nameof(zone), zone, "The classic engines have five zones.")
         };
     }

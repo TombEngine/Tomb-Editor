@@ -1,3 +1,5 @@
+#nullable enable
+
 using Microsoft.IO;
 using System;
 using System.Collections.Generic;
@@ -308,7 +310,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     writer.Write(new byte[] { 0x54, 0x45, 0x4E, 0x00 });
 
                     // TE compiler version
-                    var version = Assembly.GetExecutingAssembly().GetName().Version;
+                    var version = Assembly.GetExecutingAssembly().GetName().Version
+                        ?? throw new InvalidOperationException("The level compiler assembly has no version.");
                     writer.Write(new byte[] { (byte)version.Major, (byte)version.Minor, (byte)version.Build, 0x00 });
 
                     // Hashed system name (reserved for quick start feature).

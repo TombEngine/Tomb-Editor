@@ -32,10 +32,11 @@ public sealed class PathfindingData
     public IEnumerable<Room> Rooms => _sectorBoxes.Keys;
 
     /// <summary>
-    /// Gets the zone of a box for a kind of enemy: boxes with the same zone are reachable from each other by that enemy. The kinds of enemy are the zones
-    /// of the engine (<see cref="PathfindingRules"/>), and zones start at 1.
+    /// Gets the zone of a box for a kind of enemy: boxes with the same zone are reachable from each other by that enemy. Zones start at 1.
     /// </summary>
-    /// <param name="zone">The kind of enemy, from 0.</param>
+    /// <param name="zone">
+    /// The kind of enemy: a <see cref="ClassicZone"/> value for the classic engines or a <see cref="TombEngineZone"/> value for TombEngine.
+    /// </param>
     /// <param name="flipped">Whether the flip maps are on.</param>
     /// <param name="box">The index of the box.</param>
     public int Zone(int zone, bool flipped, int box)

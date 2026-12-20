@@ -1,7 +1,5 @@
 #nullable enable
 
-using TombLib.Wad.Catalog;
-
 namespace TombLib.LevelData.Compilers.Pathfinding;
 
 /// <summary>
@@ -16,14 +14,12 @@ public abstract class PathfindingRules
     /// <summary>Gets the rules of the generator of a game version, with the limits of its engine catalog.</summary>
     /// <param name="version">The game version.</param>
     public static PathfindingRules ForGame(TRVersion.Game version)
-    {
-        if (version == TRVersion.Game.TombEngine)
-            return new TombEnginePathfindingRules();
+        => version == TRVersion.Game.TombEngine ? new TombEnginePathfindingRules() : new ClassicPathfindingRules(version);
 
-        return new ClassicPathfindingRules(version, TrCatalog.GetLimit(version, Limit.BoxLimit), TrCatalog.GetLimit(version, Limit.OverlapLimit));
-    }
-
-    /// <summary>Gets the number of kinds of enemy that get zones.</summary>
+    /// <summary>
+    /// Gets the number of kinds of enemy that get zones: the values of <see cref="ClassicZone"/> for the classic engines and of
+    /// <see cref="TombEngineZone"/> for TombEngine.
+    /// </summary>
     public abstract int ZoneCount { get; }
 
     // Heights. The classic generator works in clicks and the TombEngine one in world units; the rules of both are written in clicks.
@@ -105,7 +101,7 @@ public abstract class PathfindingRules
     internal abstract bool ZoneEndsAtBoxWithoutOverlaps { get; }
 
     /// <summary>Gets a value that says whether an enemy of a zone can go over an overlap from one box to the next.</summary>
-    /// <param name="zone">The kind of enemy, from 0.</param>
+    /// <param name="zone">The kind of enemy: a <see cref="ClassicZone"/> or <see cref="TombEngineZone"/> value.</param>
     /// <param name="start">The box the zone was started from.</param>
     /// <param name="from">The box the enemy is in.</param>
     /// <param name="overlap">The overlap.</param>

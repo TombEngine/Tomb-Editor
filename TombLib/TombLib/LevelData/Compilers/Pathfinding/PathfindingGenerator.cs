@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -405,7 +406,7 @@ public sealed class PathfindingGenerator
     {
         slope = false;
 
-        if (!FindFloor(x, z, out Room sectorRoom, out Room room, out Sector sector))
+        if (!FindFloor(x, z, out Room sectorRoom, out Room room, out Sector? sector))
             return _rules.NoHeight;
 
         // Ghost blocks replace the floor for enemies.
@@ -464,13 +465,13 @@ public sealed class PathfindingGenerator
     // Finds the sector whose floor enemies stand on at a world sector: the sector in the room of the probe, or behind the wall portal on it (which
     // moves the probe to that room), and then down through the open floor portals and the solid ones between water and a dry room (which move the
     // probe too). Returns false for a wall, a sector enemies may not walk on, or a sector out of the room.
-    private bool FindFloor(int x, int z, out Room sectorRoom, out Room floorRoom, out Sector sector)
+    private bool FindFloor(int x, int z, out Room sectorRoom, out Room floorRoom, [NotNullWhen(true)] out Sector? sector)
     {
         Room room = _room;
 
         sectorRoom = room;
         floorRoom = room;
-        sector = null!;
+        sector = null;
 
         if (room.Properties.FlagExcludeFromPathFinding)
             return false;

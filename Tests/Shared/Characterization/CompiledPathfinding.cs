@@ -64,7 +64,7 @@ public static class CompiledPathfinding
         {
             object tempRoom = tempRooms[room] ?? throw new InvalidOperationException("The compiler has no data of the room " + room.Name + ".");
             var sectors = (IList)Get(tempRoom, "Sectors", BindingFlags.Instance | BindingFlags.Public);
-            return index => ClassicBox((ushort)Get(sectors[index]!, "BoxIndex", BindingFlags.Instance | BindingFlags.Public), packed);
+            return index => ClassicBox((ushort)BoxIndex(room, sectors, index), packed);
         });
     }
 
@@ -96,10 +96,17 @@ public static class CompiledPathfinding
             var sectors = (IList)Get(tempRoom, "Sectors", BindingFlags.Instance | BindingFlags.Public);
             return index =>
             {
-                int box = (int)Get(sectors[index]!, "BoxIndex", BindingFlags.Instance | BindingFlags.Public);
+                int box = (int)BoxIndex(room, sectors, index);
                 return (box < 0 ? "." : Invariant.I(box), 0);
             };
         });
+    }
+
+    // The box index field of a compiled sector of a room.
+    private static object BoxIndex(Room room, IList sectors, int index)
+    {
+        object sector = sectors[index] ?? throw new InvalidOperationException("The room " + room.Name + " has an empty sector.");
+        return Get(sector, "BoxIndex", BindingFlags.Instance | BindingFlags.Public);
     }
 
     // The classic compilers keep the box of a sector above four bits of footstep sound from TR3 on, and give 0x7FF (TR3 on) or 0xFFFF for no box.
@@ -114,8 +121,8 @@ public static class CompiledPathfinding
     // The rooms in the order the pathfinding step goes through them, with their slots in that order; the empty slots are left out.
     private static void WriteRooms(StringBuilder text, IReadOnlyList<Room?> rooms)
     {
-        var entries = rooms.Select((room, slot) => (room, slot)).Where(entry => entry.room is not null);
-        text.AppendLine("rooms in compiler order: " + string.Join(", ", entries.Select(entry => Invariant.I(entry.slot) + " " + entry.room!.Name)));
+        var entries = rooms.Select((room, slot) => room is null ? null : Invariant.I(slot) + " " + room.Name).OfType<string>();
+        text.AppendLine("rooms in compiler order: " + string.Join(", ", entries));
     }
 
     private static void WriteWarnings(StringBuilder text, RecordingReporter reporter)

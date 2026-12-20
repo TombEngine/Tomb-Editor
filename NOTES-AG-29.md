@@ -30,14 +30,21 @@ Three steps in the order the item asks for, one commit each.
      `ZoneEndsAtBoxWithoutOverlaps`, `ZoneCount` and `CanCross` (the zone rules).
    - `PathfindingData` (boxes, overlaps, `Zone(zone, flipped, box)`, `SectorBox(room, x, z)`), `PathfindingBox`,
      `PathfindingOverlap`, `SteepFloor`, `WaterSurface`.
+   - The kinds of enemy that get zones are public enums of the same namespace: `ClassicZone` (skeleton, basic,
+     crocodile, human, flyer, in the order the classic level stores them) and `TombEngineZone` (the former
+     `LevelCompilerTombEngine.ZoneType`, moved without other changes). `Zone(zone, ...)` and `ZoneCount` take and count
+     their values, and the rules classes and both compilers use them, so the generator namespace does not depend on a
+     compiler.
    - `Compilers/Pathfinding.cs` and `Compilers/TombEngine/Pathfinding.cs` now only call the generator and turn its result
-     into the level format (sector box words, overlap bits, `tr_box` / `TombEngineBox`, zones). The two
+     into the level format (sector box words, overlap bits, `tr_box` / `TombEngineBox`, zones). Both get their rules
+     from `PathfindingRules.ForGame`, which reads the box and overlap limits from the engine catalog; the classic
+     compiler's limit warnings read the same limits from the rules. The two
      `PathfindingDecompiled.cs` files are gone. `Trx.cs` reads the overlap indices from the shared data.
    - `BoxFlags` and `OverlapFlags` of TombEngine moved from the deleted file to `TombEngine/Pathfinding.cs` as static
      classes; their values are unchanged.
 3. **Engine comparison** (commit "List where the pathfinding generator disagrees with the engines"):
    `docs/pathfinding.md` lists every disagreement found between the generator and TRX (classic) and TombEngine, with file
-   and line on both sides, then the quirks the generator keeps from the original tools, then the other copied code in
+   and line on both sides (TRX commit 674c77e, TombEngine commit ca19e7d), then the quirks the generator keeps from the original tools, then the other copied code in
    the two compilers as follow-ups. Nothing was fixed. The numbers in code that come from engine sources say where
    (comments in `Compilers/Pathfinding.cs`, `Compilers/TombEngine/Pathfinding.cs` and the two rules classes); for
    AG-24 the source of each engine number is in `docs/pathfinding.md`:
@@ -68,7 +75,9 @@ Three steps in the order the item asks for, one commit each.
 - The old code printed the generator's timing to the console (`Stopwatch` and `Console.WriteLine` in the TombEngine
   copy); that output is gone. It was not shown in the compiler's log.
 - `Trx.cs` was touched (three lines) but stays without `#nullable enable`: turning it on raises 17 warnings in code this
-  item does not touch.
+  item does not touch. The same holds for `TombEngine/Structs.cs` (one line: the zone count reads `TombEngineZone`),
+  where it raises 20. `TombEngine/TombEngine.cs` got the directive; its one warning (the assembly version read for the
+  level header) is fixed with an explicit error.
 
 ## To check on Windows
 
@@ -83,21 +92,31 @@ Three steps in the order the item asks for, one commit each.
 ## Tests run on Linux
 
 - `Tools/CloudSession/run-tests-linux.sh TombLib.Tests`: 99 failed, 471 passed, 8 skipped. Every failure is a test that
-  needs Windows (STA threads, COM, WPF, the Windows shell). Four failing tests are not in
-  `Tools/CloudSession/linux-test-baseline.txt`: `MovementTimerTests.InvalidDurationDoesNotStartTransition` and
-  `NativeDragDropTests.CallbackFailuresDiscardStateAndAllowANewDrag` (COM interop is not supported on Linux),
-  `SuiteShellIntegrationTests.AShortcutIsOwn_OnlyWhenItStartsAProgramOfTheInstall` and
-  `SuiteShellIntegrationTests.EachFile_GetsTheFateThatTheUninstallerGivesIt` (Windows shell); this item touches none of
-  their code. All pathfinding, architecture and repository hygiene tests pass.
-- Full solution build (`dotnet build "Tomb Editor.slnx" -c Debug -p:Platform=x64`): 0 errors, 935 warnings (936 at
-  the base commit), none in the touched files.
+  needs Windows (STA threads, COM, WPF, the Windows shell), and every failing test is listed in
+  `Tools/CloudSession/linux-test-baseline.txt`. With the filter `Pathfinding|Layering|Hygiene`: 32 of 32 pass, the 14
+  goldens included, after the review fixes as before them.
+- Full solution build (`dotnet build "Tomb Editor.slnx" -c Debug -p:Platform=x64`): 0 errors, no warnings in the
+  touched files.
 
 ## Left out
 
-- No disagreement in `docs/pathfinding.md` was fixed (the item says each fix is the owner's call).
+- No disagreement in `docs/pathfinding.md` was fixed: each fix changes where enemies go in existing levels, and the item
+  asks only for the list.
 - The other copied code of the compilers (`GetAllReachableRooms`, `FindBottomFloor`, `FindMonkeyFloor`, the monkey
   swing fix, sound sources, cameras and sinks, footstep sounds, floor data) stays as it is; it is listed as follow-ups
   in `docs/pathfinding.md`.
 - The generator is public (`PathfindingGenerator.Generate`, `PathfindingRules.ForGame`, `PathfindingData`) so AG-28
   can run it without a compile. It has to get the rooms in the order the compiler numbers them:
-  `Level.GetRearrangedRooms` for the classic engines, `Level.Rooms` for TombEngine. Box numbers follow that order.
+  `Level.GetRearrangedRooms` for the classic engines, `Level.Rooms` for TombEngine. Box numbers follow that order. Zones
+  are read with `PathfindingData.Zone((int)ClassicZone.Human, ...)` or `(int)TombEngineZone.Human`.
+
+## Review fixes
+
+- `docs/pathfinding.md` names the upstream revisions its line numbers refer to (TRX 674c77e, TombEngine ca19e7d)
+  instead of a date, and states why nothing is fixed without process wording. Its Tomb Editor line references were
+  updated to the changed files.
+- The zone kinds moved into `TombLib.LevelData.Compilers.Pathfinding` (`ClassicZone`, `TombEngineZone`); the move of
+  the TombEngine enum is its own commit.
+- The classic compiler builds its rules with `PathfindingRules.ForGame`; `ClassicPathfindingRules` reads its limits
+  from the engine catalog, and the two reserved overlaps are defined there only.
+- `FindFloor` declares `[NotNullWhen(true)] out Sector? sector`, and the test kit no longer uses `!`.
