@@ -423,15 +423,28 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
             case MeshEditingMode.VertexWeights:
                 if (newIndex == -1) return;
-                if (!_panelMesh.Mesh.HasWeights) GenerateMissingVertexData();
-                if (ModifierKeys == EditorKey.Alt)
+                bool hadWeights = _panelMesh.Mesh.HasWeights;
+                bool sampling = ModifierKeys == EditorKey.Alt;
+
+                if (!hadWeights)
+                    GenerateMissingVertexData();
+
+                if (sampling)
+                {
                     GetWeightValues(newIndex);
+                }
                 else
                 {
                     SetWeightValues(newIndex);
                     _unsavedChanges = true;
-                    _panelMesh.InvalidateMesh();
                 }
+
+                if (!hadWeights)
+                    _panelMesh.ColorizeVertexWeights();
+                else if (!sampling)
+                    _panelMesh.UpdateVertexWeightColor(newIndex);
+
+                _panelMesh.Invalidate();
                 break;
 
             case MeshEditingMode.VertexColorsAndNormals:
@@ -964,7 +977,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             SetWeightValues(i);
 
         _panelMesh.ColorizeVertexWeights();
-        _panelMesh.InvalidateMesh();
+        _panelMesh.Invalidate();
     }
 
     [RelayCommand]

@@ -78,6 +78,7 @@ public sealed class MeshEditorWindowViewModelTests
             var mesh = new WadMesh
             {
                 VertexPositions = [Vector3.Zero, Vector3.UnitX],
+                VertexColors = [Vector3.Zero],
                 VertexWeights =
                 [
                     new VertexWeight { Index = [1, 0, 0, 0], Weight = [1, 0, 0, 0] },
@@ -92,6 +93,8 @@ public sealed class MeshEditorWindowViewModelTests
             {
                 editor.EditingModeIndex = (int)MeshEditingMode.VertexWeights - 1;
                 var original = panel.VisibleMesh.VertexColors.ToArray();
+                Assert.AreNotEqual(Vector3.Zero, original[0]);
+
                 editor.WeightIndex1 = 3;
                 editor.WeightValue1 = 1;
                 editor.ApplyWeightsToAllCommand.Execute(null);

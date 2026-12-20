@@ -117,9 +117,6 @@ public class PanelRenderingMesh : RenderingPanel
             }
 
             _tool.MeshEditorElementChanged(_currentElement);
-
-            if (EditingMode == MeshEditingMode.VertexWeights && value != -1)
-                ColorizeVertexWeights();
         }
     }
     private int _currentElement = -1;
@@ -748,30 +745,41 @@ public class PanelRenderingMesh : RenderingPanel
         if (_mesh is null || _mesh.VertexPositions.Count == 0 || !_mesh.HasWeights)
             return;
 
-        if (_previewMesh is null)
-            _previewMesh = _mesh.Clone();
+        _previewMesh ??= _mesh.Clone();
+        var colors = _previewMesh.VertexColors;
+        colors.Clear();
+        colors.EnsureCapacity(_mesh.VertexPositions.Count);
 
         for (int i = 0; i < _mesh.VertexPositions.Count; i++)
+            colors.Add(GetWeightColor(i));
+    }
+
+    internal void UpdateVertexWeightColor(int index)
+    {
+        if (_previewMesh is null || !_previewMesh.HasColors)
         {
-            var color = Vector4.UnitW;
-
-            for (int w = 0; w < 4; w++)
-            {
-                int boneIndex = _mesh.VertexWeights[i].Index[w];
-                float weight = _mesh.VertexWeights[i].Weight[w];
-
-                if (boneIndex >= 0 && boneIndex < _maxBones && weight > 0)
-                {
-                    var boneColor = _boneColors[boneIndex];
-                    color += boneColor * weight;
-                }
-            }
-
-            if (!_previewMesh.HasColors)
-                _previewMesh.VertexColors.Add(color.To3());
-            else
-                _previewMesh.VertexColors[i] = color.To3();
+            ColorizeVertexWeights();
+            return;
         }
+
+        _previewMesh.VertexColors[index] = GetWeightColor(index);
+    }
+
+    private Vector3 GetWeightColor(int index)
+    {
+        var weights = _mesh.VertexWeights[index];
+        var color = Vector4.Zero;
+
+        for (int i = 0; i < 4; i++)
+        {
+            int bone = weights.Index[i];
+            float weight = weights.Weight[i];
+
+            if (bone >= 0 && bone < _maxBones && weight > 0.0f)
+                color += _boneColors[bone] * weight;
+        }
+
+        return color.To3();
     }
 
     private void PreviewTimer_Tick(object? sender, EventArgs e)
