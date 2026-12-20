@@ -12,6 +12,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
+using TombEditor.Commands.TextViews;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
@@ -94,7 +95,9 @@ public class TombEditorAgentRulesTests
         RoomCommandIds.Get,
         SectorCommandIds.Get,
         ObjectsCommandIds.List,
-        ObjectsCommandIds.Get
+        ObjectsCommandIds.Get,
+        TextViewCommandIds.Map,
+        TextViewCommandIds.Section
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
@@ -529,6 +532,8 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(SpatialCommandIds.Route, (Selection.InRoom, (_, _) => "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 1, \"x\": 5, \"z\": 5}}"));
         runs.TryAdd(SpatialCommandIds.Jump, (Selection.InRoom, (_, _) => "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 7}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 5}}"));
         runs.TryAdd(SpatialCommandIds.LineOfSight, (Selection.InRoom, (_, _) => "{\"from\": {\"x\": 1536, \"y\": 1000, \"z\": 3584}, \"to\": {\"x\": 12000, \"y\": 1000, \"z\": 3584}}"));
+        runs.TryAdd(TextViewCommandIds.Map, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(TextViewCommandIds.Section, (Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
         runs.TryAdd(SectorCommandIds.Get, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
         runs.TryAdd(SectorCommandIds.Randomize, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
         runs.TryAdd(SectorCommandIds.AddPortal, (CommandCases.Find("AddPortal").Selection, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}"));

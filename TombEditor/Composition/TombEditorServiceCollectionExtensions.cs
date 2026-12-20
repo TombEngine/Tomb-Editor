@@ -15,6 +15,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
+using TombEditor.Commands.TextViews;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
 using TombLib.Utils;
@@ -127,6 +128,10 @@ public static class TombEditorServiceCollectionExtensions
         // Space: the queries that read the level as space for Lara (a point, a sector, room connections, routes, jumps and lines of sight).
         services.AddSingleton<ISpatialServices, SpatialServices>();
         services.AddCommandGroup<SpatialCommandContributor>();
+
+        // Text views: the queries that draw a room as text, a top-down map and a side section.
+        services.AddSingleton<ITextViewServices, TextViewServices>();
+        services.AddCommandGroup<TextViewCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
