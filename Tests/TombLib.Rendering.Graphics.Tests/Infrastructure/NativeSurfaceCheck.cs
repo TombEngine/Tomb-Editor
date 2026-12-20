@@ -19,7 +19,7 @@ internal static class NativeSurfaceCheck
             Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new WadObjectPreviewRenderer(device);
             using var surface = new RenderSurface(device, new SwapchainDesc(window, display, 128, 96,
-                Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt));
+                Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt, samples: device.SampleCount));
             var sprite = new WadTexture(ImageC.Red);
             int frames = 0;
 

@@ -31,24 +31,32 @@ public class RenderSurfaceTests
             using (device)
             {
                 Assert.IsTrue(device.ValidationEnabled);
-                using var a = CreateSurface(device, first.Handle, module.BaseAddress);
-                using var b = CreateSurface(device, second.Handle, module.BaseAddress);
+                using var a = CreateSurface(device, first.Handle, module.BaseAddress, device.SampleCount);
+                using var b = CreateSurface(device, second.Handle, module.BaseAddress, 1);
+                using var renderer = new WadObjectPreviewRenderer(device);
+                var sprite = new WadTexture(ImageC.Red);
+
+                void Draw(ICommandList commands)
+                {
+                    renderer.RenderSprite(commands, sprite, 160, 120);
+                    draws++;
+                }
 
                 for (int i = 0; i < 4; i++)
                 {
                     Assert.ThrowsException<OperationCanceledException>(() =>
                         a.Draw(Vector4.Zero, _ => throw new OperationCanceledException()));
 
-                    b.Draw(Vector4.One, _ => draws++);
+                    b.Draw(Vector4.One, Draw);
 
                     if (i % 2 == 0)
                         a.Resize(160 + i + 1, 120);
 
-                    a.Draw(Vector4.One, _ => draws++);
+                    a.Draw(Vector4.One, Draw);
                     b.Resize(0, 0);
                     b.Draw(Vector4.Zero, _ => Assert.Fail("A minimized viewport must skip drawing."));
                     b.Resize(160, 120);
-                    b.Draw(Vector4.One, _ => draws++);
+                    b.Draw(Vector4.One, Draw);
                 }
             }
 
@@ -189,6 +197,6 @@ public class RenderSurfaceTests
         WindowStyle = unchecked((int)0x80000000)
     });
 
-    private static RenderSurface CreateSurface(VkDevice device, IntPtr window, IntPtr module)
-        => new(device, new SwapchainDesc(window, module, 160, 120, Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt));
+    private static RenderSurface CreateSurface(VkDevice device, IntPtr window, IntPtr module, int samples)
+        => new(device, new SwapchainDesc(window, module, 160, 120, Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt, samples));
 }

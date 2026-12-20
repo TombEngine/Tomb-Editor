@@ -654,7 +654,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         foreach (var swapchain in Swapchains.Values) DestroySwapchainInternal(swapchain);
         foreach (var pipeline  in Pipelines.Values)  DestroyPipelineInternal(pipeline);
         foreach (var sampler   in Samplers.Values)   Api.DestroySampler(Device, sampler.Handle, null);
-        foreach (var texture   in Textures.Values)   DestroyTextureInternal(texture);
+        foreach (var texture   in Textures.Values)   ReleaseImage(texture);
         foreach (var buffer    in Buffers.Values)    DestroyBufferInternal(buffer);
 
         foreach (var renderPass in RenderPassCache.Values)
@@ -841,15 +841,9 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             CurrentLayout = ImageLayout.Undefined,
         };
 
-        CheckAllocation(Api.CreateImage(Device, in imageInfo, null, out var image), "vkCreateImage");
-        textureRes.Image = image;
-
         try
         {
-            Api.GetImageMemoryRequirements(Device, image, out var requirements);
-            textureRes.Memory = AllocMemory(requirements.Size, requirements.MemoryTypeBits, MemoryPropertyFlags.DeviceLocalBit);
-            CheckAllocation(Api.BindImageMemory(Device, image, textureRes.Memory, 0), "vkBindImageMemory");
-            textureRes.View = CreateImageView(image, AttachmentFormat(desc.Format), aspect, (uint)mipLevels, (uint)desc.ArrayLayers, desc.Kind);
+            AllocateImage(textureRes, imageInfo, aspect, desc.Kind);
 
             if (!initialData.IsEmpty)
             {
@@ -871,13 +865,24 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         }
         catch
         {
-            DestroyTextureInternal(textureRes);
+            ReleaseImage(textureRes);
             throw;
         }
 
         uint id = AllocHandle();
         Textures[id] = textureRes;
         return new TextureHandle(id);
+    }
+
+    // The owner releases partially initialized images if allocation or view creation fails.
+    private void AllocateImage(VkImageRes resource, in ImageCreateInfo info, ImageAspectFlags aspect, TextureKind kind)
+    {
+        CheckAllocation(Api.CreateImage(Device, in info, null, out var image), "vkCreateImage");
+        resource.Image = image;
+        Api.GetImageMemoryRequirements(Device, image, out var requirements);
+        resource.Memory = AllocMemory(requirements.Size, requirements.MemoryTypeBits, MemoryPropertyFlags.DeviceLocalBit);
+        CheckAllocation(Api.BindImageMemory(Device, image, resource.Memory, 0), "vkBindImageMemory");
+        resource.View = CreateImageView(image, info.Format, aspect, info.MipLevels, info.ArrayLayers, kind);
     }
 
     private ImageView CreateImageView(Image image, VkFormat format, ImageAspectFlags aspect, uint mipLevels, uint arrayLayers, TextureKind kind)
@@ -909,14 +914,23 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     public void Destroy(TextureHandle handle)
     {
         if (Textures.Remove(handle.Id, out var texture))
-            _pendingDeletes.Add(() => DestroyTextureInternal(texture));
+            _pendingDeletes.Add(() => ReleaseImage(texture));
     }
 
-    private void DestroyTextureInternal(VkTextureRes texture)
+    private void ReleaseImage(VkImageRes resource)
     {
-        if (texture.View.Handle   != 0) Api.DestroyImageView(Device, texture.View, null);
-        if (texture.Image.Handle  != 0) Api.DestroyImage(Device, texture.Image, null);
-        if (texture.Memory.Handle != 0) Api.FreeMemory(Device, texture.Memory, null);
+        if (resource.View.Handle != 0)
+            Api.DestroyImageView(Device, resource.View, null);
+
+        if (resource.Image.Handle != 0)
+            Api.DestroyImage(Device, resource.Image, null);
+
+        if (resource.Memory.Handle != 0)
+            Api.FreeMemory(Device, resource.Memory, null);
+
+        resource.View = default;
+        resource.Image = default;
+        resource.Memory = default;
     }
 
     internal void TransitionImage(CommandBuffer commandBuffer, VkTextureRes texture, ImageLayout newLayout)

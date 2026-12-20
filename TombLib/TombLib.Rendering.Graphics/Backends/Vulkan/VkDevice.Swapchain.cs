@@ -3,7 +3,6 @@ using Silk.NET.Core;
 using Silk.NET.Vulkan;
 using Silk.NET.Vulkan.Extensions.KHR;
 using TombLib.Rendering.Graphics.Rhi;
-using RhiFormat = TombLib.Rendering.Graphics.Rhi.Format;
 using SwapchainDesc = TombLib.Rendering.Graphics.Rhi.SwapchainDesc;
 
 namespace TombLib.Rendering.Graphics.Backends.Vulkan;
@@ -22,7 +21,7 @@ public unsafe sealed partial class VkDevice
             Surface     = surface,
             ColorFormat = desc.ColorFormat,
             DepthFormat = desc.DepthFormat,
-            Samples     = desc.Samples > 1 ? SampleCount : 1,
+            RequestedSamples = desc.Samples > 1 ? SampleCount : 1,
             VSync       = desc.VSync,
             WindowHandle        = desc.WindowHandle,
             RequestedWidth = desc.Width,
@@ -199,82 +198,20 @@ public unsafe sealed partial class VkDevice
             swapchain.ImageLayouts[i] = ImageLayout.Undefined;
         }
 
-        // ---- Depth image + view (multisampled when Samples > 1). ----
         var depthFormatVk = AttachmentFormat(swapchain.DepthFormat);
-        swapchain.DepthFormatVk = depthFormatVk;
-        var depthImageInfo = new ImageCreateInfo
-        {
-            SType         = StructureType.ImageCreateInfo,
-            ImageType     = ImageType.Type2D,
-            Format        = depthFormatVk,
-            Extent        = new Extent3D(extent.Width, extent.Height, 1),
-            MipLevels     = 1,
-            ArrayLayers   = 1,
-            Samples       = VkMapping.ToSampleCount(swapchain.Samples),
-            Tiling        = ImageTiling.Optimal,
-            Usage         = ImageUsageFlags.DepthStencilAttachmentBit,
-            SharingMode   = SharingMode.Exclusive,
-            InitialLayout = ImageLayout.Undefined,
-        };
-        CheckResult(Api.CreateImage(Device, in depthImageInfo, null, out swapchain.DepthImage), "vkCreateImage");
-        Api.GetImageMemoryRequirements(Device, swapchain.DepthImage, out var depthMemReq);
-        swapchain.DepthMemory = AllocMemory(depthMemReq.Size, depthMemReq.MemoryTypeBits, MemoryPropertyFlags.DeviceLocalBit);
-        CheckResult(Api.BindImageMemory(Device, swapchain.DepthImage, swapchain.DepthMemory, 0), "vkBindImageMemory");
+        swapchain.Samples = swapchain.RequestedSamples;
 
-        var depthViewInfo = new ImageViewCreateInfo
+        try
         {
-            SType    = StructureType.ImageViewCreateInfo,
-            Image    = swapchain.DepthImage,
-            ViewType = ImageViewType.Type2D,
-            Format   = depthFormatVk,
-            SubresourceRange = new ImageSubresourceRange
-            {
-                AspectMask = ImageAspectFlags.DepthBit |
-                             (swapchain.DepthFormat == RhiFormat.D24_UNorm_S8_UInt ? ImageAspectFlags.StencilBit : 0),
-                BaseMipLevel   = 0, LevelCount = 1,
-                BaseArrayLayer = 0, LayerCount = 1,
-            },
-        };
-        CheckResult(Api.CreateImageView(Device, in depthViewInfo, null, out swapchain.DepthView), "vkCreateImageView");
-
-        // ---- Off-screen multisampled colour target. Rendering is
-        // multisampled into this image; the render pass resolves it into the
-        // single-sample swapchain image at the end of the pass. ----
-        if (swapchain.Samples > 1)
+            CreateAttachments(swapchain, extent, depthFormatVk);
+        }
+        catch (InsufficientMemoryException) when (swapchain.Samples > 1)
         {
-            var msaaImageInfo = new ImageCreateInfo
-            {
-                SType         = StructureType.ImageCreateInfo,
-                ImageType     = ImageType.Type2D,
-                Format        = chosenFormat.Format,
-                Extent        = new Extent3D(extent.Width, extent.Height, 1),
-                MipLevels     = 1,
-                ArrayLayers   = 1,
-                Samples       = VkMapping.ToSampleCount(swapchain.Samples),
-                Tiling        = ImageTiling.Optimal,
-                Usage         = ImageUsageFlags.ColorAttachmentBit,
-                SharingMode   = SharingMode.Exclusive,
-                InitialLayout = ImageLayout.Undefined,
-            };
-            CheckResult(Api.CreateImage(Device, in msaaImageInfo, null, out swapchain.MsaaColorImage), "vkCreateImage");
-            Api.GetImageMemoryRequirements(Device, swapchain.MsaaColorImage, out var msaaMemReq);
-            swapchain.MsaaColorMemory = AllocMemory(msaaMemReq.Size, msaaMemReq.MemoryTypeBits, MemoryPropertyFlags.DeviceLocalBit);
-            CheckResult(Api.BindImageMemory(Device, swapchain.MsaaColorImage, swapchain.MsaaColorMemory, 0), "vkBindImageMemory");
-
-            var msaaViewInfo = new ImageViewCreateInfo
-            {
-                SType    = StructureType.ImageViewCreateInfo,
-                Image    = swapchain.MsaaColorImage,
-                ViewType = ImageViewType.Type2D,
-                Format   = chosenFormat.Format,
-                SubresourceRange = new ImageSubresourceRange
-                {
-                    AspectMask     = ImageAspectFlags.ColorBit,
-                    BaseMipLevel   = 0, LevelCount = 1,
-                    BaseArrayLayer = 0, LayerCount = 1,
-                },
-            };
-            CheckResult(Api.CreateImageView(Device, in msaaViewInfo, null, out swapchain.MsaaColorView), "vkCreateImageView");
+            // Keep the native swapchain and retry this extent without multisampling.
+            ReleaseImage(swapchain.MsaaColor);
+            ReleaseImage(swapchain.Depth);
+            swapchain.Samples = 1;
+            CreateAttachments(swapchain, extent, depthFormatVk);
         }
 
         // ---- Render pass + framebuffers. With resolveToSwapchain=true and
@@ -295,15 +232,15 @@ public unsafe sealed partial class VkDevice
             uint attachmentCount;
             if (swapchain.Samples > 1)
             {
-                attachments[0]  = swapchain.MsaaColorView;
-                attachments[1]  = swapchain.DepthView;
+                attachments[0]  = swapchain.MsaaColor.View;
+                attachments[1]  = swapchain.Depth.View;
                 attachments[2]  = swapchain.ColorViews[i];
                 attachmentCount = 3;
             }
             else
             {
                 attachments[0]  = swapchain.ColorViews[i];
-                attachments[1]  = swapchain.DepthView;
+                attachments[1]  = swapchain.Depth.View;
                 attachmentCount = 2;
             }
             var framebufferInfo = new FramebufferCreateInfo
@@ -330,6 +267,32 @@ public unsafe sealed partial class VkDevice
         CheckResult(Api.CreateSemaphore(Device, in semaphoreInfo, null, out swapchain.ImageAvailable), "vkCreateSemaphore");
     }
 
+    private void CreateAttachments(VkSwapchainRes swapchain, Extent2D extent, Silk.NET.Vulkan.Format depthFormat)
+    {
+        var info = new ImageCreateInfo
+        {
+            SType = StructureType.ImageCreateInfo,
+            ImageType = ImageType.Type2D,
+            Format = depthFormat,
+            Extent = new Extent3D(extent.Width, extent.Height, 1),
+            MipLevels = 1,
+            ArrayLayers = 1,
+            Samples = VkMapping.ToSampleCount(swapchain.Samples),
+            Tiling = ImageTiling.Optimal,
+            Usage = ImageUsageFlags.DepthStencilAttachmentBit,
+            SharingMode = SharingMode.Exclusive,
+            InitialLayout = ImageLayout.Undefined
+        };
+        AllocateImage(swapchain.Depth, info, VkMapping.AspectOf(swapchain.DepthFormat), TextureKind.Texture2D);
+
+        if (swapchain.Samples == 1)
+            return;
+
+        info.Format = swapchain.SwapchainFormat;
+        info.Usage = ImageUsageFlags.ColorAttachmentBit;
+        AllocateImage(swapchain.MsaaColor, info, ImageAspectFlags.ColorBit, TextureKind.Texture2D);
+    }
+
     public void ResizeSwapchain(SwapchainHandle handle, int width, int height)
     {
         if (_disposed || !Swapchains.TryGetValue(handle.Id, out var swapchain))
@@ -347,7 +310,7 @@ public unsafe sealed partial class VkDevice
             Surface = previous.Surface,
             ColorFormat = previous.ColorFormat,
             DepthFormat = previous.DepthFormat,
-            Samples = previous.Samples,
+            RequestedSamples = previous.RequestedSamples,
             VSync = previous.VSync,
             WindowHandle = previous.WindowHandle,
             RequestedWidth = previous.RequestedWidth,
@@ -451,13 +414,8 @@ public unsafe sealed partial class VkDevice
             foreach (var framebuffer in swapchain.Framebuffers)
                 if (framebuffer.Handle != 0) Api.DestroyFramebuffer(Device, framebuffer, null);
 
-        if (swapchain.DepthView.Handle   != 0) Api.DestroyImageView(Device, swapchain.DepthView,   null);
-        if (swapchain.DepthImage.Handle  != 0) Api.DestroyImage(Device, swapchain.DepthImage,      null);
-        if (swapchain.DepthMemory.Handle != 0) Api.FreeMemory(Device, swapchain.DepthMemory,       null);
-
-        if (swapchain.MsaaColorView.Handle   != 0) Api.DestroyImageView(Device, swapchain.MsaaColorView,  null);
-        if (swapchain.MsaaColorImage.Handle  != 0) Api.DestroyImage(Device, swapchain.MsaaColorImage,     null);
-        if (swapchain.MsaaColorMemory.Handle != 0) Api.FreeMemory(Device, swapchain.MsaaColorMemory,      null);
+        ReleaseImage(swapchain.Depth);
+        ReleaseImage(swapchain.MsaaColor);
 
         if (swapchain.ColorViews != null)
             foreach (var colorView in swapchain.ColorViews)

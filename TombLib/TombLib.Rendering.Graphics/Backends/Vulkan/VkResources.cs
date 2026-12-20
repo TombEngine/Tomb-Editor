@@ -21,11 +21,15 @@ internal sealed class VkBufferRes
     public RhiBufferBindFlags BindFlags;
 }
 
-internal sealed class VkTextureRes
+internal class VkImageRes
 {
     public Image           Image;
     public ImageView       View;
     public DeviceMemory    Memory;
+}
+
+internal sealed class VkTextureRes : VkImageRes
+{
     public RhiFormat       Format;        // RHI format (not VkFormat)
     public int             Width, Height;
     public int             MipLevels;
@@ -57,19 +61,10 @@ internal sealed class VkSwapchainRes
     public ImageView[]    ColorViews  = System.Array.Empty<ImageView>();
     public ImageLayout[]  ImageLayouts = System.Array.Empty<ImageLayout>();
 
-    // Depth attachment matching the swapchain dimensions (multisampled when Samples > 1).
-    public Image          DepthImage;
-    public ImageView      DepthView;
-    public DeviceMemory   DepthMemory;
-    public RhiFormat      DepthFormat;       // RHI format
-    public Silk.NET.Vulkan.Format DepthFormatVk;
-
-    // Off-screen multisampled colour target (only when Samples > 1). The
-    // swapchain images are always single-sample, so MSAA rendering targets
-    // this image and the render pass resolves it into the swapchain image.
-    public Image          MsaaColorImage;
-    public ImageView      MsaaColorView;
-    public DeviceMemory   MsaaColorMemory;
+    public readonly VkImageRes Depth = new();
+    public readonly VkImageRes MsaaColor = new();
+    public RhiFormat DepthFormat;
+    public int RequestedSamples;
 
     public RenderPass     RenderPass;
     public Framebuffer[]  Framebuffers = System.Array.Empty<Framebuffer>();
