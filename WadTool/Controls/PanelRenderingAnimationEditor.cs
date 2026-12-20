@@ -267,8 +267,21 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
                 for (int i = 0; i < _display.Bones.Count; i++)
                 {
-                    if (_picker.TryPick(_display.Bones[i].Mesh, _model.AnimationTransforms[i], ray, ref minDistance))
+                    var mesh = _display.Bones[i].Mesh;
+
+                    if (mesh is null || (mesh.Hidden && _viewport?.HasVisibleSkin == true))
+                        continue;
+
+                    if (_picker.TryPick(mesh, _model.AnimationTransforms[i], ray, ref minDistance))
                         foundMesh = _model.Meshes[i];
+                }
+
+                if (_viewport is not null)
+                {
+                    int bone = _viewport.PickSkinBone(ray, ref minDistance);
+
+                    if (bone >= 0)
+                        foundMesh = _model.Meshes[bone];
                 }
 
                 if (SelectedMesh != foundMesh)

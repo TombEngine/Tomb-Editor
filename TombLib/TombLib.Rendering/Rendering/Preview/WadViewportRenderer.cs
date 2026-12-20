@@ -21,6 +21,10 @@ public sealed class WadViewportRenderer : IDisposable
     private Matrix4x4[] _palette = [];
     private Matrix4x4[] _inverseBind = [];
     private AnimationPose? _source;
+    private WadMesh? _visibleSkin;
+    private readonly SkinPicker _skinPicker = new();
+
+    public bool HasVisibleSkin => _visibleSkin is not null;
 
     public WadObjectPreviewRenderer Objects { get; }
     private TrianglePrimitiveRenderer? _triangles;
@@ -36,6 +40,7 @@ public sealed class WadViewportRenderer : IDisposable
 
     public void Begin()
     {
+        _visibleSkin = null;
         Objects.BeginMeshBatch();
         Lines.Begin();
         _triangles?.Begin();
@@ -62,6 +67,13 @@ public sealed class WadViewportRenderer : IDisposable
             _palette[i] = _inverseBind[i] * source.AnimationTransforms[i];
 
         Objects.RenderSkin(commands, skin, viewProjection, _palette);
+        _visibleSkin = skin;
+    }
+
+    /// <summary>Returns the dominant bone under the pointer, or -1 if a closer object blocks the skin.</summary>
+    public int PickSkinBone(Ray ray, ref float nearest)
+    {
+        return _visibleSkin is null ? -1 : _skinPicker.Pick(_visibleSkin, _palette, ray, ref nearest);
     }
 
     public OverlayFont LabelFont { get; set; }

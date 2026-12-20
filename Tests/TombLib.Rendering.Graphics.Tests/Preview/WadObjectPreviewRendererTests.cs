@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using TombLib.Graphics;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
@@ -176,6 +177,60 @@ public sealed class WadObjectPreviewRendererTests
         Assert.AreEqual(0x4000FFu, Center(additive));
         renderer.AlphaTest = false;
         Assert.AreEqual(0xFF0000u, Center(additive));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SkinPickingTracksTheRenderedPoseAndInterpolatesBoneWeightsAtTheHit()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
+        mesh.VertexWeights =
+        [
+            new VertexWeight { Index = [0, 1, 0, 0], Weight = [0.8f, 0.2f, 0, 0] },
+            new VertexWeight { Index = [1, 0, 0, 0], Weight = [1, 0, 0, 0] },
+            new VertexWeight { Index = [0, 1, 0, 0], Weight = [0.5f, 0.5f, 0, 0] }
+        ];
+        var moveable = new WadMoveable(new WadMoveableId(1));
+        moveable.Bones.Add(new WadBone { Mesh = mesh });
+        moveable.Bones.Add(new WadBone { Mesh = mesh, Translation = Vector3.UnitX });
+        var pose = new AnimationPose(moveable);
+        pose.AnimationTransforms[1] = pose.BindPoseTransforms[1];
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        byte[] Draw()
+        {
+            viewport.Begin();
+            return surface.Draw(Vector4.Zero, commands => viewport.DrawSkin(commands, mesh, pose, Matrix4x4.Identity));
+        }
+
+        var left = new Ray(new Vector3(-0.5f, -0.5f, 0), Vector3.UnitZ);
+        var right = new Ray(new Vector3(0.5f, -0.5f, 0), Vector3.UnitZ);
+        var pixels = Draw();
+        Assert.IsTrue(pixels[(48 * 65 + 16) * 4 + 3] > 0);
+        float nearest = 0.25f;
+        Assert.AreEqual(-1, viewport.PickSkinBone(left, ref nearest));
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(0, viewport.PickSkinBone(left, ref nearest));
+        Assert.AreEqual(0.5f, nearest, 0.0001f);
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(1, viewport.PickSkinBone(right, ref nearest));
+
+        pose.AnimationTransforms[0] = Matrix4x4.CreateTranslation(0.8f, 0.0f, 0.0f);
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(0, viewport.PickSkinBone(left, ref nearest));
+        pixels = Draw();
+        Assert.AreEqual(0, (int)pixels[(48 * 65 + 16) * 4 + 3]);
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(-1, viewport.PickSkinBone(left, ref nearest));
+        viewport.Begin();
+        Assert.AreEqual(-1, viewport.PickSkinBone(right, ref nearest));
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
