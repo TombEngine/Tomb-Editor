@@ -113,8 +113,9 @@ for XnZp/XpZp), and a 180 deg transform (EditSectorGeometry 361, Room.cs:1982) k
   triangles (RoomGeometry.cs:507-514), so they can only give Whole. On a diagonal wall the open half has the floor
   triangle; the solid half emits no horizontal triangle (`!isWall`, 588/607/626), so its `Wall_Diagonal_*` face selects it.
   New helper `SectorHalf.FromFace(sector, face)` -> part.
-- Owner decision: **default = half** on a valid split; setting for the old behaviour (4.3); double-click toggles that
-  cell half <-> whole (4.2).
+- Owner decision: **default = half** on a valid split; setting for the old behaviour (4.3). Getting the whole sector
+  needs no new gesture: a drag selects whole sectors, the 2D grid always does, and a key-bindable command widens the
+  current halves (4.2).
 
 ### 2.4 How each tool treats a half (explicit in the API)
 No overload enumerates "sectors" without choosing: tools call `Cells` (half-aware) or `SectorsWidened()` (explicit
@@ -188,8 +189,9 @@ Services build a `SectorRegion`; rectangle-only services refuse when Cells is no
 - 2D grid: fill selected cells, outline the region boundary, draw half cells as triangles.
 - 3D: bind a per-room R8 mask (texture or buffer, room-sized) and a `SelectionMasked` flag in the cbuffer; the vertex shader
   already has the sector x/z (RoomGeometry.hlsl:101) -> look up instead of the int4 test. Rectangle path unchanged when the
-  flag is 0. Halves need the triangle in the vertex: the arrow index (`flags >> 2` into `Arrows[28]`) appears to need only
-  5 bits, leaving bit 7 of the colour-alpha flags free - verify. Shaders ship as .spv, so the rebuild step is part of the work.
+  flag is 0. Halves need to know which triangle a fragment is in: section 5 shows the fragment shader can work that out
+  from the signed editor UVs, and which faces are split comes from the extended arrow index (section 5.3), so no extra
+  vertex bit is needed. Shaders ship as .spv, so the rebuild step is part of the work.
   Same for EmitSectorSplits (EditorGeometryRenderer.cs:369) and SectorTextures.cs:222/238 (`Contains`).
 
 ## 4. Owner questions: gestures and setting
@@ -216,15 +218,31 @@ left double-click with no modifier = same as right click (35-40); Space+drag pan
 arrow keys (+Ctrl/Shift) navigate (234-264). The room map (Panel2DMap) selects rooms, not sectors.
 
 ### 4.2 Override gesture: recommendation
-- "Click the same half again to widen": **rejected** - a plain click inside the selection already cycles edge arrows
-  (Panel3DMouseUp.cs:45-73) and is muscle memory.
+- Double-click: **rejected** (owner). People click the same sector quickly to cycle the edge/corner arrows
+  (Panel3DMouseUp.cs:45-73); two fast clicks would read as a double-click.
+- "Click the same half again to widen": **rejected** for the same reason - a click inside the selection cycles arrows.
 - A free modifier: **none left** - Alt = flip split (Geometry) / pick texture (Face Edit); Shift = rotate sectors / rotate
   texture; Ctrl = corner arrows / rubber band / mirror; Ctrl+Shift is taken by multi-select (3.3).
-- **Recommended: double-click on a sector of the selected room toggles that cell half <-> whole** (with the setting on:
-  click = half, double-click = whole; setting off: click = whole, double-click = the half under the cursor). It is unused
-  today and is the usual "select more" gesture. Implementation note: the second click's mouse-up must not also cycle the
-  arrow - Panel3D gets `OnMouseDoubleClickedLeft`, so set a flag there and skip (or revert) the arrow change.
-- Plus a key-bindable command "Toggle half/whole for selected sectors" with no default key (no key space needed).
+- How click vs drag works today: there is no pixel threshold for sector selection. Mouse-down outside the selection sets a
+  1x1 selection and `_doSectorSelection` (Panel3DMouseDown.cs:63-79); each mouse-move picks again and sets `End` only when
+  the hovered sector changes (Panel3DMouseMove.cs:204-224); mouse-up cycles arrows only when `_doSectorSelection` is false,
+  i.e. the click landed inside an existing selection (Panel3DMouseUp.cs:45). So a press-move-release inside one sector is
+  the same as a click. Pixel thresholds exist elsewhere: 8 px for "click in the void deselects" (Panel3DMouse.cs:108-110),
+  4 px for right-click menus (Panel3DMouseUp.cs:90-92).
+- **Recommended, no new gesture:**
+  - Click (press and release without moving more than 8 px, the existing threshold) on a split sector: the half under the
+    cursor (setting on) or the whole sector (setting off).
+  - Drag: whole sectors, always. A drag is "the hovered sector changed, or the mouse moved more than 8 px since the press".
+    So a one-sector whole selection is still possible: press, move a little inside the sector (or out and back), release.
+  - 2D sector grid: always whole sectors.
+  - Key-bindable command "Widen half selection to whole sectors", no default key (and its reverse is not needed: a click gives
+    the half).
+- Arrow cycling stays as today: further clicks on the selected half cycle its arrows. A click on the other half of a
+  half-selected sector is outside the selection and selects that half. On a whole-selected split sector a click on either
+  half cycles arrows, so rapid clicking never changes what is selected.
+- Implementation: remember the press position at the start of a sector selection (`_startMousePosition` is already set only for
+  the void and right-click cases, Panel3DMouseDown.cs:296-304) and a `_sectorSelectionDragged` flag set in mouse-move; mouse-up
+  turns the 1x1 Whole into the picked half when the flag is false and the setting is on.
 
 ### 4.3 Setting
 `Rendering3D_SelectSplitSectorHalves` (bool, default **true**) in TombEditor/Configuration.cs next to
@@ -232,7 +250,85 @@ arrow keys (+Ctrl/Shift) navigate (234-264). The room map (Panel2DMap) selects r
 (OptionsWindowViewModel.cs:443-452); label key `Opt_Rendering3D_SelectSplitSectorHalves` in
 TombLib/TombLib.WPF/Resources/Localization/EN/TombEditor.json: "Clicking a split sector selects the half under the cursor".
 
-## 5. Tests that run on Linux
+## 5. Selection arrows on split sectors
+
+### 5.1 Problem
+On a diagonal step or a diagonal wall each horizontal triangle shows its part of the full-square arrow picture, so the
+arrowhead often lies in the other half or in the void, and the user cannot see what Q/A will move. Wanted now: the arrow is
+whole, undistorted, inside the half it acts on, pointing the right way. A quad that is triangulated only because it is not
+planar (no `DiagonalSplit`, e.g. a detailed hill) keeps today's one-picture-per-sector drawing. Not now (later nice-to-have):
+extra geometry to draw a centred overlay quad per triangle.
+
+### 5.2 How arrows are drawn today (Vulkan renderer)
+- Arrows are PNG pictures (TombLib/TombLib.Rendering/Rendering/SectorTextures/arrow_*.png, embedded by
+  TombLib.Rendering.csproj:10) packed in the atlas (TextureAtlas.cs:728 `GetSectorOverlayUv`). Not procedural.
+- `SectorTextureDefault.GetSelectionTexture(arrow, direction, faceType, split)` (SectorTextures.cs:244-) picks the picture.
+  For horizontal faces (`Direction.None`) it ignores the face type and the split: one picture per ArrowType.
+- `LevelRenderer.UpdateArrowTable` (LevelRenderer.cs:505-528) fills a 28-entry table of tiles (atlas start/end, layer,
+  overlay flag; `ArrowTile` 80, `[InlineArray(28)] ArrowTable` 74-78) whenever the selection's ArrowType changes (281).
+  `ArrowIndex` (496-503): 0 for every horizontal face, 1-27 for wall directions and diagonal walls.
+- Mesh build (LevelRenderer.cs:739-743) stores the index in bits 2-7 of the vertex colour alpha (bit 0 overlay, bit 1 dimmed).
+  Note: it passes `Floor.DiagonalSplit` for every face, ceiling faces included (also SectorTextures.cs:228) - check whether
+  ceiling diagonal walls should use `Ceiling.DiagonalSplit`.
+- Vertex shader (RoomGeometry.hlsl:106-117): for a selected sector it reads `Arrows[flags >> 2]` and sets
+  `Uv = lerp(start, end, abs(GridUv))`, so each triangle shows the matching part of the square picture.
+- `GridUv` are the editor UVs of RoomGeometry: the vertex's corner of the unit sector square, with signs set by `AddTriangle`
+  (RoomGeometry.cs:837-851): Y negative for every triangle, X negative when the diagonal is the "X equals Y" one. The pixel
+  shader already uses the signs for the diagonal grid line (RoomGeometry.hlsl:226-228: diagonal at u+v = 1 or u = v).
+
+### 5.3 Proposed change: fit an undistorted arrow into the half's corner square
+The largest axis-aligned square inside a right isosceles half with legs 1 has side 0.5 and sits in the right-angle corner,
+which is the half's off-diagonal corner. Draw the unchanged square picture scaled into that square; nothing else in the half.
+1. **Which faces**: extend `ArrowIndex` with a group for horizontal faces of a surface whose `DiagonalSplit != None`:
+   index = 28 + surface (2) x split (4) x half (flat / sloped) x step-or-wall (2) = 32 entries, 60 in all. Fits the 6-bit field
+   (max 63). The mesh already knows the face (`Floor` / `Floor_Triangle2` ...) and the split; the mesh is rebuilt on any
+   geometry change, and the arrow choice stays in the uniform table, so changing the arrow does not rebuild meshes. Grow
+   `Arrows[28]` to 60 in the shader and `InlineArray(28)` to 60 (+512 bytes of cbuffer). Non-planar quads keep index 0.
+2. **Which half a fragment is in**: no new vertex data. In the pixel shader, `p = abs(GridUv)`; if `GridUv.x < 0` the diagonal
+   is u+v = 1 and the corner is (0,0) when u+v < 1, else (1,1); otherwise the diagonal is u = v and the corner is (1,0) when
+   u > v, else (0,1). All fragments of a triangle give the same corner.
+3. **Remap per fragment**: the vertex shader passes the tile (start, end, layer) as a `nointerpolation` output and sets a
+   "fit" flag for index >= 28. Pixel shader: origin = corner square's low corner (0 or 0.5 per axis); `q = (p - origin) / 0.5`;
+   inside = all(q in [0,1]); sample `lerp(start, end, q)` with `SampleLevel(..., 0)` (or SampleGrad) and multiply by
+   `inside`. Keep it branchless: the comment at RoomGeometry.hlsl:189-190 warns that a divergent branch breaks the grid
+   pass' derivatives. Outside the square the sample is zero, so the half shows the plain selection colour.
+4. **Which picture per tile** (`UpdateArrowTable`, CPU, per ArrowType): one rule shared with the edit code so the drawing can
+   never disagree with what moves. Extract the corner/split switch of `EditSectorGeometry` (EditorActions.cs:306-366) into a
+   pure TombLib function `MovedCorners(arrow, split, isWall)` (ignoring the height-dependent early-outs). A half "reads" its
+   off-corner only when it is the flat half (RoomGeometry.cs:578-640: the flat triangle takes the height of one corner) and all
+   three corners when it is the sloped half. A = reads intersected with moved:
+   - A empty: `cross` (the existing "no effect" picture used for walls, SectorTextures.cs:274).
+   - A = every corner the half reads: no picture (plain fill, like EntireFace: the whole half moves).
+   - one corner: the existing corner arrow toward it (`arrow_nw` ... in sector orientation).
+   - two corners on one sector side: the existing edge arrow toward that side.
+   The square sits at the off-corner, so a corner arrow aimed at it points into the corner it moves.
+5. **Outcome for diagonal steps (floor; ceiling the same with W/S and the ceiling split)**, from EditorActions.cs:343-366:
+   - Edge arrows: the edit skips diagonal steps (343-345) -> `cross` on both halves (today an arrow suggests a change).
+   - Corner arrow at the corner the split names (CornerNW with XnZp, CornerNE with XpZp, CornerSE with XpZn, CornerSW with
+     XnZn): moves that corner, the sloped half's off-corner -> corner arrow in the sloped half, `cross` in the flat half.
+   - Corner arrow at the opposite corner: no change with Q/A (`cross`); the drag tool may rotate the split first
+     (autoSwitch, 361) - shown as `cross` too; note it.
+   - Corner arrows at the two diagonal ends: `cross` on both halves.
+   - EntireFace: unchanged (plain fill).
+   Diagonal walls (sector type Wall, only the open flat half is drawn) follow from the same rule: corner arrows always move
+   the named corner (355 is skipped for walls); edges move both corners unless a corner matches the split (343-350). The open
+   half shows an arrow only when it moves the corner the flat half reads. The full table (9 arrows x 4 splits x step/wall x
+   floor/ceiling) is produced by the function and pinned by a test (5.4), not hand-written.
+6. **Ceiling**: the floor and ceiling horizontal tile is the same picture today, so ceiling grid UVs already read correctly from
+   below; the fitted picture uses the same UV frame. Confirm on the render test.
+
+### 5.4 Checks and effort
+- Pure test (TombLib.Tests): for every arrow x split x step/wall x surface, apply `EditSectorGeometry`'s core to a copy of a sector
+  and diff the corner heights; assert it equals `MovedCorners`.
+- Render test: TombEditor.Core.Tests already has Vulkan offscreen tests (Tests/TombEditor.Core.Tests/Rendering/
+  LevelRendererTests.cs, `OffscreenSurface`, category "Vulkan"; skipped without a device, runnable on Lavapipe). Render a room
+  with the four diagonal steps and four diagonal walls, top-down, for each ArrowType; assert that arrow pixels (overlay colour
+  different from the plain selection fill) lie only inside the expected half's corner square, and none in the other half.
+  A non-planar quad must render exactly as before (pixel compare against today's output).
+- Effort: 2-3 days (rule extraction + table test 1 d, shader/index/table + .spv rebuild 0.5-1 d, render test 0.5-1 d).
+  Independent of the selection mask work; can ship first.
+
+## 6. Tests that run on Linux
 Last runs here: TombLib.Tests (net10.0) 457 pass / 99 fail pre-existing; TombEditor.Core.Tests (net10.0) runs
 (12 pass, 43 skipped); TombEditor.Tests is WPF-bound (1207 of 1407 fail on Linux), so keep new tests out of it.
 - TombLib.Tests / SectorRegion: rectangle round-trip (`IsWholeRectangle`, `TryGetRectangle`), toggle/union/except,
@@ -245,12 +341,13 @@ Last runs here: TombLib.Tests (net10.0) 457 pass / 99 fail pre-existing; TombEdi
   RoomGeometry.RayIntersectsGeometry, assert `SectorHalf.FromFace` gives the expected corner; flat quad -> Whole.
 - TombEditor.Core.Tests: SectorSelection equality includes the region, `None`, `Bounds`, `ClampToRoom` on masks.
 
-## 6. Phases and effort (one developer)
+## 7. Phases and effort (one developer)
 1. Foundation, no behaviour change (1-1.5 d): SectorRegion + tests, Region on SectorSelection, remove `Area`, re-point every
    site (section 1) with rectangle-identical behaviour, region-typed EditorActions, `Cells` on agent arguments.
 2. Masks (3-4 d): 2D grid gestures and rendering, 3D Ctrl+Shift gestures + exact-modifier fixes, per-sector and shape tools on
    cells/predicate, refusals, status bar, 3D shader mask (needs Windows/Vulkan check of the .spv build and visuals).
-3. Halves (2-3 d): SectorPart, `FromFace`, setting + double-click + command, Q/A via `diagonalStep`, half texturing,
-   half rendering (spare vertex bit).
+3. Halves (2-3 d): SectorPart, `FromFace`, setting + click/drag rule + widen command, Q/A via `diagonalStep`, half
+   texturing, half rendering (half found per fragment, section 5).
+   Arrows on split sectors (section 5, 2-3 d) can go before any of this.
 4. Later: circle/lasso producers (only build a SectorRegion), clipboard masks, trigger decomposition, brushes.
-Total about 6-9 days; phase 1 alone is safe to merge.
+Total about 8-12 days with the arrows; phase 1 alone is safe to merge.
