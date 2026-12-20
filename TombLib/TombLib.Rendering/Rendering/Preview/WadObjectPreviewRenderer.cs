@@ -28,6 +28,7 @@ namespace TombLib.Rendering.Preview;
 /// </summary>
 public static class WadMoveablePose
 {
+    /// <summary>Render-only geometry. Mesh data can be shared with the source WAD and must not be edited.</summary>
     public readonly record struct Part(WadMesh Mesh, Matrix4x4 Transform);
 
     /// <summary>A skin only replaces hidden rigid meshes when it can draw triangles.</summary>
@@ -59,7 +60,10 @@ public static class WadMoveablePose
         int index = 0;
 
         if (skin is not null)
-            parts[index++] = new Part(BakeSkin(skeleton, skin, transforms), Matrix4x4.Identity);
+        {
+            var posed = frame is null ? skin : BakeSkin(skeleton, skin, transforms);
+            parts[index++] = new Part(posed, Matrix4x4.Identity);
+        }
 
         for (int i = 0; i < bones.Count; i++)
         {
@@ -137,12 +141,32 @@ public static class WadMoveablePose
             palette[i] = Matrix4x4.CreateTranslation(-bind[i].Translation) * transforms[i];
         }
 
-        var result = skin.Clone();
-        result.VertexWeights = [];
-
-        for (int i = 0; i < skin.VertexPositions.Count; i++)
+        // Only positions and normals change. The topology and vertex attributes belong to the source WAD.
+        int vertexCount = skin.VertexPositions.Count;
+        bool hasWeights = skin.HasWeights;
+        bool hasNormals = skin.HasNormals;
+        var result = new WadMesh
         {
-            var blend = skin.HasWeights ? SkinWeight.FromVertex(skin.VertexWeights[i]) : SkinWeight.Root;
+            Name = skin.Name,
+            LightingType = skin.LightingType,
+            Hidden = skin.Hidden,
+            Polys = skin.Polys,
+            VertexColors = skin.VertexColors,
+            VertexAttributes = skin.VertexAttributes
+        };
+        result.VertexPositions.EnsureCapacity(vertexCount);
+
+        if (hasNormals)
+            result.VertexNormals.EnsureCapacity(vertexCount);
+
+        var minimum = new Vector3(float.MaxValue);
+        var maximum = new Vector3(float.MinValue);
+
+        for (int i = 0; i < vertexCount; i++)
+        {
+            var blend = hasWeights ? SkinWeight.FromVertex(skin.VertexWeights[i]) : SkinWeight.Root;
+            var sourcePosition = skin.VertexPositions[i];
+            var sourceNormal = hasNormals ? skin.VertexNormals[i] : Vector3.Zero;
             var position = Vector3.Zero;
             var normal = Vector3.Zero;
 
@@ -154,19 +178,21 @@ public static class WadMoveablePose
                     continue;
 
                 ref readonly var matrix = ref palette[(int)(blend.Indices >> (8 * j)) & 255];
-                position += Vector3.Transform(skin.VertexPositions[i], matrix) * weight;
+                position += Vector3.Transform(sourcePosition, matrix) * weight;
 
-                if (skin.HasNormals)
-                    normal += Vector3.TransformNormal(skin.VertexNormals[i], matrix) * weight;
+                if (hasNormals)
+                    normal += Vector3.TransformNormal(sourceNormal, matrix) * weight;
             }
 
-            result.VertexPositions[i] = position;
+            result.VertexPositions.Add(position);
+            minimum = Vector3.Min(minimum, position);
+            maximum = Vector3.Max(maximum, position);
 
-            if (skin.HasNormals && normal.LengthSquared() > 0.0f)
-                result.VertexNormals[i] = Vector3.Normalize(normal);
+            if (hasNormals)
+                result.VertexNormals.Add(normal.LengthSquared() > 0.0f ? Vector3.Normalize(normal) : sourceNormal);
         }
 
-        result.BoundingBox = result.CalculateBoundingBox();
+        result.BoundingBox = new BoundingBox(minimum, maximum);
         result.BoundingSphere = BoundingSphere.FromBoundingBox(result.BoundingBox);
         return result;
     }

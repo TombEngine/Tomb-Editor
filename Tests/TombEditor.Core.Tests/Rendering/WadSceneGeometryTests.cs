@@ -81,18 +81,35 @@ public sealed class WadSceneGeometryTests
         moveable.Animations.Add(animation);
 
         for (int i = 0; i < skin.VertexPositions.Count; i++)
+        {
             skin.VertexWeights.Add(new VertexWeight { Index = [0, 1, 0, 0], Weight = [2, 2, 0, 0] });
+            skin.VertexNormals.Add(Vector3.UnitX);
+        }
 
         var pose = geometry.GetPose(moveable, settings);
         Assert.AreEqual(1, pose.Length);
         var part = pose[0];
         Assert.AreSame(part.Mesh, geometry.GetPose(moveable, settings)[0].Mesh);
         Assert.AreEqual(Vector3.Zero, skin.VertexPositions[0]);
+        Assert.AreEqual(Vector3.UnitX, skin.VertexNormals[0]);
+        Assert.AreEqual(part.Mesh.CalculateBoundingBox(), part.Mesh.BoundingBox);
+        var expectedNormal = Vector3.Normalize(Vector3.UnitX + Vector3.UnitY);
+        Assert.IsTrue(Vector3.Distance(expectedNormal, part.Mesh.VertexNormals[0]) < 0.0001f);
         Assert.IsTrue(Vector3.Distance(part.Mesh.VertexPositions[0], new Vector3(0.5f, -0.5f, 5.0f)) < 0.0001f);
         float nearest = float.PositiveInfinity;
         var ray = new Ray(new Vector3(0.5f, -0.25f, 0.0f), Vector3.UnitZ);
         Assert.IsTrue(geometry.Picker.TryPick(part.Mesh, part.Transform, ray, ref nearest));
         Assert.AreEqual(5.0f, nearest, 0.0001f);
+
+        animation.KeyFrames.Clear();
+        geometry.Clear();
+        var bindPose = geometry.GetPose(moveable, settings)[0];
+        Assert.AreEqual(Vector3.Zero, bindPose.Mesh.VertexPositions[0]);
+        Assert.AreEqual(Vector3.UnitX, bindPose.Mesh.VertexNormals[0]);
+        nearest = float.PositiveInfinity;
+        ray = new Ray(new Vector3(0.25f, 0.75f, -1.0f), Vector3.UnitZ);
+        Assert.IsTrue(geometry.Picker.TryPick(bindPose.Mesh, bindPose.Transform, ray, ref nearest));
+        Assert.AreEqual(1.0f, nearest, 0.0001f);
 
         settings.GameVersion = TRVersion.Game.TR4;
         geometry.Clear();
