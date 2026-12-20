@@ -310,7 +310,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     Speed = (ushort)Math.Round(Math.Max(0, Math.Min(ushort.MaxValue, instance.Speed * 655.0f))),
                     Sequence = instance.Sequence,
                     Index = instance.Number,
-                    Flags = instance.Flags,
+                    Flags = (ushort)(instance.Flags & 0x7FFF),
                     DirectionX = (int) Math.Round(position.X + Level.SectorSizeUnit * direction.X),
                     DirectionY = (int)-Math.Round(position.Y + Level.SectorSizeUnit * direction.Y),
                     DirectionZ = (int) Math.Round(position.Z + Level.SectorSizeUnit * direction.Z),

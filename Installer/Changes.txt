@@ -4,6 +4,7 @@ Version 2.0.3
 Tomb Editor:
  * Added sound radius for sound sources when selected.
  * Fixed slowdowns when copypasting lights.
+ * Fixed flyby cameras with bit 15 set not working with the TEN target.
 
 Version 2.0.2
 =============
