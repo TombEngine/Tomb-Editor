@@ -46,6 +46,7 @@ using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorServices;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
+using TombLib.LevelData.Triggers;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Rendering;
 using TombLib.Services;
@@ -759,27 +760,14 @@ namespace TombEditor
             {
                 objectList = objectList.OrderByDescending(o =>
                 {
-                    var objectName = string.Empty;
-                    if (o is MoveableInstance)
-                        objectName = (o as MoveableInstance).WadObjectId.ShortName(_editor.Level.Settings.GameVersion).ToLower();
-
-                    bool isSwitch = objectName.Contains("switch") || objectName.Contains("pulley");
-                    bool isHole = objectName.Contains("hole") &&
-                        (objectName.Contains("key") || objectName.Contains("puzzle"));
-                    bool isBridge = objectName.Contains("bridge") &&
-                        (objectName.Contains("flat") || objectName.Contains("tilt") || objectName.Contains("custom"));
+                    if (o is not MoveableInstance moveable
+                        || TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) is not { } triggerType)
+                    {
+                        return false;
+                    }
 
                     // Also set trigger type along the way of sorting.
-
-                    if (isHole)
-                        trigger.TriggerType = TriggerType.Key;
-                    else if (isSwitch)
-                        trigger.TriggerType = TriggerType.Switch;
-                    else if (isBridge)
-                        trigger.TriggerType = TriggerType.Dummy;
-                    else
-                        return false;
-
+                    trigger.TriggerType = triggerType;
                     useDefaultTypeForBatchTriggers = true;
                     return true;
                 }).ToList();
