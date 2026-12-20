@@ -32,10 +32,11 @@ Checked on Ubuntu 24.04 with SDK 10.0.116: the whole solution, test projects inc
 without the Windows Desktop runtime: it removes that runtime from the built `runtimeconfig.json` and adds
 System.Drawing.Common 6.0 with Unix support (install `libgdiplus`). Tests that need WPF or Windows still fail;
 `Tools/CloudSession/linux-test-baseline.txt` lists those that fail on the integration branch, so a failure outside the
-list is new. It was regenerated after wave 2 was merged, and now lists TombLib.Scripting.Tests too (Windows paths):
-about 2,970 tests pass on Linux there (for example 457 of 564 in TombLib.Tests, 200 of 1407 in TombEditor.Tests,
-1163 of 2664 in TombIDE.Core.Tests, 756 of 927 in TombLib.Scripting.Tests). TombIDE.ScriptingStudio.Tests is left out
-(memory). Besides WPF, some tests need Windows itself: the TombIDE project
+list is new. It was regenerated after wave 3 was merged, and lists TombLib.Scripting.Tests too (Windows paths):
+about 3,330 tests of the listed projects pass on Linux there (for example 629 of 736 in TombLib.Tests, 200 of 1471 in
+TombEditor.Tests, 1163 of 2664 in TombIDE.Core.Tests, 756 of 927 in TombLib.Scripting.Tests). TombIDE.ScriptingStudio.Tests
+is left out (memory). Generate it without the Vulkan variables below: with them, the renderer tests of TombLib.Tests run
+instead of skipping, and one of them needs an STA thread. Besides WPF, some tests need Windows itself: the TombIDE project
 fixtures stamp version resources through `kernel32.dll`, and the renderer's input tests need an STA thread.
 
 The new renderer's own tests (TombLib.Rendering.Graphics.Tests, plain net10.0) run on Linux on software Vulkan, as
