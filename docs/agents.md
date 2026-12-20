@@ -23,6 +23,9 @@ window (each open project in TombIDE) serves a pipe of its own and enters itself
 the suite settings file; the relay that an MCP client starts lists the running tools of the suite (`list_instances`) and
 connects to the window the agent picks (`select_instance`), or by itself to the only one.
 
+[Connect an agent](connect-an-agent.md) tells a user how to turn a bridge on and set up an agent, and the command
+references in [`agents`](agents), which `Tools/AgentReference` generates from the catalogs, list what each tool offers.
+
 ## Design
 
 ### What other editors do, and what we take from them

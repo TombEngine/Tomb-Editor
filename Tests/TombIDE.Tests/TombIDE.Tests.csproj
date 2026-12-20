@@ -31,6 +31,7 @@
     <!-- RepositoryResources, which finds the files of the repository, is the project's own (Support\RepositoryResources.cs): the one of Core uses the architecture scanner. -->
     <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
     <!-- The theme service of the test host: an in-memory store, so no test reads the configuration of an installation. -->
+    <Compile Include="..\Shared\AgentReferenceFiles.cs" Link="Shared\AgentReferenceFiles.cs" />
     <Compile Include="..\Shared\ThemingTestHost.cs" Link="Shared\ThemingTestHost.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
   </ItemGroup>

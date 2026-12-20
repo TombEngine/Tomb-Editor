@@ -185,6 +185,11 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="Tools/AgentReference/AgentReference.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="Tools/DarkUiAbRender/DarkUiAbRender.csproj">
       <Build Project="false" />
       <Platform Solution="*|x64" Project="x64" />
