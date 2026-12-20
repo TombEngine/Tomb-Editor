@@ -5,6 +5,7 @@ using System.IO;
 using System.Numerics;
 using System.Reflection;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.TombEngine
@@ -236,7 +237,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 writer.Write(_overlaps.Count);
                 writer.WriteBlockArray(_overlaps);
 
-                int zoneCount = Enum.GetValues(typeof(ZoneType)).Length;
+                int zoneCount = Enum.GetValues(typeof(TombEngineZone)).Length;
                 writer.Write(zoneCount);
 
                 foreach (int flipped in new[] { 0, 1 })

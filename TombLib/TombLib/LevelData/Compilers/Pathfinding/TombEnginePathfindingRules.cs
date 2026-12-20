@@ -1,17 +1,16 @@
 #nullable enable
 
 using System;
-using ZoneType = TombLib.LevelData.Compilers.TombEngine.LevelCompilerTombEngine.ZoneType;
 
 namespace TombLib.LevelData.Compilers.Pathfinding;
 
 /// <summary>
 /// The pathfinding rules of TombEngine: heights in world units, monkey swings and jumps always, shallow water, no limits, and the six zones of
-/// <see cref="ZoneType"/>.
+/// <see cref="TombEngineZone"/>.
 /// </summary>
 internal sealed class TombEnginePathfindingRules : PathfindingRules
 {
-    public override int ZoneCount => Enum.GetValues<ZoneType>().Length;
+    public override int ZoneCount => Enum.GetValues<TombEngineZone>().Length;
 
     internal override int NoHeight => int.MinValue + byte.MaxValue;
 
@@ -64,17 +63,17 @@ internal sealed class TombEnginePathfindingRules : PathfindingRules
     // The engine's own steps and drops of each kind of enemy are in InitializeSlot (Game/control/lot.cpp), and docs/pathfinding.md compares them.
     internal override bool CanCross(int zone, PathfindingBox start, PathfindingBox from, PathfindingOverlap overlap, PathfindingBox to)
     {
-        var zoneType = (ZoneType)zone;
+        var zoneType = (TombEngineZone)zone;
         int step = Math.Abs(from.Height - to.Height);
 
         // Enemies that walk cannot enter a slope; swimmers and flyers can.
-        bool walks = zoneType is not (ZoneType.Flyer or ZoneType.Water or ZoneType.Amphibious);
+        bool walks = zoneType is not (TombEngineZone.Flyer or TombEngineZone.Water or TombEngineZone.Amphibious);
 
         if (walks && to.Slope)
             return false;
 
         // Only amphibious enemies, and humans on a monkey swing, cross between water and land; enemies that walk also wade through shallow water.
-        bool crossesWater = zoneType == ZoneType.Amphibious || zoneType == ZoneType.Human && overlap.Monkey;
+        bool crossesWater = zoneType == TombEngineZone.Amphibious || zoneType == TombEngineZone.Human && overlap.Monkey;
         bool wades = walks && (to.Shallow && start.Shallow || to.Shallow && !start.Water || start.Shallow && !to.Water);
 
         if (to.Water != start.Water && !crossesWater && !wades)
@@ -82,11 +81,11 @@ internal sealed class TombEnginePathfindingRules : PathfindingRules
 
         return zoneType switch
         {
-            ZoneType.Skeleton => step <= Clicks(1) || overlap.Jump,
-            ZoneType.Basic => step <= Clicks(1),
-            ZoneType.Water or ZoneType.Flyer => true,
-            ZoneType.Amphibious => IsAmphibiousTraversable(from, to) || start.Water && to.Water == start.Water || !(to.Slope && !to.Water) && step <= Clicks(1),
-            ZoneType.Human => step <= (int)Level.SectorSizeUnit || overlap.Jump || overlap.Monkey,
+            TombEngineZone.Skeleton => step <= Clicks(1) || overlap.Jump,
+            TombEngineZone.Basic => step <= Clicks(1),
+            TombEngineZone.Water or TombEngineZone.Flyer => true,
+            TombEngineZone.Amphibious => IsAmphibiousTraversable(from, to) || start.Water && to.Water == start.Water || !(to.Slope && !to.Water) && step <= Clicks(1),
+            TombEngineZone.Human => step <= (int)Level.SectorSizeUnit || overlap.Jump || overlap.Monkey,
             _ => throw new ArgumentOutOfRangeException(nameof(zone), zone, "TombEngine has six zones.")
         };
     }
