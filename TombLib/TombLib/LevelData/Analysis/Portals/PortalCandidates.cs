@@ -15,6 +15,10 @@ public static class PortalCandidates
     /// <summary>
     /// Finds the rooms that a portal over an area of a room could lead to, with the direction of the portal for each. A room that touches the area in two ways is listed once for each.
     /// </summary>
+    /// <remarks>
+    /// A floor or ceiling portal leads to a room above or below the area. A wall portal leads only to a room whose facing wall lies right behind the wall of the area (the two rooms
+    /// overlap by their two wall rows), because the other side of the portal goes on that wall.
+    /// </remarks>
     /// <param name="level">The level of the room.</param>
     /// <param name="room">The room of the portal.</param>
     /// <param name="area">The sectors of the portal, in the coordinates of the room.</param>
@@ -85,17 +89,46 @@ public static class PortalCandidates
                         candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.Ceiling, neighborRoom));
                     }
                 }
-                if (area.Width == 0 && area.X0 == 0)
-                    candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallNegativeX, neighborRoom));
-                if (area.Width == 0 && area.X0 == room.NumXSectors - 1)
-                    candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallPositiveX, neighborRoom));
-                if (area.Height == 0 && area.Y0 == 0)
-                    candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallNegativeZ, neighborRoom));
-                if (area.Height == 0 && area.Y0 == room.NumZSectors - 1)
-                    candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallPositiveZ, neighborRoom));
+                foreach (PortalDirection wall in WallsOf(room, area))
+                {
+                    if (FacesOppositeWall(wall, neighborArea, neighborRoom))
+                        candidates.Add(new Tuple<PortalDirection, Room>(wall, neighborRoom));
+                }
             }
         }
 
         return candidates;
+    }
+
+    // The walls of the room that the area lies on: one row of sectors along an outer edge.
+    private static IEnumerable<PortalDirection> WallsOf(Room room, RectangleInt2 area)
+    {
+        if (area.Width == 0 && area.X0 == 0)
+            yield return PortalDirection.WallNegativeX;
+
+        if (area.Width == 0 && area.X0 == room.NumXSectors - 1)
+            yield return PortalDirection.WallPositiveX;
+
+        if (area.Height == 0 && area.Y0 == 0)
+            yield return PortalDirection.WallNegativeZ;
+
+        if (area.Height == 0 && area.Y0 == room.NumZSectors - 1)
+            yield return PortalDirection.WallPositiveZ;
+    }
+
+    // Whether the other side of a wall portal lies on the facing wall of the other room, where the portal code puts it: the wall row of each room covers the
+    // last row of sectors inside the other. An area anywhere else in the other room has no wall there to open.
+    private static bool FacesOppositeWall(PortalDirection wall, RectangleInt2 neighborArea, Room neighborRoom)
+    {
+        RectangleInt2 opposite = PortalInstance.GetOppositePortalArea(wall, neighborArea);
+
+        return wall switch
+        {
+            PortalDirection.WallNegativeX => opposite.X0 == neighborRoom.NumXSectors - 1,
+            PortalDirection.WallPositiveX => opposite.X0 == 0,
+            PortalDirection.WallNegativeZ => opposite.Y0 == neighborRoom.NumZSectors - 1,
+            PortalDirection.WallPositiveZ => opposite.Y0 == 0,
+            _ => false
+        };
     }
 }
