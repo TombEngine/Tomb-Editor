@@ -10,6 +10,7 @@ using System.Runtime.InteropServices;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombLib;
 using TombLib.Graphics;
+using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -89,39 +90,10 @@ namespace TombEditor.Controls.Panel3D
             Capture = true;
 
             Invalidate();
-            var step = (float)_watch.Elapsed.TotalSeconds - (float)_flyModeTimer.Interval.TotalSeconds;
-
-            step *= 500;
-            step *= _editor.Configuration.Rendering3D_FlyModeMoveSpeed;
-
-            /* Camera position handling */
-            var newCameraPos = new Vector3();
-            var cameraMoveSpeed = _editor.Configuration.Rendering3D_FlyModeMoveSpeed * 5 + step;
-
-            if (ModifierKeys.HasFlag(Keys.Shift))
-                cameraMoveSpeed *= 2;
-            else if (ModifierKeys.HasFlag(Keys.Control))
-                cameraMoveSpeed /= 2;
-
-            if (IsKeyPressed(Keys.W))
-                newCameraPos.Z -= cameraMoveSpeed;
-
-            if (IsKeyPressed(Keys.A))
-                newCameraPos.X += cameraMoveSpeed;
-
-            if (IsKeyPressed(Keys.S))
-                newCameraPos.Z += cameraMoveSpeed;
-
-            if (IsKeyPressed(Keys.D))
-                newCameraPos.X -= cameraMoveSpeed;
-
-            if (IsKeyPressed(Keys.E))
-                newCameraPos.Y += cameraMoveSpeed;
-
-            if (IsKeyPressed(Keys.Q))
-                newCameraPos.Y -= cameraMoveSpeed;
-
-            Camera.MoveCameraPlane(newCameraPos);
+            var elapsed = _flightClock.Elapsed;
+            _flightClock.Restart();
+            Camera.MoveCameraPlane(ViewportMotion.FlightDelta(elapsed, _editor.Configuration.Rendering3D_FlyModeMoveSpeed,
+                ModifierKeys, IsKeyPressed));
 
             var room = _editor.GetRoomAtPosition(Camera.GetPosition());
 
@@ -161,6 +133,7 @@ namespace TombEditor.Controls.Panel3D
             _lastMousePosition = PointToClient(PointerState.ScreenPosition);
             PointerState.Hide();
             _editor.FlyMode = true;
+            _flightClock.Restart();
             _flyModeTimer.Start();
         }
 
@@ -171,6 +144,7 @@ namespace TombEditor.Controls.Panel3D
 
             _oldCamera = null;
             _flyModeTimer.Stop();
+            _flightClock.Reset();
             _editor.FlyMode = false;
             Capture = false;
             PointerState.Show();

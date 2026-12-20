@@ -153,7 +153,7 @@ namespace TombEditor.Controls.Panel3D
         private const float _littleCubeRadius = 128.0f;
 
         // Render stats
-        private readonly Stopwatch _watch = new Stopwatch();
+        private readonly Stopwatch _flightClock = new();
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
@@ -404,7 +404,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor.CameraPreviewMode != CameraPreviewType.None)
                 return;
 
-            if ((ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
+            if (!_editor.FlyMode && (ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
                 _movementTimer.Engage(e.KeyCode);
         }
 

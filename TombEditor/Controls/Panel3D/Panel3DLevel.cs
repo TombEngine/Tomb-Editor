@@ -17,7 +17,6 @@ public partial class Panel3D
         if (_levelRenderer is null || _editor?.Level is null || _editor.SelectedRoom is null || Camera is null)
             return;
 
-        _watch.Restart();
         var size = ClientSize;
         _viewProjection = _editor.CameraPreviewMode != CameraPreviewType.None && _flybyPreview is { } preview &&
             (preview.StaticFrame.HasValue || !preview.IsFinished)
@@ -78,7 +77,6 @@ public partial class Panel3D
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: _editor.Mode == EditorMode.Lighting && _editor.HiddenSelection);
         _levelRenderer.RenderFrame(commands, scene, rooms);
-        _watch.Stop();
     }
 
     private void InvalidateRoom(Room? room)

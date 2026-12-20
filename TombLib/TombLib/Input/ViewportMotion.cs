@@ -48,6 +48,24 @@ public static class ViewportMotion
             camera.MoveCameraPlane(new Vector3(delta, 0.0f) * panSpeed);
     }
 
+    /// <summary>Returns movement in the free camera's local axes, independent of how often the viewport renders.</summary>
+    public static Vector3 FlightDelta(TimeSpan elapsed, float speed, EditorKey modifiers, Func<EditorKey, bool> pressed)
+    {
+        // Limit catch-up after a stall so a delayed tick cannot jump across the level.
+        const float unitsPerSecond = 500.0f;
+        float distance = (float)(Math.Clamp(elapsed.TotalSeconds, 0.0, 0.1) * speed * unitsPerSecond);
+
+        if ((modifiers & EditorKey.Shift) != 0)
+            distance *= 2.0f;
+        else if ((modifiers & EditorKey.Control) != 0)
+            distance *= 0.5f;
+
+        float Axis(EditorKey positive, EditorKey negative) =>
+            (pressed(positive) ? distance : 0.0f) - (pressed(negative) ? distance : 0.0f);
+
+        return new Vector3(Axis(EditorKey.A, EditorKey.D), Axis(EditorKey.E, EditorKey.Q), Axis(EditorKey.S, EditorKey.W));
+    }
+
     private static int Wrap(int coordinate, int extent)
     {
         if (extent <= 2 || (coordinate > 0 && coordinate < extent - 1))

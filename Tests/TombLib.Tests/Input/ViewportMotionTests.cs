@@ -51,6 +51,20 @@ public sealed class ViewportMotionTests
     }
 
     [TestMethod]
+    public void FlightTravelDependsOnElapsedTimeAndCancelsOppositeKeys()
+    {
+        static bool Pressed(EditorKey key) => key is EditorKey.A or EditorKey.D or EditorKey.W or EditorKey.E;
+
+        var tick = TimeSpan.FromMilliseconds(10);
+        var normal = ViewportMotion.FlightDelta(tick, 5, EditorKey.None, Pressed);
+        Assert.AreEqual(new Vector3(0, 25, -25), normal);
+        Assert.AreEqual(normal * 4, ViewportMotion.FlightDelta(tick * 4, 5, EditorKey.None, Pressed));
+        Assert.AreEqual(normal * 2, ViewportMotion.FlightDelta(tick, 5, EditorKey.Shift, Pressed));
+        Assert.AreEqual(normal / 2, ViewportMotion.FlightDelta(tick, 5, EditorKey.Control, Pressed));
+        Assert.AreEqual(normal * 10, ViewportMotion.FlightDelta(TimeSpan.FromSeconds(2), 5, EditorKey.None, Pressed));
+    }
+
+    [TestMethod]
     public void UnwrappedDragUsesPhysicalHeightForBothAxesAndKeepsOutsideCoordinates()
     {
         var start = new Point(140, 80);
