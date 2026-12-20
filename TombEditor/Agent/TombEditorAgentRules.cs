@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using TombEditor.Commands;
+using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
@@ -77,6 +78,11 @@ namespace TombEditor.Agent;
 /// Every other core changes level data. A core whose size of a step can depend on the toolbar (<c>geometry.randomize</c>, <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and
 /// <c>geometry.average</c>) takes an optional step height and uses 256 units, one click, without it; the commands of the user pass the step height of the toolbar. A run of <c>geometry.randomize</c>
 /// without a seed cannot be repeated.
+/// </para>
+/// <para>
+/// The building blocks (<c>build.corridor</c>, <c>build.connect-rooms</c>, <c>build.door</c>, <c>build.stairs</c>, <c>build.slope</c>, <c>build.pit</c> and
+/// <c>build.ledge</c>) are Actions made of the editor operations of the low-level commands; each checks its arguments against the movement limits of Lara before it
+/// changes anything, and each run is one undo step.
 /// </para>
 /// <para>
 /// <c>lights.relight</c> is the one listed Action that changes no level data: it bakes the lighting of rooms that the editor shows, as the Lighting mode does, and makes no undo step.
@@ -249,7 +255,16 @@ public static class TombEditorAgentRules
         LevelSetupCommandIds.AddWads,
         LevelSetupCommandIds.RemoveWad,
         LevelSetupCommandIds.AddSoundCatalog,
-        LevelSetupCommandIds.RemoveSoundCatalog
+        LevelSetupCommandIds.RemoveSoundCatalog,
+
+        // Building blocks.
+        BuildingCommandIds.Corridor,
+        BuildingCommandIds.ConnectRooms,
+        BuildingCommandIds.Door,
+        BuildingCommandIds.Stairs,
+        BuildingCommandIds.Slope,
+        BuildingCommandIds.Pit,
+        BuildingCommandIds.Ledge
     ];
 
     /// <summary>

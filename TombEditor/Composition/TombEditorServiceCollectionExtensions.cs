@@ -10,6 +10,7 @@ using NLog.Extensions.Logging;
 using System;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
@@ -197,6 +198,10 @@ public static class TombEditorServiceCollectionExtensions
         // Level setup: the game version, paths and options of the level, and its wads and sound catalogs.
         services.AddSingleton<ILevelSetupServices, LevelSetupServices>();
         services.AddCommandGroup<LevelSetupCommandContributor>();
+
+        // Building blocks: corridors, portals between rooms, doors with their triggers, stairs, slopes, pits and ledges, each one undo step.
+        services.AddSingleton<IBuildingServices, BuildingServices>();
+        services.AddCommandGroup<BuildingCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
