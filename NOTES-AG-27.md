@@ -18,7 +18,9 @@
   corner, the ends of the edge and the heights inside it (world units relative to the room), the faces that meet the edge
   (the walls that end there, or floors and ceilings when no wall does), `IsAcrossPortal`, a `Message` and a `SuggestedFix`
   (a floor or ceiling subdivision for a floor or ceiling part, a moved floor (qa) or ceiling (ws) of the wall for a middle
-  face, or matched heights of the neighbouring sectors, with the heights in clicks).
+  face, or matched heights of the neighbouring sectors, with the heights in clicks). The message and the fix write the corner
+  as the answer does (`xnZp`), and the fix names the arrow of `geometry.raise` that changes it (`cornerNW` for `xnZp`,
+  `cornerNE` for `xpZp`, `cornerSE` for `xpZn`, `cornerSW` for `xnZn`; north is +z), so an agent can apply it as written.
 - `SeamCache` keeps the findings per room until its geometry changes, and gives the faces of a room next to a junction
   (`FacesOf`) for the tint. A room is checked again when the geometry of the room or of a room beyond its portals was
   rebuilt or retextured, moved, or hidden or shown. For that, `RoomGeometry` gained `Version`, a counter that `Build` and
@@ -33,7 +35,8 @@ with one line over `SeamCheck.Check(level)` (each `SeamFinding` has `Room`, `Sec
 
 - `seams.list` (Query, `TombEditor/Commands/Seams`, group `seams`, Sectors category of the palette): the findings of one room
   (and an area of it) or of the whole level, paged (`offset`, `limit` 1 to 200, 50 by default), with the count per room
-  (at most 100 rooms), slots for every room, and a fingerprint. On the allow-list as recommended (it only reads).
+  (at most 100 rooms, and `roomsLeft`, the number of rooms with findings that are not listed), slots for every room, and a
+  fingerprint. The `corner` field describes the matching `geometry.raise` arrows. On the allow-list as recommended (it only reads).
   Refuses a room that does not exist, an area outside the room or without a room, a limit out of range and a negative offset.
 
 ### Editor toggle
@@ -48,6 +51,9 @@ with one line over `SeamCheck.Check(level)` (each `SeamFinding` has `Room`, `Sec
 - Wiring on the new renderer: `RenderScene.ShowSeamCracks` (an optional constructor argument at the end, so the existing
   calls are unchanged), `LevelRenderer` sets it on the sector textures, `Panel3D.ShowSeamCracks` invalidates the sector colors
   like `ShowIllegalSlopes`, and `MainWindow` reads it from the configuration.
+- While the toggle is on, `Panel3D` also rebuilds the rooms beyond the portals of a room, and their flip rooms, when the
+  room's geometry, position, properties (hidden or shown) or textures change, so their tint follows; with the toggle off
+  the invalidation is as before.
 - The toolbar button uses the existing icon `Misc/wireframe` (WadTool's mesh editor uses it too): a toolbar button needs an
   icon, and the warning icon belongs to illegal slopes. The owner may want a dedicated icon.
 
@@ -55,8 +61,9 @@ with one line over `SeamCheck.Check(level)` (each `SeamFinding` has `Room`, `Sec
 
 Ran on Linux (after a full build):
 
-- `TombLib.Tests`: the new `LevelData/Analysis/Seams/SeamCheckTests` (7 tests: flat room, raised floor beside walls,
-  a fix by giving the wall a corner, a floor subdivision suggestion, across a portal versus overlapping rooms, invisible
+- `TombLib.Tests`: the new `LevelData/Analysis/Seams/SeamCheckTests` (7 tests: flat room, raised floor beside walls
+  with the corner named in the message, a fix by giving the wall a corner, a floor subdivision suggestion that names the
+  corner and its `geometry.raise` arrow, across a portal versus overlapping rooms, invisible
   faces and hidden rooms, the cache following the geometry of the room and its neighbour) and
   `Rendering/SectorTexturesTests` (the tint only while drawn, no icon) pass. The whole project has no failure outside
   `Tools/CloudSession/linux-test-baseline.txt`.
@@ -66,17 +73,19 @@ Ran on Linux (after a full build):
 Need Windows (run them there):
 
 - `Composition/SeamQueryTests` (new): the group row with its English text, findings and pages against `SeamCheck` on the
-  fixture hall, the area filter, the refusals, no undo step.
+  fixture hall, a whole level with 101 extra rooms with findings (100 counts listed, `roomsLeft` the rest), the area filter,
+  the refusals, no undo step. The corridors that test adds were checked on Linux with a throwaway `TombLib.Tests` test (each
+  has findings), since the query test itself needs WPF.
 - `Composition/TombEditorAgentRulesTests`: `seams.list` is on the list and among the queries; the `AgentCommands` golden
-  got its entry from the schema that `CommandDescriptor.Create` writes for the argument and answer records (generated on
-  Linux with a throwaway test, not written by hand).
+  got its entry from the schema that `CommandDescriptor.Create` writes for the argument and answer records (compared on
+  Linux with a throwaway test against the real schema, after `roomsLeft` and the new descriptions; it matches).
 - `Characterization/CommandEffectsTests` (`DrawSeamCracks` golden), `CommandCatalogTests` (`CommandCatalog.txt`),
   `HotkeyMigrationTests` and `KeyBindings/TombEditorKeyContributorTests` (hotkey fixtures and key binding goldens): the
   entries for `DrawSeamCracks` were added by hand, copied from `DrawIllegalSlopes`. If any of them disagrees, regenerate
   with `TE_UPDATE_GOLDENS=1` (the hotkey fixtures on a QWERTY machine) and check that the diff only adds `DrawSeamCracks`.
 - `Theming/OptionsThemePickerTests`: the View colors list now has `ColorSeamCrack` after `ColorIllegalSlope`.
 - The new failures on Linux are not added to `linux-test-baseline.txt`, to keep the merge small:
-  `SeamQueryTests` (5 tests) and the `DrawSeamCracks` command case.
+  `SeamQueryTests` (6 tests) and the `DrawSeamCracks` command case.
 
 ## Check by hand on Windows
 

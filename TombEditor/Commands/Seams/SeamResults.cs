@@ -10,7 +10,8 @@ namespace TombEditor.Commands.Seams;
 /// <param name="Total">The number of findings of the rooms and the area that were checked.</param>
 /// <param name="Offset">The number of findings skipped before the page.</param>
 /// <param name="Left">The number of findings after the page.</param>
-/// <param name="Rooms">The rooms with findings and how many each has.</param>
+/// <param name="Rooms">The rooms with findings and how many each has, at most <see cref="SeamServices.MaxListedRooms"/>.</param>
+/// <param name="RoomsLeft">The number of rooms with findings that <paramref name="Rooms"/> does not list.</param>
 /// <param name="Findings">The findings of the page.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record SeamListResult(
@@ -18,6 +19,7 @@ public sealed record SeamListResult(
     [property: Description("The number of findings skipped before this page.")] int Offset,
     [property: Description("The number of findings after this page; pass offset plus the listed count to read them.")] int Left,
     [property: Description("The checked rooms that have findings, in the order of their slots, each with its count, at most 100.")] IReadOnlyList<SeamRoomCount> Rooms,
+    [property: Description("The number of rooms with findings after the listed ones; 0 when rooms lists them all. Pass room to read the findings of one of them.")] int RoomsLeft,
     [property: Description("The findings of this page, by room, then sector (x, then z), face and corner.")] IReadOnlyList<SeamEntry> Findings,
     [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);
 
@@ -48,14 +50,14 @@ public sealed record SeamEntry(
     [property: Description("The x of the sector of the face, in the coordinates of the room.")] int X,
     [property: Description("The z of the sector of the face, in the coordinates of the room.")] int Z,
     [property: Description("The face whose vertical edge holds the junction, as sectors.get names faces, for example wall_PositiveX_QA (the floor step of the east side) or wall_NegativeZ_Middle.")] SectorFace Face,
-    [property: Description("The corner of the sector that the edge stands on: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z).")] SectorEdge Corner,
+    [property: Description("The corner of the sector that the edge stands on: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The arrow of geometry.raise that changes it is cornerNW for xnZp, cornerNE for xpZp, cornerSE for xpZn and cornerSW for xnZn (north is the positive side of z).")] SectorEdge Corner,
     [property: Description("The height of the lower end of the edge, in units relative to the room (256 per click).")] int Bottom,
     [property: Description("The height of the upper end of the edge, in units relative to the room.")] int Top,
     [property: Description("The heights where corners of other faces lie inside the edge, lowest first, in units relative to the room: the heights where the face needs a corner.")] IReadOnlyList<int> Heights,
     [property: Description("Whether a face of a room beyond a portal meets the edge.")] bool AcrossPortal,
     [property: Description("The faces whose corners lie inside the edge: the walls that end there, or the floors and ceilings when no wall does.")] IReadOnlyList<SeamMeetingFace> Meeting,
     [property: Description("What is wrong, with the heights in clicks.")] string Message,
-    [property: Description("How to fix it: give the face a corner at the heights (a floor or ceiling subdivision, or a moved floor or ceiling of a wall), or match the heights of the neighbouring sectors so their corners meet the ends of the edge.")] string SuggestedFix);
+    [property: Description("How to fix it, with the heights in clicks relative to the room: give the face a corner at the heights (a floor or ceiling subdivision, or a moved floor or ceiling of a wall, naming the corner arrow of geometry.raise), or match the heights of the neighbouring sectors so their corners meet the ends of the edge.")] string SuggestedFix);
 
 /// <summary>A face that meets a split edge.</summary>
 /// <param name="Room">The slot of the room of the face.</param>

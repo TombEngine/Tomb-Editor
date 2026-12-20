@@ -42,10 +42,8 @@ public sealed class SeamServices(EditorAccessor editor) : ISeamServices
         IReadOnlyList<SeamFinding> findings = Check(level, arguments);
         var slots = new RoomSlots(level);
 
-        SeamRoomCount[] rooms = [.. findings
-            .GroupBy(static finding => finding.Room)
-            .Take(MaxListedRooms)
-            .Select(group => new SeamRoomCount(slots[group.Key], group.Key.Name, group.Count()))];
+        IGrouping<Room, SeamFinding>[] groups = [.. findings.GroupBy(static finding => finding.Room)];
+        SeamRoomCount[] rooms = [.. groups.Take(MaxListedRooms).Select(group => new SeamRoomCount(slots[group.Key], group.Key.Name, group.Count()))];
 
         SeamEntry[] page = [.. findings.Skip(arguments.Offset).Take(arguments.Limit).Select(finding => Entry(finding, slots))];
 
@@ -54,6 +52,7 @@ public sealed class SeamServices(EditorAccessor editor) : ISeamServices
             arguments.Offset,
             Math.Max(0, findings.Count - arguments.Offset - page.Length),
             rooms,
+            groups.Length - rooms.Length,
             page,
             string.Empty);
 

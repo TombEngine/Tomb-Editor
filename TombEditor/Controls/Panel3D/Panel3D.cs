@@ -292,6 +292,10 @@ namespace TombEditor.Controls.Panel3D
                     foreach (var portal in room.Portals)
                         InvalidateRoom(portal.AdjoiningRoom);
                 }
+
+                // The seam tint of a room depends on the faces beyond its portals, flip rooms included: hiding a room or retexturing a face changes it too.
+                if (_drawSeamCracks && obj is Editor.RoomGeometryChangedEvent or Editor.RoomPositionChangedEvent or Editor.RoomPropertiesChangedEvent or Editor.RoomTextureChangedEvent)
+                    InvalidateSeamNeighbours(room);
             }
 
             if (obj is Editor.ObjectChangedEvent { ChangeType: not ObjectChangeType.Remove, Object: LightInstance light })

@@ -63,6 +63,22 @@ public class SeamQueryTests
     }
 
     [TestMethod]
+    public void AWholeLevelListsTheCountsOfAtMostOneHundredRooms_AndSaysHowManyRoomsWithFindingsAreLeft()
+    {
+        (int roomsWithFindings, SeamListResult result) = WithFixture(static editor =>
+        {
+            for (int i = 0; i <= SeamServices.MaxListedRooms; i++)
+                AddRaisedCorridor(editor.Level, i);
+
+            return (SeamCheck.Check(editor.Level).Select(static finding => finding.Room).Distinct().Count(), Run(editor, "{\"limit\": 1}"));
+        });
+
+        Assert.IsTrue(roomsWithFindings > SeamServices.MaxListedRooms, "Every added corridor has findings.");
+        Assert.AreEqual(SeamServices.MaxListedRooms, result.Rooms.Count);
+        Assert.AreEqual(roomsWithFindings - SeamServices.MaxListedRooms, result.RoomsLeft, "The answer says how many rooms with findings it does not list.");
+    }
+
+    [TestMethod]
     public void AnAreaKeepsTheFindingsOfItsSectors()
     {
         SeamListResult result = WithFixture(static editor =>
@@ -117,6 +133,17 @@ public class SeamQueryTests
         hall.BuildGeometry();
 
         return hall;
+    }
+
+    // Adds a corridor of 5 by 3 sectors in a free slot, away from the other rooms, with its middle sector raised by two clicks beside the border walls.
+    private static void AddRaisedCorridor(Level level, int index)
+    {
+        var corridor = new Room(level, 5, 3, level.Settings.DefaultAmbientLight, "Corridor " + index) { Position = new(20 + 6 * index, 0, 20) };
+        Sector sector = corridor.Sectors[2, 1];
+
+        sector.Floor.XnZn = sector.Floor.XnZp = sector.Floor.XpZn = sector.Floor.XpZp = 512;
+        level.AssignRoomToFree(corridor);
+        corridor.BuildGeometry();
     }
 
     private static SeamListResult Run(Editor editor, string? argumentsJson)

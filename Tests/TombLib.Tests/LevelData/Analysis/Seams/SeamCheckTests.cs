@@ -47,6 +47,7 @@ public class SeamCheckTests
         Assert.IsFalse(south.IsAcrossPortal);
         StringAssert.Contains(south.Message, "sector (2, 0) in room Corridor");
         StringAssert.Contains(south.Message, "2 clicks");
+        StringAssert.Contains(south.Message, "xpZp corner", "The message names the corner as the answer does.");
         StringAssert.Contains(south.SuggestedFix, "sector (3, 1)");
     }
 
@@ -78,7 +79,7 @@ public class SeamCheckTests
         Assert.AreEqual(SectorEdge.XnZp, step.Corner);
         CollectionAssert.AreEqual(new[] { 256 }, step.Heights.ToArray());
         StringAssert.Contains(step.SuggestedFix, "floor subdivision");
-        StringAssert.Contains(step.SuggestedFix, "XnZp corner at 1 click,");
+        StringAssert.Contains(step.SuggestedFix, "xnZp corner (arrow cornerNW of geometry.raise) at 1 click,", "The fix names the corner as the answer does and the arrow that raises it.");
     }
 
     [TestMethod]

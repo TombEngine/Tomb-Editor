@@ -22,7 +22,7 @@ internal static class SeamText
         string across = finding.IsAcrossPortal ? " (a room beyond a portal meets it there)" : string.Empty;
 
         return $"The {FaceName(finding.Face)} face of sector ({finding.Sector.X}, {finding.Sector.Y}) in room {finding.Room.Name} runs in one piece from "
-            + $"{ClickText.Format(finding.Bottom)} to {Clicks([finding.Top])} at its {finding.Corner} corner, where other faces have a corner at "
+            + $"{ClickText.Format(finding.Bottom)} to {Clicks([finding.Top])} at its {CornerName(finding.Corner)} corner, where other faces have a corner at "
             + $"{Clicks(finding.Heights)}{across}. With vertex lighting the light jumps along that edge, and the edge can show a crack.";
     }
 
@@ -33,15 +33,15 @@ internal static class SeamText
     {
         string sector = $"sector ({finding.Sector.X}, {finding.Sector.Y})";
         string heights = Clicks(finding.Heights);
-        string corner = finding.Corner.ToString();
+        string corner = $"{CornerName(finding.Corner)} corner (arrow {ArrowName(finding.Corner)} of geometry.raise)";
 
         string subdivide = finding.Face switch
         {
             _ when finding.Face.IsFloorWall() =>
-                $"Add a floor subdivision (a free floor split, floor2 to floor9) to {sector} with its {corner} corner at {heights}, so this wall gets a corner there",
+                $"Add a floor subdivision (a free floor split, floor2 to floor9) to {sector} with its {corner} at {heights}, so this wall gets a corner there",
             _ when finding.Face.IsCeilingWall() =>
-                $"Add a ceiling subdivision (a free ceiling split, ceiling2 to ceiling9) to {sector} with its {corner} corner at {heights}, so this wall gets a corner there",
-            _ => $"Move the floor (qa) or the ceiling (ws) of {sector} at its {corner} corner to {heights}, so this wall is split there"
+                $"Add a ceiling subdivision (a free ceiling split, ceiling2 to ceiling9) to {sector} with its {corner} at {heights}, so this wall gets a corner there",
+            _ => $"Move the floor (qa) or the ceiling (ws) of {sector} at its {corner} to {heights}, so this wall is split there"
         };
 
         return $"{subdivide}; or match the neighbouring heights: change the corners of {NeighbourSectors(finding)} at {heights} to "
@@ -52,11 +52,24 @@ internal static class SeamText
     /// <param name="face">The face.</param>
     /// <returns>The name.</returns>
     public static string FaceName(SectorFace face)
-    {
-        string name = face.ToString();
+        => Camel(face.ToString());
 
-        return char.ToLowerInvariant(name[0]) + name[1..];
-    }
+    // Writes a corner as the answers name it, for example xnZp.
+    private static string CornerName(SectorEdge corner)
+        => Camel(corner.ToString());
+
+    // Writes the arrow of geometry.raise that changes a corner of a sector; north is +z.
+    private static string ArrowName(SectorEdge corner) => corner switch
+    {
+        SectorEdge.XnZp => "cornerNW",
+        SectorEdge.XpZp => "cornerNE",
+        SectorEdge.XpZn => "cornerSE",
+        _ => "cornerSW"
+    };
+
+    // Lowers the first letter of an enum name, as the JSON of the commands writes it.
+    private static string Camel(string name)
+        => char.ToLowerInvariant(name[0]) + name[1..];
 
     // Writes heights as a list in clicks with the unit after the last one, for example "1 click" or "1, 2 and 3 clicks".
     private static string Clicks(IReadOnlyList<int> heights)
