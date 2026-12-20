@@ -13,7 +13,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <para>
 /// A portal goes wrong when rooms are moved, resized, split or merged after the portal was made. The compilers report two of these cases as they meet them: a sector of a floor or
 /// ceiling portal outside the other room as a disjointed portal (<c>LevelCompilerClassicTR.BuildFloorData</c>, the climb test of the floor data), and a wall portal whose sector in the
-/// other room leads straight back as a recursive portal setup (<c>LevelCompilerClassicTR.Dec_CanSectorBeReachedAndIsSolid</c>, the box builder of the pathfinding).
+/// other room leads straight back as a recursive portal setup (<c>PathfindingGenerator.ClampRoom</c>, the box builder of the pathfinding).
 /// </para>
 /// <para>
 /// The editor adds a portal to both rooms and to their flip rooms, and a portal always names the base room of a flip pair (<see cref="PortalInstance.AdjoiningRoom"/>), so the portal
