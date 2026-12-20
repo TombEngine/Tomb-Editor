@@ -1,3 +1,4 @@
+using System.Numerics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
@@ -9,6 +10,34 @@ namespace TombLib.Tests.LevelData;
 [TestClass]
 public class ImportedGeometryTests
 {
+    [TestMethod]
+    public void PickingScaledGeometryRespectsTheNearestWorldHitFromEitherSide()
+    {
+        var geometry = new ImportedGeometry();
+        LoadQuad(geometry, 1.0f);
+        var model = geometry.DirectXModel;
+        Assert.IsNotNull(model);
+        var bounds = model.Meshes[0].BoundingBox;
+        var center = (bounds.Minimum + bounds.Maximum) * 0.5f;
+        var transform = Matrix4x4.CreateScale(2.0f, 3.0f, 0.25f) * Matrix4x4.CreateRotationY(MathF.PI / 2.0f) *
+            Matrix4x4.CreateTranslation(8192.0f, 1024.0f, 4096.0f);
+        var target = Vector3.Transform(center, transform);
+
+        foreach (var direction in new[] { Vector3.UnitX, -Vector3.UnitX })
+        {
+            var ray = new Ray(target - direction * 512.0f, direction);
+            float nearest = 500.0f;
+            Assert.IsFalse(model.TryPick(transform, ray, ref nearest));
+            Assert.AreEqual(500.0f, nearest);
+
+            nearest = float.PositiveInfinity;
+            Assert.IsTrue(model.TryPick(transform, ray, ref nearest));
+            Assert.AreEqual(512.0f, nearest, 0.01f);
+            Assert.IsFalse(model.TryPick(Matrix4x4.CreateScale(0.0f), ray, ref nearest));
+            Assert.AreEqual(512.0f, nearest, 0.01f);
+        }
+    }
+
     [TestMethod]
     public void ImportBuildsPickableTrianglesWithoutAGraphicsDevice()
     {

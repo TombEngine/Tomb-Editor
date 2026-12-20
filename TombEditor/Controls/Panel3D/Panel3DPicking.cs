@@ -53,59 +53,6 @@ namespace TombEditor.Controls.Panel3D
             return Ray.GetPickRay(new Vector2(x, y), _viewProjection, size.Width, size.Height);
         }
 
-        private float TransformRayDistance(ref Ray sourceRay, ref Matrix4x4 transform, ref Ray destinationRay, float sourceDistance)
-        {
-            Vector3 sourcePos = sourceRay.Position + sourceDistance * sourceRay.Direction;
-            Vector3 destinationPos = MathC.HomogenousTransform(sourcePos, transform);
-            float destinationDistance = (destinationPos - destinationRay.Position).Length();
-            return destinationDistance;
-        }
-
-        private void DoMeshPicking(ref PickingResult? result, Ray ray, ObjectInstance objectPtr, ImportedGeometryMesh mesh, Matrix4x4 objectMatrix)
-        {
-            // Transform view ray to object space
-            Matrix4x4 inverseObjectMatrix;
-            if (!Matrix4x4.Invert(objectMatrix, out inverseObjectMatrix))
-                return;
-            Vector3 transformedRayPos = MathC.HomogenousTransform(ray.Position, inverseObjectMatrix);
-            Vector3 transformedRayDestination = MathC.HomogenousTransform(ray.Position + ray.Direction, inverseObjectMatrix);
-            Ray transformedRay = new Ray(transformedRayPos, transformedRayDestination - transformedRayPos);
-            transformedRay.Direction = Vector3.Normalize(transformedRay.Direction);
-
-            // Do a fast bounding box check
-            float minDistance;
-            {
-                BoundingBox box = mesh.BoundingBox;
-                float distance;
-                if (!Collision.RayIntersectsBox(transformedRay, box, out distance))
-                    return;
-
-                minDistance = result == null ? float.PositiveInfinity : TransformRayDistance(ref ray, ref inverseObjectMatrix, ref transformedRay, result.Distance);
-                if (!(distance < minDistance))
-                    return;
-            }
-
-            // Now do a ray - triangle intersection test
-            bool hit = false;
-            foreach (var submesh in mesh.Submeshes)
-                for (int k = 0; k < submesh.Value.Indices.Count; k += 3)
-                {
-                    Vector3 p1 = mesh.Vertices[submesh.Value.Indices[k]].Position;
-                    Vector3 p2 = mesh.Vertices[submesh.Value.Indices[k + 1]].Position;
-                    Vector3 p3 = mesh.Vertices[submesh.Value.Indices[k + 2]].Position;
-
-                    float distance;
-                    if (Collision.RayIntersectsTriangle(transformedRay, p1, p2, p3, true, out distance) && distance < minDistance)
-                    {
-                        minDistance = distance;
-                        hit = true;
-                    }
-                }
-
-            if (hit)
-                result = new PickingResultObject(TransformRayDistance(ref transformedRay, ref objectMatrix, ref ray, minDistance), objectPtr);
-        }
-
         private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false)
         {
             // The gizmo has the priority because it always drawn on top
@@ -165,14 +112,16 @@ namespace TombEditor.Controls.Panel3D
                         if (!ShowImportedGeometry || DisablePickingForImportedGeometry)
                             continue;
 
-                        if (geometry.Hidden || geometry.Model?.DirectXModel?.Meshes is not { Count: > 0 } meshes)
+                        if (geometry.Hidden || geometry.Model?.DirectXModel is not { Meshes.Count: > 0 } model)
                         {
                             result = TryPickServiceObject(instance, ray, result, projection);
                             continue;
                         }
 
-                        foreach (var mesh in meshes)
-                            DoMeshPicking(ref result, ray, instance, mesh, geometry.ObjectMatrix);
+                        float nearest = result?.Distance ?? float.PositiveInfinity;
+
+                        if (model.TryPick(geometry.ObjectMatrix, ray, ref nearest))
+                            result = new PickingResultObject(nearest, instance);
                     }
                     else
                         result = TryPickServiceObject(instance, ray, result, projection);

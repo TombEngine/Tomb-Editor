@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Drawing;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -16,6 +18,25 @@ namespace TombLib
         {
             Position = position;
             Direction = direction;
+        }
+
+        /// <summary>Transforms a normalized world ray to model space and returns local units per world unit.</summary>
+        internal readonly bool TryToLocal(Matrix4x4 model, out Ray local, out float scale)
+        {
+            local = default;
+            scale = 0.0f;
+
+            if (!Matrix4x4.Invert(model, out var inverse))
+                return false;
+
+            var direction = Vector3.TransformNormal(Direction, inverse);
+            scale = direction.Length();
+
+            if (!float.IsFinite(scale) || scale <= 0.0f)
+                return false;
+
+            local = new Ray(Vector3.Transform(Position, inverse), direction / scale);
+            return true;
         }
 
         public static Ray GetPickRay(Vector2 screenPos, Matrix4x4 worldViewProjection, float width, float height)
@@ -46,7 +67,7 @@ namespace TombLib
         public bool Equals(Ray other) => Position.Equals(other.Position) && Direction.Equals(other.Direction);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public override bool Equals(object other)
+        public override bool Equals(object? other)
         {
             if (!(other is Ray))
                 return false;

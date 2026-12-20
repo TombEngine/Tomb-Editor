@@ -128,6 +128,41 @@ namespace TombLib.LevelData
             public List<Material> Materials { get; } = [];
             public int TotalTriangles => Meshes.Sum(mesh => mesh.Indices.Count / 3);
 
+            /// <summary>Tests the rendered triangles and updates the nearest hit in world units.</summary>
+            public bool TryPick(Matrix4x4 transform, Ray ray, ref float nearest)
+            {
+                if (!ray.TryToLocal(transform, out var local, out float scale))
+                    return false;
+
+                float limit = nearest * scale;
+                float closest = limit;
+
+                foreach (var mesh in Meshes)
+                {
+                    if (!Collision.RayIntersectsBox(local, mesh.BoundingBox, out float entry) || entry >= closest)
+                        continue;
+
+                    var indices = mesh.Indices;
+                    var vertices = mesh.Vertices;
+
+                    for (int i = 0; i < indices.Count; i += 3)
+                    {
+                        var a = vertices[indices[i]].Position;
+                        var b = vertices[indices[i + 1]].Position;
+                        var c = vertices[indices[i + 2]].Position;
+
+                        if (Collision.RayIntersectsTriangle(local, a, b, c, true, out float distance) && distance < closest)
+                            closest = distance;
+                    }
+                }
+
+                if (closest >= limit)
+                    return false;
+
+                nearest = closest / scale;
+                return true;
+            }
+
             public void UpdateBuffers()
             {
                 foreach (var mesh in Meshes)

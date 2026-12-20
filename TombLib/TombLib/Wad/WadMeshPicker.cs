@@ -17,7 +17,7 @@ public sealed class WadMeshPicker
     /// <summary>Tests a normalized world ray and keeps the nearest distance in world units.</summary>
     public bool TryPick(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest)
     {
-        if (mesh.Polys.Count == 0 || !Matrix4x4.Invert(transform, out var inverse))
+        if (mesh.Polys.Count == 0 || !ray.TryToLocal(transform, out var local, out float scale))
             return false;
 
         if (!_bounds.TryGetValue(mesh, out var bounds))
@@ -26,13 +26,6 @@ public sealed class WadMeshPicker
             _bounds.Add(mesh, bounds);
         }
 
-        var direction = Vector3.TransformNormal(ray.Direction, inverse);
-        float scale = direction.Length();
-
-        if (!(scale > 0.0f))
-            return false;
-
-        var local = new Ray(Vector3.Transform(ray.Position, inverse), direction / scale);
         float limit = nearest * scale;
 
         if (!Collision.RayIntersectsBox(local, bounds, out float entry) || entry >= limit)
