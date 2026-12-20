@@ -9,8 +9,9 @@ No agent command was added or changed (no new ids, no allow-list or golden chang
 
 - Move commit: `TombLib/TombLib/LevelData/Analysis/Spatial/SurfaceShape.cs` moved to
   `TombLib/TombLib/LevelData/Analysis/SurfaceShape.cs` (namespace `TombLib.LevelData.Analysis`), its tests to
-  `Tests/TombLib.Tests/LevelData/Analysis/SurfaceShapeTests.cs`. Only the namespace changed. The spatial code needs no
-  `using`: its namespace is a child of the new one.
+  `Tests/TombLib.Tests/LevelData/Analysis/SurfaceShapeTests.cs`. The commit holds the moves and their namespace
+  lines (and the tests' `using TombLib.LevelData.Analysis;`), nothing else; TombLib.Tests builds at that commit. The
+  spatial code needs no `using`: its namespace is a child of the new one.
 - Edit commit: the static `TextViews/SurfaceShape` is deleted. The text views use the shared record:
   - `SurfaceShape.FlatPartHeight` (new property): the height of the flat triangle of a diagonal split, the corner
     opposite the named one; without a split, the corner of the lower X and Z (as the old text-view helper did).
@@ -62,6 +63,17 @@ No agent command was added or changed (no new ids, no allow-list or golden chang
   `IsOpenBeforeGate`, the Auto list without them, `edit.undo`/`edit.redo` on `TombEditorAgentRules.FullControlOnly`),
   the key `TombEditor.Agent.SwitchedOff` now `Agent.Closed` (`closedText`), the per-command `IsOpenFor` of SoundTool,
   the Studio and TombIDE, the level backup of AG-09 in `BeginRun`, and the WadTool move above.
+- `NOTES-AG-12.md` and `NOTES-AG-13.md`: a "Changed by W2-CLEAN" line each where they name `SurfaceShape`, pointing to
+  `TombLib.LevelData.Analysis.SurfaceShape` and `ClickText.HeightCell`.
+
+## Review fixes
+
+- The move commit held only the renames, and the namespaces changed in the edit commit. The two commits are rebuilt:
+  the move commit now holds the moves with their namespace and `using` lines, the edit commit only the content
+  changes. The tree at the tip is the same as before.
+- `NOTES-AG-12.md` and `NOTES-AG-13.md` are brought up to date (above).
+- Not changed: the `diagonalOnStep` flag of `HeightAt`. The review agrees it is correct and needs nothing for this
+  item; it can go once one reading of a step's diagonal is chosen (see the last point below).
 
 ## Tests
 
@@ -102,8 +114,6 @@ Need Windows (WPF; they fail on Linux like the rest of their files):
   `BeginGroup(title, author)`), so the answer would not say whose step was undone. Left for a decision.
 - WadTool does not pass `ComponentDispatcher.IsThreadModal` as `isUserBusy`, unlike Tomb Editor: its dialogs and
   editors open inside command runs, which the activity counts. Adding it would refuse an agent during any modal box.
-- `NOTES-AG-12.md` and `NOTES-AG-13.md` still name `SurfaceShape` in `Analysis/Spatial` and `Analysis/TextViews`; the
-  item named only the notes of AG-04 and AG-10.
 - Should one reading of the diagonal of a step win in both places, the flag can go: the section could read both
   heights there (it draws a vertical face), or the spatial queries could read the step. That is a behavior change and
   was not made.
