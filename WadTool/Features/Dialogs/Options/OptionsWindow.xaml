@@ -103,9 +103,15 @@
             <fileTypes:FileTypesView Margin="0,3" DataContext="{Binding FileTypes}" />
         </DataTemplate>
 
-        <!--  The AI agents of WadTool: the switch, auto mode and the commands, which Apply writes to the agent settings of the suite.  -->
+        <!--  The AI agents of WadTool: the switch, the mode and Advanced, which Apply writes to the agent settings of the suite, and the Copy agent setup of the suite.  -->
         <DataTemplate x:Key="AgentsTemplate">
-            <agentBridge:AgentToolOptionsView Margin="0,3" DataContext="{Binding Agents}" />
+            <spaced:SpacedStackPanel
+                Margin="0,3"
+                DataContext="{Binding Agents}"
+                Spacing="{StaticResource Metric_LargeThicknessWidth}">
+                <agentBridge:AgentToolOptionsView />
+                <agentBridge:AgentSetupView />
+            </spaced:SpacedStackPanel>
         </DataTemplate>
 
         <local:OptionTemplateSelector

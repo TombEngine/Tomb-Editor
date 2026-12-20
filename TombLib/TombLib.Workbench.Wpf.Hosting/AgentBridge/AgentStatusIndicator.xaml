@@ -17,7 +17,7 @@
         <Binding Converter="{StaticResource BoolToVisConverter}" Path="IsVisible" />
     </UserControl.Visibility>
 
-    <!--  Shown while an agent is connected: what it does, and the button that stops it.  -->
+    <!--  Shown while an agent is connected: what it does and in which mode, and the button that stops it. Full control, where nothing asks, says so in the warning color.  -->
     <spaced:SpacedStackPanel
         VerticalAlignment="Center"
         Orientation="Horizontal"
@@ -26,7 +26,18 @@
         <TextBlock
             VerticalAlignment="Center"
             AutomationProperties.LiveSetting="Polite"
-            Text="{Binding Text}" />
+            Text="{Binding Text}">
+            <TextBlock.Style>
+                <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsFullControl}" Value="True">
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Warning}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
         <Button
             VerticalAlignment="Center"
             Command="{Binding StopCommand}"

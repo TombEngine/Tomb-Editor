@@ -8,8 +8,8 @@ using TombLib.WPF.Services;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The status of an agent in the status bar (right zone, first): while an agent is connected it says so, and what the agent runs now, with the Stop that turns auto mode off and
-/// ends the sessions of the agents. Nothing shows while no agent is connected.
+/// The status of an agent in the status bar (right zone, first): while an agent is connected it says so, what the agent runs now and in which mode, with the Stop that sets
+/// TombIDE to ask before every edit and ends the sessions of the agents. Nothing shows while no agent is connected.
 /// </summary>
 internal sealed class AgentStatusContributor : IStatusBarContributor, IDisposable
 {

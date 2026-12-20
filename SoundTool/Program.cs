@@ -20,7 +20,6 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
-using TombLib.Workbench.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -95,8 +94,6 @@ internal static class Program
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
 
-        // The agent settings of the suite are read before anything writes the settings of SoundTool, whose file still holds the switch of an earlier version until then.
-        _ = provider.GetRequiredService<SuiteAgentSettingsStore>();
         var application = Application.Current;
         application.DispatcherUnhandledException += (_, e) => {
             logging.HandleException(e.Exception);

@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// The AI agents page: every tool of the suite with its switch and auto mode, the one Copy agent setup, and the commands of the tool that shows it. Its data context is an
+/// The AI agents page: the one Copy agent setup, and every tool of the suite with the same control as in its own options. Its data context is an
 /// <see cref="AgentSuiteViewModel"/>.
 /// </summary>
 public partial class AgentSuiteView : UserControl

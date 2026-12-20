@@ -145,13 +145,16 @@ public static class WadToolServiceCollectionExtensions
     }
 
     // The bridge host is registered and starts nothing; the controller starts it when the switch of WadTool in the agent settings of the suite (off by default) says so. An agent
-    // reaches the commands of the explicit list of WadToolAgentRules that the user allows, through a runner whose gate labels the steps of an agent and refuses a run while the
-    // user is busy.
+    // reaches the commands of the explicit list of WadToolAgentRules, asking the user first as the mode of WadTool says, through a runner whose gate labels the steps of an agent
+    // and refuses a run while the user is busy.
     private static void AddAgent(IServiceCollection services, string bridgeName, string agentSettingsFile)
     {
         services.AddSingleton<WadToolRunActivity>();
         services.AddSingleton(provider => CreateAgentSettings(provider, agentSettingsFile));
-        services.AddSingleton(static provider => new AgentToolSwitch(provider.GetRequiredService<SuiteAgentSettingsStore>(), AgentTools.WadTool));
+        services.AddSingleton(static provider => new AgentToolSwitch(
+            provider.GetRequiredService<SuiteAgentSettingsStore>(),
+            AgentTools.WadTool,
+            () => WadToolAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>())));
         services.AddSingleton<WadToolAgentGate>();
 
         // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the switch of the
@@ -175,7 +178,7 @@ public static class WadToolServiceCollectionExtensions
                     // A query opens no undo group, so the gate never sees it: the file is read at every call of it. The Toolkit has no per-call refusal hook, so a query that is
                     // closed for the agent shows up as NotFound, and the instructions say what that means.
                     IsOpenFor = descriptor => descriptor.Kind is not CommandKind.Query || agentSwitch.IsAllowed(),
-                    IsAutoMode = agentSwitch.IsAutoMode
+                    RunsWithoutAsking = agentSwitch.RunsWithoutAsking
                 },
                 provider.GetService<ILogger<AgentBridgeHost>>());
         });
@@ -185,7 +188,6 @@ public static class WadToolServiceCollectionExtensions
             provider.GetRequiredService<AgentBridgeHost>(),
             provider.GetRequiredService<SuiteAgentSettingsStore>(),
             provider.GetRequiredService<AgentToolSwitch>(),
-            () => WadToolAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>()),
             provider.GetRequiredService<IAgentApprovalPrompt>(),
             provider.GetRequiredService<ILocalizationService>(),
             provider.GetRequiredService<IUiDispatcher>(),
@@ -206,15 +208,12 @@ public static class WadToolServiceCollectionExtensions
             provider.GetRequiredService<IUiDispatcher>()));
     }
 
-    // The file is read when the store is first needed, which the program makes happen before anything writes the settings of WadTool: the switch of an earlier version, which
-    // the settings file of WadTool kept, moves into the file of the suite once, and the next write of the WadTool settings drops it.
+    // The file is read when the store is first needed.
     private static SuiteAgentSettingsStore CreateAgentSettings(IServiceProvider provider, string agentSettingsFile)
     {
         var store = new SuiteAgentSettingsStore(agentSettingsFile, provider.GetService<ILogger<SuiteAgentSettingsStore>>());
-        var settings = provider.GetRequiredService<WadToolSettingsSession>().Store;
 
         store.Load();
-        _ = store.MoveInEarlierSettings(AgentTools.WadToolId, () => settings.ReadEarlierAgentSwitch() ? AgentToolSettings.Off with { Enabled = true } : null);
 
         return store;
     }

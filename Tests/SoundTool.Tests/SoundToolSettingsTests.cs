@@ -187,29 +187,6 @@ public class SoundToolSettingsTests
     }
 
     [TestMethod]
-    public void TheSwitchOfTheAgentBridgeThatAnEarlierVersionKept_IsReadFromTheFile_ForTheAgentSettingsOfTheSuite()
-    {
-        using var folder = new TemporaryFolder();
-        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
-
-        File.WriteAllText(file, """{ "version": 2, "allowMultipleInstances": true, "agentBridgeEnabled": true }""");
-
-        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
-
-        Assert.IsTrue(store.ReadEarlierAgentSwitch(), "The switch of the earlier version moves into the agent settings of the suite.");
-        Assert.IsTrue(store.Current.AllowMultipleInstances, "The other values are read as before.");
-
-        File.WriteAllText(file, """{ "version": 2, "agentBridgeEnabled": false }""");
-        Assert.IsFalse(store.ReadEarlierAgentSwitch());
-
-        File.WriteAllText(file, "{ not json");
-        Assert.IsFalse(store.ReadEarlierAgentSwitch(), "A file that cannot be read turns nothing on.");
-
-        File.Delete(file);
-        Assert.IsFalse(store.ReadEarlierAgentSwitch());
-    }
-
-    [TestMethod]
     public void TheStoreNormalizesTheRecentFilesAndTheLogLevel()
     {
         using var folder = new TemporaryFolder();

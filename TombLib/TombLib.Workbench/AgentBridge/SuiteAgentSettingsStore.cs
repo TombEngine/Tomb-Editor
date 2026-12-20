@@ -16,7 +16,7 @@ using Nickelony.Toolkit.Settings;
 namespace TombLib.Workbench.AgentBridge;
 
 /// <summary>
-/// The one settings file of the agents for the whole suite: the master switch, the auto mode and the command choices of every tool, by tool id. Every tool of the suite
+/// The one settings file of the agents for the whole suite: the master switch, the mode and the choices about Auto of every tool, by tool id. Every tool of the suite
 /// reads and writes it, so the AI agents page of TombIDE can list and switch all of them.
 /// </summary>
 /// <remarks>
@@ -150,17 +150,6 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
     }
 
     /// <summary>
-    /// Tells whether the file named the tool when this process read or wrote it last, which is how the settings of an earlier version are moved in once.
-    /// </summary>
-    /// <param name="toolId">The id of the tool.</param>
-    /// <returns><see langword="true"/> when the file has an entry of the tool.</returns>
-    public bool Contains(string toolId)
-    {
-        lock (_gate)
-            return _tools.ContainsKey(toolId);
-    }
-
-    /// <summary>
     /// Reads the settings of a tool from the file as it is on the disk now: fresh, with no cache and nothing of this process.
     /// </summary>
     /// <param name="toolId">The id of the tool.</param>
@@ -197,37 +186,40 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
     /// <param name="change">Makes the new settings from the ones in the file; it may run more than once, so it makes them from its argument alone.</param>
     /// <returns>How the write ended. Nothing changes in this process when it did not save.</returns>
     public AgentSettingsWriteResult Update(string toolId, Func<AgentToolSettings, AgentToolSettings> change)
-        => Write(toolId, change, onlyWhenMissing: false);
-
-    /// <summary>
-    /// Moves the agent settings of an earlier version of a tool into the file once: when the file has no entry of the tool, the earlier settings are written as its entry.
-    /// </summary>
-    /// <param name="toolId">The id of the tool.</param>
-    /// <param name="readEarlier">
-    /// Reads the settings that the tool kept itself before the suite file existed, or returns <see langword="null"/> when it kept none. It runs only when the file has no
-    /// entry of the tool.
-    /// </param>
-    /// <returns>How the write ended; a tool that has an entry, or whose earlier settings are all off, writes nothing and is saved.</returns>
-    /// <remarks>
-    /// Earlier settings that are all off are not written, so the file is made only when something is on; the earlier settings are read again at the next start, which
-    /// finds them off again or gone.
-    /// </remarks>
-    public AgentSettingsWriteResult MoveInEarlierSettings(string toolId, Func<AgentToolSettings?> readEarlier)
     {
-        if (Contains(toolId))
-            return AgentSettingsWriteResult.Saved;
+        ArgumentException.ThrowIfNullOrWhiteSpace(toolId);
 
-        AgentToolSettings? earlier = readEarlier();
+        if (_store.RejectionReason is { } rejected)
+            return new AgentSettingsWriteResult(false, rejected);
 
-        if (earlier is null || earlier.HasSameValues(AgentToolSettings.Off))
-            return AgentSettingsWriteResult.Saved;
+        try
+        {
+            // The store builds the document from the current one inside its gate. A conflict means another process changed the file and the store has read it again; the
+            // change is applied to that document once more.
+            JsonSettingsSaveResult save = _store.Update(document => Apply(document, toolId, change));
 
-        AgentSettingsWriteResult result = Write(toolId, _ => earlier, onlyWhenMissing: true);
+            if (save.Outcome is JsonSettingsSaveOutcome.Conflict)
+                save = _store.Update(document => Apply(document, toolId, change));
 
-        if (result.IsSaved)
-            LogMovedIn(_logger, toolId, FilePath);
+            if (save.Outcome is JsonSettingsSaveOutcome.Saved or JsonSettingsSaveOutcome.Merged)
+            {
+                Refresh();
 
-        return result;
+                return AgentSettingsWriteResult.Saved;
+            }
+
+            string reason = save.RejectionReason ?? save.Exception?.Message ?? save.Outcome.ToString();
+
+            LogWriteFailed(_logger, FilePath, reason, save.Exception);
+
+            return new AgentSettingsWriteResult(false, reason);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            LogWriteFailed(_logger, FilePath, exception.Message, exception);
+
+            return new AgentSettingsWriteResult(false, exception.Message);
+        }
     }
 
     /// <summary>
@@ -269,9 +261,6 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
     [LoggerMessage(Level = LogLevel.Debug, Message = "The agent settings file {File} could not be read fresh; the agents of every tool count as off for this call.")]
     private static partial void LogFreshReadFailed(ILogger logger, string file, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "The agent settings of {Tool} were moved into {File}.")]
-    private static partial void LogMovedIn(ILogger logger, string tool, string file);
-
     [LoggerMessage(Level = LogLevel.Warning, Message = "The agent settings file {File} cannot be watched; the switches are read at the next call of an agent.")]
     private static partial void LogWatchFailed(ILogger logger, string file, Exception? exception);
 
@@ -307,54 +296,13 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
         }
     }
 
-    private AgentSettingsWriteResult Write(string toolId, Func<AgentToolSettings, AgentToolSettings> change, bool onlyWhenMissing)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(toolId);
-
-        if (_store.RejectionReason is { } rejected)
-            return new AgentSettingsWriteResult(false, rejected);
-
-        try
-        {
-            // The store builds the document from the current one inside its gate. A conflict means another process changed the file and the store has read it again; the
-            // change is applied to that document once more.
-            JsonSettingsSaveResult save = _store.Update(document => Apply(document, toolId, change, onlyWhenMissing));
-
-            if (save.Outcome is JsonSettingsSaveOutcome.Conflict)
-                save = _store.Update(document => Apply(document, toolId, change, onlyWhenMissing));
-
-            if (save.Outcome is JsonSettingsSaveOutcome.Saved or JsonSettingsSaveOutcome.Merged)
-            {
-                Refresh();
-
-                return AgentSettingsWriteResult.Saved;
-            }
-
-            string reason = save.RejectionReason ?? save.Exception?.Message ?? save.Outcome.ToString();
-
-            LogWriteFailed(_logger, FilePath, reason, save.Exception);
-
-            return new AgentSettingsWriteResult(false, reason);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-        {
-            LogWriteFailed(_logger, FilePath, exception.Message, exception);
-
-            return new AgentSettingsWriteResult(false, exception.Message);
-        }
-    }
-
     // Runs inside the gate of the store, so it changes only the copy it is given.
-    private static SettingsDocument Apply(SettingsDocument document, string toolId, Func<AgentToolSettings, AgentToolSettings> change, bool onlyWhenMissing)
+    private static SettingsDocument Apply(SettingsDocument document, string toolId, Func<AgentToolSettings, AgentToolSettings> change)
     {
         document.Normalize();
 
-        bool exists = document.Tools.TryGetValue(toolId, out ToolDocument? tool);
+        ToolDocument tool = document.Tools.GetValueOrDefault(toolId) ?? new ToolDocument();
 
-        if (onlyWhenMissing && exists)
-            return document;
-
-        tool ??= new ToolDocument();
         tool.SetFrom(change(tool.ToSettings()));
         document.Tools[toolId] = tool;
 
@@ -511,22 +459,29 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
     }
 
     /// <summary>
-    /// The settings of one tool in the file.
+    /// The settings of one tool in the file. The mode is a name (<c>auto</c>, <c>askBeforeEveryEdit</c>, <c>fullControl</c>): a missing one is Auto, the mode of a switch
+    /// that was just turned on, and a name this version does not know asks before every edit, so a hand edit or a newer version never runs more without a question.
+    /// The next write of the tool replaces such a name with the mode this version read, even a write that changes only the switch: a Stop must leave a mode that asks,
+    /// whatever a newer version would make of its own name.
     /// </summary>
     internal sealed class ToolDocument
     {
+        private const string AutoName = "auto";
+        private const string AskBeforeEveryEditName = "askBeforeEveryEdit";
+        private const string FullControlName = "fullControl";
+
         public bool Enabled { get; set; }
 
-        public bool AutoMode { get; set; }
+        public string? Mode { get; set; }
 
-        public Dictionary<string, bool> Commands { get; set; } = new(StringComparer.Ordinal);
+        public Dictionary<string, bool> AutoChoices { get; set; } = new(StringComparer.Ordinal);
 
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Extra { get; set; }
 
         public ToolDocument Normalize()
         {
-            Commands = new Dictionary<string, bool>(Commands ?? [], StringComparer.Ordinal);
+            AutoChoices = new Dictionary<string, bool>(AutoChoices ?? [], StringComparer.Ordinal);
 
             return this;
         }
@@ -535,15 +490,31 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
             => new()
             {
                 Enabled = Enabled,
-                AutoMode = AutoMode,
-                CommandChoices = (Commands ?? []).ToFrozenDictionary(StringComparer.Ordinal)
+                Mode = ReadMode(Mode),
+                AutoChoices = (AutoChoices ?? []).ToFrozenDictionary(StringComparer.Ordinal)
             };
 
         public void SetFrom(AgentToolSettings settings)
         {
             Enabled = settings.Enabled;
-            AutoMode = settings.AutoMode;
-            Commands = new Dictionary<string, bool>(settings.CommandChoices, StringComparer.Ordinal);
+            Mode = WriteMode(settings.Mode);
+            AutoChoices = new Dictionary<string, bool>(settings.AutoChoices, StringComparer.Ordinal);
         }
+
+        private static AgentMode ReadMode(string? name)
+            => name switch
+            {
+                null or AutoName => AgentMode.Auto,
+                FullControlName => AgentMode.FullControl,
+                _ => AgentMode.AskBeforeEveryEdit
+            };
+
+        private static string WriteMode(AgentMode mode)
+            => mode switch
+            {
+                AgentMode.Auto => AutoName,
+                AgentMode.FullControl => FullControlName,
+                _ => AskBeforeEveryEditName
+            };
     }
 }

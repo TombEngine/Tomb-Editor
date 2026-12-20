@@ -134,12 +134,15 @@ public static class SoundToolServiceCollectionExtensions
     }
 
     // The bridge host is registered and starts nothing; the controller starts it when the switch of SoundTool in the agent settings of the suite (off by default) says so. An agent
-    // reaches the commands of the kinds Query and Action that SoundToolAgentRules lets through and the user allows; the rule allows nothing until the controller reads the
-    // settings. A call is refused once the file on the disk says off, so a switch turned off in another program takes effect at once.
+    // reaches the commands of the kinds Query and Action that SoundToolAgentRules lets through, asking the user first as the mode of SoundTool says; the rule allows nothing
+    // until the controller starts. A call is refused once the file on the disk says off, so a switch turned off in another program takes effect at once.
     private static void AddAgent(IServiceCollection services, string bridgeName, string agentSettingsFile)
     {
         services.AddSingleton(provider => CreateAgentSettings(provider, agentSettingsFile));
-        services.AddSingleton(static provider => new AgentToolSwitch(provider.GetRequiredService<SuiteAgentSettingsStore>(), AgentTools.SoundTool));
+        services.AddSingleton(static provider => new AgentToolSwitch(
+            provider.GetRequiredService<SuiteAgentSettingsStore>(),
+            AgentTools.SoundTool,
+            () => SoundToolAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>())));
 
         services.AddAgentBridge(
             static _ => AgentAllowRule.None,
@@ -152,7 +155,7 @@ public static class SoundToolServiceCollectionExtensions
                     Name = bridgeName,
                     Instructions = SoundToolAgentDefinition.Instructions,
                     IsOpenFor = _ => agentSwitch.IsAllowed(),
-                    IsAutoMode = agentSwitch.IsAutoMode
+                    RunsWithoutAsking = agentSwitch.RunsWithoutAsking
                 };
             });
 
@@ -161,7 +164,6 @@ public static class SoundToolServiceCollectionExtensions
             provider.GetRequiredService<AgentBridgeHost>(),
             provider.GetRequiredService<SuiteAgentSettingsStore>(),
             provider.GetRequiredService<AgentToolSwitch>(),
-            () => SoundToolAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>()),
             provider.GetRequiredService<IAgentApprovalPrompt>(),
             provider.GetRequiredService<ILocalizationService>(),
             provider.GetRequiredService<IUiDispatcher>(),
@@ -182,15 +184,12 @@ public static class SoundToolServiceCollectionExtensions
             provider.GetRequiredService<IUiDispatcher>()));
     }
 
-    // The file is read when the store is first needed, which the program makes happen before anything writes the settings of SoundTool: the switch of an earlier version, which
-    // the settings file of SoundTool kept, moves into the file of the suite once.
+    // The file is read when the store is first needed.
     private static SuiteAgentSettingsStore CreateAgentSettings(IServiceProvider provider, string agentSettingsFile)
     {
         var store = new SuiteAgentSettingsStore(agentSettingsFile, provider.GetService<ILogger<SuiteAgentSettingsStore>>());
-        var settings = provider.GetRequiredService<ISoundToolSettingsStore>();
 
         store.Load();
-        _ = store.MoveInEarlierSettings(AgentTools.SoundToolId, () => settings.ReadEarlierAgentSwitch() ? AgentToolSettings.Off with { Enabled = true } : null);
 
         return store;
     }

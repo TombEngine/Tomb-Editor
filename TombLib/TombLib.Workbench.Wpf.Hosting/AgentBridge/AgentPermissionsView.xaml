@@ -10,36 +10,30 @@
     d:DataContext="{d:DesignInstance Type=agent:AgentToolOptionsViewModel}"
     mc:Ignorable="d">
 
-    <!--  The commands of one tool that an agent may reach: a check box each, whether it reads or changes, and whether it is on without a choice of the user.  -->
+    <!--  Customize what Auto allows: a check box for each action of the tool, and whether Auto runs it without asking when the user made no choice.  -->
     <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
-        <TextBlock FontWeight="SemiBold" Text="{Binding PermissionsHeader}" />
+        <TextBlock FontWeight="SemiBold" Text="{tomb:Localize Header}" />
         <TextBlock
             Style="{StaticResource MutedText}"
             Text="{tomb:Localize Description}"
             TextWrapping="Wrap" />
 
-        <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding Permissions}">
+        <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding AutoCommands}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type agent:AgentPermissionItemViewModel}">
                     <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
                         <spaced:SpacedGrid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Kind" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="Recommendation" />
                         </spaced:SpacedGrid.ColumnDefinitions>
                         <CheckBox
                             VerticalAlignment="Center"
                             AutomationProperties.Name="{Binding Title}"
                             Content="{Binding Title}"
-                            IsChecked="{Binding IsAllowed, Mode=TwoWay}"
+                            IsChecked="{Binding IsAllowedInAuto, Mode=TwoWay}"
                             ToolTip="{Binding ToolTipText}" />
                         <TextBlock
                             Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource MutedText}"
-                            Text="{Binding KindText}" />
-                        <TextBlock
-                            Grid.Column="2"
                             VerticalAlignment="Center"
                             Style="{StaticResource MutedText}"
                             Text="{Binding RecommendationText}" />

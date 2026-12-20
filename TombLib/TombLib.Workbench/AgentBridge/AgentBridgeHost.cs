@@ -29,10 +29,10 @@ namespace TombLib.Workbench.AgentBridge;
 /// <item><description>The reach is the <see cref="AgentAllowRule"/>, an explicit list of command ids with no default, which the host
 /// reads on every call, so a change of the list applies at once. A command that is not listed is neither shown nor runnable, and the
 /// commands that control the bridge can never be listed. Interactive commands and presets are refused by the library.</description></item>
-/// <item><description>The user is asked before the first run of each listed action in a session (<see cref="IAgentApprovalPrompt"/>).
+/// <item><description>Unless the mode of the tool runs it without a question, the user is asked before the first run of each listed action in a session (<see cref="IAgentApprovalPrompt"/>).
 /// The bridge does not start without a prompt. A missing answer, an exception and a refusal all end the call as refused. A query only reads, so it never asks: the
-/// switch that started the bridge and the rule are its approval. Auto mode (<see cref="AgentBridgeOptions.IsAutoMode"/>), which the user turns on for a tool, runs the
-/// listed actions without a question too, and the answer "allow all" of the prompt does the same until an agent connects or leaves. Commands run on the UI thread, so the
+/// switch that started the bridge and the rule are its approval. The mode of the tool (<see cref="AgentBridgeOptions.RunsWithoutAsking"/>) runs some or all listed actions
+/// without a question too, and the answer "allow all" of the prompt runs every listed action until an agent connects or leaves. Commands run on the UI thread, so the
 /// command host needs a dispatcher: the bridge does not start without one either.</description></item>
 /// <item><description>The agent runs through a runner of its own, so <see cref="AgentCommandRunCompleted"/> is the trail of what the agent did, apart from
 /// the keys and the menus. Each run is logged.</description></item>
@@ -364,7 +364,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     }
 
     // The library calls this on the thread of the command handlers, the UI thread, and never twice at once: a request that waited behind an open box is called only when its
-    // turn comes, so it is decided here, after the answer "allow all" or with auto mode turned on meanwhile, and shows no box of its own.
+    // turn comes, so it is decided here, after the answer "allow all" or with a mode that runs it chosen meanwhile, and shows no box of its own.
     private async Task<CommandMcpApprovalDecision> AskAsync(CommandMcpApprovalRequest request, CancellationToken cancellationToken)
     {
         if (_prompt is not { } prompt)
@@ -374,7 +374,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         if (request.Command.Kind is CommandKind.Query)
             return CommandMcpApprovalDecision.AllowOnce;
 
-        if (DecideWithoutAsking(request.ClientName) is { } decided)
+        if (DecideWithoutAsking(request.ClientName, request.Command) is { } decided)
             return decided;
 
         var question = new AgentApprovalRequest(
@@ -405,9 +405,9 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         };
     }
 
-    // The answer that needs no question: "allow all" for the client, or auto mode of the tool; null when the user is asked. Both allow once, not for the session, so
-    // the next call asks again once "allow all" has ended (an agent connected or left) or the user turned auto mode off.
-    private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName)
+    // The answer that needs no question: "allow all" for the client, or the mode of the tool; null when the user is asked. Both allow once, not for the session, so
+    // the next call asks again once "allow all" has ended (an agent connected or left) or the user chose a mode that asks.
+    private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName, CommandDescriptor command)
     {
         lock (_gate)
         {
@@ -415,7 +415,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
                 return CommandMcpApprovalDecision.AllowOnce;
         }
 
-        return _options.IsAutoMode?.Invoke() is true ? CommandMcpApprovalDecision.AllowOnce : null;
+        return _options.RunsWithoutAsking?.Invoke(command) is true ? CommandMcpApprovalDecision.AllowOnce : null;
     }
 
     private void HandleAgentCommandRunCompleted(object? sender, CommandRunCompletedEventArgs e)

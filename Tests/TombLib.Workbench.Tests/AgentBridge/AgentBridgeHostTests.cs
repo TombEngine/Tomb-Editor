@@ -276,11 +276,11 @@ public class AgentBridgeHostTests
     }
 
     [TestMethod]
-    public async Task AutoModeRunsTheListedActionsWithoutAQuestion_AndIsReadAtEveryCall()
+    public async Task TheModeRunsTheActionsItAllowsWithoutAQuestion_AndIsReadAtEveryCallOfEachCommand()
     {
-        bool autoMode = true;
+        HashSet<string> runWithoutAsking = new(StringComparer.Ordinal) { "edit.insert", "build.run", "file.delete" };
 
-        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { IsAutoMode = () => autoMode });
+        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { RunsWithoutAsking = command => runWithoutAsking.Contains(command.Id) });
 
         kit.Host.Start();
 
@@ -290,14 +290,18 @@ public class AgentBridgeHostTests
         Assert.IsFalse((await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"build.run"}""")).IsError ?? false);
         Assert.AreEqual(1, kit.RunsOf("edit.insert"));
         Assert.AreEqual(1, kit.RunsOf("build.run"));
-        Assert.AreEqual(0, kit.Prompt.Requests.Count, "Auto mode asks nothing.");
-        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"file.delete"}""")), "NotFound", "Auto mode never widens the list.");
+        Assert.AreEqual(0, kit.Prompt.Requests.Count, "The mode asks nothing about the commands it lets run.");
+        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"file.delete"}""")), "NotFound", "The mode never widens the list.");
 
-        autoMode = false;
+        // The user chose a mode that asks about the build: the next call of it asks, and the other command still runs.
+        runWithoutAsking.Remove("build.run");
 
-        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""")), "Refused", "Without auto mode the user is asked again.");
+        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"build.run"}""")), "Refused", "The command that the mode no longer allows asks again.");
+        Assert.IsFalse((await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""")).IsError ?? false);
         Assert.AreEqual(1, kit.Prompt.Requests.Count);
-        Assert.AreEqual(1, kit.RunsOf("edit.insert"));
+        Assert.AreEqual("build.run", kit.Prompt.Requests[0].CommandId);
+        Assert.AreEqual(2, kit.RunsOf("edit.insert"));
+        Assert.AreEqual(1, kit.RunsOf("build.run"));
     }
 
     [TestMethod]

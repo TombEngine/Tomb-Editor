@@ -10,8 +10,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// The status of the agents of a tool for its main window: shown while an agent is connected, it says whether the agent is running a command and whether auto mode is on,
-/// and its Stop button disconnects the agents and turns auto mode off.
+/// The status of the agents of a tool for its main window, the same in every tool: shown while an agent is connected, it says whether the agent is running a command and
+/// in which mode, in a stronger color in Full control, and its Stop button disconnects the agents and sets the tool to ask before every edit.
 /// </summary>
 /// <remarks>
 /// The bridge reports its changes on any thread; the model posts them to the UI thread. The model follows the bridge until it is disposed.
@@ -29,6 +29,9 @@ public sealed partial class AgentStatusViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private bool _isWorking;
+
+    [ObservableProperty]
+    private bool _isFullControl;
 
     [ObservableProperty]
     private string _text = string.Empty;
@@ -69,7 +72,7 @@ public sealed partial class AgentStatusViewModel : ObservableObject, IDisposable
         _controller.Settings.Changed -= HandleStateChanged;
     }
 
-    /// <summary>Disconnects the agents of the tool, cancels the command they run and turns auto mode off.</summary>
+    /// <summary>Disconnects the agents of the tool, cancels the command they run and sets the tool to ask before every edit.</summary>
     /// <returns>A task that ends when the agents are disconnected.</returns>
     [RelayCommand]
     private Task StopAsync()
@@ -100,16 +103,28 @@ public sealed partial class AgentStatusViewModel : ObservableObject, IDisposable
         AgentBridgeHost bridge = _controller.Bridge;
         int agents = bridge.ConnectedAgents;
         string? command = bridge.ActiveCommandTitle;
-        bool autoMode = _controller.Settings.Get(_controller.Tool.Id).AutoMode;
+        AgentMode mode = _controller.Settings.Get(_controller.Tool.Id).Mode;
 
         IsVisible = bridge.IsRunning && (agents > 0 || command is not null);
         IsWorking = command is not null;
+        IsFullControl = mode is AgentMode.FullControl;
 
-        string state = DescribeState(agents, command);
-
-        Text = autoMode ? _localization.Format("WithAutoMode", state) : state;
-        ToolTipText = autoMode ? _localization["AutoModeTip"] : _localization["ApprovalTip"];
+        Text = _localization.Format("WithMode", DescribeState(agents, command), DescribeMode(mode));
+        ToolTipText = mode switch
+        {
+            AgentMode.Auto => _localization["AutoTip"],
+            AgentMode.FullControl => _localization["FullControlTip"],
+            _ => _localization["AskBeforeEveryEditTip"]
+        };
     }
+
+    private string DescribeMode(AgentMode mode)
+        => mode switch
+        {
+            AgentMode.Auto => _localization["Auto"],
+            AgentMode.FullControl => _localization["FullControl"],
+            _ => _localization["AskBeforeEveryEdit"]
+        };
 
     private string DescribeState(int agents, string? command)
     {

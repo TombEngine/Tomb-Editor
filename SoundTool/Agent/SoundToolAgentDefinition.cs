@@ -9,7 +9,7 @@ using TombLib.Workbench.Commands;
 namespace SoundTool.Agent;
 
 /// <summary>
-/// What SoundTool tells an agent, and which of the commands that the rule lets through start off until the user allows them.
+/// What SoundTool tells an agent, and which of the commands that the rule lets through Auto asks about until the user chooses otherwise.
 /// </summary>
 public static class SoundToolAgentDefinition
 {
@@ -17,11 +17,11 @@ public static class SoundToolAgentDefinition
     public const string Instructions =
         "This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. "
         + "Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make is an undo step of the user, who can take it back with Undo; you cannot undo yourself. "
-        + "Commands that open a dialog are not available to you, and only the commands that the user allowed are listed.";
+        + "Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
 
     /// <summary>
-    /// Gets the ids of the actions that change what Undo cannot take back, so they start off: clearing the list of recent files, and unloading the reference project. Every other
-    /// command that the rule lets through is recommended.
+    /// Gets the ids of the actions that change what Undo cannot take back, so Auto asks about them: clearing the list of recent files, and unloading the reference project. Every
+    /// other command that the rule lets through is recommended.
     /// </summary>
     public static IReadOnlyList<string> OffByDefault { get; } = [SoundToolCommandIds.FileClearRecent, SoundToolCommandIds.ReferenceUnload];
 

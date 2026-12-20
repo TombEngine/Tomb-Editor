@@ -50,11 +50,9 @@ public static class StudioServiceCollectionExtensions
 		// The factory of the studio of a session publishes to the messenger of the IDE.
 		services.AddTombIdeMessenger();
 
-		// The agent settings belong to the Windows account and the whole suite; the ones that an earlier TombIDE kept in its configuration folder move into them once.
-		var settings = new StudioSettingsOptions(Path.Combine(configs, StudioSettingsOptions.UserFileName), SuiteUserData.AgentSettingsFile)
-		{
-			EarlierAgentSettingsFile = Path.Combine(configs, StudioSettingsOptions.EarlierAgentFileName)
-		};
+		// The agent settings belong to the Windows account and the whole suite.
+		var settings = new StudioSettingsOptions(Path.Combine(configs, StudioSettingsOptions.UserFileName), SuiteUserData.AgentSettingsFile);
+
 		// The studios of all projects and the shortcut table write the one file of the Studio's keys, as two TombIDE processes may: each takes the lock and merges.
 		var workbench = new StudioWorkbenchOptions(
 			Path.Combine(configs, StudioWorkbenchOptions.KeyBindingsFileName),

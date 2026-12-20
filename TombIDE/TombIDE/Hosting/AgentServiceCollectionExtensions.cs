@@ -27,7 +27,7 @@ public static class AgentServiceCollectionExtensions
 	/// <param name="services">The service collection.</param>
 	/// <returns>The service collection.</returns>
 	/// <remarks>
-	/// The commands are in the catalog of the host like the commands of the shell, so registering them gives an agent nothing until the user turns the bridge on and allows them. The command host
+	/// The commands are in the catalog of the host like the commands of the shell, so registering them gives an agent nothing until the user turns the bridge on. The command host
 	/// of the shell has the UI dispatcher, so every command runs on the UI thread.
 	/// </remarks>
 	public static IServiceCollection AddTombIdeAgent(this IServiceCollection services)
@@ -41,7 +41,11 @@ public static class AgentServiceCollectionExtensions
 		services.AddCommandContributor<PlayCommands>();
 
 		// The store of the agent settings is the one that every studio shares, so the Options window of a studio and this bridge never write each other's changes away.
-		services.AddSingleton(static provider => new AgentToolSwitch(provider.GetRequiredService<StudioContainers>().AgentSettings, AgentTools.TombIdeProjects));
+		// The permissions are read from the catalog of the shell when the controller starts, after the agent commands have registered.
+		services.AddSingleton(static provider => new AgentToolSwitch(
+			provider.GetRequiredService<StudioContainers>().AgentSettings,
+			AgentTools.TombIdeProjects,
+			() => ProjectAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>())));
 		services.AddAgentBridge(
 			static _ => AgentAllowRule.None,
 			static provider =>
@@ -54,17 +58,15 @@ public static class AgentServiceCollectionExtensions
 					Instructions = ProjectAgentController.Instructions,
 					RelayArguments = ProjectAgentRelay.RelayArguments,
 					IsOpenFor = _ => agentSwitch.IsAllowed(),
-					IsAutoMode = agentSwitch.IsAutoMode
+					RunsWithoutAsking = agentSwitch.RunsWithoutAsking
 				};
 			});
 
-		// The permissions are read from the catalog of the shell when the controller starts, after the agent commands have registered.
 		services.AddSingleton<AgentBridgeUserRequest>();
 		services.AddSingleton(static provider => new AgentToolController(
 			provider.GetRequiredService<AgentBridgeHost>(),
 			provider.GetRequiredService<StudioContainers>().AgentSettings,
 			provider.GetRequiredService<AgentToolSwitch>(),
-			() => ProjectAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>()),
 			provider.GetRequiredService<IAgentApprovalPrompt>(),
 			provider.GetRequiredService<ILocalizationService>(),
 			provider.GetRequiredService<IUiDispatcher>(),

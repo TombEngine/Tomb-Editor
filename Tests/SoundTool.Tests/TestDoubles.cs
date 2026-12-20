@@ -30,9 +30,6 @@ internal sealed class MemorySoundToolSettings(SoundToolSettings? initial = null)
         Updates++;
         Changed?.Invoke(this, EventArgs.Empty);
     }
-
-    public bool ReadEarlierAgentSwitch()
-        => false;
 }
 
 /// <summary>

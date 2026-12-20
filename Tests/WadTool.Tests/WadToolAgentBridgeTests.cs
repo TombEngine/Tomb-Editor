@@ -151,44 +151,6 @@ public class WadToolAgentBridgeTests
     }
 
     [TestMethod]
-    public void TheSwitchOfAnEarlierVersionMovesIntoTheAgentSettingsOfTheSuiteOnce()
-    {
-        StaUiThread.Run(() =>
-        {
-            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wadtool-earlier-" + Guid.NewGuid().ToString("N"));
-            string settingsFile = System.IO.Path.Combine(folder, "WadToolSettings.json");
-            string agentFile = System.IO.Path.Combine(folder, "AgentSettings.json");
-
-            System.IO.Directory.CreateDirectory(folder);
-
-            try
-            {
-                System.IO.File.WriteAllText(settingsFile, """{ "agentBridgeEnabled": true }""");
-
-                using (var host = new WadToolTestHost(new WadToolSettingsSession(WadToolSettingsStore.Open(settingsFile, static () => new WadToolSettings())), agentSettingsFile: agentFile))
-                {
-                    Assert.IsTrue(host.AgentSettings.Get(AgentTools.WadToolId).Enabled, "The switch of the earlier version is on in the suite file.");
-                    Assert.IsFalse(host.AgentSettings.Get(AgentTools.WadToolId).AutoMode, "Auto mode starts off.");
-                }
-
-                // The user turns the bridge off in the suite file; the earlier file that still says on does not turn it on again.
-                using (var store = new SuiteAgentSettingsStore(agentFile))
-                {
-                    store.Load();
-                    _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = false });
-                }
-
-                using (var host = new WadToolTestHost(new WadToolSettingsSession(WadToolSettingsStore.Open(settingsFile, static () => new WadToolSettings())), agentSettingsFile: agentFile))
-                    Assert.IsFalse(host.AgentSettings.Get(AgentTools.WadToolId).Enabled, "The earlier settings move in once.");
-            }
-            finally
-            {
-                System.IO.Directory.Delete(folder, recursive: true);
-            }
-        });
-    }
-
-    [TestMethod]
     public void TheSwitchAloneStartsAndStopsTheBridgeAtOnce()
     {
         StaUiThread.Run(() =>
@@ -395,7 +357,25 @@ public class WadToolAgentBridgeTests
 
         Assert.IsFalse(named.IsError ?? false, TextOf(named));
         Assert.AreEqual(WadMeshLightingType.VertexColors, host.Tool.DestinationWad.Statics[new WadStaticId(6)].Mesh.LightingType);
-        Assert.AreEqual(1, host.Prompt.Requests.Count(request => request.CommandId == WadToolCommandIds.LightingToVertexColors), "The user is asked before the first run of the command.");
+        Assert.AreEqual(0, host.Prompt.Requests.Count, "The switch was just turned on, so the mode is Auto, which runs an edit that the user can undo without asking.");
+
+        // Auto asks about a command that writes a file. The user refuses: nothing is written, and no undo step is made.
+        string target = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wadtool-agent-" + Guid.NewGuid().ToString("N") + ".wad2");
+
+        host.Prompt.Decision = AgentApprovalDecision.Deny;
+
+        try
+        {
+            var save = await CallAsync(client, "run_command", "{\"id\":\"wad.save\",\"arguments\":{\"path\":" + JsonSerializer.Serialize(target) + "}}", token);
+
+            StringAssert.StartsWith(TextOf(save), "Refused");
+            Assert.AreEqual(1, host.Prompt.Requests.Count(request => request.CommandId == WadToolCommandIds.WadSave), "Auto asks before a command that writes a file.");
+            Assert.IsFalse(System.IO.File.Exists(target), "The refused save wrote nothing.");
+        }
+        finally
+        {
+            System.IO.File.Delete(target);
+        }
 
         string objects = TextOf(await CallAsync(client, "query_command", """{"id":"objects.list"}""", token));
 

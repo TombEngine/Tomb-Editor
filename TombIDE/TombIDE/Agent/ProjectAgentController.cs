@@ -8,8 +8,8 @@ using TombLib.Workbench.Wpf.AgentBridge;
 namespace TombIDE.Agent;
 
 /// <summary>
-/// Runs the agent bridge of the shell (<see cref="AgentTools.TombIdeProjects"/>) as the agent settings of the suite say: its own switch, auto mode and command choices, which the AI
-/// agents page of every tool shows beside those of the studio.
+/// Runs the agent bridge of the shell (<see cref="AgentTools.TombIdeProjects"/>) as the agent settings of the suite say: its own switch, mode and choices about Auto, which the AI
+/// agents page of every studio shows beside those of the studio.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -30,7 +30,8 @@ internal sealed class ProjectAgentController(AgentToolController controller, ILo
 		+ "project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. "
 		+ "Levels are named by their name or the name of their folder (levels.list). Build the levels with levels.build and the script with project.buildScript, start the game with "
 		+ "game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited through the other "
-		+ "bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. Only the commands that the user allowed are listed; a command that is not listed does not exist for you.";
+		+ "bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask "
+		+ "the user, who can refuse it.";
 
 	/// <summary>Gets the controller of the bridge, for the tests.</summary>
 	internal AgentToolController Controller => controller;

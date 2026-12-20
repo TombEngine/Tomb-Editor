@@ -47,10 +47,6 @@ public sealed class InMemoryWadToolSettingsStore : IWadToolSettingsStore
     }
 
     /// <inheritdoc />
-    public bool ReadEarlierAgentSwitch()
-        => false;
-
-    /// <inheritdoc />
     public void Flush()
     { }
 }

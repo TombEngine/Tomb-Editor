@@ -27,7 +27,7 @@ public partial class OptionsViewModel : DialogViewModel
     /// <param name="themePicker">The picker of the color theme.</param>
     /// <param name="fileTypes">The page of the file types, or <see langword="null"/> for the file types of the current user.</param>
     /// <param name="agents">
-    /// The page of the AI agents: the switch, auto mode and the commands of SoundTool in the agent settings of the suite, or <see langword="null"/> for a window without the page.
+    /// The page of the AI agents: the switch, the mode and what Auto allows of SoundTool in the agent settings of the suite, or <see langword="null"/> for a window without the page.
     /// </param>
     public OptionsViewModel(SoundToolSettings settings, ThemePickerViewModel themePicker, FileTypesViewModel? fileTypes = null, AgentToolOptionsViewModel? agents = null)
     {

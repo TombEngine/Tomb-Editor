@@ -48,7 +48,7 @@ namespace WadTool.Features.Dialogs.Options
         public FileTypesViewModel FileTypes { get; }
 
         /// <summary>
-        /// The page of the "AI agents" tab: the switch, auto mode and the commands of WadTool, which Apply and OK write to the agent settings of the suite, or
+        /// The page of the "AI agents" tab: the switch, the mode and what Auto allows of WadTool, which Apply and OK write to the agent settings of the suite, or
         /// <see langword="null"/> when the window was opened without them (a test), which leaves the tab out.
         /// </summary>
         public AgentToolOptionsViewModel? Agents { get; }
@@ -334,7 +334,7 @@ namespace WadTool.Features.Dialogs.Options
                 Group(_localizationService["Group_FileTypes"],
                     FileTypesRow(_localizationService["Opt_FileTypes"], FileTypes))));
 
-            // AI agents: the switch, auto mode and the commands of WadTool in the agent settings of the suite, which the other tools and TombIDE share.
+            // AI agents: the switch, the mode and what Auto allows of WadTool in the agent settings of the suite, which the other tools and TombIDE share.
             if (Agents is not null)
             {
                 Tabs.Add(Tab(_localizationService["Tab_Agents"],

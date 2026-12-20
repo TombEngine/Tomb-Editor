@@ -13,8 +13,9 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The page "AI agents" of the Options window: every tool of the suite with its master switch and auto mode, the one Copy Agent Setup of the suite, and the commands of TombIDE (its studio and its
-/// projects) that an agent can reach, each on or off. The values live in the agent settings of the suite, a file of the Windows account that every tool follows, so the page belongs to the user in every project.
+/// The page "AI agents" of the Options window: the one Copy Agent Setup of the suite, and every tool of the suite with the same control as in its own options (the switch, the mode, and
+/// under Advanced what Auto allows of the commands of TombIDE, its studio and its projects). The values live in the agent settings of the suite, a file of the Windows account that every
+/// tool follows, so the page belongs to the user in every project.
 /// </summary>
 /// <remarks>
 /// The page edits drafts: Apply and OK write them, as the user's request (a start of the bridge that fails is shown), and Cancel drops them. The setup acts at once.
@@ -71,7 +72,7 @@ internal sealed class AgentsOptionsPage : IOptionsResettablePage
 		=> Title.Contains(text, StringComparison.OrdinalIgnoreCase)
 			|| Keywords.Any(keyword => keyword.Contains(text, StringComparison.OrdinalIgnoreCase))
 			|| _model.Tools.Any(tool => tool.ToolName.Contains(text, StringComparison.OrdinalIgnoreCase))
-			|| _model.Tools.SelectMany(static tool => tool.Permissions).Any(permission => permission.Title.Contains(text, StringComparison.OrdinalIgnoreCase));
+			|| _model.Tools.SelectMany(static tool => tool.AutoCommands).Any(command => command.Title.Contains(text, StringComparison.OrdinalIgnoreCase));
 
 	/// <inheritdoc/>
 	public Task<string?> ApplyAsync(CancellationToken cancellationToken)

@@ -17,8 +17,8 @@ namespace WadTool.Agent;
 /// </para>
 /// <para>
 /// The wad files are reached through the commands that take a full path and never ask: <c>wad.new</c> and <c>wad.open</c> refuse while the destination has unsaved changes unless the agent
-/// says to drop them, and <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> replace an existing file only when the agent says so. The user is asked before the first run of each
-/// command in a session.
+/// says to drop them, and <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> replace an existing file only when the agent says so. The mode of WadTool decides which of them ask the
+/// user first; Auto asks about the commands that write files (<see cref="WadToolAgentDefinition.OffByDefault"/>).
 /// </para>
 /// <para>
 /// Left out, with the reason: every Interactive command (the library refuses them as well: they open dialogs, and the agent would wait for a person), which includes New, Open and Save of the
