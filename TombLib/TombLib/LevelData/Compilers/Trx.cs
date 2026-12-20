@@ -56,11 +56,11 @@ public partial class LevelCompilerClassicTR
 
     private IEnumerable<uint> GenerateTrxOverlapIndices()
     {
-        if (dec_numOverlaps <= _legacyOverlapIndexMask)
+        if (_pathfinding is null || _pathfinding.Overlaps.Count <= _legacyOverlapIndexMask)
             yield break;
 
-        for (int i = 0; i < dec_numBoxes; i++)
-            yield return (uint)dec_boxes[i].OverlapIndex;
+        foreach (var box in _pathfinding.Boxes)
+            yield return (uint)CompiledOverlapIndex(box);
     }
 
     private IEnumerable<tr4_flyby_camera> GenerateFlybyCameras()
