@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -502,14 +503,8 @@ internal sealed class ObjectRenderer : IDisposable
                     // pixel space already (PremultiplyUV).
                     var igMapper = Atlas.MapFace(igTex, Vector2.Zero, texSize);
                     uint igLayer = (uint)igMapper.Layer;
-                    int baseIdx = submesh.BaseIndex;
-                    int count   = submesh.NumIndices;
-                    for (int k = 0; k < count; k++)
-                    {
-                        int vi = mesh.Indices[baseIdx + k];
-                        var v = mesh.Vertices[vi];
-                        PushImported(list, v, igMapper.Map(v.UV), igLayer, hasColors);
-                    }
+                    ImportedAtlasGeometry.Emit(mesh, submesh, vertex =>
+                        PushImported(list, vertex, igMapper.Map(vertex.UV), igLayer, hasColors));
                 }
             }
         }

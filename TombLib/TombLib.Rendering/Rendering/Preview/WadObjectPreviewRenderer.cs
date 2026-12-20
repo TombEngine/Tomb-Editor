@@ -1118,16 +1118,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                     continue;
 
                 var tex = source.Texture;
-                int baseIdx = submesh.BaseIndex;
-                int count   = submesh.NumIndices;
-                for (int k = 0; k < count; k++)
+                ImportedAtlasGeometry.Emit(mesh, submesh, v =>
                 {
-                    int vi = mesh.Indices[baseIdx + k];
-                    var v = mesh.Vertices[vi];
-                    Vector3 col      = hasColors ? v.Color : Vector3.One;
-                    // v.UV is already in source-pixel space (PremultiplyUV
-                    // applied at import time), so we hand it straight to
-                    // GetAtlasUv without rescaling.
+                    Vector3 col = hasColors ? v.Color : Vector3.One;
                     var (layer, uv) = GetAtlasUv(tex, v.UV);
                     verts.Add(new ObjectVertex
                     {
@@ -1138,7 +1131,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                         Layer    = (uint)layer,
                     });
                     trackBounds(v.Position);
-                }
+                });
             }
         }
     }

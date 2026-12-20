@@ -9,6 +9,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -824,41 +825,7 @@ public sealed class LevelRendererTests
 
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
-        var geometry = new ImportedGeometry();
-        var directory = Directory.CreateTempSubdirectory();
-
-        try
-        {
-            var info = ImportedGeometryInfo.Default;
-            info.Path = Path.Combine(directory.FullName, "marker.mqo");
-            ImageC.Red.SaveToFile(Path.Combine(directory.FullName, "red.png"));
-            File.WriteAllText(info.Path, """
-                Metasequoia Document
-                Format Text Ver 1.0
-                Material 1 {
-                    "Red" col(1 1 1 1) dbls(1) tex("red.png")
-                }
-                Object "Marker" {
-                    vertex 3 {
-                        -200 -200 0
-                        200 -200 0
-                        0 200 0
-                    }
-                    face 1 {
-                        3 V(0 1 2) M(0) UV(0 0 1 0 0 1)
-                    }
-                }
-                Eof
-                """);
-            geometry.Update(level.Settings, [], info);
-            Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
-        }
-        finally
-        {
-            directory.Delete(true);
-        }
-
-        Assert.IsNotNull(geometry.DirectXModel);
+        var geometry = ImportTriangle(level, ImageC.Red);
         level.Settings.ImportedGeometries.Add(geometry);
         var instance = new ImportedGeometryInstance { Model = geometry, Position = room.GetLocalCenter() };
         room.AddObject(level, instance);
@@ -1238,6 +1205,102 @@ public sealed class LevelRendererTests
     {
         Assert.AreEqual(0u, rgb & 0xFFFF);
         Assert.AreEqual((double)expected, rgb >> 16, 1.0);
+    }
+
+    private static ImportedGeometry ImportTriangle(Level level, ImageC image)
+    {
+        var geometry = new ImportedGeometry();
+        var directory = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var info = ImportedGeometryInfo.Default;
+            info.Path = Path.Combine(directory.FullName, "marker.mqo");
+            image.SaveToFile(Path.Combine(directory.FullName, "triangle.png"));
+            File.WriteAllText(info.Path, """
+                Metasequoia Document
+                Format Text Ver 1.0
+                Material 1 {
+                    "Triangle" col(1 1 1 1) dbls(1) tex("triangle.png")
+                }
+                Object "Marker" {
+                    vertex 3 {
+                        -200 -200 0
+                        200 -200 0
+                        0 200 0
+                    }
+                    face 1 {
+                        3 V(0 1 2) M(0) UV(0 0 1 0 0 1)
+                    }
+                }
+                Eof
+                """);
+            geometry.Update(level.Settings, [], info);
+            Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+
+        Assert.IsNotNull(geometry.DirectXModel);
+        return geometry;
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void NegativeImportedUvsRepeatWithinTheSameTextureInTheLevelAndPreview()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var image = ImageC.CreateNew(64, 64);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, (byte)(x < 32 ? 255 : 0), (byte)(y < 32 ? 255 : 0), 0);
+        }
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var geometry = ImportTriangle(level, image);
+        Assert.IsNotNull(geometry.DirectXModel);
+        var mesh = geometry.DirectXModel.Meshes.Single();
+
+        for (int i = 0; i < mesh.Vertices.Count; i++)
+        {
+            var vertex = mesh.Vertices[i];
+            vertex.UV = new Vector2(vertex.Position.X, vertex.Position.Y) * 0.25f;
+            mesh.Vertices[i] = vertex;
+        }
+
+        level.Settings.ImportedGeometries.Add(geometry);
+        var instance = new ImportedGeometryInstance { Model = geometry, Position = room.GetLocalCenter() };
+        room.AddObject(level, instance);
+        room.BuildGeometry();
+        var projection = Matrix4x4.CreateScale(1.0f / 128.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var camera = new ArcBallCamera(instance.WorldPosition, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65),
+            Matrix4x4.CreateTranslation(-instance.WorldPosition) * projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+            false, false, true, false, false, false, false, EditorMode.FaceEdit, 10);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var preview = new WadObjectPreviewRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        static void Check(ReadOnlySpan<byte> pixels)
+        {
+            Assert.AreEqual(0xFF00FF00u, BitConverter.ToUInt32(pixels.Slice((24 * 65 + 24) * 4)));
+            Assert.AreEqual(0xFFFFFF00u, BitConverter.ToUInt32(pixels.Slice((24 * 65 + 40) * 4)));
+            Assert.AreEqual(0xFF000000u, BitConverter.ToUInt32(pixels.Slice((40 * 65 + 24) * 4)));
+            Assert.AreEqual(0xFFFF0000u, BitConverter.ToUInt32(pixels.Slice((40 * 65 + 40) * 4)));
+        }
+
+        Check(surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room])));
+        Check(surface.Draw(Vector4.Zero, commands => preview.Render(commands, geometry, projection)));
+        Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
     private static WadMesh CreateMesh()
