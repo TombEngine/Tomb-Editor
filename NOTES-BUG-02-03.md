@@ -39,7 +39,10 @@ and the main half's two corners on the diagonal differ.
     (`floordata.cpp` around 107-130) needs the surface split and the two planes' heights at the sector middle to
     differ; on a diagonal wall the wall plane is `-float.MaxValue`, so it differs; on a plain step the flat step
     plane is at the apex and the main plane at the middle of its diagonal, which differ unless the step crosses the
-    main half (the case the engine's TODO already names).
+    main half (the case the engine's TODO already names). So an affected plain step whose apex lies between the
+    heights of the main half's two diagonal corners (for example XnZn split, XnZp = 0, XpZn = 4, apex XpZp = 2) is no
+    longer classified as a diagonal step by the engine; before, the constant step made the planes differ at the
+    middle. `docs/compiler-fixes.md` lists this under what changes in existing levels.
   - The portal planes (`TombEngine/Rooms.cs`) already used the apex for the step half and are unchanged.
 - Classic (`Compilers/FloorData.cs`, TR3 to TR5, TRNG, TRX targets): the encoding shares the four corner values, so
   both triangles see the same values at the diagonal corners.
@@ -48,8 +51,16 @@ and the main half's two corners on the diagonal differ.
     raised out of reach by the existing wall offset.
   - Plain diagonal step (no wall) on a sector that slopes along the diagonal: not representable. The output is as
     before (main half exact) and `BuildFloorDataCollision` reports "Diagonal floor/ceiling step in room '...' at ...
-    is on a sector that slopes along the diagonal ..." for games with triangles. TR1/TR2 are unchanged and get no
-    warning.
+    is on a sector that slopes along the diagonal ..." for games with triangles. On TR1/TR2 a plain step is unchanged
+    and gets no warning.
+- TR1 and TR2 (and the base floor data of TR1X and TR2X, which `BuildFloorDataForSector` builds for
+  `GameVersion.Native()`): the diagonal-wall reshaping in `RoomSectorShape` runs for every game, so these change too.
+  They write one quad slope per surface from the corner values; on a diagonal wall over a tilted subdivision the
+  quad is now flat at the apex, as the walkable half is drawn, instead of the wall subdivision's tilt (for example a
+  TR2 XnZn wall with floor corners 0 except XnZp = -2 wrote a tilt of -2 on X; it now writes a flat tilt), and the
+  sector floor or ceiling height from `GetBalancedRealHeight` can change with it. This is kept on purpose: it is the
+  same fix (the visible floor in front of the wall is flat), and gating it on games with triangles would leave a
+  slope under a floor drawn flat.
   - `RoomSectorShape`, `BuildFloorDataCollision` and `GetBalancedRealHeight` are `internal` for the tests.
 - Nullable: the touched structs sit in scoped `#nullable enable` / `#nullable restore` blocks, as BUG-01 did in these
   legacy files. The TombEngine `BuildFloorDataCollision` is outside the block: its only change is that it calls
@@ -68,8 +79,8 @@ level output in the repository, so no golden changed.
 
 ## Tests (run on Linux)
 
-`Tools/CloudSession/run-tests-linux.sh TombLib.Tests`: 468 passed, 99 failed, 8 skipped; every failure is in
-`Tools/CloudSession/linux-test-baseline.txt` (WPF or Windows). The 11 new tests below pass; none needs Windows. The
+`Tools/CloudSession/run-tests-linux.sh TombLib.Tests`: 469 passed, 99 failed, 8 skipped; every failure is in
+`Tools/CloudSession/linux-test-baseline.txt` (WPF or Windows). The 12 new tests below pass; none needs Windows. The
 full solution builds on Linux with 0 errors and no new warnings in the touched files.
 
 - `Tests/TombLib.Tests/LevelData/Compilers/TriangleCornerValueTests.cs` (BUG-02): in-range values are kept without a
@@ -79,12 +90,13 @@ full solution builds on Linux with 0 errors and no new warnings in the touched f
   every drawn floor and ceiling triangle of the sector against the collision: the TombEngine plane of the triangle the
   engine would pick, or the TR4 floor data read the way TRX reads it (`Infrastructure/ClassicSurfaceReader.cs`, a port
   of `Room_ReadTriangulation`, `M_GetSplitTilt`, `M_GetTiltShift` and the tilt entry).
-  - A diagonal wall whose floor and ceiling subdivisions are tilted: the walkable half matches, no warnings.
+  - A diagonal wall whose floor and ceiling subdivisions are tilted: the walkable half matches, no warnings. Also run
+    for TR2, where the compiler writes one quad slope per surface.
   - A diagonal step on a sector sloping along the diagonal: TombEngine matches on both halves; TR4 matches on the
     main half and warns once for the floor and once for the ceiling, naming room and position.
   - A diagonal step on a level diagonal, and surfaces without a step (a level split, a quad slope, a surface folded
     along each diagonal): both halves match, no warnings.
-  - With the old behavior put back (checked by hand), the wall test fails for both engines, the sloped-step test
+  - With the old behavior put back (checked by hand), the wall test fails for TombEngine, TR4 and TR2, the sloped-step test
     fails for TombEngine, and the TR4 sloped-step test fails on the missing warnings.
 - `Tests/TombLib.Tests/Infrastructure/CollectingProgressReporter.cs`: collects compiler warnings for the tests.
 
@@ -97,6 +109,8 @@ full solution builds on Linux with 0 errors and no new warnings in the touched f
 - TR4 (and TRNG if at hand): the same diagonal wall; Lara should no longer slide in front of it. Then a diagonal floor
   step (not a wall) whose main half slopes along the diagonal: compiling shows the new warning naming the room and
   sector, and the level plays as before.
+- TR2: the same diagonal wall; the floor in front of it should be flat in game (before, it had the wall
+  subdivision's tilt).
 - A larger existing level of each engine with no such sectors: the compiled file should be byte-identical to one
   compiled before the change (for TombEngine, leave out bytes 8 to 11 of the header, the per-run machine name hash).
 

@@ -14,7 +14,7 @@ namespace TombLib.Tests.LevelData.Compilers;
 /// front of a diagonal wall) is drawn flat at the height of its apex, so its collision is flat too, also when the other half slopes along the diagonal.
 /// TombEngine stores a plane per triangle and writes both halves exactly. The classic triangle encoding shares the corner values of the two triangles:
 /// on a diagonal wall it writes the walkable half exactly; a diagonal step on a sector that slopes along the diagonal keeps its main half exact and
-/// warns.
+/// warns. TR1 and TR2 write one quad per surface: on a diagonal wall it is the walkable half.
 /// </summary>
 [TestClass]
 public class DiagonalStepCollisionTests
@@ -28,6 +28,7 @@ public class DiagonalStepCollisionTests
     [TestMethod]
     [DataRow(TRVersion.Game.TombEngine)]
     [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR2)]
     public void TheFloorInFrontOfADiagonalWallIsFlatWhenTheWallSubdivisionIsTilted(TRVersion.Game game)
     {
         foreach (DiagonalSplit split in s_splits)
@@ -137,7 +138,7 @@ public class DiagonalStepCollisionTests
 
             Func<Vector3, Vector2, float> collision = game == TRVersion.Game.TombEngine
                 ? TombEngineCollision(room, isCeiling)
-                : ClassicCollision(room, isCeiling, reporter);
+                : ClassicCollision(game, room, isCeiling, reporter);
 
             foreach (Vector3[] triangle in triangles)
             {
@@ -185,10 +186,10 @@ public class DiagonalStepCollisionTests
     }
 
     /// <summary>Gets the collision height of a classic surface from the floor data the compiler writes for it, read the way the engine reads it.</summary>
-    private static Func<Vector3, Vector2, float> ClassicCollision(Room room, bool isCeiling, CollectingProgressReporter reporter)
+    private static Func<Vector3, Vector2, float> ClassicCollision(TRVersion.Game game, Room room, bool isCeiling, CollectingProgressReporter reporter)
     {
         Sector sector = room.Sectors[X, Z];
-        var compiler = new LevelCompilerClassicTR(room.Level, "level.tr4", reporter);
+        var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
         var floorShape = new LevelCompilerClassicTR.RoomSectorShape(sector, true, Room.RoomConnectionType.NoPortal, sector.IsAnyWall);
         var ceilingShape = new LevelCompilerClassicTR.RoomSectorShape(sector, false, Room.RoomConnectionType.NoPortal, sector.IsAnyWall);
         var shape = isCeiling ? ceilingShape : floorShape;
@@ -196,7 +197,7 @@ public class DiagonalStepCollisionTests
         var floorData = new List<ushort>();
         int lastFunction = -1;
 
-        compiler.BuildFloorDataCollision(shape, oppositeExtreme, isCeiling, floorData, ref lastFunction, room, new VectorInt2(X, Z), TRVersion.Game.TR4);
+        compiler.BuildFloorDataCollision(shape, oppositeExtreme, isCeiling, floorData, ref lastFunction, room, new VectorInt2(X, Z), game);
         int surfaceHeight = -compiler.GetBalancedRealHeight(shape, oppositeExtreme, isCeiling);
 
         return (vertex, inside) => Click * ClassicSurfaceReader.HeightAt(surfaceHeight, floorData, isCeiling,

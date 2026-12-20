@@ -937,7 +937,8 @@ namespace TombLib.LevelData.Compilers
                 }
 
                 // On a diagonal wall the main half is the wall: it is raised out of reach whatever its shape, so the corner values describe the walkable
-                // step half alone, with the wall corner on its plane.
+                // step half alone, with the wall corner on its plane. This holds for every game: TR1 and TR2 write one quad for the whole surface,
+                // which is then the flat walkable half.
                 int apex = surface.DiagonalSplit switch
                 {
                     DiagonalSplit.XnZn => surface.XpZp,
