@@ -349,3 +349,16 @@ It applies to whole-face QA/WS edits on selections larger than 1x1.
   - ceilings;
   - the step-rule fallback to moving the whole sector.
 - Effort: about 1.5-3 days, including the setting. Independent of phases 1-6.
+
+## 13. Shape tools on split sectors (owner request, after the halves)
+
+- Today the dome, smooth and other shape tools skip diagonally split sectors, so the triangles of diagonal steps and
+  the floor halves of diagonal walls never follow the shape (see selection-mask.md, tool groups).
+- With today's data the step half has one height (the apex), so a shape tool cannot bend it. Once the halves have
+  their own heights (section 7), a shape tool evaluates the shape at all six points of a split surface: the main half
+  at its three corners and the step half at its own three, and the wall half of a diagonal wall is left alone.
+- All engines allow it, as the editor already allows TombEngine-only geometry in older targets for decoration: the
+  render shows the true shape, and the compiler warns where an engine's collision cannot represent it (section 5),
+  never blocks.
+- Order: smart raise (section 12, works on today's data), then the halves (section 7), then this. It is not part of
+  the agent work.
