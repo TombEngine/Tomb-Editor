@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿#nullable enable
+
+using System.Collections.Generic;
 using System.Linq;
 using TombLib.IO;
 
@@ -258,5 +260,17 @@ namespace TombLib.LevelData.IO
         /**/public static readonly ChunkId CollapsedGlobalEventSetFolders = ChunkId.FromString("TeCollapsedGlbEvtFolders");
         /**/public static readonly ChunkId CollapsedVolumeEventSetFolders = ChunkId.FromString("TeCollapsedVolEvtFolders");
         /****/public static readonly ChunkId CollapsedEventSetFolder = ChunkId.FromString("TeCollapsedEvtFolder");
+        /**/public static readonly ChunkId MovementProfile = ChunkId.FromString("TeMovementProfile"); // Only when it differs from MovementProfile.Default
+        /****/public static readonly ChunkId MovementStepHeight = ChunkId.FromString("TeStepHeight");
+        /****/public static readonly ChunkId MovementClimbHeight = ChunkId.FromString("TeClimbHeight");
+        /****/public static readonly ChunkId MovementCrawlHeight = ChunkId.FromString("TeCrawlHeight");
+        /****/public static readonly ChunkId MovementHeadroom = ChunkId.FromString("TeHeadroom");
+        /****/public static readonly ChunkId MovementSwimHeight = ChunkId.FromString("TeSwimHeight");
+        /****/public static readonly ChunkId MovementSafeDropHeight = ChunkId.FromString("TeSafeDropHeight");
+        /****/public static readonly ChunkId MovementWaterExitHeight = ChunkId.FromString("TeWaterExitHeight");
+        /****/public static readonly ChunkId MovementLandingGap = ChunkId.FromString("TeLandingGap"); // Sectors, as a double
+        /****/public static readonly ChunkId MovementGrabGap = ChunkId.FromString("TeGrabGap"); // Sectors, as a double
+        /****/public static readonly ChunkId MovementJumpLandingRise = ChunkId.FromString("TeJumpLandingRise");
+        /****/public static readonly ChunkId MovementJumpGrabRise = ChunkId.FromString("TeJumpGrabRise");
     }
 }

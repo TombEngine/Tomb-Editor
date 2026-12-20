@@ -754,6 +754,8 @@ namespace TombLib.LevelData.IO
                         else return false;
                     });
                 }
+                else if (id == Prj2Chunks.MovementProfile)
+                    settings.MovementProfile = Prj2MovementProfileChunk.Read(chunkIO);
                 else
                     return false;
                 return true;

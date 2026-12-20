@@ -417,6 +417,7 @@ namespace TombLib.LevelData.IO
                             chunkIO.WriteChunkEnd();
                         }
                 }
+                Prj2MovementProfileChunk.Write(chunkIO, settings.MovementProfile);
                 chunkIO.WriteChunkEnd();
             }
 
