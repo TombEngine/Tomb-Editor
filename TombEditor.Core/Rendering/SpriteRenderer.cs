@@ -20,7 +20,7 @@ namespace TombEditor.Rendering;
 /// frame's precomputed UVs. Higher engines (TR3+) have no SpriteInstance,
 /// so the renderer is effectively a no-op there.
 /// </summary>
-public sealed class SpriteRenderer : IDisposable
+internal sealed class SpriteRenderer : IDisposable
 {
     private readonly IRhiDevice     _device;
     private readonly PipelineHandle _pipeline;
@@ -30,6 +30,7 @@ public sealed class SpriteRenderer : IDisposable
     private int          _vbCapacity;   // in vertices
     private byte[] _vbCpu = [];
     private readonly List<ProjectedSprite> _sprites = [];
+    private int _nextSprite;
 
     private readonly record struct ProjectedSprite(
         Vector4 Bounds, Vector2 UvMin, Vector2 UvMax, uint Tint, uint Layer, float Depth, int Order);
@@ -106,12 +107,12 @@ public sealed class SpriteRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    public void Render(ICommandList cl, IReadOnlyList<Room> visibleRooms, TextureAtlas atlas, in RenderScene scene)
+    internal bool Prepare(ICommandList cl, IReadOnlyList<Room> visibleRooms, TextureAtlas atlas, in RenderScene scene)
     {
         var viewport = scene.ViewportSize;
 
         if (viewport.Width <= 0 || viewport.Height <= 0 || atlas.SpriteSequences is not { Count: > 0 } sequences)
-            return;
+            return false;
 
         var camera = scene.Camera.GetPosition();
         var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
@@ -121,7 +122,7 @@ public sealed class SpriteRenderer : IDisposable
         CollectSprites(visibleRooms, sequences, atlas, scene.ViewProjection, viewport, highlighted, selRgba, camera, scene.LightingMode);
 
         if (_sprites.Count == 0)
-            return;
+            return false;
 
         int vertexCount = _sprites.Count * 6;
 
@@ -144,10 +145,26 @@ public sealed class SpriteRenderer : IDisposable
             cl.UpdateBuffer(_viewCb, 0, s);
         }
 
-        cl.SetPipeline(_pipeline);
+        _nextSprite = 0;
         _scratchCbuf[0] = _viewCb;
         _scratchTex[0]  = atlas.Texture;
         _scratchSamp[0] = scene.BilinearFilter ? atlas.Sampler : atlas.PointSampler;
+        return true;
+    }
+
+    internal bool HasSpritesThrough(float depth) => _nextSprite < _sprites.Count && _sprites[_nextSprite].Depth >= depth;
+
+    internal void DrawThrough(ICommandList cl, float depth)
+    {
+        int first = _nextSprite;
+
+        while (HasSpritesThrough(depth))
+            _nextSprite++;
+
+        if (_nextSprite == first)
+            return;
+
+        cl.SetPipeline(_pipeline);
         cl.SetBindings(new Bindings
         {
             ConstantBuffers = _scratchCbuf,
@@ -156,7 +173,7 @@ public sealed class SpriteRenderer : IDisposable
         });
         _scratchVbs[0] = new VertexBufferBinding(_vb, 0);
         cl.SetVertexBuffers(_scratchVbs);
-        cl.Draw(vertexCount);
+        cl.Draw((_nextSprite - first) * 6, firstVertex: first * 6);
     }
 
     public void Dispose()

@@ -76,7 +76,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // One service-object icon. Billboards are collected, depth-sorted
     // farthest-first, then emitted so overlapping alpha-blended icons
     // composite in the correct order.
-    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance Instance, float DistanceSquared, bool HasShadow, bool Selected);
+    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance Instance, float DistanceSquared, float Depth, bool HasShadow, bool Selected);
     private readonly List<Marker> _markers = new();
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -286,7 +286,8 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         HighlightedObjects? highlighted, Vector4 selectionTint,
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
-                        bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true)
+                        bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true,
+                        SpriteRenderer? gameSprites = null)
     {
         if (visibleRooms.Count == 0)
             return default;
@@ -297,7 +298,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         // Collect every billboard, then depth-sort farthest-first so the
         // alpha-blended icons composite correctly where they overlap.
         _markers.Clear();
-        int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, highlighted, selectionTint,
+        int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
                           showVolumes, volumeColor, showOtherObjects);
         int spriteN = 0;
@@ -306,7 +307,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         if (useSprites)
         {
             _markers.Sort(static (a, b) => a.Selected == b.Selected
-                ? b.DistanceSquared.CompareTo(a.DistanceSquared)
+                ? b.Depth.CompareTo(a.Depth)
                 : a.Selected.CompareTo(b.Selected));
 
             for (int i = _markers.Count - 1; i >= 0 && _markers[i].Selected; i--)
@@ -368,9 +369,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 var vpSpan = new ReadOnlySpan<byte>(&vp, sizeof(SpriteViewParams));
                 cl.UpdateBuffer(_spriteViewCb, 0, vpSpan);
             }
-
-            if (spriteN > selectedVertices)
-                DrawIcons(cl, _spritePipeline, 0, spriteN - selectedVertices);
         }
 
         // Depth-tested light, sound and camera guides.
@@ -403,7 +401,41 @@ internal sealed class ServiceObjectRenderer : IDisposable
             }
         }
 
+        if (spriteN > selectedVertices)
+            DrawDepthIcons(cl, spriteN - selectedVertices, gameSprites);
+
         return new SelectionOverlay(this, spriteN - selectedVertices, selectedVertices);
+    }
+
+    // Merge the sorted streams without rebinding the atlas for adjacent icons.
+    // Game sprites precede service icons at equal depth, as in the editor draw list.
+    private void DrawDepthIcons(ICommandList commands, int count, SpriteRenderer? gameSprites)
+    {
+        int first = 0;
+
+        if (gameSprites is not null)
+        {
+            int vertex = 0;
+
+            foreach (var marker in _markers)
+            {
+                if (marker.Selected)
+                    break;
+
+                if (gameSprites.HasSpritesThrough(marker.Depth))
+                {
+                    if (vertex > first)
+                        DrawIcons(commands, _spritePipeline, first, vertex - first);
+
+                    gameSprites.DrawThrough(commands, marker.Depth);
+                    first = vertex;
+                }
+
+                vertex += marker.HasShadow ? 12 : 6;
+            }
+        }
+
+        DrawIcons(commands, _spritePipeline, first, count - first);
     }
 
     private void DrawIcons(ICommandList cl, PipelineHandle pipeline, int first, int count)
@@ -472,7 +504,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     }
 
     private static int CollectMarkers(List<Marker> outList, IReadOnlyList<Room> rooms, Level level, Vector3 camera,
-                                          HighlightedObjects? highlighted, Vector4 selectionTint,
+                                          in Matrix4x4 viewProjection, HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
                                           bool showVolumes, Vector4 volumeColor, bool showOtherObjects)
     {
@@ -504,7 +536,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 if (hasShadow)
                     shadows++;
 
-                outList.Add(new Marker(center, icon, tint, instance, Vector3.DistanceSquared(center, camera), hasShadow, sel));
+                var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
+                float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
+                outList.Add(new Marker(center, icon, tint, instance, Vector3.DistanceSquared(center, camera), depth, hasShadow, sel));
             }
         }
 

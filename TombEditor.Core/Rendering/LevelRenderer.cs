@@ -332,6 +332,11 @@ public sealed class LevelRenderer : IDisposable
             // Billboards are alpha-blended + depth-tested so they read on top of
             // room floors but still hide behind walls. Volume lines for the
             // selected light / flyby use the same Z buffer.
+            SpriteRenderer? gameSprites = null;
+
+            if (scene.ShowOtherObjects && _sprites is not null && _atlas is not null && _sprites.Prepare(cl, visibleRooms, _atlas, scene))
+                gameSprites = _sprites;
+
             ServiceObjectRenderer.SelectionOverlay selectedIcons = default;
 
             if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers))
@@ -340,7 +345,9 @@ public sealed class LevelRenderer : IDisposable
                                  scene.Highlighted, scene.SelectionTint,
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
-                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter);
+                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter, gameSprites);
+
+            gameSprites?.DrawThrough(cl, 0.0f);
 
             // Hidden-room pass - rooms flagged hidden are drawn last and
             // faded (RoomAlpha < 1 via _viewCbHidden) instead of being
@@ -367,9 +374,6 @@ public sealed class LevelRenderer : IDisposable
                     cl.Draw(mesh.VertexCount);
                 }
             }
-
-            if (scene.ShowOtherObjects && _sprites is not null && _atlas is not null)
-                _sprites.Render(cl, visibleRooms, _atlas, scene);
 
             // Editor wireframe overlay - room / object bounding boxes,
             // volumes, ghost blocks, flyby paths, height line. Depth-tested

@@ -717,11 +717,11 @@ public sealed class LevelRendererTests
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, 129, 65);
 
-        (uint Sprite, uint Marker) Sample(bool show, bool preview, EditorMode mode = EditorMode.FaceEdit)
+        (uint Sprite, uint Marker) Sample(bool show, bool preview, EditorMode mode = EditorMode.FaceEdit, bool icons = false)
         {
             var scene = new RenderScene(level, camera, new System.Drawing.Size(129, 65), projection, room,
                 default, default, default, colors, false, false, false, false, false, false, false, show,
-                false, false, false, mode, 10, useServiceSprites: false, cameraPreview: preview);
+                false, false, false, mode, 10, useServiceSprites: icons, cameraPreview: preview);
             var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
             uint Pixel(int x) => BitConverter.ToUInt32(pixels, (32 * 129 + x) * 4) & 0xFFFFFF;
             return (Pixel(32), Pixel(96));
@@ -735,6 +735,26 @@ public sealed class LevelRendererTests
         marker.Position = center - Vector3.UnitX * 350.0f - Vector3.UnitZ * 150.0f;
         Assert.AreNotEqual(0xFF0000u, Sample(true, false).Sprite);
         Assert.AreEqual(0xFF0000u, Sample(true, true).Sprite);
+        Assert.AreNotEqual(0xFF0000u, Sample(true, false, icons: true).Sprite);
+
+        marker.Position += Vector3.UnitZ * 300.0f;
+        Assert.AreEqual(0xFF0000u, Sample(true, false, icons: true).Sprite);
+
+        marker.Position -= Vector3.UnitZ * 150.0f;
+        var icon = Sample(true, false, icons: true).Sprite;
+        Assert.AreNotEqual(0xFF0000u, icon);
+        Assert.AreNotEqual(0u, icon);
+
+        var right = center + Vector3.UnitX * 350.0f;
+        room.AddObject(level, new SpriteInstance { Sequence = 1, Frame = 0, Position = right });
+        var second = new CameraInstance { Position = right + Vector3.UnitZ * 150.0f };
+        room.AddObject(level, second);
+        marker.Position -= Vector3.UnitZ * 150.0f;
+        Assert.AreEqual((icon, 0xFF0000u), Sample(true, false, icons: true));
+
+        marker.Position += Vector3.UnitZ * 300.0f;
+        second.Position -= Vector3.UnitZ * 300.0f;
+        Assert.AreEqual((0xFF0000u, icon), Sample(true, false, icons: true));
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
