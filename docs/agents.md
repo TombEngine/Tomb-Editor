@@ -75,8 +75,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-02. Instances.** A tool that runs twice gets two pipes; an agent can list the running tools of the suite (tool,
   open file or project, process) and pick one, like Roblox Studio's instance list.
 - **AG-03. Batches and preview.** One command that runs a list of edits as one undo step, all or nothing: if one
-  edit fails, none is applied and the answer names the failing edit. A preview flag on the batch (and on single
-  edits) answers what would change without applying it. Batching is general to the command framework, so check first
+  edit fails, none is applied and the answer names the failing edit. A preview flag on the batch runs it, answers
+  what changed and undoes it, so no command needs a separate dry-run path. Batching is general to the command framework, so check first
   whether it belongs in the IDEKit command library (as a general-purpose feature) rather than in the suite.
 
 ### Tomb Editor
@@ -113,19 +113,23 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 ### Helpers that make an agent good at levels
 
 - **AG-20. Lighting assistant.** Read the light levels a room will have (an estimate per sector from the lights and
-  ambient), report rooms that are too dark or flat, and suggest or apply a light layout for a room type (corridor,
-  hall, outdoor with sun). A room is flat when its faces get about the same light whatever way they
+  ambient), and report rooms that are too dark or flat. It does not lay out lights itself: an agent places
+  lights with AG-15. A room is flat when its faces get about the same light whatever way they
   face: lights but no directional light. A sun light is directional (its strength on a face depends on the face's
   normal, not on distance, `RoomGeometry.CalculateSunLight`), so a subtle sun gives the geometry depth, like light
   bouncing off the walls; the report flags flat rooms and suggests one, except in rooms meant to be dark.
-- **AG-21. Texturing assistant.** Texture a room from a palette of the level's textures by rule (floor, wall, trim,
-  ceiling, slope), keep tiling aligned across sectors and rooms, and flag stretched or misaligned faces.
+- **AG-21. Texturing assistant.** Texturing itself is AG-14; this item makes it look right. A tile analysis of the
+  level's texture pages finds the tiles (64, 128 or odd sizes), and by comparing their edge pixels, which tiles join
+  each other seamlessly, which tile with themselves, and in which rotations and flips. A consistency check then flags
+  stretched faces, misaligned tiling across sectors and rooms, and neighboring faces where a texture that should run on
+  (grass along a path, a trim around a corner) is rotated, flipped or offset so it breaks at the edge. Seams can be part
+  of the design, so the check reports and suggests; it never rewrites texturing on its own.
 - **AG-22. Building blocks.** Higher-level commands an agent reaches for often: carve a corridor between two rooms, add
   a door with its trigger, add stairs or a slope of a given rise, add a pit or a ledge, connect two rooms with a portal.
   Each is one undo step built from the low-level commands.
 - **AG-23. Level rules as data.** The movement limits (step, jump, climb, headroom) and the engine limits (room size,
   object counts) as a query, so the agent does not guess them. The movement profile of AG-12 becomes a level setting, saved with
-  the project, with one page in the level settings window and commands to read and change it, so a builder who wants
+  the project, with a Gameplay page in the level settings window (the Player movement group) and commands to read and change it, so a builder who wants
   shorter jumps (or the exact distance measured from Lara's animations) sets it once and every check, the route
   queries and the guide follow it.
 - **AG-24. Level-building guide.** A guide for agents on building spaces the player can use: corridor, crawlspace and
@@ -184,8 +188,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 ### WadTool and SoundTool
 
 - **AG-40. WadTool coverage.** Open, save and create wads; import, export, copy and rename objects between wads;
-  meshes and textures; the per-object settings; animation listing and simple animation edits where the editor has
-  them as commands.
+  the per-object settings; animation listing (AG-23 can measure jump distances from Lara's animations). No mesh,
+  texture or animation editing: level-building agents use wads, they do not author them.
 - **AG-41. SoundTool coverage.** Edit the properties of a sound (volume, range, chance, pitch, flags, sample order) and
   of the catalog; the rest is covered.
 
@@ -197,25 +201,29 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-52. A first-level walkthrough.** A scripted run that builds, textures, lights, compiles and play-tests a small
   level only through the agent commands; it proves coverage and is the example in the guide.
 
-### Several agents (foundation only)
+### Several agents (later)
 
-- **AG-60. Conflict checks.** Edits accept the fingerprint they were based on and refuse a stale one.
-- **AG-61. Claims and per-agent undo.** An agent can claim rooms; undo groups carry the agent that made them.
-- **AG-62. Change feed.** A query for the changes since a revision, so an agent sees edits made by others. The same
-  feed answers a summary of an agent session (its edits, grouped by undo step) for the user to review.
+One agent working well comes first; several agents come after that is proven. The foundation is only what keeps
+that door open: the fingerprints that queries and edits already carry (see the rules above) and edits named after
+their command. No conflict checks, claims or per-agent undo are built now.
+
+- **AG-62. Session summary.** A query that answers what the agent changed in this session, grouped by undo step,
+  for the user to review.
 
 ## Not now
 
 - **Screenshots and a viewport look tool**, until the renderer rewrite on Silk.NET (DirectX 11, OpenGL, Vulkan): a look
   tool must use that renderer's render-to-texture and readback, not the current one, so it is not built twice. The text
   views (AG-13) cover the need meanwhile.
-- **Several agents editing at once** beyond the foundation items.
+- **Several agents editing at once**: conflict checks (refusing an edit based on a stale fingerprint), claims on
+  rooms, a change feed of other agents' edits, and per-agent undo. Undo with several timelines is a general problem
+  and belongs in the Toolkit undo library (IDEKit), not in the suite.
 
 ## Order
 
 AG-00 and AG-01 first, then in parallel by tool, because the tools touch separate folders: AG-10 to AG-19 (Tomb
 Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpers (AG-20 to AG-29) follow the Tomb
 Editor queries and commands they build on: AG-24 needs AG-23, AG-25 needs AG-13, AG-26 needs AG-12 and AG-16, AG-28 needs AG-13 and AG-29. AG-50
-to AG-52 close each tool's work, and the foundation items come last.
+to AG-52 close each tool's work, with AG-62.
 
 The waves, the session prompt and the rules for cloud sessions are in [work-plan.md](work-plan.md).
