@@ -28,7 +28,7 @@ Arguments and their units (all described for the model in `TombEditor/Commands/N
   `ghostBlocks` and `volumes` off, `horizon` on, `roomLabels` off, `markTarget` on (outlines the framed area, tints the
   framed object, as a selection is shown).
 - Rendering options taken from the user's configuration: portal depth, grid line width, object texture quality,
-  safe mode, antialiasing, and the color scheme (sector colors, background, flip room color).
+  safe mode, sprites for service objects, antialiasing, and the color scheme (sector colors, background, flip room color).
 
 The numbers above are editor numbers (the camera reset of `Panel3DCamera.ResetCamera`, `ViewFocus`, the options), not
 engine numbers; no engine source was involved.
@@ -39,16 +39,17 @@ engine numbers; no engine source was involved.
   - `LookCamera`: the look's orbit camera (target, heading, pitch, distance, field of view) made from two points, from
     a `ViewFocus` or from its parts, with range checks; `ToCamera()` gives the editor's `ArcBallCamera`, so a look
     projects exactly as the 3D view does.
-  - `LookRooms.Holding`: the room whose space holds a point (flip rooms left out), the start room of a camera given by
-    points.
 - Rendering, in `TombEditor.Core/Rendering/` (thin over the new renderer):
   - `LookOptions` (+ `LookShading`, `LookRoomScope`) and `LookRequest`: what a look draws.
   - `LevelLookRenderer`: chooses the rooms with `RoomVisibility` (as the 3D view does), builds a `RenderScene`, and
     draws it with a fresh `LevelRenderer` on a fresh `OffscreenSurface` of the given device, reads it back into an
     opaque `ImageC`, and disposes both. A look keeps no meshes or atlas between looks, so it never draws stale
     geometry and needs no editor events; the cost is building the atlas for each look.
+- Start room of a camera given by points: the room whose open space holds the camera, else the target, found by the
+  existing level analysis `LevelSpace.Probe` (`TombLib.LevelData.Analysis.Spatial`, the same answer as `spatial.at`:
+  walls, diagonal halves and wall portals handled, flip rooms left out). Only a probe whose place is `Open` counts.
 - Command layer, in `TombEditor/Commands/Navigation/`: `LookArguments.cs` (arguments, answer, `LookAnswer`),
-  `ILookServices` / `LookServices` (argument checks, framing, request, PNG and fingerprint),
+  `ILookServices` / `LookServices` (argument checks, framing, start room, request, PNG and fingerprint),
   `IGraphicsDeviceSource` / `ViewportGraphicsDeviceSource` (the device of the calling UI thread, shared with the 3D
   view and the previews). The look runs on the UI thread that runs commands, on the same device and queue as the
   editor's viewports, and never touches the viewport's camera or surface.
@@ -74,19 +75,20 @@ engine numbers; no engine source was involved.
 Run on Linux (passed):
 
 - `Tests/TombEditor.Core.Tests` in full on Lavapipe (`TOMBEDITOR_VK_VALIDATION=1`,
-  `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`, `dotnet test` of the net10.0 dll): 66 passed, 0 errors of
+  `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`, `dotnet test` of the net10.0 dll): 65 passed, 0 errors of
   the validation layer. New:
   - `Navigation/LookCameraTests` (no device): two points round-trip through heading, pitch and distance and the
     renderer camera stands at the position; the meaning of heading and pitch; the target lands in the middle of the
     picture for any size; an orbit of `ViewFocus.OfRoom` with the default angles is the editor's camera reset;
     out-of-range cameras are refused.
-  - `Navigation/LookRoomsTests` (no device): the room holding a point, flip rooms left out, nothing between rooms.
   - `Rendering/LevelLookRendererTests` (Vulkan): two rooms with red and green floors seen from above: the picture has
     the asked size and is opaque, each floor shows where it projects, the gap shows the background, the room scope
     decides which rooms are drawn (checked by a mutation: drawing every room fails it), rooms not joined by portals
     are not reached, no start room draws every room, room labels draw over the room; two looks from different
     cameras on one device each draw what their camera sees and leave nothing behind.
-- `Tests/TombLib.Tests` `RepositoryHygiene` and architecture tests: 15 passed.
+- `Tests/TombLib.Tests` `LevelSpaceTests`, `RepositoryHygiene` and architecture tests: 20 passed. New in
+  `LevelSpaceTests`: where two rooms joined by a wall portal overlap, a point is in the room whose open space holds it,
+  not in the room of the earlier slot (the start room of a look given by points).
 
 Need Windows (compiled, fail on Linux for want of WPF like the rest of `TombEditor.Tests`):
 
@@ -135,3 +137,22 @@ Need Windows (compiled, fail on Linux for want of WPF like the rest of `TombEdit
 
 None. Image attachments are already supported by `Nickelony.Toolkit.Commands` (`CommandContext.Attach`) and its MCP
 layer.
+
+## Review fixes (round 1)
+
+- Should, verified and fixed: `LookRooms.Holding` found the start room of a camera given by points with a box over
+  every sector of a room, walls included, first slot wins; in the two overlapping columns of rooms joined by a wall
+  portal it named the room of the earlier slot even where the point was in the open space of the other. `LookRooms`
+  and its test are deleted; `LookServices` asks `LevelSpace.Probe` and takes the room only when the place is `Open`.
+  The descriptions of `rooms` and of the answer's `room` now say "the room whose open space holds the camera (else the
+  target)"; the `AgentCommands` golden is updated to match. The guard is the new `LevelSpaceTests` case above (runs on
+  Linux); the composition in `LookServices` is a few lines and is covered on Windows only by the Vulkan
+  `LookCommandTests` path.
+- Nit, fixed: a look now takes `Rendering3D_UseSpritesForServiceObjects` (`LookRequest.UseServiceSprites`, passed to
+  `RenderScene`), as the 3D view does.
+- Nit, fixed: `LevelLookRenderer.Render` uses `using var` declarations.
+- Nit, left: a shared focus-target resolver for `view.focus` and `view.look`. `NavigationServices.Focus` interleaves
+  resolving with selecting (it selects the room before it checks the area), so sharing the resolution would change
+  when `view.focus` selects; that is out of this item.
+- Tests run on Linux after the fixes: `TombEditor.Core.Tests` in full on Lavapipe (65 passed), `TombLib.Tests`
+  filtered to `LevelSpaceTests`, `RepositoryHygiene` and architecture (20 passed). Full solution build: 0 errors.

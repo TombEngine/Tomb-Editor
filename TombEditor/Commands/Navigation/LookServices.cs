@@ -13,6 +13,7 @@ using TombEditor.Navigation;
 using TombEditor.Rendering;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Spatial;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
 
@@ -23,7 +24,7 @@ namespace TombEditor.Commands.Navigation;
 /// picture is drawn by a <see cref="LevelLookRenderer"/> on the device of the views of the editor, on the UI thread that runs the command.
 /// </summary>
 /// <remarks>
-/// A look reads the level, the color scheme and the rendering options of the user (portal depth, grid lines, object texture quality, safe mode, antialiasing), and nothing else of the
+/// A look reads the level, the color scheme and the rendering options of the user (portal depth, grid lines, object texture quality, safe mode, sprites for service objects, antialiasing), and nothing else of the
 /// editor: not the selection, not the mode, not the camera of the 3D view. It changes nothing and makes no undo step.
 /// </remarks>
 /// <param name="editor">Gives the editor whose level is shown.</param>
@@ -70,6 +71,7 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
             GridLineWidth = configuration.Rendering3D_LineWidth,
             ObjectQuality = (ObjectTextureQuality)configuration.Rendering3D_ObjectQuality,
             SafeMode = configuration.Rendering3D_SafeMode,
+            UseServiceSprites = configuration.Rendering3D_UseSpritesForServiceObjects,
             Antialias = configuration.Rendering3D_Antialias
         };
 
@@ -166,9 +168,18 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
                 arguments.FieldOfView);
         }
 
-        Room? start = LookRooms.Holding(level, camera.Position) ?? LookRooms.Holding(level, camera.Target);
+        var space = new LevelSpace(level);
+        Room? start = OpenRoomAt(space, camera.Position) ?? OpenRoomAt(space, camera.Target);
 
         return new Framing(camera, start, null, null);
+    }
+
+    // The room whose open space holds a point (as spatial.at finds it), or null when the point is in a wall, under a floor, over a ceiling or over no room.
+    private static Room? OpenRoomAt(LevelSpace space, Vector3 point)
+    {
+        PointProbe probe = space.Probe(point);
+
+        return probe.Place == PointPlace.Open ? probe.Cell?.Room : null;
     }
 
     private static LookCamera Orbit(ViewFocus focus, LookArguments arguments)

@@ -42,6 +42,9 @@ public sealed record LookRequest(Level Level, LookCamera Camera, int Width, int 
     /// <summary>Gets whether the textures of the level are packed into a small atlas, as the safe mode of the editor does.</summary>
     public bool SafeMode { get; init; }
 
+    /// <summary>Gets whether lights, cameras, sinks, sound sources and the other service objects are drawn as sprites, as the 3D view of the editor draws them by default, instead of meshes.</summary>
+    public bool UseServiceSprites { get; init; } = true;
+
     /// <summary>Gets whether the edges are smoothed by multisampling.</summary>
     public bool Antialias { get; init; } = true;
 

@@ -59,9 +59,10 @@ public sealed class LevelLookRenderer(IRhiDevice device)
         RenderScene scene = CreateScene(request, camera, viewProjection, rooms);
         ImageC image = ImageC.CreateNew(request.Width, request.Height);
 
-        using (var renderer = new LevelRenderer(device, new WadSceneGeometry(), request.SafeMode))
-        using (var surface = new OffscreenSurface(device, request.Width, request.Height, request.Antialias))
-            surface.Draw(request.Background, commands => renderer.RenderFrame(commands, scene, rooms), image.ToByteArray());
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry(), request.SafeMode);
+        using var surface = new OffscreenSurface(device, request.Width, request.Height, request.Antialias);
+
+        surface.Draw(request.Background, commands => renderer.RenderFrame(commands, scene, rooms), image.ToByteArray());
 
         MakeOpaque(image.ToByteArray());
 
@@ -140,7 +141,8 @@ public sealed class LevelLookRenderer(IRhiDevice device)
             showGhostBlocks: options.GhostBlocks,
             showVolumes: options.Volumes,
             volumeColor: scheme.ColorTrigger,
-            ghostBlockColor: scheme.ColorFloor);
+            ghostBlockColor: scheme.ColorFloor,
+            useServiceSprites: request.UseServiceSprites);
     }
 
     private static List<TextLabel> CreateRoomLabels(Level level, Room[] rooms)
