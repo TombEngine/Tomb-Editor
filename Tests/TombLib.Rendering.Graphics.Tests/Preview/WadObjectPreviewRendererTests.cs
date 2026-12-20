@@ -11,13 +11,8 @@ namespace TombLib.Rendering.Graphics.Tests.Preview;
 [TestClass]
 public sealed class WadObjectPreviewRendererTests
 {
-    [TestMethod]
-    [TestCategory("Vulkan")]
-    public void EditorLightingSwitchesBetweenClassicLuminanceTenColorsAndUnlitAnimation()
+    private static WadMesh CreateRedVertexMesh()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var white = ImageC.CreateNew(4, 4);
         white.ToByteArray().AsSpan().Fill(byte.MaxValue);
         var mesh = new WadMesh
@@ -40,6 +35,49 @@ public sealed class WadObjectPreviewRendererTests
             }
         });
 
+        return mesh;
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ObjectPreviewsShowTheUntintedTextureForStaticsAndMoveables()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var moveable = new WadMoveable(new WadMoveableId(1));
+        moveable.Bones.Add(new WadBone { Mesh = mesh });
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 65, 65);
+
+            uint Center(IWadObject model)
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, model, Matrix4x4.Identity));
+                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4);
+            }
+
+            Assert.AreEqual(0xFFFFFFFFu, Center(item));
+            Assert.AreEqual(0xFFFFFFFFu, Center(moveable));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void EditorLightingSwitchesBetweenClassicLuminanceTenColorsAndUnlitAnimation()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
         var device = new VkDevice(WindowSystem.Headless);
 
         using (device)

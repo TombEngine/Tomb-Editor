@@ -817,7 +817,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         BeginMeshBatch();
 
-        QueueInstance(per, Matrix4x4.Identity, new Vector4(Vector3.One, 0.0f));
+        // WAD browser previews display the texture without baked lighting. Imported models retain vertex colors.
+        var tint = obj is ImportedGeometry ? new Vector4(Vector3.One, 0.0f) : Vector4.One;
+        QueueInstance(per, Matrix4x4.Identity, tint);
         FlushMeshBatch(cl, viewProjection, viewIndex);
     }
 
