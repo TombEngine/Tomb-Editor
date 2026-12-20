@@ -18,3 +18,33 @@ engines it affects and what changes in an existing level when it is compiled aga
   corner of a floor (the highest corner of a ceiling), so a value is never below zero, and a value above 15 was and
   still is written as 15 (with the "Triangle is too steep" warning). The fix keeps the clamp right if that ever
   changes.
+
+## The flat half of a diagonal step has flat collision
+
+- Issue: [TombEngine/Tomb-Editor#805](https://github.com/TombEngine/Tomb-Editor/issues/805), "Diagonal walls can
+  sometimes make Lara slide into the void".
+- Engines: TombEngine; TR3, TR4, TR5, TRNG and the TRX targets. TR1 and TR2 have no triangulated floor data and are
+  unchanged.
+- Cause: on a sector with a diagonal split, the editor draws the main half (the triangle with the split corner) with
+  its own corner heights and the step half flat at the height of its apex, the corner opposite the split corner
+  (`RoomGeometry.BuildDiagonalSplitFace`). Both compilers wrote the collision of the step half as a copy of the main
+  half moved by one constant step, the difference at one end of the diagonal. When the main half slopes along the
+  diagonal (its two corners on the diagonal differ), the step half's collision got that slope while its render stayed
+  flat. On a diagonal wall the main half is the hidden wall triangle, so tilting the wall's floor subdivision tilted
+  the collision of the visible floor in front of the wall, and Lara slid on a floor that looks flat.
+- Fix, TombEngine: each triangle has its own plane, so the step half's plane is now built from its own three drawn
+  corners (`RoomSectorShape` keeps a step per diagonal corner). The main half is unchanged. The engine tells a step
+  from a slope by the heights of the two planes at the middle of the sector, which still differ for every step.
+- Fix, classic engines: the two triangles share the four corner values and each has its own height offset, so at the
+  two diagonal corners both triangles get the same slope.
+  - On a diagonal wall only the step half is walkable, and the wall triangle is raised out of reach whatever its
+    plane. The corner values now describe the step half (the wall corner on its plane), so its collision is flat as
+    drawn.
+  - A diagonal step that is not a wall, on a sector whose main half slopes along the diagonal, cannot be written: the
+    main half stays exact, as before, and the compiler warns ("Diagonal floor step in room ... at ... is on a sector
+    that slopes along the diagonal").
+- What changes in existing levels: only sectors with a diagonal split whose main half slopes along the diagonal.
+  Every other sector compiles to the same bytes as before. On TombEngine both kinds of affected sector get a flat step
+  half. On the classic engines a diagonal wall over a tilted subdivision gets a flat floor in front of it (the base
+  height of the sector, to which the triangle offsets are added, is now the height of that floor), and a sloped
+  diagonal step compiles as before with the new warning.

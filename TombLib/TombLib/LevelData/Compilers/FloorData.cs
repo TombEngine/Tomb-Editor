@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.NG;
 using TombLib.Wad.Catalog;
 
@@ -812,7 +813,12 @@ namespace TombLib.LevelData.Compilers
             return (ushort)index;
         }
 
-        private struct RoomSectorShape
+#nullable enable
+        /// <summary>
+        /// The collision shape of a floor or ceiling of a sector, in clicks. The heights are those of the first triangle at its three corners and of the
+        /// second triangle at its own corner; at the two corners on the diagonal the second triangle is <see cref="DiagonalStep"/> higher.
+        /// </summary>
+        internal struct RoomSectorShape
         {
             public readonly bool SplitDirectionIsXEqualsZ;
             public readonly bool SplitPortalFirst;
@@ -825,25 +831,25 @@ namespace TombLib.LevelData.Compilers
             public readonly int HeightXpZp;
             public readonly int DiagonalStep;
 
+            /// <summary>
+            /// Gets whether the surface is a diagonal step whose flat half the triangle encoding cannot write: the main half slopes along the diagonal,
+            /// and the two triangles share the corner values on the diagonal, so the step half gets the same slope.
+            /// </summary>
+            public readonly bool StepHalfIsApproximated;
+
             public RoomSectorShape(Sector sector, bool floor, Room.RoomConnectionType portalType, bool wall)
             {
                 var surface = floor ? sector.Floor.WorldToClicks() : sector.Ceiling.WorldToClicks();
-
-                HeightXnZn = surface.XnZn;
-                HeightXpZn = surface.XpZn;
-                HeightXnZp = surface.XnZp;
-                HeightXpZp = surface.XpZp;
-                SplitDirectionIsXEqualsZ = surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
+                var ghost = default(SectorSurface);
 
                 if (sector.HasGhostBlock && sector.GhostBlock.Valid)
-                {
-                    var ghostBlockSurface = floor ? sector.GhostBlock.Floor.WorldToClicks() : sector.GhostBlock.Ceiling.WorldToClicks();
+                    ghost = floor ? sector.GhostBlock.Floor.WorldToClicks() : sector.GhostBlock.Ceiling.WorldToClicks();
 
-                    HeightXnZn += ghostBlockSurface.XnZn;
-                    HeightXpZn += ghostBlockSurface.XpZn;
-                    HeightXnZp += ghostBlockSurface.XnZp;
-                    HeightXpZp += ghostBlockSurface.XpZp;
-                }
+                HeightXnZn = surface.XnZn + ghost.XnZn;
+                HeightXpZn = surface.XpZn + ghost.XpZn;
+                HeightXnZp = surface.XnZp + ghost.XnZp;
+                HeightXpZp = surface.XpZp + ghost.XpZp;
+                SplitDirectionIsXEqualsZ = surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
 
                 switch (portalType)
                 {
@@ -918,7 +924,57 @@ namespace TombLib.LevelData.Compilers
                     default:
                         throw new ArgumentOutOfRangeException();
                 }
+
+                // The editor draws the step half of a diagonal step flat at the height of its apex. The two triangles share the corner values, so
+                // this is written exactly only while the main half is level along the diagonal; otherwise the step half gets the slope of the main half.
+                if (!MainHalfSlopesAlongDiagonal(surface))
+                    return;
+
+                if (!wall)
+                {
+                    StepHalfIsApproximated = true;
+                    return;
+                }
+
+                // On a diagonal wall the main half is the wall: it is raised out of reach whatever its shape, so the corner values describe the walkable
+                // step half alone, with the wall corner on its plane.
+                int apex = surface.DiagonalSplit switch
+                {
+                    DiagonalSplit.XnZn => surface.XpZp,
+                    DiagonalSplit.XnZp => surface.XpZn,
+                    DiagonalSplit.XpZn => surface.XnZp,
+                    _ => surface.XnZn
+                };
+
+                HeightXnZn = apex + ghost.XnZn;
+                HeightXpZn = apex + ghost.XpZn;
+                HeightXnZp = apex + ghost.XnZp;
+                HeightXpZp = apex + ghost.XpZp;
+                DiagonalStep = 0;
+
+                switch (surface.DiagonalSplit)
+                {
+                    case DiagonalSplit.XnZn:
+                        HeightXnZn = HeightXnZp + HeightXpZn - HeightXpZp;
+                        break;
+                    case DiagonalSplit.XnZp:
+                        HeightXnZp = HeightXnZn + HeightXpZp - HeightXpZn;
+                        break;
+                    case DiagonalSplit.XpZn:
+                        HeightXpZn = HeightXnZn + HeightXpZp - HeightXnZp;
+                        break;
+                    case DiagonalSplit.XpZp:
+                        HeightXpZp = HeightXnZp + HeightXpZn - HeightXnZn;
+                        break;
+                }
             }
+
+            private static bool MainHalfSlopesAlongDiagonal(SectorSurface surface) => surface.DiagonalSplit switch
+            {
+                DiagonalSplit.XnZn or DiagonalSplit.XpZp => surface.XnZp != surface.XpZn,
+                DiagonalSplit.XnZp or DiagonalSplit.XpZn => surface.XnZn != surface.XpZp,
+                _ => false
+            };
 
             public int Max => Math.Max(Math.Max(HeightXnZn, HeightXnZp), Math.Max(HeightXpZn, HeightXpZp));
             public int Min => Math.Min(Math.Min(HeightXnZn, HeightXnZp), Math.Min(HeightXpZn, HeightXpZp));
@@ -927,6 +983,7 @@ namespace TombLib.LevelData.Compilers
             public bool IsSplit => HeightXnZn - HeightXnZp != HeightXpZn - HeightXpZp || HeightXnZn - HeightXpZn != HeightXnZp - HeightXpZp ||
                 DiagonalStep != 0 || SplitPortalSecond != SplitPortalFirst || SplitWallFirst != SplitWallSecond;
         }
+#nullable restore
 
         // Portal type {no, first, second}, {Floor, Ceiling}, {Bisecting, NotBisecting}
         private static readonly byte[,,] FunctionTriangleLookUp = new byte[3, 2, 2] {
@@ -959,9 +1016,15 @@ namespace TombLib.LevelData.Compilers
         }
 #nullable restore
 
-        private void BuildFloorDataCollision(RoomSectorShape shape, int oppositeExtreme, bool isCeiling, List<ushort> outFloorData, ref int lastFloorDataFunction,
+        internal void BuildFloorDataCollision(RoomSectorShape shape, int oppositeExtreme, bool isCeiling, List<ushort> outFloorData, ref int lastFloorDataFunction,
             Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
         {
+            if (shape.StepHalfIsApproximated && game.SupportsSplits())
+            {
+                _progressReporter.ReportWarn("Diagonal " + (isCeiling ? "ceiling" : "floor") + " step in room '" + reportRoom + "' at " + reportPos +
+                    " is on a sector that slopes along the diagonal. The engine can't keep the flat half flat, so its collision follows the slope of the other half.");
+            }
+
             if (shape.IsSplit && game.SupportsSplits())
             { // Build a triangulated slope
                 int bisectingIndex = shape.SplitDirectionIsXEqualsZ ? 1 : 0;
@@ -1124,7 +1187,7 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        private int GetBalancedRealHeight(RoomSectorShape shape, int oppositeExtreme, bool isCeiling)
+        internal int GetBalancedRealHeight(RoomSectorShape shape, int oppositeExtreme, bool isCeiling)
         {
             int heightXnZn = shape.HeightXnZn;
             int heightXnZp = shape.HeightXnZp;
