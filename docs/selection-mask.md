@@ -92,6 +92,9 @@ Storage: `Bounds` + `ulong[]? _bits` (null = every cell of Bounds) + `Dictionary
 (default = Start..End). `Area` is removed; `Bounds => Region.Bounds` (get only). `None` stays.
 
 ### 2.2 The unit of selection: cell = (sector, part)
+Decision (owner, 2026-12-20): a part is the whole sector or one diagonal half, and nothing finer is planned. Finer
+shapes come from detail geometry (vertex pulling, `docs/detail-geometry.md`), not from smaller sector parts, so
+`SectorPart` stays a closed set of Whole and Half and nothing is designed for quarters or other subdivisions.
 `SectorPart` = Whole, or Half(corner, surface): `corner` is the triangle's off-diagonal corner (SectorEdge XnZp/XpZp/
 XpZn/XnZn), `surface` is floor or ceiling (they split independently). Geometric naming is used on purpose: face names
 do not map to fixed triangles (RoomGeometry.cs:578-640: `face1` is the flat triangle for XpZn/XnZn but the sloped one
