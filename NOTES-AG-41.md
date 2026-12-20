@@ -19,7 +19,7 @@ Refusals (unknown id, taken id, out-of-range value, blank name, bad sample name,
 `InvalidArguments` runs and change nothing.
 
 Every `SoundDetails` and `CatalogSummary` answer carries a `Fingerprint`: sixteen hexadecimal digits of a SHA-256 over
-the content of the sound (or of all sounds, in id order), computed by `SoundTool/Undo/SoundFingerprint.cs` from
+the content of the sound (or of all sounds, in id order), computed by `SoundTool/Commands/SoundFingerprint.cs` from
 `SoundState`. It changes whenever a property, a sample, an id or the set of sounds changes. No command takes a
 fingerprint yet; refusing a stale one is the conflict check that builds on it.
 

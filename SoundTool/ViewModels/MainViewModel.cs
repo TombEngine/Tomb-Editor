@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Nickelony.Toolkit.Undo;
 using NLog;
+using SoundTool.Commands;
 using SoundTool.Services;
 using SoundTool.Settings;
 using SoundTool.Undo;

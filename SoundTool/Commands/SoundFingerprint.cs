@@ -1,11 +1,12 @@
 #nullable enable
 
+using SoundTool.Undo;
 using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SoundTool.Undo;
+namespace SoundTool.Commands;
 
 /// <summary>
 /// Computes a short fingerprint of the content of sounds, so that an agent can tell whether a sound or the catalog changed since it read them.
