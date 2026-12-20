@@ -6,11 +6,10 @@
     <Compile Include="$(MSBuildThisFileDirectory)SharedSources\GlobalPaths.cs" Link="GlobalPaths.cs" />
   </ItemGroup>
 
-  <!-- A package ships its native libraries for every platform it supports (SkiaSharp, Blake3, Assimp, DirectXTex and the others bring libraries of the Linux, macOS and Windows platforms, tens of MB
-       that a build for one platform does not use). Only the libraries of the platform of the build are copied (runtimes\win-x64 for the x64 build, runtimes\win-x86 for the x86 one), with the managed Windows
-       assemblies of runtimes\win. The runtime identifier of the build is not set, which would change the whole build; the unused copies are taken out of the files that are copied, so a build and a publish
-       are pruned alike. Only a build for x64 or x86 is filtered: the platform of another build (AnyCPU) has no folder of its own, and filtering it would drop every native library. -->
-  <Target Name="DropUnusedNativeRuntimes" AfterTargets="ResolvePackageAssets" Condition="'$(NormalizedPlatform)' == 'x64' Or '$(NormalizedPlatform)' == 'x86'">
+  <!-- Windows editor builds share an output directory and only ship the native assets for
+       their chosen architecture. Portable builds keep NuGet runtime selection intact. -->
+  <Target Name="DropUnusedNativeRuntimes" AfterTargets="ResolvePackageAssets"
+          Condition="'$(RuntimeIdentifier)' == '' and $(NETCoreSdkRuntimeIdentifier.StartsWith('win-')) and ('$(NormalizedPlatform)' == 'x64' or '$(NormalizedPlatform)' == 'x86')">
     <PropertyGroup>
       <KeptRuntimeFolder>runtimes/win-$(NormalizedPlatform)/</KeptRuntimeFolder>
     </PropertyGroup>
