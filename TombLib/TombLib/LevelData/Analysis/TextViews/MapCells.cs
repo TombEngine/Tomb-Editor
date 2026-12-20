@@ -5,7 +5,7 @@ using TombLib.LevelData.SectorEnums;
 namespace TombLib.LevelData.Analysis.TextViews;
 
 /// <summary>
-/// The cells that a map (<see cref="RoomTextMap"/>) draws in its plan, floor and ceiling grids, one sector at a time. A blueprint (<see cref="Blueprints.RoomBlueprint"/>) compares
+/// The cells that a map (<see cref="RoomTextMap"/>) draws in its plan, floor and ceiling grids, one sector at a time. A blueprint (<c>RoomBlueprint</c>) compares
 /// its cells with these to tell which sectors it changes.
 /// </summary>
 internal static class MapCells
