@@ -253,16 +253,16 @@ public sealed class WadObjectPreviewRendererTests
         using var viewport = new WadViewportRenderer(device);
         using var surface = new OffscreenSurface(device, 65, 65);
 
-        byte[] Draw()
+        byte[] Draw(bool animated = true)
         {
             viewport.Begin();
-            return surface.Draw(Vector4.Zero, commands => viewport.DrawSkin(commands, mesh, pose, Matrix4x4.Identity));
+            return surface.Draw(Vector4.Zero, commands => viewport.DrawSkin(commands, mesh, pose, Matrix4x4.Identity, animated));
         }
 
         var left = new Ray(new Vector3(-0.5f, -0.5f, 0), Vector3.UnitZ);
         var right = new Ray(new Vector3(0.5f, -0.5f, 0), Vector3.UnitZ);
-        var pixels = Draw();
-        Assert.IsTrue(pixels[(48 * 65 + 16) * 4 + 3] > 0);
+        var bindPixels = Draw();
+        Assert.IsTrue(bindPixels[(48 * 65 + 16) * 4 + 3] > 0);
         float nearest = 0.25f;
         Assert.AreEqual(-1, viewport.PickSkinBone(left, ref nearest));
         nearest = float.PositiveInfinity;
@@ -274,10 +274,16 @@ public sealed class WadObjectPreviewRendererTests
         pose.AnimationTransforms[0] = Matrix4x4.CreateTranslation(0.8f, 0.0f, 0.0f);
         nearest = float.PositiveInfinity;
         Assert.AreEqual(0, viewport.PickSkinBone(left, ref nearest));
-        pixels = Draw();
-        Assert.AreEqual(0, (int)pixels[(48 * 65 + 16) * 4 + 3]);
+        var animatedPixels = Draw();
+        Assert.AreEqual(0, (int)animatedPixels[(48 * 65 + 16) * 4 + 3]);
         nearest = float.PositiveInfinity;
         Assert.AreEqual(-1, viewport.PickSkinBone(left, ref nearest));
+
+        CollectionAssert.AreEqual(bindPixels, Draw(animated: false));
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(0, viewport.PickSkinBone(left, ref nearest));
+        CollectionAssert.AreEqual(animatedPixels, Draw());
+
         viewport.Begin();
         Assert.AreEqual(-1, viewport.PickSkinBone(right, ref nearest));
         Assert.AreEqual(0, device.ValidationErrorCount);

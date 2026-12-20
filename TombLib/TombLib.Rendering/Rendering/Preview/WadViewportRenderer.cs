@@ -47,8 +47,8 @@ public sealed class WadViewportRenderer : IDisposable
         _labels.Clear();
     }
 
-    /// <summary>Uses the pose shown by the animation controls, including interpolated frames.</summary>
-    public void DrawSkin(ICommandList commands, WadMesh skin, AnimationPose source, Matrix4x4 viewProjection)
+    /// <summary>Draws the interpolated pose or the unmodified bind mesh when the animation has no frames.</summary>
+    public void DrawSkin(ICommandList commands, WadMesh skin, AnimationPose source, Matrix4x4 viewProjection, bool animated)
     {
         if (_source != source || _palette.Length != source.BindPoseTransforms.Count)
         {
@@ -63,8 +63,15 @@ public sealed class WadViewportRenderer : IDisposable
             }
         }
 
-        for (int i = 0; i < _palette.Length; i++)
-            _palette[i] = _inverseBind[i] * source.AnimationTransforms[i];
+        if (animated)
+        {
+            for (int i = 0; i < _palette.Length; i++)
+                _palette[i] = _inverseBind[i] * source.AnimationTransforms[i];
+        }
+        else
+        {
+            Array.Fill(_palette, Matrix4x4.Identity);
+        }
 
         Objects.RenderSkin(commands, skin, viewProjection, _palette);
         _visibleSkin = skin;

@@ -204,7 +204,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         viewport.Objects.FlushMeshBatch(commands, viewProjection);
 
         if (showSkin && display.Skin is { } skin)
-            viewport.DrawSkin(commands, skin, Model, viewProjection);
+            viewport.DrawSkin(commands, skin, Model, viewProjection, animated);
 
         if (selected >= 0)
             viewport.Lines.AddBox(Skin.Meshes[selected].BoundingBox, Model.AnimationTransforms[selected], 0xFF0000FF);
