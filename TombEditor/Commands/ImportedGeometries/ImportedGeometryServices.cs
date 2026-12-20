@@ -3,7 +3,6 @@
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
@@ -34,22 +33,23 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
     /// <inheritdoc />
     public ImportedGeometryListResult List(ImportedGeometryListArguments arguments)
     {
-        Level level = Level;
-        List<ImportedGeometry> models = level.Settings.ImportedGeometries;
-        ImportedGeometryInstance[] placed = [.. level.ExistingRooms.SelectMany(static room => room.Objects.OfType<ImportedGeometryInstance>())];
-        ImportedModelInfo[] all = [.. models.Select((model, index) => Describe(model, index, placed))];
-        (IReadOnlyList<ImportedModelInfo> page, int remaining) = AnswerPage.Take(all, arguments.Offset, arguments.Limit);
-        string[] presets = [.. IOSettingsPresets.GeometryImportSettingsPresets.Select(static preset => preset.Name)];
-        ImportedGeometryListResult result = new(page, presets, all.Length, arguments.Offset, remaining, string.Empty);
+        ImportedModelInfo[] all = Models();
+        ImportedModelInfo[] kept = arguments.Filter is { Length: > 0 } filter
+            ? [.. all.Where(model => model.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) || model.Path.Contains(filter, StringComparison.OrdinalIgnoreCase))]
+            : all;
 
-        return result with { Fingerprint = QueryFingerprint.Of(result) };
+        (IReadOnlyList<ImportedModelInfo> page, int remaining) = AnswerPage.Take(kept, arguments.Offset, arguments.Limit);
+        string[] presets = [.. IOSettingsPresets.GeometryImportSettingsPresets.Select(static preset => preset.Name)];
+
+        // The fingerprint covers every model, not the page, so an index of any page can be checked against it.
+        return new ImportedGeometryListResult(page, presets, kept.Length, arguments.Offset, remaining, QueryFingerprint.Of(all));
     }
 
     /// <inheritdoc />
     public LoadImportedGeometryResult Load(LoadImportedGeometryArguments arguments)
     {
         LevelSettings settings = Level.Settings;
-        string path = ToFullPath(settings, arguments.Path);
+        string path = CommandResources.FullPathOf(settings, arguments.Path);
 
         foreach ((ImportedGeometry loaded, int index) in settings.ImportedGeometries.Select(static (model, index) => (model, index)))
         {
@@ -81,16 +81,37 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
         if (geometry.LoadException is { } exception)
             throw new CommandRefusedException($"The model could not be loaded from '{path}': {exception.Message}", PopupType.Warning);
 
-        if (!Current.EnsureNoResourceChangePending())
-            throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
+        CommandResources.EnsureNoChangePending(Current);
 
         EditorActions.AddImportedGeometryToLevel(geometry).Dispose();
 
-        ImportedGeometryListResult list = List(new ImportedGeometryListArguments());
-        int added = settings.ImportedGeometries.IndexOf(geometry);
-        ImportedGeometryInstance[] placed = [.. Level.ExistingRooms.SelectMany(static room => room.Objects.OfType<ImportedGeometryInstance>())];
+        ImportedModelInfo[] models = Models();
 
-        return new LoadImportedGeometryResult(Describe(geometry, added, placed), list.Fingerprint);
+        return new LoadImportedGeometryResult(models[settings.ImportedGeometries.IndexOf(geometry)], QueryFingerprint.Of(models));
+    }
+
+    /// <inheritdoc />
+    public RemoveImportedGeometryResult Remove(RemoveImportedGeometryArguments arguments)
+    {
+        ImportedModelInfo[] models = Models();
+
+        if (!string.Equals(arguments.Fingerprint, QueryFingerprint.Of(models), StringComparison.Ordinal))
+            throw new CommandRefusedException("The models of the level changed; list them again with importedGeometry.list.", PopupType.Warning);
+
+        if (arguments.Index < 0 || arguments.Index >= models.Length)
+            throw new CommandInvalidArgumentsException($"The level has no model {arguments.Index}; it has {models.Length}.");
+
+        // The settings window removes a model by applying a replacement of the settings; the objects that placed it lose their model, and the undo gives it back to them.
+        LevelSettings replacement = Level.Settings.Clone();
+
+        replacement.ImportedGeometries.RemoveAt(arguments.Index);
+
+        CommandResources.EnsureNoChangePending(Current);
+        Current.UpdateLevelSettingsWithUndo(replacement);
+
+        ImportedModelInfo removed = models[arguments.Index];
+
+        return new RemoveImportedGeometryResult(removed, removed.Objects, List(new ImportedGeometryListArguments()));
     }
 
     /// <inheritdoc />
@@ -99,8 +120,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
         Room room = objects.ResolveRoom(arguments.Room);
         ImportedGeometry model = FindModel(arguments.Model);
 
-        if (arguments.X < 0 || arguments.Z < 0 || arguments.X >= room.NumXSectors || arguments.Z >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The sector ({arguments.X}, {arguments.Z}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
 
         if (!float.IsFinite(arguments.Height))
             throw new CommandInvalidArgumentsException("The height must be a finite number of world units.");
@@ -178,6 +198,14 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
         }
 
         return Describe(instance, changed);
+    }
+
+    private ImportedModelInfo[] Models()
+    {
+        Level level = Level;
+        ImportedGeometryInstance[] placed = [.. level.ExistingRooms.SelectMany(static room => room.Objects.OfType<ImportedGeometryInstance>())];
+
+        return [.. level.Settings.ImportedGeometries.Select((model, index) => Describe(model, index, placed))];
     }
 
     private static ImportedModelInfo Describe(ImportedGeometry model, int index, IReadOnlyList<ImportedGeometryInstance> placed)
@@ -267,24 +295,4 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
 
     private static ImportedGeometryLightingModel CheckLighting(ImportedGeometryLightingModel lighting)
         => Enum.IsDefined(lighting) ? lighting : throw new CommandInvalidArgumentsException($"The lighting model {lighting} is not known.");
-
-    private static string ToFullPath(LevelSettings settings, string path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-            throw new CommandInvalidArgumentsException("The path is empty.");
-
-        string fullPath;
-
-        if (Path.IsPathRooted(path))
-            fullPath = Path.GetFullPath(path);
-        else if (!string.IsNullOrEmpty(settings.LevelFilePath))
-            fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(settings.LevelFilePath) ?? string.Empty, path));
-        else
-            throw new CommandInvalidArgumentsException($"The path '{path}' is relative and the level is not saved yet; give a full path.");
-
-        if (!File.Exists(fullPath))
-            throw new CommandInvalidArgumentsException($"No file is at '{fullPath}'.");
-
-        return fullPath;
-    }
 }

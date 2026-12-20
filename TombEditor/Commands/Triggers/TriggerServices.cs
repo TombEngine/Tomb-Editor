@@ -190,7 +190,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         };
 
         if (!TriggerSlots.IsValid(Settings, draft))
-            throw new CommandInvalidArgumentsException($"The parameters do not fit a {Words(type)} trigger with the target type {Words(targetType)}; triggers.options says what each parameter takes.");
+            throw new CommandInvalidArgumentsException($"The parameters do not fit a {EnumNames.Of(type)} trigger with the target type {EnumNames.Of(targetType)}; triggers.options says what each parameter takes.");
 
         return new Composed(type, targetType, settledTarget, settledTimer, settledExtra, plugin);
     }
@@ -200,12 +200,12 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         if (value is not null)
         {
             if (slot.IsUnused)
-                throw new CommandInvalidArgumentsException($"A {Words(type)} trigger with the target type {Words(targetType)} has no {name}; leave it out.");
+                throw new CommandInvalidArgumentsException($"A {EnumNames.Of(type)} trigger with the target type {EnumNames.Of(targetType)} has no {name}; leave it out.");
 
             ITriggerParameter? settled = value.Number is { } number ? slot.ResolveNumber(number, Level) : raw;
 
             if (settled is null || !slot.Accepts(settled))
-                throw new CommandInvalidArgumentsException($"The {name} of a {Words(type)} trigger with the target type {Words(targetType)} takes {Describe(slot)}.");
+                throw new CommandInvalidArgumentsException($"The {name} of a {EnumNames.Of(type)} trigger with the target type {EnumNames.Of(targetType)} takes {Describe(slot)}.");
 
             CheckEventSet(slot, settled, name);
 
@@ -219,7 +219,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
             return null;
 
         return slot.ResolveNumber(0, Level)
-            ?? throw new CommandInvalidArgumentsException($"Give the {name}: a {Words(type)} trigger with the target type {Words(targetType)} takes {Describe(slot)}.");
+            ?? throw new CommandInvalidArgumentsException($"Give the {name}: a {EnumNames.Of(type)} trigger with the target type {EnumNames.Of(targetType)} takes {Describe(slot)}.");
     }
 
     // The value of a parameter as the agent gave it, before the range of the parameter is known: a number has no words yet.
@@ -286,7 +286,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         IReadOnlyList<TriggerType> types = TriggerSlots.TypesOf(Settings);
 
         if (!types.Contains(type))
-            throw new CommandRefusedException($"{Settings.GameVersion} has no {Words(type)} triggers; it has {string.Join(", ", types.Select(static item => Words(item)))}.", PopupType.Info);
+            throw new CommandRefusedException($"{Settings.GameVersion} has no {EnumNames.Of(type)} triggers; it has {string.Join(", ", types.Select(EnumNames.Of))}.", PopupType.Info);
     }
 
     private void EnsureTargetType(TriggerType type, TriggerTargetType targetType)
@@ -294,7 +294,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         IReadOnlyList<TriggerTargetType> targetTypes = TriggerSlots.TargetTypesOf(Settings, type);
 
         if (!targetTypes.Contains(targetType))
-            throw new CommandRefusedException($"A {Words(type)} trigger in {Settings.GameVersion} has no target type {Words(targetType)}; it has {string.Join(", ", targetTypes.Select(static item => Words(item)))}.", PopupType.Info);
+            throw new CommandRefusedException($"A {EnumNames.Of(type)} trigger in {Settings.GameVersion} has no target type {EnumNames.Of(targetType)}; it has {string.Join(", ", targetTypes.Select(EnumNames.Of))}.", PopupType.Info);
     }
 
     private static void CheckOneShot(bool oneShot, TriggerTargetType targetType)
@@ -443,7 +443,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
             parts.Add($"one of {slot.Choices(Level)?.Count.ToString() ?? "the"} numbers that triggers.options lists with choices");
 
         if (slot.ObjectKinds.Count > 0)
-            parts.Add("an object (" + string.Join(" or ", slot.ObjectKinds.Select(static kind => Words(kind.ToString()))) + ")");
+            parts.Add("an object (" + string.Join(" or ", slot.ObjectKinds.Select(EnumNames.Of)) + ")");
 
         if (slot.TakesRooms)
             parts.Add("a room");
@@ -453,12 +453,4 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
 
         return parts.Count == 0 ? "nothing" : string.Join(" or ", parts);
     }
-
-    private static string Words<T>(T value)
-        where T : struct, Enum
-        => Words(value.ToString());
-
-    // The camel case name of a value, as the arguments of an agent spell it.
-    private static string Words(string name)
-        => char.ToLowerInvariant(name[0]) + name[1..];
 }

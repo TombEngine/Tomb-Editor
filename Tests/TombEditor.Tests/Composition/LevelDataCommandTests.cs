@@ -50,6 +50,7 @@ public class LevelDataCommandTests
         new(CamerasCommandIds.EditSink, CommandKind.Action, "Cameras.EditSink"),
         new(ImportedGeometryCommandIds.List, CommandKind.Query, "ImportedGeometry.List"),
         new(ImportedGeometryCommandIds.Load, CommandKind.Action, "ImportedGeometry.Load"),
+        new(ImportedGeometryCommandIds.Remove, CommandKind.Action, "ImportedGeometry.Remove"),
         new(ImportedGeometryCommandIds.Add, CommandKind.Action, "ImportedGeometry.Add"),
         new(ImportedGeometryCommandIds.Edit, CommandKind.Action, "ImportedGeometry.Edit"),
         new(LevelSetupCommandIds.Get, CommandKind.Query, "LevelSetup.Get"),
@@ -271,6 +272,30 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    public void ARemovedModelLeavesItsObjectsWithoutAModel_AndTheListFilterAndFingerprintCoverEveryPage()
+    {
+        WithRig(rig =>
+        {
+            LoadImportedGeometryResult loaded = rig.Run(ImportedGeometryCommandIds.Load, Json(new { path = ModelFile, name = "Floor quad" })).ReadValue<LoadImportedGeometryResult>()!;
+            ImportedGeometryListResult filtered = rig.Run(ImportedGeometryCommandIds.List, Json(new { filter = "QUAD" })).ReadValue<ImportedGeometryListResult>()!;
+            ImportedGeometryListResult secondPage = rig.Run(ImportedGeometryCommandIds.List, Json(new { offset = 1, limit = 1 })).ReadValue<ImportedGeometryListResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "Floor quad" }, filtered.Models.Select(static model => model.Name).ToArray(), "The filter matches the name or the path, ignoring case.");
+            Assert.AreEqual(1, filtered.Total);
+            Assert.AreEqual(loaded.Fingerprint, filtered.Fingerprint, "The fingerprint covers every model, whatever the filter.");
+            Assert.AreEqual(loaded.Fingerprint, secondPage.Fingerprint, "The fingerprint covers every model, whatever the page.");
+
+            RemoveImportedGeometryResult removed = rig.Run(ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint = secondPage.Fingerprint })).ReadValue<RemoveImportedGeometryResult>()!;
+
+            Assert.AreEqual("Crate", removed.Removed.Name);
+            Assert.AreEqual(1, removed.ObjectsWithoutModel, "The fixture places the crate once.");
+            Assert.IsNull(rig.Handles.Imported!.Model, "The object stays without a model.");
+            Assert.IsNotNull(rig.Handles.Imported.Room, "The object stays in its room.");
+            CollectionAssert.AreEqual(new[] { "Floor quad" }, removed.List.Models.Select(static model => model.Name).ToArray(), "The later model moved down to index 0.");
+        });
+    }
+
+    [TestMethod]
     public void EveryCoreRunsWithStrictDialogs_AndShowsNothing()
     {
         foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in StrictCases())
@@ -311,6 +336,7 @@ public class LevelDataCommandTests
         yield return (CamerasCommandIds.EditSink, Done, (editor, handles) => Json(new { sink = Target(editor, handles.Sink), strength = 10 }));
         yield return (ImportedGeometryCommandIds.List, Done, (_, _) => "{}");
         yield return (ImportedGeometryCommandIds.Load, Done, (_, _) => Json(new { path = ModelFile, scale = 1 }));
+        yield return (ImportedGeometryCommandIds.Remove, Done, (editor, _) => Json(new { index = 0, fingerprint = ModelsFingerprint(editor) }));
         yield return (ImportedGeometryCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 4, z = 4, model = new { index = 0 } }));
         yield return (ImportedGeometryCommandIds.Edit, Done, (editor, handles) => Json(new { geometry = Target(editor, handles.Imported!), scale = 2, hidden = true }));
         yield return (LevelSetupCommandIds.Get, Done, (_, _) => null);
@@ -334,6 +360,7 @@ public class LevelDataCommandTests
         yield return (VolumesCommandIds.Edit, CommandRunOutcome.InvalidArguments, (editor, handles) => Json(new { volume = Target(editor, handles.BoxVolume!), diameter = 512 }));
         yield return (FlipMapsCommandIds.AddRoom, CommandRunOutcome.Unavailable, (_, _) => Json(new { room = 0, group = 1 }));
         yield return (LevelSetupCommandIds.RemoveWad, CommandRunOutcome.Unavailable, (_, _) => Json(new { index = 0, fingerprint = "0000000000000000" }));
+        yield return (ImportedGeometryCommandIds.Remove, CommandRunOutcome.Unavailable, (_, _) => Json(new { index = 0, fingerprint = "0000000000000000" }));
     }
 
     private static IEnumerable<(string Name, Func<DataRig, (string Id, string? Arguments)> Build)> UndoCases()
@@ -353,6 +380,7 @@ public class LevelDataCommandTests
         yield return ("edit flyby", static rig => (CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybySecond), number = 5, flags = 3, depthOfField = new { mode = "front", distance = 2048, range = 512, strength = 0.5 } })));
         yield return ("edit sink", static rig => (CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Editor, rig.Handles.Sink), strength = 32 })));
         yield return ("load model", static rig => (ImportedGeometryCommandIds.Load, Json(new { path = ModelFile })));
+        yield return ("remove model", static rig => (ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint = ModelsFingerprint(rig.Editor) })));
         yield return ("add imported geometry", static rig => (ImportedGeometryCommandIds.Add, Json(new { room = 0, x = 4, z = 4, model = new { name = "Crate" }, height = 256, rotationY = 90 })));
         yield return ("edit imported geometry", static rig => (ImportedGeometryCommandIds.Edit, Json(new { geometry = Target(rig.Editor, rig.Handles.Imported!), color = new { r = 0.5, g = 0.5, b = 1 }, lightingModel = "noLighting" })));
         yield return ("edit level settings", static rig => (LevelSetupCommandIds.Edit, Json(new { fastMode = true, texturePadding = 16, selectSounds = new[] { 9 }, deselectSounds = new[] { 3 } })));
@@ -383,6 +411,15 @@ public class LevelDataCommandTests
         yield return ("a flyby number above 255", Ten, Invalid, static rig => (CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybyFirst), number = 256 })));
         yield return ("a one shot volume event", Ten, Invalid, static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, rig.Handles.StringTrigger), oneShot = true })));
         yield return ("an unknown event set", Ten, Invalid, static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, rig.Handles.StringTrigger), target = new { text = "No such set" } })));
+        yield return ("an option that Tomb Engine does not use", Ten, Refused, static rig => (LevelSetupCommandIds.Edit, Json(new { fastMode = true, quickStart = true })));
+        yield return ("a model removed with a stale fingerprint", Ten, Refused, static rig =>
+        {
+            string fingerprint = ModelsFingerprint(rig.Editor);
+
+            rig.Run(ImportedGeometryCommandIds.Load, Json(new { path = ModelFile })).AssertCompleted();
+
+            return (ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint }));
+        });
         yield return ("a texture padding above 128", Ten, Invalid, static rig => (LevelSetupCommandIds.Edit, Json(new { texturePadding = 200 })));
         yield return ("a missing wad file", Ten, Invalid, static rig => (LevelSetupCommandIds.AddWads, Json(new { paths = new[] { Path.Combine(s_files.Value, "missing.wad2") } })));
         yield return ("an imported model loaded twice", Ten, Refused, static rig =>
@@ -415,6 +452,10 @@ public class LevelDataCommandTests
 
         return folder;
     }
+
+    // The fingerprint of the models of the level, which importedGeometry.remove checks.
+    private static string ModelsFingerprint(Editor editor)
+        => new ImportedGeometryServices(new EditorAccessor(() => editor), ObjectServices.For(editor)).List(new ImportedGeometryListArguments()).Fingerprint;
 
     // Adds a wad or a catalog to the level of a run and gives the arguments of its removal: its index with the fingerprint of the settings.
     private static string WithFile(Editor editor, Func<LevelSettings, int> add)

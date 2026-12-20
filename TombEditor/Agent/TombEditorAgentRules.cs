@@ -29,9 +29,11 @@ namespace TombEditor.Agent;
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
-/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, and the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>.
+/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, what a trigger
+/// can be (<c>triggers.options</c>), and the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
-/// texture and editing an animated set are undo steps of the level settings, like the other edits), and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
+/// texture and editing an animated set are undo steps of the level settings, like the other edits), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
+/// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs, and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
 /// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>). Every one of them takes its rooms, sectors and objects as arguments and never
 /// reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
@@ -210,6 +212,7 @@ public static class TombEditorAgentRules
         // Imported geometry.
         ImportedGeometryCommandIds.List,
         ImportedGeometryCommandIds.Load,
+        ImportedGeometryCommandIds.Remove,
         ImportedGeometryCommandIds.Add,
         ImportedGeometryCommandIds.Edit,
 

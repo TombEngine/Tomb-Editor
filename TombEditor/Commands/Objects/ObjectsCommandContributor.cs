@@ -138,8 +138,7 @@ public sealed class ObjectsCommandContributor(
     {
         Room room = objects.ResolveRoom(arguments.Room);
 
-        if (arguments.X < 0 || arguments.Z < 0 || arguments.X >= room.NumXSectors || arguments.Z >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The sector ({arguments.X}, {arguments.Z}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
 
         return objects.Describe(objects.MoveLara(room, new VectorInt2(arguments.X, arguments.Z)));
     }

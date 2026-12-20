@@ -130,11 +130,11 @@ public sealed record LevelSettingsResult(
 /// <summary>What <c>levelSettings.edit</c> answers.</summary>
 /// <param name="Settings">The settings after the change.</param>
 /// <param name="Changed">The names of what changed.</param>
-/// <param name="Notes">What the game version does not use.</param>
+/// <param name="Notes">The selected sounds that no catalog holds.</param>
 public sealed record EditLevelSettingsResult(
     [property: Description("The level settings after the change, as levelSettings.get answers them.")] LevelSettingsResult Settings,
     [property: Description("The names of the arguments whose values changed; empty when the level already had them, and then no undo step was made.")] IReadOnlyList<string> Changed,
-    [property: Description("The options given that the game version does not use, and sounds that no catalog holds.")] IReadOnlyList<string> Notes);
+    [property: Description("The sounds selected that no sound catalog of the level holds; the compiler leaves them out until one does.")] IReadOnlyList<string> Notes);
 
 /// <summary>What <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> answer.</summary>
 /// <param name="Engine">The game version.</param>

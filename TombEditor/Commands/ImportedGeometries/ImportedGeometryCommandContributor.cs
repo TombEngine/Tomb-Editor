@@ -10,8 +10,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.ImportedGeometries;
 
 /// <summary>
-/// The ImportedGeometries command group: the Query <c>importedGeometry.list</c> and the Actions <c>importedGeometry.load</c>, <c>importedGeometry.add</c> and <c>importedGeometry.edit</c>
-/// (<see cref="IImportedGeometryServices"/>). The group claims no legacy command: the commands of the menu browse for a file and open the import window.
+/// The ImportedGeometries command group: the Query <c>importedGeometry.list</c> and the Actions <c>importedGeometry.load</c>, <c>importedGeometry.remove</c>, <c>importedGeometry.add</c> and
+/// <c>importedGeometry.edit</c> (<see cref="IImportedGeometryServices"/>). The group claims no legacy command: the commands of the menu browse for a file and open the import window.
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -37,6 +37,7 @@ public sealed class ImportedGeometryCommandContributor(
     {
         yield return Query<ImportedGeometryListArguments, ImportedGeometryListResult>(ImportedGeometryCommandIds.List, "ImportedGeometry.List", services.List);
         yield return Core<LoadImportedGeometryArguments, LoadImportedGeometryResult>(ImportedGeometryCommandIds.Load, "ImportedGeometry.Load", services.Load);
+        yield return Core<RemoveImportedGeometryArguments, RemoveImportedGeometryResult>(ImportedGeometryCommandIds.Remove, "ImportedGeometry.Remove", services.Remove);
         yield return Core<AddImportedGeometryArguments, ImportedGeometryResult>(ImportedGeometryCommandIds.Add, "ImportedGeometry.Add", services.Add);
         yield return Core<EditImportedGeometryArguments, ImportedGeometryResult>(ImportedGeometryCommandIds.Edit, "ImportedGeometry.Edit", services.Edit);
     }

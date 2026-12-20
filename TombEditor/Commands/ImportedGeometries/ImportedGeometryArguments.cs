@@ -7,9 +7,11 @@ using TombLib.LevelData;
 namespace TombEditor.Commands.ImportedGeometries;
 
 /// <summary>The arguments of <c>importedGeometry.list</c>.</summary>
+/// <param name="Filter">The text that the name or the path of a listed model holds.</param>
 /// <param name="Offset">How many models to skip.</param>
 /// <param name="Limit">The most models to list.</param>
 public sealed record ImportedGeometryListArguments(
+    [property: Description("Lists only the models whose name or path holds this text, ignoring case; left out, every model.")] string? Filter = null,
     [property: Description("How many models to skip, from 0, for the next page.")] int Offset = 0,
     [property: Description("The most models to list, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);
 
@@ -66,3 +68,10 @@ public sealed record EditImportedGeometryArguments(
     [property: Description("Whether the edges of the model are sharp (no smoothing of the normals); left out, it stays.")] bool? SharpEdges = null,
     [property: Description("Whether the object is hidden in the game; left out, it stays.")] bool? Hidden = null,
     [property: Description("Whether the model uses alpha test instead of alpha blending; left out, it stays.")] bool? AlphaTest = null);
+
+/// <summary>The arguments of <c>importedGeometry.remove</c>.</summary>
+/// <param name="Index">The index of the model.</param>
+/// <param name="Fingerprint">The fingerprint of the list that the index comes from.</param>
+public sealed record RemoveImportedGeometryArguments(
+    [property: Description("The index of the model, as importedGeometry.list gives it.")] int Index,
+    [property: Description("The fingerprint of the answer of importedGeometry.list that the index comes from; the command refuses when the models changed since.")] string Fingerprint);

@@ -28,24 +28,33 @@ public sealed record ImportedModelInfo(
 /// <summary>What <c>importedGeometry.list</c> answers.</summary>
 /// <param name="Models">The models of the page.</param>
 /// <param name="Presets">The names of the import presets.</param>
-/// <param name="Total">The number of models.</param>
+/// <param name="Total">The number of models that the filter keeps.</param>
 /// <param name="Offset">The offset of the page.</param>
 /// <param name="Remaining">The number of models after the page.</param>
-/// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
+/// <param name="Fingerprint">The fingerprint of every model of the level.</param>
 public sealed record ImportedGeometryListResult(
     [property: Description("The models of the page, in the order of their indexes.")] IReadOnlyList<ImportedModelInfo> Models,
     [property: Description("The names of the import presets that importedGeometry.load takes.")] IReadOnlyList<string> Presets,
-    [property: Description("The number of models of the level.")] int Total,
+    [property: Description("The number of models that the filter keeps; without a filter, the number of models of the level.")] int Total,
     [property: Description("The number of models skipped before the page.")] int Offset,
     [property: Description("The number of models after the page; pass offset plus the number of models of the page for the next one.")] int Remaining,
-    [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);
+    [property: Description("The fingerprint of every model of the level, the same for each page and filter; it changes when a model is loaded or removed, or a value of a model changes. importedGeometry.remove takes it.")] string Fingerprint);
 
 /// <summary>What <c>importedGeometry.load</c> answers.</summary>
 /// <param name="Model">The new model.</param>
 /// <param name="Fingerprint">The fingerprint of <c>importedGeometry.list</c> after the load.</param>
 public sealed record LoadImportedGeometryResult(
     [property: Description("The model as importedGeometry.list shows it, with its index.")] ImportedModelInfo Model,
-    [property: Description("The fingerprint of the first page of importedGeometry.list after the load.")] string Fingerprint);
+    [property: Description("The fingerprint of importedGeometry.list after the load.")] string Fingerprint);
+
+/// <summary>What <c>importedGeometry.remove</c> answers.</summary>
+/// <param name="Removed">The model that was removed.</param>
+/// <param name="ObjectsWithoutModel">The number of objects that lost their model.</param>
+/// <param name="List">The first page of the list after the removal.</param>
+public sealed record RemoveImportedGeometryResult(
+    [property: Description("The model that was removed, as importedGeometry.list showed it before.")] ImportedModelInfo Removed,
+    [property: Description("The number of imported geometry objects in the rooms that placed the model. They stay in their rooms without a model and are not compiled; give them another model with importedGeometry.edit or delete them with objects.delete.")] int ObjectsWithoutModel,
+    [property: Description("The first page of importedGeometry.list after the removal: the later models moved down one index, and its fingerprint is new.")] ImportedGeometryListResult List);
 
 /// <summary>What <c>importedGeometry.add</c> and <c>importedGeometry.edit</c> answer.</summary>
 /// <param name="Object">The object with its address.</param>

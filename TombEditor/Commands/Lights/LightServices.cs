@@ -254,8 +254,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
 
     private static void EnsureOpenSector(Room room, int x, int z)
     {
-        if (room.CoordinateInvalid(x, z))
-            throw new CommandInvalidArgumentsException($"The sector ({x}, {z}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(room, x, z);
 
         if (room.Sectors[x, z].IsAnyWall)
             throw new CommandInvalidArgumentsException($"The sector ({x}, {z}) is a wall; place the light in a sector that is open.");

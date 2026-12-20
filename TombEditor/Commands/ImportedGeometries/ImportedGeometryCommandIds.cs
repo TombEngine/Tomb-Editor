@@ -14,6 +14,9 @@ public static class ImportedGeometryCommandIds
     /// <summary>Loads a model file into the level (<see cref="LoadImportedGeometryArguments"/>, answering <see cref="LoadImportedGeometryResult"/>).</summary>
     public const string Load = "importedGeometry.load";
 
+    /// <summary>Removes a model from the level (<see cref="RemoveImportedGeometryArguments"/>, answering <see cref="RemoveImportedGeometryResult"/>).</summary>
+    public const string Remove = "importedGeometry.remove";
+
     /// <summary>Places a model in a room (<see cref="AddImportedGeometryArguments"/>, answering <see cref="ImportedGeometryResult"/>).</summary>
     public const string Add = "importedGeometry.add";
 

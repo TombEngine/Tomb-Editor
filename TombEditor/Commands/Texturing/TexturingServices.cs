@@ -250,7 +250,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (arguments.Paths.Count == 0 || arguments.Paths.Count > MaxLoadedFiles)
             throw new CommandInvalidArgumentsException($"Give from 1 to {MaxLoadedFiles} files; there are {arguments.Paths.Count}.");
 
-        string[] paths = [.. arguments.Paths.Select(path => ToFullPath(settings, path))];
+        string[] paths = [.. arguments.Paths.Select(path => CommandResources.FullPathOf(settings, path))];
         CheckNotLoaded(settings, paths);
 
         // The textures keep paths relative to the level folder, as the Load texture dialog stores them, so they still load when the project folder moves.
@@ -260,7 +260,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (failures.Length > 0)
             throw new CommandRefusedException("No texture was loaded, because these files could not be read: " + string.Join("; ", failures), PopupType.Warning);
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
 
         using (Current.BeginResourceChange(changed => changed.Textures.AddRange(loaded)))
         {
@@ -283,7 +283,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         int faces = Level.ExistingRooms.Sum(room => room.Sectors.Cast<Sector>().Sum(sector => sector.GetFaceTextures().Values.Count(area => area.Texture == texture)));
         int frames = Level.Settings.AnimatedTextureSets.Sum(set => set.Frames.Count(frame => frame.Texture == texture));
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
         EditorActions.RemoveTexture(texture);
 
         return new RemoveTextureResult(name, faces, frames, levelInfo.ListTextures().Fingerprint);
@@ -308,7 +308,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         LevelSettings replacement = settings.Clone();
         replacement.AnimatedTextureSets.Add(set);
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         TextureListResult list = levelInfo.ListTextures();
@@ -342,7 +342,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         SetSpeeds(set, arguments.Fps, arguments.UvRotate, arguments.TenUvRotateDirection, arguments.TenUvRotateSpeed);
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         TextureListResult list = levelInfo.ListTextures();
@@ -362,7 +362,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         replacement.AnimatedTextureSets.RemoveAt(index);
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         return new RemoveAnimatedSetResult(removed, levelInfo.ListTextures().Fingerprint);
@@ -491,26 +491,6 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         return new SectorFaceIdentity(face.X, face.Z, face.Face);
     }
 
-    private static string ToFullPath(LevelSettings settings, string path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-            throw new CommandInvalidArgumentsException("A path is empty.");
-
-        string fullPath;
-
-        if (Path.IsPathRooted(path))
-            fullPath = Path.GetFullPath(path);
-        else if (!string.IsNullOrEmpty(settings.LevelFilePath))
-            fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(settings.LevelFilePath) ?? string.Empty, path));
-        else
-            throw new CommandInvalidArgumentsException($"The path '{path}' is relative and the level is not saved yet; give a full path.");
-
-        if (!File.Exists(fullPath))
-            throw new CommandInvalidArgumentsException($"No file is at '{fullPath}'.");
-
-        return fullPath;
-    }
-
     private static void CheckNotLoaded(LevelSettings settings, string[] paths)
     {
         string? repeated = paths.GroupBy(static path => path, StringComparer.OrdinalIgnoreCase).FirstOrDefault(static group => group.Count() > 1)?.Key;
@@ -525,12 +505,6 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             if (loaded is not null && paths.Contains(loaded, StringComparer.OrdinalIgnoreCase))
                 throw new CommandRefusedException($"The file '{loaded}' is already level texture {index}; nothing was loaded.", PopupType.Info);
         }
-    }
-
-    private void EnsureNoResourceChangePending()
-    {
-        if (!Current.EnsureNoResourceChangePending())
-            throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
     }
 
     private void CheckFingerprint(string fingerprint)

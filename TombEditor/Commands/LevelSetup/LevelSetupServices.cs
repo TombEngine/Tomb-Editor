@@ -143,6 +143,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             changed.Add("engine");
         }
 
+        EnsureUsed(arguments, replacement.GameVersion);
+
         SetPath("gameDirectory", arguments.GameDirectory, settings.GameDirectory, value => replacement.GameDirectory = value, false);
         SetPath("gameLevelFilePath", arguments.GameLevelFilePath, replacement.GameLevelFilePath, value => replacement.GameLevelFilePath = value, false);
         SetPath("gameExecutableFilePath", arguments.GameExecutableFilePath, settings.GameExecutableFilePath, value => replacement.GameExecutableFilePath = value, false);
@@ -200,11 +202,10 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         Set("autoAssignSoundsIfNoSelection", arguments.AutoAssignSoundsIfNoSelection, settings.AutoAssignSoundsIfNoSelection, value => replacement.AutoAssignSoundsIfNoSelection = value);
 
         ChangeSounds(replacement, arguments.SelectSounds, arguments.DeselectSounds, changed, notes);
-        NoteUnused(arguments, replacement.GameVersion, notes);
 
         if (changed.Count > 0)
         {
-            EnsureNoResourceChangePending();
+            CommandResources.EnsureNoChangePending(Current);
             Current.UpdateLevelSettingsWithUndo(replacement);
         }
 
@@ -219,7 +220,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         if (arguments.Paths.Count == 0 || arguments.Paths.Count > MaxLoadedFiles)
             throw new CommandInvalidArgumentsException($"Give from 1 to {MaxLoadedFiles} files; there are {arguments.Paths.Count}.");
 
-        string[] paths = [.. arguments.Paths.Select(path => ToFullPath(settings, path))];
+        string[] paths = [.. arguments.Paths.Select(path => CommandResources.FullPathOf(settings, path))];
 
         CheckNotLoaded(paths, settings.Wads.Select(wad => settings.MakeAbsolute(wad.Path)), "wad");
 
@@ -276,7 +277,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         if (arguments.SwitchEngine)
             SwitchEngine(replacement, notes);
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         return Resources(before, notes);
@@ -296,7 +297,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         replacement.Wads.RemoveAt(arguments.Index);
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         return Resources(settings.GameVersion, []);
@@ -306,7 +307,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
     public LevelResourcesResult AddSoundCatalog(AddSoundCatalogArguments arguments)
     {
         LevelSettings settings = Level.Settings;
-        string path = ToFullPath(settings, arguments.Path);
+        string path = CommandResources.FullPathOf(settings, arguments.Path);
 
         CheckNotLoaded([path], settings.SoundCatalogs.Select(catalog => settings.MakeAbsolute(catalog.Path)), "sound catalog");
 
@@ -322,7 +323,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         if (arguments.SelectAllSounds)
             SelectAll(replacement, catalog);
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         return Resources(settings.GameVersion, []);
@@ -342,7 +343,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         replacement.SoundCatalogs.RemoveAt(arguments.Index);
 
-        EnsureNoResourceChangePending();
+        CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         return Resources(settings.GameVersion, ["The selected sounds stay selected; a sound that no catalog holds any more is left out by the compiler."]);
@@ -421,7 +422,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             changed.Add("selectedSounds");
     }
 
-    private static void NoteUnused(EditLevelSettingsArguments arguments, TRVersion.Game version, List<string> notes)
+    // The level settings window disables an option that the game version does not use, so an agent cannot set one either; the same call may switch to a version that uses it.
+    private static void EnsureUsed(EditLevelSettingsArguments arguments, TRVersion.Game version)
     {
         (LevelOption Option, bool Given, string Name)[] given =
         [
@@ -443,10 +445,12 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             (LevelOption.TrxUseAlternateGroups, arguments.TrxUseAlternateGroups is not null, "trxUseAlternateGroups")
         ];
 
-        foreach ((LevelOption option, bool isGiven, string name) in given)
+        string[] unused = [.. given.Where(entry => entry.Given && !LevelOptionSupport.IsUsed(entry.Option, version)).Select(static entry => entry.Name)];
+
+        if (unused.Length > 0)
         {
-            if (isGiven && !LevelOptionSupport.IsUsed(option, version))
-                notes.Add($"{version} does not use {name}; the value is stored for another game version.");
+            throw new CommandRefusedException(
+                $"{version} does not use {string.Join(", ", unused)}; nothing was changed. Leave them out, or switch the game version in the same call with engine.", PopupType.Info);
         }
     }
 
@@ -500,31 +504,5 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
     {
         if (!string.Equals(fingerprint, Get().Fingerprint, StringComparison.Ordinal))
             throw new CommandRefusedException("The level settings changed; read them again with levelSettings.get.", PopupType.Warning);
-    }
-
-    private void EnsureNoResourceChangePending()
-    {
-        if (!Current.EnsureNoResourceChangePending())
-            throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
-    }
-
-    private static string ToFullPath(LevelSettings settings, string path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-            throw new CommandInvalidArgumentsException("A path is empty.");
-
-        string fullPath;
-
-        if (Path.IsPathRooted(path))
-            fullPath = Path.GetFullPath(path);
-        else if (!string.IsNullOrEmpty(settings.LevelFilePath))
-            fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(settings.LevelFilePath) ?? string.Empty, path));
-        else
-            throw new CommandInvalidArgumentsException($"The path '{path}' is relative and the level is not saved yet; give a full path.");
-
-        if (!File.Exists(fullPath))
-            throw new CommandInvalidArgumentsException($"No file is at '{fullPath}'.");
-
-        return fullPath;
     }
 }

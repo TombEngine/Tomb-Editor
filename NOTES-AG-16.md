@@ -31,13 +31,14 @@ paged (`offset`, `limit` 50 by default, at most 200, with `total` and `remaining
 | `flybys.list` | Query | recommended | Flyby sequences with their cameras in number order, duplicate and missing numbers, the triggers that start each sequence, whether the game version plays flybys and the meaning of the 16 flags. |
 | `flybys.add` | Action | recommended | Adds a flyby camera last in a sequence, or at a number (the later cameras move up by one in the same undo step). Takes the view of the camera before it, as the editor does. |
 | `flybys.edit` | Action | recommended | Sequence, number, timer, speed, field of view, rotation, flags (all, or bits to set and clear), depth of field (Tomb Engine only). |
-| `sinks.edit` | Action | recommended | Strength 1 to 32 as the sink window shows it; stored minus one. |
-| `importedGeometry.list` | Query | recommended | Models with path, import scale, load state and error, triangles, number of placed objects; names of the import presets. |
+| `sinks.edit` | Action | recommended | Strength 1 to 32 as the sink window shows it; stored minus one. The undo step is the editor's property step (`PushObjectPropertyChanged`), which already holds the strength. |
+| `importedGeometry.list` | Query | recommended | Models with path, import scale, load state and error, triangles, number of placed objects; names of the import presets. Filtered by a text in the name or path (ignoring case) and paged; the fingerprint covers every model, so it is the same for each page and filter. |
 | `importedGeometry.load` | Action | recommended | Loads a model file with a preset, scale and name, without a dialog (`EditorActions.AddImportedGeometryToLevel`, one resource-change step). Refuses a file already loaded or unreadable. |
+| `importedGeometry.remove` | Action | recommended | Removes a model by index, checked with the fingerprint of `importedGeometry.list`, by applying a replacement of the settings (`Editor.UpdateLevelSettingsWithUndo`, as the settings window). The objects that placed it stay without a model (`Level.ApplyNewLevelSettings`) and get it back on undo. Answers the removed model, the number of objects that lost it and the first page of the list. |
 | `importedGeometry.add` | Action | recommended | Places a model at the middle of a sector with height, scale and turn. |
 | `importedGeometry.edit` | Action | recommended | Model, scale, tint, lighting model, sharp edges, hidden, alpha test. |
 | `levelSettings.get` | Query | recommended | Game version, paths (stored and resolved), options with those the version does not use, wads and sound catalogs (at most 200 each), counts of selected sounds, textures and models. |
-| `levelSettings.edit` | Action | recommended | Game version (the compiled file extension follows it, as in the settings window), paths, options and selected sounds, applied with `Editor.UpdateLevelSettingsWithUndo`. |
+| `levelSettings.edit` | Action | recommended | Game version (the compiled file extension follows it, as in the settings window), paths, options and selected sounds, applied with `Editor.UpdateLevelSettingsWithUndo`. An option that the game version does not use (after a version change in the same call) is refused, as the settings window disables it. |
 | `wads.add` | Action | **off by default** | Loads wad files without dialogs or messages, first in the list as the Add wad command puts them, with their companion catalogs (all sounds selected), and switches the game version when every wad has one other version. |
 | `wads.remove` | Action | **off by default** | Removes a wad by index, checked with the fingerprint of `levelSettings.get`. Answers the number of missing objects. |
 | `soundCatalogs.add` | Action | **off by default** | Loads a sound catalog, last in the list; `selectAllSounds` optional. |
@@ -57,13 +58,21 @@ Level textures were already covered by AG-14 (`textures.load`, `textures.remove`
   - `LevelData/LevelOptions/LevelOptionSupport.cs`: which level settings options a game version uses.
 - TombEditor:
   - `Undo/ObjectStateUndoInstance.cs` and `Undo/ObjectStateCaptures.cs`: one undo instance for the values of a trigger
-    (area included), camera, flyby camera, sink, volume and imported geometry, which the existing undo instances do
-    not cover (the editor's own trigger, camera and sink windows push no undo).
+    (area included), camera, flyby camera, volume and imported geometry, which the existing undo instances do not
+    cover (the editor's own trigger and camera windows push no undo). A sink uses the existing property step.
+  - Shared by the command groups, each a pure extraction with the same messages: `Commands/CommandResources.cs`
+    (the full path of a file an agent names, and the refusal while a resource change is pending; used by the
+    Texturing, ImportedGeometries and LevelSetup groups), `Commands/RoomSectors.cs` (the check that a sector lies in
+    the room; used by the new groups and by the identical checks of `ObjectServices`, `ObjectsCommandContributor`
+    and `LightServices`), and `Commands/EnumNames.cs` (an enum value in camel case for messages, with the naming
+    policy of the command JSON, so a message spells a value as the arguments do; used by the Triggers, Volumes and
+    Cameras groups).
   - `Commands/LevelInfo/VolumeActivatorFlags.cs`: the activator mapping moved out of `LevelInfoServices` so the event
     set commands share it; `LevelInfoServices` behavior is unchanged.
 - Shared lists touched with only the needed lines: `TombEditorServiceCollectionExtensions` (registration),
-  `TombEditorAgentRules` (ids, `OffByDefault`, the fix-up sentence), the English `TombEditor.json` (six new blocks),
-  the golden `AgentCommands.txt` (27 new blocks), and `TombEditorAgentRulesTests` (queries, the fix-up, the runs).
+  `TombEditorAgentRules` (ids, `OffByDefault`, the remarks on the queries and on what the actions change, the fix-up
+  sentence), the English `TombEditor.json` (six new blocks), the golden `AgentCommands.txt` (28 new blocks), and
+  `TombEditorAgentRulesTests` (queries, the fix-up, the runs).
 
 ## Numbers and where they come from
 
@@ -86,7 +95,9 @@ Level textures were already covered by AG-14 (`textures.load`, `textures.remove`
 
 ## Not verified (Linux only)
 
-- None of the TombEditor tests were run: they need WPF. The new and changed test files compile.
+- None of the TombEditor tests pass on Linux: they need WPF. `LevelDataCommandTests`, `TexturingCommandTests`,
+  `ObjectsCommandTests` and `LightsCommandTests` were started with `Tools/CloudSession/run-tests-linux.sh` and all
+  stop at loading `WindowsBase`, as at the base commit. The new and changed test files compile.
 - The golden blocks were generated on Linux with a scratch tool that calls `CommandDescriptor.Create` with the same
   argument and answer types; the tool reproduced the existing `lights.add` block exactly. Regenerate on Windows with
   `TE_UPDATE_GOLDENS=1` if `TheListOfTheCommandsOfAnAgentIsPinned` disagrees.
@@ -117,7 +128,8 @@ UI to open after running the commands through an agent:
   `flipMaps.remove-room` with the flip room open.
 - The flyby timeline after `flybys.add` with a number, and the flyby window after `flybys.edit`.
 - The camera and sink windows after `cameras.edit` and `sinks.edit`.
-- The imported geometry browser after `importedGeometry.load`; the level settings window after `levelSettings.edit`,
+- The imported geometry browser after `importedGeometry.load` and `importedGeometry.remove` (the placed crate shows
+  as missing, then comes back on undo); the level settings window after `levelSettings.edit`,
   `wads.add` and `soundCatalogs.add`, then undo each.
 
 ## Left out, with the reason
@@ -132,8 +144,19 @@ UI to open after running the commands through an agent:
   answer shows null for unset.
 - A `wads.reload` command: the editor's reload has no undo (it reads the files again), so it would not fit the
   allow-list rules.
-- Moving the private path helper shared by `TexturingServices`, `ImportedGeometryServices` and `LevelSetupServices`
-  to one place: each group keeps a short private copy so that existing code is not changed.
+
+## Review fixes
+
+- Added `importedGeometry.remove` (with a golden block, a strict run, an undo case, a stale-fingerprint refusal and a
+  test of the objects that lose their model).
+- Extracted the duplicated helpers (`CommandResources`, `RoomSectors`, `EnumNames`) and used them in the existing
+  groups that had the same code. The imported geometry load now says "A path is empty." like the other groups.
+- `triggers.add` no longer describes a text parameter as a Lua function: it is the name of an event set.
+- The remarks of `TombEditorAgentRules` name the new queries and what the new actions change.
+- `levelSettings.edit` refuses an option the game version does not use instead of storing it with a note, following
+  the "Engine support stated" rule and the settings window, which disables such options.
+- `sinks.edit` uses the editor's property step; `ObjectStateCaptures.Sink` is gone.
+- `importedGeometry.list` takes a filter.
 
 ## Library candidates (IDEKit)
 

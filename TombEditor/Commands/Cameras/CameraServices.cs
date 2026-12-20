@@ -43,7 +43,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         if (arguments.Mode is { } mode)
         {
             if (!modes.Contains(mode))
-                throw new CommandRefusedException($"A camera in {version} cannot be {Words(mode)}; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {version}: {string.Join(", ", modes.Select(static item => Words(item)))}.", PopupType.Info);
+                throw new CommandRefusedException($"A camera in {version} cannot be {EnumNames.Of(mode)}; locked cameras are from TR4 on and sniper cameras are TR5 only. The modes of {version}: {string.Join(", ", modes.Select(EnumNames.Of))}.", PopupType.Info);
 
             if (mode != camera.CameraMode)
                 changed.Add("mode");
@@ -92,7 +92,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
             notes.Add($"{version} does not use the glide out; only TRNG does.");
 
         if (!modes.Contains(camera.CameraMode))
-            notes.Add($"{version} has no {Words(camera.CameraMode)} cameras.");
+            notes.Add($"{version} has no {EnumNames.Of(camera.CameraMode)} cameras.");
 
         ObjectAddressBook.Entry entry = Find(camera);
 
@@ -118,7 +118,8 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         {
             Editor current = Current;
 
-            current.UndoManager.Push(new ObjectStateUndoInstance(current.UndoManager, sink, ObjectStateCaptures.Sink(sink)));
+            // The property step of the editor already holds the strength of a sink.
+            current.UndoManager.PushObjectPropertyChanged(sink);
             sink.Strength = stored;
             current.ObjectChange(sink, ObjectChangeType.Change);
         }
@@ -174,8 +175,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         Room room = objects.ResolveRoom(arguments.Room);
 
-        if (arguments.X < 0 || arguments.Z < 0 || arguments.X >= room.NumXSectors || arguments.Z >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The sector ({arguments.X}, {arguments.Z}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
 
         if (!float.IsFinite(arguments.Height))
             throw new CommandInvalidArgumentsException("The height must be a finite number of world units.");
@@ -435,12 +435,4 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
     private ObjectAddressBook.Entry Find(ObjectInstance instance)
         => new ObjectAddressBook(Level).Find(instance) ?? throw new InvalidOperationException("The object is not part of the level.");
-
-    private static string Words<T>(T value)
-        where T : struct, Enum
-    {
-        string name = value.ToString();
-
-        return char.ToLowerInvariant(name[0]) + name[1..];
-    }
 }

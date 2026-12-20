@@ -17,6 +17,11 @@ public interface IImportedGeometryServices
     /// <returns>The new model.</returns>
     LoadImportedGeometryResult Load(LoadImportedGeometryArguments arguments);
 
+    /// <summary>Removes a model from the level.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The removed model and the list after the removal.</returns>
+    RemoveImportedGeometryResult Remove(RemoveImportedGeometryArguments arguments);
+
     /// <summary>Places a model in a room.</summary>
     /// <param name="arguments">The arguments.</param>
     /// <returns>The new object.</returns>

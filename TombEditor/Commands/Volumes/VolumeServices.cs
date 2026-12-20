@@ -45,8 +45,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
 
         Room room = objects.ResolveRoom(arguments.Room);
 
-        if (arguments.X < 0 || arguments.Z < 0 || arguments.X >= room.NumXSectors || arguments.Z >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The sector ({arguments.X}, {arguments.Z}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
 
         EventSet? eventSet = arguments.EventSet is { } reference ? FindSet(EventSetKind.Volume, reference).Set : null;
         VolumeInstance volume = arguments.Shape switch
@@ -195,7 +194,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         if (set is VolumeEventSet)
             changed.Add("activators");
 
-        changed.AddRange(events.Where(static script => script.Function.Length > 0).Select(static script => Words(script.Type)).Distinct());
+        changed.AddRange(events.Where(static script => script.Function.Length > 0).Select(static script => EnumNames.Of(script.Type)).Distinct());
 
         return Answer(arguments.Kind, list.Count - 1, changed, []);
     }
@@ -223,7 +222,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
             Event existing = set.Events[script.Type];
 
             if (existing.Mode == EventSetMode.NodeEditor && existing.Nodes.Count > 0 && !arguments.ReplaceNodes)
-                throw new CommandRefusedException($"The event {Words(script.Type)} of the set '{oldName}' runs node chains made in the node editor; pass replaceNodes to replace them with a script function.", PopupType.Warning);
+                throw new CommandRefusedException($"The event {EnumNames.Of(script.Type)} of the set '{oldName}' runs node chains made in the node editor; pass replaceNodes to replace them with a script function.", PopupType.Warning);
         }
 
         var changed = new List<string>();
@@ -239,7 +238,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         if (set is VolumeEventSet volumeSet && activators is { } flags && flags != volumeSet.Activators)
             changed.Add("activators");
 
-        changed.AddRange(events.Where(script => !SameEvent(set.Events[script.Type], script)).Select(static script => Words(script.Type)).Distinct());
+        changed.AddRange(events.Where(script => !SameEvent(set.Events[script.Type], script)).Select(static script => EnumNames.Of(script.Type)).Distinct());
 
         if (changed.Count == 0)
             return Answer(arguments.Kind, index, changed, []);
@@ -385,16 +384,16 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         foreach (EventScript script in events)
         {
             if (!types.Contains(script.Type))
-                throw new CommandInvalidArgumentsException($"A {kind.ToString().ToLowerInvariant()} event set has no event {Words(script.Type)}; it has {string.Join(", ", types.Select(static type => Words(type)))}.");
+                throw new CommandInvalidArgumentsException($"A {kind.ToString().ToLowerInvariant()} event set has no event {EnumNames.Of(script.Type)}; it has {string.Join(", ", types.Select(EnumNames.Of))}.");
 
             if (script.CallCounter < 0)
-                throw new CommandInvalidArgumentsException($"The call counter {script.CallCounter} of {Words(script.Type)} is out of range; give 0 for no limit or more.");
+                throw new CommandInvalidArgumentsException($"The call counter {script.CallCounter} of {EnumNames.Of(script.Type)} is out of range; give 0 for no limit or more.");
         }
 
         IGrouping<EventType, EventScript>? twice = events.GroupBy(static script => script.Type).FirstOrDefault(static group => group.Count() > 1);
 
         if (twice is not null)
-            throw new CommandInvalidArgumentsException($"The event {Words(twice.Key)} is given twice.");
+            throw new CommandInvalidArgumentsException($"The event {EnumNames.Of(twice.Key)} is given twice.");
     }
 
     private static void Apply(Event target, EventScript script)
@@ -491,12 +490,5 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
             ?? throw new InvalidOperationException("The volume is not part of the level.");
 
         return new VolumeResult(new VolumeEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.Rotation(volume), ObjectDetailsReader.Volume(volume, Settings)), changed);
-    }
-
-    private static string Words(EventType type)
-    {
-        string name = type.ToString();
-
-        return char.ToLowerInvariant(name[0]) + name[1..];
     }
 }

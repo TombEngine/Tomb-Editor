@@ -86,19 +86,6 @@ public static class ObjectStateCaptures
         };
     }
 
-    /// <summary>Captures the strength of a sink.</summary>
-    /// <param name="sink">The sink.</param>
-    /// <returns>The capture.</returns>
-    public static Func<Action> Sink(SinkInstance sink)
-    {
-        return () =>
-        {
-            short strength = sink.Strength;
-
-            return () => sink.Strength = strength;
-        };
-    }
-
     /// <summary>Captures the size, the rotation, the event set and the switches of a volume.</summary>
     /// <param name="volume">The volume.</param>
     /// <returns>The capture.</returns>
