@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombLib;
 using TombLib.LevelData;
@@ -385,7 +386,7 @@ public class EraserBrushUndoTests
 
     private static Editor CreateEditor(float radius, float density)
     {
-        EngineCatalog.EnsureLoaded();
+        CatalogSetup.EnsureLoaded();
 
         var editor = UndoTestSupport.CreateEditor();
 

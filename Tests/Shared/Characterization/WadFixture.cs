@@ -17,7 +17,7 @@ namespace TestSupport;
 /// </summary>
 internal static class WadFixture
 {
-    static WadFixture() => CatalogSetup.Ensure();
+    static WadFixture() => CatalogSetup.EnsureLoaded();
 
     /// <summary>
     /// The ids of the objects of <see cref="Create"/>. The TR4 moveables have exactly one Tomb Engine slot each, and the sprite sequence is
