@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Commands;
+using SoundTool.Agent;
 using SoundTool.Commands;
 using SoundTool.ViewModels;
 using System;
@@ -11,6 +12,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services.Abstract;
@@ -40,6 +42,12 @@ public class SoundToolCommandTests
         (SoundToolCommandIds.SoundAdd, CommandKind.Interactive, "SoundAdd"),
         (SoundToolCommandIds.SoundCreate, CommandKind.Action, "SoundCreate"),
         (SoundToolCommandIds.SoundSelect, CommandKind.Action, "SoundSelect"),
+        (SoundToolCommandIds.SoundGet, CommandKind.Query, "SoundGet"),
+        (SoundToolCommandIds.SoundEdit, CommandKind.Action, "SoundEdit"),
+        (SoundToolCommandIds.SoundSetSamples, CommandKind.Action, "SoundSetSamples"),
+        (SoundToolCommandIds.SoundAssignId, CommandKind.Action, "SoundAssignId"),
+        (SoundToolCommandIds.SoundRemove, CommandKind.Action, "SoundRemove"),
+        (SoundToolCommandIds.SoundSetIncluded, CommandKind.Action, "SoundSetIncluded"),
         (SoundToolCommandIds.SoundDelete, CommandKind.Interactive, "SoundDelete"),
         (SoundToolCommandIds.SoundCopy, CommandKind.Action, "SoundCopy"),
         (SoundToolCommandIds.SoundPaste, CommandKind.Action, "SoundPaste"),
@@ -173,6 +181,113 @@ public class SoundToolCommandTests
     }
 
     [TestMethod]
+    public void TheCommandsThatEditSoundsChangeOnlyWhatTheyAreGiven_AndAnswerTheNewState()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(4, "DOOR"));
+            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(9, "WIND"));
+
+            var original = ReadDetails(Run(host, SoundToolCommandIds.SoundGet, new SoundArguments(4)));
+            var catalogBefore = host.ViewModel.GetCatalogSummary();
+
+            var edited = Run(host, SoundToolCommandIds.SoundEdit, new SoundEditArguments(4, Volume: 60, Pitch: -20, Range: 12, Global: true, Mode: WadSoundLoopBehaviour.OneShotWait));
+            var details = ReadDetails(edited);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, edited.Outcome, edited.Message);
+            Assert.AreEqual((60, -20, 12, true, WadSoundLoopBehaviour.OneShotWait), (details.Volume, details.Pitch, details.Range, details.Global, details.Mode));
+            Assert.AreEqual(("DOOR", 100, false), (details.Name, details.Chance, details.Included), "The properties that were not given keep their value.");
+            Assert.AreEqual(9, host.ViewModel.SelectedSound?.Id, "A change of a sound by id does not move the selection.");
+            Assert.AreNotEqual(original.Fingerprint, details.Fingerprint, "The fingerprint of a sound changes when the sound changes.");
+            Assert.AreNotEqual(catalogBefore.Fingerprint, host.ViewModel.GetCatalogSummary().Fingerprint, "The fingerprint of the catalog changes when a sound changes.");
+
+            var samples = ReadDetails(Run(host, SoundToolCommandIds.SoundSetSamples, new SoundSamplesArguments(4, ["door_b", "door_a.wav", "door_b.wav"])));
+
+            CollectionAssert.AreEqual(new[] { "door_b.wav", "door_a.wav", "door_b.wav" }, samples.Samples.ToArray(), "The samples come in the given order, with .wav added.");
+
+            var read = ReadDetails(Run(host, SoundToolCommandIds.SoundGet, new SoundArguments(4)));
+
+            Assert.AreEqual(60, read.Volume);
+            Assert.AreEqual(samples.Fingerprint, read.Fingerprint, "Reading a sound that did not change gives the fingerprint of the last edit.");
+            CollectionAssert.AreEqual(samples.Samples.ToArray(), read.Samples.ToArray());
+
+            var assigned = ReadDetails(Run(host, SoundToolCommandIds.SoundAssignId, new SoundAssignIdArguments(4, 20)));
+
+            Assert.AreEqual((20, "DOOR", 60, 3), (assigned.Id, assigned.Name, assigned.Volume, assigned.Samples.Count), "The sound keeps everything but its id.");
+            CollectionAssert.AreEquivalent(new[] { 9, 20 }, host.ViewModel.Sounds.Select(sound => sound.Id).ToArray());
+
+            var included = Run(host, SoundToolCommandIds.SoundSetIncluded, new SoundSetIncludedArguments([20], true)).ReadValue<CatalogSummary>();
+
+            Assert.IsTrue(included?.Sounds.Single(sound => sound.Id == 20).Included);
+            Assert.IsFalse(included?.Sounds.Single(sound => sound.Id == 9).Included, "The sounds that are not named keep their value.");
+
+            var removed = Run(host, SoundToolCommandIds.SoundRemove, new SoundRemoveArguments([9])).ReadValue<CatalogSummary>();
+
+            CollectionAssert.AreEqual(new[] { 20 }, removed?.Sounds.Select(sound => sound.Id).ToArray());
+            Assert.AreEqual(20, host.ViewModel.SelectedSound?.Id, "The selected sound went, so the selection moved to a sound that is left.");
+
+            Assert.AreEqual(0, host.Dialogs.PromptRequests + host.Dialogs.OpenRequests + host.Dialogs.SaveRequests, "No dialog was asked.");
+            Assert.AreEqual(0, host.Messages.Confirmations);
+        });
+    }
+
+    [TestMethod]
+    public void TheCommandsThatEditSoundsRefuseAValueTheyCannotUse_AndChangeNothing()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(4, "DOOR"));
+            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(5, "TAKEN"));
+
+            var before = host.ViewModel.FindSound(4).ToState();
+
+            void Refused<TArguments>(string id, TArguments arguments, string reason)
+                => Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, id, arguments).Outcome, reason);
+
+            Refused(SoundToolCommandIds.SoundEdit, new SoundEditArguments(4, Volume: 101), "The volume is at most 100 percent.");
+            Refused(SoundToolCommandIds.SoundEdit, new SoundEditArguments(4, Pitch: -101), "The pitch is at least -100 percent.");
+            Refused(SoundToolCommandIds.SoundEdit, new SoundEditArguments(4, Range: 256), "The range is at most 255 sectors.");
+            Refused(SoundToolCommandIds.SoundEdit, new SoundEditArguments(4, Volume: 50, Chance: -1), "The chance is at least 0 percent, and the valid volume is not applied alone.");
+            Refused(SoundToolCommandIds.SoundEdit, new SoundEditArguments(4, Name: " "), "The name is not blank.");
+            Refused(SoundToolCommandIds.SoundEdit, new SoundEditArguments(99, Volume: 50), "No sound has the id.");
+            Refused(SoundToolCommandIds.SoundGet, new SoundArguments(99), "No sound has the id.");
+            Refused(SoundToolCommandIds.SoundSetSamples, new SoundSamplesArguments(4, ["ok.wav", Path.Combine("folder", "inside.wav")]), "A sample is named without a folder.");
+            Refused(SoundToolCommandIds.SoundSetSamples, new SoundSamplesArguments(4, [""]), "A sample name is not blank.");
+            Refused(SoundToolCommandIds.SoundAssignId, new SoundAssignIdArguments(4, 5), "The id is taken.");
+            Refused(SoundToolCommandIds.SoundAssignId, new SoundAssignIdArguments(4, -1), "The id is negative.");
+            Refused(SoundToolCommandIds.SoundRemove, new SoundRemoveArguments([4, 99]), "One id names no sound, so none is removed.");
+            Refused(SoundToolCommandIds.SoundRemove, new SoundRemoveArguments([]), "No sound is named.");
+            Refused(SoundToolCommandIds.SoundSetIncluded, new SoundSetIncludedArguments([4, 99], true), "One id names no sound, so none changes.");
+
+            Assert.AreEqual(before, host.ViewModel.FindSound(4).ToState(), "A refused command changed the sound.");
+            Assert.AreEqual(2, host.ViewModel.Sounds.Count);
+        });
+    }
+
+    [TestMethod]
+    public void EveryCommandThatAnAgentCanReachSaysWhatItDoes()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            foreach (string id in SoundToolAgentRules.Create(host.Host).CommandIds)
+            {
+                Assert.IsTrue(host.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
+
+                string description = descriptor.Description ?? string.Empty;
+
+                Assert.IsFalse(string.IsNullOrWhiteSpace(description), id + " has no description, which the agent reads to choose a command.");
+                Assert.IsFalse(description.EndsWith("Description", StringComparison.Ordinal), id + " has the key of its description and not the text.");
+            }
+        });
+    }
+
+    [TestMethod]
     public void AddSoundIsTheInteractiveWrapperOfTheSameCode()
     {
         StaUiThread.Run(() =>
@@ -255,6 +370,9 @@ public class SoundToolCommandTests
             Assert.AreEqual(string.Empty, string.Join(", ", missing), "A typo makes an item that is always disabled.");
         });
     }
+
+    private static SoundDetails ReadDetails(CommandRunResult result)
+        => result.ReadValue<SoundDetails>() ?? throw new AssertFailedException("The command answered no sound: " + result.Outcome + " " + result.Message);
 
     private static CommandRunResult Run(SoundToolTestHost host, string id)
         => host.Host.RunAsync(new CommandRunRequest(id)).GetAwaiter().GetResult();

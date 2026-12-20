@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
+using TombLib.Wad;
 
 namespace SoundTool.Tests;
 
@@ -60,6 +61,11 @@ public class SoundToolUndoTests
         {
             (SoundToolCommandIds.SoundAdd, host => host.Dialogs.Prompts.Enqueue("9"), null),
             (SoundToolCommandIds.SoundCreate, _ => { }, new SoundCreateArguments(7, "CREATED")),
+            (SoundToolCommandIds.SoundEdit, _ => { }, new SoundEditArguments(1, Volume: 40, Mode: WadSoundLoopBehaviour.Looped)),
+            (SoundToolCommandIds.SoundSetSamples, _ => { }, new SoundSamplesArguments(1, ["two.wav", "one.wav"])),
+            (SoundToolCommandIds.SoundAssignId, _ => { }, new SoundAssignIdArguments(1, 5)),
+            (SoundToolCommandIds.SoundRemove, _ => { }, new SoundRemoveArguments([1])),
+            (SoundToolCommandIds.SoundSetIncluded, _ => { }, new SoundSetIncludedArguments([2], true)),
             (SoundToolCommandIds.SoundDelete, host => host.ViewModel.SelectedSounds = [host.ViewModel.SelectedSound!], null),
             (SoundToolCommandIds.SoundPaste, host => host.Clipboard.Data = CopyOfSound(host, 2), null),
             (SoundToolCommandIds.SoundReset, host => host.ViewModel.SelectedSound!.Volume = 23, null),
@@ -578,6 +584,11 @@ public class SoundToolUndoTests
         => arguments switch
         {
             SoundCreateArguments create => CommandRunRequest.Create(id, create),
+            SoundEditArguments edit => CommandRunRequest.Create(id, edit),
+            SoundSamplesArguments samples => CommandRunRequest.Create(id, samples),
+            SoundAssignIdArguments assign => CommandRunRequest.Create(id, assign),
+            SoundRemoveArguments remove => CommandRunRequest.Create(id, remove),
+            SoundSetIncludedArguments included => CommandRunRequest.Create(id, included),
             OpenCatalogArguments open => CommandRunRequest.Create(id, open),
             _ => throw new ArgumentException("Unknown arguments.", nameof(arguments))
         };

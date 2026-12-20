@@ -45,7 +45,8 @@ public class SoundToolAgentBridgeTests
             var rule = SoundToolAgentRules.Create(host.Host);
 
             foreach (string id in new[] { SoundToolCommandIds.CatalogList, SoundToolCommandIds.SoundCreate, SoundToolCommandIds.SoundSelect, SoundToolCommandIds.SoundIncludeAll,
-                SoundToolCommandIds.SampleDelete })
+                SoundToolCommandIds.SampleDelete, SoundToolCommandIds.SoundGet, SoundToolCommandIds.SoundEdit, SoundToolCommandIds.SoundSetSamples, SoundToolCommandIds.SoundAssignId,
+                SoundToolCommandIds.SoundRemove, SoundToolCommandIds.SoundSetIncluded })
             {
                 Assert.IsTrue(rule.CommandIds.Contains(id), id + " is in reach of an agent.");
             }
