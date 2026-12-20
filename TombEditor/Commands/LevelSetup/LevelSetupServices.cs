@@ -378,8 +378,9 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         if (incoming == replacement.GameVersion.Native())
             return;
 
-        if (incoming == TRVersion.Game.TR4 && Current.Configuration.Editor_DefaultProjectGameVersion == TRVersion.Game.TRNG)
-            incoming = TRVersion.Game.TRNG;
+        // A TR4 wad cannot be told apart from a wad of an NG engine, so the default NG engine of the editor wins over TR4.
+        if (incoming == TRVersion.Game.TR4 && Current.Configuration.Editor_DefaultProjectGameVersion.IsNG())
+            incoming = Current.Configuration.Editor_DefaultProjectGameVersion;
 
         replacement.GameVersion = incoming;
         replacement.ConvertLevelExtension();

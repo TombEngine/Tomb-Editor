@@ -11,7 +11,7 @@ namespace TombEditor.Commands.LevelFiles;
 /// <param name="GameVersion">The game version of the new level, or <see langword="null"/> for the default of the options of the editor.</param>
 /// <param name="DiscardUnsavedChanges">Whether to drop the unsaved changes of the level.</param>
 public sealed record NewLevelArguments(
-    [property: Description("The game version of the new level, with the names that level.summary answers as its engine: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG) or tombEngine. Without it the default game version of the options of the editor.")] TRVersion.Game? GameVersion = null,
+    [property: Description("The game version of the new level, with the names that level.summary answers as its engine: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. Without it the default game version of the options of the editor.")] TRVersion.Game? GameVersion = null,
     [property: Description("Whether to drop the unsaved changes of the level. Without it the command is refused while the level has unsaved changes. Ask the user first: save the level with level.save, or give this only after the user agreed to lose the changes.")] bool DiscardUnsavedChanges = false);
 
 /// <summary>The arguments of <c>level.open</c>.</summary>

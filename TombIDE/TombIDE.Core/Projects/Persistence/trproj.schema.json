@@ -17,7 +17,7 @@
     },
     "engine": {
       "description": "The id of the engine of the project.",
-      "enum": [ "ten", "trle", "trng", "tr1x", "tr2x", "tr3x", "tr2main", "tomb3" ]
+      "enum": [ "ten", "trle", "trng", "trngce", "tr1x", "tr2x", "tr3x", "tr2main", "tomb3" ]
     },
     "levelsFolder": {
       "description": "The folder of the levels.",

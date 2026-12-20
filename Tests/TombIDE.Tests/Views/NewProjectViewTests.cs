@@ -137,7 +137,7 @@ public class NewProjectViewTests
 
 			ListBoxItem[] rows = [.. FindAll<ListBoxItem>(view).Where(static item => item.DataContext is EngineRowViewModel)];
 
-			Assert.AreEqual(6, rows.Length);
+			Assert.AreEqual(7, rows.Length);
 
 			double fadedBadge = FindAll<Image>(rows[2]).First(static image => image.Style is not null).Opacity;
 			double normalBadge = FindAll<Image>(rows[0]).First(static image => image.Style is not null).Opacity;

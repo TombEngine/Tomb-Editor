@@ -15,6 +15,7 @@ using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Theming.Wpf;
 using TombLib.Workbench.AgentBridge;
@@ -54,7 +55,9 @@ internal sealed class OptionsService(
 	AgentBridgeUserRequest? agentRequest = null,
 	HostAgentTools? hostAgents = null)
 {
-	private const string TrngProfile = "trng";
+	// NG Center replaces the IrisScript build of NG_Scripter.NET (the builder factory maps the one to the other), so its options apply to a profile that builds with it.
+	private bool BuildsWithNgScripter
+		=> workspace.Profile.Builders.Any(static builder => builder.BuilderId == IrisScriptIds.NgScripterBuilder);
 
 	/// <summary>
 	/// Gets a value indicating whether the window is open now.
@@ -165,7 +168,7 @@ internal sealed class OptionsService(
 	private OptionAvailability GetAvailability(SettingDescriptor descriptor, Func<SettingDescriptor, object?> read)
 	{
 		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNgCenter.Id, StringComparison.Ordinal))
-			return new OptionAvailability { IsApplicable = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) };
+			return new OptionAvailability { IsApplicable = BuildsWithNgScripter };
 
 		// The options of the minimap only act while the minimap is drawn, which needs the scroll map.
 		if (descriptor.Id.StartsWith("editor.minimap.", StringComparison.Ordinal))
@@ -175,14 +178,14 @@ internal sealed class OptionsService(
 				: new OptionAvailability { IsEnabled = false, Note = localization["~TombIDE.Settings.Note.NeedsMinimap"] };
 		}
 
-		bool oldCompiler = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) && read(IrisScriptSettings.UseNgCenter) is true;
+		bool oldCompiler = BuildsWithNgScripter && read(IrisScriptSettings.UseNgCenter) is true;
 
 		if (string.Equals(descriptor.Id, IrisScriptSettings.BuildOnSave.Id, StringComparison.Ordinal))
 			return oldCompiler ? new OptionAvailability { IsEnabled = false, Note = localization["~TombIDE.Settings.Note.NotWithOldCompiler"] } : OptionAvailability.Available;
 
 		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNewIncludeMethod.Id, StringComparison.Ordinal))
 		{
-			return !string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal)
+			return !BuildsWithNgScripter
 				? new OptionAvailability { IsApplicable = false }
 				: oldCompiler ? OptionAvailability.Available : new OptionAvailability { IsEnabled = false, Note = localization["~TombIDE.Settings.Note.OnlyWithOldCompiler"] };
 		}

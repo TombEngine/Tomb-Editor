@@ -64,7 +64,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         if (arguments.GlideOut is { } glideOut)
         {
             if (!CameraEngineSupport.HasGlideOut(version))
-                throw new CommandRefusedException($"Only TRNG uses the glide out of a camera; the level is {version}.", PopupType.Info);
+                throw new CommandRefusedException($"Only TRNG and TRNG Community Edition use the glide out of a camera; the level is {version}.", PopupType.Info);
 
             if (glideOut != camera.GlideOut)
                 changed.Add("glideOut");
@@ -89,7 +89,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
             notes.Add($"{version} does not use the move timer {camera.MoveTimer}.");
 
         if (!CameraEngineSupport.HasGlideOut(version) && camera.GlideOut)
-            notes.Add($"{version} does not use the glide out; only TRNG does.");
+            notes.Add($"{version} does not use the glide out; only TRNG and TRNG Community Edition do.");
 
         if (!modes.Contains(camera.CameraMode))
             notes.Add($"{version} has no {EnumNames.Of(camera.CameraMode)} cameras.");

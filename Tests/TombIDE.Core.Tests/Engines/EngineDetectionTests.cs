@@ -300,16 +300,24 @@ public class EngineDetectionTests
 	}
 
 	[TestMethod]
-	[DataRow(true, EngineIds.Trng)]
-	[DataRow(false, EngineIds.Trle)]
-	public void Tomb4IsTrngWhenTheNextGenerationLibraryIsNextToIt(bool withLibrary, string expected)
+	[DataRow(true, false, EngineIds.Trng)]
+	[DataRow(false, false, EngineIds.Trle)]
+	[DataRow(false, true, EngineIds.Trngce)]
+	[DataRow(true, true, EngineIds.Trngce)]
+	public void Tomb4IsTrngWhenTheNextGenerationLibraryIsNextToIt_AndTheCommunityEditionWhenItsLibraryIs(bool withTrngLibrary, bool withCeLibrary, string expected)
 	{
 		using var workspace = new FixtureWorkspace();
 
-		if (withLibrary)
+		if (withTrngLibrary)
 			FixtureProjects.WriteText(workspace.Root, "Tomb_NextGeneration.dll");
 
-		Assert.AreEqual(expected, s_engines.DetectFromExecutable(workspace.PathOf("tomb4.exe")).Engine);
+		if (withCeLibrary)
+			FixtureProjects.WriteText(workspace.Root, "TRNGCE.dll");
+
+		EngineDetection detection = s_engines.DetectFromExecutable(workspace.PathOf("tomb4.exe"));
+
+		Assert.AreEqual(DetectionOutcome.Detected, detection.Outcome, "The community edition extends TRNG, so the two libraries side by side are no ambiguity.");
+		Assert.AreEqual(expected, detection.Engine);
 	}
 
 	[TestMethod]
@@ -539,7 +547,7 @@ public class EngineDetectionTests
 	{
 		string[] versions = [.. LegacyGameVersions.Values.Order(StringComparer.Ordinal)];
 
-		CollectionAssert.AreEqual(new[] { "TR1", "TR2", "TR2X", "TR3", "TR3X", "TR4", "TRNG", "TombEngine" }, versions);
+		CollectionAssert.AreEqual(new[] { "TR1", "TR2", "TR2X", "TR3", "TR3X", "TR4", "TRNG", "TRNGCE", "TombEngine" }, versions);
 
 		foreach (string engineId in EngineIds.All)
 			Assert.IsTrue(EngineCatalog.BuiltIn.TryGet(engineId, out _));

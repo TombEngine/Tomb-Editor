@@ -206,8 +206,11 @@ internal sealed class ShellParts : IDisposable
 	/// <summary>The folder with the packages that ship with the IDE, in the workspace of the test; it is empty until a test puts packages in it.</summary>
 	public string PresetsDirectory => Path.Combine(Workspace.Root, "ide", "Presets");
 
+	/// <summary>The folder of the packages that the user installed from files.</summary>
+	public string InstalledPackagesDirectory => Path.Combine(Workspace.Root, "config", "EnginePackages");
+
 	/// <summary>The packages that the user installed from files.</summary>
-	public InstalledPackageSource InstalledPackages => new(EngineCatalog.BuiltIn, Path.Combine(Workspace.Root, "config", "EnginePackages"));
+	public InstalledPackageSource InstalledPackages => new(EngineCatalog.BuiltIn, InstalledPackagesDirectory);
 
 	/// <summary>The remote source of the packages, which a test switches on and off.</summary>
 	public FakeRemoteSource Remote { get; } = new();
@@ -245,12 +248,17 @@ internal sealed class ShellParts : IDisposable
 			Shortcuts,
 			new NewProjectOptions(ProjectsFolder));
 
-	/// <summary>Puts the package of an engine in the folder of the packages that ship with the IDE.</summary>
+	/// <summary>
+	/// Puts the package of an engine in the folder of the packages that ship with the IDE, or, for an engine whose package is downloaded separately, in the folder of the
+	/// packages that the user installed from files.
+	/// </summary>
 	public void ShipPackage(string engineId)
 	{
-		string path = Path.Combine(PresetsDirectory, EngineCatalog.BuiltIn.Get(engineId).Install.PresetArchive);
+		InstallLayout install = EngineCatalog.BuiltIn.Get(engineId).Install;
+		string folder = install.DownloadedSeparately ? InstalledPackagesDirectory : PresetsDirectory;
+		string path = Path.Combine(folder, install.DownloadedSeparately ? engineId + "-1.0.0.zip" : install.PresetArchive);
 
-		_ = Directory.CreateDirectory(PresetsDirectory);
+		_ = Directory.CreateDirectory(folder);
 
 		File.Copy(Installation.BuildPackage(engineId), path, overwrite: true);
 	}

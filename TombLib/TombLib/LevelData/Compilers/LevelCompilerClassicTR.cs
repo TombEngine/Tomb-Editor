@@ -76,8 +76,8 @@ namespace TombLib.LevelData.Compilers
 
             if (_level.IsNG)
             {
-                ngVersion = DetectTRNGVersion();
-                _supportsTRNGPlugins = new Version(ngVersion) >= new Version(1, 3, 0, 0);
+                ngVersion = NgHeaderVersion.Fixed(_level.Settings.GameVersion) ?? DetectTRNGVersion();
+                _supportsTRNGPlugins = NgHeaderVersion.SupportsPlugins(new Version(ngVersion));
             }
 
             ReportProgress(0, "Tomb Raider Level Compiler");
@@ -147,6 +147,7 @@ namespace TombLib.LevelData.Compilers
                     WriteLevelTr4();
                     break;
                 case TRVersion.Game.TRNG:
+                case TRVersion.Game.TRNGCE:
                     WriteLevelTr4(ngVersion);
                     break;
                 case TRVersion.Game.TR5:
@@ -567,7 +568,7 @@ namespace TombLib.LevelData.Compilers
 
         public string DetectTRNGVersion()
         {
-            var buffer = PathC.GetDirectoryNameTry(_level.Settings.MakeAbsolute(_level.Settings.GameExecutableFilePath)) + "\\Tomb_NextGeneration.dll";
+            var buffer = PathC.GetDirectoryNameTry(_level.Settings.MakeAbsolute(_level.Settings.GameExecutableFilePath)) + "\\" + NgHeaderVersion.TrngLibraryFileName;
             if (File.Exists(buffer))
             {
                 buffer = (FileVersionInfo.GetVersionInfo(buffer)).ProductVersion.Replace(",", ".").Replace(" ", string.Empty);
@@ -575,8 +576,8 @@ namespace TombLib.LevelData.Compilers
             }
             else
             {
-                buffer = "1.3.0.6";
-                _progressReporter.ReportWarn("Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?");
+                buffer = NgHeaderVersion.TrngFallback;
+                _progressReporter.ReportWarn(NgHeaderVersion.TrngLibraryFileName + " wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?");
             }
 
             return buffer;

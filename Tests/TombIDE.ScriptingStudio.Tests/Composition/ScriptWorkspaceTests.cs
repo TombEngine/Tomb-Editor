@@ -31,6 +31,7 @@ public class ScriptWorkspaceTests
 		(TRVersion.Game.TR2X, "trx", ["trx", "lua"]),
 		(TRVersion.Game.TR3X, "trx", ["trx", "lua"]),
 		(TRVersion.Game.TRNG, "trng", ["irisScript"]),
+		(TRVersion.Game.TRNGCE, "trngce", ["irisScript", "lua"]),
 		(TRVersion.Game.TombEngine, "ten", ["lua"])
 	];
 
@@ -157,7 +158,7 @@ public class ScriptWorkspaceTests
 	[TestMethod]
 	public void TheCatalog_ServesEveryProfileThatAHostNames_AndTheNameOfNoneIsPlain()
 	{
-		foreach (string id in new[] { "ten", "tr2", "tr3", "tr4", "trng", "trx" })
+		foreach (string id in new[] { "ten", "tr2", "tr3", "tr4", "trng", "trngce", "trx" })
 			Assert.AreEqual(id, s_catalog.GetProfile(id).Id.Value, id);
 
 		Assert.AreEqual("plain", s_catalog.GetProfile("plain").Id.Value);

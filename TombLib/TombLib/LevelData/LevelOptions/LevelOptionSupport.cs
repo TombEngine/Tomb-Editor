@@ -60,7 +60,7 @@ public enum LevelOption
 
 /// <summary>
 /// Tells which options of the level settings a game version uses. The rules are those of the level settings window of the editor, which turns an option off or hides it for the versions that do not
-/// use it (<c>TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml</c> with the properties <c>IsTR4Native</c>, <c>IsNotTombEngine</c>, <c>IsTRNG</c>, <c>CanDither16BitTextures</c>,
+/// use it (<c>TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml</c> with the properties <c>IsTR4Native</c>, <c>IsNotTombEngine</c>, <c>IsNG</c>, <c>CanDither16BitTextures</c>,
 /// <c>IsTombEngine</c>, <c>SupportsFontAndSky</c>, <c>IsTR5</c> and <c>IsTRX</c> of <c>LevelSettingsWindowViewModel</c>).
 /// </summary>
 public static class LevelOptionSupport
@@ -80,7 +80,7 @@ public static class LevelOptionSupport
         {
             LevelOption.QuickStart or LevelOption.ExtraBlendingModes or LevelOption.ExtraReverbPresets => version.Native() == TRVersion.Game.TR4,
             LevelOption.AggressiveTexturePacking or LevelOption.AggressiveFloordataPacking or LevelOption.RemapAnimatedTextures or LevelOption.RearrangeVerticalRooms => version != TRVersion.Game.TombEngine,
-            LevelOption.Room32BitLighting => version == TRVersion.Game.TRNG,
+            LevelOption.Room32BitLighting => version.IsNG(),
             LevelOption.Dither16BitTextures => version.Supports16BitDithering() || version.IsTRX(),
             LevelOption.CompressTextures => version == TRVersion.Game.TombEngine,
             LevelOption.FontAndSky => version.SupportsFontAndSkySettings(),

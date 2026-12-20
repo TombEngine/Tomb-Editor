@@ -98,7 +98,7 @@ internal sealed record ProjectListResult(
 internal sealed record ProjectTemplateEntry(
 	[property: Description("The id of the engine, which projects.create takes.")] string EngineId,
 	[property: Description("The name of the engine.")] string EngineName,
-	[property: Description("Where the package of the engine comes from: Bundled (ships with TombIDE), Installed (installed from a file by the user), Download, UnavailableOffline or NotAvailable.")] string Availability,
+	[property: Description("Where the package of the engine comes from: Bundled (ships with TombIDE), Installed (installed from a file by the user), Download, UnavailableOffline, NotAvailable or DownloadSeparately (the user downloads the package from the makers of the engine and installs it from the file in TombIDE).")] string Availability,
 	[property: Description("Whether a project of this engine can be created now: there is a package to install.")] bool CanCreate,
 	[property: Description("The version of the engine package, or nothing when it has none.")] string? PackageVersion,
 	[property: Description("Whether the engine has plugins (plugins.install).")] bool HasPlugins,

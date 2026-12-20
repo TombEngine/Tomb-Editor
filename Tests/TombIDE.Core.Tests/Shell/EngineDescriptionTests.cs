@@ -14,6 +14,7 @@ public class EngineDescriptionTests
 		(EngineIds.Ten, "by: The Tomb Engine Team", ["changes to the scripting API may occur"]),
 		(EngineIds.Trle, "by: Core Design", ["has never received any updates", "may not function correctly on modern systems"]),
 		(EngineIds.Trng, "by: Paolone", ["Windows Defender", "false positive", "dgVoodoo"]),
+		(EngineIds.Trngce, "by: the TRNG community", ["does not ship with TombIDE", "Install from File"]),
 		(EngineIds.Tr1x, "by: Lost Artefacts Team", []),
 		(EngineIds.Tr2x, "by: Lost Artefacts Team", []),
 		(EngineIds.Tr3x, "by: Lost Artefacts Team", [])

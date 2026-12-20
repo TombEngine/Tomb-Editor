@@ -55,11 +55,11 @@ public static class CameraEngineSupport
     public static bool HasMoveTimer(TRVersion.Game version)
         => version is not (TRVersion.Game.TR3 or TRVersion.Game.TR4 or TRVersion.Game.TR5);
 
-    /// <summary>Tells whether a camera can glide out in a game version: TRNG only.</summary>
+    /// <summary>Tells whether a camera can glide out in a game version: the NG engines only (TRNG and TRNG Community Edition).</summary>
     /// <param name="version">The game version.</param>
     /// <returns><see langword="true"/> when the glide out counts.</returns>
     public static bool HasGlideOut(TRVersion.Game version)
-        => version == TRVersion.Game.TRNG;
+        => version.IsNG();
 
     /// <summary>Tells whether a level has flyby sequences: from TR4, and in TRX unless the level converts its flyby cameras to cinematic frames.</summary>
     /// <param name="settings">The settings of the level.</param>

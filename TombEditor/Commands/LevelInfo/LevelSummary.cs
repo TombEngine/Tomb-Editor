@@ -60,7 +60,7 @@ public sealed record LevelPaths(
 /// <param name="DefaultLightQuality">The light quality of the lights that use the default.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record LevelSummaryResult(
-    [property: Description("The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG) or tombEngine. It decides which objects, flags and commands the level supports.")] TRVersion.Game Engine,
+    [property: Description("The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. It decides which objects, flags and commands the level supports.")] TRVersion.Game Engine,
     [property: Description("Whether the level has changes that are not saved.")] bool UnsavedChanges,
     [property: Description("The number of rooms, flip rooms included (rooms.list lists them).")] int Rooms,
     [property: Description("The number of room slots of the level; a level cannot have more rooms.")] int MaxRooms,

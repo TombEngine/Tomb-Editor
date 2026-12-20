@@ -36,14 +36,19 @@ Everything is in vertical slices that appear as matching folders in Core and Pre
 
 ## Engines and packages
 
-An engine is a plain-data `EngineDefinition` in `EngineCatalog` (ids `ten`, `trle`, `trng`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`):
+An engine is a plain-data `EngineDefinition` in `EngineCatalog` (ids `ten`, `trle`, `trng`, `trngce`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`):
 names, folders, executables, script layout, plugin layout, release layout, install layout, update rules, image slots, level defaults,
 feature flags. The few true quirks (Tomb Engine fixups and API stubs, TRX identification and version mapping) are small services keyed by
 engine in the `Engines` folder (`IEngineQuirks`). There are no community engine files.
 
 Engine files come from packages (`EnginePackages`): a zip with an engine id, a version, an optional SHA-256 and an "About this engine" text.
 Sources are the packages bundled with the IDE, an "Install from file" source (a zip with an `engine.json` manifest at its root) and the installed
-copy of a project; the verifier checks hashes. Extraction always stays inside its target folder (`ConfinedPathResolver`).
+copy of a project; the verifier checks hashes. Extraction always stays inside its target folder (`ConfinedPathResolver`). An engine whose
+`InstallLayout` is `DownloadedSeparately` (TRNG Community Edition) has no bundled package: New Project shows it as "Download separately" and says that
+its package comes from its makers and is added with Install from File.
+
+Two engines can share an executable: `tomb4.exe` is TRLE, TRNG or TRNG Community Edition. The companion file next to it decides (`Tomb_NextGeneration.dll`,
+`TRNGCE.dll`), and an engine that `Extends` another wins when the companion files of both are there.
 
 TR1 and TR1X are one engine: `tr1x`. A project whose layout has no `Engine` folder and no `PLAY.exe` or `launch.exe` launcher has a legacy
 project structure, which is a layout notice and has nothing to do with an old engine version.

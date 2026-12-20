@@ -153,11 +153,11 @@ public partial class TriggerWindowViewModel : DialogViewModel
     }
 
     /// <summary>
-    /// Allocates new script IDs for the current parameters if they are missing (TRNG only).
+    /// Allocates new script IDs for the current parameters if they are missing (the NG engines only).
     /// </summary>
     public void AllocateNewScriptIds()
     {
-        if (_level.Settings.GameVersion != TRVersion.Game.TRNG)
+        if (!_level.Settings.GameVersion.IsNG())
             return;
 
         if (_target is IHasScriptID target && !target.ScriptId.HasValue)

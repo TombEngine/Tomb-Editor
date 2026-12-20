@@ -467,13 +467,13 @@ public partial class RoomOptionsViewModel : ObservableObject
         // TombEngine expects rain and snow to be configured through triggers or script.
 
         if (room.Properties.Type is RoomType.Quicksand &&
-            version is not (TRVersion.Game.TR3 or TRVersion.Game.TRNG or TRVersion.Game.TombEngine) &&
+            version is not (TRVersion.Game.TR3 or TRVersion.Game.TRNG or TRVersion.Game.TRNGCE or TRVersion.Game.TombEngine) &&
             !level.IsTRX)
         {
             return -1;
         }
 
-        if (room.Properties.Type is RoomType.Rain or RoomType.Snow && version is not TRVersion.Game.TRNG)
+        if (room.Properties.Type is RoomType.Rain or RoomType.Snow && !version.IsNG())
             return -1;
 
         return room.Properties.Type switch
@@ -541,7 +541,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         var version = level.Settings.GameVersion;
         bool isTR1 = version.Native() == TRVersion.Game.TR1;
         bool isTEN = version is TRVersion.Game.TombEngine;
-        bool isNgOrTEN = version is TRVersion.Game.TRNG or TRVersion.Game.TombEngine;
+        bool isNgOrTEN = version.IsNG() || version is TRVersion.Game.TombEngine;
 
         SupportsHorizon = !isTR1 || level.IsTRX;
         SupportsFlagOutside = !isTR1 || level.IsTRX;

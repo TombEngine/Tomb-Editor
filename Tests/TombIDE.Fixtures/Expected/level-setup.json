@@ -29,6 +29,16 @@
     "scriptDirectory": "Script",
     "gameLevelFile": "Engine/data/tide_pool.tr4"
   },
+  "trngce": {
+    "levelFormat": "TRNGCE",
+    "aggressiveTexturePacking": false,
+    "texturePadding": 8,
+    "tenLuaScriptFile": "$(ScriptDirectory)\\$(LevelName).lua",
+    "gameDirectory": "Engine",
+    "gameExecutable": "Engine/tomb4.exe",
+    "scriptDirectory": "Script",
+    "gameLevelFile": "Engine/data/tide_pool.tr4"
+  },
   "tr1x": {
     "levelFormat": "TR1X",
     "aggressiveTexturePacking": true,

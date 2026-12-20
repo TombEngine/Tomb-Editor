@@ -21,7 +21,13 @@ public enum EngineAvailability
 	UnavailableOffline,
 
 	/// <summary>The engine has no package on this computer and the remote source, which was reached, does not offer one.</summary>
-	NotAvailable
+	NotAvailable,
+
+	/// <summary>
+	/// The package of the engine does not ship with the IDE and is not on this computer: the user downloads it from the makers of the engine and installs it from the file
+	/// (see <see cref="InstallLayout.DownloadedSeparately"/>).
+	/// </summary>
+	DownloadSeparately
 }
 
 /// <summary>

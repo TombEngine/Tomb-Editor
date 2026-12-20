@@ -149,11 +149,7 @@ public class NewProjectsArchitectureTests
 
 	// The places where the studio branches on an engine, as the number of findings in each file. The studio is reused as is, and its languages and features are per engine;
 	// a new branch must go through the engine data or the studio's engine services, or be added here on purpose with the reason in review.
-	private static readonly Dictionary<string, int> s_studioEngineBranches = new(StringComparer.OrdinalIgnoreCase)
-	{
-		// The options of the NG Center compiler apply to the profile of one engine only.
-		["TombIDE.ScriptingStudio/Settings/OptionsService.cs"] = 3
-	};
+	private static readonly Dictionary<string, int> s_studioEngineBranches = new(StringComparer.OrdinalIgnoreCase);
 
 	[TestMethod]
 	[DynamicData(nameof(StudioProjects))]

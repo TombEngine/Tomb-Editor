@@ -3354,6 +3354,374 @@ sector boxes:
       .   0   0   0   0   1   1   2   3   4   4   4   .
       .   .   .   .   .   .   .   .   .   .   .   .   .
 
+== TRNGCE ==
+rooms in compiler order: 0 Splits
+warnings: 0
+boxes: 34
+  0: Zmin=1 Zmax=3 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=7 Xmin=4 Xmax=7 TrueFloor=0 OverlapIndex=8
+  2: Zmin=1 Zmax=2 Xmin=7 Xmax=8 TrueFloor=-256 OverlapIndex=19
+  3: Zmin=1 Zmax=5 Xmin=8 Xmax=11 TrueFloor=0 OverlapIndex=26
+  4: Zmin=1 Zmax=3 Xmin=8 Xmax=12 TrueFloor=0 OverlapIndex=34
+  5: Zmin=1 Zmax=7 Xmin=1 Xmax=3 TrueFloor=0 OverlapIndex=40
+  6: Zmin=2 Zmax=5 Xmin=4 Xmax=11 TrueFloor=0 OverlapIndex=47
+  7: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-256 OverlapIndex=62
+  8: Zmin=3 Zmax=4 Xmin=11 Xmax=12 TrueFloor=-256 OverlapIndex=70
+  9: Zmin=4 Zmax=7 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=75
+  10: Zmin=1 Zmax=12 Xmin=10 Xmax=11 TrueFloor=0 OverlapIndex=87
+  11: Zmin=4 Zmax=5 Xmin=1 Xmax=12 TrueFloor=0 OverlapIndex=100
+  12: Zmin=5 Zmax=6 Xmin=7 Xmax=8 TrueFloor=-256 OverlapIndex=114
+  13: Zmin=1 Zmax=12 Xmin=8 Xmax=9 TrueFloor=0 OverlapIndex=121
+  14: Zmin=5 Zmax=6 Xmin=9 Xmax=10 TrueFloor=-256 OverlapIndex=137
+  15: Zmin=1 Zmax=12 Xmin=6 Xmax=7 TrueFloor=0 OverlapIndex=143
+  16: Zmin=6 Zmax=7 Xmin=1 Xmax=12 TrueFloor=0 OverlapIndex=157
+  17: Zmin=7 Zmax=8 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=172
+  18: Zmin=1 Zmax=12 Xmin=2 Xmax=3 TrueFloor=0 OverlapIndex=177
+  19: Zmin=1 Zmax=12 Xmin=4 Xmax=5 TrueFloor=0 OverlapIndex=190
+  20: Zmin=7 Zmax=8 Xmin=5 Xmax=6 TrueFloor=-512 OverlapIndex=202
+  21: Zmin=7 Zmax=8 Xmin=7 Xmax=8 TrueFloor=-512 OverlapIndex=209
+  22: Zmin=7 Zmax=8 Xmin=9 Xmax=10 TrueFloor=-512 OverlapIndex=215
+  23: Zmin=7 Zmax=8 Xmin=11 Xmax=12 TrueFloor=-512 OverlapIndex=221
+  24: Zmin=8 Zmax=9 Xmin=1 Xmax=12 TrueFloor=0 OverlapIndex=225
+  25: Zmin=9 Zmax=10 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=239
+  26: Zmin=9 Zmax=10 Xmin=3 Xmax=4 TrueFloor=-256 OverlapIndex=242
+  27: Zmin=9 Zmax=10 Xmin=7 Xmax=8 TrueFloor=-256 OverlapIndex=246
+  28: Zmin=9 Zmax=10 Xmin=9 Xmax=10 TrueFloor=-256 OverlapIndex=250
+  29: Zmin=10 Zmax=11 Xmin=1 Xmax=12 TrueFloor=0 OverlapIndex=254
+  30: Zmin=11 Zmax=12 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=267
+  31: Zmin=11 Zmax=12 Xmin=3 Xmax=4 TrueFloor=-256 OverlapIndex=269
+  32: Zmin=11 Zmax=12 Xmin=7 Xmax=8 TrueFloor=-256 OverlapIndex=272
+  33: Zmin=11 Zmax=12 Xmin=9 Xmax=10 TrueFloor=-256 OverlapIndex=275
+overlaps: 278
+  0: 0x0001
+  1: 0x0002
+  2: 0x0005
+  3: 0x0006
+  4: 0x0007
+  5: 0x000F
+  6: 0x0012
+  7: 0x8013
+  8: 0x0000
+  9: 0x0002
+  10: 0x0006
+  11: 0x0007
+  12: 0x0009
+  13: 0x000B
+  14: 0x000C
+  15: 0x000F
+  16: 0x0010
+  17: 0x0013
+  18: 0x8014
+  19: 0x0000
+  20: 0x0001
+  21: 0x0003
+  22: 0x0004
+  23: 0x0006
+  24: 0x000D
+  25: 0x800F
+  26: 0x0002
+  27: 0x0004
+  28: 0x0006
+  29: 0x0008
+  30: 0x000A
+  31: 0x000B
+  32: 0x000D
+  33: 0x800E
+  34: 0x0002
+  35: 0x0003
+  36: 0x0006
+  37: 0x0008
+  38: 0x000A
+  39: 0x800D
+  40: 0x0000
+  41: 0x0007
+  42: 0x0009
+  43: 0x000B
+  44: 0x0010
+  45: 0x0011
+  46: 0x8012
+  47: 0x0000
+  48: 0x0001
+  49: 0x0002
+  50: 0x0003
+  51: 0x0004
+  52: 0x0007
+  53: 0x0008
+  54: 0x0009
+  55: 0x000A
+  56: 0x000B
+  57: 0x000C
+  58: 0x000D
+  59: 0x000E
+  60: 0x000F
+  61: 0x8013
+  62: 0x0000
+  63: 0x0001
+  64: 0x0005
+  65: 0x0006
+  66: 0x0009
+  67: 0x000B
+  68: 0x0012
+  69: 0x8013
+  70: 0x0003
+  71: 0x0004
+  72: 0x0006
+  73: 0x000A
+  74: 0x800B
+  75: 0x0001
+  76: 0x0005
+  77: 0x0006
+  78: 0x0007
+  79: 0x000B
+  80: 0x000C
+  81: 0x000F
+  82: 0x0010
+  83: 0x0011
+  84: 0x0012
+  85: 0x0013
+  86: 0x8014
+  87: 0x0003
+  88: 0x0004
+  89: 0x0006
+  90: 0x0008
+  91: 0x000B
+  92: 0x000E
+  93: 0x0010
+  94: 0x0016
+  95: 0x0017
+  96: 0x0018
+  97: 0x001C
+  98: 0x001D
+  99: 0x8021
+  100: 0x0001
+  101: 0x0003
+  102: 0x0005
+  103: 0x0006
+  104: 0x0007
+  105: 0x0008
+  106: 0x0009
+  107: 0x000A
+  108: 0x000C
+  109: 0x000D
+  110: 0x000E
+  111: 0x000F
+  112: 0x0012
+  113: 0x8013
+  114: 0x0001
+  115: 0x0006
+  116: 0x0009
+  117: 0x000B
+  118: 0x000D
+  119: 0x000F
+  120: 0x8010
+  121: 0x0002
+  122: 0x0003
+  123: 0x0004
+  124: 0x0006
+  125: 0x000B
+  126: 0x000C
+  127: 0x000E
+  128: 0x0010
+  129: 0x0015
+  130: 0x0016
+  131: 0x0018
+  132: 0x001B
+  133: 0x001C
+  134: 0x001D
+  135: 0x0020
+  136: 0x8021
+  137: 0x0003
+  138: 0x0006
+  139: 0x000A
+  140: 0x000B
+  141: 0x000D
+  142: 0x8010
+  143: 0x0000
+  144: 0x0001
+  145: 0x0002
+  146: 0x0006
+  147: 0x0009
+  148: 0x000B
+  149: 0x000C
+  150: 0x0010
+  151: 0x0014
+  152: 0x0015
+  153: 0x0018
+  154: 0x001B
+  155: 0x001D
+  156: 0x8020
+  157: 0x0001
+  158: 0x0005
+  159: 0x0009
+  160: 0x000A
+  161: 0x000C
+  162: 0x000D
+  163: 0x000E
+  164: 0x000F
+  165: 0x0011
+  166: 0x0012
+  167: 0x0013
+  168: 0x0014
+  169: 0x0015
+  170: 0x0016
+  171: 0x8017
+  172: 0x0005
+  173: 0x0009
+  174: 0x0010
+  175: 0x0012
+  176: 0x8018
+  177: 0x0000
+  178: 0x0005
+  179: 0x0007
+  180: 0x0009
+  181: 0x000B
+  182: 0x0010
+  183: 0x0011
+  184: 0x0018
+  185: 0x0019
+  186: 0x001A
+  187: 0x001D
+  188: 0x001E
+  189: 0x801F
+  190: 0x0000
+  191: 0x0001
+  192: 0x0006
+  193: 0x0007
+  194: 0x0009
+  195: 0x000B
+  196: 0x0010
+  197: 0x0014
+  198: 0x0018
+  199: 0x001A
+  200: 0x001D
+  201: 0x801F
+  202: 0x0001
+  203: 0x0009
+  204: 0x000F
+  205: 0x0010
+  206: 0x0013
+  207: 0x0815
+  208: 0x8018
+  209: 0x000D
+  210: 0x000F
+  211: 0x0010
+  212: 0x0814
+  213: 0x0816
+  214: 0x8018
+  215: 0x000A
+  216: 0x000D
+  217: 0x0010
+  218: 0x0815
+  219: 0x0817
+  220: 0x8018
+  221: 0x000A
+  222: 0x0010
+  223: 0x0816
+  224: 0x8018
+  225: 0x000A
+  226: 0x000D
+  227: 0x000F
+  228: 0x0011
+  229: 0x0012
+  230: 0x0013
+  231: 0x0014
+  232: 0x0015
+  233: 0x0016
+  234: 0x0017
+  235: 0x0019
+  236: 0x001A
+  237: 0x001B
+  238: 0x801C
+  239: 0x0012
+  240: 0x0018
+  241: 0x801D
+  242: 0x0012
+  243: 0x0013
+  244: 0x0018
+  245: 0x801D
+  246: 0x000D
+  247: 0x000F
+  248: 0x0018
+  249: 0x801D
+  250: 0x000A
+  251: 0x000D
+  252: 0x0018
+  253: 0x801D
+  254: 0x000A
+  255: 0x000D
+  256: 0x000F
+  257: 0x0012
+  258: 0x0013
+  259: 0x0019
+  260: 0x001A
+  261: 0x001B
+  262: 0x001C
+  263: 0x001E
+  264: 0x001F
+  265: 0x0020
+  266: 0x8021
+  267: 0x0012
+  268: 0x801D
+  269: 0x0012
+  270: 0x0013
+  271: 0x801D
+  272: 0x000D
+  273: 0x000F
+  274: 0x801D
+  275: 0x000A
+  276: 0x000D
+  277: 0x801D
+zones: 34
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  5: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  6: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  7: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  8: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  9: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  10: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  11: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  12: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  13: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  14: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  15: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  16: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  17: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  18: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  19: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  20: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  21: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  22: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  23: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  24: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  25: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  26: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  27: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  28: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  29: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  30: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  31: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  32: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  33: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+sector boxes:
+  Splits (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .   .   .
+      .  30  18  31  19   .  15  32  13  33  10   .   .
+      .  29  18  29  19  29  15  29  13  29  10  29   .
+      .  25  18  26  19   .  15  27  13  28  10   .   .
+      .  24  18  24  19  24  15  24  13  24  10  24   .
+      .  17  18   .  19  20  15  21  13  22  10  23   .
+      .   9   9   9   9   9  15  16  13  16  10  16   .
+      .   5   9   9   9   1   1  12  13  14  10   .   .
+      .   5   5   9   1   1   6   6   6   6  10  11   .
+      .   5   5   7   1   1   6   6   6   3   3   8   .
+      .   5   0   0   1   1   1   6   3   3   4   4   .
+      .   0   0   0   0   1   1   2   3   4   4   4   .
+      .   .   .   .   .   .   .   .   .   .   .   .   .
+
 == TombEngine ==
 rooms in compiler order: 0 Splits
 warnings: 0

@@ -227,6 +227,9 @@ internal sealed class ProjectCommands(
 		EngineOffer offer = offers.Offers.FirstOrDefault(candidate => ReferenceEquals(candidate.Engine, engine))
 			?? throw new CommandInvalidArgumentsException($"{engine.DisplayName} cannot be used for a new project. projects.listTemplates lists the engines.");
 
+		if (offer.Availability == EngineAvailability.DownloadSeparately)
+			throw new CommandUnavailableException($"{offer.Engine.DisplayName} does not ship with TombIDE: the user downloads its package from the makers of the engine and installs it with Install from File on the New Project page.");
+
 		if (offer is not { Package: { } package, Source: { } source })
 			throw new CommandUnavailableException($"{offer.Engine.DisplayName} has no package that can be installed now ({offer.Availability}).");
 

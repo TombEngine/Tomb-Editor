@@ -83,6 +83,34 @@
       }
     ]
   },
+  "trngce": {
+    "name": "Fixture Project",
+    "engine": "trngce",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Script",
+    "pluginsDirectory": "Plugins",
+    "defaultLanguage": "English",
+    "languages": [
+      "English"
+    ],
+    "levels": [
+      {
+        "name": "Moss Garden",
+        "folder": "Levels/Moss Garden",
+        "startupFile": "Moss Garden.prj2"
+      },
+      {
+        "name": "Salt Cellar",
+        "folder": "Levels/Salt Cellar",
+        "startupFile": null
+      },
+      {
+        "name": "Harbor Vault",
+        "folder": "../External Levels/Harbor Vault",
+        "startupFile": "Harbor Vault.prj2"
+      }
+    ]
+  },
   "tr1x": {
     "name": "Fixture Project",
     "engine": "tr1x",

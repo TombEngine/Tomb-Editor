@@ -269,14 +269,14 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
             || _source is SinkInstance
             || _source is SpriteInstance
             || _source is SoundSourceInstance
-            || (_source is StaticInstance && _editor.Level.Settings.GameVersion != TRVersion.Game.TRNG));
+            || (_source is StaticInstance && !_editor.Level.Settings.GameVersion.IsNG()));
 
         IsReplaceTypeEnabled = !(_source is null
             || _source is SinkInstance
             || _source is SpriteInstance
             || _source is SoundSourceInstance
             || _source is LightInstance
-            || (_source is StaticInstance && _editor.Level.Settings.GameVersion != TRVersion.Game.TRNG));
+            || (_source is StaticInstance && !_editor.Level.Settings.GameVersion.IsNG()));
 
         if (_source is LightInstance srcLight)
         {
