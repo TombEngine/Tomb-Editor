@@ -47,6 +47,7 @@ using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorServices;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
+using TombLib.LevelData.Triggers;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Rendering;
 using TombLib.Services;
@@ -421,13 +422,10 @@ namespace TombEditor
 
             _editor.UndoManager.PushObjectTransformed(obj);
 
-            if (obj is IScaleable)
-                (obj as IScaleable).Scale = 1;
-            else if (obj is ISizeable)
-            {
-                var o = (ISizeable)obj;
-                o.Size = o.DefaultSize;
-            }
+            if (obj is IScaleable scaleable)
+                scaleable.Scale = scaleable.DefaultScale;
+            else if (obj is ISizeable sizeable)
+                sizeable.Size = sizeable.DefaultSize;
 
             _editor.ObjectChange(obj, ObjectChangeType.Change);
         }
@@ -763,27 +761,14 @@ namespace TombEditor
             {
                 objectList = objectList.OrderByDescending(o =>
                 {
-                    var objectName = string.Empty;
-                    if (o is MoveableInstance)
-                        objectName = (o as MoveableInstance).WadObjectId.ShortName(_editor.Level.Settings.GameVersion).ToLower();
-
-                    bool isSwitch = objectName.Contains("switch") || objectName.Contains("pulley");
-                    bool isHole = objectName.Contains("hole") &&
-                        (objectName.Contains("key") || objectName.Contains("puzzle"));
-                    bool isBridge = objectName.Contains("bridge") &&
-                        (objectName.Contains("flat") || objectName.Contains("tilt") || objectName.Contains("custom"));
+                    if (o is not MoveableInstance moveable
+                        || TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) is not { } triggerType)
+                    {
+                        return false;
+                    }
 
                     // Also set trigger type along the way of sorting.
-
-                    if (isHole)
-                        trigger.TriggerType = TriggerType.Key;
-                    else if (isSwitch)
-                        trigger.TriggerType = TriggerType.Switch;
-                    else if (isBridge)
-                        trigger.TriggerType = TriggerType.Dummy;
-                    else
-                        return false;
-
+                    trigger.TriggerType = triggerType;
                     useDefaultTypeForBatchTriggers = true;
                     return true;
                 }).ToList();
@@ -3173,89 +3158,6 @@ namespace TombEditor
             DialogHost.Show(chooseRoomViewModel, owner);
 
             return chooseRoomViewModel.DialogResult == true ? chooseRoomViewModel.SelectedRoom : null;
-        }
-
-        /// <summary>
-        /// Finds the rooms that a portal over an area of a room could lead to, with the direction of the portal for each. A room that touches the area in two ways is listed once for each.
-        /// </summary>
-        public static List<Tuple<PortalDirection, Room>> FindPortalCandidates(Room room, RectangleInt2 area)
-        {
-            // Check vertical space
-            int floorLevel = int.MaxValue;
-            int ceilingLevel = int.MinValue;
-            for (int y = area.Y0; y <= area.Y1 + 1; ++y)
-                for (int x = area.X0; x <= area.X1 + 1; ++x)
-                {
-                    floorLevel = room.GetHeightsAtPoint(x, y, SectorVerticalPart.QA).Select(v => v + room.Position.Y).Concat(new int[] { floorLevel }).Min();
-                    ceilingLevel = room.GetHeightsAtPoint(x, y, SectorVerticalPart.WS).Select(v => v + room.Position.Y).Concat(new int[] { ceilingLevel }).Max();
-                }
-
-            // Check for possible candidates ...
-            List<Tuple<PortalDirection, Room>> candidates = new List<Tuple<PortalDirection, Room>>();
-            if (floorLevel != int.MaxValue && ceilingLevel != int.MinValue)
-            {
-                bool couldBeFloorCeilingPortal = false;
-                if (new RectangleInt2(1, 1, room.NumXSectors - 2, room.NumZSectors - 2).Contains(area))
-                    for (int z = area.Y0; z <= area.Y1; ++z)
-                        for (int x = area.X0; x <= area.X1; ++x)
-                            if (!room.Sectors[x, z].IsAnyWall)
-                                couldBeFloorCeilingPortal = true;
-
-                foreach (var neighborRoom in _editor.Level.ExistingRooms)
-                {
-                    // Don't make a portal to the room itself
-                    // Don't list alternate rooms as seperate candidates
-                    if (neighborRoom == room || neighborRoom == room.AlternateOpposite || neighborRoom.AlternateBaseRoom != null)
-                        continue;
-                    RectangleInt2 neighborArea = area + (room.SectorPos - neighborRoom.SectorPos);
-                    if (!new RectangleInt2(0, 0, neighborRoom.NumXSectors - 1, neighborRoom.NumZSectors - 1).Contains(neighborArea))
-                        continue;
-
-                    // Check if they vertically touch
-                    int neighborFloorLevel = int.MaxValue;
-                    int neighborCeilingLevel = int.MinValue;
-                    for (int y = neighborArea.Y0; y <= neighborArea.Y1 + 1; ++y)
-                        for (int x = neighborArea.X0; x <= neighborArea.X1 + 1; ++x)
-                        {
-                            neighborFloorLevel = neighborRoom.GetHeightsAtPoint(x, y, SectorVerticalPart.QA).Select(v => v + neighborRoom.Position.Y).Concat(new int[] { neighborFloorLevel }).Min();
-                            neighborCeilingLevel = neighborRoom.GetHeightsAtPoint(x, y, SectorVerticalPart.WS).Select(v => v + neighborRoom.Position.Y).Concat(new int[] { neighborCeilingLevel }).Max();
-                            if (neighborRoom.AlternateOpposite != null)
-                            {
-                                neighborFloorLevel = neighborRoom.AlternateOpposite.GetHeightsAtPoint(x, y, SectorVerticalPart.QA).Select(v => v + neighborRoom.AlternateOpposite.Position.Y).Concat(new int[] { neighborFloorLevel }).Min();
-                                neighborCeilingLevel = neighborRoom.AlternateOpposite.GetHeightsAtPoint(x, y, SectorVerticalPart.WS).Select(v => v + neighborRoom.AlternateOpposite.Position.Y).Concat(new int[] { neighborCeilingLevel }).Max();
-                            }
-                        }
-                    if (neighborFloorLevel == int.MaxValue || neighborCeilingLevel == int.MinValue)
-                        continue;
-                    if (!(floorLevel <= neighborCeilingLevel && ceilingLevel >= neighborFloorLevel))
-                        continue;
-
-                    // Decide on a direction
-                    if (couldBeFloorCeilingPortal &&
-                        new RectangleInt2(1, 1, neighborRoom.NumXSectors - 2, neighborRoom.NumZSectors - 2).Contains(neighborArea))
-                    {
-                        if (Math.Abs(neighborCeilingLevel - floorLevel) <
-                            Math.Abs(neighborFloorLevel - ceilingLevel))
-                        { // Consider floor portal
-                            candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.Floor, neighborRoom));
-                        }
-                        else
-                        { // Consider ceiling portal
-                            candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.Ceiling, neighborRoom));
-                        }
-                    }
-                    if (area.Width == 0 && area.X0 == 0)
-                        candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallNegativeX, neighborRoom));
-                    if (area.Width == 0 && area.X0 == room.NumXSectors - 1)
-                        candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallPositiveX, neighborRoom));
-                    if (area.Height == 0 && area.Y0 == 0)
-                        candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallNegativeZ, neighborRoom));
-                    if (area.Height == 0 && area.Y0 == room.NumZSectors - 1)
-                        candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallPositiveZ, neighborRoom));
-                }
-            }
-
-            return candidates;
         }
 
         /// <summary>
