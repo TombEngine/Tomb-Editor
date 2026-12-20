@@ -524,6 +524,9 @@ public class TombEditorAgentRulesTests
         foreach ((string id, Func<Editor, FixtureHandles, string?> arguments) in TexturingCommandTests.AgentRuns())
             runs.TryAdd(id, (Selection.InRoom, arguments));
 
+        foreach ((string id, Func<Editor, FixtureHandles, string?> arguments) in BuildingCommandTests.AgentRuns())
+            runs.TryAdd(id, (Selection.InRoom, arguments));
+
         foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in LightsCommandTests.StrictCases())
         {
             if (outcome == CommandRunOutcome.Completed)

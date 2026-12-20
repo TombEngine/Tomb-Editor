@@ -10,6 +10,7 @@ using NLog.Extensions.Logging;
 using System;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.Building;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Lights;
@@ -147,6 +148,10 @@ public static class TombEditorServiceCollectionExtensions
         // Placeables: what the loaded wads offer to place, with the categories of the catalogs.
         services.AddSingleton<IPlaceablesServices, PlaceablesServices>();
         services.AddCommandGroup<PlaceablesCommandContributor>();
+
+        // Building blocks: corridors, portals between rooms, doors with their triggers, stairs, slopes, pits and ledges, each one undo step.
+        services.AddSingleton<IBuildingServices, BuildingServices>();
+        services.AddCommandGroup<BuildingCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
