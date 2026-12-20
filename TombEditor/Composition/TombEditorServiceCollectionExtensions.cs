@@ -13,6 +13,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
+using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
@@ -164,6 +165,10 @@ public static class TombEditorServiceCollectionExtensions
         // Text views: the queries that draw a room as text, a top-down map and a side section.
         services.AddSingleton<ITextViewServices, TextViewServices>();
         services.AddCommandGroup<TextViewCommandContributor>();
+
+        // Pathfinding: the queries that read the enemy pathfinding data of the level without a compile, kept until the level changes.
+        services.AddSingleton<IPathfindingServices, PathfindingServices>();
+        services.AddCommandGroup<PathfindingCommandContributor>();
 
         // Blueprints: a room built or reshaped from the grids of a text map.
         services.AddSingleton<IBlueprintServices, BlueprintServices>();

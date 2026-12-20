@@ -5,6 +5,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
+using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
@@ -41,6 +42,7 @@ namespace TombEditor.Agent;
 /// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>, the level checks
 /// <c>level.check</c> and the log of the last compile <c>level.compile-log</c>.
 /// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
+/// The Queries of the enemy pathfinding data, <c>pathfinding.summary</c>, <c>pathfinding.map</c>, <c>pathfinding.sector</c> and <c>pathfinding.reach</c>, build the boxes and zones as the compiler would and read where each kind of enemy can walk.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture and editing an animated set are undo steps of the level settings, like the other edits), the movement limits of the level (<c>rules.set-movement</c> and
 /// <c>rules.reset-movement</c>, undo steps of the level settings too), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
@@ -189,6 +191,12 @@ public static class TombEditorAgentRules
         // Text views.
         TextViewCommandIds.Map,
         TextViewCommandIds.Section,
+
+        // Enemy pathfinding.
+        PathfindingCommandIds.Summary,
+        PathfindingCommandIds.Map,
+        PathfindingCommandIds.Sector,
+        PathfindingCommandIds.Reach,
 
         // Texturing.
         TexturingCommandIds.Preview,
