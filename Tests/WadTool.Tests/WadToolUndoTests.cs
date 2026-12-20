@@ -16,7 +16,6 @@ using TombLib.Wad;
 using TombLib.Workbench.Keys;
 using WadTool.Commands;
 using WadTool.History;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

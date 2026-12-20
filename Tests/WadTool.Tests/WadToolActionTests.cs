@@ -9,7 +9,6 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
 using WadTool.Commands;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

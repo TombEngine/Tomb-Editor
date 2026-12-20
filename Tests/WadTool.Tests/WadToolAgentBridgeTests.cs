@@ -22,7 +22,6 @@ using TombLib.Workbench.Wpf.AgentBridge;
 using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Settings;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

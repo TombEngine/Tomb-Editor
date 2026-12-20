@@ -1,16 +1,17 @@
+using System;
 using System.IO;
 using TombLib.Wad.Catalog;
 
-namespace TombEditor.Tests;
+namespace TestSupport;
 
 /// <summary>
-/// Loads the engine catalogs once per test process, the way the editor does at startup.
+/// Loads the engine catalogs once per test process, the way the editors do at start-up.
 /// </summary>
 /// <remarks>
-/// The catalogs are global state that nothing unloads, and several commands read them (object names, slot limits,
-/// room sizes). Every test that needs them goes through here, so the results do not depend on which test ran first.
+/// The catalogs are global state that nothing unloads, and much of the level and wad code reads them (object names, slot limits, room sizes, the
+/// Tomb Engine slot mapping). Every test that needs them goes through here, so the results do not depend on which test ran first.
 /// </remarks>
-internal static class EngineCatalog
+internal static class CatalogSetup
 {
     private static readonly object s_lock = new();
     private static bool s_loaded;

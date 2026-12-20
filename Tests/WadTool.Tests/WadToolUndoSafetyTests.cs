@@ -23,7 +23,6 @@ using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Operations;
 using WadTool.Services;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

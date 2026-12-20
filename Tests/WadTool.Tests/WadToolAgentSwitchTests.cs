@@ -29,7 +29,6 @@ using WadTool.Features.Dialogs.Options;
 using WadTool.Features.Main;
 using WadTool.Services;
 using WadTool.Settings;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

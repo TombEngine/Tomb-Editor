@@ -8,7 +8,7 @@ using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
 
-namespace WadTool.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>
 /// Builds the small wads of the characterization tests in code: no external files, every value from a formula, so every run
@@ -17,7 +17,7 @@ namespace WadTool.Tests.Characterization;
 /// </summary>
 internal static class WadFixture
 {
-    static WadFixture() => CatalogSetup.Ensure();
+    static WadFixture() => CatalogSetup.EnsureLoaded();
 
     /// <summary>
     /// The ids of the objects of <see cref="Create"/>. The TR4 moveables have exactly one Tomb Engine slot each, and the sprite sequence is

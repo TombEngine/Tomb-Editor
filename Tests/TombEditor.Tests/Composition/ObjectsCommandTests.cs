@@ -698,7 +698,7 @@ public class ObjectsCommandTests
             {
                 using var guard = new WindowCreationGuard();
 
-                (Editor editor, FixtureHandles handles) = FixtureLevel.CreateEditor(kind);
+                (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
 
                 try
                 {

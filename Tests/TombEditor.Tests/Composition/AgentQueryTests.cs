@@ -1,5 +1,6 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Nickelony.Toolkit.Commands;
+using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;

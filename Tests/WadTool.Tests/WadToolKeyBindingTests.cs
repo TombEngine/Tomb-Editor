@@ -19,7 +19,6 @@ using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF.Controls.Rendering;
 using WadTool.Commands;
 using WadTool.Settings;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 

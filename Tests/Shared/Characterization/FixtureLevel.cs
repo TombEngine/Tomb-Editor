@@ -7,7 +7,7 @@ using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
 using TombLib.Wad;
 
-namespace TombEditor.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>The game versions that the fixture is built for.</summary>
 public enum FixtureKind
@@ -27,9 +27,7 @@ public enum FixtureKind
 /// </summary>
 /// <remarks>
 /// Nothing touches the disk or the renderer. The texture has a path that does not exist and a 256 by 256 image that lives in memory; the imported geometry
-/// has a path that does not exist, so it keeps its settings and has no model. The <c>Editor</c> constructor watches the default configuration file next to
-/// TombLib.dll and may create the <c>Configs</c> folder of the test output; that is not seamed without a change to the product, and <c>Dispose</c> stops
-/// the watcher.
+/// has a path that does not exist, so it keeps its settings and has no model.
 /// </remarks>
 public static class FixtureLevel
 {
@@ -52,11 +50,9 @@ public static class FixtureLevel
     /// <param name="kind">The game version of the fixture.</param>
     public static (Level Level, FixtureHandles Handles) CreateLevel(FixtureKind kind = FixtureKind.TombEngine)
     {
-        // The editor always runs with the engine catalogs loaded; loading them here also keeps the goldens independent of test order.
-        EngineCatalog.EnsureLoaded();
-
         bool tombEngine = kind == FixtureKind.TombEngine;
-        Level level = Level.CreateSimpleLevel(tombEngine ? TRVersion.Game.TombEngine : TRVersion.Game.TR2);
+        var builder = new LevelBuilder(tombEngine ? TRVersion.Game.TombEngine : TRVersion.Game.TR2);
+        Level level = builder.Level;
 
         level.Settings.LastSelectedRoom = HallSlot;
         level.Settings.DefaultAmbientLight = new Vector3(0.25f, 0.25f, 0.25f);
@@ -66,44 +62,37 @@ public static class FixtureLevel
         level.Settings.Textures.Add(texture);
         level.Settings.SelectedSounds.AddRange([3, 7]);
 
-        var hall = new Room(level, 10, 10, level.Settings.DefaultAmbientLight, "Hall");
-        var annex = new Room(level, 8, 8, level.Settings.DefaultAmbientLight, "Annex") { Position = new VectorInt3(8, 0, 0) };
-        var upper = new Room(level, 6, 6, level.Settings.DefaultAmbientLight, "Upper") { Position = new VectorInt3(2, 3072, 2) };
-        var island = new Room(level, 6, 6, level.Settings.DefaultAmbientLight, "Island") { Position = new VectorInt3(30, 0, 30) };
+        RoomBuilder hall = builder.AddRoom("Hall", 10, 10, slot: HallSlot);
+        RoomBuilder annex = builder.AddRoom("Annex", 8, 8, new VectorInt3(8, 0, 0), AnnexSlot);
+        RoomBuilder upper = builder.AddRoom("Upper", 6, 6, new VectorInt3(2, 3072, 2), UpperSlot);
+        RoomBuilder island = builder.AddRoom("Island", 6, 6, new VectorInt3(30, 0, 30), IslandSlot);
 
-        level.Rooms[HallSlot] = hall;
-        level.Rooms[AnnexSlot] = annex;
-        level.Rooms[UpperSlot] = upper;
-        level.Rooms[IslandSlot] = island;
-
-        hall.Properties.Tags.Add("main");
-        annex.Properties.FlagOutside = true;
-        upper.Properties.Type = RoomType.Water;
-        island.Properties.Type = RoomType.Quicksand;
-        island.Properties.FlagHorizon = true;
+        hall.Room.Properties.Tags.Add("main");
+        annex.Room.Properties.FlagOutside = true;
+        upper.Room.Properties.Type = RoomType.Water;
+        island.Room.Properties.Type = RoomType.Quicksand;
+        island.Room.Properties.FlagHorizon = true;
 
         ShapeHall(hall);
 
-        (PortalInstance wallPortal, PortalInstance ceilingPortal) = AddPortals(level, hall, annex, upper);
+        (PortalInstance wallPortal, PortalInstance ceilingPortal) = AddPortals(hall, annex.Room, upper.Room);
         VolumeEventSet? eventSet = tombEngine ? CreateEventSet(level) : null;
         ImportedGeometry? importedGeometry = tombEngine ? CreateImportedGeometry(level) : null;
-        FixtureObjects objects = AddObjects(level, hall, annex, upper, island, eventSet, importedGeometry, tombEngine);
-        Room flipped = AddFlipRoom(level, hall);
-        FixtureTriggers triggers = AddTriggers(level, hall, annex, upper, objects, eventSet);
+        FixtureObjects objects = AddObjects(hall, annex, upper, island, eventSet, importedGeometry, tombEngine);
+        Room flipped = builder.AddFlipRoom(hall.Room, group: 0, slot: FlippedSlot).Room;
+        FixtureTriggers triggers = AddTriggers(hall, annex, upper.Room, objects, eventSet);
 
-        TextureFaces(hall, annex, texture);
+        TextureFaces(hall.Room, annex.Room, texture);
         AddSettings(level, texture);
-
-        foreach (Room room in level.ExistingRooms)
-            room.Rebuild(relight: false);
+        builder.Build();
 
         var handles = new FixtureHandles
         {
-            Hall = hall,
-            Annex = annex,
-            Upper = upper,
+            Hall = hall.Room,
+            Annex = annex.Room,
+            Upper = upper.Room,
             Flipped = flipped,
-            Island = island,
+            Island = island.Room,
             Texture = texture,
             Door = objects.Door,
             Statue = objects.Statue,
@@ -136,29 +125,6 @@ public static class FixtureLevel
         return (level, handles);
     }
 
-    /// <summary>Creates an editor over a new fixture level, with no unsaved changes.</summary>
-    /// <param name="kind">The game version of the fixture.</param>
-    public static (Editor Editor, FixtureHandles Handles) CreateEditor(FixtureKind kind = FixtureKind.TombEngine)
-    {
-        (Level level, FixtureHandles handles) = CreateLevel(kind);
-
-        // The statistics of the level are computed on a background task that reads the level and raises an event whenever it finishes, the watcher of the level
-        // files reloads changed files, and the autosave saves on a timer; each acts in the background and is a race with
-        // the test, so all three are off (configuration options, no product change).
-        var configuration = new Configuration();
-
-        configuration.Window_Layout.ShowStats = false;
-        configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
-        configuration.AutoSave_Enable = false;
-
-        var editor = new Editor(new ImmediateSynchronizationContext(), configuration, level)
-        {
-            HasUnsavedChanges = false
-        };
-
-        return (editor, handles);
-    }
-
     /// <summary>Creates the texture area that the selections of the tests give to the editor as its selected texture.</summary>
     /// <param name="texture">The texture of the fixture.</param>
     /// <param name="blend">The blending mode.</param>
@@ -166,37 +132,27 @@ public static class FixtureLevel
     public static TextureArea CreateTextureArea(Texture texture, BlendMode blend = BlendMode.Normal, bool doubleSided = false)
         => Area(texture, blend, doubleSided, 32.0f);
 
-    private static void ShapeHall(Room hall)
+    private static void ShapeHall(RoomBuilder hall)
     {
-        // A sloped floor, a diagonal floor step, a floor and a ceiling split, a flagged sector and a wall.
-        hall.Sectors[2, 2].Floor.XnZp = 256;
-        hall.Sectors[2, 2].Floor.XpZp = 256;
-
-        hall.Sectors[3, 2].Floor.DiagonalSplit = DiagonalSplit.XnZp;
-        hall.Sectors[3, 2].Floor.XnZp = 512;
-
-        hall.Sectors[4, 2].ExtraFloorSplits.Add(new SectorSplit(768, 768, 1024, 1024));
-        hall.Sectors[4, 2].ExtraCeilingSplits.Add(new SectorSplit(2560));
-
-        hall.Sectors[5, 3].Flags = SectorFlags.Box | SectorFlags.Monkey;
-        hall.Sectors[2, 4].Type = SectorType.Wall;
-
-        hall.Sectors[7, 7].Ceiling.XnZn = 2816;
-        hall.Sectors[7, 7].Ceiling.XpZp = 2816;
-        hall.Sectors[6, 6].Floor.XnZn = 128;
+        // A sloped floor, a diagonal floor step, a floor and a ceiling split, a flagged sector, a wall, a twisted ceiling and one raised floor corner.
+        hall.FloorSlope(new RectangleInt2(2, 2, 2, 2), Direction.PositiveZ, 256)
+            .FloorCorners(3, 2, xnZp: 512, xpZp: 0, xpZn: 0, xnZn: 0, split: DiagonalSplit.XnZp)
+            .FloorSplit(4, 2, new SectorSplit(768, 768, 1024, 1024))
+            .CeilingSplit(4, 2, new SectorSplit(2560))
+            .Flags(new RectangleInt2(5, 3, 5, 3), SectorFlags.Box | SectorFlags.Monkey)
+            .Walls(new RectangleInt2(2, 4, 2, 4))
+            .CeilingCorners(7, 7, xnZp: Room.DefaultHeight, xpZp: 2816, xpZn: Room.DefaultHeight, xnZn: 2816)
+            .FloorCorners(6, 6, xnZp: 0, xpZp: 0, xpZn: 0, xnZn: 128);
     }
 
-    private static (PortalInstance Wall, PortalInstance Ceiling) AddPortals(Level level, Room hall, Room annex, Room upper)
+    private static (PortalInstance Wall, PortalInstance Ceiling) AddPortals(RoomBuilder hall, Room annex, Room upper)
     {
         // The hall and the annex overlap by two columns; the portal sits on the east border of the hall.
-        var wall = new PortalInstance(new RectangleInt2(9, 2, 9, 4), PortalDirection.WallPositiveX, annex);
-
-        hall.AddObject(level, wall);
+        PortalInstance wall = hall.Portal(new RectangleInt2(9, 2, 9, 4), PortalDirection.WallPositiveX, annex);
 
         // A ceiling portal in the hall is a floor portal in the upper room.
-        var ceiling = new PortalInstance(new RectangleInt2(3, 6, 5, 7), PortalDirection.Ceiling, upper) { Opacity = PortalOpacity.TraversableFaces };
+        PortalInstance ceiling = hall.Portal(new RectangleInt2(3, 6, 5, 7), PortalDirection.Ceiling, upper, PortalOpacity.TraversableFaces);
 
-        hall.AddObject(level, ceiling);
         return (wall, ceiling);
     }
 
@@ -248,8 +204,8 @@ public static class FixtureLevel
         return geometry;
     }
 
-    private static FixtureObjects AddObjects(Level level, Room hall, Room annex, Room upper, Room island, VolumeEventSet? eventSet, ImportedGeometry? importedGeometry,
-        bool tombEngine)
+    private static FixtureObjects AddObjects(RoomBuilder hall, RoomBuilder annex, RoomBuilder upper, RoomBuilder island, VolumeEventSet? eventSet,
+        ImportedGeometry? importedGeometry, bool tombEngine)
     {
         var door = new MoveableInstance
         {
@@ -263,7 +219,7 @@ public static class FixtureLevel
 
         door.LuaProperties.SetValue("health", "100");
         door.LuaProperties.SetValue("locked", "true");
-        hall.AddObject(level, door);
+        hall.Add(door);
         door.AllocateNewScriptId();
 
         var statue = new StaticInstance
@@ -277,7 +233,7 @@ public static class FixtureLevel
         };
 
         statue.LuaProperties.SetValue("shatter", "true");
-        hall.AddObject(level, statue);
+        hall.Add(statue);
         statue.AllocateNewScriptId();
 
         var light = new LightInstance(LightType.Point)
@@ -289,19 +245,19 @@ public static class FixtureLevel
             OuterRange = 6.0f
         };
 
-        hall.AddObject(level, light);
+        hall.Add(light);
 
         var camera = new CameraInstance { Position = new Vector3(6656.0f, 1024.0f, 6656.0f), CameraMode = CameraInstanceMode.Locked, MoveTimer = 4, LuaName = "cam_one" };
 
-        hall.AddObject(level, camera);
+        hall.Add(camera);
 
         var sink = new SinkInstance { Position = new Vector3(1536.0f, 512.0f, 6656.0f), Strength = 3 };
 
-        hall.AddObject(level, sink);
+        hall.Add(sink);
 
         var soundSource = new SoundSourceInstance { Position = new Vector3(5632.0f, 512.0f, 1536.0f), SoundId = 12, PlayMode = SoundSourcePlayMode.Always };
 
-        hall.AddObject(level, soundSource);
+        hall.Add(soundSource);
 
         BoxVolumeInstance? boxVolume = null;
 
@@ -317,7 +273,7 @@ public static class FixtureLevel
                 DetectInAdjacentRooms = true
             };
 
-            hall.AddObject(level, boxVolume);
+            hall.Add(boxVolume);
         }
 
         var flybyFirst = new FlybyCameraInstance
@@ -330,7 +286,7 @@ public static class FixtureLevel
             Fov = 70.0f
         };
 
-        hall.AddObject(level, flybyFirst);
+        hall.Add(flybyFirst);
 
         var flybySecond = new FlybyCameraInstance
         {
@@ -340,11 +296,11 @@ public static class FixtureLevel
             RotationY = 180.0f
         };
 
-        hall.AddObject(level, flybySecond);
+        hall.Add(flybySecond);
 
         var memo = new MemoInstance { Position = new Vector3(2048.0f, 256.0f, 8192.0f), Text = "Remember the key", AlwaysDisplay = true };
 
-        hall.AddObject(level, memo);
+        hall.Add(memo);
 
         ImportedGeometryInstance? imported = null;
 
@@ -360,42 +316,41 @@ public static class FixtureLevel
                 SharpEdges = true
             };
 
-            hall.AddObject(level, imported);
+            hall.Add(imported);
         }
 
-        var ghost = new GhostBlockInstance { Floor = new SectorSurface { XnZp = 256 }, Ceiling = new SectorSurface { XpZn = -256 }, SelectedCorner = SectorEdge.XpZp };
+        GhostBlockInstance ghost = hall.GhostBlock(4, 3, new SectorSurface { XnZp = 256 }, new SectorSurface { XpZn = -256 });
 
-        ghost.SectorPosition = new VectorInt2(4, 3);
-        hall.AddObject(level, ghost);
+        ghost.SelectedCorner = SectorEdge.XpZp;
 
         var annexStatic = new StaticInstance { WadObjectId = new WadStaticId(5), Position = new Vector3(3584.0f, 0.0f, 3584.0f) };
 
-        annex.AddObject(level, annexStatic);
+        annex.Add(annexStatic);
 
         SphereVolumeInstance? sphereVolume = null;
 
         if (tombEngine)
         {
             sphereVolume = new SphereVolumeInstance { Position = new Vector3(2560.0f, 512.0f, 2560.0f), Scale = 4.0f, EventSet = eventSet, LuaName = "vol_sphere" };
-            annex.AddObject(level, sphereVolume);
+            annex.Add(sphereVolume);
         }
 
         var annexMoveable = new MoveableInstance { WadObjectId = new WadMoveableId(20), Position = new Vector3(4608.0f, 0.0f, 4608.0f), LuaName = "annex_guard" };
 
-        annex.AddObject(level, annexMoveable);
+        annex.Add(annexMoveable);
 
         var upperMoveable = new MoveableInstance { WadObjectId = new WadMoveableId(30), Position = new Vector3(3072.0f, 0.0f, 3072.0f), RotationY = 45.0f };
 
-        upper.AddObject(level, upperMoveable);
+        upper.Add(upperMoveable);
         upperMoveable.AllocateNewScriptId();
 
         var upperLight = new LightInstance(LightType.Spot) { Position = new Vector3(3072.0f, 2048.0f, 3072.0f), RotationX = -90.0f, Intensity = 0.6f };
 
-        upper.AddObject(level, upperLight);
+        upper.Add(upperLight);
 
         var islandStatic = new StaticInstance { WadObjectId = new WadStaticId(7), Position = new Vector3(3072.0f, 0.0f, 3072.0f), RotationY = 270.0f };
 
-        island.AddObject(level, islandStatic);
+        island.Add(islandStatic);
 
         return new FixtureObjects
         {
@@ -420,25 +375,7 @@ public static class FixtureLevel
         };
     }
 
-    // The same steps as EditorActions.AlternateRoomEnable.
-    private static Room AddFlipRoom(Level level, Room hall)
-    {
-        Room flipped = hall.Clone(level, instance => instance.CopyToAlternateRooms);
-
-        flipped.Properties.Locked = false;
-        flipped.Name = "Hall (Flipped)";
-        flipped.Rebuild(relight: false);
-
-        level.Rooms[FlippedSlot] = flipped;
-        hall.AlternateGroup = 0;
-        hall.AlternateRoom = flipped;
-        flipped.AlternateGroup = 0;
-        flipped.AlternateBaseRoom = hall;
-
-        return flipped;
-    }
-
-    private static FixtureTriggers AddTriggers(Level level, Room hall, Room annex, Room upper, FixtureObjects objects, VolumeEventSet? eventSet)
+    private static FixtureTriggers AddTriggers(RoomBuilder hall, RoomBuilder annex, Room upper, FixtureObjects objects, VolumeEventSet? eventSet)
     {
         var switchTrigger = new TriggerInstance(new RectangleInt2(6, 2, 6, 3))
         {
@@ -450,7 +387,7 @@ public static class FixtureLevel
             CodeBits = 0x0f
         };
 
-        hall.AddObject(level, switchTrigger);
+        hall.Add(switchTrigger);
 
         var cameraTrigger = new TriggerInstance(new RectangleInt2(6, 3, 7, 3))
         {
@@ -460,7 +397,7 @@ public static class FixtureLevel
             Timer = new TriggerParameterUshort(0)
         };
 
-        hall.AddObject(level, cameraTrigger);
+        hall.Add(cameraTrigger);
 
         var effectTrigger = new TriggerInstance(new RectangleInt2(1, 8, 1, 8))
         {
@@ -470,7 +407,7 @@ public static class FixtureLevel
             Timer = new TriggerParameterUshort(0)
         };
 
-        hall.AddObject(level, effectTrigger);
+        hall.Add(effectTrigger);
 
         // A trigger in the annex that targets the door in the hall.
         var crossRoomTrigger = new TriggerInstance(new RectangleInt2(3, 3, 3, 3))
@@ -481,7 +418,7 @@ public static class FixtureLevel
             Timer = new TriggerParameterUshort(0)
         };
 
-        annex.AddObject(level, crossRoomTrigger);
+        annex.Add(crossRoomTrigger);
 
         // A trigger whose target is a room, and a trigger whose parameters are strings.
         var roomTrigger = new TriggerInstance(new RectangleInt2(8, 8, 8, 8))
@@ -492,7 +429,7 @@ public static class FixtureLevel
             Timer = new TriggerParameterUshort(1)
         };
 
-        hall.AddObject(level, roomTrigger);
+        hall.Add(roomTrigger);
 
         var stringTrigger = new TriggerInstance(new RectangleInt2(2, 8, 3, 8))
         {
@@ -503,7 +440,7 @@ public static class FixtureLevel
             Timer = new TriggerParameterString("5")
         };
 
-        hall.AddObject(level, stringTrigger);
+        hall.Add(stringTrigger);
 
         return new FixtureTriggers { Switch = switchTrigger, Camera = cameraTrigger, Effect = effectTrigger, CrossRoom = crossRoomTrigger, Room = roomTrigger, String = stringTrigger };
     }
@@ -708,11 +645,4 @@ public sealed class FixtureHandles
     public ObjectInstance Get(string name)
         => typeof(FixtureHandles).GetProperty(name)?.GetValue(this) as ObjectInstance
             ?? throw new InvalidOperationException($"The fixture has no object named {name}.");
-}
-
-/// <summary>A synchronization context that runs a callback at once on the calling thread.</summary>
-internal sealed class ImmediateSynchronizationContext : SynchronizationContext
-{
-    public override void Send(SendOrPostCallback callback, object? state)
-        => callback(state);
 }
