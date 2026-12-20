@@ -47,8 +47,8 @@ public static class AgentTools
     /// <summary>The argument after the relay switch that selects the bridge of the projects of TombIDE.</summary>
     public const string TombIdeProjectsRelayArgument = "projects";
 
-    /// <summary>Gets Tomb Editor, which has its switch but does not start a bridge yet.</summary>
-    public static AgentTool TombEditor { get; } = new(TombEditorId, "Tomb Editor", "TombEditor.exe", IsAvailable: false);
+    /// <summary>Gets Tomb Editor.</summary>
+    public static AgentTool TombEditor { get; } = new(TombEditorId, "Tomb Editor", "TombEditor.exe", IsAvailable: true);
 
     /// <summary>Gets WadTool.</summary>
     public static AgentTool WadTool { get; } = new(WadToolId, "WadTool", "WadTool.exe", IsAvailable: true);

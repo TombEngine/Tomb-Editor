@@ -177,7 +177,7 @@ public static class WadToolServiceCollectionExtensions
 
                     // A query opens no undo group, so the gate never sees it: the file is read at every call of it. The Toolkit has no per-call refusal hook, so a query that is
                     // closed for the agent shows up as NotFound, and the instructions say what that means.
-                    IsOpenFor = descriptor => descriptor.Kind is not CommandKind.Query || agentSwitch.IsAllowed(),
+                    IsOpenFor = agentSwitch.IsOpenBeforeGate,
                     RunsWithoutAsking = agentSwitch.RunsWithoutAsking
                 },
                 provider.GetService<ILogger<AgentBridgeHost>>());

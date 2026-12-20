@@ -28,7 +28,10 @@ namespace TombEditor.Features.Dialogs.Options
         ThemePicker,
 
         /// <summary>The page of the file types of the suite; it has no configuration property, its model keeps its own state.</summary>
-        FileTypes
+        FileTypes,
+
+        /// <summary>The AI agents of Tomb Editor, which live in the agent settings of the suite and not in a configuration property.</summary>
+        Agents
     }
 
     /// <summary>

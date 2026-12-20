@@ -50,6 +50,35 @@ public sealed class AgentToolSwitch
     public bool IsAllowed()
         => _settings.Get(Tool.Id).Enabled && _settings.ReadSwitch(Tool.Id) is AgentSwitchState.On;
 
+    /// <summary>
+    /// Tells whether an agent may see and call a command of the tool now: the switch is on and, for a command that only Full control reaches, the mode is Full control
+    /// (<see cref="AgentPermissionSet.IsReachable"/>).
+    /// </summary>
+    /// <param name="commandId">The id of the command.</param>
+    /// <returns><see langword="true"/> only when the copy of this process and the file on the disk both say so.</returns>
+    public bool IsOpenFor(string commandId)
+    {
+        if (!Permissions.IsReachable(_settings.Get(Tool.Id), commandId))
+            return false;
+
+        return _settings.ReadFresh(Tool.Id) is { } fresh && Permissions.IsReachable(fresh, commandId);
+    }
+
+    /// <summary>
+    /// Tells whether an agent may see and call a command now, for a tool whose gate of the runs refuses every action while the command is closed (<see cref="AgentRunGuard"/>):
+    /// the file is read for a query, which passes no gate, and for a command that only Full control reaches, which must not even be seen in another mode. Any other action is
+    /// open here, so that a closed one reaches the gate, which refuses it with a reason the agent reads.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <returns><see langword="false"/> when the agent must not see the command now.</returns>
+    public bool IsOpenBeforeGate(CommandDescriptor command)
+    {
+        if (command.Kind is CommandKind.Query || Permissions.Find(command.Id) is { IsFullControlOnly: true })
+            return IsOpenFor(command.Id);
+
+        return true;
+    }
+
     /// <summary>Tells whether a call of an agent runs without asking the user now, as the mode of the tool says.</summary>
     /// <param name="command">The command the agent calls.</param>
     /// <returns>

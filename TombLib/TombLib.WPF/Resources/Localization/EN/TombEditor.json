@@ -1232,7 +1232,9 @@
         "Tab_TextureMap": "Texture map",
         "Tab_NodeEditor": "Node editor",
         "Tab_FileTypes": "File types",
+        "Tab_Agents": "AI agents",
         "Opt_FileTypes": "File type associations (.prj2, .wad2, .trproj)",
+        "Opt_Agents": "AI agents",
         "Group_Misc": "Misc",
         "Group_Defaults": "Defaults",
         "Group_System": "System",
@@ -1244,6 +1246,7 @@
         "Group_Text": "Text",
         "Group_Rendering": "Rendering",
         "Group_Other": "Other",
+        "Group_Agents": "AI agents (MCP)",
         "Group_MouseControls": "Mouse controls",
         "Group_KeyboardControls": "Keyboard controls",
         "ComboHigh": "High",
@@ -1428,6 +1431,8 @@
         "Blocked": "Undo and redo are unavailable right now.",
         "EditUndo": "Undo",
         "EditRedo": "Redo",
+        "EditUndoDescription": "Undoes the newest step of the undo list, whoever made it: a step of the user is undone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).",
+        "EditRedoDescription": "Redoes the newest undone step, whoever made it: a step of the user is redone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).",
         "EditUndoNext": "Undo {0}",
         "EditRedoNext": "Redo {0}",
         "NothingToUndo": "There is nothing to undo.",
@@ -1437,7 +1442,11 @@
         "RunOpen": "Undo and redo are unavailable while a command is running.",
         "CounterFailed": "The step was removed from the undo history because it cannot be played back: {0}",
         "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
-        "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
+        "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}",
+        "AgentStep": "Agent: {0}",
+        "AgentUndo": "Undo agent steps",
+        "AgentUndoDescription": "Takes back your own newest undo steps, newest first, and never a step of the user: each step records who made it, and the undo stops at the first step that is not yours. When the newest step is the user's, nothing is undone and the command refuses; ask the user, who can undo it with Undo. Every step that an edit of yours made is one step named \"Agent: \" and the title of its command. Answers the steps that were undone, why it stopped early, how many of your steps are left on top of the undo list, and the step that an undo would take back now.",
+        "AgentUndoNotByAgent": "The next step is not yours: {0}. Only the user can undo it."
     },
     "CommandPalette": {
         "Name": "Commands",
@@ -1573,6 +1582,15 @@
             "ListEventSetsDescription": "Lists the volume event sets and the global event sets of the level (Tomb Engine) by index: each with its name, folder, what sets off a volume set, the events that do something (the Lua function and argument of a level script event, or the number of node chains of a node editor event, with the call count) and the number of volumes that run it. The answer has a fingerprint of its values. Changes nothing.",
             "ListTextures": "List textures",
             "ListTexturesDescription": "Lists the level textures by index (the texture ids that sectors.get gives for the faces), with name, path, load state and size in pixels, and the animated texture sets with their kind, speed and frames (the texture index and rectangle in pixels of each frame). The answer has a fingerprint of its values. Changes nothing."
+        },
+        "Navigation": {
+            "Category": "View",
+            "Focus": "Focus view",
+            "FocusDescription": "Shows the user what you work on: selects a room (room), an area of its sectors (room and area) or an object (object), and moves the camera of the 3D view to it, keeping the angle of the camera. It changes the selection of the user on purpose and nothing in the level, and makes no undo step. Use it before or after an edit so the user can follow you. Answers the selected room, area and object and where the camera looks, in world units."
         }
+    },
+    "Agent": {
+        "Closed": "Agent access is off, the settings cannot be read, or the command runs only in Full control and the mode of Tomb Editor is another. Nothing was changed.",
+        "Busy": "Tomb Editor is busy with a command or a dialog of the user. Nothing was changed: try again when it has ended."
     }
 }

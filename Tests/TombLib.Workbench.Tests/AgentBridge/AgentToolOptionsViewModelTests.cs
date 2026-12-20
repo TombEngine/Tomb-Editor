@@ -40,7 +40,7 @@ public class AgentToolOptionsViewModelTests
 
         var options = Create(store);
 
-        CollectionAssert.AreEqual(new[] { "edit.insert", "file.save" }, options.AutoCommands.Select(static item => item.Permission.CommandId).ToArray(), "Queries never ask, so Auto lists only the actions.");
+        CollectionAssert.AreEqual(new[] { "edit.insert", "file.save" }, options.AutoCommands.Select(static item => item.Permission.CommandId).ToArray(), "Queries never ask and edit.undo runs only in Full control, so Auto lists only the other actions.");
         Assert.IsTrue(options.IsAuto, "A switch that was just turned on is in Auto.");
 
         // Another window turns the switch off meanwhile; this one lets Auto save without asking and keeps the switch as it showed it.
@@ -108,10 +108,11 @@ public class AgentToolOptionsViewModelTests
         [
             CommandDescriptor.Create<string>("doc.read", CommandKind.Query, static (_, _) => Task.FromResult("text")).WithTitle("Read"),
             CommandDescriptor.CreateWithoutResult("edit.insert", CommandKind.Action, static (_, _) => Task.CompletedTask).WithTitle("Insert"),
-            CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, static (_, _) => Task.CompletedTask).WithTitle("Save")
+            CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, static (_, _) => Task.CompletedTask).WithTitle("Save"),
+            CommandDescriptor.CreateWithoutResult("edit.undo", CommandKind.Action, static (_, _) => Task.CompletedTask).WithTitle("Undo")
         ];
 
-        AgentPermissionSet permissions = AgentPermissionSet.FromCatalog(catalog, ["doc.read", "edit.insert", "file.save"], ["file.save"]);
+        AgentPermissionSet permissions = AgentPermissionSet.FromCatalog(catalog, ["doc.read", "edit.insert", "file.save"], ["file.save"], ["edit.undo"]);
 
         return new AgentToolOptionsViewModel(store, AgentTools.WadTool, permissions, new LocalizationService(), copyText: static _ => true);
     }

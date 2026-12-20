@@ -52,7 +52,7 @@ public static class StudioAgentServiceCollectionExtensions
 				return new AgentBridgeOptions
 				{
 					Instructions = Instructions,
-					IsOpenFor = _ => agentSwitch.IsAllowed(),
+					IsOpenFor = descriptor => agentSwitch.IsOpenFor(descriptor.Id),
 					RunsWithoutAsking = agentSwitch.RunsWithoutAsking
 				};
 			});

@@ -13,6 +13,8 @@ using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Dialogs;
@@ -48,6 +50,12 @@ namespace TombEditor.Features.Dialogs.Options
         /// <summary>Gets the page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
         public FileTypesViewModel FileTypes { get; }
 
+        /// <summary>
+        /// Gets the page of the "AI agents" tab: the switch, the mode and Advanced of Tomb Editor, which Apply and OK write to the agent settings of the suite, or
+        /// <see langword="null"/> when the program runs no agent bridge (the tab is left out).
+        /// </summary>
+        public AgentToolOptionsViewModel? Agents { get; }
+
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
@@ -56,7 +64,8 @@ namespace TombEditor.Features.Dialogs.Options
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
-            IFileTypesService? fileTypes = null)
+            IFileTypesService? fileTypes = null,
+            AgentToolOptionsViewModel? agents = null)
         {
             _editor = editor;
             _config = editor.Configuration;
@@ -67,6 +76,7 @@ namespace TombEditor.Features.Dialogs.Options
             // The service keeps the keys of the view model that asked last, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
             FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            Agents = agents ?? CreateAgentsFromServices();
 
             BuildSchema();
             ReadConfigIntoItems(_config);
@@ -118,6 +128,20 @@ namespace TombEditor.Features.Dialogs.Options
 
             WriteConfigFromItems();
             _editor.ConfigurationChange();
+
+            // The agent settings live in the file of the suite. A write that failed leaves the agents as the file says, and the user is told why.
+            if (Agents?.Apply() is { } failure)
+                ServiceLocator.GetService<IMessageService>()?.ShowError(failure, "Tomb Editor");
+        }
+
+        // The page of the agents follows the bridge that the program runs; a window that is made without the services of the program (a test) has no such page.
+        private static AgentToolOptionsViewModel? CreateAgentsFromServices()
+        {
+            if (ServiceLocator.GetService<AgentToolController>() is not { } controller)
+                return null;
+
+            // The service keeps the keys of the view model that asked last, so the page gets a service of its own.
+            return new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), ServiceLocator.GetService<AgentBridgeUserRequest>());
         }
 
         [RelayCommand]
@@ -138,6 +162,9 @@ namespace TombEditor.Features.Dialogs.Options
 
             if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.ThemePicker))
                 ThemePicker.SelectDefault();
+
+            if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.Agents))
+                Agents?.ResetToDefaults();
 
             var defaults = Activator.CreateInstance(_config.GetType())!;
             ReadConfigIntoItems(defaults, SelectedTab);
@@ -521,6 +548,14 @@ namespace TombEditor.Features.Dialogs.Options
                 Group(string.Empty,
                     FileTypesRow("Opt_FileTypes"))));
 
+            // AI agents: the switch, the mode and Advanced of Tomb Editor in the agent settings of the suite, which the other tools and TombIDE share.
+            if (Agents is not null)
+            {
+                Tabs.Add(Tab(Loc("Tab_Agents"),
+                    Group(Loc("Group_Agents"),
+                        new OptionItem { Kind = OptionKind.Agents, Label = Loc("Opt_Agents") })));
+            }
+
             // Drop options whose exact config property wasn't resolved (placeholders) - only keep ones
             // that actually exist on the configuration so reflection read/write stays correct.
             foreach (var tab in Tabs)
@@ -608,7 +643,7 @@ namespace TombEditor.Features.Dialogs.Options
 
         // The rows that the reflection pass leaves alone, because their models keep their own state.
         private static bool IsConfigless(OptionItem item)
-            => item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker or OptionKind.FileTypes;
+            => item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker or OptionKind.FileTypes or OptionKind.Agents;
 
         // A checkbox followed by a numeric box on the same row.
         private OptionItem BoolWithNumber(string labelKey, string boolCfg, string numberCfg)

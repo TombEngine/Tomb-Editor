@@ -3,17 +3,18 @@
 using System.Collections.Generic;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Agent;
 
 /// <summary>
-/// Decides which commands of Tomb Editor an AI agent can reach through the agent bridge: an explicit list of ids, pinned by a test, so a new command never becomes reachable by accident.
+/// Decides which commands of Tomb Editor an AI agent can reach through the agent bridge: explicit lists of ids, pinned by a test, so a new command never becomes reachable by accident.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The list holds the cores of the command groups and nothing else: the Queries that read the level back (<c>level.summary</c>, <c>rooms.list</c>, <c>rooms.get</c>, <c>sectors.get</c>,
+/// The list holds the cores of the command groups and the commands of the history and the view (below): the Queries that read the level back (<c>level.summary</c>, <c>rooms.list</c>, <c>rooms.get</c>, <c>sectors.get</c>,
 /// <c>objects.list</c>, <c>objects.get</c>, and the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>, <c>eventSets.list</c> and <c>textures.list</c>) and the
 /// Actions that change the rooms, the sectors, the geometry and the objects. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
@@ -25,14 +26,21 @@ namespace TombEditor.Agent;
 /// selection and the camera as they are (a selected room that it transformed is swapped for its new room in the selection, and the camera stays). The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
 /// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>,
 /// <c>objects.delete</c> and <c>objects.split-sector-object</c> (a selection on the removed, merged, split or cropped room, object or sectors), and <c>rooms.transform</c> (a selected room that was
-/// transformed is replaced in the selection by its new room). A test runs every listed Action through the agent path and pins both facts.
+/// transformed is replaced in the selection by its new room). A test runs every listed Action through the agent path and pins both facts; the commands of the history and the view have tests of their own.
+/// </para>
+/// <para>
+/// <b>History.</b> Every step of an agent records the agent as its author. <c>agent.undo</c> takes back the newest steps of the agent and stops at the first step of the user, so an agent can
+/// correct its own work and never undo the user's. <c>edit.undo</c> and <c>edit.redo</c> play the newest step whoever made it, so only Full control reaches them (<see cref="FullControlOnly"/>):
+/// an agent that undid could take back the work of the user, and its next change would clear the redo list of the user.
+/// </para>
+/// <para>
+/// <b>View.</b> <c>view.focus</c> moves the selection and the camera of the user to a room, an area or an object on purpose, so the user can follow what the agent does; it changes no level data.
 /// </para>
 /// <para>
 /// Left out, with the reason:
 /// </para>
 /// <list type="bullet">
 /// <item><description>Every Interactive command (the legacy ids of the menus, the toolbars and the keys). They open dialogs or act on the selection, and the library refuses them to an agent as well.</description></item>
-/// <item><description><c>edit.undo</c> and <c>edit.redo</c>. An agent that undid the newest step would take back the work of the user, and its next change would clear the redo list of the user. The user undoes what an agent did.</description></item>
 /// <item><description><c>rooms.select-connected</c>, <c>rooms.select-where</c>, <c>rooms.select-by-tags</c> and <c>rooms.select-previous</c>. They change only what the user has selected, not the level, and the next menu command of the user acts on the selection.</description></item>
 /// <item><description><c>rooms.switch-flip</c>. Despite its name it does not turn the flip map on or off and changes no data of the level: it only selects the flip room of a room (or the base room of a flip room) and answers its slot. It is a selection command like the four above, and an agent that wants the flip relation reads it from <c>rooms.list</c> or <c>rooms.get</c>.</description></item>
 /// </list>
@@ -108,11 +116,25 @@ public static class TombEditorAgentRules
         ObjectsCommandIds.GenerateLuaNames,
         ObjectsCommandIds.SplitSectorObject,
         ObjectsCommandIds.Delete,
-        ObjectsCommandIds.ColorStaticMeshes
+        ObjectsCommandIds.ColorStaticMeshes,
+
+        // History and view.
+        TombEditorUndoContributor.AgentUndoId,
+        NavigationCommandIds.Focus
     ];
 
-    /// <summary>Creates the rule.</summary>
+    /// <summary>
+    /// Gets the ids of the commands that only Full control reaches: undo and redo of any step, the user's included. In the other modes an agent does not see them, and the list of
+    /// what Auto allows does not show them.
+    /// </summary>
+    public static IReadOnlyList<string> FullControlOnly { get; } =
+    [
+        TombEditorUndoContributor.UndoId,
+        TombEditorUndoContributor.RedoId
+    ];
+
+    /// <summary>Creates the rule: every command of the two lists. Whether a command that only Full control reaches is open is decided at every call.</summary>
     /// <returns>The rule.</returns>
     public static AgentAllowRule Create()
-        => new(CommandIds);
+        => new([.. CommandIds, .. FullControlOnly]);
 }

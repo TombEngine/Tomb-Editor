@@ -7,13 +7,17 @@ public enum AgentMode
 {
     /// <summary>
     /// The recommended mode, and the mode of a switch that was just turned on: queries and the edits that Auto allows run without a question, which by default are the edits
-    /// the user reviews or can undo. Commands that write files or cannot be undone, and anything that touches the user's own steps, ask.
+    /// the user reviews or can undo. Commands that save the user's work or cannot be undone ask, and the commands that the tool keeps for Full control, such as undo and redo
+    /// of the user's steps, are out of reach.
     /// </summary>
     Auto = 0,
 
-    /// <summary>Queries run without a question; every edit asks the user first.</summary>
+    /// <summary>Queries run without a question; every edit asks the user first. The commands that the tool keeps for Full control are out of reach.</summary>
     AskBeforeEveryEdit = 1,
 
-    /// <summary>Nothing asks: every listed command runs, including the ones that Auto asks about, such as undo and redo of the user's steps, saving and deleting.</summary>
+    /// <summary>
+    /// Nothing asks: every command of the tool runs, including the ones that Auto asks about, such as saving and deleting, and the ones that only Full control reaches, such as
+    /// undo and redo of the user's steps.
+    /// </summary>
     FullControl = 2
 }

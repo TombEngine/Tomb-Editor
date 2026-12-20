@@ -7,6 +7,7 @@ using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
@@ -20,7 +21,7 @@ namespace TombEditor.Tests.Composition;
 
 /// <summary>
 /// The list of the commands of Tomb Editor that an agent can reach (<see cref="TombEditorAgentRules"/>): pinned by a golden with the kinds and the shapes of the arguments and answers,
-/// every id a core of the real host, every Action run with strict dialogs, and no Interactive command, undo or selection command on it. The list is data; no bridge consumes it yet.
+/// every id a core of the real host, every Action run with strict dialogs, and no Interactive command, undo of any step or selection command on it.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -31,8 +32,6 @@ public class TombEditorAgentRulesTests
     // The cores that stay off the list on purpose, each with the reason (see the remarks of TombEditorAgentRules).
     private static readonly Dictionary<string, string> s_withheld = new(StringComparer.Ordinal)
     {
-        [TombEditorUndoContributor.UndoId] = "an agent would take back the work of the user",
-        [TombEditorUndoContributor.RedoId] = "an agent that redid would change what the user can redo",
         [RoomCommandIds.SelectConnected] = "it changes the selection of the user only",
         [RoomCommandIds.SelectWhere] = "it changes the selection of the user only",
         [RoomCommandIds.SelectByTags] = "it changes the selection of the user only",
@@ -51,6 +50,14 @@ public class TombEditorAgentRulesTests
         [RoomCommandIds.Transform] = "the transformed rooms are replaced by new rooms, so a selected one is replaced in the selection (the camera stays; the previous-room memory resets, as on the menu path)",
         [ObjectsCommandIds.Delete] = "the selected object is deleted, so it leaves the selection",
         [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection"
+    };
+
+    // The commands of the history and the view, which other tests cover (AgentUndoTests, NavigationCommandTests): what they do depends on the history or moves the selection on purpose, so
+    // the runs of the fixture and the tests of the selection leave them out.
+    private static readonly HashSet<string> s_historyAndView = new(StringComparer.Ordinal)
+    {
+        TombEditorUndoContributor.AgentUndoId,
+        NavigationCommandIds.Focus
     };
 
     // The Queries of the list: they read the level and change nothing, so the tests of the selection leave them out.
@@ -82,7 +89,7 @@ public class TombEditorAgentRulesTests
             using var rig = GroupHostRig.Create(editor);
             var text = new StringBuilder();
 
-            foreach (string id in TombEditorAgentRules.CommandIds)
+            foreach (string id in TombEditorAgentRules.CommandIds.Concat(TombEditorAgentRules.FullControlOnly))
             {
                 Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id + " is a command of the catalog.");
 
@@ -107,11 +114,13 @@ public class TombEditorAgentRulesTests
             AgentAllowRule rule = TombEditorAgentRules.Create();
 
             Assert.AreEqual("tombeditor", TombEditorAgentRules.BridgeName);
-            Assert.AreEqual(TombEditorAgentRules.CommandIds.Count, TombEditorAgentRules.CommandIds.Distinct(StringComparer.Ordinal).Count(), "No id is on the list twice.");
-            Assert.AreEqual(TombEditorAgentRules.CommandIds.Count, rule.CommandIds.Count);
+            string[] reachable = [.. TombEditorAgentRules.CommandIds, .. TombEditorAgentRules.FullControlOnly];
+
+            Assert.AreEqual(reachable.Length, reachable.Distinct(StringComparer.Ordinal).Count(), "No id is on the lists twice.");
+            Assert.AreEqual(reachable.Length, rule.CommandIds.Count);
 
             foreach (CommandDescriptor descriptor in rig.Host.Catalog.Descriptors)
-                Assert.AreEqual(TombEditorAgentRules.CommandIds.Contains(descriptor.Id), rule.Allows(descriptor), descriptor.Id);
+                Assert.AreEqual(reachable.Contains(descriptor.Id), rule.Allows(descriptor), descriptor.Id);
         });
     }
 
@@ -129,6 +138,33 @@ public class TombEditorAgentRulesTests
                 Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
                 Assert.IsTrue(descriptor.Kind is CommandKind.Action or CommandKind.Query, id + " is an Action or a Query, not " + descriptor.Kind + ".");
                 Assert.AreEqual(s_queries.Contains(id), descriptor.Kind == CommandKind.Query, id + " is a Query exactly when the tests count it as one.");
+            }
+        });
+    }
+
+    [TestMethod]
+    public void EveryCommandOfTheListIsRecommended_AndUndoAndRedoOfAnyStepAreReachedOnlyInFullControl()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = GroupHostRig.Create(editor);
+            AgentPermissionSet permissions = TombEditorAgentDefinition.CreatePermissions(rig.Host);
+
+            Assert.AreEqual(TombEditorAgentRules.CommandIds.Count + TombEditorAgentRules.FullControlOnly.Count, permissions.Permissions.Count, "Every command of the lists can be reached.");
+
+            foreach (AgentPermission permission in permissions.Permissions.Where(static permission => !permission.IsFullControlOnly))
+                Assert.IsTrue(permission.IsRecommended, permission.CommandId + " is a query, a step that the user can undo or the undo of a step of the agent.");
+
+            CollectionAssert.AreEqual(
+                TombEditorAgentRules.FullControlOnly.ToArray(),
+                permissions.Permissions.Where(static permission => permission.IsFullControlOnly).Select(static permission => permission.CommandId).ToArray(),
+                "Undo and redo of any step, the user's included, are reached only in Full control.");
+
+            foreach (string id in TombEditorAgentRules.FullControlOnly)
+            {
+                Assert.IsFalse(string.IsNullOrWhiteSpace(permissions.Find(id)?.Description), id + " is described for the model.");
+                Assert.IsFalse(permissions.RunsWithoutAsking(AgentToolSettings.Off with { Enabled = true, AutoChoices = new Dictionary<string, bool> { [id] = true } }, id), id + " never runs in Auto.");
             }
         });
     }
@@ -167,7 +203,7 @@ public class TombEditorAgentRulesTests
                 .Where(id => !claimed.Contains(id))];
 
             foreach (string id in cores)
-                Assert.IsTrue(TombEditorAgentRules.CommandIds.Contains(id) || s_withheld.ContainsKey(id), id + " is neither on the list nor withheld on purpose.");
+                Assert.IsTrue(TombEditorAgentRules.CommandIds.Contains(id) || TombEditorAgentRules.FullControlOnly.Contains(id) || s_withheld.ContainsKey(id), id + " is neither on the lists nor withheld on purpose.");
         });
     }
 
@@ -176,7 +212,7 @@ public class TombEditorAgentRulesTests
     {
         Dictionary<string, (Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
 
-        foreach (string id in TombEditorAgentRules.CommandIds)
+        foreach (string id in TombEditorAgentRules.CommandIds.Where(static id => !s_historyAndView.Contains(id)))
         {
             Assert.IsTrue(runs.TryGetValue(id, out var run), id + " has no run in the tables of the groups.");
 
@@ -315,9 +351,9 @@ public class TombEditorAgentRulesTests
 
     private static string[] Actions()
     {
-        string[] actions = [.. TombEditorAgentRules.CommandIds.Where(static id => !s_queries.Contains(id))];
+        string[] actions = [.. TombEditorAgentRules.CommandIds.Where(static id => !s_queries.Contains(id) && !s_historyAndView.Contains(id))];
 
-        Assert.AreEqual(TombEditorAgentRules.CommandIds.Count - s_queries.Count, actions.Length, "The queries are the commands of the list that are not Actions.");
+        Assert.AreEqual(TombEditorAgentRules.CommandIds.Count - s_queries.Count - s_historyAndView.Count, actions.Length, "The queries are the commands of the list that are not Actions.");
 
         return actions;
     }

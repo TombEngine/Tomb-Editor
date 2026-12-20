@@ -133,7 +133,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
         set => Choose(AgentMode.FullControl, value);
     }
 
-    /// <summary>Gets the actions an agent can reach, each with the check box that says whether Auto runs it without asking. Queries never ask, so they are not listed.</summary>
+    /// <summary>Gets the actions an agent can reach, each with the check box that says whether Auto runs it without asking. Queries never ask, and the commands that only Full control reaches never run in Auto, so neither is listed.</summary>
     public IReadOnlyList<AgentPermissionItemViewModel> AutoCommands { get; private set; } = [];
 
     /// <summary>Gets a value indicating whether the list of the commands of Auto has anything to show.</summary>
@@ -274,7 +274,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
         AutoCommands =
         [
             .. _permissions.Permissions
-                .Where(static permission => permission.Kind is CommandKind.Action)
+                .Where(static permission => permission.Kind is CommandKind.Action && !permission.IsFullControlOnly)
                 .Select(permission => new AgentPermissionItemViewModel(permission, AgentPermissionSet.IsAllowedInAuto(settings, permission), _localization))
         ];
 

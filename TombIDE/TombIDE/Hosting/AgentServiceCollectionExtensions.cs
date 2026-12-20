@@ -57,7 +57,7 @@ public static class AgentServiceCollectionExtensions
 					Name = ProjectAgentRelay.BridgeName,
 					Instructions = ProjectAgentController.Instructions,
 					RelayArguments = ProjectAgentRelay.RelayArguments,
-					IsOpenFor = _ => agentSwitch.IsAllowed(),
+					IsOpenFor = descriptor => agentSwitch.IsOpenFor(descriptor.Id),
 					RunsWithoutAsking = agentSwitch.RunsWithoutAsking
 				};
 			});

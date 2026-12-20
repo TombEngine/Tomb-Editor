@@ -9,6 +9,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Utils;
+using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor;
 
@@ -22,6 +23,11 @@ namespace TombEditor;
 /// push exactly as before). Inside a run (<see cref="BeginRun"/>, which the command host calls for every command) every push of the run joins one entry, so a command is one step
 /// whatever number of pushes it makes. The run collects the pushes of its thread between its start and its end, and does not depend on the ambient group of the Toolkit: a push from the
 /// OK handler of a modal dialog that the command opened runs in a nested dispatcher frame, whose async context is not the one of the command.
+/// </para>
+/// <para>
+/// <b>Authors.</b> Every step records who made it (<see cref="IUndoEntry.Author"/>): a run takes the author that opens it, the user or an agent (<see cref="AgentRunOrigin"/>), and a push outside
+/// a run takes the author of the flow that pushes it. <see cref="UndoIfAuthorAsync"/> undoes a step only when one author made it, so an agent can take back its own newest steps and never a
+/// step of the user.
 /// </para>
 /// <para>
 /// <b>Never push inside an undo.</b> A push while a step plays would end the redo list that the play is building (the legacy manager corrupted its stacks this way, silently). The push is
@@ -109,8 +115,9 @@ public sealed class LegacyUndoBridge
     /// Opens the run of a command: every push of the calling thread until the returned group is disposed joins one step with the title of the command.
     /// </summary>
     /// <param name="title">The title of the command, which names the step; a trailing ellipsis is dropped.</param>
+    /// <param name="author">Who runs the command, which the step records as its author: <see cref="AgentRunOrigin.UserAuthor"/> or <see cref="AgentRunOrigin.AgentAuthor"/>.</param>
     /// <returns>The group, which records the step when it is disposed; or <see langword="null"/> while a step plays or when a run is open already (the pushes then join the open run).</returns>
-    public IDisposable? BeginRun(string title)
+    public IDisposable? BeginRun(string title, string author = AgentRunOrigin.UserAuthor)
     {
         if (_playing > 0)
             return null;
@@ -127,7 +134,7 @@ public sealed class LegacyUndoBridge
             return null;
         }
 
-        _run = new LegacyRun(this, title, Environment.CurrentManagedThreadId);
+        _run = new LegacyRun(this, title, author, Environment.CurrentManagedThreadId);
 
         return _run;
     }
@@ -138,7 +145,7 @@ public sealed class LegacyUndoBridge
     /// <param name="cancellationToken">The token of the run.</param>
     /// <returns>What the history did.</returns>
     public ValueTask<UndoResult> UndoAsync(CancellationToken cancellationToken = default)
-        => ExecuteAsync(redo: false, cancellationToken);
+        => ExecuteAsync(redo: false, author: null, cancellationToken);
 
     /// <summary>
     /// Does the newest undone step again, as <see cref="UndoAsync"/> undoes.
@@ -146,7 +153,28 @@ public sealed class LegacyUndoBridge
     /// <param name="cancellationToken">The token of the run.</param>
     /// <returns>What the history did.</returns>
     public ValueTask<UndoResult> RedoAsync(CancellationToken cancellationToken = default)
-        => ExecuteAsync(redo: true, cancellationToken);
+        => ExecuteAsync(redo: true, author: null, cancellationToken);
+
+    /// <summary>
+    /// Undoes the newest step only when one author made it, as <see cref="UndoAsync"/> undoes; a step of another author is not touched and the result says so
+    /// (<see cref="UndoOutcome.NotByAuthor"/>, which is not shown to the user).
+    /// </summary>
+    /// <param name="author">The author that the newest step must have.</param>
+    /// <param name="cancellationToken">The token of the run.</param>
+    /// <returns>What the history did.</returns>
+    public ValueTask<UndoResult> UndoIfAuthorAsync(string author, CancellationToken cancellationToken = default)
+        => ExecuteAsync(redo: false, author, cancellationToken);
+
+    /// <summary>Gets the author of the step that an undo would revert, or <see langword="null"/> when none waits.</summary>
+    public string? NextUndoAuthor => History.NextUndoAuthor;
+
+    /// <summary>
+    /// Counts the newest steps of the undo list, in a row, that one author made.
+    /// </summary>
+    /// <param name="author">The author.</param>
+    /// <returns>The number of steps from the newest down to the first one of another author; <c>0</c> when the newest step is not by <paramref name="author"/> or there is none.</returns>
+    public int CountNewestUndoStepsBy(string author)
+        => History.CountNewestUndoStepsBy(author);
 
     /// <summary>
     /// Gets the instances of the step that the next undo plays first, or <see langword="null"/> when there is no step to undo; for a test that looks into the history.
@@ -197,7 +225,7 @@ public sealed class LegacyUndoBridge
             return;
         }
 
-        Record(new LegacyStepEntry(this, Texts.Describe(instances), [instances]));
+        Record(new LegacyStepEntry(this, Texts.Describe(instances), [instances], AgentRunOrigin.UndoAuthor));
     }
 
     internal void Undo()
@@ -370,10 +398,11 @@ public sealed class LegacyUndoBridge
 
         string title = run.Title.TrimEnd('.', '\u2026').Trim();
 
-        Record(new LegacyStepEntry(this, title.Length == 0 ? Texts.Get("StepEdit") : title, run.Steps));
+        Record(new LegacyStepEntry(this, title.Length == 0 ? Texts.Get("StepEdit") : title, run.Steps, run.Author));
     }
 
-    private async ValueTask<UndoResult> ExecuteAsync(bool redo, CancellationToken cancellationToken)
+    // An undo with an author checks the author of the newest step under the lock of the history, so it never plays a step of another author.
+    private async ValueTask<UndoResult> ExecuteAsync(bool redo, string? author, CancellationToken cancellationToken)
     {
         if (GetBlockReason() is { } reason)
         {
@@ -402,7 +431,13 @@ public sealed class LegacyUndoBridge
             // The history has no dispatcher and the steps complete at once, so the await does not leave the thread, and the synchronous members below do not block. The only way for the task
             // to be incomplete is a second undo inside a play, which is refused above.
             _endUndoListAfterPlay = false;
-            result = redo ? await History.RedoAsync(cancellationToken) : await History.UndoAsync(cancellationToken);
+
+            if (redo)
+                result = await History.RedoAsync(cancellationToken);
+            else if (author is not null)
+                result = await History.UndoIfAuthorAsync(author, cancellationToken);
+            else
+                result = await History.UndoAsync(cancellationToken);
 
             if (_endUndoListAfterPlay)
             {
@@ -461,9 +496,11 @@ public sealed class LegacyUndoBridge
         StackChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, int threadId) : IDisposable
+    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, string author, int threadId) : IDisposable
     {
         public string Title { get; } = title;
+
+        public string Author { get; } = author;
 
         public int ThreadId { get; } = threadId;
 

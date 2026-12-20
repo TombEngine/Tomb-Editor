@@ -154,7 +154,7 @@ public static class SoundToolServiceCollectionExtensions
                 {
                     Name = bridgeName,
                     Instructions = SoundToolAgentDefinition.Instructions,
-                    IsOpenFor = _ => agentSwitch.IsAllowed(),
+                    IsOpenFor = descriptor => agentSwitch.IsOpenFor(descriptor.Id),
                     RunsWithoutAsking = agentSwitch.RunsWithoutAsking
                 };
             });

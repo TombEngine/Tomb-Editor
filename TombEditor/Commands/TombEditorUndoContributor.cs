@@ -9,6 +9,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Composition;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 
@@ -30,6 +31,11 @@ namespace TombEditor.Commands;
 /// command). Moving the key bindings to the new ids is a change of the key files and of the menus, which belongs to those steps.
 /// </para>
 /// <para>
+/// <b>Authors.</b> The step of a run records who ran the command (<see cref="AgentRunOrigin"/>): the user, or an agent, whose step is named with the word Agent in front of the title.
+/// <c>agent.undo</c> takes back the newest steps of an agent and stops at the first step of the user, so an agent can undo its own work and never the user's; <c>edit.undo</c> and
+/// <c>edit.redo</c> play any step. The run activity of the user (<see cref="UserRunActivity"/>) is a source of groups of the host beside the steps, so the agent bridge knows while the user runs a command.
+/// </para>
+/// <para>
 /// <b>Refusals are shown.</b> A step that is blocked (an undo block of the editor) or that the level no longer fits does not run; the history answers it as data of a completed run, so the
 /// bridge shows the reason to the user as a warning, as the legacy manager did, and the run still ends as completed.
 /// </para>
@@ -45,12 +51,18 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
     /// <summary>The id of the redo command, which is the id that the Toolkit gives (<see cref="UndoCommandSet.RedoCommandId"/>).</summary>
     public const string RedoId = "edit.redo";
 
+    /// <summary>The id of the command that undoes the newest steps of an agent and no step of the user.</summary>
+    public const string AgentUndoId = "agent.undo";
+
+    private const int MaxAgentUndoSteps = 100;
+
     private const string LegacyUndoId = "Undo";
     private const string LegacyRedoId = "Redo";
 
     private static readonly string[] s_notifiedIds = [UndoId, RedoId];
 
     private readonly EditorAccessor _editor;
+    private readonly UserRunActivity? _activity;
     private readonly LegacyUndoTexts _texts = new();
 
     private CommandHost? _host;
@@ -61,9 +73,11 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
     /// </summary>
     /// <param name="editor">Gives the editor whose history the commands act on.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the English words.</param>
-    public TombEditorUndoContributor(EditorAccessor editor, ILocalizationService? text = null)
+    /// <param name="activity">Counts the runs of the user, which the agent bridge reads, or <see langword="null"/> when nothing reads them.</param>
+    public TombEditorUndoContributor(EditorAccessor editor, ILocalizationService? text = null, UserRunActivity? activity = null)
     {
         _editor = editor;
+        _activity = activity;
 
         // A key that the language file lacks gives no words, so the English words of the bridge stand in (the indexer of the service answers the last segment of the key).
         if (text is not null)
@@ -91,12 +105,12 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
     public string Contributor => "undo";
 
     /// <summary>
-    /// Tells whether a command id is one of the undo commands, under the id of the Toolkit or under the name of the legacy command; none of the four opens a run.
+    /// Tells whether a command id is one of the undo commands, under the id of the Toolkit or under the name of the legacy command, or the undo of an agent; none of them opens a run.
     /// </summary>
     /// <param name="commandId">The id.</param>
     /// <returns><see langword="true"/> for undo and redo.</returns>
     public static bool IsUndoOrRedo(string commandId)
-        => commandId is UndoId or RedoId or LegacyUndoId or LegacyRedoId;
+        => commandId is UndoId or RedoId or LegacyUndoId or LegacyRedoId or AgentUndoId;
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">The notifier is not the command host, which owns the runners that the undo groups open on.</exception>
@@ -108,7 +122,10 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
         _host = host;
         host.AddUndoGroupSource(BeginRun);
 
-        return [CreateCommand(isUndo: true), CreateCommand(isUndo: false)];
+        if (_activity is not null)
+            host.AddUndoGroupSource(_activity.Begin);
+
+        return [CreateCommand(isUndo: true), CreateCommand(isUndo: false), CreateAgentUndoCommand()];
     }
 
     private CommandDescriptor CreateCommand(bool isUndo)
@@ -119,18 +136,86 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
                 async (_, cancellationToken) => await RunAsync(isUndo, cancellationToken))
             .WithTitle(_texts.Get(isUndo ? "EditUndo" : "EditRedo"))
             .WithCategory(CommandType.General.ToString())
+            .WithDescription(_texts.Get(isUndo ? "EditUndoDescription" : "EditRedoDescription"))
             .WithAvailability(() => GetUnavailableReason(isUndo))
             .WithContextTitle(() => GetNextTitle(isUndo));
     }
 
+    private CommandDescriptor CreateAgentUndoCommand()
+    {
+        return CommandDescriptor.Create<AgentUndoArguments, AgentUndoResult>(
+                AgentUndoId,
+                CommandKind.Action,
+                async (arguments, _, cancellationToken) => await RunAgentUndoAsync(arguments, cancellationToken))
+            .WithTitle(_texts.Get("AgentUndo"))
+            .WithCategory(CommandType.General.ToString())
+            .WithDescription(_texts.Get("AgentUndoDescription"))
+            .WithAvailability(() => GetBridge() is null ? _texts.Get("NoEditor") : null);
+    }
+
     // The group of a run is a run of the bridge, which collects the pushes of the thread until the run ends: a push from a dialog that the command opened is in the run, whatever async context
-    // the nested message loop of the dialog carries.
+    // the nested message loop of the dialog carries. The step of an agent is named with the word Agent in front, which the Edit menu then shows.
     private IDisposable? BeginRun(CommandDescriptor descriptor)
     {
         if (IsUndoOrRedo(descriptor.Id) || GetBridge() is not { } bridge)
             return null;
 
-        return bridge.BeginRun(string.IsNullOrWhiteSpace(descriptor.Title) ? descriptor.Id : descriptor.Title);
+        string title = string.IsNullOrWhiteSpace(descriptor.Title) ? descriptor.Id : descriptor.Title;
+
+        return AgentRunOrigin.IsAgentRun
+            ? bridge.BeginRun(_texts.Format("AgentStep", title), AgentRunOrigin.AgentAuthor)
+            : bridge.BeginRun(title);
+    }
+
+    // Undoes the newest steps of an agent one at a time, each checked for its author as it plays: the first step of the user ends the undo, and is never touched.
+    private async Task<AgentUndoResult> RunAgentUndoAsync(AgentUndoArguments arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Steps is < 1 or > MaxAgentUndoSteps)
+            throw new CommandInvalidArgumentsException($"steps is {arguments.Steps}: pass a number from 1 to {MaxAgentUndoSteps}.");
+
+        LegacyUndoBridge bridge = GetBridge() ?? throw new CommandUnavailableException(_texts.Get("NoEditor"));
+        var undone = new List<string>();
+        string? stoppedBecause = null;
+
+        while (undone.Count < arguments.Steps)
+        {
+            if (!bridge.CanUndo)
+            {
+                stoppedBecause = _texts.Get("NothingToUndo");
+                break;
+            }
+
+            UndoResult result = await bridge.UndoIfAuthorAsync(AgentRunOrigin.AgentAuthor, cancellationToken);
+
+            if (result.Outcome is UndoOutcome.Applied)
+            {
+                undone.Add(result.Description ?? string.Empty);
+                continue;
+            }
+
+            if (result.Outcome is UndoOutcome.Failed && result.Exception is { } exception)
+                ExceptionDispatchInfo.Capture(exception).Throw();
+
+            if (result.Outcome is UndoOutcome.Canceled)
+                throw new OperationCanceledException(cancellationToken);
+
+            stoppedBecause = result.Outcome is UndoOutcome.NotByAuthor
+                ? _texts.Format("AgentUndoNotByAgent", result.Description ?? string.Empty)
+                : result.Message ?? _texts.Get("Blocked");
+
+            break;
+        }
+
+        // Nothing was undone: the run is refused with the reason, so the agent cannot take an empty answer for success.
+        if (undone.Count == 0)
+            throw new CommandUnavailableException(stoppedBecause ?? _texts.Get("NothingToUndo"));
+
+        return new AgentUndoResult(
+            undone,
+            stoppedBecause,
+            bridge.CountNewestUndoStepsBy(AgentRunOrigin.AgentAuthor),
+            bridge.NextUndoDescription,
+            bridge.CanUndo && bridge.NextUndoAuthor == AgentRunOrigin.AgentAuthor);
     }
 
     private async Task<UndoCommandResult> RunAsync(bool isUndo, CancellationToken cancellationToken)
@@ -148,7 +233,12 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
                 throw new OperationCanceledException(cancellationToken);
         }
 
-        return new UndoCommandResult(result.Outcome, result.Description, result.Message);
+        return new UndoCommandResult(result.Outcome, result.Description, result.Message)
+        {
+            Author = result.Author,
+            BlockingDescription = result.BlockingDescription,
+            BlockingEntryCount = result.BlockingEntryCount
+        };
     }
 
     // A block of the editor is not a reason here: the command runs and the refusal tells the user why nothing happened.

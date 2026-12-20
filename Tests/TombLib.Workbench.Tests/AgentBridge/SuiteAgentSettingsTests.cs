@@ -233,6 +233,55 @@ public class SuiteAgentSettingsTests
     }
 
     [TestMethod]
+    public void ACommandThatOnlyFullControlReaches_IsOutOfReachInEveryOtherMode_WhateverTheChoicesOfAutoSay()
+    {
+        CommandDescriptor[] catalog = [Action("edit.insert"), Action("edit.undo")];
+        AgentPermissionSet permissions = AgentPermissionSet.FromCatalog(catalog, ["edit.insert"], [], ["edit.undo"]);
+        AgentPermission undo = permissions.Find("edit.undo")!;
+
+        Assert.IsTrue(undo.IsFullControlOnly);
+        Assert.IsFalse(undo.IsRecommended);
+        CollectionAssert.AreEquivalent(new[] { "edit.insert", "edit.undo" }, permissions.Rule.CommandIds.ToArray(), "The rule holds it; the mode decides at every call.");
+
+        AgentToolSettings auto = AgentToolSettings.Off with { Enabled = true, AutoChoices = new Dictionary<string, bool> { ["edit.undo"] = true } };
+
+        foreach (AgentToolSettings settings in new[] { auto, auto with { Mode = AgentMode.AskBeforeEveryEdit } })
+        {
+            Assert.IsFalse(permissions.IsReachable(settings, "edit.undo"), settings.Mode + " does not show it, so the user is never asked about it.");
+            Assert.IsFalse(permissions.RunsWithoutAsking(settings, "edit.undo"), settings.Mode + " never runs it, even with a choice in the file.");
+            Assert.IsTrue(permissions.IsReachable(settings, "edit.insert"));
+        }
+
+        Assert.IsFalse(AgentPermissionSet.IsAllowedInAuto(auto, undo));
+        Assert.IsTrue(permissions.RunsWithoutAsking(auto with { Mode = AgentMode.FullControl }, "edit.undo"));
+        Assert.IsFalse(permissions.IsReachable(AgentToolSettings.Off with { Mode = AgentMode.FullControl }, "edit.undo"), "Nothing is reached while the switch is off.");
+        Assert.ThrowsException<ArgumentException>(() => AgentPermissionSet.FromCatalog(catalog, ["edit.undo"], [], ["edit.undo"]), "A command is listed or reached only in Full control, not both.");
+    }
+
+    [TestMethod]
+    public void ACommandThatOnlyFullControlReaches_IsOpenOnlyWhenTheFileSaysFullControlToo()
+    {
+        using var store = Open();
+        using var other = Open();
+        CommandDescriptor undo = Action("edit.undo");
+        CommandDescriptor insert = Action("edit.insert");
+        var tool = new AgentToolSwitch(store, AgentTools.WadTool, () => AgentPermissionSet.FromCatalog([insert, undo], ["edit.insert"], [], ["edit.undo"]));
+
+        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
+
+        Assert.IsTrue(tool.IsOpenFor("edit.undo"));
+        Assert.IsTrue(tool.IsOpenBeforeGate(undo));
+
+        // Another process went back to Auto, and this one has not read it yet: the file wins.
+        _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.Auto });
+
+        Assert.IsFalse(tool.IsOpenFor("edit.undo"));
+        Assert.IsFalse(tool.IsOpenBeforeGate(undo), "An agent does not see it.");
+        Assert.IsTrue(tool.IsOpenFor("edit.insert"));
+        Assert.IsTrue(tool.IsOpenBeforeGate(insert), "Any other action is left to the gate of the runs.");
+    }
+
+    [TestMethod]
     public void TheModeIsWrittenByName_AndAModeThatIsNotClearAsksBeforeEveryEdit()
     {
         using var store = Open();

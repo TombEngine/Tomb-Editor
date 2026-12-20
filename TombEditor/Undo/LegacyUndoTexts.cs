@@ -26,6 +26,8 @@ public sealed class LegacyUndoTexts
         ["Blocked"] = "Undo and redo are unavailable right now.",
         ["EditUndo"] = "Undo",
         ["EditRedo"] = "Redo",
+        ["EditUndoDescription"] = "Undoes the newest step of the undo list, whoever made it: a step of the user is undone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).",
+        ["EditRedoDescription"] = "Redoes the newest undone step, whoever made it: a step of the user is redone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).",
         ["EditUndoNext"] = "Undo {0}",
         ["EditRedoNext"] = "Redo {0}",
         ["NothingToUndo"] = "There is nothing to undo.",
@@ -35,7 +37,11 @@ public sealed class LegacyUndoTexts
         ["RunOpen"] = "Undo and redo are unavailable while a command is running.",
         ["CounterFailed"] = "The step was removed from the undo history because it cannot be played back: {0}",
         ["CheckFailed"] = "The step was removed from the undo history because it could not be checked against the level: {0}",
-        ["HistoryEnded"] = "The undo history was cleared because a step could not be played back: {0}"
+        ["HistoryEnded"] = "The undo history was cleared because a step could not be played back: {0}",
+        ["AgentStep"] = "Agent: {0}",
+        ["AgentUndo"] = "Undo agent steps",
+        ["AgentUndoDescription"] = "Takes back your own newest undo steps, newest first, and never a step of the user: each step records who made it, and the undo stops at the first step that is not yours. When the newest step is the user's, nothing is undone and the command refuses; ask the user, who can undo it with Undo. Every step that an edit of yours made is one step named \"Agent: \" and the title of its command. Answers the steps that were undone, why it stopped early, how many of your steps are left on top of the undo list, and the step that an undo would take back now.",
+        ["AgentUndoNotByAgent"] = "The next step is not yours: {0}. Only the user can undo it."
     };
 
     /// <summary>
