@@ -65,6 +65,35 @@ public class TexturePreviewImagesTests
     }
 
     [TestMethod]
+    public void LongIndexesOnSmallCellsStayApart_SoEveryLabelOfARowCanBeRead()
+    {
+        // Tiles of 8 pixels on a 1024 by 1024 texture number up to 16383: the last page has five-digit labels, wider than a cell of 16 pixels.
+        var grid = new TextureTileGrid(1024, 1024, 8);
+        ImageC texture = ColoredTiles(grid);
+        TextureSheet sheet = TexturePreviewImages.CreateSheet(texture, grid, TexturePreviewImages.CountPages(grid) - 1, 16);
+        ColorC background = sheet.Image.GetPixel(0, 0);
+
+        // A column of the label strip of the first row (7 pixels high below the 2 pixel border) is written when any of its pixels is not the background; the labels are
+        // the runs of written columns that are apart by more than the one pixel between two digits.
+        int labels = 0;
+        int? lastWritten = null;
+
+        for (int x = 0; x < sheet.Image.Width; x++)
+        {
+            if (!Enumerable.Range(2, 7).Any(y => sheet.Image.GetPixel(x, y) != background))
+                continue;
+
+            if (lastWritten is null || x - lastWritten > 2)
+                labels++;
+
+            lastWritten = x;
+        }
+
+        Assert.IsTrue(sheet.Tiles[0].Index >= 10000, "The page shows five-digit indexes.");
+        Assert.AreEqual(sheet.Columns, labels, "Each cell of the row has its own label, apart from its neighbors.");
+    }
+
+    [TestMethod]
     public void ATileOfOneColorIsBlank_AndATileWithAnotherPixelIsNot()
     {
         var grid = new TextureTileGrid(128, 64, 64);

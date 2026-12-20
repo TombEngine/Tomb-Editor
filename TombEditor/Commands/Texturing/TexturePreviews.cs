@@ -28,6 +28,7 @@ public sealed record TexturePreviewArguments(
 /// <param name="Height">The height of the picture.</param>
 /// <param name="Blank">Whether the area has one color.</param>
 /// <param name="Image">The name of the attached picture.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
 public sealed record TexturePreviewResult(
     [property: Description("The index of the level texture.")] int Texture,
     [property: Description("The name of the texture: its file name without the extension.")] string Name,
@@ -36,7 +37,8 @@ public sealed record TexturePreviewResult(
     [property: Description("The width of the picture, in pixels.")] int Width,
     [property: Description("The height of the picture, in pixels.")] int Height,
     [property: Description("Whether every pixel of the area has the same color, so it shows nothing (an empty or a fully transparent part of the texture).")] bool Blank,
-    [property: Description("The name of the PNG picture attached to this answer. Transparent pixels are drawn over a gray checkerboard.")] string Image);
+    [property: Description("The name of the PNG picture attached to this answer. Transparent pixels are drawn over a gray checkerboard.")] string Image,
+    [property: Description("The fingerprint that textures.list answers now, for the texture indexes this answer was read with; pass it to textures.remove or an animatedSets command, which refuse when the textures changed since.")] string Fingerprint);
 
 /// <summary>The arguments of <c>textures.sheet</c>.</summary>
 /// <param name="Texture">The index of the level texture.</param>
@@ -74,6 +76,7 @@ public sealed record SheetTileInfo(
 /// <param name="Rows">The rows of tiles on the page.</param>
 /// <param name="Tiles">The tiles on the page.</param>
 /// <param name="Image">The name of the attached picture.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
 public sealed record TextureSheetResult(
     [property: Description("The index of the level texture.")] int Texture,
     [property: Description("The name of the texture: its file name without the extension.")] string Name,
@@ -85,7 +88,8 @@ public sealed record TextureSheetResult(
     [property: Description("The number of columns of tiles on this page.")] int Columns,
     [property: Description("The number of rows of tiles on this page.")] int Rows,
     [property: Description("The tiles on this page, row by row.")] IReadOnlyList<SheetTileInfo> Tiles,
-    [property: Description("The name of the PNG picture attached to this answer: the tiles in the layout they have in the texture, each with its index written above it in white on dark gray. Transparent pixels are drawn over a gray checkerboard.")] string Image);
+    [property: Description("The name of the PNG picture attached to this answer: the tiles in the layout they have in the texture, each with its index written above it in white on dark gray. Transparent pixels are drawn over a gray checkerboard.")] string Image,
+    [property: Description("The fingerprint that textures.list answers now, for the texture indexes this answer was read with; pass it to textures.remove or an animatedSets command, which refuse when the textures changed since.")] string Fingerprint);
 
 /// <summary>A query answer together with the picture that goes with it.</summary>
 /// <typeparam name="TResult">The answer.</typeparam>

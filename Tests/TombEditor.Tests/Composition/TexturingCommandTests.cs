@@ -54,9 +54,10 @@ public class TexturingCommandTests
     [TestMethod]
     public void ThePreviewAndTheSheetAttachOnePngEach_NamedInTheAnswer()
     {
-        (CommandRunResult preview, CommandRunResult sheet) = WithFixture(static editor => (
+        (CommandRunResult preview, CommandRunResult sheet, string fingerprint) = WithFixture(static editor => (
             HostRuns.Run(editor, TexturingCommandIds.Preview, "{\"texture\": 0, \"tile\": 5, \"size\": 128}", asAgent: true),
-            HostRuns.Run(editor, TexturingCommandIds.Sheet, "{\"texture\": 0, \"cellSize\": 32}", asAgent: true)));
+            HostRuns.Run(editor, TexturingCommandIds.Sheet, "{\"texture\": 0, \"cellSize\": 32}", asAgent: true),
+            Fingerprint(editor)));
 
         Assert.AreEqual(CommandRunOutcome.Completed, preview.Outcome, preview.Message);
         Assert.AreEqual(CommandRunOutcome.Completed, sheet.Outcome, sheet.Message);
@@ -72,6 +73,24 @@ public class TexturingCommandTests
 
         Assert.AreEqual((4, 4, 1, 16), (page.TextureColumns, page.TextureRows, page.PageCount, page.Tiles.Count));
         Assert.AreEqual(page.Image, sheet.Attachments.Single().Name);
+        Assert.AreEqual((fingerprint, fingerprint), (tile.Fingerprint, page.Fingerprint), "Both answer the fingerprint of textures.list, which textures.remove and the animatedSets commands check.");
+    }
+
+    [TestMethod]
+    public void ALoadedTextureKeepsAPathRelativeToTheLevelFolder_AsTheLoadDialogStoresIt()
+    {
+        string folder = Path.GetDirectoryName(s_loadableTexture.Value) ?? string.Empty;
+        string stored = WithFixture(editor =>
+        {
+            editor.Level.Settings.LevelFilePath = Path.Combine(folder, "level.prj2");
+
+            CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.Load, "{\"paths\": [\"loadable.png\"]}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+            return editor.Level.Settings.Textures[^1].Path;
+        });
+
+        Assert.AreEqual(LevelSettings.VariableCreate(VariableType.LevelDirectory) + Path.DirectorySeparatorChar + "loadable.png", stored, "The level still finds the texture when its folder moves.");
     }
 
     [TestMethod]

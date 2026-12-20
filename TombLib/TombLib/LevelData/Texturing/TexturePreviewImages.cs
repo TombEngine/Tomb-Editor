@@ -84,7 +84,9 @@ public static class TexturePreviewImages
     /// <param name="source">The texture image.</param>
     /// <param name="grid">The tiles of the texture, which must fit the image.</param>
     /// <param name="page">The page, from 0.</param>
-    /// <param name="cellSize">The edge of a tile on the sheet, in pixels, from <see cref="MinEdge"/> to <see cref="MaxEdge"/>.</param>
+    /// <param name="cellSize">
+    /// The edge of a tile on the sheet, in pixels, from <see cref="MinEdge"/> to <see cref="MaxEdge"/>. A cell is made wider than the tile when the index above it needs the room.
+    /// </param>
     /// <returns>The sheet.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The page does not exist, the grid does not fit the image, or the cell size is outside its range.</exception>
     public static TextureSheet CreateSheet(ImageC source, TextureTileGrid grid, int page, int cellSize)
@@ -107,11 +109,14 @@ public static class TexturePreviewImages
         int columns = Math.Min(pageColumns, grid.Columns - firstColumn);
         int rows = Math.Min(pageRows, grid.Rows - firstRow);
 
-        int scale = cellSize >= 48 ? 2 : 1;
+        // The largest index of the page is the widest label: the font is drawn smaller, and the cells made wider, until it fits its cell, so labels never run into each other.
+        int widestLabel = grid.IndexOf(firstColumn + columns - 1, firstRow + rows - 1);
+        int scale = cellSize >= 48 && TileLabelFont.MeasureWidth(widestLabel, 2) + 2 * 2 <= cellSize ? 2 : 1;
+        int cellWidth = Math.Max(cellSize, TileLabelFont.MeasureWidth(widestLabel, scale) + 2 * scale);
         int labelHeight = (TileLabelFont.DigitHeight + 2) * scale;
         int cellHeight = labelHeight + cellSize;
 
-        ImageC image = ImageC.CreateNew(Gap + columns * (cellSize + Gap), Gap + rows * (cellHeight + Gap));
+        ImageC image = ImageC.CreateNew(Gap + columns * (cellWidth + Gap), Gap + rows * (cellHeight + Gap));
         image.Fill(s_background);
 
         var tiles = new List<TextureSheetTile>(columns * rows);
@@ -122,7 +127,7 @@ public static class TexturePreviewImages
             {
                 int index = grid.IndexOf(firstColumn + column, firstRow + row);
                 RectangleInt2 pixels = grid.GetPixels(index);
-                int left = Gap + column * (cellSize + Gap);
+                int left = Gap + column * (cellWidth + Gap);
                 int top = Gap + row * (cellHeight + Gap);
 
                 TileLabelFont.Write(image, index, left + scale, top + scale, scale, s_labelColor);

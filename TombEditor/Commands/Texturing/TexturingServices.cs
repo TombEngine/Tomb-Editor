@@ -88,7 +88,8 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             picture.Width,
             picture.Height,
             TexturePreviewImages.IsBlank(texture.Image, pixels),
-            name);
+            name,
+            levelInfo.ListTextures().Fingerprint);
 
         return new TexturePicture<TexturePreviewResult>(result, name, ToPng(picture));
     }
@@ -127,7 +128,8 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             sheet.Columns,
             sheet.Rows,
             [.. sheet.Tiles.Select(static tile => new SheetTileInfo(tile.Index, tile.Column, tile.Row, ToRect(tile.Pixels), tile.Blank))],
-            name);
+            name,
+            levelInfo.ListTextures().Fingerprint);
 
         return new TexturePicture<TextureSheetResult>(result, name, ToPng(sheet.Image));
     }
@@ -251,8 +253,9 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         string[] paths = [.. arguments.Paths.Select(path => ToFullPath(settings, path))];
         CheckNotLoaded(settings, paths);
 
-        LevelTexture[] loaded = [.. paths.Select(path => new LevelTexture(settings, path))];
-        string[] failures = [.. loaded.Where(static texture => texture.LoadException is not null).Select(static texture => $"{texture.Path}: {texture.LoadException?.Message}")];
+        // The textures keep paths relative to the level folder, as the Load texture dialog stores them, so they still load when the project folder moves.
+        LevelTexture[] loaded = [.. paths.Select(path => new LevelTexture(settings, settings.MakeRelative(path, VariableType.LevelDirectory)))];
+        string[] failures = [.. paths.Zip(loaded).Where(static pair => pair.Second.LoadException is not null).Select(static pair => $"{pair.First}: {pair.Second.LoadException?.Message}")];
 
         if (failures.Length > 0)
             throw new CommandRefusedException("No texture was loaded, because these files could not be read: " + string.Join("; ", failures), PopupType.Warning);
@@ -304,6 +307,8 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         LevelSettings replacement = settings.Clone();
         replacement.AnimatedTextureSets.Add(set);
+
+        EnsureNoResourceChangePending();
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         TextureListResult list = levelInfo.ListTextures();
@@ -336,6 +341,8 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             set.Frames = frames;
 
         SetSpeeds(set, arguments.Fps, arguments.UvRotate, arguments.TenUvRotateDirection, arguments.TenUvRotateSpeed);
+
+        EnsureNoResourceChangePending();
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         TextureListResult list = levelInfo.ListTextures();
@@ -354,6 +361,8 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         LevelSettings replacement = settings.Clone();
 
         replacement.AnimatedTextureSets.RemoveAt(index);
+
+        EnsureNoResourceChangePending();
         Current.UpdateLevelSettingsWithUndo(replacement);
 
         return new RemoveAnimatedSetResult(removed, levelInfo.ListTextures().Fingerprint);
@@ -420,19 +429,49 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
     private static FaceRule ToRule(TextureFaceRule faces)
     {
-        FaceSurfaces surfaces = faces.Surfaces.Aggregate(FaceSurfaces.None, static (all, surface) => all | surface);
+        FaceSurfaces surfaces = faces.Surfaces.Aggregate(FaceSurfaces.None, static (all, surface) => all | ToSurfaces(surface));
 
         if (surfaces == FaceSurfaces.None)
             throw new CommandInvalidArgumentsException("Name the kinds of faces in surfaces: floor, ceiling, wall or all.");
 
-        WallParts parts = faces.WallParts is null ? WallParts.All : faces.WallParts.Aggregate(WallParts.None, static (all, part) => all | part);
-        WallSides sides = faces.WallSides is null ? WallSides.All : faces.WallSides.Aggregate(WallSides.None, static (all, side) => all | side);
+        WallParts parts = faces.WallParts is null ? WallParts.All : faces.WallParts.Aggregate(WallParts.None, static (all, part) => all | ToParts(part));
+        WallSides sides = faces.WallSides is null ? WallSides.All : faces.WallSides.Aggregate(WallSides.None, static (all, side) => all | ToSides(side));
 
         if (surfaces.HasFlag(FaceSurfaces.Wall) && (parts == WallParts.None || sides == WallSides.None))
             throw new CommandInvalidArgumentsException("wallParts and wallSides must name at least one part and one side, or be left out for all.");
 
         return new FaceRule(surfaces, faces.Slope, parts, sides);
     }
+
+    private static FaceSurfaces ToSurfaces(TextureSurface surface)
+        => surface switch
+        {
+            TextureSurface.Floor => FaceSurfaces.Floor,
+            TextureSurface.Ceiling => FaceSurfaces.Ceiling,
+            TextureSurface.Wall => FaceSurfaces.Wall,
+            TextureSurface.All => FaceSurfaces.All,
+            _ => throw new CommandInvalidArgumentsException($"The kind of faces {surface} is not floor, ceiling, wall or all.")
+        };
+
+    private static WallParts ToParts(TextureWallPart part)
+        => part switch
+        {
+            TextureWallPart.FloorStep => WallParts.FloorStep,
+            TextureWallPart.Middle => WallParts.Middle,
+            TextureWallPart.CeilingStep => WallParts.CeilingStep,
+            _ => throw new CommandInvalidArgumentsException($"The wall part {part} is not floorStep, middle or ceilingStep.")
+        };
+
+    private static WallSides ToSides(TextureWallSide side)
+        => side switch
+        {
+            TextureWallSide.PositiveZ => WallSides.PositiveZ,
+            TextureWallSide.NegativeZ => WallSides.NegativeZ,
+            TextureWallSide.PositiveX => WallSides.PositiveX,
+            TextureWallSide.NegativeX => WallSides.NegativeX,
+            TextureWallSide.Diagonal => WallSides.Diagonal,
+            _ => throw new CommandInvalidArgumentsException($"The wall side {side} is not positiveZ, negativeZ, positiveX, negativeX or diagonal.")
+        };
 
     private static SectorFaceIdentity ToDrawnFace(int slot, Room room, FaceAddress face)
     {

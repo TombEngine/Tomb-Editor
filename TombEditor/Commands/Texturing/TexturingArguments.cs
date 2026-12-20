@@ -29,6 +29,54 @@ public enum TextureUvMode
     Raw
 }
 
+/// <summary>A kind of faces that <c>textures.apply</c> and <c>textures.clear</c> take; a list of them names the kinds of a rule.</summary>
+public enum TextureSurface
+{
+    /// <summary>The two triangles of the floor of each sector that is not a wall.</summary>
+    Floor,
+
+    /// <summary>The two triangles of the ceiling.</summary>
+    Ceiling,
+
+    /// <summary>Every wall face that the room draws.</summary>
+    Wall,
+
+    /// <summary>The floors, the ceilings and the walls.</summary>
+    All
+}
+
+/// <summary>A part of the walls that a rule takes.</summary>
+public enum TextureWallPart
+{
+    /// <summary>The QA face and the extra floor splits: the step up to the floor of the next sector.</summary>
+    FloorStep,
+
+    /// <summary>The face of a wall between floor and ceiling.</summary>
+    Middle,
+
+    /// <summary>The WS face and the extra ceiling splits.</summary>
+    CeilingStep
+}
+
+/// <summary>A side of the sectors that a rule takes wall faces on.</summary>
+public enum TextureWallSide
+{
+    /// <summary>North on the 2D map.</summary>
+    PositiveZ,
+
+    /// <summary>South on the 2D map.</summary>
+    NegativeZ,
+
+    /// <summary>East on the 2D map.</summary>
+    PositiveX,
+
+    /// <summary>West on the 2D map.</summary>
+    NegativeX,
+
+    /// <summary>The diagonal of a diagonal wall or step.</summary>
+    Diagonal
+}
+
 /// <summary>The texture to put on faces: a tile or a rectangle of a level texture, turned, mirrored and blended, or the invisible texture.</summary>
 /// <param name="Texture">The index of the level texture.</param>
 /// <param name="Tile">The index of a tile of the texture.</param>
@@ -46,7 +94,7 @@ public sealed record TextureChoice(
     [property: Description("A rectangle of the texture in pixels instead of a tile: x0 and y0 are the left and top edges, x1 and y1 the right and bottom edges, inside the texture.")] TextureRect? Area = null,
     [property: Description("How many quarter turns to turn the texture, from 0 to 3, each the same as one Rotate texture of the editor (Shift+click on a face). Applied after mirror.")] int QuarterTurns = 0,
     [property: Description("Whether to mirror the texture from left to right, as Mirror texture of the editor does (Ctrl+click on a face). A vertical flip is mirror with two quarter turns.")] bool Mirror = false,
-    [property: Description("The blending mode: normal (the default), additive, subtract, exclude, screen, lighten, alphaTest or distortion. Which ones the engine of the level has is checked: classic TR1 and TR2 have normal only, TR3 to TR5 normal and additive, TR4 and TRNG with extra blending modes the first six, Tomb Engine all of them.")] BlendMode BlendMode = BlendMode.Normal,
+    [property: Description("The blending mode: normal (the default), additive, subtract, exclude, screen, lighten, alphaTest or distortion. Which ones the engine of the level takes is checked, as the blending list of the texture panel shows them: TR1 and TR2 have normal, and additive too when the extra blending modes of the level settings are on; TR3, TR4, TRNG and TR5 have normal and additive; TR4 and TRNG with the extra blending modes on have the first six; Tomb Engine has all of them.")] BlendMode BlendMode = BlendMode.Normal,
     [property: Description("Whether the faces are drawn from both sides; meant for faces that are portals, such as a window between two rooms.")] bool DoubleSided = false,
     [property: Description("Make the faces invisible instead of textured: they are not drawn in the game. Give no texture, tile or area with it. Depending on the settings of the user, a room whose face becomes invisible may be switched to an outside room (a skybox), which the answer reports.")] bool Invisible = false);
 
@@ -56,10 +104,10 @@ public sealed record TextureChoice(
 /// <param name="WallParts">The parts of the walls.</param>
 /// <param name="WallSides">The sides of the walls.</param>
 public sealed record TextureFaceRule(
-    [property: Description("The kinds of faces: floor (both triangles of the floor of each sector that is not a wall), ceiling, wall (every wall face that the room draws), or all.")] IReadOnlyList<FaceSurfaces> Surfaces,
+    [property: Description("The kinds of faces: floor (both triangles of the floor of each sector that is not a wall), ceiling, wall (every wall face that the room draws), or all.")] IReadOnlyList<TextureSurface> Surfaces,
     [property: Description("Which floor and ceiling faces to take by their slope: any (the default), flat (every corner at one height), sloped (tilted at all) or steep (tilted by more than 2 clicks, 512 units, along X or Z across one sector: the slopes Lara slides on). Walls are not filtered by it.")] FaceSlope Slope = FaceSlope.Any,
-    [property: Description("Which parts of the walls to take, or all when left out: floorStep (the QA face and the extra floor splits: the step up to the floor of the next sector), middle (the face of a wall between floor and ceiling) and ceilingStep (the WS face and the extra ceiling splits).")] IReadOnlyList<WallParts>? WallParts = null,
-    [property: Description("Which sides of the sectors to take wall faces on, or all when left out: positiveZ (north on the 2D map), negativeZ (south), positiveX (east), negativeX (west) and diagonal.")] IReadOnlyList<WallSides>? WallSides = null);
+    [property: Description("Which parts of the walls to take, or all when left out: floorStep (the QA face and the extra floor splits: the step up to the floor of the next sector), middle (the face of a wall between floor and ceiling) and ceilingStep (the WS face and the extra ceiling splits).")] IReadOnlyList<TextureWallPart>? WallParts = null,
+    [property: Description("Which sides of the sectors to take wall faces on, or all when left out: positiveZ (north on the 2D map), negativeZ (south), positiveX (east), negativeX (west) and diagonal.")] IReadOnlyList<TextureWallSide>? WallSides = null);
 
 /// <summary>A face of a sector of a room.</summary>
 /// <param name="X">The X of the sector.</param>
