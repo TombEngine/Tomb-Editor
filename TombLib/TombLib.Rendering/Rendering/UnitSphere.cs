@@ -6,25 +6,29 @@ using System.Numerics;
 
 namespace TombLib.Rendering;
 
-/// <summary>Shared unit-radius geometry for light ranges and spherical trigger volumes.</summary>
-public static class UnitSphere
+/// <summary>Reusable unit-radius geometry for editor guides and vertex markers.</summary>
+public sealed class UnitSphere
 {
-    private const int Bands = 6;
-    private const int Segments = Bands * 2;
-    private static readonly Vector3[] s_edges;
-    private static readonly Vector3[] s_triangles;
+    private readonly Vector3[] _edges;
+    private readonly Vector3[] _triangles;
 
-    public static ReadOnlySpan<Vector3> Edges => s_edges;
-    public static ReadOnlySpan<Vector3> Triangles => s_triangles;
+    public static UnitSphere VertexMarker { get; } = new(4);
+    public static UnitSphere Range { get; } = new(6);
+    public static UnitSphere LightMarker { get; } = new(8);
+    public static UnitSphere MeshBounds { get; } = new(10);
 
-    static UnitSphere()
+    public ReadOnlySpan<Vector3> Edges => _edges;
+    public ReadOnlySpan<Vector3> Triangles => _triangles;
+
+    private UnitSphere(int bands)
     {
+        int segments = bands * 2;
         var edges = new List<Vector3>();
         var triangles = new List<Vector3>();
 
-        for (int band = 0; band < Bands; band++)
+        for (int band = 0; band < bands; band++)
         {
-            for (int segment = 0; segment < Segments; segment++)
+            for (int segment = 0; segment < segments; segment++)
             {
                 var a = Point(band, segment);
                 var b = Point(band, segment + 1);
@@ -44,7 +48,7 @@ public static class UnitSphere
                     triangles.Add(a);
                 }
 
-                if (band < Bands - 1)
+                if (band < bands - 1)
                 {
                     triangles.Add(d);
                     triangles.Add(c);
@@ -59,21 +63,21 @@ public static class UnitSphere
             }
         }
 
-        s_edges = edges.ToArray();
-        s_triangles = triangles.ToArray();
-    }
+        _edges = edges.ToArray();
+        _triangles = triangles.ToArray();
 
-    private static Vector3 Point(int band, int segment)
-    {
-        if (band == 0)
-            return -Vector3.UnitY;
+        Vector3 Point(int band, int segment)
+        {
+            if (band == 0)
+                return -Vector3.UnitY;
 
-        if (band == Bands)
-            return Vector3.UnitY;
+            if (band == bands)
+                return Vector3.UnitY;
 
-        float latitude = MathF.PI * (band / (float)Bands - 0.5f);
-        float longitude = MathF.Tau * (segment % Segments) / Segments;
-        float radius = MathF.Cos(latitude);
-        return new Vector3(radius * MathF.Sin(longitude), MathF.Sin(latitude), radius * MathF.Cos(longitude));
+            float latitude = MathF.PI * (band / (float)bands - 0.5f);
+            float longitude = MathF.Tau * (segment % segments) / segments;
+            float radius = MathF.Cos(latitude);
+            return new Vector3(radius * MathF.Sin(longitude), MathF.Sin(latitude), radius * MathF.Cos(longitude));
+        }
     }
 }

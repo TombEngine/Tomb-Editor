@@ -508,7 +508,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private static void EmitWireSphere(Span<LineVertex> v, ref int n, Vector3 centre,
                                        float radius, uint color)
     {
-        var edges = UnitSphere.Edges;
+        var edges = UnitSphere.Range.Edges;
 
         for (int i = 0; i < edges.Length; i += 2)
             Line(v, ref n, centre + edges[i] * radius, centre + edges[i + 1] * radius, color);
@@ -830,7 +830,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     private static void EmitSolidSphere(Span<LineVertex> v, ref int n, Vector3 centre, float radius, uint color)
     {
-        var triangles = UnitSphere.Triangles;
+        var triangles = UnitSphere.Range.Triangles;
 
         for (int i = 0; i < triangles.Length; i += 3)
         {

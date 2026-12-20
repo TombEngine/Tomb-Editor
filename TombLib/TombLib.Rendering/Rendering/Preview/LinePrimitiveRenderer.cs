@@ -1,6 +1,5 @@
 #nullable enable
 
-using System;
 using System.Numerics;
 using TombLib.Rendering.Graphics.Rhi;
 
@@ -45,35 +44,14 @@ public sealed class LinePrimitiveRenderer : ColoredPrimitiveBatch
         AddLine(c101, c111, color, color);
     }
 
-    /// <summary>
-    /// Emit a wireframe sphere as three axis-aligned great circles
-    /// (XY, YZ, XZ planes), <paramref name="segments"/> segments each. Approximates
-    /// the legacy <c>GeometricPrimitive.Sphere</c> rendered with the wireframe
-    /// rasterizer state -- cheaper than full triangle wireframe + matches
-    /// the editor's visual style for light/radius indicators.
-    /// </summary>
-    public void AddWireSphere(Vector3 center, float radius, int segments, uint color)
+    /// <summary>Draws each edge of the tessellated sphere once, including the diagonals between rings.</summary>
+    public void AddWireSphere(Vector3 center, float radius, UnitSphere sphere, uint color)
     {
-        if (segments < 3 || radius <= 0.0f)
+        if (radius <= 0.0f)
             return;
-        float step = (float)(Math.PI * 2.0) / segments;
-        for (int i = 0; i < segments; i++)
-        {
-            float a0 = i * step;
-            float a1 = (i + 1) * step;
-            float c0 = (float)Math.Cos(a0), s0 = (float)Math.Sin(a0);
-            float c1 = (float)Math.Cos(a1), s1 = (float)Math.Sin(a1);
 
-            // XY plane (Z=0).
-            AddLine(center + new Vector3(c0 * radius, s0 * radius, 0.0f),
-                    center + new Vector3(c1 * radius, s1 * radius, 0.0f), color, color);
-            // XZ plane (Y=0).
-            AddLine(center + new Vector3(c0 * radius, 0.0f, s0 * radius),
-                    center + new Vector3(c1 * radius, 0.0f, s1 * radius), color, color);
-            // YZ plane (X=0).
-            AddLine(center + new Vector3(0.0f, c0 * radius, s0 * radius),
-                    center + new Vector3(0.0f, c1 * radius, s1 * radius), color, color);
-        }
+        foreach (var vertex in sphere.Edges)
+            Append(center + vertex * radius, color);
     }
 
     /// <summary>Draws a sector grid with quarter-sector subdivisions and extended axes.</summary>

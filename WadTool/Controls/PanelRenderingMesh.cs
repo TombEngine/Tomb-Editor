@@ -369,7 +369,7 @@ public class PanelRenderingMesh : RenderingPanel
         }
 
         if (sphere)
-            viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, 40, 0x80FFFFFF);
+            viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, UnitSphere.MeshBounds, 0x80FFFFFF);
 
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _tool.Configuration.Rendering3D_FontName, _tool.Configuration.Rendering3D_FontSize, _tool.Configuration.Rendering3D_FontIsBold);
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, sphere && DrawExtraInfo ? _gizmo : null);

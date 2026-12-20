@@ -165,10 +165,10 @@ public class PanelRenderingStaticEditor : RenderingPanel
         {
             foreach (var light in Static.Lights)
             {
-                viewport.Lines.AddWireSphere(light.Position, 128.0f, 16, 0xFF00FFFF);
+                viewport.Lines.AddWireSphere(light.Position, 128.0f, UnitSphere.LightMarker, 0xFF00FFFF);
 
                 if (light == SelectedLight)
-                    viewport.Lines.AddWireSphere(light.Position, light.Radius * Level.SectorSizeUnit, 32, 0xFF00FF00);
+                    viewport.Lines.AddWireSphere(light.Position, light.Radius * Level.SectorSizeUnit, UnitSphere.Range, 0xFF00FF00);
             }
         }
 

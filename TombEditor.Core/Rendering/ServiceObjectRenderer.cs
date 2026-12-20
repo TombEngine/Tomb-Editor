@@ -777,7 +777,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     private static void EmitWireSphere(Vector3 centre, float radius, uint color, Span<LineVertex> vertices, ref int count)
     {
-        foreach (var point in UnitSphere.Edges)
+        foreach (var point in UnitSphere.Range.Edges)
             Push(centre + point * radius, color, vertices, ref count);
     }
 
