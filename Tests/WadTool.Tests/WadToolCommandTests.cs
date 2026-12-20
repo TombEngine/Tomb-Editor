@@ -144,7 +144,7 @@ public class WadToolCommandTests
                 "StepAddAnimation", "StepDeleteAnimation", "StepSetAnimationProperties", "StepImportAnimation",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
                 "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh",
-                "AgentStartFailedCaption", "AgentNameInUse", "AgentNotReady", "AgentStartFailed", "AgentBusy", "AgentSwitchedOff", "AgentToggleNotSaved", "AgentToggleNotRead", "AgentToggleReadOnly", "AgentToggleOffNotSaved",
+                "AgentStartFailedCaption", "AgentNameInUse", "AgentNotReady", "AgentStartFailed", "AgentBusy", "AgentClosed", "AgentToggleNotSaved", "AgentToggleNotRead", "AgentToggleReadOnly", "AgentToggleOffNotSaved",
                 "AgentApprovalCaption", "AgentApprovalAllowOnce", "AgentApprovalAllowForSession", "AgentApprovalRefuse", "AgentApprovalIntro",
                 "AgentApprovalCommand", "AgentApprovalWhatItDoes", "AgentApprovalArguments", "AgentApprovalClaim"
             ];

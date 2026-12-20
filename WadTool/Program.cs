@@ -16,6 +16,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -113,7 +114,7 @@ internal static class Program
                 _ = WadToolStartup.StartAsync(provider, mainWindow);
 
                 // The loads can show a box, and the agent bridge is open already: they are the user's work, so the runs of an agent wait.
-                using (provider.GetRequiredService<WadToolRunActivity>().BeginUserRun())
+                using (provider.GetRequiredService<UserRunActivity>().BeginUserRun())
                 {
                     if (startup.ReferenceLevel is not null)
                         WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);

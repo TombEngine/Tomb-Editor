@@ -145,38 +145,47 @@ public static class WadToolServiceCollectionExtensions
     }
 
     // The bridge host is registered and starts nothing; the controller starts it when the switch of WadTool in the agent settings of the suite (off by default) says so. An agent
-    // reaches the commands of the explicit list of WadToolAgentRules, asking the user first as the mode of WadTool says, through a runner whose gate labels the steps of an agent
-    // and refuses a run while the user is busy.
+    // reaches the commands of the explicit list of WadToolAgentRules, asking the user first as the mode of WadTool says, through a runner whose gate, the shared run guard, labels
+    // the steps of an agent and refuses a run while the command is closed or the user is busy. The user is busy while a run of theirs is open, its questions and editor windows
+    // included, and while WadTool asks a question outside a run (UserRunActivity.BeginUserRun).
     private static void AddAgent(IServiceCollection services, string bridgeName, string agentSettingsFile)
     {
-        services.AddSingleton<WadToolRunActivity>();
+        services.AddSingleton<UserRunActivity>();
         services.AddSingleton(provider => CreateAgentSettings(provider, agentSettingsFile));
         services.AddSingleton(static provider => new AgentToolSwitch(
             provider.GetRequiredService<SuiteAgentSettingsStore>(),
             AgentTools.WadTool,
             () => WadToolAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>())));
-        services.AddSingleton<WadToolAgentGate>();
+        services.AddSingleton(static provider =>
+        {
+            var text = provider.GetRequiredService<ILocalizationService>();
 
-        // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the switch of the
-        // settings file and of the work of the user, which the library does not know. The rule allows nothing until the controller reads the settings.
+            return new AgentRunGuard(
+                provider.GetRequiredService<AgentToolSwitch>(),
+                provider.GetRequiredService<UserRunActivity>(),
+                () => text["~WadToolCommands.AgentClosed"],
+                () => text["~WadToolCommands.AgentBusy"]);
+        });
+
+        // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the guard,
+        // which the library does not know. The rule allows nothing until the controller reads the settings.
         services.AddSingleton(provider =>
         {
             var agentSwitch = provider.GetRequiredService<AgentToolSwitch>();
+            var guard = provider.GetRequiredService<AgentRunGuard>();
 
             return new AgentBridgeHost(
                 provider.GetRequiredService<CommandHost>(),
                 AgentAllowRule.None,
-                provider.GetService<IAgentApprovalPrompt>() is { } inner
-                    ? new WadToolAgentPrompt(inner, agentSwitch, provider.GetRequiredService<WadToolRunActivity>(), provider.GetRequiredService<ILocalizationService>())
-                    : null,
+                provider.GetService<IAgentApprovalPrompt>() is { } inner ? guard.Wrap(inner) : null,
                 new AgentBridgeOptions
                 {
                     Name = bridgeName,
                     Instructions = WadToolAgentDefinition.Instructions,
-                    BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin,
+                    BeginRun = guard.Begin,
 
-                    // A query opens no undo group, so the gate never sees it: the file is read at every call of it. The Toolkit has no per-call refusal hook, so a query that is
-                    // closed for the agent shows up as NotFound, and the instructions say what that means.
+                    // A query opens no undo group, so the gate never sees it: the file is read at every call of it, and of a command that only Full control reaches, which an
+                    // agent must not see in another mode. The Toolkit has no per-call refusal hook, so a closed command shows up as NotFound, and the instructions say what that means.
                     IsOpenFor = agentSwitch.IsOpenBeforeGate,
                     RunsWithoutAsking = agentSwitch.RunsWithoutAsking
                 },

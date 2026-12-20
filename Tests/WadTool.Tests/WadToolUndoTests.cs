@@ -13,6 +13,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Keys;
 using WadTool.Commands;
 using WadTool.History;
@@ -385,7 +386,7 @@ public class WadToolUndoTests
             var runner = host.Host.CreateRunner();
             var request = CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 39)]));
 
-            using (WadToolRunOrigin.BeginAgentRun())
+            using (AgentRunOrigin.BeginAgentRun())
             {
                 var result = runner.RunAsync(request).GetAwaiter().GetResult();
 
@@ -393,7 +394,7 @@ public class WadToolUndoTests
             }
 
             Assert.AreEqual("Agent: Remove objects", host.History.NextUndoDescription, "The Edit menu says that an agent did it.");
-            Assert.IsFalse(WadToolRunOrigin.IsAgentRun);
+            Assert.IsFalse(AgentRunOrigin.IsAgentRun);
 
             Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 37)]));
 

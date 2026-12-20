@@ -127,7 +127,7 @@
   "BarrierEditSkeleton": "Edit skeleton",
   "BarrierEditProperties": "Edit properties",
   "BarrierEditMeshes": "Edit meshes",
-  "AgentSwitchedOff": "Agent access is off or the settings cannot be read. Nothing was changed: try again.",
+  "AgentClosed": "Agent access is off, the settings cannot be read, or the command runs only in Full control and the mode of WadTool is another. Nothing was changed.",
   "AgentBusy": "WadTool is busy with a command, a dialog or an editor of the user. Nothing was changed: try again when it has ended.",
   "UndoRefusedSlot": "The step cannot be undone: the slot {0} was changed after it by something that the history does not record.",
   "RedoRefusedSlot": "The step cannot be done again: the slot {0} was changed after the undo by something that the history does not record.",
