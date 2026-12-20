@@ -17,6 +17,12 @@
 		<AvailableItemName Include="TextureShader" />
 	</ItemGroup>
 
+	<!-- Linux compile check (docs/agents.md, AG-00): fxc.exe exists only on Windows. Off Windows, with no FxcPath given, the shaders are not compiled: each .cso is written as an
+	     empty placeholder so the rest of the suite compiles. A build made this way cannot render; it is for compile checks only. Windows builds are unchanged. -->
+	<PropertyGroup>
+		<HlslStubShaders Condition="'$(HlslStubShaders)' == '' and '$(OS)' != 'Windows_NT' and '$(FxcPath)' == ''">true</HlslStubShaders>
+	</PropertyGroup>
+
 	<Target Name="AssignShaderCompileItems">
 
 		<AssignTargetPath Files="@(EffectShader)" RootFolder="$(MSBuildProjectDirectory)">
@@ -115,7 +121,7 @@
 		<AssignTargetPathsDependsOn>$(AssignTargetPathsDependsOn);AssignShaderCompileItems</AssignTargetPathsDependsOn>
 	</PropertyGroup>
 
-	<Target Name="ResolveFxcPath" DependsOnTargets="AssignShaderCompileItems">
+	<Target Name="ResolveFxcPath" DependsOnTargets="AssignShaderCompileItems" Condition="'$(HlslStubShaders)' != 'true'">
 		<PropertyGroup>
 			<_WindowsKitsBinDir Condition="'$(_WindowsKitsBinDir)' == ''">$(MSBuildProgramFiles32)\Windows Kits\10\bin</_WindowsKitsBinDir>
 			<_FxcArchitecture Condition="'$(PlatformTarget)' == 'x86'">x86</_FxcArchitecture>
@@ -144,10 +150,19 @@
 		<Error Condition="'@(_ShaderCompile)' != '' and ('$(FxcPath)' == '' or !Exists('$(FxcPath)'))" Text="Unable to locate fxc.exe. Install a Windows 10 SDK that contains fxc.exe or pass /p:FxcPath=full-path-to-fxc.exe to the build." />
 	</Target>
 
-	<Target Name="CompileHlslShaders" DependsOnTargets="ResolveFxcPath" Inputs="@(_ShaderCompile)" Outputs="%(_ShaderCompile.ObjectFileOutput)">
+	<Target Name="StubHlslShaders" DependsOnTargets="AssignShaderCompileItems" Condition="'$(HlslStubShaders)' == 'true'">
+		<Warning Condition="'@(_ShaderCompile)' != ''" Text="fxc.exe is Windows-only: the shaders of $(MSBuildProjectName) are empty placeholders. This build can be compiled but cannot render." />
+		<MakeDir Condition="'@(_ShaderCompile)' != ''" Directories="@(_ShaderCompile->'%(ObjectFileOutput)'->DirectoryName())" />
+		<Touch Condition="'@(_ShaderCompile)' != ''" Files="@(_ShaderCompile->'%(ObjectFileOutput)')" AlwaysCreate="true" />
+		<ItemGroup>
+			<FileWrites Include="@(_ShaderCompile->'%(ObjectFileOutput)')" Condition="'@(_ShaderCompile)' != ''" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="CompileHlslShaders" DependsOnTargets="ResolveFxcPath;StubHlslShaders" Inputs="@(_ShaderCompile)" Outputs="%(_ShaderCompile.ObjectFileOutput)">
 		<MakeDir Condition="'@(_ShaderCompile)' != ''" Directories="@(_ShaderCompile->'%(ObjectFileOutput)'->DirectoryName())" />
 
-		<Exec Condition="'@(_ShaderCompile)' != ''"
+		<Exec Condition="'@(_ShaderCompile)' != '' and '$(HlslStubShaders)' != 'true'"
 			  WorkingDirectory="$(MSBuildProjectDirectory)"
 			  Command="&quot;$(FxcPath)&quot; /nologo %(_ShaderCompile.ShaderDebugArguments) /E %(_ShaderCompile.EntryPointName) /T %(_ShaderCompile.ShaderProfile) /Fo &quot;%(_ShaderCompile.ObjectFileOutput)&quot; &quot;%(_ShaderCompile.Identity)&quot;"
 			  StandardOutputImportance="Low"
