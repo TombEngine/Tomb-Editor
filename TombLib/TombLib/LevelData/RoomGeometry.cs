@@ -44,9 +44,16 @@ namespace TombLib.LevelData
         public Dictionary<Vector3, List<int>> SharedVertices { get; } = new Dictionary<Vector3, List<int>>();
         public SortedList<SectorFaceIdentity, VertexRange> VertexRangeLookup { get; } = new SortedList<SectorFaceIdentity, VertexRange>();
 
+        /// <summary>
+        /// Gets a number that changes each time <see cref="Build"/> rebuilds the geometry or <see cref="UpdateFaceTexture"/> changes the texture of a face,
+        /// so a cache of what was read from the geometry can tell that it is stale. Relighting changes only the vertex colors and keeps it.
+        /// </summary>
+        public int Version { get; private set; }
+
         // useLegacyCode is used for converting legacy .PRJ files to .PRJ2 files
         public void Build(Room room, bool useLegacyCode = false)
         {
+            Version++;
             ClearGeometryData();
 
             int xMax = room.NumXSectors - 1;
@@ -418,6 +425,8 @@ namespace TombLib.LevelData
 
         public void UpdateFaceTexture(int x, int z, SectorFace face, TextureArea texture, bool wasDoubleSided)
         {
+            Version++;
+
             VertexRange range = VertexRangeLookup.GetValueOrDefault(new SectorFaceIdentity(x, z, face));
 
             if (range.Count == 3) // Triangle
