@@ -200,6 +200,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     public bool AlphaTest { get; set; } = true;
 
+    /// <summary>Blend ordinary faces after alpha testing. Additive materials retain their own blend mode.</summary>
+    public bool BlendTransparentFaces { get; set; } = true;
+
     /// <summary>Classic engines shade vertices by luminance. Set before queuing any meshes.</summary>
     public bool UseVertexLuminance
     {
@@ -419,7 +422,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     private void BindMaterial(ICommandList commands, int index, ref int active)
     {
-        if (AlphaTest)
+        if (AlphaTest && (BlendTransparentFaces || (index & 2) != 0))
             index |= 8;
 
         if (index == active)

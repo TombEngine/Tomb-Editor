@@ -304,6 +304,7 @@ public class PanelRenderingMesh : RenderingPanel
         {
             var device = SharedGraphicsDevice;
             var viewport = new WadViewportRenderer(device);
+            viewport.Objects.BlendTransparentFaces = true;
             _viewport = viewport;
             viewport.Objects.Bilinear = Bilinear;
             _gizmo = new GizmoMeshEditor(tool.Configuration, this);

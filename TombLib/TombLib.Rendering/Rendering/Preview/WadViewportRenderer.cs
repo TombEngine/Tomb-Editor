@@ -30,7 +30,7 @@ public sealed class WadViewportRenderer : IDisposable
     public WadViewportRenderer(IRhiDevice device)
     {
         _device = device;
-        Objects = new WadObjectPreviewRenderer(device);
+        Objects = new WadObjectPreviewRenderer(device) { BlendTransparentFaces = false };
         Lines = new LinePrimitiveRenderer(device);
     }
 

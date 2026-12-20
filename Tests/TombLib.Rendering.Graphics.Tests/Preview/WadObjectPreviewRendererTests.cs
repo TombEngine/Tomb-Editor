@@ -118,6 +118,69 @@ public sealed class WadObjectPreviewRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void EditorMaterialsKeepCutoutsAndAdditiveFacesSeparateFromAlphaBlending(bool skin)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+        var renderer = viewport.Objects;
+        var background = new Vector4(0.0f, 0.0f, 1.0f, 1.0f);
+
+        static WadMesh Face(byte alpha, BlendMode mode)
+        {
+            var mesh = CreateRedVertexMesh();
+            var image = ImageC.CreateNew(4, 4);
+
+            for (int y = 0; y < image.Height; y++)
+            {
+                for (int x = 0; x < image.Width; x++)
+                    image.SetPixel(x, y, 255, 0, 0, alpha);
+            }
+
+            var polygon = mesh.Polys[0];
+            polygon.Texture.Texture = new WadTexture(image);
+            polygon.Texture.BlendMode = mode;
+            mesh.Polys[0] = polygon;
+            return mesh;
+        }
+
+        uint Center(WadMesh mesh)
+        {
+            var pixels = surface.Draw(background, commands =>
+            {
+                if (skin)
+                {
+                    renderer.RenderSkin(commands, mesh, Matrix4x4.Identity, [Matrix4x4.Identity]);
+                    return;
+                }
+
+                renderer.BeginMeshBatch();
+                renderer.QueueMesh(mesh, Matrix4x4.Identity);
+                renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+            });
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        var normal = Face(64, BlendMode.Normal);
+        var additive = Face(64, BlendMode.Additive);
+        Assert.AreEqual(0xFF0000u, Center(normal));
+        Assert.AreEqual(0x4000FFu, Center(additive));
+        Assert.AreEqual(0x0000FFu, Center(Face(0, BlendMode.Normal)));
+        renderer.BlendTransparentFaces = true;
+        Assert.AreEqual(0x4000BFu, Center(normal));
+        Assert.AreEqual(0x4000FFu, Center(additive));
+        renderer.AlphaTest = false;
+        Assert.AreEqual(0xFF0000u, Center(additive));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void WideSpriteRetainsItsAspectAndSamplesBothEndsOfTheOriginal()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
