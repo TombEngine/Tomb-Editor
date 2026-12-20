@@ -100,7 +100,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-09. Level files.** New, open, save and save as for `.prj2` levels, through the editor's own paths (the same
   checks for unsaved work as WadTool's `file.*` commands: refuse to replace unsaved work unless told, and the
   description tells the agent to ask the user first). When an agent session starts, the editor saves a backup copy
-  of the level next to it, so no agent session can lose the user's work.
+  of the level next to it, so no agent session can lose the user's work. If the backup cannot be written, the user
+  gets a warning and the agent carries on: its edits stay undoable, so blocking it would only confuse (owner decision).
 - **AG-04. Agent modes.** Turn AG-01's master switch, auto mode check box and the prompt's allow-all choice into
   exactly the control of "Turning it on" (the switch, then Auto, Ask before every edit or Full control, with
   Advanced folded), built once in `TombLib.Workbench.Wpf.Hosting` from AG-01's shared options view and hosted by every
