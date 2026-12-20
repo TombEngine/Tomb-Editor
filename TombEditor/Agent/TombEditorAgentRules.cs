@@ -9,6 +9,7 @@ using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
+using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -33,6 +34,7 @@ namespace TombEditor.Agent;
 /// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, what a trigger
 /// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>, the level checks
 /// <c>level.check</c> and the log of the last compile <c>level.compile-log</c>.
+/// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture and editing an animated set are undo steps of the level settings, like the other edits), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
 /// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs, the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
@@ -191,6 +193,10 @@ public static class TombEditorAgentRules
         LightsCommandIds.SetRoomAmbient,
         LightsCommandIds.SetRoomSun,
         LightsCommandIds.Relight,
+
+        // Lighting assistant.
+        LightingAssistantCommandIds.Levels,
+        LightingAssistantCommandIds.Check,
 
         // Triggers.
         TriggersCommandIds.Options,
