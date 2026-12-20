@@ -25,6 +25,11 @@ namespace TombEditor.Commands;
 /// menus, buttons and keys and the runner of the agent bridge both open their groups through the host. The two undo commands open none.
 /// </para>
 /// <para>
+/// <b>Batches.</b> A batch of the agent bridge (the <c>run_batch</c> tool) opens one step of the bridge for all its runs (<see cref="LegacyUndoBridge.BeginBatch"/>), which the host takes as
+/// a batch source: the run of each command of the batch collects into it, so the batch is one step, named by the title of the batch with the word Agent in front, which the runner keeps or
+/// takes back whole. Undo, redo and <c>edit.undo-own</c> open no run, so a batch that holds one of them ends before it runs.
+/// </para>
+/// <para>
 /// <b>Ids.</b> The commands are <c>edit.undo</c> and <c>edit.redo</c>, the ids of the Toolkit. The legacy commands <c>Undo</c> and <c>Redo</c> stay registered by <see cref="LegacyCommandContributor"/>, because the keys,
 /// the keyboard dialog, the menu, the toolbar and the characterization tests all use those names: they play the same history (the legacy manager is a front of <see cref="LegacyUndoBridge"/>), so a key
 /// bound to <c>Undo</c> and a menu item bound to <c>edit.undo</c> do the same. The legacy ids open no run, and the Toolkit ids cannot be a former id of them (the catalog refuses a former id that is the id of another
@@ -121,6 +126,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
 
         _host = host;
         host.AddUndoGroupSource(BeginRun);
+        host.AddBatchUndoSource(BeginBatch);
 
         if (_activity is not null)
             host.AddUndoGroupSource(_activity.Begin);
@@ -165,6 +171,17 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
         return AgentRunOrigin.IsAgentRun
             ? bridge.BeginRun(_texts.Format("AgentStep", title), AgentRunOrigin.AgentAuthor)
             : bridge.BeginRun(title);
+    }
+
+    // The step of a batch is named as the step of a run is: by its title, with the word Agent in front when an agent runs it. Without an editor there is no history to hold it.
+    private ICommandUndoHandle? BeginBatch(string title)
+    {
+        if (GetBridge() is not { } bridge)
+            return null;
+
+        return AgentRunOrigin.IsAgentRun
+            ? bridge.BeginBatch(_texts.Format("AgentStep", title), AgentRunOrigin.AgentAuthor)
+            : bridge.BeginBatch(title);
     }
 
     // Undoes the newest steps of an agent one at a time, each checked for its author as it plays: the first step of the user ends the undo, and is never touched.

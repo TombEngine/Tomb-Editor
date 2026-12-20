@@ -206,6 +206,7 @@ public static class WadToolServiceCollectionExtensions
                     Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(agentSettingsFile), AgentTools.WadToolId),
                     Instructions = WadToolAgentDefinition.Instructions,
                     BeginRun = guard.Begin,
+                    BeginBatch = _ => guard.BeginBatch(),
 
                     // A query opens no undo group, so the gate never sees it: the file is read at every call of it, and of a command that only Full control reaches, which an
                     // agent must not see in another mode. The Toolkit has no per-call refusal hook, so a closed command shows up as NotFound, and the instructions say what that means.

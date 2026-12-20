@@ -109,6 +109,7 @@ public static class TombEditorAgentServiceCollectionExtensions
                 Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(agentSettingsFile), AgentTools.TombEditorId),
                 Instructions = TombEditorAgentDefinition.Instructions,
                 BeginRun = descriptor => BeginRun(provider, guard, descriptor),
+                BeginBatch = _ => BeginBatch(provider, guard),
 
                 // A query opens no undo group, so the gate never sees it: the file is read at every call of it, and of a command that only Full control reaches, which an agent
                 // must not see in another mode. The Toolkit has no per-call refusal hook, so a closed command shows up as NotFound, and the instructions say what that means.
@@ -126,6 +127,24 @@ public static class TombEditorAgentServiceCollectionExtensions
         provider.GetRequiredService<TombEditorAgentSessionBackup>().EnsureBackedUp();
 
         return run;
+    }
+
+    // The gate of a batch of an agent, which labels its one step as a step of the agent: the checks of the guard, then the backup of the level, as for a run.
+    private static IDisposable BeginBatch(IServiceProvider provider, AgentRunGuard guard)
+    {
+        IDisposable batch = guard.BeginBatch();
+
+        try
+        {
+            provider.GetRequiredService<TombEditorAgentSessionBackup>().EnsureBackedUp();
+        }
+        catch
+        {
+            batch.Dispose();
+            throw;
+        }
+
+        return batch;
     }
 
     // Tomb Editor has no switch of an earlier version to move in: the file of the suite is the only place of its agent settings.

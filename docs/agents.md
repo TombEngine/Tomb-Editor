@@ -21,7 +21,9 @@ The bridge itself is shared: `TombLib/TombLib.Workbench/AgentBridge` serves the 
 of the current user (no network port), off by default, with an explicit allow-list and an approval prompt. Each running
 window (each open project in TombIDE) serves a pipe of its own and enters itself in a list of the running instances beside
 the suite settings file; the relay that an MCP client starts lists the running tools of the suite (`list_instances`) and
-connects to the window the agent picks (`select_instance`), or by itself to the only one.
+connects to the window the agent picks (`select_instance`), or by itself to the only one. In Tomb Editor, WadTool and
+SoundTool the bridge also offers `run_batch`: several listed commands run as one undo step that is kept whole or taken
+back, with one approval question that lists them, and `preview` runs them, answers and takes them back.
 
 [Connect an agent](connect-an-agent.md) tells a user how to turn a bridge on and set up an agent, and the command
 references in [`agents`](agents), which `Tools/AgentReference` generates from the catalogs, list what each tool offers.

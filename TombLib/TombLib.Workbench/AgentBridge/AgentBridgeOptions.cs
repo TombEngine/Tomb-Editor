@@ -45,6 +45,15 @@ public sealed record AgentBridgeOptions
     public Func<CommandDescriptor, IDisposable?>? BeginRun { get; init; }
 
     /// <summary>
+    /// Gets the gate that every batch of an agent (the <c>run_batch</c> tool) passes before its undo step opens, or <see langword="null"/> for none. It receives the title of the batch,
+    /// may throw to refuse it (the agent gets a failed batch and no command runs), and returns what the runner disposes when the batch is kept or taken back. Every command of the
+    /// batch passes <see cref="BeginRun"/> as well. An application uses it to label the step of the batch as a step of an agent and to refuse a batch while the user is busy
+    /// (<see cref="Commands.CommandHost.CreateRunner"/>). The bridge offers batches only when the application keeps an undo history that can take one back
+    /// (<see cref="Commands.CommandHost.AddBatchUndoSource"/>).
+    /// </summary>
+    public Func<string, IDisposable?>? BeginBatch { get; init; }
+
+    /// <summary>
     /// Gets a check that every call of an agent passes before a command is shown or run, or <see langword="null"/> for none (every command that the rule lists is open). It runs on a thread of the
     /// bridge, once for each listed command of the rule and each call, so it reads no UI state; a check that does I/O is paid for on every call. A command for which it answers
     /// <see langword="false"/> is not found, as one that the rule does not list, and the agent gets no text of the host. An application uses it for a command that opens no undo group (a query), which <see cref="BeginRun"/> never sees.

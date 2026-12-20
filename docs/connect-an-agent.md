@@ -104,21 +104,27 @@ first section of each reference), and gives it these tools:
 - `run_command` runs a command and answers with its result as JSON. A failure starts with its outcome: `NotFound`,
   `InvalidArguments`, `Unavailable`, `Canceled`, `Failed`, `Refused` or `TooLarge`.
 - `query_command` runs a query and nothing else, so a client can allow it without allowing `run_command`.
-- `run_batch`, when the bridge of the tool runs batches, runs several commands as one change (below).
+- `run_batch` runs several commands as one change (below). Tomb Editor, WadTool and SoundTool offer it; the bridges of
+  TombIDE do not.
 
 A command of kind Query reads and never changes anything; an Action changes something. An agent sees only the commands
 that the tool lists for agents, and the commands that only Full control reaches only in Full control.
 
 ## Batches
 
-When a bridge runs batches it lists `run_batch`, which runs up to 100 commands in order as one change:
+The bridges of Tomb Editor, WadTool and SoundTool list `run_batch`, which runs up to 100 commands in order as one change:
 
 - All or nothing: when a command does not complete, the commands before it are taken back, and the error names the
   command that failed, starting with its outcome.
 - One undo step: the user undoes the whole batch in one step, named after the `title` the agent gives (at most 100
-  characters), or after its commands.
+  characters), or after its commands. Tomb Editor and WadTool name it "Agent: " and the title; in Tomb Editor
+  `edit.undo-own` takes it back as one step, and a batch that holds `edit.undo-own`, `edit.undo` or `edit.redo` is
+  refused and changes nothing.
 - A query in a batch reads the state that the commands before it left.
-- Every command is checked before any runs, and each needs the approval that it needs in `run_command`.
+- Every command is checked before any runs, and each needs the approval that it needs in `run_command`. When the
+  mode asks about any of them, the user gets one question that lists every command of the batch with its arguments (20
+  lines, then a count of the rest), and says when the batch is a preview. **Allow once** covers that batch; **Allow for
+  this session** allows each of its commands for the session.
 - With `preview` set, the batch runs, answers what each command returned and is taken back, so nothing is kept. An
   effect outside the undo history, such as a saved file, is not taken back.
 
