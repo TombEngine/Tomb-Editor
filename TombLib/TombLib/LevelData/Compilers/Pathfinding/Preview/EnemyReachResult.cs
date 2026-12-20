@@ -13,7 +13,7 @@ public sealed record EnemyPlace(Room Room, int X, int Z);
 /// <summary>What <see cref="EnemyReach.Find"/> found.</summary>
 public enum EnemyReachOutcome
 {
-    /// <summary>The places are in one zone of the enemy: it can get from one to the other.</summary>
+    /// <summary>The enemy can get from one place to the other: they are in one zone of the enemy, or a chain of overlaps joins them where the engine searches every box.</summary>
     Reachable,
 
     /// <summary>The place of the enemy is in no box, so no enemy can stand there.</summary>
@@ -23,7 +23,10 @@ public enum EnemyReachOutcome
     GoalInNoBox,
 
     /// <summary>The places are in different zones of the enemy: it cannot get from one to the other.</summary>
-    OtherZone
+    OtherZone,
+
+    /// <summary>The engine searches every box for the enemy, and no chain of the overlaps it takes joins the places.</summary>
+    NotConnected
 }
 
 /// <summary>A place with its box and zone.</summary>
@@ -45,32 +48,38 @@ public sealed record EnemyReachEnd(Room Room, int X, int Z, int Box, int? Zone, 
 public sealed record EnemyStep(int Box, PathfindingBox Data, int Floor, int Rise, bool Jump, bool Monkey);
 
 /// <summary>Whether an enemy at one place can reach another, and how.</summary>
+/// <param name="Search">How the engine searches for the kind of enemy: by its zone, or over every box.</param>
 /// <param name="Outcome">What was found.</param>
 /// <param name="From">The place of the enemy.</param>
 /// <param name="To">The place to reach.</param>
-/// <param name="Path">The boxes from the box of the enemy to the box of the goal, at most <see cref="EnemyReach.MaxPathBoxes"/>; empty when the places are not in one zone.</param>
+/// <param name="Path">The boxes from the box of the enemy to the box of the goal, at most <see cref="EnemyReach.MaxPathBoxes"/>; empty when the enemy does not reach the goal.</param>
 /// <param name="PathLeft">The number of boxes of the path after the ones listed.</param>
-/// <param name="PathKeepsToZoneRule">Whether every step of the path passes the rule the zone was built with; otherwise the path only keeps to the boxes of the zone.</param>
+/// <param name="PathKeepsToZoneRule">
+/// Whether every step of the path passes the rule the zone was built with; otherwise the path only keeps to the boxes of the zone. <see langword="null"/>
+/// when the engine searches every box, so the zone does not apply.
+/// </param>
 /// <param name="MaxRise">The highest step up of the path, in world units.</param>
 /// <param name="MaxDrop">The deepest step down of the path, in world units, as a positive number.</param>
 /// <param name="Jumps">The number of jumps of the path.</param>
 /// <param name="MonkeySwings">The number of steps of the path that count as monkey swings.</param>
 public sealed record EnemyReachResult(
+    EnemySearch Search,
     EnemyReachOutcome Outcome,
     EnemyReachEnd From,
     EnemyReachEnd To,
     IReadOnlyList<EnemyStep> Path,
     int PathLeft,
-    bool PathKeepsToZoneRule,
+    bool? PathKeepsToZoneRule,
     int MaxRise,
     int MaxDrop,
     int Jumps,
     int MonkeySwings)
 {
     /// <summary>Makes an answer without a path.</summary>
+    /// <param name="search">How the engine searches for the kind of enemy.</param>
     /// <param name="outcome">What was found.</param>
     /// <param name="from">The place of the enemy.</param>
     /// <param name="to">The place to reach.</param>
-    internal static EnemyReachResult Without(EnemyReachOutcome outcome, EnemyReachEnd from, EnemyReachEnd to)
-        => new(outcome, from, to, [], 0, false, 0, 0, 0, 0);
+    internal static EnemyReachResult Without(EnemySearch search, EnemyReachOutcome outcome, EnemyReachEnd from, EnemyReachEnd to)
+        => new(search, outcome, from, to, [], 0, search == EnemySearch.EveryBox ? null : false, 0, 0, 0, 0);
 }

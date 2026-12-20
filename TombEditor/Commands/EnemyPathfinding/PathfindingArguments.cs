@@ -29,7 +29,7 @@ public sealed record PathfindingMapArguments(
 /// <param name="X">The sector on X, in the room.</param>
 /// <param name="Z">The sector on Z, in the room.</param>
 public sealed record PathfindingPlace(
-    [property: Description("The slot of the room. With the flip maps on, a base room is read as its flip room.")] int Room,
+    [property: Description("The slot of the room. With the flip maps on, a base room is read as its flip room. A flip room is refused unless flipped is true, because its sectors exist only with the flip maps on.")] int Room,
     [property: Description("The sector on X, in sectors from the corner of the room with the lowest X and Z (the border wall is 0).")] int X,
     [property: Description("The sector on Z, in sectors from the corner of the room with the lowest X and Z (the border wall is 0).")] int Z);
 
@@ -50,7 +50,7 @@ public sealed record PathfindingSectorArguments(
 /// <param name="To">The place to reach, or <see langword="null"/> for Lara.</param>
 /// <param name="Flipped">Whether to read the level with the flip maps on.</param>
 public sealed record PathfindingReachArguments(
-    [property: Description("The kind of enemy: skeleton, basic, human and flyer in every engine, crocodile in the classic engines (TR1 to TR5), water and amphibious in TombEngine. pathfinding.summary says which enemies of the engine search each kind's zone.")] EnemyZone Kind,
+    [property: Description("The kind of enemy: skeleton, basic, human and flyer in every engine, crocodile in the classic engines (TR1 to TR5), water and amphibious in TombEngine. pathfinding.summary says which enemies of the engine search each kind's zone; a kind whose zone no enemy of the engine searches (search noEnemy) is refused.")] EnemyZone Kind,
     [property: Description("The sector the enemy stands in.")] PathfindingPlace From,
     [property: Description("The sector it should reach; without it the sector Lara stands in (the first Lara of the level).")] PathfindingPlace? To = null,
-    [property: Description("Whether to read the level with the flip maps on: the flip rooms stand in place of their base rooms. Without it, false.")] bool Flipped = false);
+    [property: Description("Whether to read the level with the flip maps on: the flip rooms stand in place of their base rooms. Without it, false. Pass true when from or to names a flip room; with false such a place is refused.")] bool Flipped = false);

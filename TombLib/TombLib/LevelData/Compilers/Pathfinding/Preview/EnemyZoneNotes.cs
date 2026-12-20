@@ -69,7 +69,7 @@ public static class EnemyZoneNotes
                 : "Before TR4 this zone serves the climbers, which step up and drop 1024 units.",
             _ => version.Native() < TRVersion.Game.TR3
                 ? "Flyers and the enemies that swim (sharks, barracudas) search this zone."
-                : "From TR3 on the engine does not read this zone: flyers and the enemies that swim search every box."
+                : "From TR3 on the engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps."
         };
     }
 
@@ -82,7 +82,7 @@ public static class EnemyZoneNotes
             EnemyZone.Basic => "Small enemies (dogs, mummies, scorpions and the like) search this zone, and also check each step against their own step and drop; they take no jumps.",
             EnemyZone.Crocodile => "Crocodiles search this zone.",
             EnemyZone.Human => "Humans search this zone, and also check each step against their own step and drop; only the enemies that can jump or swing take jumps and monkey swings.",
-            _ => "The engine does not read this zone: flyers and the enemies that swim search every box."
+            _ => "The engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps."
         };
     }
 
@@ -97,7 +97,7 @@ public static class EnemyZoneNotes
             EnemyZone.Water => "Enemies that swim search this zone, at any height; the engine keeps them below the surface.",
             EnemyZone.Amphibious => "Amphibious enemies search this zone, at any height, but only over the overlaps the compiler marks as amphibious.",
             EnemyZone.Human => "Humans search this zone: they step up and drop 1024 units, and some jump and swing on monkey bars; spiders and apes step up 512 units and drop 1024, the armed snowmobile steps up 256 and drops 1024.",
-            _ => "The engine does not read this zone: it gives flyers every box of the level and skips the zone test."
+            _ => "The engine does not read this zone: it gives flyers every box of the level, skips the zone test and takes no jumps; a flyer keeps above the surface of water."
         };
     }
 }

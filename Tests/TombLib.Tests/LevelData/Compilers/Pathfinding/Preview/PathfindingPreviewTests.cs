@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
@@ -118,6 +119,19 @@ public class PathfindingPreviewTests
     }
 
     [TestMethod]
+    public void TheCacheDoesNotKeepAClosedLevelAlive()
+    {
+        var cache = new PathfindingPreviewCache();
+        WeakReference closed = PreviewOfAClosedLevel(cache);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(closed.IsAlive, "the cache holds its levels weakly, so a level nothing else holds is collected with its rooms");
+    }
+
+    [TestMethod]
     public void ThePreviewKeepsTheRoomOrderItWasBuiltWith()
     {
         Level level = PathfindingLevels.Build("Flat", TRVersion.Game.TombEngine);
@@ -128,6 +142,16 @@ public class PathfindingPreviewTests
 
         Assert.AreSame(flat, preview.Rooms[0], "the preview copied the list of rooms of the level");
         Assert.AreNotEqual(PathfindingData.NoBox, preview.BoxAt(flat, 2, 2));
+    }
+
+    // In a method of its own, so no local of the test holds the level.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference PreviewOfAClosedLevel(PathfindingPreviewCache cache)
+    {
+        Level level = PathfindingLevels.Build("Flat", TRVersion.Game.TR4);
+
+        cache.Get(level);
+        return new WeakReference(level);
     }
 
     // The pathfinding data of one game version as CompiledPathfinding writes it.

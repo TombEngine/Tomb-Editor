@@ -34,6 +34,11 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
     /// <summary>The most overlaps that the answer of a sector lists.</summary>
     public const int MaxListedOverlaps = 50;
 
+    // The grids of the map hold no heights, unlike most grids of rooms.map; the floors of its zones are absolute.
+    private const string MapReading =
+        "Seen from above, one cell per sector: north (+z) is up and east (+x) is right. The first row of a grid names the columns (x); every other row "
+        + "starts with its z. The floors of the zones are in world units, Y up, absolute (not relative to the room).";
+
     private readonly PathfindingPreviewCache _cache = new();
 
     /// <inheritdoc />
@@ -56,6 +61,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
             preview.BoxLimitReached,
             preview.OverlapLimitReached,
             [.. preview.Warnings.Take(MaxListedWarnings)],
+            Math.Max(0, preview.Warnings.Count - MaxListedWarnings),
             lara is null ? null : InfoOf(lara, flipped, slots),
             summaries,
             string.Empty);
@@ -86,7 +92,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
             flipped,
             SectorRect.From(plan.Area),
             plan.Cut,
-            RoomTextMap.Reading + " Floors are in world units, Y up.",
+            MapReading,
             plan.Layers[0],
             layers,
             string.Empty);
@@ -170,15 +176,23 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
         if (!preview.Supports(arguments.Kind))
             throw UnsupportedKind(preview, arguments.Kind);
 
+        if (EnemySearches.Of(preview.GameVersion, arguments.Kind) == EnemySearch.NoEnemy)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"No enemy of {preview.GameVersion} searches the {arguments.Kind.ToString().ToLowerInvariant()} zone, so it says nothing about where an enemy goes: "
+                + EnemyZoneNotes.Engine(preview.GameVersion, arguments.Kind) + " Ask for the kind whose zone the enemy searches (pathfinding.summary, engine).");
+        }
+
         var slots = new RoomSlots(level);
         EnemyReachResult reach = EnemyReach.Find(preview, arguments.Kind, flipped, from, to);
 
         PathfindingReachResult result = new(
             arguments.Kind,
             flipped,
+            reach.Search,
             reach.Outcome == EnemyReachOutcome.Reachable,
             reach.Outcome,
-            MessageOf(reach, arguments.Kind, slots, toIsLara),
+            MessageOf(reach, arguments.Kind, preview.GameVersion, slots, toIsLara),
             EndOf(reach.From, slots),
             EndOf(reach.To, slots),
             toIsLara,
@@ -209,6 +223,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
 
         return new PathfindingKindSummary(
             kind,
+            EnemySearches.Of(preview.GameVersion, kind),
             EnemyZoneNotes.Rule(preview.GameVersion, kind),
             EnemyZoneNotes.Engine(preview.GameVersion, kind),
             areas.Count,
@@ -245,9 +260,10 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
             area.Water,
             area.Lara,
             level.TryGetValue(area.Zone, out EnemyArea? whole) ? whole.Sectors : area.SectorCount,
-            whole is null ? [] : [.. whole.Rooms.Take(MaxListedRooms).Select(levelRoom => slots[levelRoom])]))];
+            whole is null ? [] : [.. whole.Rooms.Take(MaxListedRooms).Select(levelRoom => slots[levelRoom])],
+            whole is null ? 0 : Math.Max(0, whole.Rooms.Count - MaxListedRooms)))];
 
-        return new PathfindingMapLayer(kind, view.Layer, zones, view.Areas.Count - zones.Length);
+        return new PathfindingMapLayer(kind, EnemySearches.Of(preview.GameVersion, kind), view.Layer, zones, view.Areas.Count - zones.Length);
     }
 
     private static PathfindingBoxInfo BoxInfoOf(PathfindingPreview preview, RoomSlots slots, int index)
@@ -267,7 +283,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
     private static PathfindingReachEnd EndOf(EnemyReachEnd end, RoomSlots slots)
         => new(slots[end.Room], end.X, end.Z, end.Box == PathfindingData.NoBox ? null : end.Box, end.Zone, end.Floor);
 
-    private static string MessageOf(EnemyReachResult reach, EnemyZone kind, RoomSlots slots, bool toIsLara)
+    private static string MessageOf(EnemyReachResult reach, EnemyZone kind, TRVersion.Game version, RoomSlots slots, bool toIsLara)
     {
         string enemy = kind.ToString().ToLowerInvariant();
         string from = $"room {slots[reach.From.Room]} ({reach.From.X}, {reach.From.Z})";
@@ -278,6 +294,11 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
         {
             EnemyReachOutcome.StartInNoBox => $"No enemy stands at {from}: {NoBox}.",
             EnemyReachOutcome.GoalInNoBox => $"No enemy stands at {to}: {NoBox}.",
+            EnemyReachOutcome.NotConnected => $"A {enemy} enemy at {from} cannot get to {to}: the engine of {version} ignores the {enemy} zone and searches every box, "
+                + "but no chain of overlaps without jumps joins the two boxes. Join the rooms by a portal, or the boxes by floors next to each other.",
+            EnemyReachOutcome.Reachable when reach.Search == EnemySearch.EveryBox => $"A {enemy} enemy at {from} can get to {to}: the engine of {version} ignores the "
+                + $"{enemy} zone (the zones {reach.From.Zone} and {reach.To.Zone} of the answer do not limit it) and searches every box over the overlaps that are not jumps. "
+                + $"The path steps up at most {reach.MaxRise} units and down at most {reach.MaxDrop}; see engine for what keeps the enemy in its element.",
             EnemyReachOutcome.OtherZone => $"A {enemy} enemy at {from} cannot get to {to}: the first is in zone {reach.From.Zone} and the second in zone {reach.To.Zone} of the {enemy} enemies. "
                 + "pathfinding.map shows where each zone runs; to join them, build a way that the rule of the zone takes, such as lower steps or a ramp that is not steep.",
             _ => $"A {enemy} enemy at {from} can get to {to}: both are in zone {reach.From.Zone} of the {enemy} enemies. The path steps up at most {reach.MaxRise} units and down at most "

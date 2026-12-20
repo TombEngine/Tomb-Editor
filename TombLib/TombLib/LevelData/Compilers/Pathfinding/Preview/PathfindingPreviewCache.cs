@@ -1,19 +1,21 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 
 /// <summary>
-/// Keeps the pathfinding preview of the last level asked for until the level changes: it is built again when the level is another one, when a room
-/// was added, removed, replaced or moved in the order the engine numbers them, or when anything the generator reads changed
-/// (<see cref="PathfindingInputStamp"/>). Building it costs a run of the generator; checking it reads every sector once.
+/// Keeps the pathfinding preview of a level until the level changes: it is built again when a room was added, removed, replaced or moved in the order
+/// the engine numbers them, or when anything the generator reads changed (<see cref="PathfindingInputStamp"/>). Building it costs a run of the
+/// generator; checking it reads every sector once.
 /// </summary>
-/// <remarks>The cache is safe to use from several threads; it holds one preview and the level it was built from.</remarks>
+/// <remarks>
+/// The cache is safe to use from several threads. It holds its levels weakly, so a closed level goes with its preview and its rooms.
+/// </remarks>
 public sealed class PathfindingPreviewCache
 {
-    private readonly object _lock = new();
-    private Entry? _entry;
+    private readonly ConditionalWeakTable<Level, Entry> _entries = new();
 
     /// <summary>Gets the preview of a level, building it only when the level changed since the last call.</summary>
     /// <param name="level">The level.</param>
@@ -27,12 +29,12 @@ public sealed class PathfindingPreviewCache
     /// <returns>The preview.</returns>
     public PathfindingPreview Get(Level level, out bool built)
     {
-        lock (_lock)
+        lock (_entries)
         {
             IReadOnlyList<Room?> rooms = PathfindingPreview.RoomsInEngineOrder(level);
             ulong stamp = PathfindingInputStamp.Of(level.Settings.GameVersion, rooms);
 
-            if (_entry is { } entry && ReferenceEquals(entry.Level, level) && entry.Stamp == stamp && SameRooms(entry.Rooms, rooms))
+            if (_entries.TryGetValue(level, out Entry? entry) && entry.Stamp == stamp && SameRooms(entry.Rooms, rooms))
             {
                 built = false;
                 return entry.Preview;
@@ -40,7 +42,7 @@ public sealed class PathfindingPreviewCache
 
             PathfindingPreview preview = PathfindingPreview.Build(level, rooms);
 
-            _entry = new Entry(level, [.. rooms], stamp, preview);
+            _entries.AddOrUpdate(level, new Entry([.. rooms], stamp, preview));
             built = true;
             return preview;
         }
@@ -60,5 +62,5 @@ public sealed class PathfindingPreviewCache
         return true;
     }
 
-    private sealed record Entry(Level Level, Room?[] Rooms, ulong Stamp, PathfindingPreview Preview);
+    private sealed record Entry(Room?[] Rooms, ulong Stamp, PathfindingPreview Preview);
 }

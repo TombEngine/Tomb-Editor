@@ -55,6 +55,69 @@ public class EnemyReachTests
     }
 
     [TestMethod]
+    public void AFlyerOfTombEngineReachesWaterFromADryRoom_ThoughItsZoneDoesNotJoinThem()
+    {
+        Level level = PathfindingLevels.Build("Water", TRVersion.Game.TombEngine);
+        PathfindingPreview preview = PathfindingPreview.Build(level);
+        Room beach = level.ExistingRooms.Single(static room => room.Name == "Beach");
+        Room pool = level.ExistingRooms.Single(static room => room.Name == "Pool");
+
+        // The pool is a sector deeper than the beach, too deep to wade.
+        EnemyReachResult flyer = EnemyReach.Find(preview, EnemyZone.Flyer, false, new EnemyPlace(beach, 2, 2), new EnemyPlace(pool, 4, 2));
+
+        Assert.AreEqual(EnemySearch.EveryBox, flyer.Search);
+        Assert.AreNotEqual(flyer.From.Zone, flyer.To.Zone, "the flyer zone keeps water and dry boxes apart");
+        Assert.AreEqual(EnemyReachOutcome.Reachable, flyer.Outcome, "the engine gives flyers every box and skips the zone test");
+        Assert.IsTrue(flyer.Path.Count >= 2);
+        Assert.IsNull(flyer.PathKeepsToZoneRule);
+
+        EnemyReachResult basic = EnemyReach.Find(preview, EnemyZone.Basic, false, new EnemyPlace(beach, 2, 2), new EnemyPlace(pool, 4, 2));
+        Assert.AreEqual(EnemySearch.Zone, basic.Search);
+        Assert.AreEqual(EnemyReachOutcome.OtherZone, basic.Outcome);
+    }
+
+    [TestMethod]
+    public void AFlyerThatSearchesEveryBoxNeedsAChainOfOverlapsAndTakesNoJumps()
+    {
+        Level water = PathfindingLevels.Build("Water", TRVersion.Game.TR4);
+        PathfindingPreview waterPreview = PathfindingPreview.Build(water);
+        Room shore = water.ExistingRooms.Single(static room => room.Name == "Shore");
+        Room beach = water.ExistingRooms.Single(static room => room.Name == "Beach");
+
+        EnemyReachResult apart = EnemyReach.Find(waterPreview, EnemyZone.Flyer, false, new EnemyPlace(shore, 2, 2), new EnemyPlace(beach, 2, 2));
+        Assert.AreEqual(EnemyReachOutcome.NotConnected, apart.Outcome, "no portal joins the shore and the beach");
+        Assert.AreEqual(0, apart.Path.Count);
+
+        Level jumps = PathfindingLevels.Build("Jumps", TRVersion.Game.TombEngine);
+        PathfindingPreview jumpsPreview = PathfindingPreview.Build(jumps);
+        Room lanes = jumps.ExistingRooms.Single(static room => room.Name == "AlongX");
+
+        // The first lane has a pit one sector wide and four clicks deep at x 5: a flyer goes down into it and up again.
+        EnemyReachResult flyer = EnemyReach.Find(jumpsPreview, EnemyZone.Flyer, false, new EnemyPlace(lanes, 2, 1), new EnemyPlace(lanes, 9, 1));
+        Assert.AreEqual(EnemyReachOutcome.Reachable, flyer.Outcome);
+        Assert.AreEqual(0, flyer.Jumps);
+        Assert.AreEqual(1024, flyer.MaxDrop);
+        Assert.AreEqual(1024, flyer.MaxRise);
+    }
+
+    [TestMethod]
+    public void AZoneThatNoEnemySearchesGivesNoAnswer()
+    {
+        Level tr2 = PathfindingLevels.Build("Steps", TRVersion.Game.TR2);
+        PathfindingPreview tr2Preview = PathfindingPreview.Build(tr2);
+        Room room = tr2.ExistingRooms.Single(static room => room.Name == "PositiveX");
+        var from = new EnemyPlace(room, 1, 1);
+        var to = new EnemyPlace(room, 4, 1);
+
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => EnemyReach.Find(tr2Preview, EnemyZone.Crocodile, false, from, to));
+        Assert.AreEqual(EnemySearch.Zone, EnemyReach.Find(tr2Preview, EnemyZone.Flyer, false, from, to).Search, "TR2 flyers search their zone");
+
+        Level tr1 = PathfindingLevels.Build("Steps", TRVersion.Game.TR1);
+        Room tr1Room = tr1.ExistingRooms.Single(static room => room.Name == "PositiveX");
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => EnemyReach.Find(PathfindingPreview.Build(tr1), EnemyZone.Human, false, new EnemyPlace(tr1Room, 1, 1), new EnemyPlace(tr1Room, 4, 1)));
+    }
+
+    [TestMethod]
     public void APlaceInNoBoxIsNamedAsTheReason()
     {
         Level level = PathfindingLevels.Build("Steps", TRVersion.Game.TR4);

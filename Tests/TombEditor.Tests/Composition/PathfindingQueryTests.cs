@@ -13,8 +13,8 @@ namespace TombEditor.Tests.Composition;
 
 /// <summary>
 /// The queries of the enemy pathfinding data (<c>pathfinding.summary</c>, <c>pathfinding.map</c>, <c>pathfinding.sector</c> and <c>pathfinding.reach</c>) through the real host,
-/// on the fixture level (TombEngine): their English texts, the zones of the hall, the flip room, a reach that a raised wall of floor cuts once the level changes, the refused
-/// arguments, and no step of the undo history.
+/// on the fixture level (TombEngine): their English texts, the zones of the hall, the flip room, a reach that a raised wall of floor cuts once the level changes, a flyer
+/// that the engine lets search every box, the refused arguments, and no step of the undo history.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -135,6 +135,19 @@ public class PathfindingQueryTests
         Assert.AreNotEqual(before.Fingerprint, after.Fingerprint);
 
         Assert.AreEqual(EnemyReachOutcome.OtherZone, island.Outcome, "The island is joined to no room.");
+    }
+
+    [TestMethod]
+    public void AFlyerReachesTheWaterRoomAboveTheHall_BecauseTheEngineIgnoresTheZoneOfFlyers()
+    {
+        PathfindingReachResult flyer = WithFixture(static editor => Run<PathfindingReachResult>(editor, PathfindingCommandIds.Reach,
+            "{\"kind\": \"flyer\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": " + FixtureLevel.UpperSlot + ", \"x\": 2, \"z\": 2}}"));
+
+        Assert.AreEqual(EnemySearch.EveryBox, flyer.Search);
+        Assert.AreNotEqual(flyer.From.Zone, flyer.To.Zone, "The flyer zone keeps the dry hall and the water room apart.");
+        Assert.IsTrue(flyer.Reachable, flyer.Message);
+        Assert.IsNull(flyer.PathKeepsToZoneRule);
+        StringAssert.Contains(flyer.Message, "searches every box");
     }
 
     [TestMethod]
