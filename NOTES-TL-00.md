@@ -1,0 +1,87 @@
+# NOTES-TL-00: TombLib layering ratchet test
+
+Item TL-00 of `docs/tomblib-architecture.md`. Tests only; no production code changed.
+
+## What was built
+
+- `Tests/TombLib.Tests/Infrastructure/TombLibSourceScan.cs`: a Roslyn syntax scan (no compilation) of every `.cs` file under
+  `TombLib/TombLib`. Per file it records the TombLib types it names (resolved through the enclosing namespaces, the using
+  directives and written qualifiers, so `LevelData.Level` inside `namespace TombLib` counts), the System.Drawing types it names,
+  the dotted names it writes (for `SharpDX`, `DirectXTexNet`, `Microsoft.Win32`, `NLog`), the identifiers it uses, and whether it
+  declares native interop (`DllImport`, `LibraryImport`, `extern`, `ComImport`). Comments and literals never count. Each file is
+  parsed with and without `DEBUG`. A member, parameter or local with the name of a type hides the type in an expression (as C#
+  does), but not in a type-only position, which removed the one false edge the scan found (`RoomGeometryExporter.Model`).
+  The GDI+ type list comes from the `System.Drawing.Common` assembly by reflection; the primitives are the types of
+  `System.Drawing.Primitives`.
+- `Tests/TombLib.Tests/Architecture/TombLibLayerMap.cs`: folders and single files mapped to the five target libraries of
+  section 4.1 (full split), ranked `TombLib.Core < TombLib.Wad < TombLib.LevelData < TombLib.LevelData.Compilers < TombLib`.
+  Longest entry wins. Single-file overrides: the SharpDX-free cameras, `Spline`, `Material`, `IRenderableObject` (Core);
+  `Wad/Catalog/` (Core); `AnimatedTextureSet`, `NgEncryption` (Wad); `RoomGeometryExporter`, `ResourcesC/` (LevelData);
+  `WadSoundPlayer`, `LevelSettingsWatcher`, the app-support files of `Utils/`, `Services/`, `Input/` (TombLib).
+- `Tests/TombLib.Tests/Architecture/TombLibLayerExceptions.cs`: the named exceptions, one entry per file with a reason and the
+  exact higher types it may still use (so a new use of another higher type in the same file still fails), the platform
+  allow-list per API with a reason, and the list of files `Utils/` already holds.
+- `Tests/TombLib.Tests/Architecture/TombLibLayeringTests.cs` (9 tests):
+  - `EverySourceFile_BelongsToALibrary`, `EveryMapEntry_NamesAnExistingFolderOrFile`, `NoTombLibType_IsSplitAcrossLibraries`.
+  - `NoFile_UsesAHigherLibrary` and `LayerExceptions_AreStillNeeded` (a stale entry fails: the list only shrinks).
+    Reads of `ImportedGeometry.DirectXModel` / `DirectXTexture` count as uses of the renderer types they hand out, even without
+    the type name written.
+  - `PlatformApis_StayInTheFilesThatAlreadyUseThem` and `PlatformExceptions_AreStillNeeded`: System.Drawing beyond the
+    primitives, SharpDX, DirectXTexNet, `Microsoft.Win32`, native interop.
+  - `NewUtilsFiles_UseNoOtherTombLibCode`: a file new in `Utils/` may name no other TombLib type (section 7).
+  - `AnalysisAndPathfindingCode_StaysPure`: `LevelData/Analysis/` may use only `Color` and `Point` of System.Drawing and no
+    NLog; `LevelData/Compilers/Pathfinding/` no System.Drawing at all. Graphics and compiler references from analysis code
+    are caught by the layer test, since `LevelData/Analysis/` maps to TombLib.LevelData and
+    `LevelData/Compilers/Pathfinding/` to TombLib.LevelData.Compilers through their parent folders.
+  Each failure message names the rule, the file, the type or API, and the library and folders where the code should go.
+- `Tests/TombLib.Tests/Infrastructure/TombLibSourceScanTests.cs` (4 tests): relative qualified names count and comments do
+  not; member names hide types in expressions only; `#if DEBUG` code is seen; usings, attributes and Win32 names are found.
+- `Tests/TombLib.Tests/TombLib.Tests.csproj`: `Microsoft.CodeAnalysis.CSharp` package (same version property as
+  TombLib.Scripting.Tests).
+
+## Measured edges versus section 2.1
+
+The scan reproduces the cycles of section 2.1 with these differences:
+
+- `Utils/IDialogDescription.cs` does not use `Tr4Wad` (an unused `using TombLib.Wad.Tr4Wad`); the plan's lexical scan
+  counted it.
+- `GeometryIO/RoomGeometryExporter.cs` has an unused `using TombLib.Graphics`; no edge.
+- Added hidden edges the plan's scan could not see: `LevelData/Room.cs`, `LevelData/Instances/ImportedGeometryInstance.cs`,
+  `LevelData/Compilers/Rooms.cs` and `LevelData/Compilers/TombEngine/Rooms.cs` read `ImportedGeometry.DirectXModel` (renderer
+  `Model`). These are part of the imported-geometry seam.
+- Edges that the target map already resolves need no exception: `Ray -> ArcBallCamera`, `WadMesh -> Material`,
+  `WadTexture : IRenderableObject`, `Wad2 -> AnimatedTextureSet`, `TrLevel -> NgEncryption`, compilers -> `Spline`.
+
+## Tests run on Linux
+
+- `Tools/CloudSession/run-tests-linux.sh TombLib.Tests -- --filter "FullyQualifiedName~TombLibLayering|FullyQualifiedName~TombLibSourceScan"`:
+  13 of 13 pass.
+- Full `TombLib.Tests` run: 295 pass, 95 fail; the 87 distinct failing names are all in
+  `Tools/CloudSession/linux-test-baseline.txt` (WPF). `RepositoryHygieneTests` pass with the new files committed.
+- Checked by hand that the tests fail with the intended messages: probe files with a renderer type, a `DirectXModel` read, a
+  `Bitmap`, NLog and `Size` in `LevelData/Analysis/`, a `Point` in `LevelData/Compilers/Pathfinding/`, a new `Utils/` file
+  naming `Level`, and a file in an unmapped folder using the registry; and bogus or stale exception entries. All removed.
+- Full solution build: 0 errors, no warnings in the new files.
+
+## To check on Windows
+
+- Run `TombLib.Tests` with the filter above. The tests need no WPF; the only platform difference is that
+  `System.Drawing.Common` comes from the Windows Desktop runtime instead of the 6.0 package. Its exported GDI+ types should
+  match; if `PlatformExceptions_AreStillNeeded` or `PlatformApis_StayInTheFilesThatAlreadyUseThem` differ between the two,
+  the type list is the cause.
+
+## Not done, and how to update
+
+- No mapping for `LevelData/TRVersion.cs` (section 4.4, S1): the file does not exist yet, and the map rejects entries for
+  missing paths. The change that splits `TRVersion` out adds `("LevelData/TRVersion.cs", TargetLibrary.Core)` and deletes the
+  `TRVersion` exceptions, which then fail as stale.
+- The map follows the full split (section 4.1). For the lean cut, Core, Wad and LevelData become one assembly; the exceptions
+  between them then stop mattering for the build but still mark the seams of the full split.
+- `Services/` and `Input/` are mapped to `TombLib` (app support), as the plan's leaves; nothing below uses them, so another
+  placement would change no result.
+- When the split moves files, update the map paths (a moved folder fails `EveryMapEntry_NamesAnExistingFolderOrFile`) and the
+  exception paths, and later replace the source scan by the assembly-reference test of section 4.5.
+
+## Library candidates (IDEKit)
+
+None. The scan is suite-specific test code built on Roslyn's public syntax API.
