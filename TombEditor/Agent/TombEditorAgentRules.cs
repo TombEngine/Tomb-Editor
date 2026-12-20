@@ -2,8 +2,12 @@
 
 using System.Collections.Generic;
 using TombEditor.Commands;
+using TombEditor.Commands.Cameras;
+using TombEditor.Commands.FlipMaps;
+using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -11,6 +15,8 @@ using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
+using TombEditor.Commands.Triggers;
+using TombEditor.Commands.Volumes;
 using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Agent;
@@ -23,9 +29,11 @@ namespace TombEditor.Agent;
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
-/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, and the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>.
+/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, what a trigger
+/// can be (<c>triggers.options</c>), and the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
-/// texture and editing an animated set are undo steps of the level settings, like the other edits), and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
+/// texture and editing an animated set are undo steps of the level settings, like the other edits), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
+/// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs, and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
 /// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>). Every one of them takes its rooms, sectors and objects as arguments and never
 /// reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
@@ -36,7 +44,7 @@ namespace TombEditor.Agent;
 /// select nothing and answer the slot or address of what they made, <c>geometry.add-portal</c> neither resets the selection nor cancels the tool action of the user, and <c>rooms.transform</c> leaves the
 /// selection and the camera as they are (a selected room that it transformed is swapped for its new room in the selection, and the camera stays). The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
 /// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>,
-/// <c>objects.delete</c> and <c>objects.split-sector-object</c> (a selection on the removed, merged, split or cropped room, object or sectors), and <c>rooms.transform</c> (a selected room that was
+/// <c>objects.delete</c>, <c>objects.split-sector-object</c> and <c>flipMaps.remove-room</c> (a selection on the removed, merged, split or cropped room, object or sectors), and <c>rooms.transform</c> (a selected room that was
 /// transformed is replaced in the selection by its new room). <c>level.new</c> and <c>level.open</c> replace the whole level, so the selection and the view of the old level go with it. A test runs every listed Action through the agent path and pins
 /// both facts; the commands of the history and the view have tests of their own.
 /// </para>
@@ -174,7 +182,47 @@ public static class TombEditorAgentRules
         LightsCommandIds.Edit,
         LightsCommandIds.SetRoomAmbient,
         LightsCommandIds.SetRoomSun,
-        LightsCommandIds.Relight
+        LightsCommandIds.Relight,
+
+        // Triggers.
+        TriggersCommandIds.Options,
+        TriggersCommandIds.Add,
+        TriggersCommandIds.Edit,
+
+        // Volumes and event sets.
+        VolumesCommandIds.Add,
+        VolumesCommandIds.Edit,
+        VolumesCommandIds.AddEventSet,
+        VolumesCommandIds.EditEventSet,
+        VolumesCommandIds.RemoveEventSet,
+
+        // Flip maps.
+        FlipMapsCommandIds.List,
+        FlipMapsCommandIds.AddRoom,
+        FlipMapsCommandIds.RemoveRoom,
+        FlipMapsCommandIds.SetGroup,
+
+        // Cameras, flyby cameras and sinks.
+        CamerasCommandIds.EditCamera,
+        CamerasCommandIds.ListFlybys,
+        CamerasCommandIds.AddFlyby,
+        CamerasCommandIds.EditFlyby,
+        CamerasCommandIds.EditSink,
+
+        // Imported geometry.
+        ImportedGeometryCommandIds.List,
+        ImportedGeometryCommandIds.Load,
+        ImportedGeometryCommandIds.Remove,
+        ImportedGeometryCommandIds.Add,
+        ImportedGeometryCommandIds.Edit,
+
+        // Level settings, wads and sound catalogs.
+        LevelSetupCommandIds.Get,
+        LevelSetupCommandIds.Edit,
+        LevelSetupCommandIds.AddWads,
+        LevelSetupCommandIds.RemoveWad,
+        LevelSetupCommandIds.AddSoundCatalog,
+        LevelSetupCommandIds.RemoveSoundCatalog
     ];
 
     /// <summary>
@@ -183,13 +231,18 @@ public static class TombEditorAgentRules
     /// </summary>
     /// <remarks>
     /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
-    /// writes the files of the user.
+    /// writes the files of the user. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo steps, but they reload the objects or the sounds of the
+    /// level, and a wad can switch the game version.
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [
         LevelFileCommandIds.New,
         LevelFileCommandIds.Open,
-        LevelFileCommandIds.Save
+        LevelFileCommandIds.Save,
+        LevelSetupCommandIds.AddWads,
+        LevelSetupCommandIds.RemoveWad,
+        LevelSetupCommandIds.AddSoundCatalog,
+        LevelSetupCommandIds.RemoveSoundCatalog
     ];
 
     /// <summary>

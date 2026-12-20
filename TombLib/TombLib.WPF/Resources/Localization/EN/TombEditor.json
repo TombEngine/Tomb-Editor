@@ -1662,6 +1662,80 @@
             "Category": "Wads",
             "List": "List placeable objects",
             "ListDescription": "Lists what the loaded wads of the level offer to place, as opposed to objects.list, which lists what is placed: every moveable, static mesh and sprite sequence, each with its kind, its item id (the itemId that objects.add takes), its name in the catalog of the engine, its category (lara, enemy, pickup, keyItem, puzzleItem, keyHole, puzzleHole, switch, door, trap, vehicle, aiObject, shatterable, internal or other), the category that the engine catalog gives it, its Tomb Engine slot in a classic level, the wad that has it and the number of sprites of a sprite sequence. The categories are read from the engine catalogs and the property catalog of Tomb Engine, so an enemy that neither catalog describes is listed as other, and so is a trap that neither catalog describes unless the name of its slot is in a trap family (spikes, blades, darts, rolling balls and boulders, saws, pendulums, hammers). Filter by kind, category and name; internal objects (animations of Lara, mesh swaps) are left out unless asked for. The answer is paged (50 objects by default, at most 200): it gives the number of matches, the offset of the page and how many matches remain after it, and counts the objects of the wads by category. Moveables and static meshes are placed with objects.add (kind moveable or static, with the item id); sprite sequences are listed for information only, because objects.add kind sprite (room sprites, TR1 and TR2 only) cannot choose the sequence or the frame. The answer has a fingerprint of its values. Changes nothing."
+        },
+        "Triggers": {
+            "Category": "Triggers",
+            "Options": "List trigger options",
+            "OptionsDescription": "Lists what a trigger can be in the game version of the level: the trigger types, the target types of a type, and for a target type the parameters it takes (target, timer, extra and the TRNG plugin) with their kinds and number ranges. With choices it pages the named numbers of one parameter (objects, flip effects, sounds, TRNG actions and the other lists of the engine catalogs), filtered by text: 50 by default, at most 200, with the number that remain. The target is masked to 10 bits and the timer to 8 bits by the compilers. The answer has a fingerprint of its values. Changes nothing.",
+            "Add": "Add trigger",
+            "AddDescription": "Adds a trigger to an area of sectors of a room with a type, a target type and its parameters: a number, a text (the name of an event set), an object by its address (room, index and fingerprint, or script id or Lua name) or a room by its slot. Each parameter is checked against the game version as the trigger window checks it, and a parameter that the target type does not take is refused. TRNG gives script ids to the objects it names. Walls in the area are reported. Answers the trigger with its address. One undo step; leaves the selection alone.",
+            "Edit": "Edit trigger",
+            "EditDescription": "Changes a trigger named by its address from triggers.list: its area, type, target type, parameters, one shot switch and code bits. A parameter that is left out stays when it still fits the target type and is reset otherwise. Answers the trigger and the names of what changed. One undo step, or none when the trigger already had the values."
+        },
+        "Volumes": {
+            "Category": "Volumes",
+            "Add": "Add volume",
+            "AddDescription": "Adds a box or sphere volume (Tomb Engine only) at the middle of a sector of a room: a box with its size along each axis in world units (32 to 65535, a sector each way by default) and its rotation in degrees, or a sphere with its diameter in world units (128 to 16384, 1024 by default); its height above the floor (on the floor by default), the volume event set that it runs, and its on and adjacent rooms switches. Answers the volume with its address. One undo step; leaves the selection alone.",
+            "Edit": "Edit volume",
+            "EditDescription": "Changes a volume (Tomb Engine only): the size and rotation of a box, the diameter of a sphere, its event set (or none) and its switches. Out-of-range sizes are refused. Answers the volume and the names of what changed. One undo step, or none when the volume already had the values.",
+            "AddEventSet": "Add event set",
+            "AddEventSetDescription": "Adds a volume or global event set (Tomb Engine only) with a name that is unique in its list, a folder, the activators of a volume set (player by default) and events that call functions of the level script with an argument, a call counter (0 for no limit) and an on switch. Node chains are made in the event set editor. Answers the set as eventSets.list shows it and the new fingerprint of eventSets.list. One undo step.",
+            "EditEventSet": "Edit event set",
+            "EditEventSetDescription": "Changes an event set by index or name (Tomb Engine only): its name, folder, activators and events. A rename updates the node chains that name the set, as the event set editor does, and lists the triggers that still name it by the old name. An event that runs node chains is replaced only with replaceNodes. One undo step, or none when nothing changed.",
+            "RemoveEventSet": "Remove event set",
+            "RemoveEventSetDescription": "Removes an event set by index or name (Tomb Engine only). The volumes that ran it run none, and the sets after it move down by one index. Answers the removed set, the number of volumes that lost it, the triggers that still name it and the new fingerprint of eventSets.list. One undo step."
+        },
+        "FlipMaps": {
+            "Category": "Flip maps",
+            "List": "List flip maps",
+            "ListDescription": "Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of each group (base room and flip room slots and names) and the flipMap, flipOn and flipOff triggers that act on it, with the highest group of the game version and the number of free room slots. Paged by group: 50 by default, at most 200. The answer has a fingerprint of its values. Changes nothing.",
+            "AddRoom": "Add flip room",
+            "AddRoomDescription": "Gives a room a flip room in a flip group, as the room options panel does: a copy of the room with the objects that flip rooms keep, in a free slot. Refused for a room that is already in a pair, when no slot is free, or for a group above the highest of the game version (254 in Tomb Engine, 9 in TRX with its flip groups, 14 otherwise). Answers the pair. One undo step; leaves the selection alone.",
+            "RemoveRoom": "Remove flip room",
+            "RemoveRoomDescription": "Deletes the flip room of a pair, named by either room, with its objects and the triggers of other rooms that point at it, as the room options panel does without asking. When the user has the flip room open, the editor opens its base room. Answers the base room, the freed slot, the group and the number of triggers deleted. One undo step.",
+            "SetGroup": "Set flip group",
+            "SetGroupDescription": "Moves a room pair, named by either room, to another flip group, as the room options panel does. Answers the pair and whether it changed. One undo step, or none when the pair was already in the group."
+        },
+        "Cameras": {
+            "Category": "Cameras",
+            "EditCamera": "Edit camera",
+            "EditCameraDescription": "Changes a camera: its mode (default; locked from TR4; sniper in TR5 only), its move timer (0 to 31, which TR3, TR4 and TR5 do not use) and its glide out (TRNG only). What the game version cannot hold is refused. Answers the camera, the modes of the game version and the names of what changed. One undo step, or none when the camera already had the values.",
+            "ListFlybys": "List flyby sequences",
+            "ListFlybysDescription": "Lists the flyby sequences of the level: their cameras in the order of their numbers with their addresses, timer, flags, speed, field of view in degrees, rotation and depth of field (Tomb Engine), the numbers that two cameras share or that no camera has, and the triggers that start each sequence. Says whether the game version plays flyby sequences and what each of the 16 flags does in it. Paged by sequence: 50 by default, at most 200. The answer has a fingerprint of its values. Changes nothing.",
+            "AddFlyby": "Add flyby camera",
+            "AddFlybyDescription": "Adds a flyby camera to a sequence over the middle of a sector of a room, at a height above the floor in world units: last in the sequence, or at a number, which moves the later cameras of the sequence up by one. It takes the view of the camera before it unless a rotation or field of view is given, as the editor does. Refused in a game version without flyby sequences. Answers the camera with its address and the number of cameras renumbered. One undo step; leaves the selection alone.",
+            "EditFlyby": "Edit flyby camera",
+            "EditFlybyDescription": "Changes a flyby camera: its sequence and number (0 to 255), timer, speed (0 to about 100), field of view (0 to 179.99 degrees), rotation in degrees, flags (all of them, or bits to set and clear) and depth of field (Tomb Engine only). Reports a number that another camera of the sequence has. One undo step, or none when the camera already had the values.",
+            "EditSink": "Edit sink",
+            "EditSinkDescription": "Sets the strength of a sink as the sink window shows it, from 1 (weak) to 32 (strong); the level stores one less. Answers the sink and whether it changed. One undo step, or none when the sink already had the strength."
+        },
+        "ImportedGeometry": {
+            "Category": "Imported geometry",
+            "List": "List imported geometry",
+            "ListDescription": "Lists the imported geometry models of the level: index, name, path, import scale, whether it loaded (and why not), its triangles and the number of objects that place it, with the names of the import presets. Filtered by a text in the name or path; paged: 50 by default, at most 200, with the number that remain. The answer has a fingerprint of every model, the same for each page. Changes nothing.",
+            "Load": "Load imported geometry",
+            "LoadDescription": "Loads a model file into the level without a dialog, with an import preset (the first by default), an import scale and a name. A file that is already a model, or that cannot be read, is refused and nothing changes. Answers the model with its index. One undo step.",
+            "Remove": "Remove imported geometry",
+            "RemoveDescription": "Removes a model from the level by its index, checked with the fingerprint of importedGeometry.list, as the level settings window removes it. The objects that placed it stay in their rooms without a model. The later models move down by one index. Answers the removed model, the number of objects that lost it and the first page of the list after the removal. One undo step.",
+            "Add": "Add imported geometry",
+            "AddDescription": "Places a model of the level, by index or name, at the middle of a sector of a room, at a height above the floor in world units, with a scale and a turn in degrees. Answers the object with its address. One undo step; leaves the selection alone.",
+            "Edit": "Edit imported geometry",
+            "EditDescription": "Changes an imported geometry object: its model, scale, tint (each component 0 to 2), lighting model and its sharp edges, hidden and alpha test switches. Answers the object and the names of what changed. One undo step, or none when the object already had the values."
+        },
+        "LevelSetup": {
+            "Category": "Level settings",
+            "Get": "Get level settings",
+            "GetDescription": "Reads the level settings: the game version, the paths as the level stores them and resolved, the options with the ones the game version does not use, the wads (path, whether loaded, game version, number of objects) and sound catalogs (path, whether loaded, number of sounds) at most 200 each, and the numbers of selected sounds, level textures and imported geometry models. The answer has a fingerprint of its values. Changes nothing.",
+            "Edit": "Edit level settings",
+            "EditDescription": "Changes the game version (the compiled file extension follows it), the paths, the options of the level settings window and the selected sounds; what is left out stays. An option that the game version does not use, after any change of the version in the same call, is refused, as the level settings window disables it. Applies the settings as the level settings window does. Answers the settings and the names of what changed. One undo step, or none when nothing changed.",
+            "AddWads": "Add wads",
+            "AddWadsDescription": "Loads wad files into the level without a dialog, first in the list as the Add wad command puts them, with the sound catalogs next to them (all their sounds selected), and switches the game version to that of the wads when they all have another one. A file that cannot be read refuses the whole command. Reloads the objects of the level. Answers the wads, the catalogs, whether the game version changed and the number of missing objects. One undo step.",
+            "RemoveWad": "Remove wad",
+            "RemoveWadDescription": "Removes a wad by its index, checked with the fingerprint of levelSettings.get. The objects that only it held become missing. Answers the wads and the number of missing objects. One undo step.",
+            "AddSoundCatalog": "Add sound catalog",
+            "AddSoundCatalogDescription": "Loads a sound catalog into the level without a dialog, last in the list, and selects all its sounds when asked. A file that cannot be read is refused. Answers the catalogs and the number of selected sounds. One undo step.",
+            "RemoveSoundCatalog": "Remove sound catalog",
+            "RemoveSoundCatalogDescription": "Removes a sound catalog by its index, checked with the fingerprint of levelSettings.get. The selected sounds stay selected. Answers the catalogs. One undo step."
         }
     },
     "Agent": {

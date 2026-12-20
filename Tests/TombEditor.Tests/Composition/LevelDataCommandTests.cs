@@ -1,0 +1,533 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
+using System.IO;
+using System.Text.Json;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.Cameras;
+using TombEditor.Commands.FlipMaps;
+using TombEditor.Commands.ImportedGeometries;
+using TombEditor.Commands.LevelSetup;
+using TombEditor.Commands.Objects;
+using TombEditor.Commands.Triggers;
+using TombEditor.Commands.Volumes;
+using TombEditor.Composition;
+using TombEditor.Tests.Characterization;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.Workbench.Commands;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// The command groups of the level data: triggers, volumes and event sets, flip maps, cameras with flyby sequences and sinks, imported geometry, and the level settings with the wads and the sound
+/// catalogs. The table of the cores, the effect and the undo of each edit, the refusals of what the game version cannot hold, and the strict-dialog check that no core shows anything.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class LevelDataCommandTests
+{
+    private static readonly GroupCommandRow[] s_rows =
+    [
+        new(TriggersCommandIds.Options, CommandKind.Query, "Triggers.Options"),
+        new(TriggersCommandIds.Add, CommandKind.Action, "Triggers.Add"),
+        new(TriggersCommandIds.Edit, CommandKind.Action, "Triggers.Edit"),
+        new(VolumesCommandIds.Add, CommandKind.Action, "Volumes.Add"),
+        new(VolumesCommandIds.Edit, CommandKind.Action, "Volumes.Edit"),
+        new(VolumesCommandIds.AddEventSet, CommandKind.Action, "Volumes.AddEventSet"),
+        new(VolumesCommandIds.EditEventSet, CommandKind.Action, "Volumes.EditEventSet"),
+        new(VolumesCommandIds.RemoveEventSet, CommandKind.Action, "Volumes.RemoveEventSet"),
+        new(FlipMapsCommandIds.List, CommandKind.Query, "FlipMaps.List"),
+        new(FlipMapsCommandIds.AddRoom, CommandKind.Action, "FlipMaps.AddRoom"),
+        new(FlipMapsCommandIds.RemoveRoom, CommandKind.Action, "FlipMaps.RemoveRoom"),
+        new(FlipMapsCommandIds.SetGroup, CommandKind.Action, "FlipMaps.SetGroup"),
+        new(CamerasCommandIds.EditCamera, CommandKind.Action, "Cameras.EditCamera"),
+        new(CamerasCommandIds.ListFlybys, CommandKind.Query, "Cameras.ListFlybys"),
+        new(CamerasCommandIds.AddFlyby, CommandKind.Action, "Cameras.AddFlyby"),
+        new(CamerasCommandIds.EditFlyby, CommandKind.Action, "Cameras.EditFlyby"),
+        new(CamerasCommandIds.EditSink, CommandKind.Action, "Cameras.EditSink"),
+        new(ImportedGeometryCommandIds.List, CommandKind.Query, "ImportedGeometry.List"),
+        new(ImportedGeometryCommandIds.Load, CommandKind.Action, "ImportedGeometry.Load"),
+        new(ImportedGeometryCommandIds.Remove, CommandKind.Action, "ImportedGeometry.Remove"),
+        new(ImportedGeometryCommandIds.Add, CommandKind.Action, "ImportedGeometry.Add"),
+        new(ImportedGeometryCommandIds.Edit, CommandKind.Action, "ImportedGeometry.Edit"),
+        new(LevelSetupCommandIds.Get, CommandKind.Query, "LevelSetup.Get"),
+        new(LevelSetupCommandIds.Edit, CommandKind.Action, "LevelSetup.Edit"),
+        new(LevelSetupCommandIds.AddWads, CommandKind.Action, "LevelSetup.AddWads"),
+        new(LevelSetupCommandIds.RemoveWad, CommandKind.Action, "LevelSetup.RemoveWad"),
+        new(LevelSetupCommandIds.AddSoundCatalog, CommandKind.Action, "LevelSetup.AddSoundCatalog"),
+        new(LevelSetupCommandIds.RemoveSoundCatalog, CommandKind.Action, "LevelSetup.RemoveSoundCatalog")
+    ];
+
+    // The selection of the user that the run of a core of the table starts from: the flip room for the delete of the flip room, which moves the selection to its base room; the hall otherwise.
+    private static readonly Selection s_onFlipRoom = new("flip room", EditorMode.Geometry, [FixtureLevel.FlippedSlot], null, null);
+
+    private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
+
+    private static readonly Lazy<string> s_files = new(WriteFiles);
+
+    [TestMethod]
+    public void TheCoresHaveTheirKindsAndEnglishTexts_AndTheGroupsClaimNoLegacyCommand()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null, localized: true);
+
+            GroupCommandRow.Verify(rig.Host, s_rows);
+
+            ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>().Where(static group =>
+                group is TriggersCommandContributor or VolumesCommandContributor or FlipMapsCommandContributor or CamerasCommandContributor or ImportedGeometryCommandContributor or LevelSetupCommandContributor)];
+
+            Assert.AreEqual(6, groups.Length);
+            Assert.IsTrue(groups.All(static group => group.ClaimedIds.Count == 0));
+        });
+    }
+
+    [TestMethod]
+    public void EachEditIsOneUndoStep_AndTheUndoAndTheRedoRestoreTheLevel()
+    {
+        foreach ((string name, Func<DataRig, (string Id, string? Arguments)> build) in UndoCases())
+        {
+            WithRig(rig =>
+            {
+                (string id, string? arguments) = build(rig);
+                string before = rig.Dump();
+                int stepsBefore = rig.UndoSteps;
+
+                rig.Run(id, arguments).AssertCompleted(name);
+
+                string after = rig.Dump();
+
+                Assert.AreNotEqual(before, after, name + " changed the level.");
+                Assert.AreEqual(stepsBefore + 1, rig.UndoSteps, name + " is one step.");
+
+                rig.RunUi("edit.undo").AssertCompleted(name);
+
+                Assert.AreEqual(before, rig.Dump(), name + ": the undo restores the level.");
+
+                rig.RunUi("edit.redo").AssertCompleted(name);
+
+                Assert.AreEqual(after, rig.Dump(), name + ": the redo restores the change.");
+            });
+        }
+    }
+
+    [TestMethod]
+    public void TheCoresRefuseWhatTheGameVersionCannotHold_OrBadInput_WithoutChangingAnything()
+    {
+        foreach ((string name, FixtureKind kind, CommandRunOutcome outcome, Func<DataRig, (string Id, string Arguments)> build) in RefusalCases())
+        {
+            WithRig(rig =>
+            {
+                (string id, string arguments) = build(rig);
+                string before = rig.Dump();
+                int steps = rig.UndoSteps;
+                CommandRunResult run = rig.Run(id, arguments);
+
+                Assert.AreEqual(outcome, run.Outcome, name + ": " + run.Message);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(run.Message), name + " says why.");
+                Assert.AreEqual(before, rig.Dump(), name + " changed nothing.");
+                Assert.AreEqual(steps, rig.UndoSteps, name + " made no undo step.");
+            }, kind);
+        }
+    }
+
+    [TestMethod]
+    public void AnAddedTriggerCoversItsArea_AndAnEditToTheSameValuesMakesNoUndoStep()
+    {
+        WithRig(rig =>
+        {
+            TriggerResult added = rig.Run(TriggersCommandIds.Add, Json(new
+            {
+                room = 0,
+                area = new { x0 = 1, z0 = 5, x1 = 2, z1 = 5 },
+                type = "trigger",
+                targetType = "flipEffect",
+                target = new { number = 5 }
+            })).ReadValue<TriggerResult>()!;
+
+            TriggerInstance trigger = rig.Handles.Hall.Triggers.Single(candidate => candidate.Area == new RectangleInt2(1, 5, 2, 5));
+
+            Assert.AreEqual(TriggerTargetType.FlipEffect, trigger.TargetType);
+            var target = trigger.Target as TriggerParameterUshort;
+
+            Assert.IsNotNull(target);
+            Assert.AreEqual(5, target.Key);
+            Assert.IsTrue(rig.Handles.Hall.Sectors[1, 5].Triggers.Contains(trigger), "The sectors of the area hold the trigger.");
+            Assert.AreEqual(TriggerTargetType.FlipEffect, added.Trigger.Trigger.TargetType);
+
+            int steps = rig.UndoSteps;
+            TriggerResult same = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), target = new { number = 5 } })).ReadValue<TriggerResult>()!;
+
+            Assert.AreEqual(0, same.Changed.Count);
+            Assert.AreEqual(steps, rig.UndoSteps, "Nothing changed, so there is no undo step.");
+
+            TriggerResult moved = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), area = new { x0 = 1, z0 = 6, x1 = 1, z1 = 6 } })).ReadValue<TriggerResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "area" }, moved.Changed.ToArray());
+            Assert.IsFalse(rig.Handles.Hall.Sectors[2, 5].Triggers.Contains(trigger), "The trigger left the sectors of its old area.");
+            Assert.IsTrue(rig.Handles.Hall.Sectors[1, 6].Triggers.Contains(trigger));
+        });
+    }
+
+    [TestMethod]
+    public void ARenameOfAnEventSetListsTheTriggersThatKeepTheOldName_AndARemoveClearsTheVolumes()
+    {
+        WithRig(rig =>
+        {
+            EventSetResult renamed = rig.Run(VolumesCommandIds.EditEventSet, Json(new { kind = "volume", set = new { name = "Trap events" }, name = "Trap events 2" })).ReadValue<EventSetResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "name" }, renamed.Changed.ToArray());
+            Assert.AreEqual("Trap events 2", renamed.Set.Name);
+            Assert.AreEqual(1, renamed.TriggersWithOldName.Count, "The string trigger names the set by its old name.");
+
+            RemoveEventSetResult removed = rig.Run(VolumesCommandIds.RemoveEventSet, Json(new { kind = "volume", set = new { index = 0 } })).ReadValue<RemoveEventSetResult>()!;
+
+            Assert.IsTrue(removed.Volumes > 0, "The box volume ran the set.");
+            Assert.IsNull(rig.Handles.BoxVolume!.EventSet);
+            Assert.AreEqual(0, rig.Editor.Level.Settings.VolumeEventSets.Count);
+        });
+    }
+
+    [TestMethod]
+    public void AFlybyCameraAddedAtANumberMovesTheLaterCamerasUp_InOneStep()
+    {
+        WithRig(rig =>
+        {
+            int steps = rig.UndoSteps;
+            FlybyResult result = rig.Run(CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 1, number = 1, height = 512 })).ReadValue<FlybyResult>()!;
+
+            Assert.AreEqual(steps + 1, rig.UndoSteps);
+            Assert.AreEqual(1, result.Renumbered);
+            Assert.AreEqual(1, result.Camera.Flyby.Number);
+            Assert.AreEqual(0, rig.Handles.FlybyFirst.Number);
+            Assert.AreEqual(2, rig.Handles.FlybySecond.Number, "The camera that had the number moved up.");
+            Assert.AreEqual(rig.Handles.FlybyFirst.Fov, result.Camera.Flyby.Fov, "The new camera takes the view of the camera before it.");
+
+            FlybyListResult list = rig.Run(CamerasCommandIds.ListFlybys, Json(new { sequence = 1 })).ReadValue<FlybyListResult>()!;
+
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, list.Sequences.Single().Cameras.Select(static camera => camera.Flyby.Number).ToArray());
+            Assert.AreEqual(0, list.Sequences.Single().DuplicateNumbers.Count);
+        });
+    }
+
+    [TestMethod]
+    public void TheStrengthOfASinkIsGivenAsTheSinkWindowShowsIt()
+    {
+        WithRig(rig =>
+        {
+            SinkResult result = rig.Run(CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Editor, rig.Handles.Sink), strength = 10 })).ReadValue<SinkResult>()!;
+
+            Assert.AreEqual(9, rig.Handles.Sink.Strength, "The level stores one less.");
+            Assert.AreEqual(10, result.Strength);
+            Assert.IsTrue(result.Changed);
+        });
+    }
+
+    [TestMethod]
+    public void AFlipRoomIsAddedInAFreeSlot_AndItsGroupIsListedWithItsTriggers()
+    {
+        WithRig(rig =>
+        {
+            FlipRoomResult added = rig.Run(FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 2 })).ReadValue<FlipRoomResult>()!;
+            Room flip = rig.Editor.Level.Rooms[added.Pair.FlipRoom]!;
+
+            Assert.AreSame(rig.Handles.Annex.AlternateRoom, flip);
+            Assert.AreEqual(2, rig.Handles.Annex.AlternateGroup);
+            Assert.AreNotSame(flip, rig.Editor.SelectedRoom, "The new flip room is not selected.");
+
+            FlipMapListResult list = rig.Run(FlipMapsCommandIds.List, "{}").ReadValue<FlipMapListResult>()!;
+
+            CollectionAssert.AreEqual(new[] { 0, 2 }, list.Groups.Select(static group => group.Group).ToArray());
+            Assert.AreEqual(254, list.MaxGroup);
+        });
+    }
+
+    [TestMethod]
+    public void TheLevelSettingsAreReadBack_AndAWadAndASoundCatalogAreLoadedWithoutADialog()
+    {
+        WithRig(rig =>
+        {
+            LevelSettingsResult before = rig.Run(LevelSetupCommandIds.Get).ReadValue<LevelSettingsResult>()!;
+
+            Assert.AreEqual(TRVersion.Game.TombEngine, before.Engine);
+
+            LevelResourcesResult wads = rig.Run(LevelSetupCommandIds.AddWads, Json(new { paths = new[] { WadFile } })).ReadValue<LevelResourcesResult>()!;
+
+            Assert.AreEqual(before.Wads.Count + 1, wads.Wads.Count);
+            Assert.IsTrue(wads.Wads[0].Loaded, wads.Wads[0].Error);
+            Assert.IsFalse(wads.EngineChanged);
+
+            LevelResourcesResult catalogs = rig.Run(LevelSetupCommandIds.AddSoundCatalog, Json(new { path = CatalogFile, selectAllSounds = true })).ReadValue<LevelResourcesResult>()!;
+
+            Assert.AreEqual(before.SoundCatalogs.Count + 1, catalogs.SoundCatalogs.Count);
+            Assert.IsTrue(rig.Editor.Level.Settings.SelectedSounds.Contains(42), "The sounds of the catalog are selected.");
+
+            LevelResourcesResult removed = rig.Run(LevelSetupCommandIds.RemoveWad, Json(new { index = 0, fingerprint = catalogs.Fingerprint })).ReadValue<LevelResourcesResult>()!;
+
+            Assert.AreEqual(before.Wads.Count, removed.Wads.Count);
+        });
+    }
+
+    [TestMethod]
+    public void ARemovedModelLeavesItsObjectsWithoutAModel_AndTheListFilterAndFingerprintCoverEveryPage()
+    {
+        WithRig(rig =>
+        {
+            LoadImportedGeometryResult loaded = rig.Run(ImportedGeometryCommandIds.Load, Json(new { path = ModelFile, name = "Floor quad" })).ReadValue<LoadImportedGeometryResult>()!;
+            ImportedGeometryListResult filtered = rig.Run(ImportedGeometryCommandIds.List, Json(new { filter = "QUAD" })).ReadValue<ImportedGeometryListResult>()!;
+            ImportedGeometryListResult secondPage = rig.Run(ImportedGeometryCommandIds.List, Json(new { offset = 1, limit = 1 })).ReadValue<ImportedGeometryListResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "Floor quad" }, filtered.Models.Select(static model => model.Name).ToArray(), "The filter matches the name or the path, ignoring case.");
+            Assert.AreEqual(1, filtered.Total);
+            Assert.AreEqual(loaded.Fingerprint, filtered.Fingerprint, "The fingerprint covers every model, whatever the filter.");
+            Assert.AreEqual(loaded.Fingerprint, secondPage.Fingerprint, "The fingerprint covers every model, whatever the page.");
+
+            RemoveImportedGeometryResult removed = rig.Run(ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint = secondPage.Fingerprint })).ReadValue<RemoveImportedGeometryResult>()!;
+
+            Assert.AreEqual("Crate", removed.Removed.Name);
+            Assert.AreEqual(1, removed.ObjectsWithoutModel, "The fixture places the crate once.");
+            Assert.IsNull(rig.Handles.Imported!.Model, "The object stays without a model.");
+            Assert.IsNotNull(rig.Handles.Imported.Room, "The object stays in its room.");
+            CollectionAssert.AreEqual(new[] { "Floor quad" }, removed.List.Models.Select(static model => model.Name).ToArray(), "The later model moved down to index 0.");
+        });
+    }
+
+    [TestMethod]
+    public void EveryCoreRunsWithStrictDialogs_AndShowsNothing()
+    {
+        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in StrictCases())
+        {
+            StrictCoreRun run = ObjectsCommandTests.RunStrict(id, arguments, SelectionFor(id));
+
+            Assert.AreEqual(outcome, run.Result.Outcome, id + ": " + run.Result.Message);
+            run.AssertShowedNothing(id);
+        }
+    }
+
+    /// <summary>The selection of the user that the run of a core starts from in the tables of the agent rules.</summary>
+    /// <param name="id">The id of the core.</param>
+    /// <returns>The selection.</returns>
+    internal static Selection SelectionFor(string id)
+        => id == FlipMapsCommandIds.RemoveRoom ? s_onFlipRoom : Selection.InRoom;
+
+    internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
+    {
+        const CommandRunOutcome Done = CommandRunOutcome.Completed;
+
+        yield return (TriggersCommandIds.Options, Done, (_, _) => Json(new { type = "trigger", targetType = "flipEffect", choices = "target", limit = 5 }));
+        yield return (TriggersCommandIds.Add, Done, (_, _) => Json(new { room = 0, area = new { x0 = 1, z0 = 5, x1 = 2, z1 = 5 }, type = "trigger", targetType = "flipEffect", target = new { number = 5 } }));
+        yield return (TriggersCommandIds.Edit, Done, (editor, handles) => Json(new { trigger = Target(editor, handles.SwitchTrigger), oneShot = false, codeBits = 31 }));
+        yield return (VolumesCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 4, z = 6, shape = "box", size = new { x = 2048, y = 512, z = 1024 }, eventSet = new { name = "Trap events" } }));
+        yield return (VolumesCommandIds.Edit, Done, (editor, handles) => Json(new { volume = Target(editor, handles.BoxVolume!), enabled = false }));
+        yield return (VolumesCommandIds.AddEventSet, Done, (_, _) => Json(new { kind = "global", name = "Agent set", events = new[] { new { type = "onLevelStart", function = "Begin" } } }));
+        yield return (VolumesCommandIds.EditEventSet, Done, (_, _) => Json(new { kind = "volume", set = new { index = 0 }, folder = "agent" }));
+        yield return (VolumesCommandIds.RemoveEventSet, Done, (_, _) => Json(new { kind = "global", set = new { index = 0 } }));
+        yield return (FlipMapsCommandIds.List, Done, (_, _) => "{}");
+        yield return (FlipMapsCommandIds.AddRoom, Done, (_, _) => Json(new { room = 1, group = 1 }));
+        yield return (FlipMapsCommandIds.RemoveRoom, Done, (_, _) => Json(new { room = FixtureLevel.FlippedSlot }));
+        yield return (FlipMapsCommandIds.SetGroup, Done, (_, _) => Json(new { room = 0, group = 3 }));
+        yield return (CamerasCommandIds.EditCamera, Done, (editor, handles) => Json(new { camera = Target(editor, handles.Camera), mode = "default", moveTimer = 2 }));
+        yield return (CamerasCommandIds.ListFlybys, Done, (_, _) => "{}");
+        yield return (CamerasCommandIds.AddFlyby, Done, (_, _) => Json(new { room = 0, x = 4, z = 4, sequence = 2 }));
+        yield return (CamerasCommandIds.EditFlyby, Done, (editor, handles) => Json(new { camera = Target(editor, handles.FlybyFirst), fov = 60, setFlags = new[] { 2 } }));
+        yield return (CamerasCommandIds.EditSink, Done, (editor, handles) => Json(new { sink = Target(editor, handles.Sink), strength = 10 }));
+        yield return (ImportedGeometryCommandIds.List, Done, (_, _) => "{}");
+        yield return (ImportedGeometryCommandIds.Load, Done, (_, _) => Json(new { path = ModelFile, scale = 1 }));
+        yield return (ImportedGeometryCommandIds.Remove, Done, (editor, _) => Json(new { index = 0, fingerprint = ModelsFingerprint(editor) }));
+        yield return (ImportedGeometryCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 4, z = 4, model = new { index = 0 } }));
+        yield return (ImportedGeometryCommandIds.Edit, Done, (editor, handles) => Json(new { geometry = Target(editor, handles.Imported!), scale = 2, hidden = true }));
+        yield return (LevelSetupCommandIds.Get, Done, (_, _) => null);
+        yield return (LevelSetupCommandIds.Edit, Done, (_, _) => Json(new { fastMode = true, texturePadding = 16 }));
+        yield return (LevelSetupCommandIds.AddWads, Done, (_, _) => Json(new { paths = new[] { WadFile } }));
+        yield return (LevelSetupCommandIds.RemoveWad, Done, (editor, _) => WithFile(editor, static settings =>
+        {
+            settings.Wads.Add(new ReferencedWad(settings, WadFile));
+
+            return settings.Wads.Count - 1;
+        }));
+        yield return (LevelSetupCommandIds.AddSoundCatalog, Done, (_, _) => Json(new { path = CatalogFile }));
+        yield return (LevelSetupCommandIds.RemoveSoundCatalog, Done, (editor, _) => WithFile(editor, static settings =>
+        {
+            settings.SoundCatalogs.Add(new ReferencedSoundCatalog(settings, CatalogFile));
+
+            return settings.SoundCatalogs.Count - 1;
+        }));
+
+        // Bad input and refusals: nothing is shown.
+        yield return (VolumesCommandIds.Edit, CommandRunOutcome.InvalidArguments, (editor, handles) => Json(new { volume = Target(editor, handles.BoxVolume!), diameter = 512 }));
+        yield return (FlipMapsCommandIds.AddRoom, CommandRunOutcome.Unavailable, (_, _) => Json(new { room = 0, group = 1 }));
+        yield return (LevelSetupCommandIds.RemoveWad, CommandRunOutcome.Unavailable, (_, _) => Json(new { index = 0, fingerprint = "0000000000000000" }));
+        yield return (ImportedGeometryCommandIds.Remove, CommandRunOutcome.Unavailable, (_, _) => Json(new { index = 0, fingerprint = "0000000000000000" }));
+    }
+
+    private static IEnumerable<(string Name, Func<DataRig, (string Id, string? Arguments)> Build)> UndoCases()
+    {
+        yield return ("add trigger", static rig => (TriggersCommandIds.Add, Json(new { room = 0, area = new { x0 = 1, z0 = 5, x1 = 2, z1 = 5 }, type = "trigger", targetType = "flipEffect", target = new { number = 5 } })));
+        yield return ("edit trigger", static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, rig.Handles.SwitchTrigger), area = new { x0 = 1, z0 = 6, x1 = 1, z1 = 6 }, codeBits = 31 })));
+        yield return ("add volume", static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "sphere", diameter = 2048 })));
+        yield return ("edit volume", static rig => (VolumesCommandIds.Edit, Json(new { volume = Target(rig.Editor, rig.Handles.BoxVolume!), size = new { x = 2048, y = 256, z = 512 }, clearEventSet = true })));
+        yield return ("add event set", static rig => (VolumesCommandIds.AddEventSet, Json(new { kind = "volume", name = "Doors", activators = new[] { "npcs" }, events = new[] { new { type = "onVolumeEnter", function = "OpenDoors" } } })));
+        yield return ("rename event set", static rig => (VolumesCommandIds.EditEventSet, Json(new { kind = "volume", set = new { name = "Trap events" }, name = "Traps" })));
+        yield return ("remove event set", static rig => (VolumesCommandIds.RemoveEventSet, Json(new { kind = "volume", set = new { index = 0 } })));
+        yield return ("add flip room", static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 1 })));
+        yield return ("remove flip room", static rig => (FlipMapsCommandIds.RemoveRoom, Json(new { room = 0 })));
+        yield return ("set flip group", static rig => (FlipMapsCommandIds.SetGroup, Json(new { room = FixtureLevel.FlippedSlot, group = 3 })));
+        yield return ("edit camera", static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), mode = "default", moveTimer = 2 })));
+        yield return ("insert flyby", static rig => (CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 1, number = 0 })));
+        yield return ("edit flyby", static rig => (CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybySecond), number = 5, flags = 3, depthOfField = new { mode = "front", distance = 2048, range = 512, strength = 0.5 } })));
+        yield return ("edit sink", static rig => (CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Editor, rig.Handles.Sink), strength = 32 })));
+        yield return ("load model", static rig => (ImportedGeometryCommandIds.Load, Json(new { path = ModelFile })));
+        yield return ("remove model", static rig => (ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint = ModelsFingerprint(rig.Editor) })));
+        yield return ("add imported geometry", static rig => (ImportedGeometryCommandIds.Add, Json(new { room = 0, x = 4, z = 4, model = new { name = "Crate" }, height = 256, rotationY = 90 })));
+        yield return ("edit imported geometry", static rig => (ImportedGeometryCommandIds.Edit, Json(new { geometry = Target(rig.Editor, rig.Handles.Imported!), color = new { r = 0.5, g = 0.5, b = 1 }, lightingModel = "noLighting" })));
+        yield return ("edit level settings", static rig => (LevelSetupCommandIds.Edit, Json(new { fastMode = true, texturePadding = 16, selectSounds = new[] { 9 }, deselectSounds = new[] { 3 } })));
+        yield return ("add wad", static rig => (LevelSetupCommandIds.AddWads, Json(new { paths = new[] { WadFile } })));
+        yield return ("add sound catalog", static rig => (LevelSetupCommandIds.AddSoundCatalog, Json(new { path = CatalogFile, selectAllSounds = true })));
+    }
+
+    private static IEnumerable<(string Name, FixtureKind Kind, CommandRunOutcome Outcome, Func<DataRig, (string Id, string Arguments)> Build)> RefusalCases()
+    {
+        const FixtureKind Ten = FixtureKind.TombEngine;
+        const FixtureKind Tr2 = FixtureKind.Tr2;
+        const CommandRunOutcome Invalid = CommandRunOutcome.InvalidArguments;
+        const CommandRunOutcome Refused = CommandRunOutcome.Unavailable;
+
+        yield return ("a volume in TR2", Tr2, Refused, static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "box" })));
+        yield return ("an event set in TR2", Tr2, Refused, static rig => (VolumesCommandIds.AddEventSet, Json(new { kind = "volume", name = "Set" })));
+        yield return ("a flyby camera in TR2", Tr2, Refused, static rig => (CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 0 })));
+        yield return ("a locked camera in TR2", Tr2, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), mode = "locked" })));
+        yield return ("a glide out outside TRNG", Ten, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), glideOut = true })));
+        yield return ("a flip group above 14 in TR2", Tr2, Invalid, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 20 })));
+        yield return ("a second flip room", Ten, Refused, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = FixtureLevel.FlippedSlot, group = 1 })));
+        yield return ("a room without a flip room", Ten, Refused, static rig => (FlipMapsCommandIds.RemoveRoom, Json(new { room = 1 })));
+        yield return ("a box too small", Ten, Invalid, static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "box", size = new { x = 16, y = 512, z = 512 } })));
+        yield return ("a sphere too large", Ten, Invalid, static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "sphere", diameter = 20000 })));
+        yield return ("an event set name taken", Ten, Invalid, static rig => (VolumesCommandIds.AddEventSet, Json(new { kind = "volume", name = "Trap events" })));
+        yield return ("a volume event in a global set", Ten, Invalid, static rig => (VolumesCommandIds.AddEventSet, Json(new { kind = "global", name = "Set", events = new[] { new { type = "onVolumeEnter", function = "F" } } })));
+        yield return ("a sink strength of 0", Ten, Invalid, static rig => (CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Editor, rig.Handles.Sink), strength = 0 })));
+        yield return ("a flyby number above 255", Ten, Invalid, static rig => (CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybyFirst), number = 256 })));
+        yield return ("a one shot volume event", Ten, Invalid, static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, rig.Handles.StringTrigger), oneShot = true })));
+        yield return ("an unknown event set", Ten, Invalid, static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, rig.Handles.StringTrigger), target = new { text = "No such set" } })));
+        yield return ("an option that Tomb Engine does not use", Ten, Refused, static rig => (LevelSetupCommandIds.Edit, Json(new { fastMode = true, quickStart = true })));
+        yield return ("a model removed with a stale fingerprint", Ten, Refused, static rig =>
+        {
+            string fingerprint = ModelsFingerprint(rig.Editor);
+
+            rig.Run(ImportedGeometryCommandIds.Load, Json(new { path = ModelFile })).AssertCompleted();
+
+            return (ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint }));
+        });
+        yield return ("a texture padding above 128", Ten, Invalid, static rig => (LevelSetupCommandIds.Edit, Json(new { texturePadding = 200 })));
+        yield return ("a missing wad file", Ten, Invalid, static rig => (LevelSetupCommandIds.AddWads, Json(new { paths = new[] { Path.Combine(s_files.Value, "missing.wad2") } })));
+        yield return ("an imported model loaded twice", Ten, Refused, static rig =>
+        {
+            rig.Run(ImportedGeometryCommandIds.Load, Json(new { path = ModelFile })).AssertCompleted();
+
+            return (ImportedGeometryCommandIds.Load, Json(new { path = ModelFile }));
+        });
+    }
+
+    private static string WadFile
+        => Path.Combine(s_files.Value, "empty.wad2");
+
+    private static string CatalogFile
+        => Path.Combine(s_files.Value, "sounds.xml");
+
+    private static string ModelFile
+        => Path.Combine(s_files.Value, "quad.obj");
+
+    // The files that the loads take: an empty Tomb Engine wad, a catalog of one sound (id 42) and a textured quad.
+    private static string WriteFiles()
+    {
+        string folder = Directory.CreateTempSubdirectory("te-level-data-").FullName;
+
+        Wad2Writer.SaveToFile(new Wad2 { GameVersion = TRVersion.Game.TombEngine }, Path.Combine(folder, "empty.wad2"));
+        WadSounds.SaveToXml(Path.Combine(folder, "sounds.xml"), new WadSounds([new WadSoundInfo(42)]));
+        ImageC.Black.SaveToFile(Path.Combine(folder, "floor.png"));
+        File.WriteAllText(Path.Combine(folder, "quad.mtl"), "newmtl Floor\nmap_Kd floor.png\n");
+        File.WriteAllText(Path.Combine(folder, "quad.obj"), "mtllib quad.mtl\no Floor\nusemtl Floor\nv 0 0 0\nv 100 0 0\nv 100 100 0\nv 0 100 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nf 1/1 2/2 3/3 4/4\n");
+
+        return folder;
+    }
+
+    // The fingerprint of the models of the level, which importedGeometry.remove checks.
+    private static string ModelsFingerprint(Editor editor)
+        => new ImportedGeometryServices(new EditorAccessor(() => editor), ObjectServices.For(editor)).List(new ImportedGeometryListArguments()).Fingerprint;
+
+    // Adds a wad or a catalog to the level of a run and gives the arguments of its removal: its index with the fingerprint of the settings.
+    private static string WithFile(Editor editor, Func<LevelSettings, int> add)
+    {
+        int index = add(editor.Level.Settings);
+        string fingerprint = new LevelSetupServices(new EditorAccessor(() => editor)).Get().Fingerprint;
+
+        return Json(new { index, fingerprint });
+    }
+
+    private static string Json(object value)
+        => JsonSerializer.Serialize(value, s_json);
+
+    private static object Target(Editor editor, ObjectInstance instance)
+    {
+        ObjectResult described = ObjectServices.For(editor).Describe(instance);
+
+        return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
+    }
+
+    private static void WithRig(Action<DataRig> body, FixtureKind kind = FixtureKind.TombEngine)
+        => StaWorker.Run(
+            "A level data test",
+            () =>
+            {
+                using var guard = new WindowCreationGuard();
+
+                (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
+
+                try
+                {
+                    using var rig = new DataRig(editor, handles);
+
+                    body(rig);
+
+                    return 0;
+                }
+                finally
+                {
+                    editor.Dispose();
+                }
+            });
+
+    /// <summary>An editor over the fixture with a command host: the agent runner for the cores and the runner of the surfaces for the undo.</summary>
+    private sealed class DataRig : IDisposable
+    {
+        private readonly GroupHostRig _rig;
+
+        public DataRig(Editor editor, FixtureHandles handles)
+        {
+            Editor = editor;
+            Handles = handles;
+            _rig = GroupHostRig.Create(editor);
+        }
+
+        public Editor Editor { get; }
+
+        public FixtureHandles Handles { get; }
+
+        public int UndoSteps
+            => Editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+        public CommandRunResult Run(string id, string? argumentsJson = null)
+            => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
+
+        public CommandRunResult RunUi(string id, string? argumentsJson = null)
+            => _rig.Run(id, argumentsJson);
+
+        public string Dump()
+            => LevelTextDump.Create(Editor.Level, LevelDumpOptions.WithoutUiState);
+
+        public void Dispose()
+            => _rig.Dispose();
+    }
+}

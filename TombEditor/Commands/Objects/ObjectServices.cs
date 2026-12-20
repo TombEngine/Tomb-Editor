@@ -246,8 +246,7 @@ public sealed class ObjectServices : IObjectServices
     /// <inheritdoc />
     public ObjectInstance Add(Room room, VectorInt2 sector, AddableObjectKind kind, int? itemId, ObjectInstance? after)
     {
-        if (sector.X < 0 || sector.Y < 0 || sector.X >= room.NumXSectors || sector.Y >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The sector ({sector.X}, {sector.Y}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(room, sector.X, sector.Y);
 
         ItemType? item = kind is AddableObjectKind.Moveable or AddableObjectKind.Static ? FindItem(kind, itemId) : null;
 

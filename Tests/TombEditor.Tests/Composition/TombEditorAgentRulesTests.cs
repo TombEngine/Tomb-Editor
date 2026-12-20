@@ -7,14 +7,19 @@ using System.Text.Json;
 using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.Cameras;
+using TombEditor.Commands.FlipMaps;
+using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
+using TombEditor.Commands.Triggers;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
@@ -56,7 +61,8 @@ public class TombEditorAgentRulesTests
         [RoomCommandIds.Crop] = "the selection of sectors of the cropped room follows the crop",
         [RoomCommandIds.Transform] = "the transformed rooms are replaced by new rooms, so a selected one is replaced in the selection (the camera stays; the previous-room memory resets, as on the menu path)",
         [ObjectsCommandIds.Delete] = "the selected object is deleted, so it leaves the selection",
-        [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection"
+        [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection",
+        [FlipMapsCommandIds.RemoveRoom] = "the selected flip room is deleted, so the editor selects its base room"
     };
 
     // The commands of the history and the view, which other tests cover (AgentUndoTests, NavigationCommandTests): what they do depends on the history or moves the selection on purpose, so
@@ -102,7 +108,12 @@ public class TombEditorAgentRulesTests
         TextViewCommandIds.Section,
         TexturingCommandIds.Preview,
         TexturingCommandIds.Sheet,
-        PlaceablesCommandIds.List
+        PlaceablesCommandIds.List,
+        TriggersCommandIds.Options,
+        FlipMapsCommandIds.List,
+        CamerasCommandIds.ListFlybys,
+        ImportedGeometryCommandIds.List,
+        LevelSetupCommandIds.Get
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
@@ -528,6 +539,12 @@ public class TombEditorAgentRulesTests
         {
             if (outcome == CommandRunOutcome.Completed)
                 runs.TryAdd(id, (Selection.InSectors, arguments));
+        }
+
+        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in LevelDataCommandTests.StrictCases())
+        {
+            if (outcome == CommandRunOutcome.Completed)
+                runs.TryAdd(id, (LevelDataCommandTests.SelectionFor(id), arguments));
         }
 
         runs.TryAdd(RoomCommandIds.List, (Selection.InRoom, (_, _) => null));
