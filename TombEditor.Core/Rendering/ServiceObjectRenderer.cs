@@ -734,27 +734,51 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 break;
 
             case LightType.Spot:
-                {
-                    // ObjectMatrix is a model matrix - its forward is +Z
-                    // (ObjectMatrix +Z equals the instance's GetDirection()).
-                    var fwd = TransformDir(light.ObjectMatrix, Vector3.UnitZ);
-                    if (light.InnerAngle > 0f)
-                        EmitWireCone(centre, fwd, light.InnerRange * LightRangeToWorld,
-                                     light.InnerAngle * (float)(Math.PI / 180), LineInner, v, ref n);
-                    EmitWireCone(centre, fwd, light.OuterRange * LightRangeToWorld,
-                                 light.OuterAngle * (float)(Math.PI / 180), LineOuter, v, ref n);
-                    break;
-                }
+                float angleScale = (MathF.PI / 180.0f) / MathF.Atan2(0.5f, 1.0f);
+                EmitLightCone(light.ObjectMatrix, light.InnerRange, light.InnerAngle * angleScale, LineInner, v, ref n);
+                EmitLightCone(light.ObjectMatrix, light.OuterRange, light.OuterAngle * angleScale, LineOuter, v, ref n);
+                break;
 
             case LightType.Sun:
-                {
-                    // Thin direction indicator (very narrow cone).
-                    // ObjectMatrix is a model matrix - its forward is +Z
-                    // (ObjectMatrix +Z equals the instance's GetDirection()).
-                    var fwd = TransformDir(light.ObjectMatrix, Vector3.UnitZ);
-                    EmitWireCone(centre, fwd, LightRangeToWorld, 0.05f, LineCone, v, ref n);
-                    break;
-                }
+                EmitLightCone(light.ObjectMatrix, 1.0f, 0.01f, LineCone, v, ref n);
+                break;
+        }
+    }
+
+    private static readonly Vector3[] s_lightRim = CreateLightRim();
+
+    private static Vector3[] CreateLightRim()
+    {
+        var rim = new Vector3[18];
+
+        for (int i = 0; i < rim.Length; i++)
+        {
+            var (sin, cos) = MathF.SinCos(i * (MathF.Tau / rim.Length));
+            rim[i] = new Vector3(sin * 0.5f, cos * 0.5f, 1.0f);
+        }
+
+        return rim;
+    }
+
+    private static void EmitLightCone(Matrix4x4 model, float range, float width, uint color, Span<LineVertex> vertices, ref int count)
+    {
+        if (range <= 0.0f || width <= 0.0f)
+            return;
+
+        // The editor scales the diameter linearly relative to a cone one sector wide and deep.
+        float length = range * LightRangeToWorld;
+        float diameter = width * length;
+        var transform = Matrix4x4.CreateScale(diameter, diameter, length) * model;
+        var previous = Vector3.Transform(s_lightRim[^1], transform);
+
+        foreach (var point in s_lightRim)
+        {
+            var current = Vector3.Transform(point, transform);
+            Push(model.Translation, color, vertices, ref count);
+            Push(current, color, vertices, ref count);
+            Push(previous, color, vertices, ref count);
+            Push(current, color, vertices, ref count);
+            previous = current;
         }
     }
 

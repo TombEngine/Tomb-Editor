@@ -85,6 +85,54 @@ public sealed class ServiceMarkerTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void SpotLightRimsScaleLinearlyEvenAtRightAngles()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var light = new LightInstance(LightType.Spot)
+        {
+            Position = room.GetLocalCenter(),
+            InnerRange = 1,
+            OuterRange = 2,
+            InnerAngle = 60,
+            OuterAngle = 90
+        };
+        room.AddObject(level, light);
+        var eye = light.WorldPosition - Vector3.UnitZ * 4096.0f;
+        var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 257, 257);
+        var pixels = surface.Draw(Vector4.Zero, commands =>
+        {
+            var overlay = renderer.Render(commands, [room], level, projection, eye, HighlightedObjects.Create(light),
+                new Vector4(1, 0, 0, 1), true, true, true, true, true, false, Vector4.One);
+            overlay.Draw(commands);
+        });
+
+        int Radius(int channel)
+        {
+            int radius = 0;
+
+            for (int i = channel; i < pixels.Length; i += 4)
+            {
+                if (pixels[i] > 0)
+                    radius = Math.Max(radius, Math.Abs(i / 4 / 257 - 128));
+            }
+
+            return radius;
+        }
+
+        Assert.AreEqual(36.0, Radius(1), 1.0);
+        Assert.AreEqual(109.0, Radius(0), 1.0);
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void FogBulbsShowOnlyTheOuterRangeWhilePointLightsShowBoth()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
