@@ -283,6 +283,7 @@ public class PanelRenderingMesh : RenderingPanel
     // Gizmo
     private GizmoMeshEditor _gizmo;
     private WadViewportRenderer? _viewport;
+    private bool _vertexColorsDirty;
     private float _vertexRadius;
 
     // Constants
@@ -358,7 +359,14 @@ public class PanelRenderingMesh : RenderingPanel
             bool colors = EditingMode == MeshEditingMode.VertexColorsAndNormals || _previewTimer.IsEnabled;
 
             if (_previewTimer.IsEnabled)
+            {
                 viewport.Objects.UpdateDeformation(commands, mesh);
+            }
+            else if (_vertexColorsDirty)
+            {
+                viewport.Objects.UpdateDeformation(commands, mesh, colorsOnly: true);
+                _vertexColorsDirty = false;
+            }
 
             viewport.Objects.AlphaTest = AlphaTest;
             viewport.Objects.QueueMesh(mesh, Matrix4x4.Identity, colors ? new Vector4(Vector3.One, 0.0f) : Vector4.One);
@@ -773,8 +781,16 @@ public class PanelRenderingMesh : RenderingPanel
         _frameCount++;
     }
 
+    internal void InvalidateVertexColors()
+    {
+        _vertexColorsDirty = true;
+        Invalidate();
+    }
+
     public void InvalidateMesh()
     {
+        _vertexColorsDirty = false;
+
         if (_mesh is not null)
             _viewport?.Objects.InvalidateMesh(_mesh);
 

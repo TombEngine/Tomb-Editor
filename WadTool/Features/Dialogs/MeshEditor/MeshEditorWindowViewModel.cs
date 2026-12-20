@@ -443,7 +443,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 {
                     _panelMesh.Mesh.VertexColors[newIndex] = _vertexColor.ToFloat3Color();
                     _unsavedChanges = true;
-                    _panelMesh.InvalidateMesh();
+                    _panelMesh.InvalidateVertexColors();
                 }
                 break;
 
@@ -994,7 +994,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         var color = _vertexColor.ToFloat3Color();
         for (int i = 0; i < _panelMesh.Mesh.VertexPositions.Count; i++)
             _panelMesh.Mesh.VertexColors[i] = color;
-        _panelMesh.InvalidateMesh();
+
+        _panelMesh.InvalidateVertexColors();
     }
 
     [RelayCommand]
