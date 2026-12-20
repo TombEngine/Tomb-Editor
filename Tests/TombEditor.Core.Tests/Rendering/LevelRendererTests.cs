@@ -318,6 +318,64 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void FlybyGuideTracksHorizontalFovAndRollAndHidesInPreview()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var flyby = new FlybyCameraInstance { Position = room.GetLocalCenter(), Fov = 90 };
+        room.AddObject(level, flyby);
+        var camera = new ArcBallCamera(flyby.WorldPosition, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-flyby.WorldPosition + Vector3.UnitZ * 4096.0f) *
+            Matrix4x4.CreateOrthographicLeftHanded(2048, 2048, 1, 10000);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new EditorGeometryRenderer(device);
+        using var surface = new OffscreenSurface(device, 257, 257);
+
+        (int X, int Y) Extent(bool selected, bool preview = false)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 257), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, true,
+                false, false, false, EditorMode.FaceEdit, 10, highlighted: selected ? HighlightedObjects.Create(flyby) : null,
+                selectionTint: Vector4.One, cameraPreview: preview);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
+            int x = 0;
+            int y = 0;
+
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 3] == 0)
+                    continue;
+
+                x = Math.Max(x, Math.Abs(i / 4 % 257 - 128));
+                y = Math.Max(y, Math.Abs(i / 4 / 257 - 128));
+            }
+
+            return (x, y);
+        }
+
+        static void AssertExtent(int x, int y, (int X, int Y) actual)
+        {
+            // A line on a pixel boundary can cover either adjacent pixel.
+            Assert.AreEqual((double)x, actual.X, 1.0);
+            Assert.AreEqual((double)y, actual.Y, 1.0);
+        }
+
+        AssertExtent(96, 81, Extent(true));
+        flyby.Fov = 60;
+        AssertExtent(56, 81, Extent(true));
+        flyby.Roll = 90;
+        AssertExtent(81, 56, Extent(true));
+        AssertExtent(13, 13, Extent(false));
+        Assert.AreEqual((0, 0), Extent(true, true));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void OnlySelectedServiceIconsShowThroughGeometry()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

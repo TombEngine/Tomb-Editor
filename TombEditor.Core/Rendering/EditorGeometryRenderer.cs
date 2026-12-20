@@ -25,7 +25,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 {
     private readonly IRhiDevice     _device;
     private readonly PipelineHandle _pipeline;     // LineList - wireframe overlays
-    private readonly PipelineHandle _triPipeline;  // TriangleList - flyby path tube + cones
+    private readonly PipelineHandle _triPipeline;  // TriangleList - flyby path tube and flyby markers
     private readonly BufferHandle   _viewCb;
 
     private BufferHandle _vb;
@@ -98,10 +98,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
     // Flyby path - solid Catmull-Rom tube (legacy values).
     private const float FlybyPathThickness  = 32f;
     private const int   FlybyPathSmoothness = 7;
-    // Flyby direction cone.
-    private const float ConeLength   = 512f;
-    private const float ConeRadius   = 168f;
-    private const int   ConeSegments = 18;
 
     public EditorGeometryRenderer(IRhiDevice device)
     {
@@ -129,7 +125,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         });
 
         // Triangle pipeline - same shader, TriangleList, depth-tested but
-        // depth-read-only (overlay), alpha-blended for the translucent cones.
+        // depth-read-only (overlay), alpha-blended for translucent markers and volumes.
         _triPipeline = device.CreatePipeline(new PipelineDesc
         {
             VertexShader   = vs,
@@ -233,7 +229,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
             cl.Draw(n);
         }
 
-        // Triangle pass - solid flyby path tube + direction cones.
+        // Triangle pass - solid flyby path tube and inactive flyby markers.
         if (tn > 0)
         {
             cl.UpdateBuffer(_triVb, 0, new ReadOnlySpan<byte>(_triCpu, 0, tn * Stride));
@@ -260,10 +256,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
                              in RenderScene scene)
     {
         int n = 0;
-        uint selRgba = PackRgba(scene.SelectionTint);
         var highlighted = scene.Highlighted;
+        uint selRgba = PackRgba(scene.SelectionTint);
 
-        // ---- Room bounding box (selected room) ----
         if (scene.ShowRoomBounds && scene.SelectedRoom != null)
             EmitRoomBox(v, ref n, scene.SelectedRoom, RoomBoundsColor);
 
@@ -283,6 +278,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
                     bool sel = highlighted != null && highlighted.Contains(obj);
                     switch (obj)
                     {
+                        case FlybyCameraInstance camera when scene.ShowServiceObjects:
+                            EmitFlybyPyramid(v, ref n, camera, scene, sel, solid: false);
+                            break;
                         case BoxVolumeInstance box when scene.ShowVolumes:
                             EmitWireBox(v, ref n, box.RotationPositionMatrix, box.Size * 0.5f,
                                         VolumeWireColor(scene.VolumeColor, box.Enabled, sel));
@@ -734,7 +732,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
                                       in RenderScene scene)
     {
         int n = 0;
-        uint selRgba = PackRgba(scene.SelectionTint);
         var highlighted = scene.Highlighted;
 
         foreach (Room room in rooms)
@@ -746,13 +743,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
                 bool sel = highlighted != null && highlighted.Contains(obj);
                 switch (obj)
                 {
-                    // Flyby direction cone - translucent so it doesn't hide the scene.
-                    case FlybyCameraInstance fb when scene.ShowServiceObjects:
-                    {
-                        uint rgb = sel ? selRgba : SequenceColor(fb.Sequence);
-                        EmitFlybyCone(v, ref n, fb, (rgb & 0x00FFFFFFu) | 0x66000000u);
+                    case FlybyCameraInstance camera when scene.ShowServiceObjects:
+                        EmitFlybyPyramid(v, ref n, camera, scene, sel, solid: true);
                         break;
-                    }
                     // Volumes - translucent fill using the editor's ColorTrigger.
                     case BoxVolumeInstance bx when scene.ShowVolumes:
                         EmitSolidBox(v, ref n, bx.RotationPositionMatrix, bx.Size * 0.5f,
@@ -890,39 +883,74 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitTri(v, ref n, a0, a2, b2, color);  EmitTri(v, ref n, b2, b0, a0, color);
     }
 
-    // Flyby direction cone - apex at the camera, opening along its view direction.
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitFlybyCone(Span<LineVertex> v, ref int n, FlybyCameraInstance fb, uint color)
+    private static void EmitFlybyPyramid(Span<LineVertex> v, ref int n, FlybyCameraInstance camera,
+        in RenderScene scene, bool highlighted, bool solid)
     {
-        if (fb.Room == null) return;
-        Vector3 apex = fb.Room.WorldPos + fb.Position;
+        bool selected = scene.Highlighted?.SingleSelection == camera;
 
-        Vector3 dir = fb.GetDirection();
-        if (dir.LengthSquared() < 1e-6f) dir = Vector3.UnitZ;
-        dir = Vector3.Normalize(dir);
+        if (solid && selected)
+            return;
 
-        Vector3 right = Vector3.Cross(dir, Vector3.UnitY);
-        if (right.LengthSquared() < 1e-6f) right = Vector3.UnitX;
-        right = Vector3.Normalize(right);
-        Vector3 up = Vector3.Normalize(Vector3.Cross(right, dir));
+        var tint = highlighted ? scene.SelectionTint : MathC.GetRandomColorByIndex(camera.Sequence, 32, 0.7f);
+        tint.W *= Math.Min(1.0f, Vector3.Distance(camera.WorldPosition, scene.Camera.GetPosition()) / 512.0f);
 
-        Vector3 baseCentre = apex + dir * ConeLength;
-        for (int i = 0; i < ConeSegments; i++)
+        if (tint.W <= 0.0f)
+            return;
+
+        uint color = PackRgba(tint);
+        var transform = camera.RotationPositionMatrix;
+        float length = selected ? 1536.0f : 300.0f;
+        float halfWidth = 100.0f;
+        float halfHeight = 100.0f;
+
+        if (selected)
         {
-            float t0 = (float)(i       * (Math.PI * 2.0) / ConeSegments);
-            float t1 = (float)((i + 1) * (Math.PI * 2.0) / ConeSegments);
-            Vector3 b0 = baseCentre + (right * (float)Math.Cos(t0) + up * (float)Math.Sin(t0)) * ConeRadius;
-            Vector3 b1 = baseCentre + (right * (float)Math.Cos(t1) + up * (float)Math.Sin(t1)) * ConeRadius;
-            EmitTri(v, ref n, apex, b0, b1, color);        // cone side
-            EmitTri(v, ref n, baseCentre, b1, b0, color);  // base cap
+            halfWidth = MathF.Tan(Math.Clamp(camera.Fov, 1.0f, 179.0f) * (MathF.PI / 360.0f)) * length * 0.5f;
+            halfHeight = MathF.Tan(80.0f * (MathF.PI / 360.0f)) * length * 0.5f;
         }
-    }
+        else
+        {
+            float offset = scene.UseServiceSprites ? 1.7f : 1.2f;
+            transform = Matrix4x4.CreateTranslation(0.0f, 0.0f, -offset * length) * Matrix4x4.CreateRotationY(MathF.PI) * transform;
+        }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static uint SequenceColor(int sequence)
-    {
-        var c = MathC.GetRandomColorByIndex(sequence, 32, 0.7f);
-        return Rgb(c.X, c.Y, c.Z);
+        var apex = transform.Translation;
+        Span<Vector3> corners =
+        [
+            Vector3.Transform(new Vector3(-halfWidth, halfHeight, length), transform),
+            Vector3.Transform(new Vector3(halfWidth, halfHeight, length), transform),
+            Vector3.Transform(new Vector3(halfWidth, -halfHeight, length), transform),
+            Vector3.Transform(new Vector3(-halfWidth, -halfHeight, length), transform)
+        ];
+
+        if (solid)
+        {
+            for (int i = 0; i < corners.Length; i++)
+                EmitTri(v, ref n, apex, corners[i], corners[(i + 1) % corners.Length], color);
+
+            EmitTri(v, ref n, corners[0], corners[1], corners[2], color);
+            EmitTri(v, ref n, corners[0], corners[2], corners[3], color);
+            return;
+        }
+
+        for (int i = 0; i < corners.Length; i++)
+        {
+            var start = corners[i];
+            var end = corners[(i + 1) % corners.Length];
+
+            for (int j = 0; j < 5; j++)
+                Line(v, ref n, apex, Vector3.Lerp(start, end, j / 5.0f), color);
+
+            if (selected)
+                Line(v, ref n, start, end, color);
+        }
+
+        // The stripe marks the top edge even when the camera rolls.
+        for (int i = 0; i < 8; i++)
+        {
+            float depth = 0.95f + 0.05f * (i / 7.0f);
+            Line(v, ref n, Vector3.Lerp(apex, corners[0], depth), Vector3.Lerp(apex, corners[1], depth), color);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

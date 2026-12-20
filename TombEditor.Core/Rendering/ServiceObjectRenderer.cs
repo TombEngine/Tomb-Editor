@@ -14,7 +14,7 @@ namespace TombEditor.Rendering;
 /// sources, memos, flyby cameras, sprites, plus placeholders for moveables /
 /// statics / imported-geometry instances whose backing asset is missing.
 ///
-/// Markers use textured billboards or solid primitives. Light and flyby guides use lines.
+/// Markers use textured billboards or solid primitives. Light guides use lines.
 /// </summary>
 internal sealed class ServiceObjectRenderer : IDisposable
 {
@@ -61,11 +61,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private const int AtlasRows  = 4;
     private const int AtlasW     = IconCell * AtlasCols;       // 420
     private const int AtlasH     = IconCell * AtlasRows;
-
-    // Light volume tessellation. Kept modest - these only appear for the
-    // single selected light, so cost is negligible.
-    private const int VolumeRingSegments = 24;
-    private const int ConeSpokes         = 16;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct SpriteVertex
@@ -688,10 +683,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 case LightInstance light when showLightMeshes && highlighted.SingleSelection == light:
                     EmitLightVolume(marker.Center, light, vertices, ref count);
                     break;
-
-                case FlybyCameraInstance flyby:
-                    EmitFlybyCone(flyby, vertices, ref count);
-                    break;
             }
         }
 
@@ -782,27 +773,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitFlybyCone(FlybyCameraInstance flyby, Span<LineVertex> v, ref int n)
-    {
-        if (flyby.Room == null) return;
-        Vector3 centre = flyby.Room.WorldPos + flyby.Position;
-        Vector3 fwd    = TransformDir(flyby.ObjectMatrix, Vector3.UnitZ);  // +Z = ObjectMatrix forward
-        // FOV is total horizontal field of view in degrees. Convert to a
-        // half-angle, and pick a fixed length that's still readable in the
-        // viewport (1 sector).
-        float halfAngle = flyby.Fov * (float)(Math.PI / 360); // /360 = /2 then deg rad
-        if (halfAngle < 0.02f) halfAngle = 0.02f;
-        EmitWireCone(centre, fwd, LightRangeToWorld, halfAngle, LineOuter, v, ref n);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static Vector3 TransformDir(Matrix4x4 m, Vector3 d)
-    {
-        var r = Vector3.TransformNormal(d, m);
-        return r.LengthSquared() > 1e-6f ? Vector3.Normalize(r) : -Vector3.UnitZ;
-    }
-
     private static readonly Vector3[] s_sphereEdges = CreateSphereEdges();
 
     // Emit each edge of the tessellated wireframe once, including the diagonals between rings.
@@ -855,43 +825,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
     {
         foreach (var point in s_sphereEdges)
             Push(centre + point * radius, color, vertices, ref count);
-    }
-
-    // Wire cone: N spokes from the apex to the base + a base circle.
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitWireCone(Vector3 apex, Vector3 dir, float length, float halfAngle,
-                                      uint color, Span<LineVertex> v, ref int n)
-    {
-        int needed = ConeSpokes * 2 + VolumeRingSegments * 2;
-        if (n + needed > v.Length) { n += needed; return; }
-
-        // Build orthonormal basis around the cone direction.
-        Vector3 reference = Math.Abs(dir.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY;
-        Vector3 u = Vector3.Normalize(Vector3.Cross(reference, dir));
-        Vector3 w = Vector3.Cross(dir, u);
-
-        float baseRadius = length * (float)Math.Tan(halfAngle);
-        Vector3 baseCentre = apex + dir * length;
-
-        // Spokes apex   base ring.
-        for (int i = 0; i < ConeSpokes; i++)
-        {
-            float t = (float)(i * (Math.PI * 2.0) / ConeSpokes);
-            Vector3 rim = baseCentre + (u * (float)Math.Cos(t) + w * (float)Math.Sin(t)) * baseRadius;
-            Push(apex, color, v, ref n);
-            Push(rim,  color, v, ref n);
-        }
-
-        // Base circle.
-        for (int i = 0; i < VolumeRingSegments; i++)
-        {
-            float t0 = (float)(i       * (Math.PI * 2.0) / VolumeRingSegments);
-            float t1 = (float)((i + 1) * (Math.PI * 2.0) / VolumeRingSegments);
-            Vector3 p0 = baseCentre + (u * (float)Math.Cos(t0) + w * (float)Math.Sin(t0)) * baseRadius;
-            Vector3 p1 = baseCentre + (u * (float)Math.Cos(t1) + w * (float)Math.Sin(t1)) * baseRadius;
-            Push(p0, color, v, ref n);
-            Push(p1, color, v, ref n);
-        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
