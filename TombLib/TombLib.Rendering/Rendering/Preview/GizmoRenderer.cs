@@ -160,9 +160,9 @@ public sealed class GizmoRenderer : IDisposable
     private const uint Cx = 0xFF_00_00_FFu; // R
     private const uint Cy = 0xFF_00_FF_00u; // G
     private const uint Cz = 0xFF_FF_00_00u; // B
-    private const uint CxHi = 0xFF_60_60_FFu;
-    private const uint CyHi = 0xFF_60_FF_60u;
-    private const uint CzHi = 0xFF_FF_60_60u;
+    private const uint CxHi = 0xFF_99_99_FFu;
+    private const uint CyHi = 0xFF_99_FF_99u;
+    private const uint CzHi = 0xFF_FF_99_99u;
 
     // Pie colour: same axis hue, alpha ~0.58 (legacy _rotationAlpha).
     private const uint PieX = 0x94_00_00_FFu;
