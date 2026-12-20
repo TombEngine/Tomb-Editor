@@ -183,6 +183,11 @@ namespace TombEditor.Controls.Panel3D
 
                 _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };
                 _flyModeTimer.Tick += FlyModeTimer_Tick;
+                IsVisibleChanged += (_, _) =>
+                {
+                    if (!IsVisible)
+                        ExitFlyMode(centerCursor: false);
+                };
             }
         }
 
@@ -200,7 +205,7 @@ namespace TombEditor.Controls.Panel3D
 
                 _levelRenderer?.Dispose();
                 _movementTimer?.Dispose();
-                _flyModeTimer?.Stop();
+                ExitFlyMode(centerCursor: false);
 
                 if (_flyModeTimer is not null)
                     _flyModeTimer.Tick -= FlyModeTimer_Tick;
@@ -467,6 +472,7 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnLostFocus(EventArgs e)
         {
             base.OnLostFocus(e);
+            ExitFlyMode(centerCursor: false);
             _movementTimer.Stop();
             _editor.HighlightedSplit = 0;
         }

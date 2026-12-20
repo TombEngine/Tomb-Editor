@@ -280,6 +280,32 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void FlyModeRestoresTheOrbitCameraWhenFocusOrVisibilityIsLost()
+    {
+        WithViewport((rig, panel, window) =>
+        {
+            var orbit = panel.Camera;
+            panel.ToggleFlyMode(true);
+            var flight = panel.Camera;
+            panel.ToggleFlyMode(true);
+            Assert.AreSame(flight, panel.Camera);
+            Assert.IsTrue(rig.Editor.FlyMode);
+
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+            Assert.IsFalse(rig.Editor.FlyMode);
+            Assert.IsFalse(panel.Capture);
+            Assert.AreSame(orbit, panel.Camera);
+
+            panel.ToggleFlyMode(false);
+            panel.ToggleFlyMode(true);
+            window.Hide();
+            Assert.IsFalse(rig.Editor.FlyMode);
+            Assert.AreSame(orbit, panel.Camera);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SplitHighlightEndsOnTheBoundKeyOrFocusLoss()
     {
         WithViewport((rig, panel, _) =>

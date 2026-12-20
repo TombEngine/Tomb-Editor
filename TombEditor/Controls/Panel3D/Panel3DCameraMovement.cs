@@ -78,10 +78,11 @@ namespace TombEditor.Controls.Panel3D
 
         private void FlyModeTimer_Tick(object sender, EventArgs e)
         {
-            if (_lastWindow != GetForegroundWindow() || IsKeyPressed(Keys.Escape))
+            bool active = _lastWindow == GetForegroundWindow();
+
+            if (!active || IsKeyPressed(Keys.Escape))
             {
-                ToggleFlyMode(false);
-                _lastWindow = GetForegroundWindow();
+                ExitFlyMode(centerCursor: active);
                 return;
             }
 
@@ -142,44 +143,51 @@ namespace TombEditor.Controls.Panel3D
 
         public void ToggleFlyMode(bool state)
         {
-            if (state == true)
+            if (!state)
             {
-                _lastWindow = GetForegroundWindow();
-
-                _oldCamera = Camera;
-                Camera = new FreeCamera(_oldCamera.GetPosition(), _oldCamera.RotationX, _oldCamera.RotationY - (float)Math.PI,
-                    _oldCamera.MinRotationX, _oldCamera.MaxRotationX, _oldCamera.FieldOfView);
-
-                _lastMousePosition = PointToClient(PointerState.ScreenPosition);
-                PointerState.Hide();
-
-                _flyModeTimer.Start();
-            }
-            else
-            {
-                Capture = false;
-
-                var p = Camera.GetPosition();
-                var d = Camera.GetDirection();
-                var t = Camera.GetTarget();
-
-                t = p + d * Level.SectorSizeUnit;
-
-                _oldCamera.RotationX = Camera.RotationX;
-                _oldCamera.RotationY = Camera.RotationY - (float)Math.PI;
-
-                Camera = _oldCamera;
-                Camera.Distance = Level.SectorSizeUnit;
-                Camera.Position = p;
-                Camera.Target = t;
-
-                PointerState.ScreenPosition = PointToScreen(new Point(Width / 2, Height / 2)); // Center cursor
-                PointerState.Show();
-
-                _flyModeTimer.Stop();
+                ExitFlyMode(centerCursor: true);
+                return;
             }
 
-            _editor.FlyMode = state;
+            if (_oldCamera is not null)
+                return;
+
+            _movementTimer.Stop();
+            _lastWindow = GetForegroundWindow();
+            _oldCamera = Camera;
+            Camera = new FreeCamera(_oldCamera.GetPosition(), _oldCamera.RotationX, _oldCamera.RotationY - MathF.PI,
+                _oldCamera.MinRotationX, _oldCamera.MaxRotationX, _oldCamera.FieldOfView);
+
+            _lastMousePosition = PointToClient(PointerState.ScreenPosition);
+            PointerState.Hide();
+            _editor.FlyMode = true;
+            _flyModeTimer.Start();
+        }
+
+        private void ExitFlyMode(bool centerCursor)
+        {
+            if (_oldCamera is not { } orbit)
+                return;
+
+            _oldCamera = null;
+            _flyModeTimer.Stop();
+            _editor.FlyMode = false;
+            Capture = false;
+            PointerState.Show();
+
+            var position = Camera.GetPosition();
+            orbit.RotationX = Camera.RotationX;
+            orbit.RotationY = Camera.RotationY - MathF.PI;
+            orbit.Distance = Level.SectorSizeUnit;
+            orbit.Position = position;
+            orbit.Target = position + Camera.GetDirection() * Level.SectorSizeUnit;
+            Camera = orbit;
+
+            if (centerCursor)
+            {
+                var size = ClientSize;
+                PointerState.ScreenPosition = PointToScreen(new Point(size.Width / 2, size.Height / 2));
+            }
         }
 
         public void ToggleCameraPreview(bool state, PositionBasedObjectInstance obj = null)
