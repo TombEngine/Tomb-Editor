@@ -39,6 +39,9 @@ public sealed class GizmoRenderer : IDisposable
     private const int RingMinor      = 8;   // segments around the torus tube
     private const int PieSegments    = 64;  // rotation pie helper
 
+    private static readonly Vector2[] s_ringCircle = CreateCircle(RingMajor);
+    private static readonly Vector2[] s_tubeCircle = CreateCircle(RingMinor);
+
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct GizmoVertex
     {
@@ -384,33 +387,51 @@ public sealed class GizmoRenderer : IDisposable
         Vector3 pa = Vector3.TransformNormal(perpA, rot);
         Vector3 pb = Vector3.TransformNormal(perpB, rot);
 
-        for (int i = 0; i < RingMajor; i++)
+        Span<Vector3> previous = stackalloc Vector3[RingMinor + 1];
+        Span<Vector3> current = stackalloc Vector3[RingMinor + 1];
+
+        for (int i = 0; i <= RingMajor; i++)
         {
-            float ang0 = (float)(i       * (Math.PI * 2.0) / RingMajor);
-            float ang1 = (float)((i + 1) * (Math.PI * 2.0) / RingMajor);
-            Vector3 r0 = pa * (float)Math.Cos(ang0) + pb * (float)Math.Sin(ang0);
-            Vector3 r1 = pa * (float)Math.Cos(ang1) + pb * (float)Math.Sin(ang1);
-            Vector3 c0 = origin + r0 * ringR;
-            Vector3 c1 = origin + r1 * ringR;
+            Vector2 direction = s_ringCircle[i];
+            Vector3 radial = pa * direction.X + pb * direction.Y;
+            Vector3 center = origin + radial * ringR;
 
-            for (int j = 0; j < RingMinor; j++)
+            for (int j = 0; j <= RingMinor; j++)
             {
-                float b0 = (float)(j       * (Math.PI * 2.0) / RingMinor);
-                float b1 = (float)((j + 1) * (Math.PI * 2.0) / RingMinor);
-                // Local tube basis: r is radial (outward), ax is along the rotation axis.
-                Vector3 o00 = (r0 * (float)Math.Cos(b0) + ax * (float)Math.Sin(b0)) * tubeR;
-                Vector3 o01 = (r0 * (float)Math.Cos(b1) + ax * (float)Math.Sin(b1)) * tubeR;
-                Vector3 o10 = (r1 * (float)Math.Cos(b0) + ax * (float)Math.Sin(b0)) * tubeR;
-                Vector3 o11 = (r1 * (float)Math.Cos(b1) + ax * (float)Math.Sin(b1)) * tubeR;
-
-                Push(c0 + o00, color, v, ref n);
-                Push(c0 + o01, color, v, ref n);
-                Push(c1 + o10, color, v, ref n);
-                Push(c1 + o10, color, v, ref n);
-                Push(c0 + o01, color, v, ref n);
-                Push(c1 + o11, color, v, ref n);
+                Vector2 sample = s_tubeCircle[j];
+                current[j] = center + (radial * sample.X + ax * sample.Y) * tubeR;
             }
+
+            if (i > 0)
+            {
+                for (int j = 0; j < RingMinor; j++)
+                {
+                    Push(previous[j], color, v, ref n);
+                    Push(previous[j + 1], color, v, ref n);
+                    Push(current[j], color, v, ref n);
+                    Push(current[j], color, v, ref n);
+                    Push(previous[j + 1], color, v, ref n);
+                    Push(current[j + 1], color, v, ref n);
+                }
+            }
+
+            var swap = previous;
+            previous = current;
+            current = swap;
         }
+    }
+
+    private static Vector2[] CreateCircle(int segments)
+    {
+        var samples = new Vector2[segments + 1];
+
+        for (int i = 0; i <= segments; i++)
+        {
+            float angle = (float)(i * Math.Tau / segments);
+            samples[i] = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
+        }
+
+        return samples;
     }
 
     // Filled angular sector (the legacy "rotation helper geometry") + a thin
