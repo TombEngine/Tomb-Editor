@@ -37,4 +37,10 @@ list is new. It was regenerated after wave 1 and the new renderer were merged: a
 TombIDE.ScriptingStudio.Tests is left out (memory). Besides WPF, some tests need Windows itself: the TombIDE project
 fixtures stamp version resources through `kernel32.dll`, and the renderer's input tests need an STA thread.
 
+The new renderer's own tests (TombLib.Rendering.Graphics.Tests, plain net10.0) run on Linux on software Vulkan, as
+in its CI workflow `renderer-tests.yml`: install `mesa-vulkan-drivers` and `vulkan-validationlayers`, set
+`TOMBEDITOR_VK_VALIDATION=1` and `VK_DRIVER_FILES` to the Lavapipe ICD (the script's header shows how), and all 33
+pass except the window surface tests (X11, Wayland, Metal), which need a display or macOS. Offscreen rendering and
+readback work, so renderer code such as the look tool (AG-05) can be tested in a cloud session.
+
 Both files are temporary scaffolding and go with the rest of AG-00.

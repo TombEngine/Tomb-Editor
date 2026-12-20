@@ -29,7 +29,7 @@ of the current user (no network port), off by default, with an explicit allow-li
   We take: one obvious switch per tool, and an instance list so an agent can tell two open Tomb Editors apart.
 - **Blender MCP** works from three kinds of tool: a scene summary, running code in the editor, and a look at the
   viewport. We take: a cheap summary query that orients the agent first, and a scripting escape hatch (the sandboxed Lua
-  tool of the Toolkit bridge) for batches. The look tool waits for the renderer rewrite (see "Not now").
+  tool of the Toolkit bridge) for batches, and a look tool (AG-05) on the new renderer.
 - **Unity, Godot and Unreal MCP projects** group many small tools into families (assets, scenes, materials, scripts,
   editor) and expose the console and play mode. We take: commands grouped by family with consistent names
   (`rooms.*`, `sectors.*`, `textures.*`, `lights.*`, `project.*`), and the compile log and game log as readable data.
@@ -127,6 +127,12 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   animated texture sets. A texture preview query answers texture tiles (one, or a contact
   sheet of a page with their indexes) as images in the MCP answer, cut from the texture pages without the renderer,
   so a model that can see knows stone from grass instead of guessing from file names.
+- **AG-05. Look.** A query that renders a view of the level offscreen and answers it as an image (the image answers
+  of AG-14): from a camera the agent gives (position and target, or framing a room, sector or object the way AG-10's
+  focus command does), at a capped size, with the draw options it names. It draws on its own offscreen surface of the
+  new renderer and reads it back, never through the user's viewport, so a look never moves the user's view and
+  several looks (later, several agents) never share a camera. The framing logic is renderer-independent and tested;
+  the render runs on Linux on software Vulkan (Lavapipe), as the renderer's own tests do. Depends on AG-10 and AG-14.
 - **AG-15. Lighting commands.** Add, move and edit lights (type, color, intensity, radius, direction), room ambient and
   sun settings, and relight.
 - **AG-16. Level data commands.** Triggers, volumes and event sets, flip maps, level settings (engine, wads, sounds,
@@ -248,10 +254,7 @@ their command. No conflict checks, claims or per-agent undo are built now.
 
 ## Not now
 
-- **Screenshots and a viewport look tool**, until the renderer rewrite on Silk.NET (DirectX 11, OpenGL, Vulkan): a look
-  tool must use that renderer's render-to-texture and readback, not the current one, so it is not built twice. The text
-  views (AG-13) cover the need meanwhile.
-- **Several agents editing at once**: conflict checks (refusing an edit based on a stale fingerprint), claims on
+- **Several agents editing at once** (AG-05's independent looks are the only groundwork built now): conflict checks (refusing an edit based on a stale fingerprint), claims on
   rooms, a change feed of other agents' edits, and per-agent undo. Undo with several timelines is a general problem
   and belongs in the Toolkit undo library (IDEKit), not in the suite.
 - **Detail geometry** (subdivision, sculpting, texture painting): a design sketch for after the agent work, in

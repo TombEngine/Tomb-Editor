@@ -7,6 +7,11 @@
 # bitmaps, and runs the tests. Tests that need WPF or Windows fail; Tools/CloudSession/linux-test-baseline.txt lists
 # the ones that fail at the base commit, so only failures outside that list are new.
 #
+# Projects that target plain net10.0 (TombLib.Rendering.Graphics.Tests) run as they are. Their Vulkan tests need the
+# software Vulkan driver (Lavapipe) and the validation layers, as in .github/workflows/renderer-tests.yml:
+#   apt-get install -y mesa-vulkan-drivers vulkan-validationlayers
+#   export TOMBEDITOR_VK_VALIDATION=1 VK_DRIVER_FILES=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+#
 # Usage, from the repository root after a Debug x64 build:
 #   Tools/CloudSession/run-tests-linux.sh TombLib.Tests [TombEditor.Tests ...] [-- extra dotnet test arguments]
 set -eu
@@ -19,6 +24,7 @@ drawing="$HOME/.nuget/packages/system.drawing.common/6.0.0/lib/net6.0/System.Dra
 status=0
 for p in $projects; do
 	dir="Tests/$p/bin/x64/Debug/net10.0-windows"
+	[ -d "$dir" ] || dir="Tests/$p/bin/x64/Debug/net10.0"
 	dll="$dir/$p.dll"
 	[ -f "$dll" ] || { echo "Not built: $dll" >&2; status=1; continue; }
 	cp "$drawing" "$dir/"
