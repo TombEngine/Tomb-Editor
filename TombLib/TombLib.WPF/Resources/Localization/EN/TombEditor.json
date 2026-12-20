@@ -1573,6 +1573,31 @@
             "ListEventSetsDescription": "Lists the volume event sets and the global event sets of the level (Tomb Engine) by index: each with its name, folder, what sets off a volume set, the events that do something (the Lua function and argument of a level script event, or the number of node chains of a node editor event, with the call count) and the number of volumes that run it. The answer has a fingerprint of its values. Changes nothing.",
             "ListTextures": "List textures",
             "ListTexturesDescription": "Lists the level textures by index (the texture ids that sectors.get gives for the faces), with name, path, load state and size in pixels, and the animated texture sets with their kind, speed and frames (the texture index and rectangle in pixels of each frame). The answer has a fingerprint of its values. Changes nothing."
+        },
+        "Texturing": {
+            "Category": "Texturing",
+            "Preview": "Preview texture tile",
+            "PreviewDescription": "Shows one tile of a level texture, or a rectangle of it in pixels (for example the area of a face from sectors.get), as a PNG picture attached to the answer, enlarged without smoothing so the texels stay sharp. Use it to see what a tile shows (stone, grass, wood, a trim) instead of guessing from the file name. The answer gives the rectangle in pixels and whether the area is blank. Changes nothing.",
+            "Sheet": "Texture contact sheet",
+            "SheetDescription": "Shows the tiles of a level texture as a contact sheet: a PNG picture attached to the answer with the tiles in the layout they have in the texture and the index of each tile written above it. A page holds at most 64 tiles; the answer says how many pages there are, and lists each tile with its index, its rectangle in pixels and whether it is blank. Pass an index with the same tileSize as tile to textures.apply, textures.preview or an animated frame. Changes nothing.",
+            "Apply": "Apply texture to faces",
+            "ApplyDescription": "Textures the faces of an area of a room by rule: floors, ceilings or walls, with floors and ceilings filtered by slope (flat, sloped or steep) and walls by part (floor step, middle, ceiling step) and side. The texture is a tile or a rectangle of a level texture, turned by quarter turns, mirrored, with a blending mode and double-sided or not, or the invisible texture. perFace puts the whole texture on every face (the Fill tool); stretch spreads it once across the area (the Group tool). uvMode fit cuts the texture to the shape of triangles and sloped wall edges. One undo step; it leaves the selection of the user alone. Answers the faces that changed and a fingerprint of the textures of the area.",
+            "ApplyFaces": "Apply texture to listed faces",
+            "ApplyFacesDescription": "Textures a list of faces of a room, each named by its sector and its face id (as sectors.get names them), with a tile or a rectangle of a level texture or the invisible texture, as textures.apply does with perFace. Every face must be one that the room draws. One undo step. Answers the faces that changed and a fingerprint of the textures of the area around them.",
+            "Clear": "Clear face textures",
+            "ClearDescription": "Removes the textures of the faces of an area of a room by rule, as textures.apply picks them, so they are drawn untextured. One undo step. Answers the faces that changed and a fingerprint of the textures of the area.",
+            "CopyRoom": "Copy room texturing",
+            "CopyRoomDescription": "Copies the texturing of an area of one room onto another room (or another place of the same room), face by face: each textured face of a source sector gives its texture to the same face of the target sector at the same offset. Rooms of the same shape, such as a room and its flipped room or a copy of a room, take the texturing whole; faces that only one of the rooms draws are left out and counted. One undo step. Answers the faces that changed and a fingerprint of the textures of the target area.",
+            "Load": "Load level textures",
+            "LoadDescription": "Loads image files as new level textures, at the end of the list of textures.list, by full path or by a path relative to the folder of the level file. Every file must load, or none is added; a file that is already a level texture is refused. Reads files only. One undo step. Answers the new textures with their indexes and the new fingerprint of textures.list.",
+            "Remove": "Remove level texture",
+            "RemoveDescription": "Removes a level texture by its index, checked with the fingerprint of textures.list; every face that showed it becomes untextured and the frames of animated sets that used it are removed. The textures after it move down by one index. One undo step brings it all back. Answers the counts of untextured faces and removed frames and the new fingerprint of textures.list.",
+            "AddAnimatedSet": "Add animated texture set",
+            "AddAnimatedSetDescription": "Adds an animated texture set with its frames (each a tile or a rectangle of a level texture, with a repeat count) and its kind and speed, as the engine of the level plays them. The faces that show the first frame are animated in the game, so texture them with the first frame. One undo step. Answers the new set with its index as textures.list gives it and the new fingerprint of textures.list.",
+            "EditAnimatedSet": "Edit animated texture set",
+            "EditAnimatedSetDescription": "Changes an animated texture set by its index, checked with the fingerprint of textures.list: its name, kind, speeds or all of its frames; what is left out stays as it is. One undo step. Answers the set as textures.list gives it and the new fingerprint of textures.list.",
+            "RemoveAnimatedSet": "Remove animated texture set",
+            "RemoveAnimatedSetDescription": "Removes an animated texture set by its index, checked with the fingerprint of textures.list. The faces keep their textures and stop being animated; the sets after it move down by one index. One undo step. Answers the removed set and the new fingerprint of textures.list."
         }
     }
 }

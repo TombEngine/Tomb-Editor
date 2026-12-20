@@ -10,6 +10,7 @@ using NLog.Extensions.Logging;
 using System;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.Texturing;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
@@ -98,6 +99,10 @@ public static class TombEditorServiceCollectionExtensions
         // Level info: the queries that read the level as a whole and its lists of portals, triggers, lights, volumes, event sets and textures.
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
+
+        // Texturing: the pictures of texture tiles, the texturing of faces and the level textures and animated texture sets.
+        services.AddSingleton<ITexturingServices, TexturingServices>();
+        services.AddCommandGroup<TexturingCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();

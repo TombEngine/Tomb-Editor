@@ -1,0 +1,66 @@
+#nullable enable
+
+namespace TombEditor.Commands.Texturing;
+
+/// <summary>
+/// The cores of the Texturing group. Each reads the editor when it runs and shows nothing: an argument that names something that does not exist throws
+/// <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/>, and a state that cannot take the change throws <see cref="CommandRefusedException"/>. Every edit is
+/// one undo step of the run that calls it, and none of them reads or changes what the user has selected.
+/// </summary>
+public interface ITexturingServices
+{
+    /// <summary>Cuts a tile or a rectangle of a level texture as a picture.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The answer and the picture.</returns>
+    TexturePicture<TexturePreviewResult> Preview(TexturePreviewArguments arguments);
+
+    /// <summary>Draws a page of the contact sheet of a level texture.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The answer and the picture.</returns>
+    TexturePicture<TextureSheetResult> Sheet(TextureSheetArguments arguments);
+
+    /// <summary>Textures the faces of an area that a rule names.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>What changed.</returns>
+    TexturingResult Apply(ApplyTextureArguments arguments);
+
+    /// <summary>Textures a list of faces.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>What changed.</returns>
+    TexturingResult ApplyFaces(ApplyFaceTexturesArguments arguments);
+
+    /// <summary>Removes the textures of the faces of an area that a rule names.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>What changed.</returns>
+    TexturingResult Clear(ClearTexturesArguments arguments);
+
+    /// <summary>Copies the texturing of an area of one room onto another room.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>What changed.</returns>
+    CopyTexturingResult CopyRoom(CopyRoomTexturingArguments arguments);
+
+    /// <summary>Loads image files as level textures.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The new textures.</returns>
+    LoadTexturesResult Load(LoadTexturesArguments arguments);
+
+    /// <summary>Removes a level texture and untextures what used it.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>What was removed.</returns>
+    RemoveTextureResult Remove(RemoveTextureArguments arguments);
+
+    /// <summary>Adds an animated texture set.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The new set.</returns>
+    AnimatedSetResult AddAnimatedSet(AddAnimatedSetArguments arguments);
+
+    /// <summary>Changes an animated texture set.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The set after the change.</returns>
+    AnimatedSetResult EditAnimatedSet(EditAnimatedSetArguments arguments);
+
+    /// <summary>Removes an animated texture set.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The set that was removed.</returns>
+    RemoveAnimatedSetResult RemoveAnimatedSet(RemoveAnimatedSetArguments arguments);
+}

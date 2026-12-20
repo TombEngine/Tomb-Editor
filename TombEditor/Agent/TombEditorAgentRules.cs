@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Texturing;
 using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Agent;
@@ -14,8 +15,10 @@ namespace TombEditor.Agent;
 /// <remarks>
 /// <para>
 /// The list holds the cores of the command groups and nothing else: the Queries that read the level back (<c>level.summary</c>, <c>rooms.list</c>, <c>rooms.get</c>, <c>sectors.get</c>,
-/// <c>objects.list</c>, <c>objects.get</c>, and the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>, <c>eventSets.list</c> and <c>textures.list</c>) and the
-/// Actions that change the rooms, the sectors, the geometry and the objects. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected. A Query
+/// <c>objects.list</c>, <c>objects.get</c>, and the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>, <c>eventSets.list</c> and <c>textures.list</c>), the
+/// Queries that answer pictures of texture tiles (<c>textures.preview</c> and <c>textures.sheet</c>), and the Actions that change the rooms, the sectors, the geometry, the objects, the
+/// texturing of the faces, the level textures and the animated texture sets. None of them writes a file: loading and removing a level texture and editing an animated set are undo steps
+/// of the level settings, like the other edits. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
 /// </para>
 /// <para>
@@ -108,7 +111,20 @@ public static class TombEditorAgentRules
         ObjectsCommandIds.GenerateLuaNames,
         ObjectsCommandIds.SplitSectorObject,
         ObjectsCommandIds.Delete,
-        ObjectsCommandIds.ColorStaticMeshes
+        ObjectsCommandIds.ColorStaticMeshes,
+
+        // Texturing.
+        TexturingCommandIds.Preview,
+        TexturingCommandIds.Sheet,
+        TexturingCommandIds.Apply,
+        TexturingCommandIds.ApplyFaces,
+        TexturingCommandIds.Clear,
+        TexturingCommandIds.CopyRoom,
+        TexturingCommandIds.Load,
+        TexturingCommandIds.Remove,
+        TexturingCommandIds.AddAnimatedSet,
+        TexturingCommandIds.EditAnimatedSet,
+        TexturingCommandIds.RemoveAnimatedSet
     ];
 
     /// <summary>Creates the rule.</summary>

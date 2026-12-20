@@ -1,0 +1,600 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TombEditor.Commands.LevelInfo;
+using TombEditor.Composition;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.Texturing;
+using TombLib.Utils;
+
+namespace TombEditor.Commands.Texturing;
+
+/// <summary>
+/// The cores of the Texturing group (<see cref="ITexturingServices"/>). The service holds no state: it reads the editor of the accessor when a core runs.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The faces are textured through the texturing of the editor (<see cref="EditorActions"/>), so a face looks as it does when the user textures it: <c>perFace</c> is the Fill tool and
+/// the Texture floor, Texture ceiling and Texture walls commands, <c>stretch</c> the Group tool. The UV fixer comes from the arguments instead of the toolbar, and the toast about a
+/// double-sided texture on a face that is not a portal is left out.
+/// </para>
+/// <para>
+/// The level textures and the animated texture sets change as the level settings window changes them: the settings are replaced by an edited copy in one undo step. A window
+/// that lists the animated sets of the replaced settings closes, as it does after an undo of the settings.
+/// </para>
+/// </remarks>
+/// <param name="editor">Gives the editor.</param>
+/// <param name="levelInfo">Gives <c>textures.list</c>, whose fingerprint and entries the answers repeat.</param>
+public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices levelInfo) : ITexturingServices
+{
+    /// <summary>The most faces that an answer lists.</summary>
+    public const int MaxListedFaces = 64;
+
+    /// <summary>The most faces that <c>textures.apply-faces</c> takes.</summary>
+    public const int MaxFaces = 256;
+
+    /// <summary>The most files that <c>textures.load</c> takes.</summary>
+    public const int MaxLoadedFiles = 16;
+
+    /// <summary>The most frames of an animated texture set.</summary>
+    public const int MaxFrames = 256;
+
+    /// <summary>The most times that a frame is repeated.</summary>
+    public const int MaxRepeat = 255;
+
+    private const int MaxSheetCell = 128;
+
+    private static readonly Direction[] s_wallDirections = [Direction.PositiveZ, Direction.NegativeZ, Direction.PositiveX, Direction.NegativeX, Direction.Diagonal];
+
+    private Editor Current
+        => editor.Current;
+
+    private Level Level
+        => Current.Level;
+
+    /// <inheritdoc />
+    public TexturePicture<TexturePreviewResult> Preview(TexturePreviewArguments arguments)
+    {
+        LevelTexture texture = TextureLookup.GetLoaded(Level.Settings, arguments.Texture);
+
+        if (arguments.Size is < TexturePreviewImages.MinEdge or > TexturePreviewImages.MaxEdge)
+            throw new CommandInvalidArgumentsException($"The size {arguments.Size} is not from {TexturePreviewImages.MinEdge} to {TexturePreviewImages.MaxEdge} pixels.");
+
+        Rectangle2 area = TextureLookup.GetPixels(texture, arguments.Texture, arguments.Tile, arguments.TileSize, arguments.Area);
+
+        // A rectangle of partial pixels is widened to whole pixels, inside the image.
+        var pixels = new RectangleInt2(
+            (int)Math.Floor(area.Start.X),
+            (int)Math.Floor(area.Start.Y),
+            Math.Min(texture.Image.Width, (int)Math.Ceiling(area.End.X)),
+            Math.Min(texture.Image.Height, (int)Math.Ceiling(area.End.Y)));
+
+        ImageC picture = TexturePreviewImages.Cut(texture.Image, pixels, arguments.Size);
+        string name = $"texture{arguments.Texture}-{(arguments.Tile is { } tile ? "tile" + tile : $"{pixels.X0}x{pixels.Y0}")}.png";
+
+        var result = new TexturePreviewResult(
+            arguments.Texture,
+            TextureLookup.NameOf(texture),
+            arguments.Tile,
+            new TextureRect(pixels.X0, pixels.Y0, pixels.X1, pixels.Y1),
+            picture.Width,
+            picture.Height,
+            TexturePreviewImages.IsBlank(texture.Image, pixels),
+            name);
+
+        return new TexturePicture<TexturePreviewResult>(result, name, ToPng(picture));
+    }
+
+    /// <inheritdoc />
+    public TexturePicture<TextureSheetResult> Sheet(TextureSheetArguments arguments)
+    {
+        LevelTexture texture = TextureLookup.GetLoaded(Level.Settings, arguments.Texture);
+        TextureTileGrid grid = TextureLookup.GetGrid(texture, arguments.TileSize);
+
+        if (arguments.CellSize is < TexturePreviewImages.MinEdge or > MaxSheetCell)
+            throw new CommandInvalidArgumentsException($"The cell size {arguments.CellSize} is not from {TexturePreviewImages.MinEdge} to {MaxSheetCell} pixels.");
+
+        if (grid.Count == 0)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"Texture {arguments.Texture} has {texture.Image.Width} by {texture.Image.Height} pixels, smaller than one tile of {arguments.TileSize} pixels. Ask for smaller tiles.");
+        }
+
+        int pageCount = TexturePreviewImages.CountPages(grid);
+
+        if (arguments.Page < 0 || arguments.Page >= pageCount)
+            throw new CommandInvalidArgumentsException($"Texture {arguments.Texture} has {pageCount} pages of tiles of {arguments.TileSize} pixels, numbered from 0.");
+
+        TextureSheet sheet = TexturePreviewImages.CreateSheet(texture.Image, grid, arguments.Page, arguments.CellSize);
+        string name = $"texture{arguments.Texture}-sheet{arguments.TileSize}-page{arguments.Page}.png";
+
+        var result = new TextureSheetResult(
+            arguments.Texture,
+            TextureLookup.NameOf(texture),
+            arguments.TileSize,
+            grid.Columns,
+            grid.Rows,
+            sheet.Page,
+            sheet.PageCount,
+            sheet.Columns,
+            sheet.Rows,
+            [.. sheet.Tiles.Select(static tile => new SheetTileInfo(tile.Index, tile.Column, tile.Row, ToRect(tile.Pixels), tile.Blank))],
+            name);
+
+        return new TexturePicture<TextureSheetResult>(result, name, ToPng(sheet.Image));
+    }
+
+    /// <inheritdoc />
+    public TexturingResult Apply(ApplyTextureArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area?.ToArea(arguments.Room, room) ?? room.LocalArea;
+        FaceRule rule = ToRule(arguments.Faces);
+        bool stretchWalls = arguments.Alignment == TextureAlignment.Stretch && rule.Surfaces.HasFlag(FaceSurfaces.Wall);
+
+        if (stretchWalls && (arguments.Faces.WallParts is not null || arguments.Faces.WallSides is not null))
+            throw new CommandInvalidArgumentsException("A texture stretched over the walls covers every wall of the area: leave wallParts and wallSides out, or use perFace.");
+
+        TextureArea texture = TextureLookup.Resolve(Level.Settings, arguments.Texture);
+        var options = new FaceTexturingOptions(arguments.UvMode == TextureUvMode.Fit, WarnAboutAttributes: false);
+        IReadOnlyList<SectorFaceIdentity> faces = FaceSelector.Select(room, area, rule);
+
+        if (arguments.Alignment == TextureAlignment.PerFace)
+            return Texture(arguments.Room, room, area, faces, texture, options);
+
+        SectorFaceIdentity[] surfaces = [.. faces.Where(static face => !face.Face.IsWall())];
+        int walls = stretchWalls ? CountStretchedWalls(room, area) : 0;
+
+        return Texture(arguments.Room, room, area, surfaces.Length + walls, texture, () =>
+        {
+            foreach (SectorFaceIdentity face in surfaces)
+                ApplyStretched(room, area, face, texture, options);
+
+            if (!stretchWalls)
+                return;
+
+            var selection = new SectorSelection { Area = area };
+
+            foreach (Direction direction in s_wallDirections)
+                EditorActions.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
+        });
+    }
+
+    /// <inheritdoc />
+    public TexturingResult ApplyFaces(ApplyFaceTexturesArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+
+        if (arguments.Faces.Count == 0 || arguments.Faces.Count > MaxFaces)
+            throw new CommandInvalidArgumentsException($"Give from 1 to {MaxFaces} faces; there are {arguments.Faces.Count}.");
+
+        SectorFaceIdentity[] faces = [.. arguments.Faces.Select(face => ToDrawnFace(arguments.Room, room, face)).Distinct().Order()];
+        TextureArea texture = TextureLookup.Resolve(Level.Settings, arguments.Texture);
+        var options = new FaceTexturingOptions(arguments.UvMode == TextureUvMode.Fit, WarnAboutAttributes: false);
+        var area = new RectangleInt2(
+            faces.Min(static face => face.Position.X),
+            faces.Min(static face => face.Position.Y),
+            faces.Max(static face => face.Position.X),
+            faces.Max(static face => face.Position.Y));
+
+        return Texture(arguments.Room, room, area, faces, texture, options);
+    }
+
+    /// <inheritdoc />
+    public TexturingResult Clear(ClearTexturesArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area?.ToArea(arguments.Room, room) ?? room.LocalArea;
+        IReadOnlyList<SectorFaceIdentity> faces = FaceSelector.Select(room, area, ToRule(arguments.Faces));
+
+        return Texture(arguments.Room, room, area, faces, TextureArea.None, new FaceTexturingOptions(UvFixer: true, WarnAboutAttributes: false));
+    }
+
+    /// <inheritdoc />
+    public CopyTexturingResult CopyRoom(CopyRoomTexturingArguments arguments)
+    {
+        Room source = RoomLookup.Get(Level, arguments.SourceRoom);
+        Room target = RoomLookup.Get(Level, arguments.TargetRoom);
+        RectangleInt2 sourceArea = arguments.SourceArea?.ToArea(arguments.SourceRoom, source) ?? source.LocalArea;
+        var origin = new VectorInt2(arguments.TargetX ?? sourceArea.X0, arguments.TargetZ ?? sourceArea.Y0);
+        var targetArea = new RectangleInt2(origin.X, origin.Y, origin.X + sourceArea.X1 - sourceArea.X0, origin.Y + sourceArea.Y1 - sourceArea.Y0);
+
+        if (targetArea.X0 < 0 || targetArea.Y0 < 0 || targetArea.X1 >= target.NumXSectors || targetArea.Y1 >= target.NumZSectors)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The copy lands on the sectors ({targetArea.X0}, {targetArea.Y0})-({targetArea.X1}, {targetArea.Y1}), which are not inside room {arguments.TargetRoom}: it has the sectors (0, 0)-({target.NumXSectors - 1}, {target.NumZSectors - 1}). Give a smaller source area or another target corner.");
+        }
+
+        RoomTextureCopyPlan plan = RoomTextureCopy.Plan(source, sourceArea, target, origin);
+        FaceTextureSnapshot before = FaceTextureSnapshot.Capture(target, targetArea);
+        bool changes = plan.Writes.Any(write => target.Sectors[write.Face.Position.X, write.Face.Position.Y].GetFaceTexture(write.Face.Face) != write.Texture);
+
+        if (changes)
+        {
+            Current.UndoManager.PushGeometryChanged(target);
+            RoomTextureCopy.Apply(target, plan);
+            Current.RoomTextureChange(target);
+        }
+
+        FaceTextureSnapshot after = FaceTextureSnapshot.Capture(target, targetArea);
+        IReadOnlyList<SectorFaceIdentity> changed = before.ChangedIn(after);
+        (IReadOnlyList<FaceAddress> listed, int more) = FaceTextureSnapshot.List(changed, MaxListedFaces);
+
+        return new CopyTexturingResult(
+            arguments.SourceRoom,
+            SectorRect.From(sourceArea),
+            arguments.TargetRoom,
+            SectorRect.From(targetArea),
+            changed.Count,
+            plan.Skipped,
+            listed,
+            more,
+            after.Fingerprint(Level.Settings));
+    }
+
+    /// <inheritdoc />
+    public LoadTexturesResult Load(LoadTexturesArguments arguments)
+    {
+        LevelSettings settings = Level.Settings;
+
+        if (arguments.Paths.Count == 0 || arguments.Paths.Count > MaxLoadedFiles)
+            throw new CommandInvalidArgumentsException($"Give from 1 to {MaxLoadedFiles} files; there are {arguments.Paths.Count}.");
+
+        string[] paths = [.. arguments.Paths.Select(path => ToFullPath(settings, path))];
+        CheckNotLoaded(settings, paths);
+
+        LevelTexture[] loaded = [.. paths.Select(path => new LevelTexture(settings, path))];
+        string[] failures = [.. loaded.Where(static texture => texture.LoadException is not null).Select(static texture => $"{texture.Path}: {texture.LoadException?.Message}")];
+
+        if (failures.Length > 0)
+            throw new CommandRefusedException("No texture was loaded, because these files could not be read: " + string.Join("; ", failures), PopupType.Warning);
+
+        EnsureNoResourceChangePending();
+
+        using (Current.BeginResourceChange(changed => changed.Textures.AddRange(loaded)))
+        {
+            settings.Textures.AddRange(loaded);
+            Current.LoadedTexturesChange();
+        }
+
+        TextureListResult list = levelInfo.ListTextures();
+
+        return new LoadTexturesResult([.. loaded.Select(texture => list.Textures[settings.Textures.IndexOf(texture)])], list.Fingerprint);
+    }
+
+    /// <inheritdoc />
+    public RemoveTextureResult Remove(RemoveTextureArguments arguments)
+    {
+        CheckFingerprint(arguments.Fingerprint);
+
+        LevelTexture texture = TextureLookup.Get(Level.Settings, arguments.Texture);
+        string name = TextureLookup.NameOf(texture);
+        int faces = Level.ExistingRooms.Sum(room => room.Sectors.Cast<Sector>().Sum(sector => sector.GetFaceTextures().Values.Count(area => area.Texture == texture)));
+        int frames = Level.Settings.AnimatedTextureSets.Sum(set => set.Frames.Count(frame => frame.Texture == texture));
+
+        EnsureNoResourceChangePending();
+        EditorActions.RemoveTexture(texture);
+
+        return new RemoveTextureResult(name, faces, frames, levelInfo.ListTextures().Fingerprint);
+    }
+
+    /// <inheritdoc />
+    public AnimatedSetResult AddAnimatedSet(AddAnimatedSetArguments arguments)
+    {
+        LevelSettings settings = Level.Settings;
+
+        CheckType(settings, arguments.Type);
+
+        var set = new AnimatedTextureSet
+        {
+            Name = string.IsNullOrEmpty(arguments.Name) ? null : arguments.Name,
+            AnimationType = arguments.Type,
+            Frames = ToFrames(settings, arguments.Frames)
+        };
+
+        SetSpeeds(set, arguments.Fps, arguments.UvRotate, arguments.TenUvRotateDirection, arguments.TenUvRotateSpeed);
+
+        LevelSettings replacement = settings.Clone();
+        replacement.AnimatedTextureSets.Add(set);
+        Current.UpdateLevelSettingsWithUndo(replacement);
+
+        TextureListResult list = levelInfo.ListTextures();
+
+        return new AnimatedSetResult(list.AnimatedSets[^1], list.Fingerprint);
+    }
+
+    /// <inheritdoc />
+    public AnimatedSetResult EditAnimatedSet(EditAnimatedSetArguments arguments)
+    {
+        CheckFingerprint(arguments.Fingerprint);
+
+        LevelSettings settings = Level.Settings;
+        int index = CheckSet(settings, arguments.Set);
+
+        if (arguments.Type is { } type)
+            CheckType(settings, type);
+
+        List<AnimatedTextureFrame>? frames = arguments.Frames is null ? null : ToFrames(settings, arguments.Frames);
+        LevelSettings replacement = settings.Clone();
+        AnimatedTextureSet set = replacement.AnimatedTextureSets[index];
+
+        if (arguments.Name is not null)
+            set.Name = arguments.Name.Length == 0 ? null : arguments.Name;
+
+        if (arguments.Type is { } newType)
+            set.AnimationType = newType;
+
+        if (frames is not null)
+            set.Frames = frames;
+
+        SetSpeeds(set, arguments.Fps, arguments.UvRotate, arguments.TenUvRotateDirection, arguments.TenUvRotateSpeed);
+        Current.UpdateLevelSettingsWithUndo(replacement);
+
+        TextureListResult list = levelInfo.ListTextures();
+
+        return new AnimatedSetResult(list.AnimatedSets[index], list.Fingerprint);
+    }
+
+    /// <inheritdoc />
+    public RemoveAnimatedSetResult RemoveAnimatedSet(RemoveAnimatedSetArguments arguments)
+    {
+        CheckFingerprint(arguments.Fingerprint);
+
+        LevelSettings settings = Level.Settings;
+        int index = CheckSet(settings, arguments.Set);
+        AnimatedSetInfo removed = levelInfo.ListTextures().AnimatedSets[index];
+        LevelSettings replacement = settings.Clone();
+
+        replacement.AnimatedTextureSets.RemoveAt(index);
+        Current.UpdateLevelSettingsWithUndo(replacement);
+
+        return new RemoveAnimatedSetResult(removed, levelInfo.ListTextures().Fingerprint);
+    }
+
+    // Textures each face as the Fill tool does: the whole texture on every face, mirrored first on a ceiling as Texture ceiling mirrors it.
+    private TexturingResult Texture(int slot, Room room, RectangleInt2 area, IReadOnlyList<SectorFaceIdentity> faces, TextureArea texture, FaceTexturingOptions options)
+    {
+        return Texture(slot, room, area, faces.Count, texture, () =>
+        {
+            foreach (SectorFaceIdentity face in faces)
+            {
+                TextureArea faceTexture = texture;
+
+                faceTexture.ParentArea = new Rectangle2();
+
+                if (face.Face.IsCeiling())
+                    faceTexture.Mirror();
+
+                EditorActions.ApplyTextureToFace(room, face.Position, face.Face, faceTexture, options: options);
+            }
+        });
+    }
+
+    // Runs a texturing of an area as one undo step, and answers the faces that it changed.
+    private TexturingResult Texture(int slot, Room room, RectangleInt2 area, int matched, TextureArea texture, Action apply)
+    {
+        FaceTextureSnapshot before = FaceTextureSnapshot.Capture(room, area);
+        bool wasOutside = room.Properties.FlagHorizon;
+
+        if (matched > 0)
+        {
+            EditorActions.PushTextureUndo(room, texture);
+            apply();
+            Current.RoomTextureChange(room);
+        }
+
+        FaceTextureSnapshot after = FaceTextureSnapshot.Capture(room, area);
+        IReadOnlyList<SectorFaceIdentity> changed = before.ChangedIn(after);
+        (IReadOnlyList<FaceAddress> listed, int more) = FaceTextureSnapshot.List(changed, MaxListedFaces);
+
+        return new TexturingResult(slot, SectorRect.From(area), matched, changed.Count, listed, more, !wasOutside && room.Properties.FlagHorizon, after.Fingerprint(Level.Settings));
+    }
+
+    // Textures a floor or ceiling face with its part of the texture, as the Group tool does.
+    private static void ApplyStretched(Room room, RectangleInt2 area, SectorFaceIdentity face, TextureArea texture, FaceTexturingOptions options)
+    {
+        bool ceiling = face.Face.IsCeiling();
+        TextureArea spread = texture;
+
+        if (ceiling)
+            spread.Mirror();
+
+        EditorActions.ApplyTextureToFace(room, face.Position, face.Face, TextureSpan.ForSector(spread, area, face.Position), autocorrectCeiling: !ceiling, options);
+    }
+
+    // The wall faces that the Group tool stretches a texture over on one side of an area: every wall face of a wall sector, and the middle face of a floor sector.
+    private static int CountStretchedWalls(Room room, RectangleInt2 area)
+    {
+        IReadOnlyList<SectorFaceIdentity> walls = FaceSelector.Select(room, area, new FaceRule(FaceSurfaces.Wall));
+
+        return walls.Count(face => room.Sectors[face.Position.X, face.Position.Y].IsAnyWall || face.Face.IsMiddleWall());
+    }
+
+    private static FaceRule ToRule(TextureFaceRule faces)
+    {
+        FaceSurfaces surfaces = faces.Surfaces.Aggregate(FaceSurfaces.None, static (all, surface) => all | surface);
+
+        if (surfaces == FaceSurfaces.None)
+            throw new CommandInvalidArgumentsException("Name the kinds of faces in surfaces: floor, ceiling, wall or all.");
+
+        WallParts parts = faces.WallParts is null ? WallParts.All : faces.WallParts.Aggregate(WallParts.None, static (all, part) => all | part);
+        WallSides sides = faces.WallSides is null ? WallSides.All : faces.WallSides.Aggregate(WallSides.None, static (all, side) => all | side);
+
+        if (surfaces.HasFlag(FaceSurfaces.Wall) && (parts == WallParts.None || sides == WallSides.None))
+            throw new CommandInvalidArgumentsException("wallParts and wallSides must name at least one part and one side, or be left out for all.");
+
+        return new FaceRule(surfaces, faces.Slope, parts, sides);
+    }
+
+    private static SectorFaceIdentity ToDrawnFace(int slot, Room room, FaceAddress face)
+    {
+        if (face.X < 0 || face.Z < 0 || face.X >= room.NumXSectors || face.Z >= room.NumZSectors)
+            throw new CommandInvalidArgumentsException($"The sector ({face.X}, {face.Z}) is outside room {slot}, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+
+        bool drawn = room.IsFaceDefined(face.X, face.Z, face.Face) || face.Face switch
+        {
+            SectorFace.Floor_Triangle2 => room.GetFaceShape(face.X, face.Z, SectorFace.Floor) == FaceShape.Quad,
+            SectorFace.Ceiling_Triangle2 => room.GetFaceShape(face.X, face.Z, SectorFace.Ceiling) == FaceShape.Quad,
+            _ => false
+        };
+
+        if (!drawn)
+            throw new CommandInvalidArgumentsException($"Room {slot} does not draw the face {face.Face} of the sector ({face.X}, {face.Z}).");
+
+        return new SectorFaceIdentity(face.X, face.Z, face.Face);
+    }
+
+    private static string ToFullPath(LevelSettings settings, string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new CommandInvalidArgumentsException("A path is empty.");
+
+        string fullPath;
+
+        if (Path.IsPathRooted(path))
+            fullPath = Path.GetFullPath(path);
+        else if (!string.IsNullOrEmpty(settings.LevelFilePath))
+            fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(settings.LevelFilePath) ?? string.Empty, path));
+        else
+            throw new CommandInvalidArgumentsException($"The path '{path}' is relative and the level is not saved yet; give a full path.");
+
+        if (!File.Exists(fullPath))
+            throw new CommandInvalidArgumentsException($"No file is at '{fullPath}'.");
+
+        return fullPath;
+    }
+
+    private static void CheckNotLoaded(LevelSettings settings, string[] paths)
+    {
+        string? repeated = paths.GroupBy(static path => path, StringComparer.OrdinalIgnoreCase).FirstOrDefault(static group => group.Count() > 1)?.Key;
+
+        if (repeated is not null)
+            throw new CommandInvalidArgumentsException($"The file '{repeated}' is given twice.");
+
+        for (int index = 0; index < settings.Textures.Count; index++)
+        {
+            string? loaded = settings.MakeAbsolute(settings.Textures[index].Path);
+
+            if (loaded is not null && paths.Contains(loaded, StringComparer.OrdinalIgnoreCase))
+                throw new CommandRefusedException($"The file '{loaded}' is already level texture {index}; nothing was loaded.", PopupType.Info);
+        }
+    }
+
+    private void EnsureNoResourceChangePending()
+    {
+        if (!Current.EnsureNoResourceChangePending())
+            throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
+    }
+
+    private void CheckFingerprint(string fingerprint)
+    {
+        if (!string.Equals(fingerprint, levelInfo.ListTextures().Fingerprint, StringComparison.Ordinal))
+            throw new CommandRefusedException("The level textures or the animated sets changed; list them again with textures.list.", PopupType.Warning);
+    }
+
+    private static int CheckSet(LevelSettings settings, int index)
+    {
+        if (index < 0 || index >= settings.AnimatedTextureSets.Count)
+        {
+            throw new CommandInvalidArgumentsException(settings.AnimatedTextureSets.Count == 0
+                ? $"The level has no animated texture set {index}: it has none."
+                : $"The level has no animated texture set {index}. Pass an index of textures.list, from 0 to {settings.AnimatedTextureSets.Count - 1}.");
+        }
+
+        return index;
+    }
+
+    private static void CheckType(LevelSettings settings, AnimatedTextureAnimationType type)
+    {
+        IReadOnlyList<AnimatedTextureAnimationType> supported = AnimatedTextureTypes.Supported(settings.GameVersion);
+
+        if (!supported.Contains(type))
+        {
+            throw new CommandRefusedException(
+                $"The engine of the level ({settings.GameVersion}) does not play animated sets of the kind {type}; it plays {string.Join(", ", supported)}.",
+                PopupType.Warning);
+        }
+    }
+
+    private static List<AnimatedTextureFrame> ToFrames(LevelSettings settings, IReadOnlyList<AnimatedFrameChoice> frames)
+    {
+        if (frames.Count == 0 || frames.Count > MaxFrames)
+            throw new CommandInvalidArgumentsException($"Give from 1 to {MaxFrames} frames; there are {frames.Count}.");
+
+        return [.. frames.Select(frame => ToFrame(settings, frame))];
+    }
+
+    private static AnimatedTextureFrame ToFrame(LevelSettings settings, AnimatedFrameChoice frame)
+    {
+        if (frame.Repeat is < 1 or > MaxRepeat)
+            throw new CommandInvalidArgumentsException($"The repeat {frame.Repeat} of a frame is not from 1 to {MaxRepeat}.");
+
+        LevelTexture texture = TextureLookup.GetLoaded(settings, frame.Texture);
+        TextureArea area = TextureAreas.FromRectangle(texture, TextureLookup.GetPixels(texture, frame.Texture, frame.Tile, frame.TileSize, frame.Area), 0, false, BlendMode.Normal, false);
+
+        return new AnimatedTextureFrame
+        {
+            Texture = texture,
+            TexCoord0 = area.TexCoord0,
+            TexCoord1 = area.TexCoord1,
+            TexCoord2 = area.TexCoord2,
+            TexCoord3 = area.TexCoord3,
+            Repeat = frame.Repeat
+        };
+    }
+
+    private static void SetSpeeds(AnimatedTextureSet set, float? fps, int? uvRotate, float? tenDirection, float? tenSpeed)
+    {
+        if (fps is { } framesPerSecond)
+        {
+            if (framesPerSecond is <= 0.0f or > 120.0f || float.IsNaN(framesPerSecond))
+                throw new CommandInvalidArgumentsException($"The speed {framesPerSecond} is not above 0 and at most 120 frames per second.");
+
+            set.Fps = framesPerSecond;
+        }
+
+        if (uvRotate is { } rotate)
+        {
+            if (rotate is < -64 or > 64)
+                throw new CommandInvalidArgumentsException($"The UV rotation speed {rotate} is not from -64 to 64.");
+
+            set.UvRotate = rotate;
+        }
+
+        if (tenDirection is { } direction)
+        {
+            if (direction is < -360.0f or > 360.0f || float.IsNaN(direction))
+                throw new CommandInvalidArgumentsException($"The UV rotation direction {direction} is not from -360 to 360 degrees.");
+
+            set.TenUvRotateDirection = direction;
+        }
+
+        if (tenSpeed is { } speed)
+        {
+            if (speed is < 0.0f or > 120.0f || float.IsNaN(speed))
+                throw new CommandInvalidArgumentsException($"The UV rotation speed {speed} is not from 0 to 120.");
+
+            set.TenUvRotateSpeed = speed;
+        }
+    }
+
+    private static TextureRect ToRect(RectangleInt2 pixels)
+        => new(pixels.X0, pixels.Y0, pixels.X1, pixels.Y1);
+
+    private static ReadOnlyMemory<byte> ToPng(ImageC image)
+    {
+        using var stream = new MemoryStream();
+
+        image.SavePngToStreamFast(stream);
+
+        return stream.ToArray();
+    }
+}
