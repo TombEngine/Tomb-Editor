@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
+using TombEditor.Agent;
 using TombEditor.Composition;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
@@ -68,6 +69,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
 
     private readonly EditorAccessor _editor;
     private readonly UserRunActivity? _activity;
+    private readonly TombEditorAgentSteps? _agentSteps;
     private readonly LegacyUndoTexts _texts = new();
 
     private CommandHost? _host;
@@ -79,10 +81,12 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
     /// <param name="editor">Gives the editor whose history the commands act on.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the English words.</param>
     /// <param name="activity">Counts the runs of the user, which the agent bridge reads, or <see langword="null"/> when nothing reads them.</param>
-    public TombEditorUndoContributor(EditorAccessor editor, ILocalizationService? text = null, UserRunActivity? activity = null)
+    /// <param name="agentSteps">Keeps the journal of the steps of an agent session, which follows the history from its first use on, or <see langword="null"/> when nothing keeps it.</param>
+    public TombEditorUndoContributor(EditorAccessor editor, ILocalizationService? text = null, UserRunActivity? activity = null, TombEditorAgentSteps? agentSteps = null)
     {
         _editor = editor;
         _activity = activity;
+        _agentSteps = agentSteps;
 
         // A key that the language file lacks gives no words, so the English words of the bridge stand in (the indexer of the service answers the last segment of the key).
         if (text is not null)
@@ -169,8 +173,8 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
         string title = string.IsNullOrWhiteSpace(descriptor.Title) ? descriptor.Id : descriptor.Title;
 
         return AgentRunOrigin.IsAgentRun
-            ? bridge.BeginRun(_texts.Format("AgentStep", title), AgentRunOrigin.AgentAuthor)
-            : bridge.BeginRun(title);
+            ? bridge.BeginRun(_texts.Format("AgentStep", title), AgentRunOrigin.AgentAuthor, descriptor.Id)
+            : bridge.BeginRun(title, AgentRunOrigin.UserAuthor, descriptor.Id);
     }
 
     // The step of a batch is named as the step of a run is: by its title, with the word Agent in front when an agent runs it. Without an editor there is no history to hold it.
@@ -274,8 +278,8 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
         return next is null ? null : _texts.Format(isUndo ? "EditUndoNext" : "EditRedoNext", next);
     }
 
-    // The editor is read when it is asked for, never when the commands are created. The first time that the bridge of an editor is seen, the host starts to hear of its changes and the bridge
-    // takes the words of the user's language.
+    // The editor is read when it is asked for, never when the commands are created. The first time that the bridge of an editor is seen, the host starts to hear of its changes, the bridge
+    // takes the words of the user's language and the journal of the agent session starts to follow its steps.
     private LegacyUndoBridge? GetBridge()
     {
         if (!_editor.IsAvailable || _editor.Current.UndoManager?.Bridge is not { } bridge)
@@ -288,6 +292,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
 
             bridge.StackChanged += HandleStackChanged;
             bridge.Texts.Lookup = _texts.Lookup;
+            _agentSteps?.Attach(bridge);
             _listening = bridge;
         }
 

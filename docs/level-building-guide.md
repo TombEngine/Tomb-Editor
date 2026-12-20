@@ -33,7 +33,7 @@ heights.
    doors, keys and puzzles (`level.playability` lists what she reaches and at which step), and `level.compile`.
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
-steps.
+steps, and `agent.summary` lists the steps you made in this session.
 
 ## Movement limits of this level
 

@@ -43,6 +43,16 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
     public int ObjectCount => _record.ObjectCount;
 
     /// <summary>
+    /// Gets the number of objects and triggers that the deletion removes.
+    /// </summary>
+    internal int DeletedCount => _record.Count;
+
+    /// <summary>
+    /// Gets the rooms that the deleted objects and triggers were part of.
+    /// </summary>
+    internal IEnumerable<Room> DeletedFrom => _record.Rooms;
+
+    /// <summary>
     /// Records the objects (the children of a group instead of the group) and triggers among the given instances, which must still be
     /// part of their rooms. Returns <see langword="null"/> if there is none.
     /// </summary>

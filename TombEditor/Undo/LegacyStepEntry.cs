@@ -43,12 +43,14 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// <param name="description">The text of the step, which the menu shows as "Undo" and this text.</param>
     /// <param name="steps">The steps, oldest first.</param>
     /// <param name="author">Who made the step: the user or an agent (<see cref="IUndoEntry.Author"/>).</param>
-    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, string author)
+    /// <param name="commandId">The id of the command whose run made the step, or <see langword="null"/> for a step that no command run made.</param>
+    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, string author, string? commandId = null)
     {
         _bridge = bridge;
         Description = description;
         _steps = steps;
         Author = author;
+        CommandId = commandId;
     }
 
     /// <inheritdoc />
@@ -56,6 +58,12 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
     /// <inheritdoc />
     public string? Author { get; }
+
+    /// <summary>Gets the id of the command whose run made the step, or <see langword="null"/> for a step that no command run made (a gesture, a dialog, a panel).</summary>
+    public string? CommandId { get; }
+
+    /// <summary>Gets the steps that the entry holds now, oldest first: the instances of the undo while the entry is on the undo list, of the redo while it is on the redo list.</summary>
+    public IReadOnlyList<IReadOnlyList<UndoRedoInstance>> Steps => _steps;
 
     /// <inheritdoc />
     public long EstimatedBytes => 0;

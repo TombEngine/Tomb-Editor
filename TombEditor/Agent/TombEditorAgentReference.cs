@@ -59,6 +59,9 @@ public static class TombEditorAgentReference
         // of the view and the recent files of the user.
         services.AddSingleton(DescribeOnlyService.For<IGraphicsDeviceSource>());
         services.AddSingleton(DescribeOnlyService.For<IRecentLevelFiles>());
+
+        // The journal of the steps of an agent, which agent.summary reads; the agent registrations keep it in the editor, and here it stays empty.
+        services.AddSingleton(static _ => new AgentSessionJournal<UndoStepChanges>());
         services.AddTombEditorCommandGroups();
 
         return services;

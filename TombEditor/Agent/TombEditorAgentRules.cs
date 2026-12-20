@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using TombEditor.Commands;
+using TombEditor.Commands.AgentSession;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
@@ -67,7 +68,8 @@ namespace TombEditor.Agent;
 /// <para>
 /// <b>History.</b> Every step of an agent records the agent as its author. <c>edit.undo-own</c> takes back the newest steps of the agent and stops at the first step of the user, so an agent can
 /// correct its own work and never undo the user's. <c>edit.undo</c> and <c>edit.redo</c> play the newest step whoever made it, so only Full control reaches them (<see cref="FullControlOnly"/>):
-/// an agent that undid could take back the work of the user, and its next change would clear the redo list of the user.
+/// an agent that undid could take back the work of the user, and its next change would clear the redo list of the user. <c>agent.summary</c> is a Query of the history: it lists the steps
+/// that agents made in the session, what each changed and whether it is still applied, for the user to review.
 /// </para>
 /// <para>
 /// <b>View.</b> <c>view.focus</c> moves the selection and the camera of the user to a room, an area or an object on purpose, so the user can follow what the agent does; it changes no level data.
@@ -189,6 +191,7 @@ public static class TombEditorAgentRules
 
         // History and view.
         TombEditorUndoContributor.AgentUndoId,
+        AgentSessionCommandIds.Summary,
         NavigationCommandIds.Focus,
         NavigationCommandIds.Look,
 

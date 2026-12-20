@@ -10,6 +10,7 @@ using NLog.Extensions.Logging;
 using System;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.AgentSession;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
@@ -284,6 +285,10 @@ public static class TombEditorServiceCollectionExtensions
         // Building blocks: corridors, portals between rooms, doors with their triggers, stairs, slopes, pits and ledges, each one undo step.
         services.AddSingleton<IBuildingServices, BuildingServices>();
         services.AddCommandGroup<BuildingCommandContributor>();
+
+        // Agent session: what agents changed in this session, step by step, from the journal that the agent registrations keep.
+        services.AddSingleton<IAgentSessionServices, AgentSessionServices>();
+        services.AddCommandGroup<AgentSessionCommandContributor>();
 
         return services;
     }

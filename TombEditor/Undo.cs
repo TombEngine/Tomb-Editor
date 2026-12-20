@@ -34,6 +34,8 @@ namespace TombEditor
             RedoInstance = () => new EditorUndoRedoBatch(Parent, _instances.Select(instance => (EditorUndoRedoInstance)instance.RedoInstance()));
         }
 
+        internal IReadOnlyList<EditorUndoRedoInstance> Instances => _instances;
+
         private void Execute(Action action)
         {
             Parent.BeginLightingBatch();
@@ -115,6 +117,8 @@ namespace TombEditor
             UndoAction = () => EditorActions.MoveRooms(Delta, Rooms, true);
             RedoInstance = () => new MoveRoomsUndoInstance(Parent, Rooms, Delta);
         }
+
+        internal IReadOnlyList<Room> MovedRooms => Rooms;
     }
 
 #nullable enable
@@ -174,6 +178,9 @@ namespace TombEditor
                 return result;
             };
         }
+
+        // Whether the step that pushed the instance created the object, so the undo removes it; otherwise the step removed it.
+        internal bool IsCreation => Created;
     }
 
 #nullable restore
@@ -418,6 +425,9 @@ namespace TombEditor
                 return result;
             };
         }
+
+        // Whether the step that pushed the instance created the ghost block, so the undo removes it; otherwise the step removed it.
+        internal bool IsCreation => Created;
     }
 
     public class TransformGhostBlockUndoInstance : EditorUndoRedoInstance

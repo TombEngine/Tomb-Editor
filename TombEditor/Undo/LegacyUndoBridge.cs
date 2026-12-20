@@ -66,6 +66,9 @@ public sealed class LegacyUndoBridge
 {
     private const int MaxDepth = 1000;
 
+    /// <summary>The command id that the step of a batch records: the tool of the agent bridge that runs batches, since the step holds the runs of several commands.</summary>
+    public const string BatchCommandId = "run_batch";
+
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     private readonly EditorUndoManager _owner;
@@ -99,6 +102,12 @@ public sealed class LegacyUndoBridge
     /// </summary>
     public event EventHandler? StackChanged;
 
+    /// <summary>
+    /// Raised for each step that is recorded, undone, redone or leaves the history, at once and on the thread of the change (the UI thread), so a listener follows each step by its
+    /// <see cref="LegacyStepEventArgs.Step"/>. A step that a play drops from the history is first undone or redone and then removed. A listener must not change the history.
+    /// </summary>
+    public event EventHandler<LegacyStepEventArgs>? StepChanged;
+
     /// <summary>Gets the tracker that holds the history, and the history that has the focus.</summary>
     public UndoTracker Tracker { get; }
 
@@ -128,9 +137,10 @@ public sealed class LegacyUndoBridge
     /// </summary>
     /// <param name="title">The title of the command, which names the step; a trailing ellipsis is dropped.</param>
     /// <param name="author">Who runs the command, which the step records as its author: <see cref="AgentRunOrigin.UserAuthor"/> or <see cref="AgentRunOrigin.AgentAuthor"/>.</param>
+    /// <param name="commandId">The id of the command, which the step records, or <see langword="null"/>.</param>
     /// <returns>The group, which records the step when it is disposed; or <see langword="null"/> while a step plays or when a run is open already (the pushes then join the open run).</returns>
     /// <exception cref="InvalidOperationException">The run begins in the flow of a batch while a run outside the batch is open, which the batch must not join.</exception>
-    public IDisposable? BeginRun(string title, string author = AgentRunOrigin.UserAuthor)
+    public IDisposable? BeginRun(string title, string author = AgentRunOrigin.UserAuthor, string? commandId = null)
     {
         if (_playing > 0)
             return null;
@@ -152,7 +162,7 @@ public sealed class LegacyUndoBridge
             return null;
         }
 
-        _run = new LegacyRun(this, title, author, Environment.CurrentManagedThreadId, batch);
+        _run = new LegacyRun(this, title, author, commandId, Environment.CurrentManagedThreadId, batch);
 
         return _run;
     }
@@ -393,12 +403,16 @@ public sealed class LegacyUndoBridge
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
         (toRedoList ? _redoEntries : _undoEntries).Add(entry);
+
+        RaiseStepChanged(entry, toRedoList ? LegacyStepChange.Undone : LegacyStepChange.Redone);
     }
 
     internal void ForgetEntry(LegacyStepEntry entry)
     {
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
+
+        RaiseStepChanged(entry, LegacyStepChange.Removed);
     }
 
     private UndoHistory CreateHistory()
@@ -428,7 +442,12 @@ public sealed class LegacyUndoBridge
         {
             EndQuiet();
         }
+
+        RaiseStepChanged(entry, LegacyStepChange.Recorded);
     }
+
+    private void RaiseStepChanged(LegacyStepEntry entry, LegacyStepChange change)
+        => StepChanged?.Invoke(this, new LegacyStepEventArgs(entry, change, entry.Description, entry.Author, entry.CommandId, entry.Steps, AgentRunOrigin.UndoAuthor));
 
     private void EndRun(LegacyRun run)
     {
@@ -448,14 +467,14 @@ public sealed class LegacyUndoBridge
             return;
         }
 
-        RecordStep(run.Title, run.Steps, run.Author);
+        RecordStep(run.Title, run.Steps, run.Author, run.CommandId);
     }
 
-    private void RecordStep(string title, List<List<UndoRedoInstance>> steps, string author)
+    private void RecordStep(string title, List<List<UndoRedoInstance>> steps, string author, string? commandId)
     {
         string trimmed = title.TrimEnd('.', '\u2026').Trim();
 
-        Record(new LegacyStepEntry(this, trimmed.Length == 0 ? Texts.Get("StepEdit") : trimmed, steps, author));
+        Record(new LegacyStepEntry(this, trimmed.Length == 0 ? Texts.Get("StepEdit") : trimmed, steps, author, commandId));
     }
 
     // Only the batch that is open ends it, and a batch that was taken back records nothing.
@@ -468,7 +487,7 @@ public sealed class LegacyUndoBridge
         _flowBatch.Value = null;
 
         if (!batch.IsReverted && batch.Steps.Count > 0)
-            RecordStep(batch.Title, batch.Steps, batch.Author);
+            RecordStep(batch.Title, batch.Steps, batch.Author, BatchCommandId);
     }
 
     // The steps of the batch are undone newest first, as an undo of its entry would play them, but no redo is built and no list changes. Nothing is undone over a step that
@@ -624,11 +643,13 @@ public sealed class LegacyUndoBridge
         StackChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, string author, int threadId, LegacyBatch? batch) : IDisposable
+    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, string author, string? commandId, int threadId, LegacyBatch? batch) : IDisposable
     {
         public string Title { get; } = title;
 
         public string Author { get; } = author;
+
+        public string? CommandId { get; } = commandId;
 
         public int ThreadId { get; } = threadId;
 
