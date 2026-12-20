@@ -72,7 +72,7 @@
   "MeshImport": "Replace a mesh from a 3D file",
   "MeshImportDescription": "Replaces the mesh of a static, or of one bone of a moveable, of the destination wad with the meshes of a 3D file merged into one. The boxes of a static follow the new mesh unless fitBoxes is false. The scale and the axes come from a preset of the 3D import window.",
   "MeshExport": "Export a mesh to a 3D file",
-  "MeshExportDescription": "Writes the mesh of a static, or of one bone of a moveable, to a 3D file (.obj, .dae, .gltf, .x3d or .mqo) with its textures next to it. The scale comes from a preset of the 3D export window. An existing file is replaced only with overwrite.",
+  "MeshExportDescription": "Writes the mesh of a static, or of one bone of a moveable, to a 3D file (.obj, .dae, .gltf, .x3d or .mqo) with its textures next to it. The scale comes from a preset of the 3D export window. An existing file is replaced only with overwrite; the texture images written next to it always replace files of the same name.",
   "TextureReplace": "Replace a texture of an object",
   "TextureReplaceDescription": "Replaces one texture of a moveable or a static of the destination wad, by its index in textures.list, with an image file; the polygons keep their texture coordinates in pixels, so the image must be at least as large as the area that they use. Other objects that use the texture keep it. Answers the new texture list.",
   "TextureExport": "Export a texture of an object",

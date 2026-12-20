@@ -38,7 +38,8 @@ public class WadToolAgentBridgeTests
 
     private static readonly string s_goldenFolder = System.IO.Path.Combine(Golden.RepositoryRoot, "Tests", "WadTool.Tests", "Agent", "Goldens");
 
-    // The commands that the list must never hold, each with the reason: they open a window, replace or write the files of the user, change what the user set up, or undo the user's work.
+    // The commands that the list must never hold: the interactive ones that open a window or a file dialog, the ones that change what the user set up, and undo and redo.
+    // The files of the user are reached only through the agent commands (wad.new, wad.open, wad.save, mesh.export, texture.export), which take full paths and refuse to drop unsaved work.
     private static readonly string[] s_withheld =
     [
         WadToolCommandIds.FileNew, WadToolCommandIds.FileOpenDestination, WadToolCommandIds.FileOpenSource, WadToolCommandIds.FileSave, WadToolCommandIds.FileSaveAs,

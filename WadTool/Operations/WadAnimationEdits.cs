@@ -16,10 +16,10 @@ namespace WadTool.Operations;
 /// <param name="StateId">The state, from 0 to 65535.</param>
 /// <param name="NextAnimation">The index of the next animation.</param>
 /// <param name="NextFrame">The frame of the next animation, from 0 to 65535.</param>
-/// <param name="StartVelocity">The vertical velocity at the start.</param>
-/// <param name="EndVelocity">The vertical velocity at the end.</param>
-/// <param name="StartLateralVelocity">The lateral velocity at the start.</param>
-/// <param name="EndLateralVelocity">The lateral velocity at the end.</param>
+/// <param name="StartVelocity">The forward velocity (along the facing direction) at the start.</param>
+/// <param name="EndVelocity">The forward velocity (along the facing direction) at the end.</param>
+/// <param name="StartLateralVelocity">The lateral (sideways) velocity at the start.</param>
+/// <param name="EndLateralVelocity">The lateral (sideways) velocity at the end.</param>
 /// <param name="BlendFrameCount">The blend frames, from 0 to 65535.</param>
 public sealed record AnimationChanges(
     string? Name,

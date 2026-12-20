@@ -68,13 +68,19 @@ internal static class WadObjectEdits
     /// <returns>The copy, with the same id.</returns>
     public static WadStatic CopyStatic(WadStatic wadStatic)
     {
-        var copy = wadStatic.Clone();
-
-        copy.Mesh = wadStatic.Mesh;
-        copy.Lights = [.. wadStatic.Lights];
-        copy.Version = DataVersion.GetNext();
-
-        return copy;
+        // Built field by field: WadStatic.Clone would deep-clone the mesh only to drop it.
+        return new WadStatic(wadStatic.Id)
+        {
+            Mesh = wadStatic.Mesh,
+            Flags = wadStatic.Flags,
+            VisibilityBox = wadStatic.VisibilityBox,
+            CollisionBox = wadStatic.CollisionBox,
+            Lights = [.. wadStatic.Lights],
+            AmbientLight = wadStatic.AmbientLight,
+            Shatter = wadStatic.Shatter,
+            ShatterSoundID = wadStatic.ShatterSoundID,
+            LuaProperties = wadStatic.LuaProperties.Clone()
+        };
     }
 
     /// <summary>Puts a new instance into the slot of an object.</summary>
@@ -115,7 +121,8 @@ internal static class WadObjectEdits
                 return moveable;
 
             case WadStaticId staticId:
-                return new WadStatic(staticId);
+                // A mesh of its own: the default is the shared WadMesh.Empty, which an edit in place would change for every static.
+                return new WadStatic(staticId) { Mesh = WadMesh.Empty.Clone() };
 
             case WadSpriteSequenceId sequenceId:
                 return new WadSpriteSequence(sequenceId);

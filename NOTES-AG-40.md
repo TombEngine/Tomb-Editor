@@ -101,10 +101,36 @@ warnings in the touched files.
 - `animation.delete` on a moveable open in the animation editor: the editor keeps its own copy;
   check that it reloads or that the window refuses as it does for other wad changes.
 
-## Left out
+## Merging with AG-01
 
-- `WadToolAgentController.Instructions` still lists only the old commands: AG-01 owns the
-  controller, so the text should be updated when the branches are merged.
+AG-01 replaces `WadToolAgentController` with `WadToolAgentDefinition`. After the merge:
+
+- Put `wad.save`, `mesh.export`, `texture.export`, `wad.new` and `wad.open` in
+  `WadToolAgentDefinition.OffByDefault`. The first three write the user's files; the last two drop
+  the destination and end its undo history, so they cannot be undone. The agents.md rule
+  "Destructive or file-writing commands start off" covers all five.
+- Update `WadToolAgentDefinition.Instructions` (not the deleted controller) so it covers the new
+  commands: the files, object.get/create/copy, the Lua and static properties, meshes and textures,
+  and the animation commands with the fingerprint of animations.list.
+
+## Review fixes
+
+- `object.create` gave a new static the process-wide `WadMesh.Empty` instance, so an in-place
+  mesh edit (a lighting conversion, the mesh editor) changed it for every static. A new static
+  now gets its own copy; the action test checks that two created statics do not share a mesh.
+- The action test opened a file that did not exist yet and read wad.save as a `FileWriteResult`.
+  It now saves first (reading `WadFileResult`), makes an edit, expects the open to be refused, and
+  opens with `discardUnsavedChanges`.
+- The velocities were described as vertical. They are the forward speed (the compiler writes them
+  as `Speed` next to `LateralSpeed`): now "forward (along the facing direction)" and "lateral
+  (sideways)". The golden was updated by hand for these strings.
+- `object.copy` answers `warnings`: Lara of an older game copied as she is into a TombEngine wad
+  (the window warns in the same case). The golden line of object.copy was updated by hand.
+- `CopyStatic` no longer deep-clones the mesh only to drop it.
+- The description of mesh.export says that the texture images next to the file replace files of
+  the same name; the comment on `s_withheld` in the bridge tests matches the list now.
+
+## Left out
 - Key frame editing, state change and animation command editing, animation import/export (XML,
   TRW, FBX), and sprite editing: the editor has them only in dialogs with their own state.
 - Adding/removing bones and editing the skeleton, the skin mesh, mesh renames, normals and vertex

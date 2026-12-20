@@ -159,7 +159,21 @@ public sealed class WadContentCommandContributor : ICommandContributor
         return new CopyObjectsResult(
             [.. plan.Items.Select(item => new CopiedObject(WadObjectIdArgument.From(item.From), Summarize(destination, item.To)))],
             [.. plan.Replaced.Select(id => Summarize(destination, id))],
-            consolidated);
+            consolidated,
+            CopyWarnings(plan, arguments.UseReferenceLara));
+    }
+
+    private static IReadOnlyList<string> CopyWarnings(CopyPlan plan, bool useReferenceLara)
+    {
+        // The window warns about the same Lara when the reference wad has none to replace her with.
+        if (plan.ReferenceWad is not { } referenceWad || useReferenceLara || !plan.Items.Any(static item => item.From.Equals(WadMoveableId.Lara)))
+            return [];
+
+        string reason = referenceWad.Moveables.ContainsKey(WadMoveableId.Lara)
+            ? "Run the copy again with useReferenceLara to take the Lara of the reference wad instead."
+            : "The reference wad of TombEngine has no Lara to replace her with.";
+
+        return ["Lara of the older game was copied as she is; TombEngine cannot use her without changes. " + reason];
     }
 
     private ObjectDetails SetLuaProperties(SetLuaPropertiesArguments arguments)

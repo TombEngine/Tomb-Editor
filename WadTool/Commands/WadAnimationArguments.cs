@@ -59,10 +59,10 @@ public sealed record SetAnimationPropertiesArguments(
     [property: Description("The new state id: the state of the object that the animation belongs to, from 0 to 65535; stateName of animations.list names the states.")] int? StateId = null,
     [property: Description("The index of the animation that follows this one when it ends.")] int? NextAnimation = null,
     [property: Description("The game frame of the next animation where it starts, from 0 to 65535.")] int? NextFrame = null,
-    [property: Description("The vertical velocity at the start, in world units per game frame.")] float? StartVelocity = null,
-    [property: Description("The vertical velocity at the end, in world units per game frame.")] float? EndVelocity = null,
-    [property: Description("The lateral velocity at the start, in world units per game frame.")] float? StartLateralVelocity = null,
-    [property: Description("The lateral velocity at the end, in world units per game frame.")] float? EndLateralVelocity = null,
+    [property: Description("The forward velocity (along the facing direction) at the start, in world units per game frame.")] float? StartVelocity = null,
+    [property: Description("The forward velocity (along the facing direction) at the end, in world units per game frame.")] float? EndVelocity = null,
+    [property: Description("The lateral (sideways) velocity at the start, in world units per game frame.")] float? StartLateralVelocity = null,
+    [property: Description("The lateral (sideways) velocity at the end, in world units per game frame.")] float? EndLateralVelocity = null,
     [property: Description("The number of game frames over which the animation blends into the next one (TombEngine), from 0 to 65535.")] int? BlendFrameCount = null);
 
 /// <summary>An animation, as <c>animations.list</c> and the animation commands answer it.</summary>
@@ -76,10 +76,10 @@ public sealed record SetAnimationPropertiesArguments(
 /// <param name="StateName">The name of the state.</param>
 /// <param name="NextAnimation">The animation that follows.</param>
 /// <param name="NextFrame">The frame of the next animation where it starts.</param>
-/// <param name="StartVelocity">The vertical velocity at the start.</param>
-/// <param name="EndVelocity">The vertical velocity at the end.</param>
-/// <param name="StartLateralVelocity">The lateral velocity at the start.</param>
-/// <param name="EndLateralVelocity">The lateral velocity at the end.</param>
+/// <param name="StartVelocity">The forward velocity (along the facing direction) at the start.</param>
+/// <param name="EndVelocity">The forward velocity (along the facing direction) at the end.</param>
+/// <param name="StartLateralVelocity">The lateral (sideways) velocity at the start.</param>
+/// <param name="EndLateralVelocity">The lateral (sideways) velocity at the end.</param>
 /// <param name="BlendFrameCount">The number of blend frames.</param>
 /// <param name="StateChanges">The number of state changes.</param>
 /// <param name="Commands">The number of animation commands.</param>
@@ -94,10 +94,10 @@ public sealed record AnimationSummary(
     [property: Description("The name of the state in the catalog of the game version of the wad.")] string StateName,
     [property: Description("The index of the animation that follows this one when it ends.")] int NextAnimation,
     [property: Description("The game frame of the next animation where it starts.")] int NextFrame,
-    [property: Description("The vertical velocity at the start, in world units per game frame.")] float StartVelocity,
-    [property: Description("The vertical velocity at the end, in world units per game frame.")] float EndVelocity,
-    [property: Description("The lateral velocity at the start, in world units per game frame.")] float StartLateralVelocity,
-    [property: Description("The lateral velocity at the end, in world units per game frame.")] float EndLateralVelocity,
+    [property: Description("The forward velocity (along the facing direction) at the start, in world units per game frame.")] float StartVelocity,
+    [property: Description("The forward velocity (along the facing direction) at the end, in world units per game frame.")] float EndVelocity,
+    [property: Description("The lateral (sideways) velocity at the start, in world units per game frame.")] float StartLateralVelocity,
+    [property: Description("The lateral (sideways) velocity at the end, in world units per game frame.")] float EndLateralVelocity,
     [property: Description("The number of game frames over which the animation blends into the next one (TombEngine).")] int BlendFrameCount,
     [property: Description("The number of state changes, which the animation editor edits.")] int StateChanges,
     [property: Description("The number of animation commands (sounds, effects, jumps), which the animation editor edits.")] int Commands);
