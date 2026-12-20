@@ -17,6 +17,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using TombEditor.Commands;
+using TombEditor.Commands.Navigation;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombLib;
 using TombLib.Graphics;
@@ -377,6 +378,10 @@ namespace TombEditor.Controls.Panel3D
                     Invalidate();
                 }
             }
+
+            // Move the camera to what an agent shows the user.
+            if (obj is FocusViewEvent focusEvent)
+                FocusCamera(focusEvent.Focus);
 
             if (obj is Editor.SelectedObjectChangedEvent selectionChange)
             {

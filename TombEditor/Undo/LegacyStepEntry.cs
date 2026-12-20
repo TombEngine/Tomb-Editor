@@ -42,15 +42,20 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// <param name="bridge">The bridge that holds the history of the entry.</param>
     /// <param name="description">The text of the step, which the menu shows as "Undo" and this text.</param>
     /// <param name="steps">The steps, oldest first.</param>
-    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps)
+    /// <param name="author">Who made the step: the user or an agent (<see cref="IUndoEntry.Author"/>).</param>
+    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, string author)
     {
         _bridge = bridge;
         Description = description;
         _steps = steps;
+        Author = author;
     }
 
     /// <inheritdoc />
     public string Description { get; }
+
+    /// <inheritdoc />
+    public string? Author { get; }
 
     /// <inheritdoc />
     public long EstimatedBytes => 0;

@@ -3,6 +3,7 @@
 using System;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Navigation;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.WPF.Controls.Rendering;
@@ -19,16 +20,10 @@ namespace TombEditor.Controls.Panel3D
             ExitFlyMode(centerCursor: false);
             var room = destRoom ?? _editor.SelectedRoom;
 
-            // Point the camera to the room's center
-            var target = new Vector3();
-
-            if (room is not null)
-                target = room.WorldPos + room.GetLocalCenter();
-
-            // Calculate camera distance
-            var roomDiagonal = new Vector2(room?.NumXSectors ?? 0, room?.NumZSectors ?? 0);
-
-            var dist = (roomDiagonal.Length() * 0.8f + 2.1f) * Level.SectorSizeUnit;
+            // Point the camera to the room's center, from a distance that fits the room.
+            ViewFocus focus = room is null ? new ViewFocus(Vector3.Zero, ViewFocus.DistanceFor(0, 0)) : ViewFocus.OfRoom(room);
+            var target = focus.Target;
+            var dist = focus.Distance;
             var rotX = 0.6f;
             var rotY = (float)Math.PI;
 
@@ -48,6 +43,30 @@ namespace TombEditor.Controls.Panel3D
             else
             {
                 AnimateCamera(target, new Vector2(rotX, rotY), dist);
+            }
+        }
+
+        /// <summary>
+        /// Moves the camera to a point and a distance and keeps its angles, with the animation of camera relocations when the user turned it on. A camera preview stays as it is, because the
+        /// camera of the editor is not the one on the screen then.
+        /// </summary>
+        /// <param name="focus">Where the camera looks and from how far, in world units.</param>
+        public void FocusCamera(ViewFocus focus)
+        {
+            if (_editor is null || Camera is null || _editor.CameraPreviewMode != CameraPreviewType.None)
+                return;
+
+            ExitFlyMode(centerCursor: false);
+
+            if (_editor.Configuration.Rendering3D_AnimateCameraOnRelocation)
+            {
+                AnimateCamera(focus.Target, new Vector2(Camera.RotationX, Camera.RotationY), focus.Distance);
+            }
+            else
+            {
+                Camera.Target = focus.Target;
+                Camera.Distance = Math.Clamp(focus.Distance, Camera.MinDistance, Camera.MaxDistance);
+                Invalidate();
             }
         }
 

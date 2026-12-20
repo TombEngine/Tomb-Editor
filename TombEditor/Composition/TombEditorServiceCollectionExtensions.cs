@@ -8,11 +8,14 @@ using Nickelony.Toolkit.QuickPick.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
+using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
+using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
@@ -37,6 +40,7 @@ public static class TombEditorServiceCollectionExtensions
     /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
     /// <param name="keyBindingsFile">The full path of the file of the keys that the user changed, or <see langword="null"/> for <c>TombEditorKeyBindings.json</c> beside the configuration; a test gives a file of its own.</param>
     /// <param name="paletteRecentsFile">The full path of the file that keeps the commands that the palette ran last, or <see langword="null"/> for <c>TombEditorCommandPaletteRecents.json</c> beside the configuration; a test gives a file of its own.</param>
+    /// <param name="agentSettingsFile">The full path of the agent settings file of the suite, or <see langword="null"/> for the file of the user; a test gives a file of its own.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <para>
@@ -66,8 +70,17 @@ public static class TombEditorServiceCollectionExtensions
     /// palette commands of the workbench (<c>palette.commands</c> and its kind) are not registered: their default keys, such as Ctrl+T, belong to commands of the editor. The editor has no files mode, so
     /// a text with no prefix lists the commands too (one mode, one list of recent commands), and the commands that were run last are kept between runs in a file beside the other files of the user.
     /// </para>
+    /// <para>
+    /// The agent bridge (<see cref="TombEditorAgentServiceCollectionExtensions.AddTombEditorAgent"/>) is registered and starts nothing; <see cref="TombEditorAgentStartup.Start"/>, which the program
+    /// runs once the main window is up, starts it when the switch of Tomb Editor in the agent settings of the suite says so.
+    /// </para>
     /// </remarks>
-    public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null, string? paletteRecentsFile = null)
+    public static IServiceCollection AddTombEditor(
+        this IServiceCollection services,
+        Func<Editor?>? getEditor = null,
+        string? keyBindingsFile = null,
+        string? paletteRecentsFile = null,
+        string? agentSettingsFile = null)
     {
         services.AddLogging(static builder => builder.AddNLog());
 
@@ -98,6 +111,10 @@ public static class TombEditorServiceCollectionExtensions
         // Level info: the queries that read the level as a whole and its lists of portals, triggers, lights, volumes, event sets and textures.
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
+
+        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on.
+        services.AddSingleton<INavigationServices, NavigationServices>();
+        services.AddCommandGroup<NavigationCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
@@ -131,6 +148,8 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<SplitHighlightKeys>();
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
+
+        services.AddTombEditorAgent(TombEditorAgentRules.BridgeName, agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
 
         return services;
     }

@@ -26,6 +26,7 @@ using TombEditor.Features.Updates;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
@@ -112,6 +113,7 @@ public partial class MainWindow : Window
         };
 
         InitializeComponent();
+        AttachAgents();
 
         // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
         DockPanel.SetDock(_commandPaletteBar.Box, Dock.Right);
@@ -199,6 +201,28 @@ public partial class MainWindow : Window
         // is in its initial state.
         Loaded += OnLoaded;
         ContentRendered += OnContentRendered;
+    }
+
+    // The switch of the agents in the Tools menu and the indicator of a connected agent follow the agent settings of the suite. A window that is made without the services of the
+    // program has neither.
+    private void AttachAgents()
+    {
+        if (ServiceLocator.GetService<AgentSwitchViewModel>() is { } agentSwitch)
+        {
+            agentSwitchMenu.DataContext = agentSwitch;
+            agentSetupMenu.DataContext = agentSwitch;
+        }
+        else
+        {
+            agentMenuSeparator.Visibility = Visibility.Collapsed;
+            agentSwitchMenu.Visibility = Visibility.Collapsed;
+            agentSetupMenu.Visibility = Visibility.Collapsed;
+        }
+
+        if (ServiceLocator.GetService<AgentStatusViewModel>() is { } agentStatus)
+            agentStatusIndicator.DataContext = agentStatus;
+        else
+            agentStatusIndicator.Visibility = Visibility.Collapsed;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

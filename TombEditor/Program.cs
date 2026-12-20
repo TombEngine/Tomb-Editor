@@ -13,6 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using TombEditor.Agent;
 using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
@@ -35,7 +36,10 @@ namespace TombEditor;
 
 public static class Program
 {
-    private static readonly Mutex InstanceMutex = new(true, "{84867F76-232B-442B-9B10-DC72C8288839}");
+    // The name of the single-instance mutex, which every version of the editor uses. The mutex is made after the relay check, so an agent's relay never takes it.
+    private const string InstanceMutexName = "{84867F76-232B-442B-9B10-DC72C8288839}";
+
+    private static Mutex? s_instanceMutex;
 
     [DllImport("user32.dll")]
     private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
@@ -46,6 +50,12 @@ public static class Program
         // Velopack runs its install, update and uninstall hooks here and ends the process; every other start goes on.
         SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombEditor, args).Run();
         UserSettingsMigration.CopyLatestWhenMissing();
+
+        // An agent starts TombEditor.exe --mcp-relay to reach the running editor. The relay creates no window and must come before anything that looks at the other instances.
+        if (TombEditorAgentRelay.TryRun(args))
+            return;
+
+        s_instanceMutex = new Mutex(true, InstanceMutexName);
 
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -95,7 +105,7 @@ public static class Program
         services.AddTombEditor();
         ServiceLocator.Configure(services.BuildServiceProvider());
 
-        if (configuration.Editor_AllowMultipleInstances || doBatchCompile || InstanceMutex.WaitOne(TimeSpan.Zero, true))
+        if (configuration.Editor_AllowMultipleInstances || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
         {
             using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
             configuration.SaveTry();
@@ -216,6 +226,11 @@ public static class Program
             {
                 // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.
                 ServiceLocator.ResolveService<AppThemeService>().StartWatching();
+
+                // The agent bridge starts when the user turned it on in Options or in the Tools menu; a failure is logged and the editor works without it.
+                if (ServiceLocator.Current is { } services)
+                    TombEditorAgentStartup.Start(services, mainWindow);
+
                 OpenStartupLevel(mainWindow, editor, startFile);
             };
             application.Run(mainWindow);
