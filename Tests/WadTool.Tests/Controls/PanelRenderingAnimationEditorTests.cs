@@ -116,6 +116,76 @@ public sealed class PanelRenderingAnimationEditorTests
         });
     }
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void RigidBonePickingFollowsTheDisplayedFrameUntilTheNextDraw()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            scope.Tool.Configuration.AnimationEditor_ShowGizmo = false;
+            var moveable = CreateMoveable();
+            var wad = new Wad2();
+            wad.Moveables.Add(moveable.Id, moveable);
+            scope.Destination = wad;
+            var editor = new AnimationEditor(scope.Tool, wad, moveable.Id);
+            editor.CurrentAnim = editor.Animations[0];
+            using var panel = new PanelRenderingAnimationEditor();
+            panel.InitializeRendering(editor, null);
+            panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+            var window = new Window
+            {
+                Content = panel,
+                Width = 400,
+                Height = 400,
+                Left = -10000,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+
+            try
+            {
+                window.Show();
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                var size = panel.ClientSize;
+                nint center = ((size.Height / 2) << 16) | (size.Width / 2);
+
+                void Click()
+                {
+                    SendMessage(panel.Handle, 0x0201, 1, center);
+                    SendMessage(panel.Handle, 0x0202, 0, center);
+                }
+
+                panel.Model.AnimationTransforms[0] = Matrix4x4.CreateTranslation(4096, 0, 0);
+                panel.Invalidate();
+                Click();
+                Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
+
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                Click();
+                Assert.IsNull(panel.SelectedMesh);
+
+                panel.Camera = new ArcBallCamera(new Vector3(4096, 0, 0), 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+                Click();
+                Assert.IsNull(panel.SelectedMesh);
+
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                Click();
+                Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     private static WadMoveable CreateMoveable()
     {
         var mesh = new WadMesh

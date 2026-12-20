@@ -104,6 +104,8 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     private AnimationEditor? _editor;
     private WadMoveable? _display;
     private readonly WadMeshPicker _picker = new();
+    private Matrix4x4[] _displayedTransforms = [];
+    private Matrix4x4? _displayedViewProjection;
 
     // Interaction state
     private float _lastX;
@@ -126,6 +128,8 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         Configuration = editor.Tool.Configuration;
         var display = skin is null ? editor.Moveable : editor.Moveable.ReplaceDummyMeshes(skin);
         _display = display;
+        _displayedTransforms = new Matrix4x4[display.Bones.Count];
+        _displayedViewProjection = null;
         _picker.Clear();
 
         try
@@ -198,6 +202,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
             var transform = animated ? Model.AnimationTransforms[i] : Model.Bones[i].GlobalTransform;
             var tint = i == selected ? new Vector4(1.0f, 0.0f, 0.0f, 1.0f) : Vector4.One;
+            _displayedTransforms[i] = transform;
             viewport.Objects.QueueMesh(mesh, transform, tint);
         }
 
@@ -224,6 +229,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         var gizmo = selected >= 0 && Configuration.AnimationEditor_ShowGizmo ? _gizmo : null;
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, Configuration.Rendering3D_FontName, Configuration.Rendering3D_FontSize, Configuration.Rendering3D_FontIsBold);
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
+        _displayedViewProjection = viewProjection;
     }
 
     private string GetDebugMessage(int selected)
@@ -285,12 +291,12 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         {
             if (_editor.ValidAnimationAndFrames && !DisablePicking)
             {
-                var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
+                var size = ClientSize;
+                var pointer = new Vector2(e.X, e.Y);
 
-                // Try to do gizmo picking
                 if (CanPickGizmo)
                 {
-                    var result = _gizmo.DoPicking(ray);
+                    var result = _gizmo.DoPicking(Ray.GetPickRay(Camera, size, e.X, e.Y));
                     if (result is not null)
                     {
                         _gizmo.ActivateGizmo(result);
@@ -300,7 +306,9 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                     }
                 }
 
-                // Try to do node picking
+                // Animation and camera updates can precede the next draw.
+                var viewProjection = _displayedViewProjection ?? Camera.GetViewProjectionMatrix(size.Width, size.Height);
+                var ray = Ray.GetPickRay(pointer, viewProjection, size.Width, size.Height);
                 AnimationMesh? foundMesh = null;
                 float minDistance = float.PositiveInfinity;
 
@@ -308,10 +316,12 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                 {
                     var mesh = _display.Bones[i].Mesh;
 
-                    if (mesh is null || (mesh.Hidden && _viewport?.HasVisibleSkin == true))
+                    if (mesh is null || mesh.Polys.Count == 0 || (mesh.Hidden && _viewport?.HasVisibleSkin == true))
                         continue;
 
-                    if (_picker.TryPick(mesh, _model.AnimationTransforms[i], ray, ref minDistance))
+                    var transform = _displayedViewProjection.HasValue ? _displayedTransforms[i] : _model.AnimationTransforms[i];
+
+                    if (_picker.TryPick(mesh, transform, ray, ref minDistance))
                         foundMesh = _model.Meshes[i];
                 }
 
