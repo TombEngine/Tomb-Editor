@@ -104,6 +104,69 @@ public sealed class PanelRenderingStaticEditorTests
         });
     }
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void LightPlacementWaitsForAGridHitAndUpdatesVertexColors()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            using var panel = new PanelRenderingStaticEditor();
+            panel.InitializeRendering(scope.Tool);
+            var mesh = new WadMesh
+            {
+                LightingType = WadMeshLightingType.VertexColors,
+                VertexPositions = [new Vector3(128, -256, 0)],
+                VertexNormals = [Vector3.UnitY]
+            };
+            panel.Static = new WadStatic(new WadStaticId(1)) { Mesh = mesh, AmbientLight = 0 };
+            panel.DrawLights = true;
+            panel.Action = PanelRenderingStaticEditor.StaticEditorAction.PlaceLight;
+            var window = new Window
+            {
+                Content = panel,
+                Width = 400,
+                Height = 400,
+                Left = -10000,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStyle = WindowStyle.None
+            };
+
+            try
+            {
+                window.Show();
+                var size = panel.ClientSize;
+                int point = ((size.Height / 2) << 16) | (size.Width / 2);
+
+                void Click()
+                {
+                    SendMessage(panel.Handle, 0x0201, 1, point);
+                    SendMessage(panel.Handle, 0x0202, 0, point);
+                }
+
+                panel.Camera = new ArcBallCamera(new Vector3(128, 512, 0), -0.5f, 0, -1.57f, 1.57f, 512, 10, 100000, 1);
+                Click();
+                Assert.AreEqual(0, panel.Static.Lights.Count);
+                Assert.AreEqual(PanelRenderingStaticEditor.StaticEditorAction.PlaceLight, panel.Action);
+
+                panel.Camera = new ArcBallCamera(new Vector3(128, 0, 0), 0.5f, 0, -1.57f, 1.57f, 512, 10, 100000, 1);
+                Click();
+                Assert.AreEqual(PanelRenderingStaticEditor.StaticEditorAction.Normal, panel.Action);
+                Assert.AreEqual(1, panel.Static.Lights.Count);
+                Assert.AreEqual(128.0f, panel.Static.Lights[0].Position.X, 2.0f);
+                Assert.AreEqual(0.375f, mesh.VertexColors.Single().X, 0.005f);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
 }

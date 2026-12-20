@@ -591,13 +591,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel?.SelectedLight is null)
             return;
 
-        WadLight light = _panel.SelectedLight;
-        _panel.SelectedLight = null;
-        _panel.DeleteLight(light);
-        _panel.UpdateLights();
-        RefreshLightsList();
-        UpdateLightUI();
-        _panel.Invalidate();
+        _panel.DeleteLight(_panel.SelectedLight);
     }
 
     [RelayCommand]

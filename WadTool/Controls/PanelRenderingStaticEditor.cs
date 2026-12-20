@@ -271,22 +271,14 @@ public class PanelRenderingStaticEditor : RenderingPanel
         Invalidate();
     }
 
-    private void PlaceLight(int x, int y)
+    private void PlaceLight(Ray ray)
     {
-        // Get the intersection point between ray and the horizontal plane
-        var ray = Ray.GetPickRay(Camera, ClientSize, x, y);
-        var plane = new Plane(Vector3.UnitY, 0.0f);
-        var point = Vector3.Zero;
-        Collision.RayIntersectsPlane(ray, plane, out point);
+        if (!DrawLights || !Collision.RayIntersectsPlane(ray, new Plane(Vector3.UnitY, 0.0f), out Vector3 point))
+            return;
 
-        // Add the light at the intersection point
-        var light = new WadLight(point, 1.0f, 0.5f);
-        Static.Lights.Add(light);
-
-        _tool?.StaticLightsChanged();
-
+        Static.Lights.Add(new WadLight(point, 1.0f, 0.5f));
         Action = StaticEditorAction.Normal;
-        Invalidate();
+        UpdateLights();
     }
 
     public void DeleteLight(WadLight light)
@@ -296,7 +288,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         {
             Static.Lights.Remove(light);
             SelectedLight = null;
-            _tool?.StaticLightsChanged();
+            UpdateLights();
         }
     }
 
@@ -355,7 +347,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
             }
             else
             {
-                PlaceLight(e.X, e.Y);
+                PlaceLight(ray);
             }
         }
 
