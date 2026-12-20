@@ -174,7 +174,7 @@ public static class RoomTextSection
             return new Column(true, Surface.Flat(sector.Floor.Min), Surface.Flat(sector.Ceiling.Max), null, null, null);
 
         if (sector.Type == SectorType.Wall)
-            return new Column(false, Surface.Flat(SurfaceShape.FlatPartHeight(sector.Floor)), Surface.Flat(SurfaceShape.FlatPartHeight(sector.Ceiling)), HalfWall, null, null);
+            return new Column(false, Surface.Flat(SurfaceShape.Of(sector.Floor).FlatPartHeight), Surface.Flat(SurfaceShape.Of(sector.Ceiling).FlatPartHeight), HalfWall, null, null);
 
         var position = new VectorInt2(x, z);
         char? below = sector.FloorPortal is { } floorPortal && room.GetFloorRoomConnectionInfo(position).AnyType != Room.RoomConnectionType.NoPortal ? letters.Of(floorPortal) : null;
@@ -205,9 +205,11 @@ public static class RoomTextSection
         public static Surface Flat(int height)
             => new(height, height, 0.0f);
 
+        // The cut through the middle of a diagonal step crosses its diagonal, where the step is read.
         public static Surface Read(SectorSurface surface, SectionAxis axis, int offset = 0)
         {
-            float[] heights = [.. s_samples.Select(sample => offset + (axis == SectionAxis.X ? SurfaceShape.HeightAt(surface, sample, 0.5f) : SurfaceShape.HeightAt(surface, 0.5f, sample)))];
+            SurfaceShape shape = SurfaceShape.Of(surface);
+            float[] heights = [.. s_samples.Select(sample => offset + (axis == SectionAxis.X ? shape.HeightAt(sample, 0.5f, diagonalOnStep: true) : shape.HeightAt(0.5f, sample, diagonalOnStep: true)))];
 
             return new Surface(heights.Min(), heights.Max(), heights[^1] - heights[0]);
         }

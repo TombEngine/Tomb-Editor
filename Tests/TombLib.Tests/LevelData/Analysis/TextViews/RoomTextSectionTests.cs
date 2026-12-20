@@ -58,6 +58,25 @@ public class RoomTextSectionTests
     }
 
     [TestMethod]
+    public void ACutThroughTheMiddleOfADiagonalStepReadsTheStepWhereItCrossesTheDiagonal()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder room = builder.AddRoom("Step", 3, 3, ceiling: 2048);
+
+        // A step at the corner of the higher X and lower Z, 4 clicks high and 0 on the diagonal, beside a flat triangle 3 clicks high. Both cuts cross the diagonal in the
+        // middle of the sector, where the step reaches down to 0; read on the flat triangle there, the lowest row would be solid.
+        room.FloorCorners(1, 1, xnZp: 768, xpZp: 0, xpZn: 1024, xnZn: 0, split: DiagonalSplit.XpZn);
+        builder.Build();
+
+        CollectionAssert.AreEqual(
+            new[] { "  2  # \\ #", "  1  # \\ #", "  0  # \\ #", " -1  # # #" },
+            RoomTextSection.Render(room.Room, SectionAxis.X, 1).Section.Rows.TakeLast(4).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "  2  # / #", "  1  # / #", "  0  # / #", " -1  # # #" },
+            RoomTextSection.Render(room.Room, SectionAxis.Z, 1).Section.Rows.TakeLast(4).ToArray());
+    }
+
+    [TestMethod]
     public void AWaterRoomFillsItsOpenSpaceWithWater_AndADiagonalWallFillsHalf()
     {
         var builder = new LevelBuilder(TRVersion.Game.TR4);

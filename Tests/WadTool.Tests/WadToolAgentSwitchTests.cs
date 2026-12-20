@@ -23,7 +23,6 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Features.Dialogs.Options;
 using WadTool.Features.Main;
@@ -44,7 +43,7 @@ public class WadToolAgentSwitchTests
 
     // The text that the agent reads when a run is refused because the user is busy; the runner of the Toolkit puts its own words before the message of the gate.
     private const string BusyRefusal = "The undo step could not start: WadTool is busy with a command, a dialog or an editor of the user. Nothing was changed: try again when it has ended.";
-    private const string SwitchedOffRefusal = "The undo step could not start: Agent access is off or the settings cannot be read. Nothing was changed: try again.";
+    private const string ClosedRefusal = "The undo step could not start: Agent access is off, the settings cannot be read, or the command runs only in Full control and the mode of WadTool is another. Nothing was changed.";
     private const string Run = """{"id":"lighting.toNormals","arguments":{"ids":[{"kind":"static","typeId":5}]}}""";
 
     [TestMethod]
@@ -231,7 +230,7 @@ public class WadToolAgentSwitchTests
         {
             using var host = new WadToolTestHost(agentEnabled: true);
             using var other = OpenOther(host);
-            var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<WadToolAgentGate>().Begin);
+            var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<AgentRunGuard>().Begin);
             var wad = WadFixture.Create();
 
             host.Tool.DestinationWad = wad;
@@ -240,7 +239,7 @@ public class WadToolAgentSwitchTests
             var result = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]))).GetAwaiter().GetResult();
 
             Assert.AreEqual(CommandRunOutcome.Failed, result.Outcome);
-            Assert.AreEqual(SwitchedOffRefusal, result.Message);
+            Assert.AreEqual(ClosedRefusal, result.Message);
             Assert.IsTrue(wad.Statics.ContainsKey(new WadStaticId(5)), "Nothing changed.");
             Assert.IsTrue(host.AgentSettings.Get(AgentTools.WadToolId).Enabled, "The refusal changes no state: the watcher and the activation follow the file.");
         });
@@ -276,17 +275,16 @@ public class WadToolAgentSwitchTests
         {
             using var host = new WadToolTestHost(agentEnabled: true);
             using var other = OpenOther(host);
-            var activity = host.Provider.GetRequiredService<WadToolRunActivity>();
-            var agentSwitch = host.Provider.GetRequiredService<AgentToolSwitch>();
+            var guard = host.Provider.GetRequiredService<AgentRunGuard>();
             var text = host.Provider.GetRequiredService<ILocalizationService>();
             var request = new AgentApprovalRequest("object.remove", "Remove objects", null, "client", null);
-            string plain = text["~WadToolCommands.AgentSwitchedOff"];
+            string plain = text["~WadToolCommands.AgentClosed"];
 
             // The file says off: the question is not asked, and the refusal is an exception (no cooldown), with the plain text.
             SetEnabled(other, false);
 
-            var prompt = new WadToolAgentPrompt(host.Prompt, agentSwitch, activity, text);
-            var refused = Assert.ThrowsException<AgentRunRefusedException>(() => prompt.AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
+            var prompt = guard.Wrap(host.Prompt);
+            var refused = Assert.ThrowsException<AgentCallRefusedException>(() => prompt.AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
 
             Assert.AreEqual(plain, refused.Message);
             Assert.AreEqual(0, host.Prompt.Requests.Count);
@@ -295,7 +293,7 @@ public class WadToolAgentSwitchTests
             SetEnabled(other, true);
 
             var turnsOff = new HookPrompt(() => SetEnabled(other, false));
-            var late = Assert.ThrowsException<AgentRunRefusedException>(() => new WadToolAgentPrompt(turnsOff, agentSwitch, activity, text).AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
+            var late = Assert.ThrowsException<AgentCallRefusedException>(() => guard.Wrap(turnsOff).AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
 
             Assert.AreEqual(plain, late.Message);
             Assert.AreEqual(1, turnsOff.Asked, "The question was asked while the file said on.");
@@ -305,7 +303,7 @@ public class WadToolAgentSwitchTests
 
             var denies = new HookPrompt(static () => { }) { Decision = AgentApprovalDecision.Deny };
 
-            Assert.AreEqual(AgentApprovalDecision.Deny, new WadToolAgentPrompt(denies, agentSwitch, activity, text).AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
+            Assert.AreEqual(AgentApprovalDecision.Deny, guard.Wrap(denies).AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
         });
     }
 
@@ -338,17 +336,27 @@ public class WadToolAgentSwitchTests
     }
 
     [TestMethod]
-    public void TheBridgeOfTheHostAsksThroughTheChecksAndTheRegisteredPrompt()
+    public void TheBridgeOfTheHostAsksThroughTheChecksOfTheGuardAndTheRegisteredPrompt()
     {
         StaUiThread.Run(() =>
         {
-            using var host = new WadToolTestHost();
+            using var host = new WadToolTestHost(agentEnabled: true);
+            using var other = OpenOther(host);
             var bridge = host.Provider.GetRequiredService<AgentBridgeHost>();
-            object? prompt = typeof(AgentBridgeHost).GetField("_prompt", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(bridge);
-            object? inner = prompt?.GetType().GetField("_inner", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(prompt);
+            var prompt = typeof(AgentBridgeHost).GetField("_prompt", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(bridge) as IAgentApprovalPrompt;
+            var request = new AgentApprovalRequest("object.remove", "Remove objects", null, "client", null);
 
-            Assert.IsInstanceOfType(prompt, typeof(WadToolAgentPrompt));
-            Assert.AreSame(host.Prompt, inner, "The question that is asked is the registered one.");
+            Assert.IsNotNull(prompt, "The bridge has a question to ask.");
+
+            Task<AgentApprovalDecision> asking = prompt.AskAsync(request, CancellationToken.None);
+
+            Pump(asking);
+            Assert.AreEqual(1, host.Prompt.Requests.Count, "The question that is asked is the registered one.");
+
+            SetEnabled(other, false);
+
+            Assert.ThrowsException<AgentCallRefusedException>(() => prompt.AskAsync(request, CancellationToken.None).GetAwaiter().GetResult(), "The checks of the guard stand in front of it.");
+            Assert.AreEqual(1, host.Prompt.Requests.Count);
         });
     }
 
@@ -412,7 +420,7 @@ public class WadToolAgentSwitchTests
         {
             using var host = new WadToolTestHost(agentEnabled: true);
             var shell = host.Provider.GetRequiredService<WadToolShell>();
-            var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<WadToolAgentGate>().Begin);
+            var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<AgentRunGuard>().Begin);
             var wad = WadFixture.Create();
             CommandRunResult? during = null;
 
@@ -440,7 +448,7 @@ public class WadToolAgentSwitchTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost(agentEnabled: true);
-            var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<WadToolAgentGate>().Begin);
+            var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<AgentRunGuard>().Begin);
             var wad = WadFixture.Create();
             var source = WadFixture.CreateSource();
             CommandRunResult? during = null;
@@ -498,35 +506,15 @@ public class WadToolAgentSwitchTests
     }
 
     [TestMethod]
-    public void TheUserRunScopeCountsWhatTheUserDoesOutsideACommand()
-    {
-        var activity = new WadToolRunActivity();
-
-        Assert.IsFalse(activity.IsUserRunInProgress);
-
-        using (activity.BeginUserRun())
-        {
-            Assert.IsTrue(activity.IsUserRunInProgress);
-
-            using (activity.BeginUserRun())
-                Assert.IsTrue(activity.IsUserRunInProgress);
-
-            Assert.IsTrue(activity.IsUserRunInProgress, "The inner scope ended, the outer one has not.");
-        }
-
-        Assert.IsFalse(activity.IsUserRunInProgress);
-    }
-
-    [TestMethod]
     public void AFileThatGoesOffWhileTheQuestionWaitsForTheUserIsRefusedBeforeAnyBoxIsShown()
     {
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost(agentEnabled: true);
             using var other = OpenOther(host);
-            var activity = host.Provider.GetRequiredService<WadToolRunActivity>();
+            var activity = host.Provider.GetRequiredService<UserRunActivity>();
             var text = host.Provider.GetRequiredService<ILocalizationService>();
-            var prompt = new WadToolAgentPrompt(host.Prompt, host.Provider.GetRequiredService<AgentToolSwitch>(), activity, text);
+            var prompt = host.Provider.GetRequiredService<AgentRunGuard>().Wrap(host.Prompt);
             var request = new AgentApprovalRequest("object.remove", "Remove objects", null, "client", null);
             var user = activity.BeginUserRun();
 
@@ -539,9 +527,9 @@ public class WadToolAgentSwitchTests
             SetEnabled(other, false);
             user.Dispose();
 
-            var refused = Assert.ThrowsException<AgentRunRefusedException>(() => Pump(asking));
+            var refused = Assert.ThrowsException<AgentCallRefusedException>(() => Pump(asking));
 
-            Assert.AreEqual(text["~WadToolCommands.AgentSwitchedOff"], refused.Message);
+            Assert.AreEqual(text["~WadToolCommands.AgentClosed"], refused.Message);
             Assert.AreEqual(0, host.Prompt.Requests.Count, "The check after the wait refused before any box was shown.");
         });
     }
@@ -552,8 +540,8 @@ public class WadToolAgentSwitchTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost(agentEnabled: true);
-            var activity = host.Provider.GetRequiredService<WadToolRunActivity>();
-            var prompt = new WadToolAgentPrompt(host.Prompt, host.Provider.GetRequiredService<AgentToolSwitch>(), activity, host.Provider.GetRequiredService<ILocalizationService>());
+            var activity = host.Provider.GetRequiredService<UserRunActivity>();
+            var prompt = host.Provider.GetRequiredService<AgentRunGuard>().Wrap(host.Prompt);
             var request = new AgentApprovalRequest("object.remove", "Remove objects", null, "client", null);
             var user = activity.BeginUserRun();
 

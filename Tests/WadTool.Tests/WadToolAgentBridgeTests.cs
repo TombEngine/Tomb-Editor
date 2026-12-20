@@ -283,7 +283,7 @@ public class WadToolAgentBridgeTests
         {
             using var host = new WadToolTestHost(agentEnabled: true);
             var wad = WadFixture.Create();
-            var gate = host.Provider.GetRequiredService<WadToolAgentGate>();
+            var gate = host.Provider.GetRequiredService<AgentRunGuard>();
             var agent = host.Host.CreateRunner(gate.Begin);
             var arguments = new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]);
             CommandRunResult? during = null;

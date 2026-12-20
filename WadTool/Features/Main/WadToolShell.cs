@@ -6,7 +6,7 @@ using System.Linq;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
-using WadTool.Agent;
+using TombLib.Workbench.AgentBridge;
 using WadTool.History;
 using WadTool.Operations;
 using WadTool.Services;
@@ -46,7 +46,7 @@ public sealed class WadToolShell : IDisposable
     private readonly WadToolClass _tool;
     private readonly IWadToolDialogs _dialogs;
     private readonly WadHistory _history;
-    private readonly WadToolRunActivity _activity;
+    private readonly UserRunActivity _activity;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
@@ -54,7 +54,7 @@ public sealed class WadToolShell : IDisposable
     /// <param name="dialogs">The dialogs and windows that the interactive operations open.</param>
     /// <param name="history">The undo history of the destination wad, which every operation that changes the wad records its step in.</param>
     /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
-    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs, WadHistory history, WadToolRunActivity activity)
+    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs, WadHistory history, UserRunActivity activity)
     {
         _tool = tool;
         _dialogs = dialogs;

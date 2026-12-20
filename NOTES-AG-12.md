@@ -13,6 +13,8 @@ Compilers or WinForms):
 - `SurfaceShape`, `RoomCell`, `LevelSpace`, `ColumnSpan`, `PointProbe` - collision surfaces (ghost blocks and
   diagonal splits included), heights at any point of a sector, and the vertical column at a world point through
   floor and ceiling portals (base rooms only; flip maps are not followed).
+  Changed by W2-CLEAN: `SurfaceShape` is now `TombLib.LevelData.Analysis.SurfaceShape` (one folder up, shared with the
+  text views of AG-13), and its tests are `Tests/TombLib.Tests/LevelData/Analysis/SurfaceShapeTests.cs`.
 - `MovementRules`, `Move`, `MoveKind` - what Lara can do across each side of a sector: walk, crawl, climb, ladder,
   drop, swim, enter or leave water; or wall, too high, too low, fall, deadly, slope, no surface.
 - `JumpReach` - lands / needs grab / cannot reach, with gap and rise margins, what blocks the jump and where.

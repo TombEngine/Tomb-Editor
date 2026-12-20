@@ -1,11 +1,12 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.Tests.LevelData.Analysis.Spatial;
+namespace TombLib.Tests.LevelData.Analysis;
 
 /// <summary>
 /// The heights that <see cref="SurfaceShape"/> reads inside a sector agree with the triangles that the editor builds for the floors and ceilings, so the
@@ -63,6 +64,29 @@ public class SurfaceShapeTests
         }
 
         Assert.IsTrue(checkedTriangles > 40, "The room has its floor and ceiling triangles: " + checkedTriangles);
+    }
+
+    [TestMethod]
+    public void APointOnTheDiagonalOfADiagonalStepIsReadOnTheStepWhenAsked_AndOtherwiseOnTheTriangleOfTheHigherZ()
+    {
+        // The step corner is 1024, the two corners on the diagonal 512 and the opposite corner, the flat triangle, 0; the middle of the sector is on the diagonal.
+        (SectorSurface Surface, float Default)[] steps =
+        [
+            (new SectorSurface { DiagonalSplit = DiagonalSplit.XnZp, XnZp = 1024, XpZp = 512, XpZn = 0, XnZn = 512 }, 512.0f),
+            (new SectorSurface { DiagonalSplit = DiagonalSplit.XpZp, XnZp = 512, XpZp = 1024, XpZn = 512, XnZn = 0 }, 512.0f),
+            (new SectorSurface { DiagonalSplit = DiagonalSplit.XpZn, XnZp = 0, XpZp = 512, XpZn = 1024, XnZn = 512 }, 0.0f),
+            (new SectorSurface { DiagonalSplit = DiagonalSplit.XnZn, XnZp = 512, XpZp = 0, XpZn = 512, XnZn = 1024 }, 0.0f)
+        ];
+
+        foreach ((SectorSurface surface, float expected) in steps)
+        {
+            SurfaceShape shape = SurfaceShape.Of(surface);
+            string split = surface.DiagonalSplit.ToString();
+
+            Assert.AreEqual(0, shape.FlatPartHeight, split);
+            Assert.AreEqual(512.0f, shape.HeightAt(0.5f, 0.5f, diagonalOnStep: true), split + ": the step, asked for.");
+            Assert.AreEqual(expected, shape.HeightAt(0.5f, 0.5f), split + ": the triangle of the higher Z holds the diagonal.");
+        }
     }
 
     [TestMethod]

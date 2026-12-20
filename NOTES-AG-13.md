@@ -47,6 +47,9 @@ Layering:
   triangle, and the height cell), `TextGrid` (aligned rows), `PortalLetters`, `ClickText`, and the plain records `TextLayer`,
   `LegendEntry`, `MapPortal`, `RoomMapView`, `RoomSectionView`. No UI, graphics, compiler or editor dependency; the TombLib
   layering tests pass. The records that go into the answers carry `[Description]` so the schema describes every field.
+  Changed by W2-CLEAN: the text views' own `SurfaceShape` is gone. They read the shared
+  `TombLib.LevelData.Analysis.SurfaceShape` of AG-12 (the section with `HeightAt(u, v, diagonalOnStep: true)`), and the
+  height cell is `ClickText.HeightCell`.
 - The commands in `TombEditor/Commands/TextViews/` only check the arguments (with the agent-facing messages of the other groups),
   call the renderers, add the object addresses (`ObjectAddressBook`) and the fingerprint (`QueryFingerprint`).
 - The grid format is meant to be the one AG-25 reads back (rooms from a text blueprint).
