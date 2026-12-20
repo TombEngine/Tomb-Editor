@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.TextViews;
@@ -29,8 +28,8 @@ public static class RoomTextMap
         "Seen from above, one cell per sector: north (+z) is up and east (+x) is right. The first row of a grid names the columns (x); every other row "
         + "starts with its z. Heights are in clicks of 256 units, relative to the y of the room.";
 
-    private const char Wall = '#';
-    private const char Empty = '.';
+    private const char Wall = MapCells.Wall;
+    private const char Empty = MapCells.Floor;
     private const char Several = '+';
 
     private static readonly (char Symbol, string Meaning)[] s_flagMarks =
@@ -81,6 +80,13 @@ public static class RoomTextMap
 
         return new RoomMapView(area, area == asked ? null : DescribeCut(room, asked, area), drawn, portals, objects);
     }
+
+    /// <summary>Gets the letter that the grids mark a portal of a room with.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="portal">A portal of the room.</param>
+    /// <returns>The letter, or <c>?</c> for a portal beyond the letters of the room.</returns>
+    public static char PortalLetter(Room room, PortalInstance portal)
+        => new PortalLetters(room).Of(portal);
 
     /// <summary>Gets the symbol of a kind of object in the objects grid.</summary>
     /// <param name="kind">The kind.</param>
@@ -172,19 +178,7 @@ public static class RoomTextMap
         public TextLayer Plan()
         {
             var used = new HashSet<string>(StringComparer.Ordinal);
-            IReadOnlyList<string> rows = Draw(used, (sector, x, z) =>
-            {
-                if (sector.WallPortal is { } wallPortal)
-                    return _letters.Of(wallPortal).ToString();
-
-                if (sector.IsFullWall)
-                    return Wall.ToString();
-
-                if (sector.Type == SectorType.Wall)
-                    return DiagonalWallSymbol(sector.Floor.DiagonalSplit).ToString();
-
-                return FloorOpening(sector, x, z) is { } floorPortal ? _letters.Of(floorPortal).ToString() : Empty.ToString();
-            });
+            IReadOnlyList<string> rows = Draw(used, (_, x, z) => MapCells.Plan(_room, _letters, x, z));
 
             List<LegendEntry> legend = Legend(used,
             [
@@ -203,21 +197,7 @@ public static class RoomTextMap
         {
             string surface = floor ? "floor" : "ceiling";
             var used = new HashSet<string>(StringComparer.Ordinal);
-            IReadOnlyList<string> rows = Draw(used, (sector, x, z) =>
-            {
-                if (sector.WallPortal is { } wallPortal)
-                    return _letters.Of(wallPortal).ToString();
-
-                if (sector.IsFullWall)
-                    return Wall.ToString();
-
-                if ((floor ? FloorOpening(sector, x, z) : CeilingOpening(sector, x, z)) is { } portal)
-                    return _letters.Of(portal).ToString();
-
-                SectorSurface shape = floor ? sector.Floor : sector.Ceiling;
-
-                return sector.Type == SectorType.Wall ? ClickText.Format(SurfaceShape.FlatPartHeight(shape)) : SurfaceShape.Cell(shape);
-            }, HeightPattern);
+            IReadOnlyList<string> rows = Draw(used, (_, x, z) => MapCells.Height(_room, _letters, x, z, floor), HeightPattern);
 
             List<LegendEntry> legend = Legend(used,
             [
@@ -293,22 +273,6 @@ public static class RoomTextMap
             });
         }
 
-        private PortalInstance? FloorOpening(Sector sector, int x, int z)
-        {
-            if (sector.FloorPortal is not { } portal)
-                return null;
-
-            return _room.GetFloorRoomConnectionInfo(new VectorInt2(x, z)).AnyType == Room.RoomConnectionType.NoPortal ? null : portal;
-        }
-
-        private PortalInstance? CeilingOpening(Sector sector, int x, int z)
-        {
-            if (sector.CeilingPortal is not { } portal)
-                return null;
-
-            return _room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z)).AnyType == Room.RoomConnectionType.NoPortal ? null : portal;
-        }
-
         private static string HeightPattern(string cell)
         {
             for (int index = 1; index < cell.Length; index++)
@@ -322,17 +286,6 @@ public static class RoomTextMap
 
         private static List<LegendEntry> Legend(HashSet<string> used, IEnumerable<(string Symbol, string Meaning)> known)
             => [.. known.Where(entry => used.Contains(entry.Symbol)).Select(static entry => new LegendEntry(entry.Symbol, entry.Meaning))];
-
-        private static char DiagonalWallSymbol(DiagonalSplit split)
-        {
-            return split switch
-            {
-                DiagonalSplit.XnZp => 'F',
-                DiagonalSplit.XpZp => '7',
-                DiagonalSplit.XnZn => 'L',
-                _ => 'J'
-            };
-        }
 
         private static bool HasMark(Sector sector, char symbol)
         {
