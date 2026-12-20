@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Spatial;
 using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Agent;
@@ -14,7 +15,8 @@ namespace TombEditor.Agent;
 /// <remarks>
 /// <para>
 /// The list holds the cores of the command groups and nothing else: the Queries that read the level back (<c>level.summary</c>, <c>rooms.list</c>, <c>rooms.get</c>, <c>sectors.get</c>,
-/// <c>objects.list</c>, <c>objects.get</c>, and the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>, <c>eventSets.list</c> and <c>textures.list</c>) and the
+/// <c>objects.list</c>, <c>objects.get</c>, the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>, <c>eventSets.list</c> and <c>textures.list</c>, and the
+/// spatial queries <c>space.at</c>, <c>space.sector</c>, <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>) and the
 /// Actions that change the rooms, the sectors, the geometry and the objects. Every one of them takes its rooms, sectors and objects as arguments and never reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
 /// </para>
@@ -58,6 +60,14 @@ public static class TombEditorAgentRules
         LevelInfoCommandIds.ListVolumes,
         LevelInfoCommandIds.ListEventSets,
         LevelInfoCommandIds.ListTextures,
+
+        // Space.
+        SpatialCommandIds.At,
+        SpatialCommandIds.Sector,
+        SpatialCommandIds.Connection,
+        SpatialCommandIds.Route,
+        SpatialCommandIds.Jump,
+        SpatialCommandIds.LineOfSight,
 
         // Rooms.
         RoomCommandIds.List,
