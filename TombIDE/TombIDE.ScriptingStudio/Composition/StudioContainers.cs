@@ -58,7 +58,7 @@ public sealed class StudioContainers : IAsyncDisposable
 	}
 
 	/// <summary>
-	/// Gets the agent settings of the suite that every studio shares. The bridge of the shell reads its switch and command choices here, with no project open as well, so it never
+	/// Gets the agent settings of the suite that every studio shares. The bridge of the shell reads its switch and mode here, with no project open as well, so it never
 	/// writes away a change that the Options window of a studio made.
 	/// </summary>
 	public SuiteAgentSettingsStore AgentSettings => _agentSettings;

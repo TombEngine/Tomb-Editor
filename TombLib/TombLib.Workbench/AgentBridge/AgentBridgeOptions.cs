@@ -54,9 +54,9 @@ public sealed record AgentBridgeOptions
     public Func<CommandDescriptor, bool>? IsOpenFor { get; init; }
 
     /// <summary>
-    /// Gets the check whether the allowed actions of an agent run without asking the user (auto mode), or <see langword="null"/> for never. It runs on the thread that runs the
-    /// command handlers, once for each action an agent asks to run that has no approval yet, so a change of the mode applies to the next call. A query never asks the user,
-    /// whatever it answers.
+    /// Gets the check whether an action of an agent runs without asking the user, as the mode of the tool says (<see cref="AgentToolSwitch.RunsWithoutAsking"/>), or
+    /// <see langword="null"/> to ask about every action. It runs on the thread that runs the command handlers, once for each action an agent asks to run that has no approval
+    /// yet, so a change of the mode applies to the next call. A query never asks the user, whatever it answers.
     /// </summary>
-    public Func<bool>? IsAutoMode { get; init; }
+    public Func<CommandDescriptor, bool>? RunsWithoutAsking { get; init; }
 }

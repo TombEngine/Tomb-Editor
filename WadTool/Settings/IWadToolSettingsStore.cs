@@ -32,12 +32,6 @@ public interface IWadToolSettingsStore
     void Update(Func<WadToolSettings, WadToolSettings> change);
 
     /// <summary>
-    /// Reads the switch of the agent bridge that the settings file of an earlier version kept, before the switch moved to the agent settings of the suite.
-    /// </summary>
-    /// <returns><see langword="true"/> when the file says that the bridge was on; otherwise, and for a store that has no file, <see langword="false"/>.</returns>
-    bool ReadEarlierAgentSwitch();
-
-    /// <summary>
     /// Writes the document again when an earlier write failed (the file was locked at the time, for one) and no change has taken it along since. It does nothing when everything is
     /// written, or when the store never writes. It does not throw. A retry that wrote raises <see cref="Changed"/>, because the merge may have brought values of another instance.
     /// </summary>

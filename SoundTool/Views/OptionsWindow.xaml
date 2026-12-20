@@ -21,7 +21,7 @@
             <ListBoxItem Content="{tomb:Localize Agents}" Visibility="{Binding HasAgents, Converter={StaticResource BoolToVisConverter}}" />
         </ListBox>
 
-        <!--  AI agents page: the switch, auto mode and the commands of SoundTool in the agent settings of the suite, which Apply and OK write.  -->
+        <!--  AI agents page: the switch, the mode and Advanced of SoundTool in the agent settings of the suite, which Apply and OK write, and the Copy agent setup of the suite.  -->
         <ScrollViewer Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <ScrollViewer.Style>
                 <Style TargetType="ScrollViewer">
@@ -33,7 +33,10 @@
                     </Style.Triggers>
                 </Style>
             </ScrollViewer.Style>
-            <agentBridge:AgentToolOptionsView DataContext="{Binding Agents}" />
+            <spaced:SpacedStackPanel DataContext="{Binding Agents}" Spacing="{StaticResource Metric_LargeThicknessWidth}">
+                <agentBridge:AgentToolOptionsView />
+                <agentBridge:AgentSetupView />
+            </spaced:SpacedStackPanel>
         </ScrollViewer>
 
         <!--  File types page: the program that opens each file type of the suite. Its action acts at once, so Apply, Cancel and the reset of the page do not touch it.  -->

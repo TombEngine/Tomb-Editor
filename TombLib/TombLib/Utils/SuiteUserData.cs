@@ -49,7 +49,7 @@ public static class SuiteUserData
     public static string SuiteThemeFile => Path.Combine(SharedFolder, "SuiteTheme.json");
 
     /// <summary>
-    /// Gets the settings file of the AI agents that every tool reads and writes: the master switch, the auto mode and the commands of each tool. It belongs to the account,
+    /// Gets the settings file of the AI agents that every tool reads and writes: the master switch, the mode and the choices about Auto of each tool. It belongs to the account,
     /// never to an installation, so a copied suite cannot arrive with an agent turned on.
     /// </summary>
     public static string AgentSettingsFile => Path.Combine(SharedFolder, "AgentSettings.json");

@@ -8,7 +8,7 @@ using WadTool.Commands;
 namespace WadTool.Agent;
 
 /// <summary>
-/// What WadTool tells an agent, and which of the commands that the rule lists start off until the user allows them.
+/// What WadTool tells an agent, and which of the commands that the rule lists Auto asks about until the user chooses otherwise.
 /// </summary>
 public static class WadToolAgentDefinition
 {
@@ -25,11 +25,11 @@ public static class WadToolAgentDefinition
         + "wrong animation. Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting "
         + "write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are "
         + "refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the "
-        + "moment: try again later. Only the commands that the user allowed are listed.";
+        + "moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
 
     /// <summary>
-    /// Gets the ids of the listed actions that write files or cannot be undone, so they start off. Every other listed command is recommended: the queries read only, and every
-    /// other listed action is an undo step of the user. A command that saves, exports or deletes a file belongs here.
+    /// Gets the ids of the listed actions that write files or cannot be undone, so Auto asks about them. Every other listed command is recommended: the queries read only, and
+    /// every other listed action is an undo step of the user. A command that saves, exports or deletes a file belongs here.
     /// </summary>
     /// <remarks>
     /// <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> write the files of the user; <c>wad.new</c> and <c>wad.open</c> replace the destination wad and end its undo history.

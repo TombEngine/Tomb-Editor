@@ -574,7 +574,7 @@
 		"Caption": "AI agents",
 		"CopySetup": "Copy Agent Setup",
 		"NotSaved": "The switch of TombIDE was not saved, so the agents stay as they were: {0}",
-		"Toggle": "Allow AI Agents to Use TombIDE",
+		"Toggle": "Let AI Agents Work in TombIDE",
 		"Review": {
 			"Accept": "Apply the selected changes",
 			"Caption": "Review the change of an agent",
@@ -919,7 +919,7 @@
 			"Workbench": "Window"
 		},
 		"Agents": {
-			"Keywords": "ai agents agent bridge mcp claude codex copilot assistant allow permissions auto mode setup"
+			"Keywords": "ai agents agent bridge mcp claude codex copilot assistant allow permissions auto ask full control mode advanced setup"
 		},
 		"FileTypes": {
 			"Keywords": "file types associations associate open with program default prj2 wad2 trproj use this copy"

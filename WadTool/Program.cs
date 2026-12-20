@@ -15,7 +15,6 @@ using TombLib.Services.Abstract;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -64,8 +63,6 @@ internal static class Program
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
 
-        // The agent settings of the suite are read before anything writes the settings of WadTool, whose file still holds the switch of an earlier version until then.
-        _ = provider.GetRequiredService<SuiteAgentSettingsStore>();
         using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
         settings.EndStartupLog();
         if (!DefaultPaths.CheckCatalog(DefaultPaths.EngineCatalogsDirectory, message => provider.GetRequiredService<IMessageService>().ShowError(message, "WadTool")))

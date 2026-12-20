@@ -12,15 +12,16 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// Runs the agent bridge of one tool as the suite settings file of the agents says: the bridge serves while the master switch of the tool is on, the rule of the bridge
-/// follows the command choices of the user, and the approval question speaks the language of the program.
+/// Runs the agent bridge of one tool as the suite settings file of the agents says: the bridge serves while the master switch of the tool is on, an agent reaches every
+/// command that the tool lists, the mode of the tool decides which calls ask the user (<see cref="AgentToolSwitch.RunsWithoutAsking"/>), and the approval question speaks the
+/// language of the program.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The bridge is off by default and registering it starts nothing. <see cref="Start"/> applies the settings once and then follows them: the file is shared by every tool
 /// and every window, so the store reports the writes of this process and, through its watcher, those of the others (the AI agents page of TombIDE switches every tool).
-/// The controller acts on a change of the switch only, so a start that fails (the name is in use by another window) is tried once per choice and not at every write. The
-/// rule is applied at every change, before anything else, so a command that was just taken away is out of reach at once.
+/// The controller acts on a change of the switch only, so a start that fails (the name is in use by another window) is tried once per choice and not at every write. A
+/// change of the mode needs no action: the bridge reads it at every call.
 /// </para>
 /// <para>
 /// The changes are applied one after the other on the UI thread. A start waits for the stop that is still closing the pipe, and opens the pipe only when the file on the
@@ -33,7 +34,6 @@ public sealed partial class AgentToolController : IDisposable
     private readonly AgentBridgeHost _bridge;
     private readonly SuiteAgentSettingsStore _settings;
     private readonly AgentToolSwitch _switch;
-    private readonly Lazy<AgentPermissionSet> _permissions;
     private readonly IAgentApprovalPrompt _prompt;
     private readonly ILocalizationService _text;
     private readonly IUiDispatcher _dispatcher;
@@ -50,8 +50,7 @@ public sealed partial class AgentToolController : IDisposable
     /// </summary>
     /// <param name="bridge">The bridge host of the tool, which is off.</param>
     /// <param name="settings">The suite settings file of the agents.</param>
-    /// <param name="agentSwitch">Reads the switch of the tool from the file on the disk.</param>
-    /// <param name="permissions">Builds the commands an agent can reach, once the catalog of the tool is complete; it runs at <see cref="Start"/>.</param>
+    /// <param name="agentSwitch">Reads the switch and the mode of the tool from the file on the disk, and holds the commands an agent can reach, which are read at <see cref="Start"/>.</param>
     /// <param name="prompt">The question that asks the user before an agent runs a command; the controller gives it the texts of the program.</param>
     /// <param name="text">The texts.</param>
     /// <param name="dispatcher">The UI dispatcher, which the changes are applied on.</param>
@@ -62,7 +61,6 @@ public sealed partial class AgentToolController : IDisposable
         AgentBridgeHost bridge,
         SuiteAgentSettingsStore settings,
         AgentToolSwitch agentSwitch,
-        Func<AgentPermissionSet> permissions,
         IAgentApprovalPrompt prompt,
         ILocalizationService text,
         IUiDispatcher dispatcher,
@@ -73,7 +71,6 @@ public sealed partial class AgentToolController : IDisposable
         _bridge = bridge;
         _settings = settings;
         _switch = agentSwitch;
-        _permissions = new Lazy<AgentPermissionSet>(permissions);
         _prompt = prompt;
         _text = text;
         _dispatcher = dispatcher;
@@ -91,8 +88,8 @@ public sealed partial class AgentToolController : IDisposable
     /// <summary>Gets the suite settings file of the agents.</summary>
     public SuiteAgentSettingsStore Settings => _settings;
 
-    /// <summary>Gets the commands an agent can reach, with their recommendations, which the Options window lists.</summary>
-    public AgentPermissionSet Permissions => _permissions.Value;
+    /// <summary>Gets the commands an agent can reach, with their recommendations for Auto, which the Options window lists.</summary>
+    public AgentPermissionSet Permissions => _switch.Permissions;
 
     /// <summary>Gets a task that ends when the changes that were asked for so far are applied, for the tests.</summary>
     public Task WhenIdle => _pending;
@@ -105,10 +102,8 @@ public sealed partial class AgentToolController : IDisposable
 
         _isStarted = true;
 
-        AgentToolSettings current = _settings.Get(Tool.Id);
-
-        _bridge.AllowRule = Permissions.CreateRule(current);
-        _appliedEnabled = current.Enabled;
+        _bridge.AllowRule = Permissions.Rule;
+        _appliedEnabled = _settings.Get(Tool.Id).Enabled;
 
         UpdateApprovalTexts();
 
@@ -137,20 +132,21 @@ public sealed partial class AgentToolController : IDisposable
     }
 
     /// <summary>
-    /// The Stop of the status of an agent: auto mode of the tool goes off, so the next action of an agent asks the user again, and the sessions of the agents end, which
-    /// cancels the command they run and drops every approval they had. A bridge that was serving listens again, unless the switch went off while the pipe was closing.
+    /// The Stop of the status of an agent: the tool goes to <see cref="AgentMode.AskBeforeEveryEdit"/>, so the next edit of an agent asks the user again, and the sessions of
+    /// the agents end, which cancels the command they run and drops every approval they had. A bridge that was serving listens again, unless the switch went off while the
+    /// pipe was closing.
     /// </summary>
     /// <returns>A task that ends when the agents are disconnected and the bridge listens again or stays closed.</returns>
     /// <remarks>The stop is a step of the queue of the changes, so a change of the switch that comes meanwhile is applied after it and has the last word.</remarks>
     public Task StopAgentsAsync()
     {
-        // The bridge reads auto mode from the file on the disk, so the file decides, not what this process read last: another window may have turned it on.
-        if (_settings.ReadFresh(Tool.Id) is not { AutoMode: false })
+        // The bridge reads the mode from the file on the disk, so the file decides, not what this process read last: another window may have changed it.
+        if (_settings.ReadFresh(Tool.Id) is not { Mode: AgentMode.AskBeforeEveryEdit })
         {
-            AgentSettingsWriteResult result = _settings.Update(Tool.Id, static current => current with { AutoMode = false });
+            AgentSettingsWriteResult result = _settings.Update(Tool.Id, static current => current with { Mode = AgentMode.AskBeforeEveryEdit });
 
             if (!result.IsSaved)
-                LogAutoModeNotSaved(_logger, Tool.Id, result.Reason);
+                LogModeNotSaved(_logger, Tool.Id, result.Reason);
         }
 
         _pending = RestartAsync(_pending);
@@ -190,8 +186,8 @@ public sealed partial class AgentToolController : IDisposable
     [LoggerMessage(Level = LogLevel.Warning, Message = "The agent bridge of {Tool} could not be switched.")]
     private static partial void LogSwitchFailed(ILogger logger, string tool, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Auto mode of {Tool} could not be turned off in the settings file: {Reason}")]
-    private static partial void LogAutoModeNotSaved(ILogger logger, string tool, string? reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{Tool} could not be set to ask before every edit in the settings file: {Reason}")]
+    private static partial void LogModeNotSaved(ILogger logger, string tool, string? reason);
 
     private void Detach()
     {
@@ -217,8 +213,6 @@ public sealed partial class AgentToolController : IDisposable
             return;
 
         AgentToolSettings current = _settings.Get(Tool.Id);
-
-        _bridge.AllowRule = Permissions.CreateRule(current);
 
         if (current.Enabled == _appliedEnabled)
             return;

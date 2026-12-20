@@ -1,11 +1,9 @@
-using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Hosting;
-using TombIDE.ScriptingStudio.Settings;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -15,8 +13,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The agent bridge in the life of a studio: it starts the controller that runs the bridge as the agent settings of the suite say, moves the agent settings of an earlier version into
-/// that file once, and gives the user the switch of TombIDE and the one Copy Agent Setup of the suite as commands.
+/// The agent bridge in the life of a studio: it starts the controller that runs the bridge as the agent settings of the suite say, and gives the user the switch of TombIDE and the
+/// one Copy Agent Setup of the suite as commands.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,15 +23,13 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// Windows account, so a project cannot turn it on.
 /// </para>
 /// </remarks>
-internal sealed partial class AgentBridgeController(
+internal sealed class AgentBridgeController(
 	AgentToolController controller,
 	AgentBridgeUserRequest request,
 	CommandHost host,
 	IStudioClipboard clipboard,
 	IMessageBoxService messages,
-	ILocalizationService localization,
-	StudioSettingsOptions options,
-	ILogger<AgentBridgeController> logger) : IStudioStartupStep, IStudioStopStep, IDisposable
+	ILocalizationService localization) : IStudioStartupStep, IStudioStopStep, IDisposable
 {
 	private IDisposable? _registration;
 	private bool _isStarted;
@@ -47,8 +43,6 @@ internal sealed partial class AgentBridgeController(
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		MoveInEarlierSettings();
-
 		_registration = host.Register("studio.agentBridge", [CreateToggleCommand(), CreateCopySetupCommand()]);
 
 		controller.Settings.Changed += HandleSettingsChanged;
@@ -74,23 +68,6 @@ internal sealed partial class AgentBridgeController(
 		controller.Settings.Changed -= HandleSettingsChanged;
 		controller.Dispose();
 		_registration?.Dispose();
-	}
-
-	[LoggerMessage(Level = LogLevel.Warning, Message = "The agent settings of an earlier version did not move into the agent settings of the suite: {Reason}")]
-	private static partial void LogNotMovedIn(ILogger logger, string? reason);
-
-	// Earlier versions kept the switch and the permissions in an account file of TombIDE. They move once, when the suite file has no entry for TombIDE yet, and the old file stays as it is.
-	private void MoveInEarlierSettings()
-	{
-		if (options.EarlierAgentSettingsFile is not { } earlierFile)
-			return;
-
-		AgentSettingsWriteResult result = controller.Settings.MoveInEarlierSettings(
-			controller.Tool.Id,
-			() => StudioAgentDefinition.ReadEarlierSettings(earlierFile, controller.Permissions));
-
-		if (!result.IsSaved)
-			LogNotMovedIn(logger, result.Reason);
 	}
 
 	// The check mark of the switch follows the file, which the Options window, another window or another tool of the suite may write.

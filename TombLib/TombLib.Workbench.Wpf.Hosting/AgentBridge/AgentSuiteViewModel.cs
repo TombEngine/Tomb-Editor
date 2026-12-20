@@ -9,12 +9,13 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// The AI agents page: every tool of the suite with its master switch and auto mode, the commands of the tools that the program showing the page serves, and the one Copy
-/// agent setup that writes the entries of all tools at once.
+/// The AI agents page: every tool of the suite with the same control as in its own options (the switch, the mode and Advanced), and the one Copy agent setup that writes
+/// the entries of all tools at once.
 /// </summary>
 /// <remarks>
 /// Each tool is a draft of its own (<see cref="AgentToolOptionsViewModel"/>), written by Apply as the changes of the user, so a tool that runs while the page is open follows
-/// the switch through the shared settings file. The commands of a tool that another program serves are set in the options of that program, because only it knows them.
+/// the switch and the mode through the shared settings file. What Auto allows of a tool that another program serves is customized in the options of that program, because
+/// only it knows the commands.
 /// </remarks>
 public sealed class AgentSuiteViewModel : ObservableObject
 {
@@ -23,7 +24,7 @@ public sealed class AgentSuiteViewModel : ObservableObject
     /// </summary>
     /// <param name="settings">The suite settings file of the agents.</param>
     /// <param name="homeTool">The tool that shows the page.</param>
-    /// <param name="permissions">The tools that the program serves, the home tool among them, each with its commands; the other tools show their switches only.</param>
+    /// <param name="permissions">The tools that the program serves, the home tool among them, each with its commands; the other tools show their switches and modes only.</param>
     /// <param name="createLocalization">Makes an instance of the localization service for each model, which keys it to its own texts.</param>
     /// <param name="request">Marks the writes of Apply as the user's request, or <see langword="null"/>.</param>
     /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="AgentSetupClipboard.TryCopy"/>.</param>
@@ -52,7 +53,7 @@ public sealed class AgentSuiteViewModel : ObservableObject
     /// <summary>Gets every tool of the suite, in the order of the page.</summary>
     public IReadOnlyList<AgentToolOptionsViewModel> Tools { get; }
 
-    /// <summary>Gets the tool that shows the page, whose commands the page lists.</summary>
+    /// <summary>Gets the tool that shows the page, whose model copies the setup of the suite.</summary>
     public AgentToolOptionsViewModel HomeTool { get; }
 
     /// <summary>Gets a value indicating whether a tool holds changes that Apply would write.</summary>
@@ -77,7 +78,7 @@ public sealed class AgentSuiteViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Puts every tool to the defaults in the drafts: the switches and auto mode off, and the command choices of every tool dropped, those of the other tools too. Apply
+    /// Puts every tool to the defaults in the drafts: the switches off, the modes Auto, and the choices about Auto of every tool dropped, those of the other tools too. Apply
     /// writes them.
     /// </summary>
     public void ResetToDefaults()

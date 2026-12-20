@@ -7,8 +7,8 @@ using TombLib.Workbench.AgentBridge;
 namespace TombLib.Workbench.Tests.AgentBridge;
 
 /// <summary>
-/// The agent settings of the suite: one file that every tool and window shares, read fresh where a call of an agent depends on it (anything that is not a clear "on" is off), merged
-/// on write so one tool never takes back the choice of another, and filled once from the settings of earlier versions. The recommended commands and the setup of the agents too.
+/// The agent settings of the suite: one file that every tool and window shares, read fresh where a call of an agent depends on it (anything that is not a clear "on" is off, and
+/// anything that is not a clear mode asks), and merged on write so one tool never takes back the choice of another. The modes, what Auto allows and the setup of the agents too.
 /// </summary>
 [TestClass]
 public class SuiteAgentSettingsTests
@@ -39,7 +39,7 @@ public class SuiteAgentSettingsTests
         foreach (AgentTool tool in AgentTools.All)
         {
             Assert.IsFalse(store.Get(tool.Id).Enabled, tool.Id);
-            Assert.IsFalse(store.Get(tool.Id).AutoMode, tool.Id);
+            Assert.AreEqual(AgentMode.Auto, store.Get(tool.Id).Mode, tool.Id + " starts in Auto once its switch is turned on.");
             Assert.AreEqual(AgentSwitchState.Off, store.ReadSwitch(tool.Id), "A missing file says off, clearly.");
         }
 
@@ -72,31 +72,40 @@ public class SuiteAgentSettingsTests
     }
 
     [TestMethod]
-    public void TheSwitchOfAToolIsAllowedOnlyWhenThisProcessAndTheFileBothSayOn_AndAutoModeLikewise()
+    public void TheSwitchOfAToolIsAllowedOnlyWhenThisProcessAndTheFileBothSayOn_AndACallRunsWithoutAskingOnlyWhenBothSaySo()
     {
         using var store = Open();
         using var other = Open();
-        var wadTool = new AgentToolSwitch(store, AgentTools.WadTool);
+        var wadTool = new AgentToolSwitch(store, AgentTools.WadTool, CreatePermissions);
+        CommandDescriptor save = Action("file.save");
 
         Assert.IsFalse(wadTool.IsAllowed(), "Off by default.");
+        Assert.IsFalse(wadTool.RunsWithoutAsking(save));
 
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true, AutoMode = true });
+        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
 
         Assert.IsTrue(wadTool.IsAllowed());
-        Assert.IsTrue(wadTool.IsAutoMode());
+        Assert.IsTrue(wadTool.RunsWithoutAsking(save));
 
-        // Another process turned auto mode off and this one has not read it yet: the file wins.
-        _ = other.Update(AgentTools.WadToolId, static current => current with { AutoMode = false });
+        // Another process went back to Auto, which asks about saving, and this one has not read it yet: the file wins.
+        _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.Auto });
 
-        Assert.IsTrue(store.Get(AgentTools.WadToolId).AutoMode, "This process has not heard of it.");
-        Assert.IsFalse(wadTool.IsAutoMode(), "The file says no auto mode.");
+        Assert.AreEqual(AgentMode.FullControl, store.Get(AgentTools.WadToolId).Mode, "This process has not heard of it.");
+        Assert.IsFalse(wadTool.RunsWithoutAsking(save), "The file says Auto, which asks about saving.");
         Assert.IsTrue(wadTool.IsAllowed());
+
+        // This process says Auto and the file says Full control: the call asks too.
+        _ = store.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.Auto });
+        _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.FullControl });
+
+        Assert.IsFalse(wadTool.RunsWithoutAsking(save));
 
         // Another process turned the switch off: no call goes through.
+        store.Reload();
         _ = other.Update(AgentTools.WadToolId, static current => current with { Enabled = false });
 
         Assert.IsFalse(wadTool.IsAllowed());
-        Assert.IsFalse(wadTool.IsAutoMode());
+        Assert.IsFalse(wadTool.RunsWithoutAsking(save));
 
         // This process says off and the file says on: off.
         _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = false });
@@ -105,6 +114,13 @@ public class SuiteAgentSettingsTests
         Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.WadToolId));
         Assert.IsFalse(store.Get(AgentTools.WadToolId).Enabled, "This process has not read the file again.");
         Assert.IsFalse(wadTool.IsAllowed());
+
+        // A file that cannot be read now never runs a call without a question.
+        store.Reload();
+        Assert.IsTrue(wadTool.RunsWithoutAsking(save));
+
+        using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.IsFalse(wadTool.RunsWithoutAsking(save));
     }
 
     [TestMethod]
@@ -114,7 +130,7 @@ public class SuiteAgentSettingsTests
         using var second = Open();
 
         _ = first.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
-        _ = second.Update(AgentTools.SoundToolId, static current => current with { Enabled = true, AutoMode = true });
+        _ = second.Update(AgentTools.SoundToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
 
         // A later version added something that this one does not know.
         JsonObject root = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
@@ -129,7 +145,7 @@ public class SuiteAgentSettingsTests
         using var fresh = Open();
 
         Assert.IsTrue(fresh.Get(AgentTools.WadToolId).Enabled);
-        Assert.IsTrue(fresh.Get(AgentTools.SoundToolId).AutoMode, "The write of the first store did not take back the choice of the second.");
+        Assert.AreEqual(AgentMode.FullControl, fresh.Get(AgentTools.SoundToolId).Mode, "The write of the first store did not take back the choice of the second.");
         Assert.IsTrue(fresh.Get(AgentTools.TombIdeId).Enabled);
 
         JsonObject after = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
@@ -156,44 +172,6 @@ public class SuiteAgentSettingsTests
     }
 
     [TestMethod]
-    public void TheSettingsOfAnEarlierVersionMoveInOnce_AndOnlyWhenSomethingWasOn()
-    {
-        using var store = Open();
-        int reads = 0;
-
-        Assert.IsTrue(store.MoveInEarlierSettings(AgentTools.WadToolId, () =>
-        {
-            reads++;
-
-            return AgentToolSettings.Off;
-        }).IsSaved);
-        Assert.IsFalse(File.Exists(FilePath), "Earlier settings that are all off write no file.");
-
-        Assert.IsTrue(store.MoveInEarlierSettings(AgentTools.WadToolId, () =>
-        {
-            reads++;
-
-            return AgentToolSettings.Off with { Enabled = true };
-        }).IsSaved);
-        Assert.IsTrue(store.Get(AgentTools.WadToolId).Enabled);
-        Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.WadToolId));
-
-        // The user turns it off; the earlier settings, which still say on, do not move in again.
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = false });
-
-        using var next = Open();
-
-        Assert.IsTrue(next.MoveInEarlierSettings(AgentTools.WadToolId, () =>
-        {
-            reads++;
-
-            return AgentToolSettings.Off with { Enabled = true };
-        }).IsSaved);
-        Assert.IsFalse(next.Get(AgentTools.WadToolId).Enabled);
-        Assert.AreEqual(2, reads, "The earlier settings are not even read once the file names the tool.");
-    }
-
-    [TestMethod]
     public void TheChangedEventFollowsTheValues_AndNotEveryRead()
     {
         using var store = Open();
@@ -209,11 +187,11 @@ public class SuiteAgentSettingsTests
         Assert.AreEqual(1, changes, "A read that finds the same values raises nothing.");
 
         using (var other = Open())
-            _ = other.Update(AgentTools.WadToolId, static current => current with { AutoMode = true });
+            _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.AskBeforeEveryEdit });
 
         store.ReloadIfReadable();
         Assert.AreEqual(2, changes);
-        Assert.IsTrue(store.Get(AgentTools.WadToolId).AutoMode);
+        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.Get(AgentTools.WadToolId).Mode);
 
         // A file that is in use for a moment changes nothing: the tools are not turned off until the next read.
         using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
@@ -224,36 +202,51 @@ public class SuiteAgentSettingsTests
     }
 
     [TestMethod]
-    public void TheRecommendedCommandsAreTheQueriesAndTheActionsThatDoNotWriteFiles_AndAChoiceKeepsOnlyWhatDiffers()
+    public void TheModeDecidesWhatAsks_AndAutoFollowsTheRecommendationsUntilTheUserChoosesOtherwise()
     {
-        CommandDescriptor[] catalog =
-        [
-            CommandDescriptor.Create<string>("doc.read", CommandKind.Query, static (_, _) => Task.FromResult("text")).WithTitle("Read"),
-            Action("edit.insert"),
-            Action("file.save"),
-            CommandDescriptor.CreateWithoutResult("palette.show", CommandKind.Interactive, static (_, _) => Task.CompletedTask).WithTitle("Palette")
-        ];
-
-        AgentPermissionSet permissions = AgentPermissionSet.FromCatalog(catalog, ["doc.read", "edit.insert", "file.save", "palette.show", "missing.command"], ["file.save", "doc.read"]);
+        AgentPermissionSet permissions = CreatePermissions();
 
         CollectionAssert.AreEqual(new[] { "doc.read", "edit.insert", "file.save" }, permissions.Permissions.Select(static permission => permission.CommandId).ToArray(), "An interactive or missing command is never listed.");
+        CollectionAssert.AreEquivalent(new[] { "doc.read", "edit.insert", "file.save" }, permissions.Rule.CommandIds.ToArray(), "An agent reaches every listed command in every mode.");
         Assert.IsTrue(permissions.Find("doc.read")!.IsRecommended, "A query is always recommended: it only reads.");
-        Assert.IsTrue(permissions.Find("edit.insert")!.IsRecommended);
-        Assert.IsFalse(permissions.Find("file.save")!.IsRecommended, "A command that writes a file starts off.");
+        Assert.IsFalse(permissions.Find("file.save")!.IsRecommended, "A command that writes a file asks in Auto.");
 
-        AgentToolSettings settings = AgentToolSettings.Off with { Enabled = true };
+        AgentToolSettings auto = AgentToolSettings.Off with { Enabled = true };
 
-        CollectionAssert.AreEquivalent(new[] { "doc.read", "edit.insert" }, permissions.CreateRule(settings).CommandIds.ToArray());
+        Assert.AreEqual(AgentMode.Auto, auto.Mode, "A switch that was just turned on is in Auto.");
+        CollectionAssert.AreEquivalent(new[] { "doc.read", "edit.insert" }, RunWithoutAsking(permissions, auto));
+        CollectionAssert.AreEquivalent(new[] { "doc.read" }, RunWithoutAsking(permissions, auto with { Mode = AgentMode.AskBeforeEveryEdit }), "Queries never ask.");
+        CollectionAssert.AreEquivalent(new[] { "doc.read", "edit.insert", "file.save" }, RunWithoutAsking(permissions, auto with { Mode = AgentMode.FullControl }), "Nothing asks, the commands that are off by default included.");
+        Assert.AreEqual(0, RunWithoutAsking(permissions, AgentToolSettings.Off with { Mode = AgentMode.FullControl }).Length, "Nothing runs while the switch is off.");
+        Assert.IsFalse(permissions.RunsWithoutAsking(auto with { Mode = AgentMode.FullControl }, "file.delete"), "A command that the tool does not list never runs.");
 
-        settings = settings.WithCommand(permissions.Find("file.save")!, allowed: true).WithCommand(permissions.Find("edit.insert")!, allowed: false);
+        AgentToolSettings customized = auto.WithAutoChoice(permissions.Find("file.save")!, runsWithoutAsking: true).WithAutoChoice(permissions.Find("edit.insert")!, runsWithoutAsking: false);
 
-        CollectionAssert.AreEquivalent(new[] { "doc.read", "file.save" }, permissions.CreateRule(settings).CommandIds.ToArray());
-        Assert.AreEqual(2, settings.CommandChoices.Count);
+        CollectionAssert.AreEquivalent(new[] { "doc.read", "file.save" }, RunWithoutAsking(permissions, customized));
+        CollectionAssert.AreEquivalent(new[] { "doc.read" }, RunWithoutAsking(permissions, customized with { Mode = AgentMode.AskBeforeEveryEdit }), "The choices are about Auto only.");
+        Assert.AreEqual(2, customized.AutoChoices.Count);
 
-        settings = settings.WithCommand(permissions.Find("edit.insert")!, allowed: true);
+        customized = customized.WithAutoChoice(permissions.Find("edit.insert")!, runsWithoutAsking: true);
 
-        Assert.AreEqual(1, settings.CommandChoices.Count, "A choice that equals the recommendation is not kept, so a later recommendation applies.");
-        Assert.AreEqual(0, settings.WithRecommendedCommands().CommandChoices.Count);
+        Assert.AreEqual(1, customized.AutoChoices.Count, "A choice that equals the recommendation is not kept, so a later recommendation applies.");
+        Assert.AreEqual(0, customized.WithRecommendedAutoChoices().AutoChoices.Count);
+    }
+
+    [TestMethod]
+    public void TheModeIsWrittenByName_AndAModeThatIsNotClearAsksBeforeEveryEdit()
+    {
+        using var store = Open();
+
+        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
+
+        Assert.AreEqual("fullControl", JsonNode.Parse(File.ReadAllText(FilePath))?["tools"]?["wadtool"]?["mode"]?.GetValue<string>());
+
+        File.WriteAllText(FilePath, """{ "tools": { "wadtool": { "enabled": true }, "soundtool": { "enabled": true, "mode": "everything" } } }""");
+        store.Reload();
+
+        Assert.AreEqual(AgentMode.Auto, store.Get(AgentTools.WadToolId).Mode, "A tool without a mode is in Auto, the mode of a switch that was just turned on.");
+        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.Get(AgentTools.SoundToolId).Mode, "A mode this version does not know never runs more without a question.");
+        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.ReadFresh(AgentTools.SoundToolId)?.Mode);
     }
 
     [TestMethod]
@@ -292,4 +285,21 @@ public class SuiteAgentSettingsTests
 
     private static CommandDescriptor Action(string id)
         => CommandDescriptor.CreateWithoutResult(id, CommandKind.Action, static (_, _) => Task.CompletedTask).WithTitle(id);
+
+    // A query, an action that the user can undo and an action that writes a file, which asks in Auto; the interactive command and the missing one are never listed.
+    private static AgentPermissionSet CreatePermissions()
+    {
+        CommandDescriptor[] catalog =
+        [
+            CommandDescriptor.Create<string>("doc.read", CommandKind.Query, static (_, _) => Task.FromResult("text")).WithTitle("Read"),
+            Action("edit.insert"),
+            Action("file.save"),
+            CommandDescriptor.CreateWithoutResult("palette.show", CommandKind.Interactive, static (_, _) => Task.CompletedTask).WithTitle("Palette")
+        ];
+
+        return AgentPermissionSet.FromCatalog(catalog, ["doc.read", "edit.insert", "file.save", "palette.show", "missing.command"], ["file.save", "doc.read"]);
+    }
+
+    private static string[] RunWithoutAsking(AgentPermissionSet permissions, AgentToolSettings settings)
+        => [.. permissions.Permissions.Select(static permission => permission.CommandId).Where(id => permissions.RunsWithoutAsking(settings, id))];
 }

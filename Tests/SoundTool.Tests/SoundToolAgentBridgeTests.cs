@@ -150,11 +150,11 @@ public class SoundToolAgentBridgeTests
             Assert.IsFalse(blocked.Bridge.IsRunning, "The name is in use by the other instance.");
             Assert.AreEqual(0, second.Messages.Calls, "At startup the failure is logged, not shown.");
 
-            // Every other write of the settings (a file that was opened, auto mode, the switch of another tool) must not try again.
+            // Every other write of the settings (a file that was opened, the mode, the switch of another tool) must not try again.
             for (int index = 0; index < 3; index++)
             {
                 second.Settings.Update(settings => settings with { LastCatalogPath = "file" + index });
-                _ = second.AgentSettings.Update(AgentTools.SoundToolId, current => current with { AutoMode = index % 2 == 0 });
+                _ = second.AgentSettings.Update(AgentTools.SoundToolId, current => current with { Mode = index % 2 == 0 ? AgentMode.FullControl : AgentMode.Auto });
                 _ = second.AgentSettings.Update(AgentTools.WadToolId, current => current with { Enabled = index % 2 == 0 });
             }
 

@@ -24,7 +24,7 @@ public static class StudioAgentServiceCollectionExtensions
 		"This is TombIDE, the script editor of Tomb Raider level projects. Lines and characters count from 0, in UTF-16 code units, as editor.getContext reports them. "
 		+ "Call editor.getContext to see what the user has open and selected, and editor.goTo to show them a place. Change a document with editor.proposeChange: the user reviews the change "
 		+ "and applies or rejects it, and an applied change stays unsaved until the user saves it. After a change, build with build.start and read the problems with "
-		+ "editor.getWorkspaceDiagnostics. Only the commands that the user allowed are listed; a command that is not listed does not exist for you.";
+		+ "editor.getWorkspaceDiagnostics. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
 
 	/// <summary>
 	/// Registers the agent bridge host (off until the switch of TombIDE in the agent settings of the suite turns it on) and the agent commands, the controller, the status of a connected
@@ -38,7 +38,11 @@ public static class StudioAgentServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddStudioAgentBridge(this IServiceCollection services)
 	{
-		services.AddSingleton(static provider => new AgentToolSwitch(provider.GetRequiredService<SuiteAgentSettingsStore>(), AgentTools.TombIde));
+		// The permissions are read from the catalog when the controller starts, after the agent commands have registered.
+		services.AddSingleton(static provider => new AgentToolSwitch(
+			provider.GetRequiredService<SuiteAgentSettingsStore>(),
+			AgentTools.TombIde,
+			() => StudioAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>())));
 		services.AddAgentBridge(
 			static _ => AgentAllowRule.None,
 			static provider =>
@@ -49,7 +53,7 @@ public static class StudioAgentServiceCollectionExtensions
 				{
 					Instructions = Instructions,
 					IsOpenFor = _ => agentSwitch.IsAllowed(),
-					IsAutoMode = agentSwitch.IsAutoMode
+					RunsWithoutAsking = agentSwitch.RunsWithoutAsking
 				};
 			});
 
@@ -58,13 +62,11 @@ public static class StudioAgentServiceCollectionExtensions
 		services.AddScoped<AgentCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentCommands>());
 
-		// The permissions are read from the catalog when the controller starts, after the agent commands have registered.
 		services.AddSingleton<AgentBridgeUserRequest>();
 		services.AddScoped(static provider => new AgentToolController(
 			provider.GetRequiredService<AgentBridgeHost>(),
 			provider.GetRequiredService<SuiteAgentSettingsStore>(),
 			provider.GetRequiredService<AgentToolSwitch>(),
-			() => StudioAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>()),
 			provider.GetRequiredService<IAgentApprovalPrompt>(),
 			provider.GetRequiredService<ILocalizationService>(),
 			provider.GetRequiredService<IUiDispatcher>(),

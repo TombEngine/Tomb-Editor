@@ -258,12 +258,12 @@ public class WadToolAgentSwitchTests
             host.AgentSettings.StartWatching();
             controller.Start();
 
-            _ = other.Update(AgentTools.SoundToolId, static current => current with { Enabled = true, AutoMode = true });
+            _ = other.Update(AgentTools.SoundToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
             Pump(Task.Delay(1500));
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The file still says on for WadTool.");
-            Assert.IsTrue(host.AgentSettings.Get(AgentTools.SoundToolId).AutoMode, "The watcher read the change of the other tool.");
-            Assert.IsFalse(host.AgentSettings.Get(AgentTools.WadToolId).AutoMode);
+            Assert.AreEqual(AgentMode.FullControl, host.AgentSettings.Get(AgentTools.SoundToolId).Mode, "The watcher read the change of the other tool.");
+            Assert.AreEqual(AgentMode.Auto, host.AgentSettings.Get(AgentTools.WadToolId).Mode);
 
             Pump(controller.StopAsync());
         });
@@ -376,7 +376,7 @@ public class WadToolAgentSwitchTests
                 Assert.AreEqual(60.0f, host.Session.Store.Current.RenderingItemFieldOfView, "The change of the user was written.");
             }
 
-            // The dialog showed on; another window turned it off. The user turns auto mode on, and not the switch: the switch of the other window stands.
+            // The dialog showed on; another window turned it off. The user chooses Full control, and not the switch: the switch of the other window stands.
             using (var host = new WadToolTestHost(agentEnabled: true))
             using (var other = OpenOther(host))
             {
@@ -385,11 +385,11 @@ public class WadToolAgentSwitchTests
                 SetEnabled(other, false);
                 host.AgentSettings.Reload();
 
-                viewModel.Agents!.IsAutoMode = true;
+                viewModel.Agents!.IsFullControl = true;
                 viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
                 Assert.IsFalse(host.AgentSettings.Get(AgentTools.WadToolId).Enabled, "The stale switch is not written back: the other window's choice stands.");
-                Assert.IsTrue(host.AgentSettings.Get(AgentTools.WadToolId).AutoMode, "The change of the user was written.");
+                Assert.AreEqual(AgentMode.FullControl, host.AgentSettings.Get(AgentTools.WadToolId).Mode, "The change of the user was written.");
             }
 
             // The user turns the switch off themselves, in the same dialog that showed it on: that is a change.
@@ -608,7 +608,7 @@ public class WadToolAgentSwitchTests
     }
 
     [TestMethod]
-    public void TheStopOfTheStatusTurnsAutoModeOffAndListensAgain_ButNotWhenTheFileSaysOffWhileThePipeCloses()
+    public void TheStopOfTheStatusAsksBeforeEveryEditFromNowOnAndListensAgain_ButNotWhenTheFileSaysOffWhileThePipeCloses()
     {
         StaUiThread.Run(() =>
         {
@@ -618,13 +618,13 @@ public class WadToolAgentSwitchTests
 
             controller.Start();
 
-            // Another window turns auto mode on, which this window has not heard of (it does not watch the file in this test).
-            Assert.IsTrue(other.Update(AgentTools.WadToolId, static current => current with { AutoMode = true }).IsSaved, "The test wrote the file.");
+            // Another window chooses Full control, which this window has not heard of (it does not watch the file in this test).
+            Assert.IsTrue(other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.FullControl }).IsSaved, "The test wrote the file.");
 
             Pump(controller.StopAgentsAsync());
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The switch is on, so the bridge listens again.");
-            Assert.AreEqual(false, other.ReadFresh(AgentTools.WadToolId)?.AutoMode, "The Stop turned auto mode off in the file.");
+            Assert.AreEqual(AgentMode.AskBeforeEveryEdit, other.ReadFresh(AgentTools.WadToolId)?.Mode, "The Stop set WadTool to ask before every edit in the file.");
 
             // The switch goes off in another window: the Stop closes the pipe and does not open it again, although this window still thinks it is on.
             SetEnabled(other, false);
