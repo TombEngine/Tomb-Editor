@@ -363,6 +363,8 @@ internal sealed class ObjectRenderer : IDisposable
                 AddGroup(GetOrBuildMoveable(asset, level.Settings), instances, ref offset);
         }
 
+        int firstImported = _groups.Count;
+
         foreach (var (asset, instances) in _importedBatch)
         {
             if (instances.Count > 0)
@@ -374,13 +376,23 @@ internal sealed class ObjectRenderer : IDisposable
 
         cl.UpdateBuffer(_instanceVb, 0, _instanceCpu.AsSpan(0, offset));
 
-        // Render opaque geometry before additive faces, with at most one pipeline change per material.
+        int regularCount = scene.DisablePickingForImportedGeometry ? firstImported : _groups.Count;
+        DrawGroups(cl, 0, regularCount, scene.HideTransparentFaces, forceAdditive: false);
+
+        // Locked imports blend over all WAD materials, including when transparent faces are shown as opaque.
+        if (regularCount < _groups.Count)
+            DrawGroups(cl, regularCount, _groups.Count, transparency: true, forceAdditive: true);
+    }
+
+    private void DrawGroups(ICommandList cl, int start, int end, bool transparency, bool forceAdditive)
+    {
         for (int material = 0; material < _vertices.Length; material++)
         {
             bool bound = false;
 
-            foreach (var group in _groups)
+            for (int i = start; i < end; i++)
             {
+                var group = _groups[i];
                 var range = group.Mesh.Ranges[material];
 
                 if (range.Count == 0)
@@ -388,7 +400,7 @@ internal sealed class ObjectRenderer : IDisposable
 
                 if (!bound)
                 {
-                    cl.SetPipeline(MaterialPipeline(material, scene.HideTransparentFaces));
+                    cl.SetPipeline(MaterialPipeline(material, transparency, forceAdditive));
                     bound = true;
                 }
 
@@ -411,11 +423,11 @@ internal sealed class ObjectRenderer : IDisposable
         offset += bytes.Length;
     }
 
-    private PipelineHandle MaterialPipeline(int material, bool transparency)
+    private PipelineHandle MaterialPipeline(int material, bool transparency, bool forceAdditive)
     {
         bool doubleSided = (material & 1) != 0;
-        bool additive = (material & 2) != 0;
-        int index = transparency ? material + 2 : material & 1;
+        bool additive = forceAdditive || (material & 2) != 0;
+        int index = transparency ? MaterialIndex(doubleSided, additive) + 2 : material & 1;
 
         if (!_materials[index].IsValid)
         {

@@ -817,6 +817,78 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void DisablingImportedGeometryPickingPreservesTheBackgroundAcrossMaterialModes()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var geometry = new ImportedGeometry();
+        var directory = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var info = ImportedGeometryInfo.Default;
+            info.Path = Path.Combine(directory.FullName, "marker.mqo");
+            ImageC.Red.SaveToFile(Path.Combine(directory.FullName, "red.png"));
+            File.WriteAllText(info.Path, """
+                Metasequoia Document
+                Format Text Ver 1.0
+                Material 1 {
+                    "Red" col(1 1 1 1) dbls(1) tex("red.png")
+                }
+                Object "Marker" {
+                    vertex 3 {
+                        -200 -200 0
+                        200 -200 0
+                        0 200 0
+                    }
+                    face 1 {
+                        3 V(0 1 2) M(0) UV(0 0 1 0 0 1)
+                    }
+                }
+                Eof
+                """);
+            geometry.Update(level.Settings, [], info);
+            Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+
+        Assert.IsNotNull(geometry.DirectXModel);
+        level.Settings.ImportedGeometries.Add(geometry);
+        var instance = new ImportedGeometryInstance { Model = geometry, Position = room.GetLocalCenter() };
+        room.AddObject(level, instance);
+        room.BuildGeometry();
+        var camera = new ArcBallCamera(instance.WorldPosition, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-instance.WorldPosition) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Pixel(bool locked, bool transparency)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, true, false,
+                false, false, false, EditorMode.FaceEdit, 10, hideTransparentFaces: transparency, disablePickingForImportedGeometry: locked);
+            var pixels = surface.Draw(new Vector4(0, 1, 0, 1), commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0xFF0000u, Pixel(false, true));
+        Assert.AreEqual(0x66FF00u, Pixel(true, true));
+        Assert.AreEqual(0x66FF00u, Pixel(true, false));
+        Assert.AreEqual(0xFF0000u, Pixel(false, false));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void RoomBoundsFollowTheWholeSelectionIndependentlyOfPortalVisibility()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
