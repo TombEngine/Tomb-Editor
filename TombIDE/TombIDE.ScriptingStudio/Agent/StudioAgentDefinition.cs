@@ -19,8 +19,8 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// the suite (<see cref="SuiteAgentSettingsStore"/>), a file of the Windows account; a project file that travels with a zipped or shared project cannot turn the bridge on or widen the list.
 /// </para>
 /// <para>
-/// Every query is recommended, and so is every action that the user reviews or can take back: opening a file, moving the caret, a change that the user reviews. The build starts off,
-/// because it saves every modified file first.
+/// Every query is recommended, and so is every action that the user reviews or can take back: opening a file, moving the caret, a change that the user reviews, and a change, a new
+/// file or a rename that is written at once, because each of them is one undo step of the studio. The build starts off, because it saves every modified file first.
 /// </para>
 /// </remarks>
 public static class StudioAgentDefinition
@@ -53,6 +53,15 @@ public static class StudioAgentDefinition
 		AgentCommandIds.Select,
 		AgentCommandIds.RevealLine,
 		AgentCommandIds.ProposeChange,
+		AgentCommandIds.ApplyChange,
+		AgentCommandIds.WriteFile,
+		AgentCommandIds.CreateFile,
+		AgentCommandIds.RenameFile,
+		AgentCommandIds.ListFiles,
+		AgentCommandIds.CheckScript,
+		AgentCommandIds.ListApi,
+		AgentCommandIds.ReadApi,
+		AgentCommandIds.SearchApi,
 		AgentCommandIds.Build
 	];
 

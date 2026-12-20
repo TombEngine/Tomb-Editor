@@ -46,6 +46,33 @@ public static class AgentCommandIds
 	/// <summary>Searches the files of the script folder.</summary>
 	public const string FindInFiles = "search.query";
 
+	/// <summary>Applies replacements to documents at once, without a review, as one undo step.</summary>
+	public const string ApplyChange = "editor.applyChange";
+
+	/// <summary>Lists the files of the script folder.</summary>
+	public const string ListFiles = "files.list";
+
+	/// <summary>Replaces the whole text of a file as one undo step.</summary>
+	public const string WriteFile = "files.write";
+
+	/// <summary>Creates a file of the script folder as one undo step.</summary>
+	public const string CreateFile = "files.create";
+
+	/// <summary>Renames or moves a file of the script folder as one undo step.</summary>
+	public const string RenameFile = "files.rename";
+
+	/// <summary>Waits for the checks of the script to catch up and reads their problems.</summary>
+	public const string CheckScript = "script.check";
+
+	/// <summary>Lists the modules of the API reference of the scripts.</summary>
+	public const string ListApi = "api.list";
+
+	/// <summary>Reads a page of a module of the API reference.</summary>
+	public const string ReadApi = "api.read";
+
+	/// <summary>Searches the API reference.</summary>
+	public const string SearchApi = "api.search";
+
 	/// <summary>Copies the setup text of every tool of the suite for an agent to the clipboard (a command of the user, never of an agent).</summary>
 	public const string CopySetup = "agent.copySetup";
 
