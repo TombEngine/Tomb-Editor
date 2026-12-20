@@ -318,6 +318,63 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void FlybyPathUpdatesAfterCutsMovementAndSequenceChanges()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var center = room.GetLocalCenter();
+        var left = new FlybyCameraInstance { Number = 0, Position = center - Vector3.UnitX * 768.0f };
+        var right = new FlybyCameraInstance { Number = 1, Position = center + Vector3.UnitX * 768.0f };
+        room.AddObject(level, right);
+        room.AddObject(level, left);
+        var target = center + room.WorldPos;
+        var camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-target + Vector3.UnitZ * 4096.0f) *
+            Matrix4x4.CreateOrthographicLeftHanded(2048, 2048, 1, 10000);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new EditorGeometryRenderer(device);
+        using var surface = new OffscreenSurface(device, 257, 257);
+
+        bool CrossesCenter(int sequence)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 257), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, true,
+                false, false, false, EditorMode.FaceEdit, 10, flybyPathSequence: sequence);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
+
+            for (int y = 124; y <= 132; y++)
+            {
+                if (pixels[(y * 257 + 128) * 4 + 3] != 0)
+                    return true;
+            }
+
+            return false;
+        }
+
+        Assert.IsTrue(CrossesCenter(0));
+        Assert.IsTrue(CrossesCenter(0));
+        Assert.IsFalse(CrossesCenter(-1));
+        left.Flags = FlybyPath.FlagCameraCut;
+        left.Timer = 1;
+        Assert.IsFalse(CrossesCenter(0));
+        left.Timer = 3;
+        Assert.IsTrue(CrossesCenter(0));
+        right.Position += Vector3.UnitY * 512.0f;
+        Assert.IsFalse(CrossesCenter(0));
+        right.Position -= Vector3.UnitY * 512.0f;
+        right.Sequence = 1;
+        Assert.IsFalse(CrossesCenter(0));
+        left.Sequence = 1;
+        Assert.IsTrue(CrossesCenter(1));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void FlybyGuideTracksHorizontalFovAndRollAndHidesInPreview()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

@@ -36,6 +36,14 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private int          _triCapacity;
     private byte[] _triCpu = [];
 
+    private readonly record struct PathCamera(Vector3 Position, ushort Number, ushort Flags, short Timer);
+
+    private readonly List<PathCamera> _pathCameras = [];
+    private int _pathSequence = -1;
+    private BufferHandle _pathBuffer;
+    private int _pathCapacity;
+    private int _pathVertexCount;
+
     private readonly BufferHandle[]        _scratchCbuf = new BufferHandle[1];
     private readonly VertexBufferBinding[] _scratchVbs  = new VertexBufferBinding[1];
 
@@ -175,7 +183,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
     {
         if (_triVb.IsValid) _device.Destroy(_triVb);
         _triCapacity = vertexCapacity;
-        _triCpu = new byte[vertexCapacity * Stride];
+        if (_triCpu.Length < vertexCapacity * Stride)
+            _triCpu = new byte[vertexCapacity * Stride];
+
         _triVb = _device.CreateBuffer(
             new BufferDesc(
                 sizeBytes: vertexCapacity * Stride,
@@ -199,16 +209,21 @@ internal sealed class EditorGeometryRenderer : IDisposable
             AllocVb(Math.Max(n, _vbCapacity * 2));
         }
 
+        int pathCount = scene.ShowServiceObjects && scene.FlybyPathSequence >= 0
+            ? PrepareFlybyPath(cl, level, scene.FlybyPathSequence)
+            : 0;
+
         int tn;
         for (;;)
         {
             var span = MemoryMarshal.Cast<byte, LineVertex>(_triCpu.AsSpan());
-            tn = BuildTriangles(span, rooms, level, scene);
+            tn = BuildTriangles(span, rooms, scene);
             if (tn <= _triCapacity) break;
             AllocTriVb(Math.Max(tn, _triCapacity * 2));
         }
 
-        if (n == 0 && tn == 0) return;
+        if (n == 0 && tn == 0 && pathCount == 0)
+            return;
 
         var vp = new ViewParams { ViewProjection = viewProjection };
         unsafe
@@ -229,22 +244,32 @@ internal sealed class EditorGeometryRenderer : IDisposable
             cl.Draw(n);
         }
 
-        // Triangle pass - solid flyby path tube and inactive flyby markers.
+        if (tn == 0 && pathCount == 0)
+            return;
+
+        cl.SetPipeline(_triPipeline);
+        cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
+
         if (tn > 0)
         {
             cl.UpdateBuffer(_triVb, 0, new ReadOnlySpan<byte>(_triCpu, 0, tn * Stride));
-            cl.SetPipeline(_triPipeline);
-            cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
             _scratchVbs[0] = new VertexBufferBinding(_triVb, 0);
             cl.SetVertexBuffers(_scratchVbs);
             cl.Draw(tn);
         }
-    }
 
+        if (pathCount > 0)
+        {
+            _scratchVbs[0] = new VertexBufferBinding(_pathBuffer, 0);
+            cl.SetVertexBuffers(_scratchVbs);
+            cl.Draw(pathCount);
+        }
+    }
     public void Dispose()
     {
         if (_vb.IsValid)          _device.Destroy(_vb);
         if (_triVb.IsValid)       _device.Destroy(_triVb);
+        if (_pathBuffer.IsValid)  _device.Destroy(_pathBuffer);
         if (_viewCb.IsValid)      _device.Destroy(_viewCb);
         if (_pipeline.IsValid)    _device.Destroy(_pipeline);
         if (_triPipeline.IsValid) _device.Destroy(_triPipeline);
@@ -728,7 +753,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // ============================================ triangle (solid) geometry
 
-    private static int BuildTriangles(Span<LineVertex> v, IReadOnlyList<Room> rooms, Level level,
+    private static int BuildTriangles(Span<LineVertex> v, IReadOnlyList<Room> rooms,
                                       in RenderScene scene)
     {
         int n = 0;
@@ -767,10 +792,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
                     EmitGhostBlockBody(v, ref n, ghost, scene.GhostBlockColor, gsel);
                 }
         }
-
-        // ---- Solid Catmull-Rom path tube for the selected flyby sequence ----
-        if (scene.ShowServiceObjects && scene.FlybyPathSequence >= 0)
-            EmitFlybyPathSolid(v, ref n, level, scene.FlybyPathSequence);
 
         return n;
     }
@@ -831,44 +852,125 @@ internal sealed class EditorGeometryRenderer : IDisposable
         }
     }
 
-    // Flyby path - a solid triangular-prism tube following the Catmull-Rom
-    // spline through the sequence's cameras. Ported from the legacy AddFlybyPath.
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitFlybyPathSolid(Span<LineVertex> v, ref int n, Level level, int sequence)
+    // Include cameras outside the visible rooms. Room traversal order breaks ties for duplicate numbers.
+    private bool PathChanged(Level level, int sequence)
     {
-        var cams = FlybyPath.GetCameras(level, sequence);
-        if (cams == null || cams.Count < 2) return;
+        int count = 0;
+        bool changed = sequence != _pathSequence;
 
-        Vector4 startCol = MathC.GetRandomColorByIndex(sequence, 32, 0.7f);
-        Vector4 endCol   = MathC.GetRandomColorByIndex(sequence, 32, 0.3f);
-
-        var camList = new List<Vector3>();
-        for (int i = 0; i < cams.Count; i++)
+        foreach (var room in level.Rooms)
         {
-            var cam = cams[i];
-            if (cam.Room != null)
-                camList.Add(cam.Position + cam.Room.WorldPos);
+            if (room is null)
+                continue;
 
-            // Sequence cuts jump to another camera; the path restarts there.
-            bool isCut = FlybyPath.TryResolveCutTargetIndex(cams, i, out int targetIndex);
-            if (isCut) i = targetIndex - 1;
-            bool isLast = i == cams.Count - 1;
+            var objects = room.Objects;
 
-            if (isCut || isLast)
+            for (int i = 0; i < objects.Count; i++)
             {
-                var pts = CatmullRomSpline.EvaluatePositions(camList, FlybyPathSmoothness);
-                for (int j = 0; j < pts.Count - 1; j++)
+                if (objects[i] is not FlybyCameraInstance camera || camera.Sequence != sequence)
+                    continue;
+
+                var state = new PathCamera(camera.WorldPosition, camera.Number, camera.Flags, camera.Timer);
+
+                if (count == _pathCameras.Count)
                 {
-                    uint c = PackRgba(Vector4.Lerp(startCol, endCol, j / (float)pts.Count));
-                    EmitPrismSegment(v, ref n, pts[j], pts[j + 1], FlybyPathThickness, c);
+                    _pathCameras.Add(state);
+                    changed = true;
                 }
-                camList.Clear();
-                if (!isCut && !isLast && cam.Room != null)
-                    camList.Add(cam.Position + cam.Room.WorldPos);
+                else if (_pathCameras[count] != state)
+                {
+                    _pathCameras[count] = state;
+                    changed = true;
+                }
+
+                count++;
             }
         }
+
+        if (count < _pathCameras.Count)
+        {
+            _pathCameras.RemoveRange(count, _pathCameras.Count - count);
+            changed = true;
+        }
+
+        return changed;
     }
 
+    private int PrepareFlybyPath(ICommandList commands, Level level, int sequence)
+    {
+        if (!PathChanged(level, sequence))
+            return _pathVertexCount;
+
+        _pathSequence = -1;
+        _pathVertexCount = 0;
+
+        if (_pathCameras.Count >= 2)
+        {
+            var cameras = FlybyPath.GetCameras(level, sequence);
+            // Reuse triangle scratch space before the other overlays populate it.
+            int maxVertices = checked((cameras.Count - 1) * FlybyPathSmoothness * 18);
+            int bytes = checked(maxVertices * Stride);
+
+            if (_triCpu.Length < bytes)
+                _triCpu = new byte[bytes];
+
+            var vertices = MemoryMarshal.Cast<byte, LineVertex>(_triCpu.AsSpan());
+            _pathVertexCount = BuildFlybyPath(vertices, cameras, sequence);
+
+            if (_pathVertexCount > _pathCapacity)
+            {
+                var buffer = _device.CreateBuffer(new BufferDesc(sizeBytes: bytes, usage: BufferUsage.DynamicVertex,
+                    bindFlags: BufferBindFlags.Vertex, debugName: "FlybyPath"), ReadOnlySpan<byte>.Empty);
+
+                if (_pathBuffer.IsValid)
+                    _device.Destroy(_pathBuffer);
+
+                _pathBuffer = buffer;
+                _pathCapacity = maxVertices;
+            }
+
+            if (_pathVertexCount > 0)
+                commands.UpdateBuffer(_pathBuffer, 0, _triCpu.AsSpan(0, _pathVertexCount * Stride));
+        }
+
+        _pathSequence = sequence;
+        return _pathVertexCount;
+    }
+
+    private static int BuildFlybyPath(Span<LineVertex> vertices, IReadOnlyList<FlybyCameraInstance> cameras, int sequence)
+    {
+        var startColor = MathC.GetRandomColorByIndex(sequence, 32, 0.7f);
+        var endColor = MathC.GetRandomColorByIndex(sequence, 32, 0.3f);
+        var positions = new List<Vector3>(cameras.Count);
+        int count = 0;
+
+        for (int i = 0; i < cameras.Count; i++)
+        {
+            positions.Add(cameras[i].WorldPosition);
+            bool cut = FlybyPath.TryResolveCutTargetIndex(cameras, i, out int target);
+
+            if (!cut && i < cameras.Count - 1)
+                continue;
+
+            if (positions.Count > 1)
+            {
+                var points = CatmullRomSpline.EvaluatePositions(positions, FlybyPathSmoothness);
+
+                for (int j = 0; j < points.Count - 1; j++)
+                {
+                    uint color = PackRgba(Vector4.Lerp(startColor, endColor, j / (float)points.Count));
+                    EmitPrismSegment(vertices, ref count, points[j], points[j + 1], FlybyPathThickness, color);
+                }
+            }
+
+            positions.Clear();
+
+            if (cut)
+                i = target - 1;
+        }
+
+        return count;
+    }
     // One spline segment as a triangular prism (6 triangles). The cross-section
     // is the legacy triangle: the spline point plus two points offset up-and-out.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
