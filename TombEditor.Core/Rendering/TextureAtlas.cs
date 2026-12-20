@@ -1,9 +1,12 @@
 using NLog;
+using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -52,11 +55,7 @@ public sealed class TextureAtlas : IDisposable
 
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
-    // 16 * 4096^2 * 4 bytes = 1 GB worst-case GPU residency. Real levels
-    // typically need 1-2 layers; level + heavy imported-geometry maps can
-    // push 4-8. The GPU only commits the layers we actually upload to, and
-    // CPU mirrors are lazy-allocated, so the resident cost scales with the
-    // populated layer count rather than MaxLayers.
+    // Only populated layers are allocated on the GPU.
     public const int MaxLayers = 16;
 
     private readonly IRhiDevice _device;
@@ -70,10 +69,6 @@ public sealed class TextureAtlas : IDisposable
     // tex coords to a distinctive checker pattern instead of the white pixel.
     private (int Layer, VectorInt2 Origin, VectorInt2 Size) _unavailablePattern;
     private (int Layer, VectorInt2 Origin, VectorInt2 Size) _outOfBoundsPattern;
-    // CPU mirror of each populated layer, retained for the debug "dump atlas"
-    // command (PNG write). Lazy-allocated -- a level that fills only layer 0
-    // never pays the (MaxLayers - 1) * 64 MB CPU pressure.
-    private readonly byte[]?[] _layerBytes;
 
     private static readonly Lazy<(SectorTexture, ImageC)[]> s_sectorOverlays = new(LoadSectorOverlays);
 
@@ -101,42 +96,15 @@ public sealed class TextureAtlas : IDisposable
         _device = device;
         Size    = new VectorInt2(atlasSize, atlasSize);
 
-        // Lazy-allocate layer mirrors so a level that only fills the first
-        // layer doesn't pay (MaxLayers - 1) * 64 MB of CPU pressure for
-        // nothing. EnsureLayerBytes promotes a slot on first write.
-        _layerBytes = new byte[MaxLayers][];
-
         var packers = new RectPackerSimpleStack[MaxLayers];
         for (int i = 0; i < MaxLayers; i++)
             packers[i] = new RectPackerSimpleStack(Size);
         int usedLayers = 1;
 
-        byte[] EnsureLayerBytes(int layer)
-        {
-            var bytes = _layerBytes[layer];
-            if (bytes == null)
-            {
-                bytes = new byte[atlasSize * atlasSize * 4];
-                _layerBytes[layer] = bytes;
-            }
-            return bytes;
-        }
-        // Layer 0 always exists (white pixel + overlays seed it).
-        var firstLayer = EnsureLayerBytes(0);
-
         // --- 1) Reserved white pixel -- a 3x3 white block in layer 0.
         var whiteBlock = packers[0].TryAdd(new VectorInt2(3, 3))
                          ?? throw new InvalidOperationException("Atlas too small for the reserved white pixel.");
         _whitePixel = (0, new VectorInt2(whiteBlock.X + 1, whiteBlock.Y + 1));
-        for (int yy = 0; yy < 3; yy++)
-        for (int xx = 0; xx < 3; xx++)
-        {
-            int idx = ((whiteBlock.Y + yy) * atlasSize + (whiteBlock.X + xx)) * 4;
-            firstLayer[idx + 0] = 255;
-            firstLayer[idx + 1] = 255;
-            firstLayer[idx + 2] = 255;
-            firstLayer[idx + 3] = 255;
-        }
 
         var overlayImages = s_sectorOverlays.Value;
 
@@ -292,30 +260,6 @@ public sealed class TextureAtlas : IDisposable
         _sectorOverlays.TryGetValue(SectorTexture.texture_unavailable, out _unavailablePattern);
         _sectorOverlays.TryGetValue(SectorTexture.texture_coord_out_of_bounds, out _outOfBoundsPattern);
 
-        // --- 6) Pre-allocate the byte mirrors for every layer we actually
-        // packed into. The parallel blit relies on the destination buffer
-        // being a stable reference -- letting threads race on EnsureLayerBytes
-        // would risk double-allocation. After this loop the lazy field stays
-        // null for any layer the packer never touched.
-        for (int i = 0; i < usedLayers; i++)
-            EnsureLayerBytes(i);
-
-        // --- 7) Blit + replicate gutters in parallel (disjoint atlas rects).
-        Parallel.ForEach(packJobs, job =>
-        {
-            var destination = EnsureLayerBytes(job.Layer);
-
-            if (job.SourceWidth > job.W || job.SourceHeight > job.H)
-            {
-                var pixels = ResizeRegion(job);
-                BlitAndPad(destination, atlasSize, job.InnerOrigin, pixels, job.W * 4, 0, 0, job.W, job.H);
-            }
-            else
-            {
-                BlitAndPad(destination, atlasSize, job.InnerOrigin, job.Src, job.SrcStride, job.SrcX, job.SrcY, job.W, job.H);
-            }
-        });
-
         // The shader samples a texture array even when the level fits in one layer.
         LayerCount = usedLayers;
         _packers = packers[..usedLayers];
@@ -327,11 +271,14 @@ public sealed class TextureAtlas : IDisposable
                             Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource,
                             mipLevels: 1, arrayLayers: usedLayers, debugName: "LevelAtlas"),
             ReadOnlySpan<byte>.Empty);
-        for (int layer = 0; layer < usedLayers; layer++)
+        try
         {
-            device.UpdateTexture(Texture, layer,
-                                 0, 0, atlasSize, atlasSize,
-                                 atlasSize * 4, _layerBytes[layer]!);
+            UploadLayers(packJobs, whiteBlock);
+        }
+        catch
+        {
+            device.Destroy(Texture);
+            throw;
         }
 
         // Anisotropic 4x + Mirror address mode -- the same combination the
@@ -339,6 +286,53 @@ public sealed class TextureAtlas : IDisposable
         PointSampler = device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Mirror));
         Sampler = device.CreateSampler(new SamplerDesc(
             FilterMode.Anisotropic, AddressMode.Mirror, maxAnisotropy: 4));
+    }
+
+    private void UploadLayers(List<PackJob> jobs, VectorInt2 whiteBlock)
+    {
+        var groups = jobs.ToLookup(job => job.Layer);
+        var heights = new int[LayerCount];
+        heights[0] = whiteBlock.Y + 3;
+
+        foreach (var job in jobs)
+            heights[job.Layer] = Math.Max(heights[job.Layer], job.InnerOrigin.Y + job.H + Gutter);
+
+        int stride = Size.X * 4;
+        var bytes = new byte[heights.Max() * stride];
+
+        if (heights.Any(rows => rows < Size.Y))
+            _device.ClearTexture(Texture);
+
+        for (int layer = 0; layer < LayerCount; layer++)
+        {
+            int length = heights[layer] * stride;
+
+            if (layer > 0)
+            {
+                Array.Clear(bytes, 0, length);
+            }
+            else
+            {
+                for (int row = 0; row < 3; row++)
+                    bytes.AsSpan((whiteBlock.Y + row) * stride + whiteBlock.X * 4, 12).Fill(byte.MaxValue);
+            }
+
+            // Packed rectangles include their gutters and never overlap.
+            Parallel.ForEach(groups[layer], job =>
+            {
+                if (job.SourceWidth > job.W || job.SourceHeight > job.H)
+                {
+                    var pixels = ResizeRegion(job);
+                    BlitAndPad(bytes, Size.X, job.InnerOrigin, pixels, job.W * 4, 0, 0, job.W, job.H);
+                }
+                else
+                {
+                    BlitAndPad(bytes, Size.X, job.InnerOrigin, job.Src, job.SrcStride, job.SrcX, job.SrcY, job.W, job.H);
+                }
+            });
+
+            _device.UpdateTexture(Texture, layer, 0, 0, Size.X, heights[layer], stride, bytes.AsSpan(0, length));
+        }
     }
 
     internal void InvalidateRoom(Room room) => _mappedRooms.Remove(room);
@@ -380,14 +374,23 @@ public sealed class TextureAtlas : IDisposable
                 continue;
 
             var source = region.Texture.Image;
-            var bytes = _layerBytes[layer] ?? throw new InvalidOperationException("Missing atlas layer.");
-            BlitAndPad(bytes, Size.X, origin, source.ToByteArray(), source.Width * 4, region.X, region.Y, region.W, region.H);
+            int width = region.W + 2 * Gutter;
+            int height = region.H + 2 * Gutter;
+            int length = width * height * 4;
+            var bytes = ArrayPool<byte>.Shared.Rent(length);
 
-            int x = origin.X - Gutter;
-            int y = origin.Y - Gutter;
-            int offset = (y * Size.X + x) * 4;
-            _device.UpdateTexture(Texture, layer, x, y, region.W + 2 * Gutter, region.H + 2 * Gutter,
-                Size.X * 4, bytes.AsSpan(offset));
+            try
+            {
+                BlitAndPad(bytes, width, new VectorInt2(Gutter, Gutter), source.ToByteArray(), source.Width * 4,
+                    region.X, region.Y, region.W, region.H);
+                _device.UpdateTexture(Texture, layer, origin.X - Gutter, origin.Y - Gutter,
+                    width, height, width * 4, bytes.AsSpan(0, length));
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(bytes);
+            }
+
             _regions.Add(region, (layer, origin, Vector2.One));
             return true;
         }
@@ -468,10 +471,6 @@ public sealed class TextureAtlas : IDisposable
 
     // ============================================================== Packing
 
-    // Spilling pool packer: try each layer in order; allocate the next one on
-    // demand (which is free since all packers + layer mirrors are pre-built).
-    // Updates usedLayers so the array texture only allocates the layers we
-    // actually touched.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static bool TryPackPool(RectPackerSimpleStack[] packers, int w, int h,
                                     ref int usedLayers, out int layer, out VectorInt2 innerOrigin)
@@ -693,26 +692,21 @@ public sealed class TextureAtlas : IDisposable
     }
 
     /// <summary>
-    /// Write each populated atlas layer to <paramref name="directory"/> as
-    /// <c>LevelAtlas{N}.png</c>. Uses the CPU mirror retained from construction
-    /// so no GPU readback is needed. Returns the first file path written
-    /// (kept for backward-compatible callers that open one file in the shell).
+    /// Export the current GPU layers, including edits, as PNGs and return the first path.
     /// </summary>
     public string Dump(string directory)
     {
         Directory.CreateDirectory(directory);
+        var bytes = new byte[Size.X * Size.Y * 4];
+        using var image = Image.WrapMemory<Bgra32>(bytes.AsMemory(), Size.X, Size.Y);
 
-        string firstPath = string.Empty;
         for (int layer = 0; layer < LayerCount; layer++)
         {
-            var bytes = _layerBytes[layer];
-            if (bytes == null) continue;
-            var image  = ImageC.FromByteArray(bytes, Size.X, Size.Y);
-            string path = Path.Combine(directory, $"LevelAtlas{layer}.png");
-            image.SaveToFile(path);
-            if (firstPath.Length == 0) firstPath = path;
+            _device.ReadTextureLayer(Texture, layer, bytes);
+            image.SaveAsPng(Path.Combine(directory, $"LevelAtlas{layer}.png"));
         }
-        return firstPath;
+
+        return Path.Combine(directory, "LevelAtlas0.png");
     }
 
     public void Dispose()

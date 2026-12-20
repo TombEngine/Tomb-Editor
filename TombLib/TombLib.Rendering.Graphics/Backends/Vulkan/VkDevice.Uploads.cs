@@ -13,6 +13,21 @@ public unsafe sealed partial class VkDevice
     private TransferBuffer _upload;
     private int _uploadOffset;
 
+    public void ClearTexture(TextureHandle handle)
+    {
+        var texture = Textures[handle.Id];
+
+        if (texture.Aspect != ImageAspectFlags.ColorBit || (texture.BindFlags & TextureBindFlags.ShaderResource) == 0)
+            throw new ArgumentException("Expected a sampled color texture.", nameof(handle));
+
+        var commands = BeginUploads();
+        TransitionImage(commands, texture, ImageLayout.TransferDstOptimal);
+        var range = new ImageSubresourceRange(texture.Aspect, 0, (uint)texture.MipLevels, 0, (uint)texture.ArrayLayers);
+        ClearColorValue black = default;
+        Api.CmdClearColorImage(commands, texture.Image, ImageLayout.TransferDstOptimal, in black, 1, in range);
+        TransitionImage(commands, texture, ImageLayout.ShaderReadOnlyOptimal);
+    }
+
     public void CopyTextureLayers(TextureHandle source, TextureHandle destination)
     {
         var from = Textures[source.Id];

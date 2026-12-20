@@ -71,7 +71,7 @@ public unsafe sealed partial class VkDevice
             AllocateTransferBuffer(ref _readback, size, BufferUsageFlags.TransferDstBit);
 
         _activeCmd.Finish();
-        RecordReadback(texture, 0);
+        RecordReadback(FrameCmd, texture, 0, _readback, 0);
         CompleteReadback(commands, destination, size);
     }
 
@@ -105,24 +105,55 @@ public unsafe sealed partial class VkDevice
                 throw new InvalidOperationException("The offscreen batch was interrupted.");
 
             commands.EndPass();
-            RecordReadback(texture, i * stride);
+            RecordReadback(FrameCmd, texture, 0, _readback, i * stride);
         }
 
         CompleteReadback(commands, destination, size);
     }
 
-    private void RecordReadback(VkTextureRes texture, int offset)
+    public void ReadTextureLayer(TextureHandle handle, int layer, Span<byte> destination)
+    {
+        var texture = Textures[handle.Id];
+        ArgumentOutOfRangeException.ThrowIfNegative(layer);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(layer, texture.ArrayLayers);
+
+        if (texture.Samples != 1 || texture.Aspect != ImageAspectFlags.ColorBit ||
+            texture.CurrentLayout != ImageLayout.ShaderReadOnlyOptimal)
+            throw new ArgumentException("Expected an uploaded single-sample color texture.", nameof(handle));
+
+        int size = checked(texture.Width * texture.Height * VkMapping.BytesPerPixel(texture.Format));
+
+        if (destination.Length < size)
+            throw new ArgumentException("Insufficient space for the texture layer.", nameof(destination));
+
+        // Keep large diagnostic copies out of the persistent thumbnail readback buffer.
+        TransferBuffer temporary = default;
+        AllocateTransferBuffer(ref temporary, size, BufferUsageFlags.TransferDstBit);
+
+        try
+        {
+            RecordReadback(BeginUploads(), texture, layer, temporary, 0);
+            FlushUploads();
+            new ReadOnlySpan<byte>(temporary.Data, size).CopyTo(destination);
+        }
+        finally
+        {
+            ReleaseTransferBuffer(ref temporary);
+        }
+    }
+
+    private void RecordReadback(CommandBuffer commands, VkTextureRes texture, int layer, in TransferBuffer target, int offset)
     {
         var previousLayout = texture.CurrentLayout;
-        TransitionImage(FrameCmd, texture, ImageLayout.TransferSrcOptimal);
+        TransitionImage(commands, texture, ImageLayout.TransferSrcOptimal);
         var region = new BufferImageCopy
         {
             BufferOffset = (ulong)offset,
-            ImageSubresource = new ImageSubresourceLayers { AspectMask = texture.Aspect, LayerCount = 1 },
+            ImageSubresource = new ImageSubresourceLayers { AspectMask = texture.Aspect, BaseArrayLayer = (uint)layer, LayerCount = 1 },
             ImageExtent = new Extent3D((uint)texture.Width, (uint)texture.Height, 1)
         };
-        Api.CmdCopyImageToBuffer(FrameCmd, texture.Image, ImageLayout.TransferSrcOptimal, _readback.Buffer, 1, in region);
-        TransitionImage(FrameCmd, texture, previousLayout);
+        Api.CmdCopyImageToBuffer(commands, texture.Image, ImageLayout.TransferSrcOptimal, target.Buffer, 1, in region);
+        TransitionImage(commands, texture, previousLayout);
     }
 
     private void CompleteReadback(ICommandList commands, Span<byte> destination, int size)
