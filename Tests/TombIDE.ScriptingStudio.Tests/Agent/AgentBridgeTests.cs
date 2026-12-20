@@ -31,6 +31,9 @@ public class AgentBridgeTests
 {
 	private const string PipePrefix = "nmcp";
 
+	// The arguments of editor.goTo that move the caret to the start of the second line of the active document, an action that the user can see and Auto runs by default.
+	private const string GoToSecondLine = """{ "line": 1 }""";
+
 	private sealed class Prompt : IAgentApprovalPrompt
 	{
 		public List<AgentApprovalRequest> Requests { get; } = [];
@@ -216,8 +219,8 @@ public class AgentBridgeTests
 
 		Assert.IsTrue(page.HasChanges, "The choices that the page does not list are a change too.");
 
-		// After the reset the user lets Auto ask about one recommended command of TombIDE.
-		page.HomeTool.AutoCommands.First(static item => item.Permission.CommandId == AgentCommandIds.GetContext).IsAllowedInAuto = false;
+		// After the reset the user lets Auto ask about one recommended action of TombIDE.
+		page.HomeTool.AutoCommands.First(static item => item.Permission.CommandId == AgentCommandIds.GoTo).IsAllowedInAuto = false;
 
 		Assert.IsNull(page.Apply());
 
@@ -228,7 +231,7 @@ public class AgentBridgeTests
 		Assert.AreEqual(AgentMode.Auto, wadTool.Mode);
 		Assert.AreEqual(0, wadTool.AutoChoices.Count, "The choices of a tool that this process does not run are dropped.");
 		Assert.AreEqual(AgentMode.Auto, tombIde.Mode);
-		CollectionAssert.AreEquivalent(new[] { AgentCommandIds.GetContext }, tombIde.AutoChoices.Keys.ToArray(), "Only the choice made after the reset is kept.");
+		CollectionAssert.AreEquivalent(new[] { AgentCommandIds.GoTo }, tombIde.AutoChoices.Keys.ToArray(), "Only the choice made after the reset is kept.");
 	});
 
 	[TestMethod]
@@ -241,28 +244,32 @@ public class AgentBridgeTests
 
 		McpClient agent = await kit.ConnectAsync();
 
-		// Ask before every edit: the user refuses.
+		// Ask before every edit: the user refuses moving the caret.
 		kit.Prompt.Answer = AgentApprovalDecision.Deny;
 
-		StringAssert.StartsWith(TextOf(await RunAsync(agent, "editor.getContext")), "Refused");
+		StringAssert.StartsWith(TextOf(await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine)), "Refused");
 		Assert.AreEqual(1, kit.Prompt.Requests.Count);
 
 		// Auto runs a recommended edit without a question.
 		await kit.SetModeAsync(AgentMode.Auto);
 
-		Assert.IsTrue((await RunAsync(agent, "editor.getContext")).IsError != true);
+		CallToolResult moved = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
+
+		Assert.IsTrue(moved.IsError != true, TextOf(moved));
 		Assert.AreEqual(1, kit.Prompt.Requests.Count, "Auto asked nothing.");
 
 		// The user lets Auto ask about it: Auto asks, and Full control runs it all the same.
-		AgentPermission context = kit.Controller.Permissions.Find(AgentCommandIds.GetContext)!;
+		AgentPermission goTo = kit.Controller.Permissions.Find(AgentCommandIds.GoTo)!;
 
-		Assert.IsTrue(kit.Agents.Update(AgentTools.TombIdeId, current => current.WithAutoChoice(context, runsWithoutAsking: false)).IsSaved);
-		StringAssert.StartsWith(TextOf(await RunAsync(agent, "editor.getContext")), "Refused");
+		Assert.IsTrue(kit.Agents.Update(AgentTools.TombIdeId, current => current.WithAutoChoice(goTo, runsWithoutAsking: false)).IsSaved);
+		StringAssert.StartsWith(TextOf(await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine)), "Refused");
 		Assert.AreEqual(2, kit.Prompt.Requests.Count);
 
 		await kit.SetModeAsync(AgentMode.FullControl);
 
-		Assert.IsTrue((await RunAsync(agent, "editor.getContext")).IsError != true);
+		moved = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
+
+		Assert.IsTrue(moved.IsError != true, TextOf(moved));
 		Assert.AreEqual(2, kit.Prompt.Requests.Count, "Full control asked nothing, not even about a command that Auto asks about.");
 	});
 
@@ -306,21 +313,28 @@ public class AgentBridgeTests
 
 		kit.Prompt.Answer = AgentApprovalDecision.Deny;
 
-		CallToolResult refused = await RunAsync(agent, "editor.getContext");
+		CallToolResult refused = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
 
 		Assert.IsTrue(refused.IsError == true);
 		StringAssert.StartsWith(TextOf(refused), "Refused");
 		Assert.AreEqual(1, kit.Prompt.Requests.Count);
-		Assert.AreEqual("editor.getContext", kit.Prompt.Requests[0].CommandId);
+		Assert.AreEqual(AgentCommandIds.GoTo, kit.Prompt.Requests[0].CommandId);
+
+		// A query only reads, so it never asks, whatever the mode.
+		CallToolResult context = await RunAsync(agent, AgentCommandIds.GetContext);
+
+		Assert.IsTrue(context.IsError != true, TextOf(context));
+		StringAssert.Contains(TextOf(context), "Script.txt", "The agent reads the active document.");
+		Assert.AreEqual(1, kit.Prompt.Requests.Count, "A query asked nothing.");
 
 		kit.Prompt.Answer = AgentApprovalDecision.AllowForSession;
 
-		CallToolResult allowed = await RunAsync(agent, "editor.getContext");
+		CallToolResult allowed = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
 
 		Assert.IsTrue(allowed.IsError != true, TextOf(allowed));
-		StringAssert.Contains(TextOf(allowed), "Script.txt", "The agent reads the active document.");
+		StringAssert.Contains(TextOf(allowed), "Script.txt", "The caret moved in the active document.");
 
-		_ = await RunAsync(agent, "editor.getContext");
+		_ = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
 
 		Assert.AreEqual(2, kit.Prompt.Requests.Count, "An allowance for the session is not asked again.");
 	});

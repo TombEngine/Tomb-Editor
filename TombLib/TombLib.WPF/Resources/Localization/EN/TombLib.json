@@ -272,7 +272,7 @@
         "Working": "AI agent working: {0}",
         "WithMode": "{0} ({1})",
         "Auto": "Auto",
-        "AskBeforeEveryEdit": "asks before every edit",
+        "AskBeforeEveryEdit": "Ask before every edit",
         "FullControl": "Full control",
         "AutoTip": "Auto: queries and the edits you can review or undo run without asking; saving, deleting and your own steps ask.",
         "AskBeforeEveryEditTip": "You are asked before every edit of the agent.",

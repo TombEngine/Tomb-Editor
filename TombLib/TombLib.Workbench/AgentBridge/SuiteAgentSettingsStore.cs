@@ -461,6 +461,8 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
     /// <summary>
     /// The settings of one tool in the file. The mode is a name (<c>auto</c>, <c>askBeforeEveryEdit</c>, <c>fullControl</c>): a missing one is Auto, the mode of a switch
     /// that was just turned on, and a name this version does not know asks before every edit, so a hand edit or a newer version never runs more without a question.
+    /// The next write of the tool replaces such a name with the mode this version read, even a write that changes only the switch: a Stop must leave a mode that asks,
+    /// whatever a newer version would make of its own name.
     /// </summary>
     internal sealed class ToolDocument
     {

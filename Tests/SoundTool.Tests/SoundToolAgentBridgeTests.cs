@@ -288,7 +288,15 @@ public class SoundToolAgentBridgeTests
 
         Assert.IsFalse(created.IsError ?? false, TextOf(created));
         StringAssert.Contains(TextOf(created), "BY_AGENT");
-        Assert.AreEqual(1, host.Prompt.Requests.Count(request => request.CommandId == SoundToolCommandIds.SoundCreate), "The user is asked before the first run.");
+        Assert.AreEqual(0, host.Prompt.Requests.Count, "The switch was just turned on, so the mode is Auto, which runs an edit that the user can undo without asking.");
+
+        // Auto asks about a change that Undo cannot take back. The user refuses, and nothing runs.
+        host.Prompt.Decision = AgentApprovalDecision.Deny;
+
+        var cleared = await CallAsync(client, "run_command", """{"id":"file.clearRecent"}""", token);
+
+        StringAssert.StartsWith(TextOf(cleared), "Refused");
+        Assert.AreEqual(1, host.Prompt.Requests.Count(request => request.CommandId == SoundToolCommandIds.FileClearRecent), "Auto asks before clearing the recent files.");
 
         string catalog = TextOf(await CallAsync(client, "query_command", """{"id":"catalog.list"}""", token));
 

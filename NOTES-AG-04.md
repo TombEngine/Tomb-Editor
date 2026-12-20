@@ -72,6 +72,33 @@ Need Windows (WPF):
 Tools/CloudSession/linux-test-baseline.txt: the renamed Stop test and the removed
 earlier-version test of WadTool were updated.
 
+## Review fixes
+
+- WadToolAgentBridgeTests (AnAgentReachesTheListedCommandsOnly_...) and
+  SoundToolAgentBridgeTests (AnAgentSeesTheQueriesAndTheActions_...) still expected a
+  question before the first run of an undoable edit, which only held while auto mode
+  defaulted to off. They now test the default mode: the switch was just turned on, so the
+  mode is Auto, the undoable edit (lighting.toVertexColors, sound.create) runs with no
+  question, and an off-by-default action (wad.save to a temporary path, file.clearRecent)
+  is asked about once and, refused, runs nothing (no file written, no undo step).
+- TombIDE.ScriptingStudio.Tests Agent/AgentBridgeTests used editor.getContext, a query
+  (queries never ask), as the edit in three tests. The reset test, the mode test
+  (Ask / Auto / Auto with the choice off / Full control) and the "asked first" test now use
+  editor.goTo (an action Auto runs by default) on the active Script.txt. The "asked first"
+  test also checks that editor.getContext asks nothing under Ask before every edit.
+- Nit: the status text names the mode "Ask before every edit" like the radio label.
+- Nit: the XML doc of the file's tool document says that an unknown mode name is replaced
+  by the next write of the tool. Keeping the raw name was rejected on purpose: Stop writes
+  Ask before every edit, and keeping a newer version's name there could leave a mode that
+  runs more without a question.
+- The remarks of WadToolAgentRules, SoundToolAgentRules, AgentAllowRule,
+  IAgentApprovalPrompt and AgentBridgeHost no longer say that every first run asks; the
+  mode decides.
+- After the fixes, on Linux: TombLib.Workbench.Tests filtered to SuiteAgentSettings,
+  AgentToolOptionsViewModel, AgentBridgeHostTests and AgentStatus: 35 pass, 1 fails
+  (TheSetupTextNamesTheExecutable..., in the baseline). The three fixed test files need
+  Windows (WPF) and are not run here.
+
 ## What to check on Windows (UI)
 
 - WadTool and SoundTool Options, AI agents page: switch off by default; turning it on picks

@@ -29,7 +29,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// <item><description>The reach is the <see cref="AgentAllowRule"/>, an explicit list of command ids with no default, which the host
 /// reads on every call, so a change of the list applies at once. A command that is not listed is neither shown nor runnable, and the
 /// commands that control the bridge can never be listed. Interactive commands and presets are refused by the library.</description></item>
-/// <item><description>The user is asked before the first run of each listed action in a session (<see cref="IAgentApprovalPrompt"/>).
+/// <item><description>Unless the mode of the tool runs it without a question, the user is asked before the first run of each listed action in a session (<see cref="IAgentApprovalPrompt"/>).
 /// The bridge does not start without a prompt. A missing answer, an exception and a refusal all end the call as refused. A query only reads, so it never asks: the
 /// switch that started the bridge and the rule are its approval. The mode of the tool (<see cref="AgentBridgeOptions.RunsWithoutAsking"/>) runs some or all listed actions
 /// without a question too, and the answer "allow all" of the prompt runs every listed action until an agent connects or leaves. Commands run on the UI thread, so the

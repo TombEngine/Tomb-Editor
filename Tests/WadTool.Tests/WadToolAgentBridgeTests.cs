@@ -357,7 +357,25 @@ public class WadToolAgentBridgeTests
 
         Assert.IsFalse(named.IsError ?? false, TextOf(named));
         Assert.AreEqual(WadMeshLightingType.VertexColors, host.Tool.DestinationWad.Statics[new WadStaticId(6)].Mesh.LightingType);
-        Assert.AreEqual(1, host.Prompt.Requests.Count(request => request.CommandId == WadToolCommandIds.LightingToVertexColors), "The user is asked before the first run of the command.");
+        Assert.AreEqual(0, host.Prompt.Requests.Count, "The switch was just turned on, so the mode is Auto, which runs an edit that the user can undo without asking.");
+
+        // Auto asks about a command that writes a file. The user refuses: nothing is written, and no undo step is made.
+        string target = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wadtool-agent-" + Guid.NewGuid().ToString("N") + ".wad2");
+
+        host.Prompt.Decision = AgentApprovalDecision.Deny;
+
+        try
+        {
+            var save = await CallAsync(client, "run_command", "{\"id\":\"wad.save\",\"arguments\":{\"path\":" + JsonSerializer.Serialize(target) + "}}", token);
+
+            StringAssert.StartsWith(TextOf(save), "Refused");
+            Assert.AreEqual(1, host.Prompt.Requests.Count(request => request.CommandId == WadToolCommandIds.WadSave), "Auto asks before a command that writes a file.");
+            Assert.IsFalse(System.IO.File.Exists(target), "The refused save wrote nothing.");
+        }
+        finally
+        {
+            System.IO.File.Delete(target);
+        }
 
         string objects = TextOf(await CallAsync(client, "query_command", """{"id":"objects.list"}""", token));
 

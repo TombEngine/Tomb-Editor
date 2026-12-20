@@ -8,7 +8,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The bridge calls it before the first run of each listed command in a session, on the thread that runs the handlers of the command
+/// The bridge calls it before the first run of each listed action in a session that the mode of the tool does not run without a question, on the thread that runs the handlers of the command
 /// host (the UI thread), one question at a time. An answer that does not arrive within the approval time limit, an exception and a
 /// canceled token all end the call as refused, so the prompt must close itself when its token is canceled.
 /// </para>
