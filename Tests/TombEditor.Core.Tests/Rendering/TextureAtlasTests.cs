@@ -59,10 +59,10 @@ public sealed class TextureAtlasTests
             TextureAtlas.FaceUvMapper Map(WadTexture texture)
                 => atlas.MapFace(texture, Vector2.Zero, new Vector2(texture.Image.Width));
 
-            void Check(WadTexture texture, byte red)
+            void Check(TextureAtlas source, WadTexture texture, byte red)
             {
-                var mapping = Map(texture);
-                device.ReadTextureLayer(atlas.Texture, mapping.Layer, pixels);
+                var mapping = source.MapFace(texture, Vector2.Zero, new Vector2(texture.Image.Width));
+                device.ReadTextureLayer(source.Texture, mapping.Layer, pixels);
 
                 foreach (float fraction in new[] { 0.1f, 0.9f })
                 {
@@ -83,13 +83,26 @@ public sealed class TextureAtlasTests
             Assert.AreEqual(initialLayers + 2, atlas.LayerCount);
             Assert.AreEqual(oldMapping.Layer, Map(original).Layer);
             Assert.AreEqual(oldMapping.Map(Vector2.One), Map(original).Map(Vector2.One));
-            Check(original, 45);
-            Check(first, 90);
-            Check(second, 180);
+            Check(atlas, original, 45);
+            Check(atlas, first, 90);
+            Check(atlas, second, 180);
+
+            // A smaller pool must retain both halves of every texture, including newly painted tiles.
+            using (var compact = new TextureAtlas(device, level, size, maxLayers: initialLayers + 1))
+            {
+                Assert.IsTrue(compact.LayerCount <= initialLayers + 1);
+                Check(compact, original, 45);
+                Check(compact, first, 90);
+                Check(compact, second, 180);
+                var replacement = Paint(3, size, 135);
+                room.BuildGeometry();
+                compact.InvalidateRoom(room);
+                Assert.IsTrue(compact.TryIncludeRooms([room]));
+                Check(compact, replacement, 135);
+                Check(compact, second, 180);
+            }
 
             // Replacing an entire page leaves its old layer unused and should trigger compaction.
-            Paint(3, size, 135);
-            room.BuildGeometry();
             atlas.InvalidateRoom(room);
             Assert.IsFalse(atlas.TryIncludeRooms([room]));
             Assert.AreEqual(initialLayers + 2, atlas.LayerCount);

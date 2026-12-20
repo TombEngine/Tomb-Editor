@@ -161,7 +161,9 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
-    public void ObjectQualityRebuildsCachedMeshUvsWithoutChangingTheSourceImage()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ObjectQualityRebuildsCachedMeshUvsWithoutChangingTheSourceImage(bool safeMode)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
@@ -198,7 +200,7 @@ public sealed class LevelRendererTests
         using (device)
         {
             Assert.IsTrue(device.ValidationEnabled);
-            using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+            using var renderer = new LevelRenderer(device, new WadSceneGeometry(), safeMode);
             using var surface = new OffscreenSurface(device, 257, 65, antialias: false);
 
             byte[] Sample(ObjectTextureQuality quality)

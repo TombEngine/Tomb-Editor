@@ -14,7 +14,7 @@ public partial class Panel3D
         _gizmo = null;
 
         var device = SharedGraphicsDevice;
-        var renderer = new LevelRenderer(device, _wadGeometry);
+        var renderer = new LevelRenderer(device, _wadGeometry, _editor.Configuration.Rendering3D_SafeMode);
 
         try
         {

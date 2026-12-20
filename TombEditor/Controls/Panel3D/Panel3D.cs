@@ -172,6 +172,7 @@ namespace TombEditor.Controls.Panel3D
                 _getViewportCamera = () => Camera;
 
                 _editor = Editor.Instance;
+                RenderingFailed += (_, _) => _editor.Configuration.Rendering3D_SafeMode = true;
                 _editor.EditorEventRaised += EditorEventRaised;
                 _editor.GetViewportCamera = _getViewportCamera;
 

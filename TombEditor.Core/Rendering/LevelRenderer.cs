@@ -24,6 +24,7 @@ namespace TombEditor.Rendering;
 public sealed class LevelRenderer : IDisposable
 {
     private readonly IRhiDevice _device;
+    private readonly bool _safeMode;
 
     // Room geometry pass resources.
     private PipelineHandle          _roomPipeline;
@@ -143,9 +144,10 @@ public sealed class LevelRenderer : IDisposable
 
     private readonly List<(RoomMesh Mesh, int FirstInstance)> _transparentRooms = [];
 
-    public LevelRenderer(IRhiDevice device, WadSceneGeometry geometry)
+    public LevelRenderer(IRhiDevice device, WadSceneGeometry geometry, bool safeMode = false)
     {
         _device = device;
+        _safeMode = safeMode;
         _getSectorTexture = _sectorTextures.Get;
         InitRoomPipeline(geometry);
     }
@@ -464,7 +466,10 @@ public sealed class LevelRenderer : IDisposable
         }
 
         _cachedArrow = null;
-        _atlas = new TextureAtlas(_device, level, quality: quality);
+        // Safe mode caps the resident BGRA atlas at 128 MiB.
+        _atlas = _safeMode
+            ? new TextureAtlas(_device, level, atlasSize: 2048, quality: quality, maxLayers: 8)
+            : new TextureAtlas(_device, level, quality: quality);
         _atlasQuality = quality;
         _atlasLevel = level;
         // Mesh UVs depend on the atlas layout, so previously cached meshes

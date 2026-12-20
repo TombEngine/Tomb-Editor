@@ -54,6 +54,7 @@ public sealed class TextureAtlas : IDisposable
     private readonly RectPackerSimpleStack[] _packers;
     private readonly Level _level;
     private readonly int _initialLayers;
+    private readonly int _regionLimit;
     private bool _requiresRepack;
     private readonly HashSet<Room> _mappedRooms = [];
     private readonly Dictionary<TexRegion, (int Layer, VectorInt2 Origin, Vector2 Scale)> _regions = new();
@@ -86,26 +87,18 @@ public sealed class TextureAtlas : IDisposable
         int Layer, VectorInt2 InnerOrigin, byte[] Src, int SrcStride, int SrcX, int SrcY, int W, int H,
         int SourceWidth = 0, int SourceHeight = 0, bool Repeat = false);
 
-    public TextureAtlas(IRhiDevice device, Level level, int atlasSize = 4096, ObjectTextureQuality quality = ObjectTextureQuality.High)
+    public TextureAtlas(IRhiDevice device, Level level, int atlasSize = 4096,
+        ObjectTextureQuality quality = ObjectTextureQuality.High, int maxLayers = MaxLayers)
     {
         _device = device;
         _level = level;
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(atlasSize, 2 * Gutter);
         Size = new VectorInt2(atlasSize, atlasSize);
 
-        var packers = new RectPackerSimpleStack[MaxLayers];
-        for (int i = 0; i < MaxLayers; i++)
-            packers[i] = new RectPackerSimpleStack(Size);
-        int usedLayers = 1;
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxLayers, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxLayers, MaxLayers);
+        _packers = new RectPackerSimpleStack[maxLayers];
 
-        // --- 1) Reserved white pixel -- a 3x3 white block in layer 0.
-        var whiteBlock = packers[0].TryAdd(new VectorInt2(3, 3))
-                         ?? throw new InvalidOperationException("Atlas too small for the reserved white pixel.");
-        _whitePixel = (0, new VectorInt2(whiteBlock.X + 1, whiteBlock.Y + 1));
-
-        var overlayImages = s_sectorOverlays.Value;
-
-        // --- 3) Collect the texture regions every face / polygon samples.
         var regionSet = new HashSet<TexRegion>();
         var objectRegions = new HashSet<TexRegion>();
 
@@ -206,67 +199,34 @@ public sealed class TextureAtlas : IDisposable
             _ => 128
         };
 
-        // --- 5) Pack regions largest-first across the layer pool. The packer
-        // is stateful (sequential), but spilling to the next layer is just a
-        // retry with a fresh packer.
-        var packJobs = new List<PackJob>();
-
         var sortedRegions = new List<TexRegion>(regionSet);
         sortedRegions.Sort((a, b) => ((long)b.W * b.H).CompareTo((long)a.W * a.H));
+        var packJobs = new List<PackJob>();
+        _regionLimit = atlasSize - 2 * Gutter;
 
-        bool overflowReported = false;
-        foreach (var region in sortedRegions)
+        // Retry the layout before allocating GPU memory. Preserve small tiles and full-resolution editor overlays.
+        int usedLayers;
+        VectorInt2 whiteBlock;
+
+        while (!TryLayout(sortedRegions, objectRegions, limit, packJobs, out usedLayers, out whiteBlock))
         {
-            var source = region.Texture.Image;
-            int longest = Math.Max(source.Width, source.Height);
-            int width = region.W;
-            int height = region.H;
+            if (_regionLimit == 1)
+                throw new InvalidOperationException("The level atlas cannot fit the editor overlays and minimum texture regions.");
 
-            if (longest > limit && objectRegions.Contains(region))
-            {
-                width = Math.Max(1, (int)((long)width * limit / longest));
-                height = Math.Max(1, (int)((long)height * limit / longest));
-            }
-
-            width = Math.Min(width, atlasSize - 2 * Gutter);
-            height = Math.Min(height, atlasSize - 2 * Gutter);
-
-            if (!TryPackPool(packers, width, height, ref usedLayers, out int layer, out var inner))
-            {
-                if (!overflowReported)
-                {
-                    overflowReported = true;
-                    _logger.Warn("Level atlas pool exhausted ({0} layers, {1}x{1} each). " +
-                                 "Some textures will render as plain white. Consider raising MaxLayers " +
-                                 "or downscaling source textures.", MaxLayers, atlasSize);
-                }
-                continue;
-            }
-
-            var scale = new Vector2((float)width / region.W, (float)height / region.H);
-            _regions[region] = (layer, inner, scale);
-            packJobs.Add(new PackJob(layer, inner, source.ToByteArray(), source.Width * 4,
-                region.X, region.Y, width, height, region.W, region.H, region.Repeat));
-        }
-
-        foreach (var (st, image) in overlayImages)
-        {
-            if (!TryPackPool(packers, image.Width, image.Height, ref usedLayers, out int layer, out var inner))
-                continue;
-            _sectorOverlays[st] = (layer, inner, new VectorInt2(image.Width, image.Height));
-            packJobs.Add(new PackJob(layer, inner, image.ToByteArray(), image.Width * 4,
-                                     0, 0, image.Width, image.Height));
+            // Two smaller regions including their gutters must fit in the previous footprint.
+            _regionLimit = Math.Max(1, (_regionLimit - 2 * Gutter) / 2);
+            _logger.Warn("Level atlas exceeded {0} layers. Retrying with texture regions up to {1} pixels per side.", maxLayers, _regionLimit);
         }
 
         _sectorOverlays.TryGetValue(SectorTexture.texture_unavailable, out _unavailablePattern);
         _sectorOverlays.TryGetValue(SectorTexture.texture_coord_out_of_bounds, out _outOfBoundsPattern);
 
         // The shader samples a texture array even when the level fits in one layer.
+        _whitePixel = (0, new VectorInt2(whiteBlock.X + 1, whiteBlock.Y + 1));
         _initialLayers = usedLayers;
         LayerCount = usedLayers;
-        _packers = packers;
         if (usedLayers > 1)
-            _logger.Info("Level atlas pool: {0}/{1} layers populated.", usedLayers, MaxLayers);
+            _logger.Info("Level atlas pool: {0}/{1} layers populated.", usedLayers, maxLayers);
 
         Texture = CreateArray(usedLayers);
 
@@ -291,6 +251,57 @@ public sealed class TextureAtlas : IDisposable
     {
         return _device.CreateTexture(new TextureDesc(TextureKind.Texture2DArray, Size.X, Size.Y,
             Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, arrayLayers: layers, debugName: "LevelAtlas"), []);
+    }
+
+    private bool TryLayout(List<TexRegion> regions, HashSet<TexRegion> objectRegions, int objectLimit,
+        List<PackJob> jobs, out int layers, out VectorInt2 whiteBlock)
+    {
+        jobs.Clear();
+        _regions.Clear();
+        _sectorOverlays.Clear();
+
+        for (int i = 0; i < _packers.Length; i++)
+            _packers[i] = new RectPackerSimpleStack(Size);
+
+        layers = 1;
+        whiteBlock = _packers[0].TryAdd(new VectorInt2(3, 3))
+            ?? throw new InvalidOperationException("Atlas too small for the reserved white pixel.");
+
+        foreach (var (overlay, image) in s_sectorOverlays.Value)
+        {
+            if (!TryPackPool(_packers, image.Width, image.Height, ref layers, out int layer, out var inner))
+                return false;
+
+            _sectorOverlays.Add(overlay, (layer, inner, new VectorInt2(image.Width, image.Height)));
+            jobs.Add(new PackJob(layer, inner, image.ToByteArray(), image.Width * 4, 0, 0, image.Width, image.Height));
+        }
+
+        foreach (var region in regions)
+        {
+            var source = region.Texture.Image;
+            int longest = Math.Max(source.Width, source.Height);
+            int width = region.W;
+            int height = region.H;
+
+            if (longest > objectLimit && objectRegions.Contains(region))
+            {
+                width = Math.Max(1, (int)((long)width * objectLimit / longest));
+                height = Math.Max(1, (int)((long)height * objectLimit / longest));
+            }
+
+            width = Math.Min(width, _regionLimit);
+            height = Math.Min(height, _regionLimit);
+
+            if (!TryPackPool(_packers, width, height, ref layers, out int layer, out var inner))
+                return false;
+
+            var scale = new Vector2((float)width / region.W, (float)height / region.H);
+            _regions.Add(region, (layer, inner, scale));
+            jobs.Add(new PackJob(layer, inner, source.ToByteArray(), source.Width * 4,
+                region.X, region.Y, width, height, region.W, region.H, region.Repeat));
+        }
+
+        return true;
     }
 
     private void UploadLayers(List<PackJob> jobs, VectorInt2 whiteBlock)
@@ -373,8 +384,8 @@ public sealed class TextureAtlas : IDisposable
 
                 // If this edit fails, the packers and cached mappings must be rebuilt together.
                 _requiresRepack = true;
-                int width = Math.Min(region.W, Size.X - 2 * Gutter);
-                int height = Math.Min(region.H, Size.Y - 2 * Gutter);
+                int width = Math.Min(region.W, _regionLimit);
+                int height = Math.Min(region.H, _regionLimit);
 
                 if (!TryPackPool(_packers, width, height, ref layers, out int layer, out var origin))
                     return false;
