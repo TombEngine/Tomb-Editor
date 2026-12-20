@@ -1642,6 +1642,21 @@
             "EditAnimatedSetDescription": "Changes an animated texture set by its index, checked with the fingerprint of textures.list: its name, kind, speeds or all of its frames; what is left out stays as it is. One undo step. Answers the set as textures.list gives it and the new fingerprint of textures.list.",
             "RemoveAnimatedSet": "Remove animated texture set",
             "RemoveAnimatedSetDescription": "Removes an animated texture set by its index, checked with the fingerprint of textures.list. The faces keep their textures and stop being animated; the sets after it move down by one index. One undo step. Answers the removed set and the new fingerprint of textures.list."
+        },
+        "Lights": {
+            "Category": "Lights",
+            "Add": "Add light",
+            "AddDescription": "Adds a light of a type (point, shadow, spot, effect, sun or fogBulb) to an open sector of a room, at the middle of the sector and a height above its floor in world units, with settings that differ from the defaults of the type: color (1 is normal, up to 2), intensity, inner and outer range in sectors, spot angles in degrees, direction in degrees, and the on, quality, obstruction, static, dynamic, imported geometry and dynamic shadow switches. A setting that the type does not use is refused, and so is a type that does nothing in the game version (a fog bulb before TR4). Answers the light with its address for the next command, what it does in the game version (baked into the rooms, lighting moveables, what the engine ignores) and whether the viewport still shows the old lighting. One undo step; leaves the selection alone.",
+            "Move": "Move light",
+            "MoveDescription": "Places a light at a position of its room: x and z in world units relative to the room, inside an open sector, and y in world units relative to the y of the room; a coordinate that is left out stays. Moves it within its room only (objects.move-to-room moves it to another room; objects.move moves it by a distance). Answers the light with its new address. One undo step.",
+            "Edit": "Edit light",
+            "EditDescription": "Changes the type and the settings of a light named by room, index and fingerprint from lights.list or objects.list: color, intensity, ranges in sectors, spot angles and direction in degrees, and the on, quality, obstruction, static, dynamic, imported geometry and dynamic shadow switches. A setting that the type does not use is refused, as are dynamic shadows outside Tomb Engine and the color of a fog bulb in TR4. Answers the light, the names of the settings that changed and what it does in the game version. One undo step, or none when the light already had the values.",
+            "SetRoomAmbient": "Set room ambient light",
+            "SetRoomAmbientDescription": "Sets the ambient light of rooms: the light that every face of a room gets before any light object, each component from 0 to 2 where 1 is normal brightness. TR1 and TR2 store its brightness as a gray from 0 to 1, as the editor does. Answers the ambient light of each room. One undo step for all the rooms.",
+            "SetRoomSun": "Set room sun light",
+            "SetRoomSunDescription": "Sets the sun light of rooms: the directional light that lights every face turned toward its direction, whatever the distance, and gives a room depth. A room with one sun light gets it changed, a room with none gets a new one in its middle, and a room with more than one is refused before anything changes. Takes the settings of a light that a sun uses (color, intensity, direction in degrees, on, quality, obstruction and the usage switches). A sun light does not light moveables before TR3. Answers the sun light of each room with its address. One undo step for all the rooms.",
+            "Relight": "Relight rooms",
+            "RelightDescription": "Bakes the lighting of rooms, or of every room, now, as the Lighting mode of the editor does, so the viewport shows the lights and the ambient light as they are. Outside the Lighting mode the editor marks a room for a relight when its lights change instead of baking it. The level compiler bakes every room again on its own. Changes no level data and makes no undo step."
         }
     },
     "Agent": {

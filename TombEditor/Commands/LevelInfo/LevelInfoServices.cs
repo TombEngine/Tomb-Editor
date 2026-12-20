@@ -85,12 +85,7 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
     /// <inheritdoc />
     public LightListResult ListLights(RoomScopeArguments arguments)
     {
-        LightEntry[] lights = [.. new ObjectAddressBook(Level).ListOf<LightInstance>(arguments.Room).Select(static entry =>
-        {
-            var light = (LightInstance)entry.Instance;
-
-            return new LightEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.RotationYX(light), ObjectDetailsReader.Light(light));
-        })];
+        LightEntry[] lights = [.. new ObjectAddressBook(Level).ListOf<LightInstance>(arguments.Room).Select(ObjectDetailsReader.LightEntryOf)];
 
         return new LightListResult(lights, QueryFingerprint.Of(lights));
     }

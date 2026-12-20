@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
@@ -22,7 +23,7 @@ namespace TombEditor.Agent;
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
 /// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, and the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>.
-/// The Actions change the rooms, the sectors, the geometry, the objects, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
+/// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture and editing an animated set are undo steps of the level settings, like the other edits), and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
 /// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>). Every one of them takes its rooms, sectors and objects as arguments and never
 /// reads what the user has selected. A Query
@@ -58,6 +59,9 @@ namespace TombEditor.Agent;
 /// Every other core changes level data. A core whose size of a step can depend on the toolbar (<c>geometry.randomize</c>, <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and
 /// <c>geometry.average</c>) takes an optional step height and uses 256 units, one click, without it; the commands of the user pass the step height of the toolbar. A run of <c>geometry.randomize</c>
 /// without a seed cannot be repeated.
+/// </para>
+/// <para>
+/// <c>lights.relight</c> is the one listed Action that changes no level data: it bakes the lighting of rooms that the editor shows, as the Lighting mode does, and makes no undo step.
 /// </para>
 /// </remarks>
 public static class TombEditorAgentRules
@@ -160,7 +164,15 @@ public static class TombEditorAgentRules
         TexturingCommandIds.Remove,
         TexturingCommandIds.AddAnimatedSet,
         TexturingCommandIds.EditAnimatedSet,
-        TexturingCommandIds.RemoveAnimatedSet
+        TexturingCommandIds.RemoveAnimatedSet,
+
+        // Lights.
+        LightsCommandIds.Add,
+        LightsCommandIds.Move,
+        LightsCommandIds.Edit,
+        LightsCommandIds.SetRoomAmbient,
+        LightsCommandIds.SetRoomSun,
+        LightsCommandIds.Relight
     ];
 
     /// <summary>

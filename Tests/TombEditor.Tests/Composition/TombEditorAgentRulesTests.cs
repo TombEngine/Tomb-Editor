@@ -522,6 +522,12 @@ public class TombEditorAgentRulesTests
         foreach ((string id, Func<Editor, FixtureHandles, string?> arguments) in TexturingCommandTests.AgentRuns())
             runs.TryAdd(id, (Selection.InRoom, arguments));
 
+        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in LightsCommandTests.StrictCases())
+        {
+            if (outcome == CommandRunOutcome.Completed)
+                runs.TryAdd(id, (Selection.InSectors, arguments));
+        }
+
         runs.TryAdd(RoomCommandIds.List, (Selection.InRoom, (_, _) => null));
         runs.TryAdd(RoomCommandIds.Get, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(ObjectsCommandIds.Get, (Selection.InRoom, (_, _) => "{\"target\": {\"luaName\": \"door_main\"}}"));

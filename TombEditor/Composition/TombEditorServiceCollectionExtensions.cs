@@ -12,6 +12,7 @@ using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
@@ -137,6 +138,10 @@ public static class TombEditorServiceCollectionExtensions
         // Texturing: the pictures of texture tiles, the texturing of faces and the level textures and animated texture sets.
         services.AddSingleton<ITexturingServices, TexturingServices>();
         services.AddCommandGroup<TexturingCommandContributor>();
+
+        // Lights: the edits of lights, of the ambient light and the sun of rooms, and the relight.
+        services.AddSingleton<ILightServices, LightServices>();
+        services.AddCommandGroup<LightsCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();

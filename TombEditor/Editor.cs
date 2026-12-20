@@ -659,12 +659,24 @@ namespace TombEditor
                     return;
                 }
 
-                Parallel.ForEach(distinctRooms,
-                    room => room.RebuildLighting(Configuration.Rendering3D_HighQualityLightPreview));
-
-                foreach (var room in distinctRooms)
-                    RoomLightingChange(room);
+                RelightRoomsCore(distinctRooms);
             }, null);
+        }
+
+        public void RelightRooms(IEnumerable<Room> rooms)
+        {
+            var distinctRooms = rooms.Distinct().ToList();
+
+            SynchronizationContext.Send(_ => RelightRoomsCore(distinctRooms), null);
+        }
+
+        private void RelightRoomsCore(IReadOnlyCollection<Room> rooms)
+        {
+            Parallel.ForEach(rooms,
+                room => room.RebuildLighting(Configuration.Rendering3D_HighQualityLightPreview));
+
+            foreach (var room in rooms)
+                RoomLightingChange(room);
         }
 
         private void UpdateRoomLightingCore(Room room)
@@ -1342,13 +1354,7 @@ namespace TombEditor
                 // If the mode switched to lighting mode, relight all rooms which have `PendingRelight` set to true
                 if (@event.Current == EditorMode.Lighting)
                 {
-                    var pendingRooms = Level.Rooms.Where(room => room?.PendingRelight == true).ToList();
-
-                    Parallel.ForEach(pendingRooms,
-                        room => room.RebuildLighting(Configuration.Rendering3D_HighQualityLightPreview));
-
-                    foreach (var room in pendingRooms)
-                        RoomLightingChange(room);
+                    RelightRoomsCore(Level.Rooms.Where(room => room?.PendingRelight == true).ToList());
                 }
             }
 
