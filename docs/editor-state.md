@@ -1,0 +1,275 @@
+# Moving state out of Editor.cs - design
+
+Scope: `TombEditor/Editor.cs` (1,775 lines), the god object reached through `Editor.Instance`. Paths are relative to
+the repository root; line numbers are from when this was written. Counts are non-test `.cs` files (not `Tests/`, not
+`.claude/`), matched as `editor.X`, `_editor.X`, `Editor.Instance.X` or `_editor.Current.X`, so they are rough.
+Status: design; nothing is built. Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
+state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
+
+## 0. What already exists (build on it)
+
+- Narrow interfaces that `Editor` implements (Editor.cs:69) in `TombEditor/Services/`: `ILevelContext`, `ISelection`,
+  `IEditorMode` (mode, tool, action, fly mode, camera requests), `IEditorConfiguration`, `IUndoService`,
+  `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser + `SendMessage`). They are views of the god object,
+  live in the WPF project and mix slices (`ISelection.SelectRoomsAndResetCamera` is a camera request). They are the
+  facade during the move, not the target.
+- Composition root: `AddTombEditor` (TombEditor/Composition/TombEditorServiceCollectionExtensions.cs), built in
+  Program.cs:99-105 before the single-instance check; `new Editor(...)` comes later (Program.cs:119). `EditorAccessor`
+  hands services the editor lazily; the root's remarks say the editor is deliberately not registered.
+- Command groups (SectorServices, RoomServices, NavigationServices, LevelFileServices, ...) take `EditorAccessor` and
+  read `_editor.Current.X` per call (SectorServices.cs:38-55). `EditorActions` (6,352 lines) uses
+  `private static Editor _editor => Editor.Instance;` (EditorActions.cs:71).
+- `TombEditor.Core` (net10.0, no WPF) holds `SectorSelection`, `EditorTool`, `EditorMode` (EditorState.cs) and is
+  covered by `Tests/TombEditor.Core.Tests` (net10.0, runs on Linux).
+- TombIDE: one app-wide `StrongReferenceMessenger` (`AddTombIdeMessenger`, TombIDE/TombIDE/Hosting/
+  TombIdeServiceCollectionExtensions.cs:164-169); messages are sealed records that carry the session
+  (`SessionChangedMessage(ProjectSession Session)`); `ProjectSession` (TombIDE.Core/Sessions/ProjectSession.cs) is
+  IAsyncDisposable and "nothing keeps a pointer to the current project"; `ProjectSessionViewModelFactory` builds a view
+  model per session that unregisters from the messenger on dispose (ProjectSessionViewModel.cs:533);
+  `SessionStudioFactory` makes a container per session and disposes it (SessionStudioFactory.cs:35-66).
+
+## 1. Inventory of Editor.cs, by slice
+
+| Slice | What (Editor.cs lines) | Users (occ / files) |
+|---|---|---|
+| A. Sector selection | `SelectedSectors` 384-400, `HighlightedSectors` 402-419, `LastSelection` 256 (set also by Panel3DMouseDown.cs:292, read by SectorCommandWrappers.cs:68-80) | 132/22 (Command.cs 25, Panel3DMouseUp 22, EditorActions 19, Panel3DMouseMove 14, Panel3DMouseDown 13, StatusBarViewModel 7); highlight 19/5, all Panel3D |
+| B. Room/object selection | `SelectedRooms` 264-311 (validates, previous-room index, writes `Level.Settings.LastSelectedRoom`, resets sectors), `SelectedRoom` 318, `PreviousRoom` 335, `SelectedObject` 354-382 (validates against Level), `SelectRoom/SelectRooms/SelectRoomsAndResetCamera/ShowObject` 1010-1088 | SelectedRoom 201/40, SelectedRooms 50/16, SelectedObject 237/36 |
+| C. Other picks | `SelectedTexture` 421, `ChosenItems` 171, `BookmarkedObject` 462, `HighlightedSplit` 1753, `LastUsedPaletteColor` 862 | 53/10, 21/8, 7/3, 23/6 |
+| D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251 | Mode 50/14, Tool 182/27, Action 19/8 |
+| E. View and camera | `ResetCamera`, `MoveCameraToSector`, fly mode, camera preview, `SelectedFlybySequence`, `GetViewportCamera` (set by Panel3D.cs:178), hidden selection, `SelectTextureAndCenterView`, `SectorColoringManager` 981 (783-897) | CameraPreviewMode 30/13, FlyMode 13/6 |
+| F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616) | few each |
+| G. Notifications | `SendMessage` -> `MessageEvent` 898-908 | 92/29 |
+| H. Configuration | `Configuration` 440-460, `ConfigurationChange` 983, config file watcher 1224-1254 | 317/76 |
+| I. Undo | `UndoManager` 965 (`new EditorUndoManager(this, ...)` in the ctor), `UndoStackChanged` 974, `UpdateLevelSettingsWithUndo` 1161, `BeginResourceChange` 1204 | 125/26 |
+| J. Level document, change notices | `Level` 92-133, `HasUnsavedChanges` 497, `UpdateLevelSettings` 1091, `Loaded*Change`, `Room*Change`, `ObjectChange` 509-770, level settings watcher, `IncrementReference`/`ShouldRelight` 1768-1773 | Level 425/83, ObjectChange 72/21, RoomSectorPropertiesChange 38/8 |
+| K. Lighting | `UpdateRoomLighting`, `UpdateRoomsLighting`, `RelightRooms` 640-700 | via IEditorChanges |
+| L. Background work | statistics 1449-1600 (a Task reading `SelectedRoom` off the UI thread), autosave 1619-1700 | |
+| M. Event hub | `EditorEventRaised` 72, `RaiseEvent` 75-78; 64 nested event classes + SectorColoringManager.cs:16, FocusViewEvent.cs:11 | 82/40 (about 41 subscriber files); RaiseEvent from outside 14/7 |
+| N. Singleton | `Editor.Instance` 1746, set in the ctor | 96/65 (incl. Tools/ViewRender 6, EditorAccessor 3) |
+
+No clipboard state lives in Editor (ClipboardHelper.cs, *ClipboardData.cs, Commands/ClipboardQuery.cs).
+
+Cross-slice couplings (the hard part of each move):
+- `Level` setter (92-133) resets B, C, `Action`, texture, clears I, raises a dozen J events, resets the camera; it
+  raises `LevelChangedEvent` with `EditorEventRaised?.Invoke` directly, not through `RaiseEvent` (117). Callers that
+  replace the level: LevelFileServices.cs:117 (new) and :141 (open), EditorActions.cs:5891 (import),
+  BatchBuild/EditorLevelBuilder.cs:60, and the Editor ctor.
+- `SelectedRooms` resets A after raising its own event (306-307) and writes J (310). `SelectedSectors` sets
+  `LastSelection` even for an equal value (388). `SelectRoom` reads H and calls E (1010-1018).
+- `Editor_EditorEventRaised` (subscribed first, so it runs before views): H changed -> save/watch config, autosave,
+  level-settings watcher, coloring, undo depth, restore tool (1259-1299); many events -> statistics (1301-1336);
+  mode changed -> clear message, discard A (`UI_DiscardSelectionOnModeSwitch`), restore tool, relight (1339-1360);
+  tool changed -> store into H (1362-1381); mode/tool -> clear highlight (1384); room list -> repair B (1388-1403);
+  `IEditorEventCausesUnsavedChanges` -> unsaved flag, autosave (1406); object removed -> deselect (1413-1432),
+  bookmark reset (1440).
+- Undo restores selection: Undo/RoomStructureUndoInstance.cs:56-57, 226-231; ObjectsDeletionUndoInstance.cs:107-119.
+
+## 2. Change notifications: today and target
+
+Today `RaiseEvent` does `SynchronizationContext.Send(... EditorEventRaised?.Invoke(e))`: synchronous, on the UI
+thread (background callers such as statistics and autosave block until it ran), in subscription order, internal
+handler first. Every subscriber gets every event and type-switches (Panel3D.cs:238-310). Marker interfaces carry
+meaning (`IEditorEventCausesUnsavedChanges`, `IEditorRoomChangedEvent`, `IEditorCameraEvent`).
+`CommandStateRelay` batches per dispatcher turn because a drag raises many events.
+
+Recommendation: one suite mechanism, the `IMessenger`, for notifications only. State is owned by injected services
+(reads and edits go through the service, never the bus); every change is announced as a typed message on one
+app-wide `StrongReferenceMessenger` registered as TombIDE does (`AddTombEditorMessenger`, TryAddSingleton). It gives
+the suite one mechanism and keeps nested chains readable. `CommunityToolkit.Mvvm` has no WPF dependency, so
+`TombEditor.Core` stays testable on Linux.
+
+Rules that keep the bus healthy:
+1. Notifications only: past-tense sealed records of values (`SectorSelectionChangedMessage(Previous, Current)`). No
+   commands or queries: a query is a service method, a command is a command group. (TombIDE's `BuildRunningRequest`
+   is a request message; do not copy it.)
+2. The owning service commits its state, then sends. A recipient that needs the latest value reads the service;
+   `Current` may be stale after a nested change.
+3. Send on the UI thread only. State services are UI-thread-affine (debug check); background producers marshal first.
+4. No order among recipients is promised. No recipient may depend on another having run: invariants that today rely
+   on the internal handler running first (room change clears sectors, removed object deselected, unsaved flag) move
+   into the owning service or one explicit coordinator method before the slice moves.
+5. Re-entrancy: a recipient may change state through a service (nested, synchronous, as today); setters keep their
+   equality check so chains converge; a debug depth counter on the bridge logs deep chains.
+6. Lifetime: the strong messenger keeps recipients alive. Register in the constructor, `UnregisterAll(this)` in
+   `Dispose`; scoped services get `Dispose` from their scope (section 4). Nobody uses `Messenger.Default`.
+7. Dispatch is by exact type, not interface: do not recreate the marker interfaces; "unsaved" becomes an explicit
+   call on the document service.
+8. High-frequency messages (hover highlight, camera frames) are separate types.
+9. Tests use a real `StrongReferenceMessenger` and a recording recipient; assert one message per real change and
+   none for an equal value.
+
+Against it, plainly: no delivery order (rule 4), no polymorphic dispatch (rule 7), leaks when a recipient forgets to
+unregister (rule 6), and listeners are found by searching `IRecipient<X>`. None is a blocker; rules 4 and 6 need
+review on every slice. Typed C# events per service would give order, but two mechanisms are worse than one.
+
+Migration path, both hubs side by side:
+- The legacy hub stays as it is (ordered multicast, internal handler first). `RaiseEvent` is not rerouted through the
+  messenger; that would lose the order the internal handler depends on.
+- Moved slice (new -> legacy): the service sends its message; `Editor` is one recipient that raises the old event
+  (`SelectedSectorsChangedEvent`) via `RaiseEvent`, so the ~41 legacy subscribers keep working.
+- Not-yet-moved slice heard by new code (legacy -> new): define the message the slice will send once moved, and let
+  `RaiseEvent` (and the direct `Invoke` at 117) also send it after the legacy delivery, through one mapping table in a
+  forwarding partial (`Editor.Forwarding.cs`). New code depends on the message, never on Editor. When the slice
+  moves, its row goes. No echo: a message type is either bridged new->legacy or legacy->new, never both (test it).
+- Forwarding members are the sanctioned exception to "do not add members to Editor"; each is deleted with its last
+  caller.
+
+## 3. Target pattern, worked for the selection slice
+
+Project: `TombEditor.Core/Selection/` (namespace `TombEditor.Selection`), beside `SectorSelection` (and later
+`SectorRegion` in TombLib, docs/selection-mask.md 2.1). No WPF, no Editor.
+
+```
+public sealed record SectorSelectionChangedMessage(SectorSelection Previous, SectorSelection Current);
+public sealed record SectorHighlightChangedMessage(SectorSelection Previous, SectorSelection Current);
+
+public interface ISectorSelectionService
+{
+    SectorSelection Selected { get; }        // immutable value; gains Region with the mask work
+    SectorSelection Highlighted { get; }
+    LastSelectionType LastKind { get; }      // moves here from Editor.LastSelection
+    void Select(SectorSelection selection);  // LastKind = Sector when not None, even if equal (parity)
+    void Clear();
+    void Highlight(SectorSelection highlight);
+    void NoteObjectSelected();               // called by the object setter until slice B moves
+}
+public sealed class SectorSelectionService(IMessenger messenger) : ISectorSelectionService, IDisposable { ... }
+```
+
+State shape: immutable values in one mutable cell, one message per change. Preferred over a mutable model with
+property notifications: `SectorSelection` is already a value, the region will be immutable, undo captures a value
+(RoomStructureUndoInstance.cs:56), off-thread readers (statistics, agent queries) read one reference atomically,
+equality gives "no change, no message", tests compare values. In slice B the cell becomes one `SelectionState`
+record (rooms, sectors, object, last kind) so "room change clears sectors" is one atomic transition.
+
+Registration: in a Core extension `AddLevelSessionServices` (section 4), `services.TryAddScoped<ISectorSelectionService,
+SectorSelectionService>()`; `AddTombEditor` calls it. TryAdd lets a test register its own first (the `IClipboardQuery`
+precedent in the same root).
+
+Editor during the move: `SelectedSectors { get => Sectors.Selected; set => Sectors.Select(value); }` where `Sectors`
+is the current session's service (section 4); same for `HighlightedSectors` and `LastSelection`; the fields 384-419
+and 256 go. Editor's bridge raises the two legacy events. Its internal reactions (mode switch 1339-1360, highlight
+reset 1384, `SelectedRooms` reset 307) call the service.
+
+Consumers:
+- Session-scoped code (session view models, command cores resolved in the scope) takes `ISectorSelectionService` by
+  constructor.
+- App-wide entry points (command groups, agent bridge commands, `CommandStateRelay`, Panel3D) resolve it from the
+  current session at the entry point only (section 4). `NavigationServices.cs:58` becomes `Select(...)`;
+  `SectorCommandWrappers` (68-80, 297-310) and `LegacyCommandStates` (190-197) read it.
+- View models: views that do `new StatusBarViewModel(Editor.Instance)` (StatusBarView.xaml.cs:14) get the view model
+  from a session view-model factory; the view model sees neither Editor nor the locator.
+- Panel3D (Panel3D.cs:171-178) rebinds `_sectors` on session change; its MouseHandler partials (49 uses),
+  `Panel3DLevel.cs:35-37` and `ToolHandler.cs` use it.
+- `EditorActions`: methods that read the selection get it as a parameter (most already take an area); its 19 reads
+  move as each method is touched and read through the Editor forward until then.
+- Undo instances store the value at push time (already) and restore through the service.
+
+Never add an `Editor.Instance.SomeService` accessor: that is a new path through the god object.
+
+Tests: `Tests/TombEditor.Core.Tests/Selection/SectorSelectionServiceTests.cs` (Linux): one message per change, none
+for an equal value; Previous/Current; `LastKind` set by an equal non-empty selection; highlight does not send the
+selection message; a handler that selects again ends at the last value. `Tests/TombEditor.Tests` (Windows): parity
+through Editor (setter changes the service and raises the legacy event once; mode switch with the discard option
+clears it).
+
+## 4. Level session
+
+Tomb Editor will hold one level at a time, but an open level is treated as a session: created on new, open, import
+and batch load, disposed completely on close or replace. This is hygiene: today the `Level` setter resets other
+state by hand (92-133), and every cache or subscription it forgets survives into the next level.
+
+Shape (borrowed from TombIDE): `LevelSession` (TombEditor.Core/Sessions/) owns one `IServiceScope` from
+`IServiceScopeFactory`, the `Level`, an `Id`, and nothing else; services are resolved from its scope, it does not grow
+typed properties (it must not become the next god object). `ILevelSessionHost` (app-wide singleton) holds `Current`,
+`Open(Level)` and `Replace`. Replace order: build the new session (load can fail and the old one stays), set
+`Current`, send `LevelSessionChangedMessage(Previous, Current)` on the app messenger, then dispose the old scope.
+
+| App-wide (root singletons) | Level session (scoped) |
+|---|---|
+| configuration and its watcher, themes, localization | the level, unsaved flag, level-settings file watcher |
+| command host, command catalog, key bindings, palette | selection (A, B, C), flyby sequence pick, bookmark |
+| agent bridge host, agent switch and guard | undo history (instances reference the level's rooms) |
+| messenger, dialogs, message service | camera and view state, statistics, lighting jobs |
+| mode and tool (persist across levels via configuration) | render caches keyed by rooms/textures of the level |
+| clipboard (copying between levels is a real workflow) | the "backed up" flag of the agent session backup, keyed by session Id (the backup service stays app-wide) |
+| autosave timer (it saves `Current`) | sector coloring info if it holds level data (decide when E moves) |
+
+Rules:
+- One app-wide messenger, as TombIDE. Scoped services register in their constructor and unregister in `Dispose`,
+  which the scope guarantees; a disposed service sends nothing, so a late statistics or autosave callback from the old
+  level is dropped at the source. Messages that matter across sessions carry the session (TombIDE does the same).
+  A messenger per scope was considered: it kills stale recipients structurally, but app-wide views would need two
+  messengers and a rebind of each; not worth it with one level at a time.
+- No root singleton takes a scoped service by constructor (captive dependency). Build the provider with
+  `ValidateScopes = true` in debug and tests.
+- App-wide components resolve session services at their entry point only (one line per command run or per rebind on
+  `LevelSessionChangedMessage`); everything below is constructor-injected. Long-lived views (Panel3D, dock panels)
+  rebind on that message; their view models are made per session by a factory and disposed with it (TombIDE pattern).
+- Editor during the move takes `ILevelSessionHost` and `IMessenger` by constructor (Program.cs passes the container's,
+  the existing `new Editor(sync, config, level)` overloads build a small Core container so fixtures do not change).
+  The `Level` setter becomes `Replace(new session)` followed by its remaining legacy resets and events; `Level` and
+  every moved member read `Current`. Each moved slice deletes its manual reset from the setter, because a new scope
+  starts clean.
+- Linux tests: `new ServiceCollection().AddTombEditorMessenger().AddLevelSessionServices()`, build with scope
+  validation, `host.Open(Level.CreateSimpleLevel())`; assert a replace disposes the old scope's services, unregisters
+  them, and that the old selection service no longer sends.
+
+## 5. Order of slices, risks, checklist
+
+0. Level session skeleton: `LevelSession`, `ILevelSessionHost`, `AddLevelSessionServices`, the messenger, Editor's
+   `Level` forwarding to `Current`. Small, and it must come first or together with step 1: a selection service born
+   as a root singleton would have to move into the scope later and migrate its consumers twice.
+1. A, sector selection: unblocks the selection mask and half-sector cells; value-typed, few couplings; establishes the
+   forwarding partial and the test pattern.
+2. G, notifications (29 files): trivial, high fan-out; lets later services report without Editor. Can run beside 1.
+3. B + C, room/object selection and other picks: moves "room change clears sectors" and "removed object deselected"
+   inside the service (bus rule 4). Level-dependent validation and `LastSelectedRoom` stay in Editor's bridge until J.
+4. H, configuration (76 files, mostly reads); its reactions (1259-1299) become recipients in their own slices. Before
+   D, which persists the last tool into the configuration.
+5. D, mode, tool, action, `HighlightedSplit`: coupled to A, H and lighting; do it after them.
+6. E + F, camera/view and shell requests: one-way requests to Panel3D and the main window; request services
+   (`ICameraRequests`, shell-owned `IShellCommands`), not bus messages.
+7. I, undo: `EditorUndoManager` takes Editor and is used by 26 files; move it after the state it restores.
+8. J + K + L in parts: document and unsaved flag, room/object change messages (replacing the marker interfaces),
+   lighting, statistics, autosave, watchers. Then delete Editor, `Editor.Instance`, `EditorAccessor`, the legacy
+   events and `TombEditor.Services`, and rewire the composition from the services and the session host.
+
+Risks:
+- Threading: statistics reads `SelectedRoom` off the UI thread (~1500); immutable snapshots make it safe; setters stay
+  UI-only.
+- Order and re-entrancy: with the bus the internal handler no longer runs first; move dependent reactions into
+  services first. With an atomic `SelectionState`, handlers of the legacy room event will see sectors already cleared
+  (today they see the old ones); check Panel3D.cs:252-260 and the status bar in step 3.
+- Undo: restore through services so messages are sent; history dies with the session.
+- Initialization: the container exists before Editor; moved services must not need Editor at construction. The
+  Editor ctor sets `Level`, so the session host must exist first. Batch mode and a second instance build the container
+  but never open a session: keep registrations lazy.
+- Echo between hubs; legacy subscribers that cache selection in fields; stale session references kept by app-wide
+  code (review every field of a session type in an app-wide class).
+- Scale: Panel3D and EditorActions hold most uses; migrate them per file.
+
+Checklist for moving one slice:
+1. Only this slice (AGENTS.md: do not move unrelated slices). List its members, setter side effects, internal-handler
+   reactions, undo instances and readers (tables above).
+2. Decide app-wide or session-scoped (section 4). Write the interface, immutable state and messages in
+   `TombEditor.Core/<Slice>/`; no WPF, no Editor, no locator. Move side effects that others rely on into the service.
+3. Unit-test it in `Tests/TombEditor.Core.Tests/<Slice>/` on Linux, with a real messenger and scope validation.
+4. Register it (TryAdd, right lifetime) in `AddLevelSessionServices` or `AddTombEditor`.
+5. Make Editor forward (members, message-to-legacy-event bridge, drop its row from the legacy-to-message table, drop
+   its manual reset from the `Level` setter); remove the fields. Add a parity test in TombEditor.Tests.
+6. Migrate the call sites the change touches (all of them if few); no new `Editor.Instance` or Editor accessors.
+7. Comments state behaviour, not plans (RepositoryHygieneTests). Build the solution and run both test projects.
+8. Delete a forwarder in a later change once its last caller moved.
+
+## 6. Rule for new code (paste into agent instructions)
+
+New code never reads or writes editor state through `Editor`, `Editor.Instance` or a new `EditorAccessor` use when a
+service for that state exists: it takes the service by constructor injection (inside the level session scope for
+per-level state; an app-wide entry point resolves it from `ILevelSessionHost.Current` once) and listens to its typed
+messages on the injected `IMessenger`. If the state has not moved yet and the change reworks it, move that slice
+first, following the checklist, and leave `Editor` forwarding. If the change only reads it, use the narrowest existing
+seam (`ISelection`, `IEditorMode`, ... through the existing `EditorAccessor`, read at call time) in one place, and to
+hear a change, add the slice's future typed message to Editor's forwarding table instead of subscribing to
+`EditorEventRaised`. Add no other state, events, members or `Editor.Instance` uses to Editor, and send no commands or
+queries on the bus.

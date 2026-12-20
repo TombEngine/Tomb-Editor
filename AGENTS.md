@@ -111,7 +111,8 @@ mention the fallback when it materially limits repository context.
     injection. When a change reworks state that still lives in `Editor`, move
     that slice into a service as part of the change and leave `Editor`
     forwarding to it until its last caller has moved. Do not move unrelated
-    slices in the same change.
+    slices in the same change. The slices, their order, the level session and
+    the checklist for moving one are in `docs/editor-state.md`.
 - Organize new features as vertical slices when that keeps their models,
     services, views, and tests easy to locate without breaking dependency layers.
 - When the intent of a change shifts while it is being built, or an earlier
