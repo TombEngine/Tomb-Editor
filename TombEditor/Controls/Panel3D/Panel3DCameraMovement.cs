@@ -121,10 +121,10 @@ namespace TombEditor.Controls.Panel3D
                 return;
             }
 
-            if (_oldCamera is not null)
+            if (_oldCamera is not null || _editor.CameraPreviewMode != CameraPreviewType.None)
                 return;
 
-            _movementTimer.Stop();
+            _movementTimer.Stop(force: true);
             _lastWindow = GetForegroundWindow();
             _oldCamera = Camera;
             Camera = new FreeCamera(_oldCamera.GetPosition(), _oldCamera.RotationX, _oldCamera.RotationY - MathF.PI,
@@ -156,6 +156,7 @@ namespace TombEditor.Controls.Panel3D
             orbit.Position = position;
             orbit.Target = position + Camera.GetDirection() * Level.SectorSizeUnit;
             Camera = orbit;
+            Invalidate();
 
             if (centerCursor)
             {

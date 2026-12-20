@@ -306,6 +306,32 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void FlyModeRestoresTheLastViewWithoutResumingAnInterruptedCameraReset()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            rig.Editor.Configuration.Rendering3D_AnimateCameraOnReset = true;
+            panel.Camera.RotationX = 0.1f;
+            panel.ResetCamera();
+            panel.ToggleFlyMode(true);
+            panel.Camera.Rotate(0.25f, -0.2f);
+            var position = panel.Camera.GetPosition();
+            var direction = panel.Camera.GetDirection();
+            SendMessage(panel.Handle, 0x0008, 0, 0);
+            PumpViewport(panel);
+
+            Assert.IsTrue(Vector3.Distance(position, panel.Camera.GetPosition()) < 0.01f);
+            Assert.IsTrue(Vector3.Distance(direction, Vector3.Normalize(panel.Camera.Target - position)) < 0.0001f);
+
+            panel.ToggleFlyMode(true);
+            panel.ResetCamera(forceNewCamera: true);
+            Assert.IsFalse(rig.Editor.FlyMode);
+            Assert.IsInstanceOfType(panel.Camera, typeof(ArcBallCamera));
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SplitHighlightEndsOnTheBoundKeyOrFocusLoss()
     {
         WithViewport((rig, panel, _) =>
