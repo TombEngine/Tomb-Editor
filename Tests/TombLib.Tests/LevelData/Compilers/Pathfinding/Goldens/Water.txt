@@ -1,0 +1,435 @@
+== TR1 ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TR2 ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TR3 ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TR4 ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TR5 ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TR1X ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TR2X ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TR3X ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TRNG ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 4
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=1
+  2: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=2
+  3: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=3
+overlaps: 4
+  0: 0x8001
+  1: 0x8000
+  2: 0x8003
+  3: 0x8002
+zones: 4
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=1 GroundZone4_Normal=2 FlyZone_Normal=1 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=1 GroundZone4_Alternate=2 FlyZone_Alternate=1
+  2: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=2 GroundZone4_Normal=3 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=2 GroundZone4_Alternate=3 FlyZone_Alternate=2
+  3: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=2 GroundZone4_Normal=4 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=2 GroundZone4_Alternate=4 FlyZone_Alternate=2
+sector boxes:
+  Shore (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 6):
+      .   .   .   .   .   .   .   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   3   3   3   3   3   3   .
+      .   .   .   .   .   .   .   .
+
+== TombEngine ==
+rooms in compiler order: 0 Shore, 1 Lagoon, 2 Beach, 3 Pool
+warnings: 0
+boxes: 3
+  0: Zmin=1 Zmax=4 Xmin=1 Xmax=13 TrueFloor=0 OverlapIndex=-1 Flags=512
+  1: Zmin=11 Zmax=14 Xmin=1 Xmax=7 TrueFloor=0 OverlapIndex=0 Flags=0
+  2: Zmin=11 Zmax=14 Xmin=7 Xmax=13 TrueFloor=1024 OverlapIndex=1 Flags=512
+overlaps: 2
+  0: Box=2 Flags=32768
+  1: Box=1 Flags=32768
+zones: 3
+  0: 1 1 1 1 1 1 | 1 1 1 1 1 1
+  1: 2 2 2 2 2 2 | 2 2 2 2 2 2
+  2: 3 3 3 3 3 3 | 3 3 3 3 3 3
+sector boxes:
+  Shore (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Lagoon (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   0   0   0   0   0   0   .
+      .   .   .   .   .   .   .   .
+  Beach (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   1   1   1   1   1   1   .
+      .   .   .   .   .   .   .   .
+  Pool (footstep sounds 0):
+      .   .   .   .   .   .   .   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   2   2   2   2   2   2   .
+      .   .   .   .   .   .   .   .
