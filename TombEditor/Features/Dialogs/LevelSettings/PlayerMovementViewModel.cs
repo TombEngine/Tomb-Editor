@@ -1,0 +1,177 @@
+#nullable enable
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using System;
+using System.Collections.Generic;
+using TombLib.LevelData;
+using TombLib.WPF.Services.Abstract;
+using LevelSettingsData = TombLib.LevelData.LevelSettings;
+
+namespace TombEditor.Features.Dialogs.LevelSettings;
+
+/// <summary>
+/// The Player movement group of the Gameplay page of the level settings: the movement limits of Lara that the editor judges the level by
+/// (<see cref="LevelSettingsData.MovementProfile"/>), as number rows with a reset to the defaults. It edits the settings that the window edits, so Apply and OK
+/// store it with the other settings, as one undo step.
+/// </summary>
+public partial class PlayerMovementViewModel : ObservableObject
+{
+    private static readonly string[] s_values =
+    [
+        nameof(StepHeight), nameof(ClimbHeight), nameof(CrawlHeight), nameof(Headroom), nameof(SwimHeight), nameof(SafeDropHeight), nameof(WaterExitHeight),
+        nameof(LandingGap), nameof(GrabGap), nameof(JumpLandingRise), nameof(JumpGrabRise)
+    ];
+
+    private readonly LevelSettingsData _settings;
+    private readonly ILocalizationService _text;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PlayerMovementViewModel"/> class.
+    /// </summary>
+    /// <param name="settings">The settings that the window edits.</param>
+    /// <param name="text">The texts of the level settings window.</param>
+    public PlayerMovementViewModel(LevelSettingsData settings, ILocalizationService text)
+    {
+        _settings = settings;
+        _text = text;
+    }
+
+    /// <summary>Gets the highest value of a height row, in world units.</summary>
+    public static double MaxHeight
+        => MovementProfile.MaxHeight;
+
+    /// <summary>Gets the longest value of a gap row, in sectors.</summary>
+    public static double MaxGap
+        => MovementProfile.MaxGap;
+
+    /// <summary>Gets or sets the highest step that Lara walks, in world units.</summary>
+    public double StepHeight
+    {
+        get => Profile.StepHeight;
+        set => Change(Profile with { StepHeight = Units(value) });
+    }
+
+    /// <summary>Gets or sets the highest ledge that Lara climbs, in world units.</summary>
+    public double ClimbHeight
+    {
+        get => Profile.ClimbHeight;
+        set => Change(Profile with { ClimbHeight = Units(value) });
+    }
+
+    /// <summary>Gets or sets the least room that Lara crawls through, in world units; 0 for no crawling.</summary>
+    public double CrawlHeight
+    {
+        get => Profile.CrawlHeight;
+        set => Change(Profile with { CrawlHeight = Units(value) });
+    }
+
+    /// <summary>Gets or sets the least room that Lara stands in, in world units.</summary>
+    public double Headroom
+    {
+        get => Profile.Headroom;
+        set => Change(Profile with { Headroom = Units(value) });
+    }
+
+    /// <summary>Gets or sets the least room in water that Lara swims through, in world units.</summary>
+    public double SwimHeight
+    {
+        get => Profile.SwimHeight;
+        set => Change(Profile with { SwimHeight = Units(value) });
+    }
+
+    /// <summary>Gets or sets the longest fall that does not hurt Lara, in world units.</summary>
+    public double SafeDropHeight
+    {
+        get => Profile.SafeDropHeight;
+        set => Change(Profile with { SafeDropHeight = Units(value) });
+    }
+
+    /// <summary>Gets or sets the highest floor above the water that Lara climbs out onto, in world units.</summary>
+    public double WaterExitHeight
+    {
+        get => Profile.WaterExitHeight;
+        set => Change(Profile with { WaterExitHeight = Units(value) });
+    }
+
+    /// <summary>Gets or sets the longest gap that a running jump lands across, in sectors.</summary>
+    public double LandingGap
+    {
+        get => Profile.LandingGap;
+        set => Change(Profile with { LandingGap = (float)value });
+    }
+
+    /// <summary>Gets or sets the longest gap that a running jump clears with a grab, in sectors.</summary>
+    public double GrabGap
+    {
+        get => Profile.GrabGap;
+        set => Change(Profile with { GrabGap = (float)value });
+    }
+
+    /// <summary>Gets or sets how much higher a floor may be for a running jump to land on it, in world units.</summary>
+    public double JumpLandingRise
+    {
+        get => Profile.JumpLandingRise;
+        set => Change(Profile with { JumpLandingRise = Units(value) });
+    }
+
+    /// <summary>Gets or sets how much higher an edge may be for a running jump to grab it, in world units.</summary>
+    public double JumpGrabRise
+    {
+        get => Profile.JumpGrabRise;
+        set => Change(Profile with { JumpGrabRise = Units(value) });
+    }
+
+    /// <summary>Gets whether the engine of the game version has crawling; the crawl row is off without it.</summary>
+    public bool CanCrawl
+        => MovementProfile.Default.ForGame(_settings.GameVersion).CanCrawl;
+
+    /// <summary>Gets whether the values do not fit together, which <see cref="Problems"/> explains.</summary>
+    public bool HasProblems
+        => Profile.FindProblems().Count > 0;
+
+    /// <summary>Gets what keeps the values from fitting together, or an empty text.</summary>
+    public string Problems
+    {
+        get
+        {
+            IReadOnlyList<string> problems = Profile.FindProblems();
+
+            return problems.Count == 0 ? string.Empty : _text.Format("MovementProblems", string.Join(" ", problems));
+        }
+    }
+
+    /// <summary>Gets whether the values are the defaults, when the reset has nothing to do.</summary>
+    public bool IsDefault
+        => Profile == MovementProfile.Default;
+
+    private MovementProfile Profile
+        => _settings.MovementProfile;
+
+    /// <summary>Tells the rows that the game version changed, which turns the crawl row on or off.</summary>
+    public void NotifyGameVersionChanged()
+        => OnPropertyChanged(nameof(CanCrawl));
+
+    [RelayCommand]
+    private void Reset()
+        => Change(MovementProfile.Default);
+
+    private static int Units(double value)
+        => (int)Math.Round(value);
+
+    // Every row is told, so the reset and a value that the number box rounded both show what the settings hold.
+    private void Change(MovementProfile profile)
+    {
+        if (profile == Profile)
+            return;
+
+        _settings.MovementProfile = profile;
+
+        foreach (string name in s_values)
+            OnPropertyChanged(name);
+
+        OnPropertyChanged(nameof(HasProblems));
+        OnPropertyChanged(nameof(Problems));
+        OnPropertyChanged(nameof(IsDefault));
+    }
+}
