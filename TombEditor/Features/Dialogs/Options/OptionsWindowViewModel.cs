@@ -435,6 +435,7 @@ namespace TombEditor.Features.Dialogs.Options
                     Color("Opt_ColorTriggerTriggerer", "ColorTriggerTriggerer"),
                     Color("Opt_ColorForceSolidFloor", "ColorForceSolidFloor"),
                     Color("Opt_ColorIllegalSlope", "ColorIllegalSlope"),
+                    Color("Opt_ColorSeamCrack", "ColorSeamCrack"),
                     Color("Opt_ColorSlideDirection", "ColorSlideDirection"),
                     Color("Opt_Color2DRoomsAbove", "Color2DRoomsAbove"),
                     Color("Opt_Color2DRoomsBelow", "Color2DRoomsBelow"),

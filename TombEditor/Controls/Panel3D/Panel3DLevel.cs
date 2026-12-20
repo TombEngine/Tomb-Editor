@@ -37,6 +37,7 @@ public partial class Panel3D
             selectionArrow: _editor.SelectedSectors.Arrow,
             coloringInfo: _editor.SectorColoringManager.ColoringInfo,
             showIllegalSlopes: ShowIllegalSlopes,
+            showSeamCracks: ShowSeamCracks,
             showSlideDirections: ShowSlideDirections,
             probeAttributesThroughPortals: _editor.Configuration.UI_ProbeAttributesThroughPortals,
             hideHiddenRooms: DisablePickingForHiddenRooms,

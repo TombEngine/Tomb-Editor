@@ -39,6 +39,7 @@ public readonly struct RenderScene
     public readonly ArrowType          SelectionArrow;
     public readonly SectorColoringInfo ColoringInfo;
     public readonly bool               ShowIllegalSlopes;
+    public readonly bool               ShowSeamCracks;
     public readonly bool               ShowSlideDirections;
     public readonly bool               ProbeAttributesThroughPortals;
     public readonly bool               HideHiddenRooms;
@@ -149,7 +150,8 @@ public readonly struct RenderScene
         ObjectTextureQuality objectQuality = ObjectTextureQuality.High,
         bool cameraPreview = false,
         float ghostBlockUnfold = 1.0f,
-        IReadOnlyList<Room>? selectedRooms = null)
+        IReadOnlyList<Room>? selectedRooms = null,
+        bool showSeamCracks = false)
     {
         Level                         = level;
         Camera                        = camera;
@@ -162,6 +164,7 @@ public readonly struct RenderScene
         SelectionArrow                = selectionArrow;
         ColoringInfo                  = coloringInfo;
         ShowIllegalSlopes             = showIllegalSlopes;
+        ShowSeamCracks                = showSeamCracks;
         ShowSlideDirections           = showSlideDirections;
         ProbeAttributesThroughPortals = probeAttributesThroughPortals;
         HideHiddenRooms               = hideHiddenRooms;

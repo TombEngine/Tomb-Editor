@@ -1,4 +1,4 @@
-commands: 340
+commands: 341
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -68,6 +68,7 @@ DrawMoveables | View | Draw moveables | -
 DrawOtherObjects | View | Draw other objects | -
 DrawPortals | View | Draw portals | -
 DrawRoomNames | View | Draw room names | -
+DrawSeamCracks | View | Draw seam cracks | -
 DrawSlideDirections | View | Draw slide directions | -
 DrawStatics | View | Draw statics | -
 DrawVolumes | View | Draw volumes | -
@@ -539,6 +540,7 @@ BilinearFilter | BilinearFilter | Toggle | flag Rendering3D_BilinearFilter
 DrawWhiteLighting | DrawWhiteTextureLightingOnly | Toggle | flag Rendering3D_ShowLightingWhiteTextureOnly
 DrawStaticTint | ShowRealTintForObjects | Toggle | flag Rendering3D_ShowRealTintForObjects
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag Rendering3D_ShowIllegalSlopes
+DrawSeamCracks | DrawSeamCracks | Toggle | flag Rendering3D_ShowSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag Rendering3D_ShowSlideDirections
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag Rendering3D_DisablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag Rendering3D_DisablePickingForHiddenRooms
@@ -570,7 +572,7 @@ TextureWalls | TextureWalls | Button | -
 EditLevelSettings | EditLevelSettings | Button | -
 Search | Search | Button | -
 SearchAndReplaceObjects | SearchAndReplaceObjects | Button | -
-default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSlideDirections DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
+default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSeamCracks DrawSlideDirections DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
 
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform

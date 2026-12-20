@@ -12,6 +12,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
+using TombEditor.Commands.Seams;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
@@ -100,6 +101,7 @@ public class TombEditorAgentRulesTests
         ObjectsCommandIds.Get,
         TextViewCommandIds.Map,
         TextViewCommandIds.Section,
+        SeamCommandIds.List,
         TexturingCommandIds.Preview,
         TexturingCommandIds.Sheet,
         PlaceablesCommandIds.List
@@ -548,6 +550,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(SpatialCommandIds.LineOfSight, (Selection.InRoom, (_, _) => "{\"from\": {\"x\": 1536, \"y\": 1000, \"z\": 3584}, \"to\": {\"x\": 12000, \"y\": 1000, \"z\": 3584}}"));
         runs.TryAdd(TextViewCommandIds.Map, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(TextViewCommandIds.Section, (Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
+        runs.TryAdd(SeamCommandIds.List, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(PlaceablesCommandIds.List, (Selection.InRoom, (_, _) => "{\"category\": \"enemy\"}"));
         runs.TryAdd(SectorCommandIds.Get, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
         runs.TryAdd(SectorCommandIds.Randomize, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));

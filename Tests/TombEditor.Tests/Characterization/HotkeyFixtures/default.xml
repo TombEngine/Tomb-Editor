@@ -71,6 +71,7 @@
     <HotkeySet CommandName="DrawOtherObjects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawPortals" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawRoomNames" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DrawSeamCracks" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawSlideDirections" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawStatics" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawVolumes" Hotkeys="UseDefault" />

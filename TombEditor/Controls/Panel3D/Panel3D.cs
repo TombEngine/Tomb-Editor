@@ -105,6 +105,21 @@ namespace TombEditor.Controls.Panel3D
         private bool _drawIllegalSlopes = false;
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowSeamCracks
+        {
+            get { return _drawSeamCracks; }
+            set
+            {
+                if (value == _drawSeamCracks)
+                    return;
+
+                _drawSeamCracks = value;
+                _levelRenderer?.InvalidateSectorColors();
+            }
+        }
+        private bool _drawSeamCracks = false;
+
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool DisablePickingForHiddenRooms
         {
             get { return _disablePickingForHiddenRooms; }
