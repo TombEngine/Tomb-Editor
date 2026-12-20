@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.LightingPanel;
@@ -54,7 +55,7 @@ public partial class LightingViewModel : ObservableObject
 
     public decimal InnerRange
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && HasInRange(light) ? light.InnerRange : 0);
+        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasInnerRange(light.Type) ? light.InnerRange : 0);
         set => UpdateLightFloat(
             (l, v) => CompareRounded(l.InnerRange, v, 2),
             (l, v) => l.InnerRange = v,
@@ -63,7 +64,7 @@ public partial class LightingViewModel : ObservableObject
 
     public decimal OuterRange
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && HasOutRange(light) ? light.OuterRange : 0);
+        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasOuterRange(light.Type) ? light.OuterRange : 0);
         set => UpdateLightFloat(
             (l, v) => CompareRounded(l.OuterRange, v, 2),
             (l, v) => l.OuterRange = v,
@@ -72,7 +73,7 @@ public partial class LightingViewModel : ObservableObject
 
     public decimal InnerAngle
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && HasInOutAngle(light) ? light.InnerAngle : 0);
+        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasConeAngles(light.Type) ? light.InnerAngle : 0);
         set => UpdateLightFloat(
             (l, v) => CompareRounded(l.InnerAngle, v, 2),
             (l, v) => l.InnerAngle = v,
@@ -81,7 +82,7 @@ public partial class LightingViewModel : ObservableObject
 
     public decimal OuterAngle
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && HasInOutAngle(light) ? light.OuterAngle : 0);
+        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasConeAngles(light.Type) ? light.OuterAngle : 0);
         set => UpdateLightFloat(
             (l, v) => CompareRounded(l.OuterAngle, v, 2),
             (l, v) => l.OuterAngle = v,
@@ -90,7 +91,7 @@ public partial class LightingViewModel : ObservableObject
 
     public decimal DirectionY
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && HasDirection(light) ? light.RotationY : 0);
+        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasDirection(light.Type) ? light.RotationY : 0);
         set => UpdateLightFloat(
             (l, v) => CompareRounded(l.RotationY, v, 2),
             (l, v) => l.RotationY = v,
@@ -99,7 +100,7 @@ public partial class LightingViewModel : ObservableObject
 
     public decimal DirectionX
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && HasDirection(light) ? light.RotationX : 0);
+        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasDirection(light.Type) ? light.RotationX : 0);
         set => UpdateLightFloat(
             (l, v) => CompareRounded(l.RotationX, v, 2),
             (l, v) => l.RotationX = v,
@@ -209,7 +210,7 @@ public partial class LightingViewModel : ObservableObject
 
     private void RefreshLightState()
     {
-        var isTEN = _editor.Level.Settings.GameVersion == TRVersion.Game.TombEngine;
+        var version = _editor.Level.Settings.GameVersion;
         var light = _editor.SelectedObject as LightInstance;
 
         HasLight = light is not null;
@@ -218,13 +219,13 @@ public partial class LightingViewModel : ObservableObject
         if (light is not null)
             _lastSelectedLightType = (int)light.Type;
 
-        CanEditInRange = light is not null && HasInRange(light);
-        CanEditOutRange = light is not null && HasOutRange(light);
-        CanEditInOutAngle = light is not null && HasInOutAngle(light);
-        CanEditDirection = light is not null && HasDirection(light);
-        CanCastShadows = light is not null && CanObstruct(light);
-        CanCastDynamicShadows = light is not null && CanDynamicShadow(light, isTEN);
-        CanIlluminateGeometry = light is not null && CanIlluminate(light);
+        CanEditInRange = light is not null && LightTypeTraits.HasInnerRange(light.Type);
+        CanEditOutRange = light is not null && LightTypeTraits.HasOuterRange(light.Type);
+        CanEditInOutAngle = light is not null && LightTypeTraits.HasConeAngles(light.Type);
+        CanEditDirection = light is not null && LightTypeTraits.HasDirection(light.Type);
+        CanCastShadows = light is not null && LightTypeTraits.CanBeObstructed(light.Type);
+        CanCastDynamicShadows = light is not null && LightTypeTraits.CanCastDynamicShadows(light.Type, version);
+        CanIlluminateGeometry = light is not null && LightTypeTraits.HasUsageSwitches(light.Type);
         CanEditQuality = light is not null;
 
         OnPropertyChanged(nameof(SelectedLightType));
@@ -265,25 +266,4 @@ public partial class LightingViewModel : ObservableObject
         float multiplier = (float)Math.Pow(10, decimalPlaces);
         return Math.Round(first * multiplier) == Math.Round(second * multiplier);
     }
-
-    private static bool HasInRange(LightInstance light)
-        => light.Type is LightType.Point or LightType.Shadow or LightType.Effect or LightType.Spot;
-
-    private static bool HasOutRange(LightInstance light)
-        => light.Type is LightType.Point or LightType.Shadow or LightType.Effect or LightType.FogBulb or LightType.Spot;
-
-    private static bool HasInOutAngle(LightInstance light)
-        => light.Type is LightType.Spot;
-
-    private static bool HasDirection(LightInstance light)
-        => light.Type is LightType.Spot or LightType.Sun;
-
-    private static bool CanObstruct(LightInstance light)
-        => light.Type is LightType.Point or LightType.Shadow or LightType.Spot or LightType.Sun;
-
-    private static bool CanDynamicShadow(LightInstance light, bool isTEN)
-        => isTEN && light.Type is LightType.Point or LightType.Spot;
-
-    private static bool CanIlluminate(LightInstance light)
-        => light.Type is LightType.Point or LightType.Shadow or LightType.Spot or LightType.Sun;
 }

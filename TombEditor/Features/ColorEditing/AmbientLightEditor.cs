@@ -1,8 +1,8 @@
 #nullable enable
 
 using System.Numerics;
-using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 using TombLib.Utils;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -26,15 +26,12 @@ internal static class AmbientLightEditor
             return;
         }
 
-        var ambientColor = color * 2.0f;
+        var version = editor.Level.Settings.GameVersion;
 
-        if (editor.Level.Settings.GameVersion.Native() < TRVersion.Game.TR3)
-        {
-            if (color.X != color.Y || color.Y != color.Z)
-                editor.SendMessage("Only grayscale lighting is possible for this game version.", PopupType.Info);
+        if (RoomAmbientLight.IsGrayOnly(version) && (color.X != color.Y || color.Y != color.Z))
+            editor.SendMessage("Only grayscale lighting is possible for this game version.", PopupType.Info);
 
-            ambientColor = Vector3.Clamp(new Vector3(ambientColor.GetLuma()), Vector3.Zero, Vector3.One);
-        }
+        var ambientColor = RoomAmbientLight.ForVersion(color * 2.0f, version);
 
         editor.UndoManager.Push(undo);
         Apply(editor, room, ambientColor);
