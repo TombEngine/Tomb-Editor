@@ -1265,6 +1265,15 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         var paths = LevelFileDialog.BrowseFiles(Owner, null, null, "Load texture file", ImageC.FileExtensions).ToList();
         if (paths.Count == 0) return;
 
+        AddTextureFiles(paths, isExternal);
+    }
+
+    /// <summary>
+    /// Adds the images of the files to the texture list and selects the last one. An image that is already in the list
+    /// is not added again: its entry is selected and the user is told which one it is.
+    /// </summary>
+    internal void AddTextureFiles(IEnumerable<string> paths, bool isExternal)
+    {
         foreach (var path in paths)
         {
             var image = ImageC.FromFile(path);
@@ -1273,7 +1282,14 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
             var newTexture = new WadTexture(image);
             if (isExternal) newTexture.AbsolutePath = path;
-            if (Textures.Contains(newTexture)) continue;
+
+            var existing = Textures.FirstOrDefault(texture => texture.Equals(newTexture));
+            if (existing is not null)
+            {
+                SelectedTexture = existing;
+                MessageRaised?.Invoke("The image of " + Path.GetFileName(path) + " is already in the texture list as '" + existing + "'.\nThe existing texture was selected.", PopupType.Info);
+                continue;
+            }
 
             Textures.Add(newTexture);
             SelectedTexture = newTexture;

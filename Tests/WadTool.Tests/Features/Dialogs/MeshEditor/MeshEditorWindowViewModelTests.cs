@@ -1,5 +1,7 @@
+using System.IO;
 using System.Numerics;
 using TestSupport;
+using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
@@ -178,5 +180,50 @@ public sealed class MeshEditorWindowViewModelTests
                 editor.Detach();
             }
         });
+    }
+
+    [TestMethod]
+    public void AddingAnImageThatIsAlreadyListed_SelectsItsEntryAndSaysSo()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "MeshEditorAddTexture-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            var firstPath = Path.Combine(folder, "first.png");
+            var secondPath = Path.Combine(folder, "second.png");
+            var copyPath = Path.Combine(folder, "copy of first.png");
+            WadFixture.CheckerTexture(16, 16).Image.SaveToFile(firstPath);
+            WadFixture.StripeTexture(16, 16).Image.SaveToFile(secondPath);
+            File.Copy(firstPath, copyPath);
+
+            StaUiThread.Run(() =>
+            {
+                using var scope = new ToolScope();
+                var wad = new Wad2();
+                scope.Destination = wad;
+                var editor = new MeshEditorWindowViewModel(scope.Tool, wad);
+                var messages = new List<(string Text, PopupType Type)>();
+                editor.MessageRaised += (text, type) => messages.Add((text, type));
+
+                editor.AddTextureFiles([firstPath, secondPath], isExternal: false);
+                var first = editor.Textures[0];
+                Assert.AreEqual(2, editor.Textures.Count);
+                Assert.AreSame(editor.Textures[1], editor.SelectedTexture);
+                Assert.AreEqual(0, messages.Count);
+
+                editor.AddTextureFiles([copyPath], isExternal: false);
+                Assert.AreEqual(2, editor.Textures.Count);
+                Assert.AreSame(first, editor.SelectedTexture);
+                Assert.AreEqual(1, messages.Count);
+                Assert.AreEqual(PopupType.Info, messages[0].Type);
+                StringAssert.Contains(messages[0].Text, "copy of first.png");
+                StringAssert.Contains(messages[0].Text, first.ToString());
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }
