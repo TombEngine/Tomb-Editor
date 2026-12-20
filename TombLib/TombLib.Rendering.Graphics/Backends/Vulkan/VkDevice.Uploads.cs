@@ -1,5 +1,6 @@
-using System;
 using Silk.NET.Vulkan;
+using System;
+using TombLib.Rendering.Graphics.Rhi;
 
 namespace TombLib.Rendering.Graphics.Backends.Vulkan;
 
@@ -11,6 +12,35 @@ public unsafe sealed partial class VkDevice
     private bool _recordingUploads;
     private TransferBuffer _upload;
     private int _uploadOffset;
+
+    public void CopyTextureLayers(TextureHandle source, TextureHandle destination)
+    {
+        var from = Textures[source.Id];
+        var to = Textures[destination.Id];
+
+        if (source.Id == destination.Id || from.Width != to.Width || from.Height != to.Height ||
+            from.Format != to.Format || from.ArrayLayers > to.ArrayLayers || from.Aspect != ImageAspectFlags.ColorBit ||
+            from.Samples != 1 || to.Samples != 1 || from.MipLevels != 1 || to.MipLevels != 1 ||
+            (from.BindFlags & TextureBindFlags.ShaderResource) == 0 || (to.BindFlags & TextureBindFlags.ShaderResource) == 0)
+            throw new ArgumentException("Expected distinct compatible single-mip sampled color textures.");
+
+        if (from.CurrentLayout == ImageLayout.Undefined)
+            throw new InvalidOperationException("The source texture has not been initialized.");
+
+        var commands = BeginUploads();
+        TransitionImage(commands, from, ImageLayout.TransferSrcOptimal);
+        TransitionImage(commands, to, ImageLayout.TransferDstOptimal);
+        var layers = new ImageSubresourceLayers(from.Aspect, 0, 0, (uint)from.ArrayLayers);
+        var region = new ImageCopy
+        {
+            SrcSubresource = layers,
+            DstSubresource = layers,
+            Extent = new Extent3D((uint)from.Width, (uint)from.Height, 1)
+        };
+        Api.CmdCopyImage(commands, from.Image, ImageLayout.TransferSrcOptimal, to.Image, ImageLayout.TransferDstOptimal, 1, in region);
+        TransitionImage(commands, from, ImageLayout.ShaderReadOnlyOptimal);
+        TransitionImage(commands, to, ImageLayout.ShaderReadOnlyOptimal);
+    }
 
     private CommandBuffer BeginUploads()
     {

@@ -1,7 +1,9 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombLib.Rendering.Graphics.Tests.Preview;
@@ -9,6 +11,50 @@ namespace TombLib.Rendering.Graphics.Tests.Preview;
 [TestClass]
 public sealed class WadObjectPreviewRendererTests
 {
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ExpandingTheAtlasPreservesCachedSpritesAcrossLayers()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        static WadTexture Sprite(uint color)
+        {
+            // Each square takes more than half the layer along both axes.
+            var image = ImageC.CreateNew(1100, 1100);
+            MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan()).Fill(color);
+            return new WadTexture(image);
+        }
+
+        var device = new VkDevice(WindowSystem.Headless);
+
+        using (device)
+        {
+            Assert.IsTrue(device.ValidationEnabled);
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var surface = new OffscreenSurface(device, 65, 65);
+            var red = Sprite(0xFFFF0000);
+            var green = Sprite(0xFF00FF00);
+            var blue = Sprite(0xFF0000FF);
+
+            uint Center(WadTexture sprite)
+            {
+                var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderSprite(commands, sprite, 65, 65));
+                return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4);
+            }
+
+            Assert.AreEqual(0xFFFF0000u, Center(red));
+            Assert.AreEqual(0xFF00FF00u, Center(green));
+            Assert.AreEqual(0xFF0000FFu, Center(blue));
+            Assert.AreEqual(0xFFFF0000u, Center(red));
+            Assert.AreEqual(0xFF00FF00u, Center(green));
+            renderer.InvalidateAll();
+            Assert.AreEqual(0xFF0000FFu, Center(blue));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
     [TestMethod]
     [TestCategory("Vulkan")]
     public void EngineMoveablesProduceVisiblePixelsWithoutAWindow()

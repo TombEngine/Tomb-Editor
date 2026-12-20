@@ -1,6 +1,7 @@
 #nullable enable
 using NLog;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -152,15 +153,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private const int WhitePixelBlockSize = 3;
     public  const int MaxLayers           = 4;   // 4 x 2048^2 x 4 bytes = 64 MB cap
 
-    private sealed class LayerState
-    {
-        public byte[]         Bytes  = Array.Empty<byte>();
-        public RectPackerSimpleStack? Packer;
-    }
-    private readonly LayerState?[] _layers = new LayerState?[MaxLayers];
-    private TextureHandle          _atlasArray;
-    private bool                   _atlasArrayCreated;
-    private int                    _layerCount;
+    private readonly RectPackerSimpleStack?[] _packers = new RectPackerSimpleStack?[MaxLayers];
+    private TextureHandle _atlasArray;
+    private int _capacity;
     private bool                   _atlasPoolExhaustedReported;
 
     private readonly struct AtlasEntry
@@ -356,17 +351,15 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         _skinCache.Clear();
 
         _texturePositions.Clear();
-        for (int i = 0; i < _layers.Length; i++)
-            _layers[i] = null;
-        _layerCount = 0;
+        Array.Clear(_packers);
+        _capacity = 0;
         _whitePixel = default;
         _atlasPoolExhaustedReported = false;
 
-        if (_atlasArrayCreated && _atlasArray.IsValid)
+        if (_atlasArray.IsValid)
         {
             _device.Destroy(_atlasArray);
             _atlasArray = default;
-            _atlasArrayCreated = false;
         }
     }
 
@@ -546,7 +539,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     public void FlushMeshBatch(ICommandList cl, Matrix4x4 viewProjection, int viewIndex = 0)
     {
-        if (_pendingInstanceCount == 0 || !_atlasArrayCreated)
+        if (_pendingInstanceCount == 0 || !_atlasArray.IsValid)
             return;
 
         // Distinct camera constants must survive until all frames in the batch are submitted.
@@ -810,55 +803,50 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     // ==================================================== Shared atlas state
 
-    // Create the array texture lazily on first use. We always allocate the
-    // full MaxLayers up front -- a sparse Texture2DArray costs the same VRAM
-    // as a populated one, and lazy-resize would require a GPU copy when the
-    // pool grows.
     private void EnsureAtlasArray()
     {
-        if (_atlasArrayCreated)
+        if (_atlasArray.IsValid)
             return;
-        _atlasArray = _device.CreateTexture(
-            new TextureDesc(TextureKind.Texture2D, AtlasSize, AtlasSize,
-                            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource,
-                            arrayLayers: MaxLayers, mipLevels: 1,
-                            debugName: "PreviewAtlasArray"),
-            ReadOnlySpan<byte>.Empty);
-        _atlasArrayCreated = true;
-        EnsureLayer(0);
-        ReserveWhitePixel();
+
+        var first = EnsureLayer(0);
+        var origin = first.TryAdd(new VectorInt2(WhitePixelBlockSize, WhitePixelBlockSize))
+            ?? throw new InvalidOperationException("The white texel must fit in an empty atlas.");
+        Span<byte> pixels = stackalloc byte[WhitePixelBlockSize * WhitePixelBlockSize * 4];
+        pixels.Fill(byte.MaxValue);
+        _device.UpdateTexture(_atlasArray, 0, origin.X, origin.Y, WhitePixelBlockSize, WhitePixelBlockSize,
+            WhitePixelBlockSize * 4, pixels);
+        _whitePixel = new AtlasEntry(0, new VectorInt2(origin.X + 1, origin.Y + 1));
     }
 
-    private LayerState EnsureLayer(int index)
+    private RectPackerSimpleStack EnsureLayer(int index)
     {
-        var ls = _layers[index];
-        if (ls is not null)
-            return ls;
-        ls = new LayerState
+        if (index >= _capacity)
         {
-            Bytes  = new byte[AtlasSize * AtlasSize * 4],
-            Packer = new RectPackerSimpleStack(new VectorInt2(AtlasSize, AtlasSize)),
-        };
-        _layers[index] = ls;
-        if (index + 1 > _layerCount) _layerCount = index + 1;
-        if (index > 0)
-            s_logger.Info("Preview atlas layer {0} allocated (pool now {1}/{2}).",
-                         index, _layerCount, MaxLayers);
-        return ls;
-    }
+            int capacity = Math.Min(MaxLayers, Math.Max(1, _capacity * 2));
+            var replacement = _device.CreateTexture(
+                new TextureDesc(TextureKind.Texture2DArray, AtlasSize, AtlasSize, Format.B8G8R8A8_UNorm,
+                    TextureBindFlags.ShaderResource, arrayLayers: capacity, debugName: "PreviewAtlasArray"), []);
 
-    private void ReserveWhitePixel()
-    {
-        var ls = _layers[0]!;
-        var pos = ls.Packer!.TryAdd(new VectorInt2(WhitePixelBlockSize, WhitePixelBlockSize));
-        if (!pos.HasValue)
-            return;
-        FillBlock(ls.Bytes, AtlasSize,
-                  pos.Value.X, pos.Value.Y,
-                  WhitePixelBlockSize, WhitePixelBlockSize,
-                  0xFFFFFFFFu);
-        _whitePixel = new AtlasEntry(0, new VectorInt2(pos.Value.X + 1, pos.Value.Y + 1));
-        UploadRegion(0, pos.Value.X, pos.Value.Y, WhitePixelBlockSize, WhitePixelBlockSize);
+            if (_atlasArray.IsValid)
+            {
+                try
+                {
+                    _device.CopyTextureLayers(_atlasArray, replacement);
+                }
+                catch
+                {
+                    _device.Destroy(replacement);
+                    throw;
+                }
+
+                _device.Destroy(_atlasArray);
+            }
+
+            _atlasArray = replacement;
+            _capacity = capacity;
+        }
+
+        return _packers[index] ??= new RectPackerSimpleStack(new VectorInt2(AtlasSize, AtlasSize));
     }
 
     private (int Layer, Vector2 Uv) GetAtlasUv(Texture? tex, Vector2 srcPixelCoord)
@@ -880,13 +868,15 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         var padded = new VectorInt2(tex.Image.Width + Gutter * 2, tex.Image.Height + Gutter * 2);
 
+        if (padded.X > AtlasSize || padded.Y > AtlasSize || tex.Image.Width <= 0 || tex.Image.Height <= 0)
+            return _whitePixel;
+
         // Try every layer in order, allocating the next on demand. A packer
         // that returned null for one size keeps returning null for it, but a
         // smaller rect from a different texture might still fit.
         for (int i = 0; i < MaxLayers; i++)
         {
-            var ls  = i < _layerCount ? _layers[i] : EnsureLayer(i);
-            var pos = ls!.Packer!.TryAdd(padded);
+            var pos = EnsureLayer(i).TryAdd(padded);
             if (pos is null)
                 continue;
 
@@ -894,8 +884,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             int paddedY = pos.Value.Y;
             var inner   = new VectorInt2(paddedX + Gutter, paddedY + Gutter);
 
-            BlitWithGutter(ls.Bytes, AtlasSize, inner, tex.Image);
-            UploadRegion(i, paddedX, paddedY, padded.X, padded.Y);
+            UploadRegion(i, paddedX, paddedY, padded, tex.Image);
 
             var entry = new AtlasEntry(i, inner);
             _texturePositions[tex] = entry;
@@ -913,99 +902,34 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         return _whitePixel;
     }
 
-    private static unsafe void BlitWithGutter(byte[] atlasBytes, int atlasSize, VectorInt2 inner, ImageC img)
+    private void UploadRegion(int layer, int x, int y, VectorInt2 padded, ImageC image)
     {
-        int w = img.Width;
-        int h = img.Height;
-        byte[] src = img.ToByteArray();
-        int rowBytes = w * 4;
+        int length = padded.X * padded.Y * 4;
+        var buffer = ArrayPool<byte>.Shared.Rent(length);
 
-        fixed (byte* atlasPtr = atlasBytes)
-        fixed (byte* srcPtr   = src)
+        try
         {
-            for (int y = 0; y < h; y++)
+            var bytes = buffer.AsSpan(0, length);
+            var pixels = MemoryMarshal.Cast<byte, uint>(bytes);
+            var source = MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan());
+
+            // Repeat the edge texels so filtering cannot sample neighboring atlas entries.
+            for (int row = 0; row < padded.Y; row++)
             {
-                byte* dst = atlasPtr + ((inner.Y + y) * atlasSize + inner.X) * 4;
-                SimdMemcpy(dst, srcPtr + y * rowBytes, rowBytes);
+                int sourceY = Math.Clamp(row - Gutter, 0, image.Height - 1);
+                var input = source.Slice(sourceY * image.Width, image.Width);
+                var output = pixels.Slice(row * padded.X, padded.X);
+                output[..Gutter].Fill(input[0]);
+                input.CopyTo(output[Gutter..]);
+                output[^Gutter..].Fill(input[^1]);
             }
 
-            byte* topSrc = atlasPtr + ( inner.Y          * atlasSize + inner.X) * 4;
-            byte* botSrc = atlasPtr + ((inner.Y + h - 1) * atlasSize + inner.X) * 4;
-            for (int g = 1; g <= Gutter; g++)
-            {
-                byte* topDst = atlasPtr + ((inner.Y - g)         * atlasSize + inner.X) * 4;
-                byte* botDst = atlasPtr + ((inner.Y + h - 1 + g) * atlasSize + inner.X) * 4;
-                SimdMemcpy(topDst, topSrc, rowBytes);
-                SimdMemcpy(botDst, botSrc, rowBytes);
-            }
-
-            for (int y = -Gutter; y < h + Gutter; y++)
-            {
-                int yc = y < 0 ? 0 : (y >= h ? h - 1 : y);
-                byte* rowBase = atlasPtr + ((inner.Y + y) * atlasSize) * 4;
-                uint  leftPx  = *(uint*)(atlasPtr + ((inner.Y + yc) * atlasSize + inner.X)         * 4);
-                uint  rightPx = *(uint*)(atlasPtr + ((inner.Y + yc) * atlasSize + inner.X + w - 1) * 4);
-                for (int g = 1; g <= Gutter; g++)
-                {
-                    *(uint*)(rowBase + (inner.X - g)         * 4) = leftPx;
-                    *(uint*)(rowBase + (inner.X + w - 1 + g) * 4) = rightPx;
-                }
-            }
+            _device.UpdateTexture(_atlasArray, layer, x, y, padded.X, padded.Y, padded.X * 4, bytes);
         }
-    }
-
-    // Ship the freshly-blitted CPU region to the GPU at (layer, x, y). With
-    // mipLevels = 1, the subresource index is just the layer.
-    private unsafe void UploadRegion(int layer, int x, int y, int w, int h)
-    {
-        var ls       = _layers[layer]!;
-        int rowBytes = w * 4;
-        var region   = new byte[rowBytes * h];
-        fixed (byte* src = ls.Bytes)
-        fixed (byte* dst = region)
+        finally
         {
-            for (int row = 0; row < h; row++)
-            {
-                SimdMemcpy(
-                    dst + row * rowBytes,
-                    src + ((y + row) * AtlasSize + x) * 4,
-                    rowBytes);
-            }
+            ArrayPool<byte>.Shared.Return(buffer);
         }
-        _device.UpdateTexture(_atlasArray, layer, x, y, w, h, rowBytes, region);
-    }
-
-    private static unsafe void FillBlock(byte[] atlasBytes, int atlasSize,
-                                          int x, int y, int w, int h, uint px)
-    {
-        fixed (byte* ptr = atlasBytes)
-        {
-            for (int yy = 0; yy < h; yy++)
-            {
-                uint* row = (uint*)(ptr + ((y + yy) * atlasSize + x) * 4);
-                for (int xx = 0; xx < w; xx++)
-                    row[xx] = px;
-            }
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static unsafe void SimdMemcpy(byte* dst, byte* src, int byteCount)
-    {
-        int i = 0;
-        if (Avx2.IsSupported)
-        {
-            int n = byteCount & ~31;
-            for (; i < n; i += 32)
-                Avx.Store(dst + i, Avx.LoadVector256(src + i));
-        }
-        else if (Sse2.IsSupported)
-        {
-            int n = byteCount & ~15;
-            for (; i < n; i += 16)
-                Sse2.Store(dst + i, Sse2.LoadVector128(src + i));
-        }
-        for (; i < byteCount; i++) dst[i] = src[i];
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

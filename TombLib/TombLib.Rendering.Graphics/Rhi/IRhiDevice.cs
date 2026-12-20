@@ -74,6 +74,12 @@ public interface IRhiDevice : IDisposable
 
     // -- Resource updates --------------------------------------------------
 
+    /// <summary>
+    /// Copy the layers of an uploaded, single-mip sampled color image into the first layers
+    /// of a matching array before the next draw. Both textures remain available for sampling.
+    /// </summary>
+    void CopyTextureLayers(TextureHandle source, TextureHandle destination);
+
     /// <summary>Resize an existing swapchain (window resize event).</summary>
     void ResizeSwapchain(SwapchainHandle swapchain, int width, int height);
 
