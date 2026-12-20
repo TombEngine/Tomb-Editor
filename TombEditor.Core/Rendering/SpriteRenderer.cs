@@ -138,7 +138,7 @@ public sealed class SpriteRenderer : IDisposable
         cl.SetPipeline(_pipeline);
         _scratchCbuf[0] = _viewCb;
         _scratchTex[0]  = atlas.Texture;
-        _scratchSamp[0] = atlas.Sampler;
+        _scratchSamp[0] = scene.BilinearFilter ? atlas.Sampler : atlas.PointSampler;
         cl.SetBindings(new Bindings
         {
             ConstantBuffers = _scratchCbuf,

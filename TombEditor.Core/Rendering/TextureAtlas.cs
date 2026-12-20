@@ -771,10 +771,13 @@ public sealed class TextureAtlas : IDisposable
         var key = new TexRegion(tex, 0, 0, tex.Image.Width, tex.Image.Height);
         if (!_regions.TryGetValue(key, out var entry)) return false;
 
-        float invW = 1f / Size.X, invH = 1f / Size.Y;
-        uvMin = new Vector2(entry.Origin.X * invW, entry.Origin.Y * invH);
-        uvMax = new Vector2((entry.Origin.X + tex.Image.Width * entry.Scale.X) * invW,
-                            (entry.Origin.Y + tex.Image.Height * entry.Scale.Y) * invH);
+        // Sample from the first to the last texel center, including downscaled frames.
+        var origin = new Vector2(entry.Origin.X, entry.Origin.Y);
+        var extent = new Vector2(tex.Image.Width, tex.Image.Height) * entry.Scale;
+        var inset = new Vector2(0.5f);
+        var inverseSize = new Vector2(1.0f / Size.X, 1.0f / Size.Y);
+        uvMin = (origin + inset) * inverseSize;
+        uvMax = (origin + extent - inset) * inverseSize;
         layer = entry.Layer;
         return true;
     }

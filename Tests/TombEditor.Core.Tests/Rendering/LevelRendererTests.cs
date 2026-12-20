@@ -547,6 +547,58 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void GameSpritesRespectViewportFilteringWithoutChangingTheirBounds()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel(TRVersion.Game.TR2);
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        var image = ImageC.CreateNew(4, 1);
+        image.SetPixel(0, 0, 255, 0, 0);
+        image.SetPixel(1, 0, 0, 255, 0);
+        image.SetPixel(2, 0, 0, 255, 0);
+        image.SetPixel(3, 0, 255, 0, 0);
+        var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
+        sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(image), Alignment = new RectangleInt2(-400, -100, 400, 100) });
+        wad.SpriteSequences.Add(sequence.Id, sequence);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new SpriteInstance { Sequence = 1, Frame = 0, Position = center });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center + room.WorldPos, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 700.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        byte[] Draw(bool bilinear)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, true, false, false, false, EditorMode.FaceEdit, 10, bilinearFilter: bilinear);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        static uint Pixel(byte[] pixels, int x) => BitConverter.ToUInt32(pixels, (32 * 65 + x) * 4) & 0xFFFFFF;
+
+        var nearest = Draw(false);
+        var filtered = Draw(true);
+        Assert.AreEqual(0x00FF00u, Pixel(nearest, 17));
+        Assert.AreEqual(0x00FF00u, Pixel(nearest, 47));
+        Assert.IsTrue((Pixel(filtered, 17) & 0xFF0000u) != 0 && (Pixel(filtered, 17) & 0x00FF00u) != 0);
+        Assert.AreEqual(0u, Pixel(nearest, 5));
+        Assert.AreEqual(0u, Pixel(filtered, 5));
+        Assert.AreEqual(0xFF0000u, Pixel(nearest, 7));
+        CollectionAssert.AreEqual(nearest, Draw(false));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void CameraPreviewHidesMarkersAndPreservesGameSprites()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
