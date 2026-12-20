@@ -204,27 +204,19 @@ public class PanelRenderingMesh : RenderingPanel
 
     public bool ResetCameraOnMeshChange = true;
 
+    /// <summary>
+    /// Gets the highest vertex index that a skin joint connects to in the game: the limit of the legacy engines, or
+    /// <see cref="int.MaxValue"/> for TombEngine.
+    /// </summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int SafeVertexRemapLimit
     {
-        // HACK: Determine remappable vertices (only for legacy engines).
-        // For more info: https://www.tombraiderforums.com/showthread.php?t=132749
-
         get
         {
-            int safeIndex = int.MaxValue;
-            if (_tool.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine))
-            {
-                if (_mesh.VertexPositions.Count <= 255)
-                    safeIndex = 127;
-                else
-                {
-                    var step = (Math.Truncate((float)_mesh.VertexPositions.Count / 256.0f) - 1) * 256.0f;
-                    safeIndex = _mesh.VertexPositions.Count - (int)step - 1;
-                    if (safeIndex > 127) safeIndex = 127;
-                }
-            }
-            return safeIndex;
+            if (_tool.DestinationWad?.GameVersion is null or TRVersion.Game.TombEngine)
+                return int.MaxValue;
+
+            return SkinJointVertexLimit.GetHighestSafeIndex(_mesh.VertexPositions.Count);
         }
     }
 
