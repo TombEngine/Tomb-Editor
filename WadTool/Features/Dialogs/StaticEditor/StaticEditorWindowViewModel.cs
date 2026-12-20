@@ -311,6 +311,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (value == (int)WadMeshLightingType.Normals)
         {
             _static.Mesh.LightingType = WadMeshLightingType.Normals;
+            _panel.Action = PanelRenderingStaticEditor.StaticEditorAction.Normal;
+            _panel.SelectedLight = null;
             _static.Lights.Clear();
             AddLightEnabled = false;
             DeleteLightEnabled = false;
@@ -576,8 +578,11 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void AddLight()
     {
-        if (_panel is not null)
-            _panel.Action = PanelRenderingStaticEditor.StaticEditorAction.PlaceLight;
+        if (_panel is null)
+            return;
+
+        DrawLights = true;
+        _panel.Action = PanelRenderingStaticEditor.StaticEditorAction.PlaceLight;
     }
 
     [RelayCommand]

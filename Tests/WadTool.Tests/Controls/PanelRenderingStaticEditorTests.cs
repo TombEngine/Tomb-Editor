@@ -15,11 +15,12 @@ public sealed class PanelRenderingStaticEditorTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
-    [DataRow(true, false)]
-    [DataRow(false, false)]
-    [DataRow(true, true)]
-    [DataRow(false, true)]
-    public void TranslationEndsWhenTheTargetChangesOrTheGizmoIsHidden(bool moveLight, bool replaceStatic)
+    [DataRow(true, false, false)]
+    [DataRow(false, false, false)]
+    [DataRow(true, true, false)]
+    [DataRow(false, true, false)]
+    [DataRow(true, false, true)]
+    public void TranslationEndsWhenTheTargetChangesOrTheGizmoIsHidden(bool moveLight, bool replaceStatic, bool hideLights)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Requires Vulkan validation layers.");
@@ -61,7 +62,12 @@ public sealed class PanelRenderingStaticEditorTests
                 var translation = moveLight ? first.Position : panel.StaticPosition;
                 Assert.AreNotEqual(Vector3.Zero, translation);
 
-                if (replaceStatic)
+                if (hideLights)
+                {
+                    panel.DrawLights = false;
+                    panel.DrawLights = true;
+                }
+                else if (replaceStatic)
                 {
                     panel.Static = new WadStatic(new WadStaticId(2)) { Mesh = new WadMesh() };
                     Assert.IsNull(panel.SelectedLight);
@@ -80,6 +86,16 @@ public sealed class PanelRenderingStaticEditorTests
                 SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 40));
                 Assert.AreEqual(translation, moveLight ? first.Position : panel.StaticPosition);
                 Assert.AreEqual(Vector3.Zero, second.Position);
+
+                if (hideLights)
+                {
+                    panel.DrawLights = false;
+                    panel.SelectedLight = null;
+                    int center = (y << 16) | (size.Width / 2);
+                    SendMessage(panel.Handle, 0x0201, 1, center);
+                    SendMessage(panel.Handle, 0x0202, 0, center);
+                    Assert.IsNull(panel.SelectedLight);
+                }
             }
             finally
             {

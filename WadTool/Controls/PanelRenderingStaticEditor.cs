@@ -98,7 +98,26 @@ public class PanelRenderingStaticEditor : RenderingPanel
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public bool DrawLights { get; set; }
+    public bool DrawLights
+    {
+        get => _drawLights;
+        set
+        {
+            if (_drawLights == value)
+                return;
+
+            _drawLights = value;
+
+            if (!value)
+            {
+                _gizmoLight?.ResetInteraction();
+                Action = StaticEditorAction.Normal;
+            }
+
+            Invalidate();
+        }
+    }
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool DrawNormals { get; set; }
 
@@ -129,6 +148,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
     private float _lastX;
     private float _lastY;
     private bool _drawGizmo;
+    private bool _drawLights;
     private WadLight? _selectedLight;
     private GizmoStaticEditor? _gizmo;
     private GizmoStaticEditorLight? _gizmoLight;
@@ -211,7 +231,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         viewport.AddLabel(TextLabel.Screen(GetTransformText(), new Vector2(10.0f), Vector4.One, true, Vector2.Zero));
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, Configuration.Rendering3D_FontName, Configuration.Rendering3D_FontSize, Configuration.Rendering3D_FontIsBold);
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height,
-            DrawGizmo ? _gizmo : null, SelectedLight is not null ? _gizmoLight : null);
+            DrawGizmo ? _gizmo : null, DrawLights && SelectedLight is not null ? _gizmoLight : null);
     }
 
     private static void AddNormals(LinePrimitiveRenderer lines, WadMesh mesh, Matrix4x4 world)
@@ -304,6 +324,9 @@ public class PanelRenderingStaticEditor : RenderingPanel
                     }
                 }
 
+                if (!DrawLights)
+                    return;
+
                 if (SelectedLight is not null)
                 {
                     var result = _gizmoLight.DoPicking(ray);
@@ -351,7 +374,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
             Action = StaticEditorAction.Normal;
             e.Handled = true;
         }
-        else if (e.KeyCode == EditorKey.Delete && SelectedLight is not null)
+        else if (e.KeyCode == EditorKey.Delete && DrawLights && SelectedLight is not null)
         {
             DeleteLight(SelectedLight);
             e.Handled = true;
@@ -371,7 +394,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
             if (DrawGizmo && _gizmo is not null)
                 UpdateGizmo(_gizmo, ray, viewProjection);
 
-            if (SelectedLight is not null && _gizmoLight is not null)
+            if (DrawLights && SelectedLight is not null && _gizmoLight is not null)
                 UpdateGizmo(_gizmoLight, ray, viewProjection);
         }
 
