@@ -73,9 +73,6 @@ public sealed class RoomServices : IRoomServices
         RoomProperties properties = room.Properties;
         var book = new ObjectAddressBook(Level);
 
-        PortalEntry[] portals = [.. book.ListOf<PortalInstance>(arguments.Room)
-            .Select(entry => new PortalEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.Portal((PortalInstance)entry.Instance, Level)))];
-
         RoomDetailsResult details = new(
             Summarize(arguments.Room, room),
             properties.Type,
@@ -87,7 +84,7 @@ public sealed class RoomServices : IRoomServices
             properties.Reverberation,
             room.GetLowestCorner(),
             room.GetHighestCorner(),
-            portals,
+            ObjectDetailsReader.Portals(book, arguments.Room, Level),
             book.ObjectsOf(room).Count,
             book.FingerprintOf(room),
             string.Empty);

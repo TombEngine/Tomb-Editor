@@ -67,8 +67,7 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
     public PortalListResult ListPortals(RoomScopeArguments arguments)
     {
         Level level = Level;
-        PortalEntry[] portals = [.. new ObjectAddressBook(level).ListOf<PortalInstance>(arguments.Room)
-            .Select(entry => new PortalEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.Portal((PortalInstance)entry.Instance, level)))];
+        PortalEntry[] portals = ObjectDetailsReader.Portals(new ObjectAddressBook(level), arguments.Room, level);
 
         return new PortalListResult(portals, QueryFingerprint.Of(portals));
     }
@@ -78,8 +77,7 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
     {
         Level level = Level;
         var book = new ObjectAddressBook(level);
-        TriggerEntry[] triggers = [.. book.ListOf<TriggerInstance>(arguments.Room)
-            .Select(entry => new TriggerEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.Trigger((TriggerInstance)entry.Instance, level, book)))];
+        TriggerEntry[] triggers = [.. book.ListOf<TriggerInstance>(arguments.Room).Select(entry => ObjectDetailsReader.TriggerEntryOf(entry, level, book))];
 
         return new TriggerListResult(triggers, QueryFingerprint.Of(triggers));
     }
@@ -91,7 +89,7 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
         {
             var light = (LightInstance)entry.Instance;
 
-            return new LightEntry(entry.Summary, entry.Fingerprint, new ObjectRotation(light.RotationY, light.RotationX, null), ObjectDetailsReader.Light(light));
+            return new LightEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.RotationYX(light), ObjectDetailsReader.Light(light));
         })];
 
         return new LightListResult(lights, QueryFingerprint.Of(lights));

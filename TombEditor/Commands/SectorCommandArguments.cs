@@ -304,7 +304,7 @@ public sealed record SectorInfo(
     [property: Description("The extra ceiling splits of the sector (the parts ceiling2, ceiling3 and so on of geometry.raise), in that order; empty when it has none.")] IReadOnlyList<SplitHeights> ExtraCeilingSplits,
     [property: Description("The flags that are on: the flags that sectors.set-flag toggles, and the two death flags deathLava and deathElectricity that a loaded level can hold.")] IReadOnlyList<SectorFlag> Flags,
     [property: Description("Whether the floor is forced solid, which sectors.toggle-force-floor-solid toggles.")] bool ForceFloorSolid,
-    [property: Description("The faces of the sector that have a texture, in the order of the face ids; a face without a texture is left out. Null unless faces was asked for.")] IReadOnlyList<FaceTexture>? Faces);
+    [property: Description("The faces of the sector that have a texture stored, in the order of the face ids; a face without a texture is left out. A face keeps its texture when the geometry stops drawing it (a wall step that was flattened, for example), so a listed face is not always drawn. Null unless faces was asked for.")] IReadOnlyList<FaceTexture>? Faces);
 
 /// <summary>What <c>sectors.get</c> answers: the room, the rectangle that was read, its sectors by column, then by row, and the fingerprint of what was read.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

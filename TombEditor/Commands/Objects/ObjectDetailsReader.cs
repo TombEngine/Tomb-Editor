@@ -104,6 +104,23 @@ internal static class ObjectDetailsReader
         return new PortalDetails(portal.Direction, destination >= 0 ? destination : null, portal.Opacity, portal.IsTraversable, portal.Effect == PortalEffectType.ClassicMirror);
     }
 
+    /// <summary>Lists the portals of one room or of every room with their addresses.</summary>
+    /// <param name="book">The addresses of the objects of the level.</param>
+    /// <param name="slot">The slot of the room, or <see langword="null"/> for every room.</param>
+    /// <param name="level">The level.</param>
+    /// <returns>The portals, by room and then by index.</returns>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The slot names no room.</exception>
+    public static PortalEntry[] Portals(ObjectAddressBook book, int? slot, Level level)
+        => [.. book.ListOf<PortalInstance>(slot).Select(entry => new PortalEntry(entry.Summary, entry.Fingerprint, Portal((PortalInstance)entry.Instance, level)))];
+
+    /// <summary>Reads a trigger with its address.</summary>
+    /// <param name="entry">The trigger with its address.</param>
+    /// <param name="level">The level.</param>
+    /// <param name="book">The addresses of the objects of the level, for a parameter that names an object.</param>
+    /// <returns>The trigger as the queries list it.</returns>
+    public static TriggerEntry TriggerEntryOf(ObjectAddressBook.Entry entry, Level level, ObjectAddressBook book)
+        => new(entry.Summary, entry.Fingerprint, Trigger((TriggerInstance)entry.Instance, level, book));
+
     /// <summary>Reads the type, the target and the parameters of a trigger.</summary>
     /// <param name="trigger">The trigger.</param>
     /// <param name="level">The level.</param>
@@ -159,10 +176,16 @@ internal static class ObjectDetailsReader
         => instance switch
         {
             IRotateableYXRoll rolling => new ObjectRotation(rolling.RotationY, rolling.RotationX, rolling.Roll),
-            IRotateableYX tilting => new ObjectRotation(tilting.RotationY, tilting.RotationX, null),
+            IRotateableYX tilting => RotationYX(tilting),
             IRotateableY turning => new ObjectRotation(turning.RotationY, null, null),
             _ => null
         };
+
+    /// <summary>Reads the rotation of an object that turns and tilts, such as a light.</summary>
+    /// <param name="tilting">The object.</param>
+    /// <returns>The rotation in degrees, without a roll.</returns>
+    public static ObjectRotation RotationYX(IRotateableYX tilting)
+        => new(tilting.RotationY, tilting.RotationX, null);
 
     private static ItemDetails Item(ItemInstance item, TRVersion.Game version)
     {
@@ -198,8 +221,8 @@ internal static class ObjectDetailsReader
             geometry.UseAlphaTestInsteadOfAlphaBlend);
     }
 
-    private static IReadOnlyList<ObjectSummary> TriggeredBy(Level level, ObjectAddressBook book, ObjectInstance instance)
-        => [.. level.GetAllTriggersPointingToObject(instance).Select(trigger => book.Find(trigger)?.Summary).OfType<ObjectSummary>()];
+    private static IReadOnlyList<TriggerEntry> TriggeredBy(Level level, ObjectAddressBook book, ObjectInstance instance)
+        => [.. level.GetAllTriggersPointingToObject(instance).Select(book.Find).OfType<ObjectAddressBook.Entry>().Select(entry => TriggerEntryOf(entry, level, book))];
 
     private static CornerOffsets Offsets(SectorSurface surface)
         => new(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp);

@@ -47,8 +47,8 @@ public sealed record AnimatedSetInfo(
     [property: Description("The kind of animation: frames, pFrames, uvRotate, riverRotate, halfRotate or video.")] AnimatedTextureAnimationType Type,
     [property: Description("The speed of a frame animation, in frames per second.")] float Fps,
     [property: Description("The UV rotation speed of a uvRotate set in the legacy engines.")] int UvRotate,
-    [property: Description("The direction of the UV rotation of a uvRotate set in Tomb Engine, as the animated texture editor stores it.")] float TenUvRotateDirection,
-    [property: Description("The speed of the UV rotation of a uvRotate set in Tomb Engine, as the animated texture editor stores it.")] float TenUvRotateSpeed,
+    [property: Description("The direction of the UV rotation of a uvRotate set in Tomb Engine, in degrees from -360 to 360, as the animated texture editor shows it.")] float TenUvRotateDirection,
+    [property: Description("The speed of the UV rotation of a uvRotate set in Tomb Engine, from 0 to 120 as the animated texture editor shows it; 1 is the default speed and the scroll speed grows in proportion to it.")] float TenUvRotateSpeed,
     [property: Description("The frames, in the order in which they are shown.")] IReadOnlyList<AnimatedFrameInfo> Frames);
 
 /// <summary>What <c>textures.list</c> answers.</summary>

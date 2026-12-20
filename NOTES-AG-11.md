@@ -17,7 +17,7 @@ Ten queries, all on the allow-list in `TombEditor/Agent/TombEditorAgentRules.cs`
 | `textures.list` | Level info | none | level textures by index (name, path, loaded, size in pixels, load error) and animated sets with frames (texture index, rectangle in pixels, repeat) |
 | `rooms.get` | Rooms | `room` | the `rooms.list` row plus type, ambient light, light effect, interpolation, reverb, lowest floor and highest ceiling, portals, object count and object-list fingerprint |
 | `sectors.get` (extended) | Sectors | `room`, `area`, `faces?` | now also the triangle diagonal of each surface, the corner heights of every extra floor and ceiling split (was a count), and with `faces: true` the texture of each textured face (level texture index, pixel rectangle, blend mode, double-sided, invisible); plus a fingerprint |
-| `objects.get` | Objects | `target` | one object in full: summary and list fingerprint, a state fingerprint, rotation, color, scale, size, and the parts of its kind (wad id, OCB, invisible, clear body, code bits and Lua properties of an item; light, volume, portal, trigger, camera, flyby, sink, sound source, sprite, memo, imported geometry, ghost block), plus the triggers that point at it |
+| `objects.get` | Objects | `target` | one object in full: summary and list fingerprint, a state fingerprint, rotation, color, scale, size, and the parts of its kind (wad id, OCB, invisible, clear body, code bits and Lua properties of an item; light, volume, portal, trigger, camera, flyby, sink, sound source, sprite, memo, imported geometry, ghost block), plus the triggers that point at it, each with its address (`room`, `index`, object-list `fingerprint`) and its type, target and parameters as `triggers.list` gives them |
 
 Object lists answer each object with the address the objects commands take (`room`, `index`, object-list `fingerprint`), so an agent can pass it on without listing the room again.
 
@@ -35,6 +35,14 @@ Supporting changes:
 - `TombEditorAgentRulesTests.cs`: the query set, a strict run for every new id, and the query/action split now checked against the descriptor kind.
 - `RoomGroupTable.cs` and `ObjectsCommandTests.cs`: rows for `rooms.get` and `objects.get`.
 - `Composition/Goldens/AgentCommands.txt` was regenerated on Linux with a scratch tool that calls `CommandDescriptor.Create` for each id (the same call the contributors make). 30 of the 41 old blocks come out byte for byte as before. `sectors.get` changed with its answer, `objects.color-static-meshes` with the descriptions of `ColorValue`, and the other `objects.*` answers with the descriptions of `ObjectSummary`; the 9 new ids were added. `TE_UPDATE_GOLDENS=1` could not run here.
+
+## Review fixes
+
+- `objects.get` answers `triggeredBy` as `TriggerEntry` items (the shape of `triggers.list`), so each trigger that points at the object carries the object-list fingerprint of its own room. A trigger in another room can be edited or deleted without listing that room first. `LevelInfoQueryTests` checks both fingerprints (hall and annex) and the golden block of `objects.get` was regenerated.
+- The portal entries of `rooms.get` and `portals.list` come from one helper, `ObjectDetailsReader.Portals`; the triggers of `triggers.list` and `triggeredBy` from `ObjectDetailsReader.TriggerEntryOf`; the direction of a light from `ObjectDetailsReader.RotationYX`.
+- Units and ranges added to the descriptions of `TenUvRotateDirection` and `TenUvRotateSpeed` (as the animated texture editor shows them), the flyby `speed` (0 to about 100, stored times 655), the room `effectStrength` (0 to 4) and `reverberation` (the presets by number, both the classic list and the FLEP list).
+- `sectors.get` with `faces: true` still lists the stored face textures. Filtering them by the room geometry would depend on the geometry having been built (the fixture rooms of the tests may not be), so the description of `faces` now says that a face keeps its texture after the geometry stops drawing it. The level compiler filters the same dictionary with `RoomGeometry.VertexRangeLookup`; a query could do the same later.
+- The golden was regenerated with the same scratch tool: only the answers of `objects.get`, `rooms.get`, `sectors.get` and `textures.list` changed.
 
 ## Check on Windows
 

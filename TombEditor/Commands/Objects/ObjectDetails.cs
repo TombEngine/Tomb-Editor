@@ -182,7 +182,7 @@ public sealed record FlybyDetails(
     [property: Description("The number of the camera in its sequence, from 0.")] int Number,
     [property: Description("The timer of the camera, in the units of the game (16 per frame).")] int Timer,
     [property: Description("The flags of the camera as a number; each of the 16 bits is a flag of the flyby editor.")] int Flags,
-    [property: Description("The speed of the camera.")] float Speed,
+    [property: Description("The speed of the camera toward the next camera of its sequence, as the flyby editor shows it: from 0 to about 100 (the game stores 655 times this number); new cameras start at 1.")] float Speed,
     [property: Description("The field of view, in degrees.")] float Fov);
 
 /// <summary>What a sound source holds.</summary>
@@ -284,4 +284,4 @@ public sealed record ObjectDetailsResult(
     [property: Description("The text of a memo; otherwise null.")] MemoDetails? Memo,
     [property: Description("The model and lighting of an imported geometry; otherwise null.")] ImportedGeometryDetails? ImportedGeometry,
     [property: Description("The corner offsets of a ghost block; otherwise null.")] GhostBlockDetails? GhostBlock,
-    [property: Description("The triggers that point at the object (room and index of each); empty when none does.")] IReadOnlyList<ObjectSummary> TriggeredBy);
+    [property: Description("The triggers that point at the object, each as triggers.list shows it: its room, its index, the fingerprint of the object list of its room (the address the objects commands take) and its type, target and parameters; empty when none does.")] IReadOnlyList<TriggerEntry> TriggeredBy);

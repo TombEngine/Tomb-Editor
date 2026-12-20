@@ -72,13 +72,14 @@ public class LevelInfoQueryTests
     [TestMethod]
     public void TheTriggersOfARoomNameTheirTargetsByAddresses_ThatObjectsGetResolvesToTheTargetInFull()
     {
-        (TriggerListResult triggers, ObjectDetailsResult door) = WithFixture(static editor =>
+        (TriggerListResult triggers, ObjectDetailsResult door, string annexFingerprint) = WithFixture(static editor =>
         {
             TriggerListResult list = Run<TriggerListResult>(editor, LevelInfoCommandIds.ListTriggers, "{\"room\": 0}");
             TriggerParameter target = list.Triggers.Single(static entry => entry.Trigger.Type == TriggerType.Switch).Trigger.Target!;
             string json = "{\"target\": {\"room\": " + target.Object!.Room + ", \"index\": " + target.Object.Index + ", \"fingerprint\": \"" + target.Fingerprint + "\"}}";
+            ObjectListResult annex = Run<ObjectListResult>(editor, ObjectsCommandIds.List, "{\"room\": " + FixtureLevel.AnnexSlot + "}");
 
-            return (list, Run<ObjectDetailsResult>(editor, ObjectsCommandIds.Get, json));
+            return (list, Run<ObjectDetailsResult>(editor, ObjectsCommandIds.Get, json), annex.Fingerprint);
         });
 
         Assert.IsTrue(triggers.Triggers.All(static entry => entry.Object.Room == FixtureLevel.HallSlot && entry.Object.Kind == "trigger"));
@@ -103,8 +104,13 @@ public class LevelInfoQueryTests
         Assert.IsNull(door.Light, "Only the parts of the kind of the object are set.");
         CollectionAssert.AreEquivalent(
             new[] { FixtureLevel.HallSlot, FixtureLevel.AnnexSlot },
-            door.TriggeredBy.Select(static trigger => trigger.Room).ToArray(),
+            door.TriggeredBy.Select(static trigger => trigger.Object.Room).ToArray(),
             "The switch in the hall and the heavy trigger in the annex point at the door.");
+        Assert.AreEqual(triggers.Triggers[0].Fingerprint, door.TriggeredBy.Single(static trigger => trigger.Object.Room == FixtureLevel.HallSlot).Fingerprint,
+            "Each trigger that points at the door comes with the fingerprint of the object list of its room.");
+        Assert.AreEqual(annexFingerprint, door.TriggeredBy.Single(static trigger => trigger.Object.Room == FixtureLevel.AnnexSlot).Fingerprint,
+            "A trigger in another room comes with the fingerprint of that room, so it can be edited without listing that room first.");
+        Assert.AreEqual(TriggerType.Switch, door.TriggeredBy.Single(static trigger => trigger.Object.Room == FixtureLevel.HallSlot).Trigger.Type);
     }
 
     [TestMethod]
