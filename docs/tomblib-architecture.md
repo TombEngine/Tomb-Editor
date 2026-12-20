@@ -18,6 +18,7 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
   notes and existing user files still readable; doubtful ones stay listed for the owner.
 - **AG-23 writes its PRJ2 chunk only when the movement profile differs from the default**, so existing files stay
   byte-identical (G1).
+- **The compilers share only code that is truly the same**, one piece at a time with byte-identical goldens (section 8).
 
 ## 0. Recommendation in one page
 
@@ -547,7 +548,54 @@ So that nothing the agents add has to move later:
   `LevelSettings` that reference compiler or graphics types.
 - TL-00 enforces most of this automatically once it lands.
 
-## 8. Effort
+## 8. Shared compiler code
+
+The classic compiler (`LevelData/Compilers`) and the TombEngine compiler (`LevelData/Compilers/TombEngine`) began as
+copies of each other, so a fix to one often has to be made in the other too. They are not one compiler with two
+outputs, though: much of their code writes the file format of its engine. The rule (owner, 2026-12-20) is to share only
+what is truly the same:
+
+- **One shared core per piece of work, and each real difference a named per-engine point** (a member of a small rules
+  object, as `PathfindingRules` is for the pathfinding), not a deep inheritance chain between the compilers.
+- **Goldens first, byte-identical at every step.** Each piece is locked by golden tests of the compiled output before
+  it is touched, and every commit leaves them byte for byte the same. A change that alters one byte of the output is a
+  fix, not a sharing step, and goes in its own change with the reason.
+- **One concern per change.** Sharing, renames and moves are separate commits (the move rules of `AGENTS.md`).
+
+In P1, with the agent work ([work-plan.md](work-plan.md), Priorities):
+
+1. **Pathfinding (AG-29, done).** Golden tests of the boxes, overlaps and zones for every game version came first; then
+   one generator in `LevelData/Compilers/Pathfinding/` with `PathfindingRules` per engine replaced the two copies. The
+   places where it disagrees with the engines are listed in [pathfinding.md](pathfinding.md) and not fixed here.
+2. **Names that describe the work.** The two copies were `PathfindingDecompiled.cs`, with `dec_` prefixes left from the
+   decompiled TRLE tools; the generator names its boxes, overlaps and zones and the steps that build them for what they
+   are, and the `PathfindingDecompiled` files are gone. Anything in the compilers still named after the decompile is
+   renamed the same way: a rename-only commit, with the goldens byte-identical.
+
+In P2, after the goldens that lock the compiled output (TL-10, with G4 and G5 of TL-14 and TL-15) and after the project
+move (TL-22), so that no file is shared and moved in the same breath. In this order:
+
+3. **Floor data and collision** (`FloorData.cs` and `TombEngine/FloorData.cs`): share how a sector is read (its shape,
+   its splits and portals) and the plane math. The encoders stay per engine: the classic floor data words and the
+   TombEngine collision planes and materials are different formats.
+4. **Rooms** (`Rooms.cs` and `TombEngine/Rooms.cs`, about 58% alike): the vertex merge (`GetOrAddVertex` over
+   `Geometry/VertexMerger`) and the portal shading (`MatchDoorShades` with `FindConnectedRooms`). The open PR #1210
+   (portal shade interpolation) changes both copies, so it lands, or is ported, before this step.
+5. **Texture and sprite packing**: `Util/TexInfoManager.cs` and `TombEngine/TombEngineTexInfoManager.cs` (about 43%
+   alike), `Util/SpriteAllocator.cs` and `TombEngine/TombEngineSpriteAllocator.cs` (about 49%).
+6. **The compile driver**: `LevelCompilerClassicTR` and `LevelCompilerTombEngine` (about 51% alike): the order of the
+   steps, the rooms reachable through portals, the sound sources, the cameras and the sinks (the follow-up table of
+   [pathfinding.md](pathfinding.md) gives the copies with their lines).
+
+Left as they are:
+
+- **`Structs.cs`, `Wad.cs` and `Textures.cs`** of both compilers (11 to 30% alike). They write the format of each
+  engine; what looks alike is the shape of the code, not the same job, and a shared layer would be a switch per engine
+  in every method.
+- **The `tr_*` binary structs.** Their names mirror the engines' own structures and the names the community tools and
+  documentation use, so a reader can match them field for field; they keep those names, outside the naming rules.
+
+## 9. Effort
 
 | Part | Sessions | Parallel? |
 |---|---:|---|
@@ -561,7 +609,7 @@ So that nothing the agents add has to move later:
 The long pole is not code volume but Windows verification (TL-14/15 authority, TL-21 smoke) and waiting for the agent
 waves, which touch TombLib in AG-12, AG-23, AG-27, AG-28 and AG-29.
 
-## 9. Open points and uncertainties
+## 10. Open points and uncertainties
 
 - C7 must be lifted for TombLib by the owner before TL-03 and TL-22.
 - Whether the Toolkit PNG decoder honors `gAMA` like GDI+, and whether the Toolkit fast PNG writer is byte-equal to
