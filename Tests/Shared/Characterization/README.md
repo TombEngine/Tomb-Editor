@@ -13,7 +13,7 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 | `ChunkTreeDump.cs` | The chunk tree of a PRJ2 or WAD2 file: one line per chunk with its size, and a checksum of every leaf. |
 | `CatalogSetup.cs` | Loads the engine catalogs once per test process, as the editors do at start-up. |
 | `LevelBuilder.cs`, `RoomBuilder.cs` | Build a level in code: rooms, sector shapes, portals, flip rooms, ghost blocks and objects. |
-| `FixtureLevel.cs` | The fixture level of the editor tests (TombEngine and TR2), built with `LevelBuilder`. |
+| `FixtureLevel.cs` | The fixture level of the editor tests, built with `LevelBuilder`: the TombEngine level, or its legacy rooms and objects in any other game version. |
 | `PathfindingLevels.cs` | Small levels for the enemy pathfinding goldens: steps, slopes, diagonal splits, jumps, water, monkey swings, portals, flip rooms, ghost blocks and the no-pathfinding flags. |
 | `CompiledPathfinding.cs` | Runs the level compiler of a level's engine up to its pathfinding data (by reflection, no wads or game folder needed) and dumps the boxes, overlaps, zones and sector boxes as text. |
 | `CollectingProgressReporter.cs` | A progress reporter that keeps the warnings a level compiler reports, for the pathfinding dump and the compiler tests. |
