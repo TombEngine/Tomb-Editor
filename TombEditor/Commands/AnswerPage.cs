@@ -1,0 +1,41 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace TombEditor.Commands;
+
+/// <summary>
+/// Cuts one page out of a list that a query answers, so that a list which grows with the level never floods the context of an agent: the page starts at an offset and holds at most a limit of
+/// entries, and the answer says how many entries follow it.
+/// </summary>
+internal static class AnswerPage
+{
+    /// <summary>The number of entries that a page holds when the arguments do not say.</summary>
+    public const int DefaultLimit = 50;
+
+    /// <summary>The most entries that one page holds.</summary>
+    public const int MaxLimit = 200;
+
+    /// <summary>Takes a page of a list.</summary>
+    /// <typeparam name="T">The type of the entries.</typeparam>
+    /// <param name="items">The whole list.</param>
+    /// <param name="offset">How many entries to skip, from 0.</param>
+    /// <param name="limit">The most entries to take, from 1 to <see cref="MaxLimit"/>.</param>
+    /// <returns>The entries of the page and the number of entries after it.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">The offset is negative or the limit is out of its range.</exception>
+    public static (IReadOnlyList<T> Items, int Remaining) Take<T>(IReadOnlyList<T> items, int offset, int limit)
+    {
+        if (offset < 0)
+            throw new CommandInvalidArgumentsException($"The offset {offset} is negative; pass 0 for the first page.");
+
+        if (limit < 1 || limit > MaxLimit)
+            throw new CommandInvalidArgumentsException($"The limit {limit} is out of range; pass from 1 to {MaxLimit}.");
+
+        T[] page = [.. items.Skip(offset).Take(limit)];
+
+        return (page, Math.Max(0, items.Count - offset - page.Length));
+    }
+}

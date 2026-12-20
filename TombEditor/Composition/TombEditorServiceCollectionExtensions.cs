@@ -10,8 +10,12 @@ using NLog.Extensions.Logging;
 using System;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.Cameras;
+using TombEditor.Commands.FlipMaps;
+using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -19,6 +23,8 @@ using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
+using TombEditor.Commands.Triggers;
+using TombEditor.Commands.Volumes;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
 using TombLib.Utils;
@@ -147,6 +153,30 @@ public static class TombEditorServiceCollectionExtensions
         // Placeables: what the loaded wads offer to place, with the categories of the catalogs.
         services.AddSingleton<IPlaceablesServices, PlaceablesServices>();
         services.AddCommandGroup<PlaceablesCommandContributor>();
+
+        // Triggers: the trigger types and parameters that the game version offers, and the triggers that are added and changed.
+        services.AddSingleton<ITriggerServices, TriggerServices>();
+        services.AddCommandGroup<TriggersCommandContributor>();
+
+        // Volumes: the volumes and the event sets of a Tomb Engine level.
+        services.AddSingleton<IVolumeServices, VolumeServices>();
+        services.AddCommandGroup<VolumesCommandContributor>();
+
+        // Flip maps: the flip groups, their room pairs and the triggers that turn them on and off.
+        services.AddSingleton<IFlipMapServices, FlipMapServices>();
+        services.AddCommandGroup<FlipMapsCommandContributor>();
+
+        // Cameras: the cameras, the flyby cameras and their sequences, and the sinks.
+        services.AddSingleton<ICameraServices, CameraServices>();
+        services.AddCommandGroup<CamerasCommandContributor>();
+
+        // Imported geometry: the models of the level and the objects that place them.
+        services.AddSingleton<IImportedGeometryServices, ImportedGeometryServices>();
+        services.AddCommandGroup<ImportedGeometryCommandContributor>();
+
+        // Level setup: the game version, paths and options of the level, and its wads and sound catalogs.
+        services.AddSingleton<ILevelSetupServices, LevelSetupServices>();
+        services.AddCommandGroup<LevelSetupCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();

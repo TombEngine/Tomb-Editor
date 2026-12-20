@@ -18,16 +18,6 @@ namespace TombEditor.Commands.LevelInfo;
 /// <param name="editor">Gives the editor whose level the queries read.</param>
 public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoServices
 {
-    private static readonly (VolumeActivators Flag, VolumeActivator Activator)[] s_activators =
-    [
-        (VolumeActivators.Player, VolumeActivator.Player),
-        (VolumeActivators.NPCs, VolumeActivator.Npcs),
-        (VolumeActivators.OtherMoveables, VolumeActivator.OtherMoveables),
-        (VolumeActivators.Statics, VolumeActivator.Statics),
-        (VolumeActivators.Flybys, VolumeActivator.Flybys),
-        (VolumeActivators.PhysicalObjects, VolumeActivator.PhysicalObjects)
-    ];
-
     private Level Level
         => editor.Current.Level;
 
@@ -153,7 +143,7 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
     private static EventSetInfo Describe(EventSet set, int index, int volumes)
     {
         IReadOnlyList<VolumeActivator>? activators = set is VolumeEventSet volumeSet
-            ? [.. s_activators.Where(pair => (volumeSet.Activators & pair.Flag) != 0).Select(static pair => pair.Activator)]
+            ? VolumeActivatorFlags.ToActivators(volumeSet.Activators)
             : null;
 
         EventInfo[] events = [.. set.Events.Where(static pair => !pair.Value.Empty).OrderBy(static pair => pair.Key).Select(static pair => Describe(pair.Key, pair.Value))];

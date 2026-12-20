@@ -1,0 +1,45 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using TombEditor.Composition;
+using TombLib.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Commands.LevelSetup;
+
+/// <summary>
+/// The LevelSetup command group: the Query <c>levelSettings.get</c> and the Actions <c>levelSettings.edit</c>, <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and
+/// <c>soundCatalogs.remove</c> (<see cref="ILevelSetupServices"/>). The group claims no legacy command: the level settings window and the wad commands of the menu open dialogs.
+/// </summary>
+/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="states">Tells which commands are toggles and whether they are on.</param>
+/// <param name="services">The cores.</param>
+/// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+public sealed class LevelSetupCommandContributor(
+    EditorAccessor editor,
+    LegacyCommandStates states,
+    ILevelSetupServices services,
+    ILocalizationService? text = null,
+    Func<IWindowOwner?>? getWindowOwner = null)
+    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+{
+    /// <inheritdoc />
+    public override string Contributor => "level-setup";
+
+    /// <inheritdoc />
+    protected override string CategoryKey => "LevelSetup.Category";
+
+    /// <inheritdoc />
+    protected override IEnumerable<CommandDescriptor> CreateCores()
+    {
+        yield return Query<LevelSettingsResult>(LevelSetupCommandIds.Get, "LevelSetup.Get", services.Get);
+        yield return Core<EditLevelSettingsArguments, EditLevelSettingsResult>(LevelSetupCommandIds.Edit, "LevelSetup.Edit", services.Edit);
+        yield return Core<AddWadsArguments, LevelResourcesResult>(LevelSetupCommandIds.AddWads, "LevelSetup.AddWads", services.AddWads);
+        yield return Core<RemoveResourceArguments, LevelResourcesResult>(LevelSetupCommandIds.RemoveWad, "LevelSetup.RemoveWad", services.RemoveWad);
+        yield return Core<AddSoundCatalogArguments, LevelResourcesResult>(LevelSetupCommandIds.AddSoundCatalog, "LevelSetup.AddSoundCatalog", services.AddSoundCatalog);
+        yield return Core<RemoveResourceArguments, LevelResourcesResult>(LevelSetupCommandIds.RemoveSoundCatalog, "LevelSetup.RemoveSoundCatalog", services.RemoveSoundCatalog);
+    }
+}

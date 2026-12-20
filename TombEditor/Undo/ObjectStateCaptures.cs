@@ -1,0 +1,170 @@
+#nullable enable
+
+using System;
+using System.Numerics;
+using TombLib;
+using TombLib.LevelData;
+
+namespace TombEditor;
+
+/// <summary>
+/// The captures of <see cref="ObjectStateUndoInstance"/>: each reads every value that an edit of its kind of object can change, and returns the action that writes them back.
+/// </summary>
+public static class ObjectStateCaptures
+{
+    /// <summary>Captures the type, the target type, the parameters, the switches and the sectors of a trigger.</summary>
+    /// <param name="trigger">The trigger, which is part of a room.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Trigger(TriggerInstance trigger)
+    {
+        return () =>
+        {
+            TriggerType type = trigger.TriggerType;
+            TriggerTargetType targetType = trigger.TargetType;
+            ITriggerParameter? target = trigger.Target;
+            ITriggerParameter? timer = trigger.Timer;
+            ITriggerParameter? extra = trigger.Extra;
+            ITriggerParameter? plugin = trigger.Plugin;
+            bool oneShot = trigger.OneShot;
+            byte codeBits = trigger.CodeBits;
+            RectangleInt2 area = trigger.Area;
+
+            return () =>
+            {
+                if (trigger.Area != area && trigger.Room is { } room)
+                    MoveTrigger(room, trigger, area);
+
+                trigger.TriggerType = type;
+                trigger.TargetType = targetType;
+                trigger.Target = target;
+                trigger.Timer = timer;
+                trigger.Extra = extra;
+                trigger.Plugin = plugin;
+                trigger.OneShot = oneShot;
+                trigger.CodeBits = codeBits;
+            };
+        };
+    }
+
+    /// <summary>Captures the mode, the move timer and the glide out of a camera.</summary>
+    /// <param name="camera">The camera.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Camera(CameraInstance camera)
+    {
+        return () =>
+        {
+            CameraInstanceMode mode = camera.CameraMode;
+            byte moveTimer = camera.MoveTimer;
+            bool glideOut = camera.GlideOut;
+
+            return () =>
+            {
+                camera.CameraMode = mode;
+                camera.MoveTimer = moveTimer;
+                camera.GlideOut = glideOut;
+            };
+        };
+    }
+
+    /// <summary>Captures every value of a flyby camera but its position: sequence, number, timer, flags, speed, field of view, rotation and depth of field.</summary>
+    /// <param name="flyby">The flyby camera.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Flyby(FlybyCameraInstance flyby)
+    {
+        return () =>
+        {
+            (ushort sequence, ushort number, short timer, ushort flags) = (flyby.Sequence, flyby.Number, flyby.Timer, flyby.Flags);
+            (float speed, float fov, float roll, float rotationX, float rotationY) = (flyby.Speed, flyby.Fov, flyby.Roll, flyby.RotationX, flyby.RotationY);
+            (float dofDistance, float dofRange, float dofStrength, DofMode dofMode) = (flyby.DofDistance, flyby.DofRange, flyby.DofStrength, flyby.DofMode);
+
+            return () =>
+            {
+                (flyby.Sequence, flyby.Number, flyby.Timer, flyby.Flags) = (sequence, number, timer, flags);
+                (flyby.Speed, flyby.Fov, flyby.Roll, flyby.RotationX, flyby.RotationY) = (speed, fov, roll, rotationX, rotationY);
+                (flyby.DofDistance, flyby.DofRange, flyby.DofStrength, flyby.DofMode) = (dofDistance, dofRange, dofStrength, dofMode);
+            };
+        };
+    }
+
+    /// <summary>Captures the strength of a sink.</summary>
+    /// <param name="sink">The sink.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Sink(SinkInstance sink)
+    {
+        return () =>
+        {
+            short strength = sink.Strength;
+
+            return () => sink.Strength = strength;
+        };
+    }
+
+    /// <summary>Captures the size, the rotation, the event set and the switches of a volume.</summary>
+    /// <param name="volume">The volume.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Volume(VolumeInstance volume)
+    {
+        return () =>
+        {
+            EventSet? eventSet = volume.EventSet;
+            bool enabled = volume.Enabled;
+            bool detectInAdjacentRooms = volume.DetectInAdjacentRooms;
+            Vector3? size = (volume as BoxVolumeInstance)?.Size;
+            (float Y, float X, float Roll)? rotation = volume is BoxVolumeInstance box ? (box.RotationY, box.RotationX, box.Roll) : null;
+            float? scale = (volume as SphereVolumeInstance)?.Scale;
+
+            return () =>
+            {
+                volume.EventSet = eventSet;
+                volume.Enabled = enabled;
+                volume.DetectInAdjacentRooms = detectInAdjacentRooms;
+
+                if (volume is BoxVolumeInstance restored && size is { } boxSize && rotation is { } boxRotation)
+                {
+                    restored.Size = boxSize;
+                    (restored.RotationY, restored.RotationX, restored.Roll) = boxRotation;
+                }
+
+                if (volume is SphereVolumeInstance sphere && scale is { } sphereScale)
+                    sphere.Scale = sphereScale;
+            };
+        };
+    }
+
+    /// <summary>Captures the model, the scale, the rotation, the color and the lighting switches of an imported geometry.</summary>
+    /// <param name="geometry">The imported geometry.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> ImportedGeometry(ImportedGeometryInstance geometry)
+    {
+        return () =>
+        {
+            TombLib.LevelData.ImportedGeometry? model = geometry.Model;
+            (float scale, float rotationY, float rotationX, float roll) = (geometry.Scale, geometry.RotationY, geometry.RotationX, geometry.Roll);
+            Vector3 color = geometry.Color;
+            ImportedGeometryLightingModel lighting = geometry.LightingModel;
+            (bool sharpEdges, bool hidden, bool alphaTest) = (geometry.SharpEdges, geometry.Hidden, geometry.UseAlphaTestInsteadOfAlphaBlend);
+
+            return () =>
+            {
+                geometry.Model = model;
+                (geometry.Scale, geometry.RotationY, geometry.RotationX, geometry.Roll) = (scale, rotationY, rotationX, roll);
+                geometry.Color = color;
+                geometry.LightingModel = lighting;
+                (geometry.SharpEdges, geometry.Hidden, geometry.UseAlphaTestInsteadOfAlphaBlend) = (sharpEdges, hidden, alphaTest);
+            };
+        };
+    }
+
+    /// <summary>Gives a trigger other sectors of its room: it leaves the sectors that it covered and joins the sectors of the new area.</summary>
+    /// <param name="room">The room of the trigger.</param>
+    /// <param name="trigger">The trigger.</param>
+    /// <param name="area">The new sectors, in the coordinates of the room.</param>
+    public static void MoveTrigger(Room room, TriggerInstance trigger, RectangleInt2 area)
+    {
+        Level level = room.Level;
+
+        room.RemoveObjectAndSingularPortalAndKeepAlive(level, trigger);
+        trigger.Area = area;
+        room.AddObjectAndSingularPortal(level, trigger);
+    }
+}
