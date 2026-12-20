@@ -24,19 +24,11 @@ using TombLib.Wad;
 namespace TombEditor.Rendering;
 
 /// <summary>
-/// Pooled Texture2DArray atlas owned by the renderer. Packs three classes of
-/// texel data across up to <see cref="MaxLayers"/> 4096-square layers of one
-/// array texture:
-///   1. A reserved white pixel (untextured / fallback) in layer 0.
-///   2. All <see cref="SectorTexture"/> overlay sprites loaded from
-///      TombLib.Rendering's embedded resources.
-///   3. One entry per distinct texture <i>region</i> sampled by a face -- the
-///      rectangle a polygon actually uses, never the whole source page.
-///
-/// <para>Packing per region (instead of per page) is what keeps textured
-/// polygons seam-free: every entry gets its own edge-replicated gutter, so a
-/// face that samples right up to its tile edge can only ever reach a copy of
-/// its own edge -- never the neighbouring tile of the same source page.</para>
+/// Packs level textures, sector overlays and a white fallback pixel into one texture array.
+/// Room and WAD faces use a separate region for each sampled rectangle. Replicating
+/// its edge pixels in the gutter prevents filtering from reading neighboring tiles.
+/// Imported geometry uses whole images with opposite edges in the gutter so that
+/// bilinear filtering repeats across UV seams. The address mode is part of the key.
 ///
 /// <para>The pool spills to a new layer when the current one runs out of
 /// room. A huge level with imported geometries used to saturate the single
@@ -88,11 +80,11 @@ public sealed class TextureAtlas : IDisposable
     // anisotropic footprint at oblique angles without wasting much atlas area.
     private const int Gutter = 4;
 
-    private readonly record struct TexRegion(Texture Texture, int X, int Y, int W, int H);
+    private readonly record struct TexRegion(Texture Texture, int X, int Y, int W, int H, bool Repeat = false);
 
     private readonly record struct PackJob(
         int Layer, VectorInt2 InnerOrigin, byte[] Src, int SrcStride, int SrcX, int SrcY, int W, int H,
-        int SourceWidth = 0, int SourceHeight = 0);
+        int SourceWidth = 0, int SourceHeight = 0, bool Repeat = false);
 
     public TextureAtlas(IRhiDevice device, Level level, int atlasSize = 4096, ObjectTextureQuality quality = ObjectTextureQuality.High)
     {
@@ -186,7 +178,8 @@ public sealed class TextureAtlas : IDisposable
                 if (ig?.DirectXModel?.Meshes == null) continue;
                 foreach (var mesh in ig.DirectXModel.Meshes)
                     foreach (var submesh in mesh.Submeshes.Values)
-                        CollectWholeImage(regionSet, submesh.Material?.Texture);
+                        if (submesh.Material?.Texture is { IsAvailable: true } texture && texture.Image.Width > 0 && texture.Image.Height > 0)
+                            regionSet.Add(new TexRegion(texture, 0, 0, texture.Image.Width, texture.Image.Height, Repeat: true));
             }
 
         if (level.Settings != null &&
@@ -253,7 +246,7 @@ public sealed class TextureAtlas : IDisposable
             var scale = new Vector2((float)width / region.W, (float)height / region.H);
             _regions[region] = (layer, inner, scale);
             packJobs.Add(new PackJob(layer, inner, source.ToByteArray(), source.Width * 4,
-                region.X, region.Y, width, height, region.W, region.H));
+                region.X, region.Y, width, height, region.W, region.H, region.Repeat));
         }
 
         foreach (var (st, image) in overlayImages)
@@ -337,7 +330,16 @@ public sealed class TextureAtlas : IDisposable
 
     private static void BlitRegion(byte[] destination, int stridePixels, VectorInt2 origin, in PackJob job)
     {
-        if (job.SourceWidth > job.W || job.SourceHeight > job.H)
+        bool resize = job.SourceWidth > job.W || job.SourceHeight > job.H;
+
+        if (job.Repeat)
+        {
+            var source = resize ? ResizeRegion(job) : job.Src;
+            int start = (origin.Y - Gutter) * stridePixels + origin.X - Gutter;
+            ImportedAtlasGeometry.CopyRepeatingImage(MemoryMarshal.Cast<byte, uint>(source.AsSpan()), job.W, job.H,
+                MemoryMarshal.Cast<byte, uint>(destination.AsSpan())[start..], stridePixels, Gutter);
+        }
+        else if (resize)
         {
             var pixels = ResizeRegion(job);
             BlitAndPad(destination, stridePixels, origin, pixels, job.W * 4, 0, 0, job.W, job.H);
@@ -676,6 +678,14 @@ public sealed class TextureAtlas : IDisposable
 
     /// <summary>Array layer of the reserved white pixel (always layer 0).</summary>
     public int WhitePixelLayer => _whitePixel.Layer;
+
+    internal FaceUvMapper MapImported(Texture? texture)
+    {
+        if (texture is not null && _regions.TryGetValue(new TexRegion(texture, 0, 0, texture.Image.Width, texture.Image.Height, Repeat: true), out var entry))
+            return new FaceUvMapper(entry.Origin, default, Size, entry.Layer, entry.Scale);
+
+        return new FaceUvMapper(WhitePixelUv, _whitePixel.Layer);
+    }
 
     public FaceUvMapper MapFace(Texture? texture, ReadOnlySpan<Vector2> faceCoords)
     {

@@ -495,13 +495,7 @@ internal sealed class ObjectRenderer : IDisposable
                     var material = submesh.Material;
                     var list = _vertices[MaterialIndex(material?.DoubleSided == true, material?.AdditiveBlending == true)];
                     var igTex = material?.Texture;
-                    Vector2 texSize = igTex?.Image is { Width: > 0, Height: > 0 }
-                                      ? new Vector2(igTex.Image.Width, igTex.Image.Height)
-                                      : Vector2.One;
-                    // Imported geometry samples the whole source page (packed
-                    // once per material at collection time). UV is in source-
-                    // pixel space already (PremultiplyUV).
-                    var igMapper = Atlas.MapFace(igTex, Vector2.Zero, texSize);
+                    var igMapper = Atlas.MapImported(igTex);
                     uint igLayer = (uint)igMapper.Layer;
                     ImportedAtlasGeometry.Emit(mesh, submesh, vertex =>
                         PushImported(list, vertex, igMapper.Map(vertex.UV), igLayer, hasColors));

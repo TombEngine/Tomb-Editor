@@ -160,7 +160,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     private readonly record struct AtlasEntry(int Layer, Vector2 Origin, Vector2 Scale);
 
-    private readonly Dictionary<Texture, AtlasEntry> _texturePositions = new();
+    private readonly Dictionary<(Texture Texture, bool Repeat), AtlasEntry> _texturePositions = new();
     private AtlasEntry _whitePixel;
 
     private sealed class PerObject
@@ -894,11 +894,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         return (entry.Layer, (entry.Origin + srcPixelCoord * entry.Scale) * Inv);
     }
 
-    private AtlasEntry EnsurePacked(Texture? tex)
+    private AtlasEntry EnsurePacked(Texture? tex, bool repeat = false)
     {
         if (tex is null || tex is TextureInvisible || tex.IsUnavailable)
             return _whitePixel;
-        if (_texturePositions.TryGetValue(tex, out var existing))
+        if (_texturePositions.TryGetValue((tex, repeat), out var existing))
             return existing;
 
         var source = tex.Image;
@@ -926,10 +926,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             var inner = new Vector2(paddedX + Gutter, paddedY + Gutter);
             var scale = new Vector2((float)width / source.Width, (float)height / source.Height);
             var image = width == source.Width && height == source.Height ? source : ImageC.Resize(source, width, height);
-            UploadRegion(i, paddedX, paddedY, padded, image);
+            UploadRegion(i, paddedX, paddedY, padded, image, repeat);
 
             var entry = new AtlasEntry(i, inner, scale);
-            _texturePositions[tex] = entry;
+            _texturePositions[(tex, repeat)] = entry;
             return entry;
         }
 
@@ -944,7 +944,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         return _whitePixel;
     }
 
-    private void UploadRegion(int layer, int x, int y, VectorInt2 padded, ImageC image)
+    private void UploadRegion(int layer, int x, int y, VectorInt2 padded, ImageC image, bool repeat)
     {
         int length = padded.X * padded.Y * 4;
         var buffer = ArrayPool<byte>.Shared.Rent(length);
@@ -955,15 +955,21 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             var pixels = MemoryMarshal.Cast<byte, uint>(bytes);
             var source = MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan());
 
-            // Repeat the edge texels so filtering cannot sample neighboring atlas entries.
-            for (int row = 0; row < padded.Y; row++)
+            if (repeat)
             {
-                int sourceY = Math.Clamp(row - Gutter, 0, image.Height - 1);
-                var input = source.Slice(sourceY * image.Width, image.Width);
-                var output = pixels.Slice(row * padded.X, padded.X);
-                output[..Gutter].Fill(input[0]);
-                input.CopyTo(output[Gutter..]);
-                output[^Gutter..].Fill(input[^1]);
+                ImportedAtlasGeometry.CopyRepeatingImage(source, image.Width, image.Height, pixels, padded.X, Gutter);
+            }
+            else
+            {
+                for (int row = 0; row < padded.Y; row++)
+                {
+                    int sourceY = Math.Clamp(row - Gutter, 0, image.Height - 1);
+                    var input = source.Slice(sourceY * image.Width, image.Width);
+                    var output = pixels.Slice(row * padded.X, padded.X);
+                    output[..Gutter].Fill(input[0]);
+                    input.CopyTo(output[Gutter..]);
+                    output[^Gutter..].Fill(input[^1]);
+                }
             }
 
             _device.UpdateTexture(_atlasArray, layer, x, y, padded.X, padded.Y, padded.X * 4, bytes);
@@ -1117,18 +1123,18 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                 if (group != material)
                     continue;
 
-                var tex = source.Texture;
+                var entry = EnsurePacked(source.Texture, repeat: true);
                 ImportedAtlasGeometry.Emit(mesh, submesh, v =>
                 {
                     Vector3 col = hasColors ? v.Color : Vector3.One;
-                    var (layer, uv) = GetAtlasUv(tex, v.UV);
+                    var uv = (entry.Origin + v.UV * entry.Scale) / AtlasSize;
                     verts.Add(new ObjectVertex
                     {
                         Position = v.Position,
                         Color    = PackColorRgba8(col),
                         UvU      = PackUNorm16(uv.X),
                         UvV      = PackUNorm16(uv.Y),
-                        Layer    = (uint)layer,
+                        Layer    = (uint)entry.Layer,
                     });
                     trackBounds(v.Position);
                 });

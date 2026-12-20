@@ -1288,10 +1288,16 @@ public sealed class LevelRendererTests
         using var device = new VkDevice(WindowSystem.Headless);
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var preview = new WadObjectPreviewRenderer(device);
-        using var surface = new OffscreenSurface(device, 65, 65);
+        using var surface = new OffscreenSurface(device, 65, 65, antialias: false);
 
         static void Check(ReadOnlySpan<byte> pixels)
         {
+            // At the crossing, bilinear filtering mixes all four corners of the same texture.
+            var center = pixels.Slice((32 * 65 + 32) * 4, 4);
+            Assert.AreEqual(128.0, center[2], 10.0);
+            Assert.AreEqual(128.0, center[1], 10.0);
+            Assert.AreEqual(0, center[0]);
+            Assert.AreEqual(255, center[3]);
             Assert.AreEqual(0xFF00FF00u, BitConverter.ToUInt32(pixels.Slice((24 * 65 + 24) * 4)));
             Assert.AreEqual(0xFFFFFF00u, BitConverter.ToUInt32(pixels.Slice((24 * 65 + 40) * 4)));
             Assert.AreEqual(0xFF000000u, BitConverter.ToUInt32(pixels.Slice((40 * 65 + 24) * 4)));

@@ -10,6 +10,33 @@ namespace TombLib.Rendering;
 /// <summary>Converts imported triangles to atlas-local texture coordinates during mesh upload.</summary>
 public static class ImportedAtlasGeometry
 {
+    /// <summary>Copies a whole image and wraps opposite edges into its atlas gutter, including the corners.</summary>
+    public static void CopyRepeatingImage(ReadOnlySpan<uint> source, int width, int height, Span<uint> destination, int stride, int gutter)
+    {
+        for (int y = 0; y < height; y++)
+        {
+            var input = source.Slice(y * width, width);
+            var row = destination.Slice((y + gutter) * stride, width + gutter * 2);
+            input.CopyTo(row[gutter..]);
+
+            for (int i = 0; i < gutter; i++)
+            {
+                int offset = i % width;
+                row[gutter - 1 - i] = input[width - 1 - offset];
+                row[gutter + width + i] = input[offset];
+            }
+        }
+
+        int paddedWidth = width + gutter * 2;
+
+        for (int i = 0; i < gutter; i++)
+        {
+            int offset = i % height;
+            destination.Slice((gutter + height - 1 - offset) * stride, paddedWidth).CopyTo(destination[((gutter - 1 - i) * stride)..]);
+            destination.Slice((gutter + offset) * stride, paddedWidth).CopyTo(destination[((gutter + height + i) * stride)..]);
+        }
+    }
+
     /// <summary>Emits triangles without changing the model used for picking and level compilation.</summary>
     public static void Emit(ImportedGeometryMesh mesh, Submesh part, Action<ImportedGeometryVertex> emit)
     {
