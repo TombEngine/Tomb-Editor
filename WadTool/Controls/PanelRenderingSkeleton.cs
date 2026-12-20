@@ -28,7 +28,18 @@ public class PanelRenderingSkeleton : RenderingPanel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool DrawGrid { get; set; } = true;
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public bool DrawGizmo { get; set; } = true;
+    public bool DrawGizmo
+    {
+        get => _drawGizmo;
+        set
+        {
+            if (_drawGizmo == value)
+                return;
+
+            _drawGizmo = value;
+            ResetGizmoInteraction();
+        }
+    }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Vector3 StaticPosition { get; set; } = Vector3.Zero;
@@ -40,7 +51,18 @@ public class PanelRenderingSkeleton : RenderingPanel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public List<WadMeshBoneNode> Skeleton { get; set; } = [];
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public WadMeshBoneNode? SelectedNode { get; set; }
+    public WadMeshBoneNode? SelectedNode
+    {
+        get => _selectedNode;
+        set
+        {
+            if (ReferenceEquals(_selectedNode, value))
+                return;
+
+            _selectedNode = value;
+            ResetGizmoInteraction();
+        }
+    }
 
     public Matrix4x4 GizmoTransform
     {
@@ -60,6 +82,8 @@ public class PanelRenderingSkeleton : RenderingPanel
     // Interaction state
     private float _lastX;
     private float _lastY;
+    private bool _drawGizmo = true;
+    private WadMeshBoneNode? _selectedNode;
     private GizmoSkeletonEditor? _gizmo;
 
     public void InitializeRendering(WadToolClass tool)
@@ -227,6 +251,13 @@ public class PanelRenderingSkeleton : RenderingPanel
     }
 
     protected override void OnPointerCanceled() => EndGizmoDrag();
+
+    private void ResetGizmoInteraction()
+    {
+        _gizmo?.MouseUp();
+        _gizmo?.GizmoUpdateHoverEffect(null);
+        Invalidate();
+    }
 
     private void EndGizmoDrag()
     {
