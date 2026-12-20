@@ -63,16 +63,18 @@ namespace TombLib.Graphics
 
         private GizmoMode _hoveredMode;
 
-        private static bool ConstructPlaneIntersection(Vector3 Position, Matrix4x4 viewProjection, Ray ray, Vector3 perpendicularVector0, Vector3 perpendicularVector1, out Vector3 intersection)
+        private bool ConstructPlaneIntersection(Matrix4x4 viewProjection, Ray ray, Vector3 perpendicularVector0, Vector3 perpendicularVector1, out Vector3 intersection)
         {
             // Choose the perpendicular plane that is more parallel to the camera plane to
             // maximize the available accuracy in the view space.
-            Vector3 viewDirection = new Vector3(viewProjection.M31, viewProjection.M32, viewProjection.M33);
+            Vector3 viewDirection = new Vector3(viewProjection.M13, viewProjection.M23, viewProjection.M33);
             float perpendicularVector0Dot = Math.Abs(Vector3.Dot(viewDirection, perpendicularVector0));
             float perpendicularVector1Dot = Math.Abs(Vector3.Dot(viewDirection, perpendicularVector1));
-            Plane plane = MathC.CreatePlaneAtPoint(Position, perpendicularVector0Dot > perpendicularVector1Dot ? perpendicularVector0 : perpendicularVector1);
 
-            // Construct intersection
+            // Anchor the plane at the picked surface so an oblique ray preserves the grab offset.
+            Vector3 normal = perpendicularVector0Dot > perpendicularVector1Dot ? perpendicularVector0 : perpendicularVector1;
+            Plane plane = MathC.CreatePlaneAtPoint(Position + _initialPosition, normal);
+
             return Collision.RayIntersectsPlane(ray, plane, out intersection);
         }
 
@@ -102,7 +104,7 @@ namespace TombLib.Graphics
                 case GizmoMode.TranslateX:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
                         {
                             var delta = _initialPosition.X - arrowShift;
                             GizmoMove(new Vector3(intersection.X - arrowShift - delta, Position.Y, Position.Z));
@@ -113,7 +115,7 @@ namespace TombLib.Graphics
                 case GizmoMode.TranslateY:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
                         {
                             var delta = _initialPosition.Y - arrowShift;
                             GizmoMove(new Vector3(Position.X, intersection.Y - arrowShift - delta, Position.Z));
@@ -124,7 +126,7 @@ namespace TombLib.Graphics
                 case GizmoMode.TranslateZ:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
                         {
                             var delta = _initialPosition.Z - arrowShift;
                             GizmoMove(new Vector3(Position.X, Position.Y, intersection.Z - arrowShift - delta));
@@ -135,7 +137,7 @@ namespace TombLib.Graphics
                 case GizmoMode.ScaleX:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
                         {
                             var delta = _initialPosition.X - arrowShift;
                             var offset = intersection.X - arrowShift - delta - Position.X;
@@ -150,7 +152,7 @@ namespace TombLib.Graphics
                 case GizmoMode.ScaleY:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
                         {
                             var delta = _initialPosition.Y - arrowShift;
                             var offset = intersection.Y - arrowShift - delta - Position.Y;
@@ -162,7 +164,7 @@ namespace TombLib.Graphics
                 case GizmoMode.ScaleZ:
                     {
                         Vector3 intersection;
-                        if (ConstructPlaneIntersection(Position, viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
+                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
                         {
                             var delta = _initialPosition.Z - arrowShift;
                             var offset = -(intersection.Z - arrowShift - delta - Position.Z);
