@@ -170,16 +170,6 @@ namespace TombEditor.Controls.Panel3D
             floor.Y = GetFloorHeight(instance.Room, floor);
             return (instance.WorldPosition, instance.Room.WorldPos + floor);
         }
-        /// <summary>
-        /// The flyby depth-of-field overlay parameters, when a TombEngine
-        /// flyby camera with a DOF mode is selected; null otherwise.
-        /// </summary>
-        internal (Vector4 CenterRange, Vector4 DirectionDistance, Vector4 ColorStrength)? BuildDofOverlay()
-        {
-            return TryGetFlybyDofOverlayState(out var dof)
-                ? (dof.CenterRange, dof.DirectionDistance, dof.ColorStrength)
-                : null;
-        }
 
         // World-space anchor for an object's detailed tag. For position-based
         // objects this is the object origin; ghost blocks use their centre.

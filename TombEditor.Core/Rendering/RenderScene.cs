@@ -85,7 +85,7 @@ public readonly struct RenderScene
     public readonly (Vector3 From, Vector3 To)? ObjectHeightLine;
     // Brush center stores the world position and radius. Negative rotation hides the direction line.
     public readonly (int Shape, Vector4 Center, Vector4 Color, float Rotation)? Brush;
-    // Flyby depth-of-field overlay (TombEngine) - null when no DOF flyby is selected.
+    // Flyby depth-of-field overlay (TombEngine) - sampled preview frame or selected camera.
     public readonly (Vector4 CenterRange, Vector4 DirectionDistance, Vector4 ColorStrength)? Dof;
     // Sector split highlighted in the editor (0 = none) - drives the split-highlight ribbons.
     public readonly int HighlightedSplit;

@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.Graphics;
@@ -353,6 +354,36 @@ public sealed class LevelViewportTests
             panel.ResetCamera(forceNewCamera: true);
             Assert.IsFalse(rig.Editor.FlyMode);
             Assert.IsInstanceOfType(panel.Camera, typeof(ArcBallCamera));
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void PreviewDepthOfFieldFollowsTheFrameIndependentlyOfSelection()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var selected = new FlybyCameraInstance { DofMode = DofMode.None, DofStrength = 1.0f };
+            editor.SelectedRoom.AddObject(editor.Level, selected);
+            editor.SelectedObject = selected;
+            Assert.IsNull(panel.BuildDofOverlay());
+
+            panel.ToggleCameraPreview(true);
+            var position = rig.Handles.Camera.WorldPosition;
+            var frame = FlybyFrameState.FromDegrees(position, 0.0f, 0.0f, 0.0f, 80.0f, 1024.0f, 256.0f, 1.0f, DofMode.Front);
+            editor.CameraPreviewScrub(frame);
+            PumpViewport(panel);
+            var overlay = panel.BuildDofOverlay();
+            Assert.AreEqual(new Vector4(position, 256.0f), overlay?.CenterRange);
+            Assert.AreEqual((float)DofMode.Front, overlay?.ColorStrength.W);
+
+            selected.DofMode = DofMode.Back;
+            frame.DofMode = DofMode.None;
+            editor.CameraPreviewScrub(frame);
+            Assert.IsNull(panel.BuildDofOverlay());
+            panel.ToggleCameraPreview(false);
+            Assert.AreEqual((float)DofMode.Back, panel.BuildDofOverlay()?.ColorStrength.W);
         });
     }
 
