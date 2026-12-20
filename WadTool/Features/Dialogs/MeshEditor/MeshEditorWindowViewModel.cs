@@ -959,12 +959,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexWeights) return;
         _tool.UndoManager.PushMeshChanged(_panelMesh);
         GenerateMissingVertexData();
+
         for (int i = 0; i < _panelMesh.Mesh.VertexWeights.Count; i++)
-        {
-            var w = _panelMesh.Mesh.VertexWeights[i];
-            w.Index[0] = (int)WeightIndex1; w.Index[1] = (int)WeightIndex2; w.Index[2] = (int)WeightIndex3; w.Index[3] = (int)WeightIndex4;
-            w.Weight[0] = (float)WeightValue1; w.Weight[1] = (float)WeightValue2; w.Weight[2] = (float)WeightValue3; w.Weight[3] = (float)WeightValue4;
-        }
+            SetWeightValues(i);
+
         _panelMesh.ColorizeVertexWeights();
         _panelMesh.InvalidateMesh();
     }
