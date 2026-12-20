@@ -1,0 +1,665 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TombLib.LevelData.Analysis.Spatial;
+using TombLib.Wad;
+
+namespace TombLib.LevelData.Analysis.Playability;
+
+/// <summary>
+/// Plays a level through from Lara's start: which places she reaches by the route rules (<see cref="RouteFinder.StepsFrom"/>, with the movement limits of the level), and in which
+/// order the doors open and the holes are used as she reaches their switches, keys, puzzle items and triggers.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A closed door is a wall in the sectors that it shuts (<see cref="DoorBlock"/>). Lara reaches what she can; then every trigger sector she reaches fires, a key trigger only when she
+/// holds the item its hole takes, and the doors whose code bits are then all set open (<c>Item_IsTriggerActive</c> in TRX <c>game/items/utils.c</c>). She goes on from the doors that
+/// opened, round after round, until nothing more opens. The type of the trigger that sets up a sector decides how it fires (<c>M_TestSectorTrigger</c> in TRX
+/// <c>game/rooms/floor_data.c</c>): a switch, key or pickup trigger waits for its object, which is the target of that trigger, and fires the other triggers of the sector; a plain
+/// trigger, a pad and the triggers of a stance fire when she gets there; anti triggers and dummies open nothing. A heavy trigger fires for an object such as an enemy or a pushed
+/// block, which the check does not follow, so it is taken to fire when Lara reaches it.
+/// </para>
+/// <para>
+/// The check reads the level with every flip map off, as the spatial queries do: rooms that are flip rooms, and their triggers and objects, are not followed. Monkey swings, ropes,
+/// poles, pushable blocks, bridges and other moveables that change where Lara can go are not followed either, nor are volumes, event sets and scripts that open doors. A key is
+/// taken as kept after use; <see cref="PlayabilityReport.Shortages"/> tells where holes take more items than the level has.
+/// </para>
+/// </remarks>
+public sealed class PlayabilityAnalysis
+{
+    /// <summary>The number of places the check reaches at most by default: more than the places of a large level, so a check of the editor thread ends in a few seconds.</summary>
+    public const int DefaultMaxPlaces = 100_000;
+
+    private const byte AllCodeBits = 0x1F;
+
+    private readonly Level _level;
+    private readonly TRVersion.Game _game;
+    private readonly LevelSpace _space;
+    private readonly MovementRules _rules;
+    private readonly RouteFinder _finder;
+    private readonly int _maxPlaces;
+
+    private readonly Dictionary<uint, PlayRole> _roles = [];
+    private readonly Dictionary<RoomCell, int> _reached = [];
+    private readonly Queue<RoomCell> _queue = new();
+    private readonly List<Spot> _spots = [];
+    private readonly Dictionary<TriggerInstance, List<Spot>> _spotsOfTrigger = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<MoveableInstance, List<Spot>> _spotsOfDevice = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<MoveableInstance, DoorState> _doors = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<RoomSector, DoorState> _shut = [];
+    private readonly Dictionary<MoveableInstance, ItemState> _items = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<QuestItem, int> _held = [];
+    private bool _exhausted;
+
+    private PlayabilityAnalysis(Level level, int maxPlaces)
+    {
+        _level = level;
+        _game = level.Settings.GameVersion;
+        _space = new LevelSpace(level);
+        _rules = new MovementRules(_space, level.Settings.MovementProfile.ForGame(_game));
+        _finder = new RouteFinder(_rules);
+        _maxPlaces = maxPlaces;
+    }
+
+    /// <summary>Plays a level through from Lara's start.</summary>
+    /// <param name="level">The level, which the check reads and does not change. Its movement setting decides the moves.</param>
+    /// <param name="maxPlaces">The number of places the check reaches at most.</param>
+    /// <returns>The report.</returns>
+    public static PlayabilityReport Run(Level level, int maxPlaces = DefaultMaxPlaces)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxPlaces, 1);
+
+        return new PlayabilityAnalysis(level, maxPlaces).Play();
+    }
+
+    private PlayabilityReport Play()
+    {
+        ReadObjects();
+        ReadTriggers();
+
+        MoveableInstance? lara = _level.ExistingRooms.SelectMany(static room => room.Objects).OfType<MoveableInstance>()
+            .FirstOrDefault(static moveable => moveable.WadObjectId == WadMoveableId.Lara);
+        RoomCell? start = lara is null ? null : StartOf(lara);
+        int step = 0;
+
+        if (start is { } from)
+        {
+            _reached[from] = 0;
+            _queue.Enqueue(from);
+
+            while (true)
+            {
+                Flood(step);
+
+                if (_exhausted || !Settle(step) || _queue.Count == 0)
+                    break;
+
+                step++;
+            }
+        }
+
+        return Report(lara, start, step);
+    }
+
+    // Reaches every place that Lara gets to from the queue without opening a door; a move into a shut door waits at the door.
+    private void Flood(int step)
+    {
+        while (_queue.TryDequeue(out RoomCell place))
+        {
+            foreach (RouteStep routeStep in _finder.StepsFrom(place))
+            {
+                if (routeStep.Move.To is not { } next || _reached.ContainsKey(next))
+                    continue;
+
+                if (ShutBy(place, routeStep) is { } door)
+                {
+                    door.Waiting.Add(next);
+                    continue;
+                }
+
+                _reached[next] = step;
+                _queue.Enqueue(next);
+
+                if (_reached.Count >= _maxPlaces)
+                {
+                    _exhausted = true;
+                    return;
+                }
+            }
+        }
+    }
+
+    // Picks up the items and fires the triggers that Lara reaches in a step, over and over, since a trigger can show an item and an item can let a key trigger fire. Answers whether a
+    // door opened, which lets the places that waited at it into the next step.
+    private bool Settle(int step)
+    {
+        bool opened = false;
+        bool changed;
+
+        do
+        {
+            changed = false;
+
+            foreach (ItemState item in _items.Values)
+            {
+                if (item.ReachedAt is null && item.Visible && item.Place is { } place && _reached.ContainsKey(place))
+                {
+                    item.ReachedAt = step;
+                    changed = true;
+
+                    if (item.Quest is { } quest)
+                        _held[quest] = _held.GetValueOrDefault(quest) + 1;
+                }
+            }
+
+            foreach (Spot spot in _spots)
+            {
+                if (spot.FiredAt is not null || !CanFire(spot))
+                    continue;
+
+                spot.FiredAt = step;
+                changed = true;
+                opened |= Fire(spot, step);
+            }
+        }
+        while (changed);
+
+        return opened;
+    }
+
+    private bool CanFire(Spot spot)
+    {
+        if (spot.Place is not { } place || !_reached.ContainsKey(place))
+            return false;
+
+        if (spot.Type is TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy)
+            return false;
+
+        if (spot.Type == TriggerType.Key && spot.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest)
+            return Holds(quest.Taken);
+
+        return true;
+    }
+
+    private bool Holds(QuestItem item)
+    {
+        if (_held.GetValueOrDefault(item) > 0)
+            return true;
+
+        return _held.GetValueOrDefault(item with { Role = QuestRole.Piece, Piece = 1 }) > 0 && _held.GetValueOrDefault(item with { Role = QuestRole.Piece, Piece = 2 }) > 0;
+    }
+
+    // Applies the actions of a sector that fired: it sets the code bits of the doors it names and shows the items it names. Answers whether a door opened.
+    private bool Fire(Spot spot, int step)
+    {
+        bool opened = false;
+
+        foreach (TriggerInstance action in spot.Actions)
+        {
+            if (action.TargetType != TriggerTargetType.Object || action.Target is not MoveableInstance target)
+                continue;
+
+            if (_items.TryGetValue(target, out ItemState? item))
+                item.Visible = true;
+
+            if (!_doors.TryGetValue(target, out DoorState? door) || door.OpenedAt is not null)
+                continue;
+
+            door.Bits |= (byte)(action.CodeBits & AllCodeBits);
+
+            if (door.Bits != AllCodeBits)
+                continue;
+
+            door.OpenedAt = step + 1;
+            opened = true;
+
+            foreach (RoomCell waiting in door.Waiting)
+            {
+                if (_reached.TryAdd(waiting, step + 1))
+                    _queue.Enqueue(waiting);
+            }
+        }
+
+        return opened;
+    }
+
+    // The shut door that a step of Lara runs into, or none: the sector she moves into is shut, or for a move across the side of her sector every way to the place crosses a shut
+    // sector, or for a jump a sector along its line is shut.
+    private DoorState? ShutBy(RoomCell place, RouteStep routeStep)
+    {
+        if (_shut.Count == 0 || routeStep.Move.To is not { } next)
+            return null;
+
+        if (Shut(next.Room, next.X, next.Z) is { } onTarget)
+            return onTarget;
+
+        Move move = routeStep.Move;
+
+        if (move.Direction == SectorEnums.Direction.None)
+            return null;
+
+        VectorInt2 offset = LevelSpace.OffsetOf(move.Direction);
+
+        if (routeStep.Jump is not null)
+        {
+            VectorInt2 delta = next.WorldSector - place.WorldSector;
+            int distance = Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y));
+            RoomCell current = place;
+
+            for (int i = 0; i < distance; i++)
+            {
+                if (Shut(current.Room, current.X + offset.X, current.Z + offset.Y) is { } along)
+                    return along;
+
+                if (_space.Step(current, move.Direction) is not { } ahead)
+                    return null;
+
+                current = ahead;
+            }
+
+            return null;
+        }
+
+        DoorState? door = null;
+
+        foreach (RoomCell cell in _space.Stack(place))
+        {
+            if (_space.Step(cell, move.Direction) is not { } ahead || _space.Settle(ahead) != next)
+                continue;
+
+            if (Shut(cell.Room, cell.X + offset.X, cell.Z + offset.Y) is not { } across)
+                return null;
+
+            door ??= across;
+        }
+
+        return door;
+    }
+
+    private DoorState? Shut(Room room, int x, int z)
+        => _shut.TryGetValue(new RoomSector(room, x, z), out DoorState? door) && door.OpenedAt is null ? door : null;
+
+    private void ReadObjects()
+    {
+        foreach (Room room in _space.Rooms)
+        {
+            foreach (MoveableInstance moveable in room.Objects.OfType<MoveableInstance>())
+            {
+                PlayRole role = RoleOf(moveable);
+
+                switch (role)
+                {
+                    case PlayRole.Pickup or PlayRole.KeyItem or PlayRole.PuzzleItem:
+                        _items[moveable] = new ItemState(moveable, role, QuestItem.Of(_game, moveable.WadObjectId.TypeId), PlaceOf(moveable), !moveable.Invisible);
+                        break;
+
+                    case PlayRole.Door or PlayRole.InteractiveDoor:
+                        AddDoor(moveable, role);
+                        break;
+                }
+            }
+        }
+    }
+
+    private void AddDoor(MoveableInstance moveable, PlayRole role)
+    {
+        bool startsOpen = (moveable.CodeBits & AllCodeBits) == AllCodeBits;
+        var door = new DoorState(moveable, role, startsOpen, (byte)(moveable.CodeBits & AllCodeBits));
+
+        // A door that starts open, or that Lara opens herself, never stands in her way.
+        if (startsOpen || role == PlayRole.InteractiveDoor)
+            door.OpenedAt = 0;
+
+        _doors[moveable] = door;
+
+        if (door.OpenedAt is not null)
+            return;
+
+        foreach (RoomSector sector in DoorBlock.SectorsOf(moveable))
+            _shut.TryAdd(sector, door);
+    }
+
+    private void ReadTriggers()
+    {
+        foreach (Room room in _space.Rooms)
+        {
+            for (int x = 0; x < room.NumXSectors; x++)
+            {
+                for (int z = 0; z < room.NumZSectors; z++)
+                {
+                    if (room.Sectors[x, z].Triggers.Count > 0)
+                        AddSpot(room, x, z);
+                }
+            }
+        }
+    }
+
+    private void AddSpot(Room room, int x, int z)
+    {
+        Sector sector = room.Sectors[x, z];
+        List<TriggerInstance> triggers = [.. sector.Triggers];
+
+        // The compilers write the triggers of a sector in this order, the one that sets the sector up first (FloorData.BuildFloorDataForSector).
+        TriggerInstance.SortTriggerList(ref triggers);
+
+        TriggerInstance setup = triggers[0];
+        MoveableInstance? device = setup.TriggerType is TriggerType.Switch or TriggerType.Key or TriggerType.Pickup && setup.TargetType == TriggerTargetType.Object
+            ? setup.Target as MoveableInstance
+            : null;
+
+        // A switch, key or pickup trigger spends its target on the object it waits for; alone it has nothing to fire, and the compilers leave it out.
+        IReadOnlyList<TriggerInstance> actions = device is null ? triggers : [.. triggers.Skip(1)];
+        RoomCell? place = null;
+
+        if (sector.WallPortal is null && !sector.IsFullWall)
+        {
+            var cell = new RoomCell(room, x, z);
+
+            if (_space.Settle(cell) == cell)
+                place = cell;
+        }
+
+        var spot = new Spot(new VectorInt2(x, z), place, setup, device, actions);
+        _spots.Add(spot);
+
+        foreach (TriggerInstance trigger in triggers)
+        {
+            if (!_spotsOfTrigger.TryGetValue(trigger, out List<Spot>? spots))
+                _spotsOfTrigger[trigger] = spots = [];
+
+            spots.Add(spot);
+        }
+
+        if (device is not null)
+        {
+            if (!_spotsOfDevice.TryGetValue(device, out List<Spot>? spots))
+                _spotsOfDevice[device] = spots = [];
+
+            spots.Add(spot);
+        }
+    }
+
+    private PlayRole RoleOf(MoveableInstance moveable)
+    {
+        uint id = moveable.WadObjectId.TypeId;
+
+        if (!_roles.TryGetValue(id, out PlayRole role))
+            _roles[id] = role = PlayRoles.Of(_game, id);
+
+        return role;
+    }
+
+    // The place of an object: where Lara stands or swims at its sector, in its room; none in a wall.
+    private RoomCell? PlaceOf(PositionBasedObjectInstance instance)
+    {
+        if (instance.Room is not { } room)
+            return null;
+
+        VectorInt2 sector = instance.SectorPosition;
+
+        return _space.CellOf(room, sector.X, sector.Y) is { } cell ? _space.Settle(cell) : null;
+    }
+
+    // The place where Lara starts; in a flip room, the same sector of its base room, since the check reads the level with every flip map off.
+    private RoomCell? StartOf(MoveableInstance lara)
+    {
+        if (lara.Room is not { } room)
+            return null;
+
+        VectorInt2 sector = lara.SectorPosition;
+
+        return _space.CellOf(LevelSpace.BaseOf(room), sector.X, sector.Y) is { } cell ? _space.Settle(cell) : null;
+    }
+
+    private PlayabilityReport Report(MoveableInstance? lara, RoomCell? start, int step)
+    {
+        List<RoomCell> places = [.. AllPlaces()];
+        List<ItemReach> items = [.. _items.Values.Select(static item => item.ToReach())];
+        List<LockReach> locks = [.. LocksOf(items)];
+
+        return new PlayabilityReport(
+            lara,
+            start,
+            _rules.Profile,
+            places,
+            _reached,
+            [.. RoomsOf(places, start)],
+            items,
+            [.. _doors.Values.Select(DoorOf)],
+            locks,
+            [.. TriggersAiming(TriggerTargetType.Secret)],
+            [.. TriggersAiming(TriggerTargetType.FinishLevel)],
+            [.. Shortages(locks, items)],
+            start is null ? 0 : step,
+            _exhausted);
+    }
+
+    private IEnumerable<RoomCell> AllPlaces()
+    {
+        foreach (Room room in _space.Rooms)
+        {
+            for (int x = 0; x < room.NumXSectors; x++)
+            {
+                for (int z = 0; z < room.NumZSectors; z++)
+                {
+                    Sector sector = room.Sectors[x, z];
+
+                    if (sector.WallPortal is not null || sector.IsFullWall)
+                        continue;
+
+                    var cell = new RoomCell(room, x, z);
+
+                    if (_space.Settle(cell) == cell)
+                        yield return cell;
+                }
+            }
+        }
+    }
+
+    private IEnumerable<RoomReach> RoomsOf(List<RoomCell> places, RoomCell? start)
+    {
+        HashSet<Room> joined = start is { } from ? RoomConnections.JoinedTo(from.Room, passableOnly: true) : [];
+
+        foreach (IGrouping<Room, RoomCell> room in places.GroupBy(static place => place.Room))
+        {
+            int[] steps = [.. room.Where(_reached.ContainsKey).Select(place => _reached[place])];
+
+            yield return new RoomReach(room.Key, room.Count(), steps.Length, steps.Length > 0 ? steps.Min() : null, joined.Contains(room.Key));
+        }
+    }
+
+    private DoorReach DoorOf(DoorState door)
+    {
+        List<OpenerReach> openers = [.. OpenersNaming(door.Door)];
+
+        if (door.OpenedAt is not null)
+            return new DoorReach(door.Door, door.Role, door.StartsOpen, openers, door.OpenedAt, PlayProblem.None, null);
+
+        if (openers.Count == 0)
+            return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NoTrigger, null);
+
+        if (openers.Any(static opener => opener.FiredAt is not null))
+            return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.CodeBitsMissing, null);
+
+        // A trigger that Lara reaches but that does not fire waits for a key or puzzle item that she lacks.
+        OpenerReach? waiting = openers.FirstOrDefault(static opener => opener.ReachedSectors > 0 && opener.Type == TriggerType.Key);
+
+        if (waiting?.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest)
+        {
+            bool placed = CountOf(quest.Taken, _items.Values.Select(static item => item.Quest)) > 0;
+
+            return new DoorReach(door.Door, door.Role, false, openers, null, placed ? PlayProblem.ItemNotReached : PlayProblem.ItemMissing, quest.Taken);
+        }
+
+        return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.TriggerNotReached, null);
+    }
+
+    // The triggers that name an object and can open it, each with the sectors where it fires; anti triggers and dummies close or do nothing, so they are left out.
+    private IEnumerable<OpenerReach> OpenersNaming(MoveableInstance target)
+    {
+        foreach ((TriggerInstance trigger, List<Spot> spots) in _spotsOfTrigger)
+        {
+            if (trigger.TargetType != TriggerTargetType.Object || !ReferenceEquals(trigger.Target, target))
+                continue;
+
+            if (trigger.TriggerType is TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy)
+                continue;
+
+            Spot[] acting = [.. spots.Where(spot => spot.Actions.Contains(trigger))];
+
+            if (acting.Length > 0)
+                yield return Opener(trigger, acting);
+        }
+    }
+
+    private OpenerReach Opener(TriggerInstance trigger, IReadOnlyList<Spot> spots)
+    {
+        int?[] fired = [.. spots.Select(static spot => spot.FiredAt).Where(static at => at is not null)];
+
+        return new OpenerReach(
+            trigger,
+            spots[0].Type,
+            spots[0].Device,
+            spots.Count,
+            spots.Count(spot => spot.Place is { } place && _reached.ContainsKey(place)),
+            fired.Length > 0 ? fired.Min() : null);
+    }
+
+    private IEnumerable<LockReach> LocksOf(List<ItemReach> items)
+    {
+        foreach (Room room in _space.Rooms)
+        {
+            foreach (MoveableInstance hole in room.Objects.OfType<MoveableInstance>())
+            {
+                PlayRole role = RoleOf(hole);
+
+                if (role is PlayRole.KeyHole or PlayRole.PuzzleHole)
+                    yield return LockOf(hole, role, items);
+            }
+        }
+    }
+
+    private LockReach LockOf(MoveableInstance hole, PlayRole role, List<ItemReach> items)
+    {
+        QuestItem? takes = QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest ? quest.Taken : null;
+        List<Spot> spots = _spotsOfDevice.GetValueOrDefault(hole) ?? [];
+
+        // The key triggers of the hole: its sectors, grouped by the trigger that sets them up and names the hole.
+        List<OpenerReach> openers = [.. spots.GroupBy(static spot => spot.Setup).Select(group => Opener(group.Key, [.. group]))];
+
+        List<ItemReach> taken = takes is null ? [] : [.. items.Where(item => item.Quest is { } held && held.Taken == takes)];
+        int?[] fired = [.. openers.Select(static opener => opener.FiredAt).Where(static at => at is not null)];
+        int? usedAt = fired.Length > 0 ? fired.Min() : null;
+
+        PlayProblem problem;
+
+        if (usedAt is not null)
+            problem = PlayProblem.None;
+        else if (openers.Count == 0)
+            problem = PlayProblem.NoTrigger;
+        else if (takes is not null && CountOf(takes, taken.Select(static item => item.Quest)) == 0)
+            problem = PlayProblem.ItemMissing;
+        else if (openers.All(static opener => opener.ReachedSectors == 0))
+            problem = PlayProblem.TriggerNotReached;
+        else
+            problem = PlayProblem.ItemNotReached;
+
+        return new LockReach(hole, role, takes, openers, usedAt, problem, taken);
+    }
+
+    private IEnumerable<TriggerReach> TriggersAiming(TriggerTargetType targetType)
+    {
+        foreach ((TriggerInstance trigger, List<Spot> spots) in _spotsOfTrigger)
+        {
+            if (trigger.TargetType != targetType)
+                continue;
+
+            Spot[] acting = [.. spots.Where(spot => spot.Actions.Contains(trigger))];
+
+            if (acting.Length == 0)
+                continue;
+
+            Spot? first = acting.Where(static spot => spot.FiredAt is not null).MinBy(static spot => spot.FiredAt);
+            int? number = targetType == TriggerTargetType.Secret && trigger.Target is TriggerParameterUshort secret ? secret.Key : null;
+
+            yield return new TriggerReach(trigger, number, first?.FiredAt, (first ?? acting[0]).Sector);
+        }
+    }
+
+    // The items that more holes with key triggers take than the level has: a hole spends the item it takes.
+    private static IEnumerable<ItemShortage> Shortages(List<LockReach> locks, List<ItemReach> items)
+    {
+        foreach (IGrouping<QuestItem, LockReach> holes in locks.Where(static hole => hole.Takes is not null && hole.Openers.Count > 0).GroupBy(static hole => hole.Takes!))
+        {
+            QuestItem item = holes.Key;
+            int count = CountOf(item, items.Select(static reach => reach.Quest));
+            int needed = holes.Count();
+
+            if (count > 0 && count < needed)
+                yield return new ItemShortage(item, needed, count, holes.First().Hole);
+        }
+    }
+
+    // The number of an item that the level has: those placed, and those that two pieces make.
+    private static int CountOf(QuestItem item, IEnumerable<QuestItem?> quests)
+    {
+        QuestItem?[] all = [.. quests];
+        int whole = all.Count(quest => quest == item);
+        int first = all.Count(quest => quest == item with { Role = QuestRole.Piece, Piece = 1 });
+        int second = all.Count(quest => quest == item with { Role = QuestRole.Piece, Piece = 2 });
+
+        return whole + Math.Min(first, second);
+    }
+
+    // A sector with triggers: the trigger that sets it up, the object it waits for, and the triggers that it fires.
+    private sealed class Spot(VectorInt2 sector, RoomCell? place, TriggerInstance setup, MoveableInstance? device, IReadOnlyList<TriggerInstance> actions)
+    {
+        public VectorInt2 Sector { get; } = sector;
+
+        public RoomCell? Place { get; } = place;
+
+        public TriggerInstance Setup { get; } = setup;
+
+        public TriggerType Type
+            => Setup.TriggerType;
+
+        public MoveableInstance? Device { get; } = device;
+
+        public IReadOnlyList<TriggerInstance> Actions { get; } = actions;
+
+        public int? FiredAt { get; set; }
+    }
+
+    private sealed class DoorState(MoveableInstance door, PlayRole role, bool startsOpen, byte bits)
+    {
+        public MoveableInstance Door { get; } = door;
+
+        public PlayRole Role { get; } = role;
+
+        public bool StartsOpen { get; } = startsOpen;
+
+        public byte Bits { get; set; } = bits;
+
+        public int? OpenedAt { get; set; }
+
+        public List<RoomCell> Waiting { get; } = [];
+    }
+
+    private sealed class ItemState(MoveableInstance item, PlayRole role, QuestItem? quest, RoomCell? place, bool visible)
+    {
+        public bool StartsHidden { get; } = !visible;
+
+        public QuestItem? Quest { get; } = quest;
+
+        public RoomCell? Place { get; } = place;
+
+        public bool Visible { get; set; } = visible;
+
+        public int? ReachedAt { get; set; }
+
+        public ItemReach ToReach()
+            => new(item, role, Quest, Place, StartsHidden, ReachedAt);
+    }
+}

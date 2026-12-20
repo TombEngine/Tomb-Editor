@@ -35,6 +35,37 @@ public static class RoomConnections
         return new RoomConnection(direct, route, route is null ? Chain(from, to, traversableOnly: false) : null);
     }
 
+    /// <summary>
+    /// Gets the rooms that chains of portals join to a room. The portals of a flip room are followed too: the editor gives a room and its flip room the same portals, but a level may
+    /// not hold to that. Portals always lead to base rooms, so the answer holds base rooms and the start.
+    /// </summary>
+    /// <param name="start">The room to start from, a base room.</param>
+    /// <param name="passableOnly">Whether only portals that can be passed (all but those with solid faces) are followed.</param>
+    /// <returns>The rooms, the start included.</returns>
+    public static HashSet<Room> JoinedTo(Room start, bool passableOnly)
+    {
+        var reached = new HashSet<Room>(ReferenceEqualityComparer.Instance) { start };
+        var queue = new Queue<Room>();
+        queue.Enqueue(start);
+
+        while (queue.Count > 0)
+        {
+            Room room = queue.Dequeue();
+            IEnumerable<PortalInstance> portals = room.AlternateRoom is { } flipped ? room.Portals.Concat(flipped.Portals) : room.Portals;
+
+            foreach (PortalInstance portal in portals)
+            {
+                if (passableOnly && !portal.IsTraversable)
+                    continue;
+
+                if (reached.Add(portal.AdjoiningRoom))
+                    queue.Enqueue(portal.AdjoiningRoom);
+            }
+        }
+
+        return reached;
+    }
+
     private static IEnumerable<PortalInstance> PortalsBetween(Room from, Room to, bool traversableOnly)
         => from.Portals.Where(portal => portal.AdjoiningRoom == to && (!traversableOnly || portal.IsTraversable)).OrderBy(static portal => portal.Area.Y0).ThenBy(static portal => portal.Area.X0);
 

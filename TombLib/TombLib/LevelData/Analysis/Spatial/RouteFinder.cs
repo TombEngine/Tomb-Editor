@@ -107,7 +107,13 @@ public sealed class RouteFinder(MovementRules rules)
         return new RouteResult(from, to, false, [], done.Count, false, closest, closestDistance);
     }
 
-    private IEnumerable<RouteStep> StepsFrom(RoomCell place)
+    /// <summary>
+    /// Gets the steps that Lara can take from a place by the rules of the search: the moves across the sides of its sector that she can make, the moves up and down through water,
+    /// and the running jumps along the axes that land or grab without hurting her.
+    /// </summary>
+    /// <param name="place">The place.</param>
+    /// <returns>The steps, each with the place it gets to.</returns>
+    public IEnumerable<RouteStep> StepsFrom(RoomCell place)
     {
         foreach (Direction direction in LevelSpace.AxisDirections)
         {

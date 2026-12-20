@@ -21,7 +21,8 @@ public static class LevelChecks
         new LaraCheck(),
         new PortalCheck(),
         new ReachabilityCheck(),
-        new SeamLevelCheck()
+        new SeamLevelCheck(),
+        new PlayabilityCheck()
     ];
 
     /// <summary>Finds a check by its id.</summary>
