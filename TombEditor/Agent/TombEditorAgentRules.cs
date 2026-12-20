@@ -17,6 +17,7 @@ using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
+using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.Triggers;
 using TombEditor.Commands.Volumes;
 using TombLib.Workbench.AgentBridge;
@@ -31,7 +32,8 @@ namespace TombEditor.Agent;
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
-/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, what a trigger
+/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the
+/// texturing assistant <c>textures.tiles</c> (how the tiles of a texture join) and <c>textures.check</c> (what breaks the texturing of rooms, with suggested fixes it never applies), what a trigger
 /// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>, the level checks
 /// <c>level.check</c> and the log of the last compile <c>level.compile-log</c>.
 /// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
@@ -185,6 +187,10 @@ public static class TombEditorAgentRules
         TexturingCommandIds.AddAnimatedSet,
         TexturingCommandIds.EditAnimatedSet,
         TexturingCommandIds.RemoveAnimatedSet,
+
+        // Texturing assistant.
+        TexturingAssistantCommandIds.Tiles,
+        TexturingAssistantCommandIds.Check,
 
         // Lights.
         LightsCommandIds.Add,

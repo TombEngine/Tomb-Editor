@@ -25,6 +25,7 @@ using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
+using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.Triggers;
 using TombEditor.Commands.Volumes;
 using TombEditor.Features.CommandPalette;
@@ -151,6 +152,10 @@ public static class TombEditorServiceCollectionExtensions
         // Texturing: the pictures of texture tiles, the texturing of faces and the level textures and animated texture sets.
         services.AddSingleton<ITexturingServices, TexturingServices>();
         services.AddCommandGroup<TexturingCommandContributor>();
+
+        // Texturing assistant: the tile analysis of texture pages and the consistency check of the texturing of rooms, which reports and suggests and changes nothing.
+        services.AddSingleton<ITexturingAssistantServices, TexturingAssistantServices>();
+        services.AddCommandGroup<TexturingAssistantCommandContributor>();
 
         // Lights: the edits of lights, of the ambient light and the sun of rooms, and the relight.
         services.AddSingleton<ILightServices, LightServices>();
