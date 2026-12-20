@@ -1,7 +1,6 @@
 #nullable enable
 
 using Microsoft.Win32;
-using SoundTool.Agent;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
@@ -10,6 +9,8 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Services;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
@@ -20,7 +21,13 @@ using TombLib.WPF.Theming;
 namespace SoundTool.Services;
 
 /// <summary>Uses native Windows file dialogs and themed WPF application dialogs.</summary>
-public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationService localization, ISoundToolSettingsStore settings, AgentBridgeUserRequest agentRequest) : ISoundToolDialogs
+public sealed class SoundToolDialogs(
+    AppThemeService themes,
+    ILocalizationService localization,
+    ISoundToolSettingsStore settings,
+    AgentToolController agents,
+    AgentBridgeUserRequest agentRequest,
+    IMessageService messages) : ISoundToolDialogs
 {
     private Window Owner => Application.Current.MainWindow;
 
@@ -60,16 +67,21 @@ public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationServic
 
     public void ShowOptions()
     {
-        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization));
+        // WithKeysFor scopes the service it is called on, so the agents get a service of their own.
+        var agentOptions = new AgentToolOptionsViewModel(agents.Settings, agents.Tool, agents.Permissions, new LocalizationService(), agentRequest);
+        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization), agents: agentOptions);
         viewModel.Applied += (_, _) => ApplyOptions(viewModel);
         DialogHost.Show(viewModel, Owner);
     }
 
-    // The choice of the agent bridge is the user's request: the controller shows a failed start only for a write made in this scope.
+    // The agents live in the agent settings of the suite, which the page writes as the user's request: a write that failed leaves the agents as the file says, and the user
+    // is told why.
     private void ApplyOptions(OptionsViewModel viewModel)
     {
-        using (agentRequest.Begin())
-            settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances, AgentBridgeEnabled = viewModel.AgentBridgeEnabled });
+        settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances });
+
+        if (viewModel.Agents?.Apply() is { } failure)
+            messages.ShowError(failure, localization["~TombLib.AgentSwitch.Caption"]);
     }
 
     public void ShowAbout()

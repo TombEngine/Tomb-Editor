@@ -1,0 +1,101 @@
+<UserControl
+    x:Class="TombLib.Workbench.Wpf.AgentBridge.AgentSuiteView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:agent="clr-namespace:TombLib.Workbench.Wpf.AgentBridge"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=agent:AgentSuiteViewModel}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+    </UserControl.Resources>
+
+    <!--  The AI agents page: every tool of the suite with its switch and auto mode, the setup of the agents for all of them, and the commands of this tool.  -->
+    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_LargeThicknessWidth}">
+        <TextBlock
+            Style="{StaticResource MutedText}"
+            Text="{tomb:Localize Description}"
+            TextWrapping="Wrap" />
+
+        <spaced:SpacedStackPanel Grid.IsSharedSizeScope="True" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+            <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
+                <spaced:SpacedGrid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Tool" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Switch" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="AutoMode" />
+                    <ColumnDefinition Width="*" />
+                </spaced:SpacedGrid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource MutedText}" Text="{tomb:Localize ColumnTool}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Style="{StaticResource MutedText}"
+                    Text="{tomb:Localize ColumnSwitch}" />
+                <TextBlock
+                    Grid.Column="2"
+                    Style="{StaticResource MutedText}"
+                    Text="{tomb:Localize ColumnAutoMode}" />
+            </spaced:SpacedGrid>
+
+            <ItemsControl ItemsSource="{Binding Tools}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type agent:AgentToolOptionsViewModel}">
+                        <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
+                            <spaced:SpacedGrid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Tool" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Switch" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="AutoMode" />
+                                <ColumnDefinition Width="*" />
+                            </spaced:SpacedGrid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" Text="{Binding ToolName}" />
+                            <CheckBox
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding SwitchText}"
+                                IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                IsEnabled="{Binding CanEnable}"
+                                ToolTip="{Binding SwitchText}" />
+                            <CheckBox
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding AutoModeText}"
+                                IsChecked="{Binding IsAutoMode, Mode=TwoWay}"
+                                IsEnabled="{Binding IsEnabled}"
+                                ToolTip="{Binding AutoModeText}" />
+                            <TextBlock
+                                Grid.Column="3"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource MutedText}"
+                                Text="{Binding UnavailableText}"
+                                TextWrapping="Wrap" />
+                        </spaced:SpacedGrid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock
+                Style="{StaticResource MutedText}"
+                Text="{tomb:Localize AutoModeHint}"
+                TextWrapping="Wrap" />
+        </spaced:SpacedStackPanel>
+
+        <!--  The setup of the agents acts at once: it puts the entries of every tool of the suite on the clipboard.  -->
+        <spaced:SpacedStackPanel DataContext="{Binding HomeTool}" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+            <Button
+                HorizontalAlignment="Left"
+                Command="{Binding CopySetupCommand}"
+                Content="{tomb:Localize CopySetup}"
+                ToolTip="{tomb:Localize CopySetupTip}" />
+            <controls:InfoBar
+                Message="{Binding SetupMessage}"
+                Severity="Information"
+                Visibility="{Binding HasSetupMessage, Converter={StaticResource BoolToVisConverter}}" />
+        </spaced:SpacedStackPanel>
+
+        <agent:AgentPermissionsView DataContext="{Binding HomeTool}" Visibility="{Binding HasPermissions, Converter={StaticResource BoolToVisConverter}}" />
+    </spaced:SpacedStackPanel>
+</UserControl>

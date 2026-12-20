@@ -18,6 +18,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
@@ -55,13 +56,17 @@ public partial class MainWindow : Window, IWadToolWindow
         WadToolCommandBindings commands,
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
-        IPreviewPanelFactory previewFactory)
+        IPreviewPanelFactory previewFactory,
+        AgentSwitchViewModel agentSwitch,
+        AgentStatusViewModel agentStatus)
     {
         _tool = tool;
         _shell = shell;
         Commands = commands;
         Titles = titles;
         Shortcuts = shortcuts;
+        AgentSwitch = agentSwitch;
+        AgentStatus = agentStatus;
         slot.Window = this;
 
         InitializeComponent();
@@ -135,6 +140,12 @@ public partial class MainWindow : Window, IWadToolWindow
 
     /// <summary>Gets the shortcuts that the menus show.</summary>
     public ShortcutTexts Shortcuts { get; }
+
+    /// <summary>Gets the master switch of the agents of WadTool for the Tools menu.</summary>
+    public AgentSwitchViewModel AgentSwitch { get; }
+
+    /// <summary>Gets the indicator that shows a connected agent and stops it.</summary>
+    public AgentStatusViewModel AgentStatus { get; }
 
     private class InitEvent : IEditorEvent { };
 

@@ -46,6 +46,9 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
 
     private static readonly HashSet<string> s_logLevels = new(["Trace", "Debug", "Info", "Warn", "Error", "Fatal", "Off"], StringComparer.OrdinalIgnoreCase);
 
+    // The name under which the files of earlier versions kept the switch of the agent bridge, which now lives in the agent settings of the suite.
+    private const string EarlierAgentSwitchProperty = "agentBridgeEnabled";
+
     private readonly object _gate = new();
     private readonly JsonSettingsStore<SoundToolSettings> _store;
     private ICollection<LogEventInfo>? _startupLog;
@@ -190,6 +193,28 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
             Commit(change);
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The value is read from the file as it is on the disk; the program reads it before anything writes the settings, which may drop it.</remarks>
+    public bool ReadEarlierAgentSwitch()
+    {
+        try
+        {
+            if (!File.Exists(FilePath))
+                return false;
+
+            ReadOnlySpan<byte> bytes = File.ReadAllBytes(FilePath);
+
+            return JsonNode.Parse(bytes.StartsWith(Encoding.UTF8.Preamble) ? bytes[Encoding.UTF8.Preamble.Length..] : bytes) is JsonObject root
+                && root[EarlierAgentSwitchProperty] is JsonValue value
+                && value.TryGetValue(out bool enabled)
+                && enabled;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return false;
+        }
     }
 
     private static SoundToolSettings Normalize(SoundToolSettings settings)

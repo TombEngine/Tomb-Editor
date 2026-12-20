@@ -17,6 +17,7 @@ public class AgentApprovalPromptTests
     [DataTestMethod]
     [DataRow("Allow once", AgentApprovalDecision.AllowOnce)]
     [DataRow("Allow for this session", AgentApprovalDecision.AllowForSession)]
+    [DataRow("Allow all listed commands for this session", AgentApprovalDecision.AllowAllForSession)]
     [DataRow("Refuse", AgentApprovalDecision.Deny)]
     public void TheButtonTheUserClicksIsTheDecision(string button, AgentApprovalDecision expected)
     {

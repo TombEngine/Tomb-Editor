@@ -256,23 +256,113 @@ public class AgentBridgeHostTests
     }
 
     [TestMethod]
-    public async Task AQueryAsksToo()
+    public async Task AQueryNeverAsks_BecauseItOnlyReads()
     {
         await using var kit = new AgentBridgeTestKit();
 
         kit.Host.Start();
 
         McpClient client = await kit.ConnectAsync();
-        var refused = await AgentBridgeTestKit.CallAsync(client, "query_command", """{"id":"doc.read"}""");
+        var read = await AgentBridgeTestKit.CallAsync(client, "query_command", """{"id":"doc.read"}""");
 
-        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(refused), "Refused");
-        Assert.AreEqual(1, kit.Prompt.Requests.Count, "Reading the document is an action of the agent too: the user is asked.");
+        StringAssert.Contains(AgentBridgeTestKit.TextOf(read), "the text");
+        Assert.AreEqual(0, kit.Prompt.Requests.Count, "A listed query runs without a question, even with a prompt that would refuse.");
+
+        var refused = await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""");
+
+        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(refused), "Refused", "An action still asks.");
+        Assert.AreEqual(1, kit.Prompt.Requests.Count);
+    }
+
+    [TestMethod]
+    public async Task AutoModeRunsTheListedActionsWithoutAQuestion_AndIsReadAtEveryCall()
+    {
+        bool autoMode = true;
+
+        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { IsAutoMode = () => autoMode });
+
+        kit.Host.Start();
+
+        McpClient client = await kit.ConnectAsync();
+
+        Assert.IsFalse((await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""")).IsError ?? false);
+        Assert.IsFalse((await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"build.run"}""")).IsError ?? false);
+        Assert.AreEqual(1, kit.RunsOf("edit.insert"));
+        Assert.AreEqual(1, kit.RunsOf("build.run"));
+        Assert.AreEqual(0, kit.Prompt.Requests.Count, "Auto mode asks nothing.");
+        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"file.delete"}""")), "NotFound", "Auto mode never widens the list.");
+
+        autoMode = false;
+
+        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""")), "Refused", "Without auto mode the user is asked again.");
+        Assert.AreEqual(1, kit.Prompt.Requests.Count);
+        Assert.AreEqual(1, kit.RunsOf("edit.insert"));
+    }
+
+    [TestMethod]
+    public async Task AllowAllForTheSessionAnswersEveryListedCommand_UntilAnAgentConnectsOrLeaves()
+    {
+        await using var kit = new AgentBridgeTestKit();
+
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.AllowAllForSession);
+        kit.Host.Start();
+
+        McpClient client = await kit.ConnectAsync();
+
+        await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""");
+        await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"build.run"}""");
+        await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""");
+
+        Assert.AreEqual(2, kit.RunsOf("edit.insert"));
+        Assert.AreEqual(1, kit.RunsOf("build.run"));
+        Assert.AreEqual(1, kit.Prompt.Requests.Count, "One answer allowed every listed command of the session.");
+        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"file.delete"}""")), "NotFound", "Allow all covers the listed commands only.");
+
+        // Another agent connects: the answer was given for the agents that were there, so the next action asks again.
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.Deny);
+        _ = await kit.ConnectAsync();
+
+        for (int i = 0; i < 100 && kit.Host.ConnectedAgents < 2; i++)
+            await Task.Delay(20);
+
+        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"build.run"}""")), "Refused");
+        Assert.AreEqual(2, kit.Prompt.Requests.Count);
+        Assert.AreEqual(1, kit.RunsOf("build.run"));
+    }
+
+    [TestMethod]
+    public async Task StopAgentsEndsTheSessionsAndListensAgain_SoEveryApprovalIsAskedAnew()
+    {
+        await using var kit = new AgentBridgeTestKit();
 
         kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.AllowForSession);
+        kit.Host.Start();
 
-        var allowed = await AgentBridgeTestKit.CallAsync(client, "query_command", """{"id":"doc.read"}""");
+        McpClient client = await kit.ConnectAsync();
 
-        StringAssert.Contains(AgentBridgeTestKit.TextOf(allowed), "the text");
+        await AgentBridgeTestKit.CallAsync(client, "run_command", """{"id":"edit.insert"}""");
+
+        for (int i = 0; i < 100 && kit.Host.ConnectedAgents == 0; i++)
+            await Task.Delay(20);
+
+        AgentBridgeStartResult? restart = await kit.Host.StopAgentsAsync();
+
+        Assert.IsNotNull(restart, "The bridge was running, so it listens again.");
+        Assert.IsTrue(restart.IsRunning, restart.Message);
+        Assert.IsTrue(kit.Host.IsRunning);
+        Assert.AreEqual(0, kit.Host.ConnectedAgents, "The agent was disconnected.");
+
+        McpClient again = await kit.ConnectAsync();
+
+        await AgentBridgeTestKit.CallAsync(again, "run_command", """{"id":"edit.insert"}""");
+
+        Assert.AreEqual(2, kit.Prompt.Requests.Count, "The approval of the session that ended is gone.");
+        Assert.IsNull(kit.Host.ActiveCommandTitle, "No command runs now.");
+
+        await kit.Host.StopAsync();
+
+        Assert.IsNull(await kit.Host.StopAgentsAsync(), "A bridge that was off stays off.");
+        Assert.IsFalse(kit.Host.IsRunning);
     }
 
     [TestMethod]

@@ -5,15 +5,36 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
         xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
         xmlns:fileTypes="clr-namespace:TombLib.WPF.Controls.FileTypes;assembly=TombLib.WPF"
+        xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
         xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
         xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF" Background="{DynamicResource Brush_Surface}"
         WindowWidth="524">
+    <dialogs:DialogView.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+    </dialogs:DialogView.Resources>
+
     <spaced:SpacedGrid Margin="8" ColumnSpacing="8" RowSpacing="8" RowDefinitions="*,Auto" ColumnDefinitions="192,*">
         <!--  Pages  -->
-        <ListBox x:Name="Pages" Grid.Row="0" Grid.Column="0" SelectedIndex="0">
+        <ListBox x:Name="Pages" Grid.Row="0" Grid.Column="0" SelectedIndex="{Binding SelectedPageIndex}">
             <ListBoxItem Content="{tomb:Localize General}" />
             <ListBoxItem Content="{tomb:Localize FileTypes}" />
+            <ListBoxItem Content="{tomb:Localize Agents}" Visibility="{Binding HasAgents, Converter={StaticResource BoolToVisConverter}}" />
         </ListBox>
+
+        <!--  AI agents page: the switch, auto mode and the commands of SoundTool in the agent settings of the suite, which Apply and OK write.  -->
+        <ScrollViewer Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer.Style>
+                <Style TargetType="ScrollViewer">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedIndex, ElementName=Pages}" Value="2">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ScrollViewer.Style>
+            <agentBridge:AgentToolOptionsView DataContext="{Binding Agents}" />
+        </ScrollViewer>
 
         <!--  File types page: the program that opens each file type of the suite. Its action acts at once, so Apply, Cancel and the reset of the page do not touch it.  -->
         <fileTypes:FileTypesView Grid.Row="0" Grid.Column="1" DataContext="{Binding FileTypes}">
@@ -37,6 +58,9 @@
                         <DataTrigger Binding="{Binding SelectedIndex, ElementName=Pages}" Value="1">
                             <Setter Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedIndex, ElementName=Pages}" Value="2">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </spaced:SpacedStackPanel.Style>
@@ -47,13 +71,6 @@
             </spaced:SpacedStackPanel>
 
             <CheckBox Content="{tomb:Localize AllowMultipleInstances}" IsChecked="{Binding AllowMultipleInstances}" />
-
-            <!--  The agent bridge: off until the user turns it on; Apply and OK start or stop it at once.  -->
-            <spaced:SpacedStackPanel Spacing="2">
-                <CheckBox Content="{tomb:Localize AgentBridgeEnabled}" IsChecked="{Binding AgentBridgeEnabled}" />
-                <!-- spacing-ok: the hint is indented under the text of the check box -->
-                <TextBlock Text="{tomb:Localize AgentBridgeHint}" TextWrapping="Wrap" Margin="20,0,0,0" Opacity="{DynamicResource Opacity_DisabledContent}" />
-            </spaced:SpacedStackPanel>
         </spaced:SpacedStackPanel>
 
         <!--  Buttons  -->

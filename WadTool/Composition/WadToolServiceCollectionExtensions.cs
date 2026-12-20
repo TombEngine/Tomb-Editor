@@ -10,13 +10,17 @@ using Nickelony.Toolkit.Undo.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
+using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF;
+using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Agent;
 using WadTool.Commands;
@@ -39,6 +43,9 @@ public static class WadToolServiceCollectionExtensions
     /// <param name="settings">The settings session of the program: the store of the settings and the live configuration.</param>
     /// <param name="keyBindingsFile">The full path of the file that holds the shortcuts that the user changed.</param>
     /// <param name="agentBridgeName">The name of the agent bridge, which its pipe derives from; a test gives each host a name of its own.</param>
+    /// <param name="agentSettingsFile">
+    /// The agent settings file of the suite, or <see langword="null"/> for the one of the user (<see cref="SuiteUserData.AgentSettingsFile"/>); a test gives a file of its own.
+    /// </param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// The dialogs are registered only when the caller did not register its own, so a test supplies fakes first. The tool object is one instance for the program: the narrow
@@ -49,7 +56,8 @@ public static class WadToolServiceCollectionExtensions
         this IServiceCollection services,
         WadToolSettingsSession settings,
         string keyBindingsFile,
-        string agentBridgeName = WadToolAgentRules.BridgeName)
+        string agentBridgeName = WadToolAgentRules.BridgeName,
+        string? agentSettingsFile = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(keyBindingsFile);
 
@@ -64,7 +72,7 @@ public static class WadToolServiceCollectionExtensions
         services.TryAddSingleton<IPreviewPanelFactory, PreviewPanelFactory>();
         services.AddSingleton<WadToolShell>();
         AddUndo(services);
-        AddAgent(services, agentBridgeName);
+        AddAgent(services, agentBridgeName, agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
 
         // The probe is registered first: AddWorkbenchWpf only adds the stock probe when there is none.
         services.AddSingleton<IEditorFocusProbe, WadTreeFocus>();
@@ -132,49 +140,79 @@ public static class WadToolServiceCollectionExtensions
         return new UndoCommandOptions { Dispatcher = provider.GetService<IUiDispatcher>(), UndoAsync = history.UndoAsync, RedoAsync = history.RedoAsync };
     }
 
-    // The bridge host is registered and starts nothing; the controller starts it when the setting AgentBridgeEnabled (off by default) says so. An agent reaches the commands of the
-    // explicit list of WadToolAgentRules, through a runner whose gate labels the steps of an agent and refuses a run while the user is busy.
-    private static void AddAgent(IServiceCollection services, string bridgeName)
+    // The bridge host is registered and starts nothing; the controller starts it when the switch of WadTool in the agent settings of the suite (off by default) says so. An agent
+    // reaches the commands of the explicit list of WadToolAgentRules that the user allows, through a runner whose gate labels the steps of an agent and refuses a run while the
+    // user is busy.
+    private static void AddAgent(IServiceCollection services, string bridgeName, string agentSettingsFile)
     {
         services.AddSingleton<WadToolRunActivity>();
-        services.AddSingleton<WadToolAgentSwitch>();
+        services.AddSingleton(provider => CreateAgentSettings(provider, agentSettingsFile));
+        services.AddSingleton(static provider => new AgentToolSwitch(provider.GetRequiredService<SuiteAgentSettingsStore>(), AgentTools.WadTool));
         services.AddSingleton<WadToolAgentGate>();
 
         // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the switch of the
-        // settings file and of the work of the user, which the library does not know.
+        // settings file and of the work of the user, which the library does not know. The rule allows nothing until the controller reads the settings.
         services.AddSingleton(provider =>
         {
-            var agentSwitch = provider.GetRequiredService<WadToolAgentSwitch>();
+            var agentSwitch = provider.GetRequiredService<AgentToolSwitch>();
 
             return new AgentBridgeHost(
                 provider.GetRequiredService<CommandHost>(),
-                WadToolAgentRules.Create(),
+                AgentAllowRule.None,
                 provider.GetService<IAgentApprovalPrompt>() is { } inner
                     ? new WadToolAgentPrompt(inner, agentSwitch, provider.GetRequiredService<WadToolRunActivity>(), provider.GetRequiredService<ILocalizationService>())
                     : null,
                 new AgentBridgeOptions
                 {
                     Name = bridgeName,
-                    Instructions = WadToolAgentController.Instructions,
+                    Instructions = WadToolAgentDefinition.Instructions,
                     BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin,
 
                     // A query opens no undo group, so the gate never sees it: the file is read at every call of it. The Toolkit has no per-call refusal hook, so a query that is
                     // closed for the agent shows up as NotFound, and the instructions say what that means.
-                    IsOpenFor = descriptor => descriptor.Kind is not CommandKind.Query || agentSwitch.IsAllowed()
+                    IsOpenFor = descriptor => descriptor.Kind is not CommandKind.Query || agentSwitch.IsAllowed(),
+                    IsAutoMode = agentSwitch.IsAutoMode
                 },
                 provider.GetService<ILogger<AgentBridgeHost>>());
         });
 
         services.AddSingleton<AgentBridgeUserRequest>();
-        services.AddSingleton(static provider => new WadToolAgentController(
+        services.AddSingleton(static provider => new AgentToolController(
             provider.GetRequiredService<AgentBridgeHost>(),
-            provider.GetRequiredService<WadToolSettingsSession>().Store,
-            provider.GetRequiredService<IMessageService>(),
+            provider.GetRequiredService<SuiteAgentSettingsStore>(),
+            provider.GetRequiredService<AgentToolSwitch>(),
+            () => WadToolAgentDefinition.CreatePermissions(provider.GetRequiredService<CommandHost>()),
             provider.GetRequiredService<IAgentApprovalPrompt>(),
             provider.GetRequiredService<ILocalizationService>(),
             provider.GetRequiredService<IUiDispatcher>(),
             provider.GetRequiredService<AgentBridgeUserRequest>(),
-            provider.GetRequiredService<WadToolAgentSwitch>()));
+            provider.GetRequiredService<IMessageBoxService>(),
+            provider.GetService<ILogger<AgentToolController>>()));
+
+        // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.
+        services.AddSingleton(static provider => new AgentSwitchViewModel(
+            provider.GetRequiredService<AgentToolController>(),
+            provider.GetRequiredService<AgentBridgeUserRequest>(),
+            provider.GetRequiredService<IMessageBoxService>(),
+            new LocalizationService(),
+            provider.GetRequiredService<IUiDispatcher>()));
+        services.AddSingleton(static provider => new AgentStatusViewModel(
+            provider.GetRequiredService<AgentToolController>(),
+            new LocalizationService(),
+            provider.GetRequiredService<IUiDispatcher>()));
+    }
+
+    // The file is read when the store is first needed, which the program makes happen before anything writes the settings of WadTool: the switch of an earlier version, which
+    // the settings file of WadTool kept, moves into the file of the suite once, and the next write of the WadTool settings drops it.
+    private static SuiteAgentSettingsStore CreateAgentSettings(IServiceProvider provider, string agentSettingsFile)
+    {
+        var store = new SuiteAgentSettingsStore(agentSettingsFile, provider.GetService<ILogger<SuiteAgentSettingsStore>>());
+        var settings = provider.GetRequiredService<WadToolSettingsSession>().Store;
+
+        store.Load();
+        _ = store.MoveInEarlierSettings(AgentTools.WadToolId, () => settings.ReadEarlierAgentSwitch() ? AgentToolSettings.Off with { Enabled = true } : null);
+
+        return store;
     }
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)

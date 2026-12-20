@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
@@ -16,9 +17,11 @@ using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
@@ -46,7 +49,9 @@ internal sealed class OptionsService(
 	ILogger<ShortcutTableViewModel> keyboardLogger,
 	IShortcutSourceProvider? hostShortcuts = null,
 	IStartupPreferences? startup = null,
-	IFileTypesService? fileTypes = null)
+	IFileTypesService? fileTypes = null,
+	AgentToolController? agents = null,
+	AgentBridgeUserRequest? agentRequest = null)
 {
 	private const string TrngProfile = "trng";
 
@@ -197,7 +202,7 @@ internal sealed class OptionsService(
 		return new SettingsPreview(previews, languages, owner, themes.CodeTheme);
 	}
 
-	// The pages "Startup" and "File types" are the shell's: a studio that stands alone has no shell, so it has neither.
+	// The pages "Startup" and "File types" are the shell's: a studio that stands alone has no shell, so it has neither. The page "AI agents" is there whenever the studio has the agent bridge.
 	private IOptionsCustomPage[] CreateCustomPages(ThemeOptionsPage themePage, IReadOnlyList<IShortcutSource> sources)
 	{
 		var keyboardPage = new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger);
@@ -208,6 +213,9 @@ internal sealed class OptionsService(
 
 		if (fileTypes is not null)
 			pages.Add(new FileTypesOptionsPage(fileTypes, localization));
+
+		if (agents is not null && agentRequest is not null)
+			pages.Add(new AgentsOptionsPage(agents, agentRequest, localization));
 
 		return [.. pages];
 	}

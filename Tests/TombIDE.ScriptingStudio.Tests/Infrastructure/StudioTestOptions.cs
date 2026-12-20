@@ -19,7 +19,7 @@ internal static class StudioTestOptions
 	{
 		string folder = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"), "user");
 
-		services.AddSingleton(new StudioSettingsOptions(Path.Combine(folder, "settings.json"), AccountSettingsFile: Path.Combine(folder, "account.json")));
+		services.AddSingleton(new StudioSettingsOptions(Path.Combine(folder, "settings.json"), Path.Combine(folder, "agents.json")));
 		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(folder, "keys.json"), Path.Combine(folder, "layouts.json")));
 
 		return services;

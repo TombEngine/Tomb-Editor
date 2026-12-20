@@ -7,12 +7,14 @@ using System.Windows.Media.Imaging;
 using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.Features.AnimatedTextures;
+using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using WadTool.Agent;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Dialogs.Options;
@@ -25,17 +27,20 @@ public sealed class WadToolDialogs : IWadToolDialogs
 {
     private readonly WadToolClass _tool;
     private readonly WadToolWindowSlot _slot;
+    private readonly AgentToolController _agents;
     private readonly AgentBridgeUserRequest _agentRequest;
     private readonly IMessageService _messages;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
     /// <param name="tool">The tool object that the dialogs read and write.</param>
     /// <param name="slot">The holder of the main window.</param>
-    /// <param name="agentRequest">Marks the write of the settings in which the user changed the agent bridge in Options.</param>
+    /// <param name="agents">The agent bridge of WadTool, whose settings and commands the AI agents tab of Options shows.</param>
+    /// <param name="agentRequest">Marks the write of the agent settings that the user made in Options.</param>
     /// <param name="messages">Tells the user that a setting could not be saved.</param>
-    public WadToolDialogs(WadToolClass tool, WadToolWindowSlot slot, AgentBridgeUserRequest agentRequest, IMessageService messages)
+    public WadToolDialogs(WadToolClass tool, WadToolWindowSlot slot, AgentToolController agents, AgentBridgeUserRequest agentRequest, IMessageService messages)
     {
         _messages = messages;
+        _agents = agents;
         _agentRequest = agentRequest;
         _tool = tool;
         _slot = slot;
@@ -104,7 +109,10 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <inheritdoc />
     public void ShowOptions()
     {
-        DialogHost.Show(new OptionsWindowViewModel(_tool, agentRequest: _agentRequest, messages: _messages), _slot.Window?.Window);
+        // WithKeysFor scopes the service it is called on, so the agents get a service of their own.
+        var agents = new AgentToolOptionsViewModel(_agents.Settings, _agents.Tool, _agents.Permissions, new LocalizationService(), _agentRequest);
+
+        DialogHost.Show(new OptionsWindowViewModel(_tool, agents: agents, messages: _messages), _slot.Window?.Window);
         _slot.Window?.ApplyOptions();
     }
 

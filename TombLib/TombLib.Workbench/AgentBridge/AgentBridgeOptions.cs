@@ -52,4 +52,11 @@ public sealed record AgentBridgeOptions
     /// <see langword="false"/> is not found, as one that the rule does not list, and the agent gets no text of the host. An application uses it for a command that opens no undo group (a query), which <see cref="BeginRun"/> never sees.
     /// </summary>
     public Func<CommandDescriptor, bool>? IsOpenFor { get; init; }
+
+    /// <summary>
+    /// Gets the check whether the allowed actions of an agent run without asking the user (auto mode), or <see langword="null"/> for never. It runs on the thread that runs the
+    /// command handlers, once for each action an agent asks to run that has no approval yet, so a change of the mode applies to the next call. A query never asks the user,
+    /// whatever it answers.
+    /// </summary>
+    public Func<bool>? IsAutoMode { get; init; }
 }

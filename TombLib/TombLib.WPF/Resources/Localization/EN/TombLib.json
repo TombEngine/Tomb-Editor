@@ -208,5 +208,72 @@
         "AlreadyRegistered": "{0} already opened with this copy.",
         "ProgramMissing": "{0} was not changed: the program of this copy is missing.",
         "Failed": "{0} was not changed: {1}"
+    },
+    "Agent": {
+        "StartFailedCaption": "AI agents",
+        "NameInUse": "Another window of {0} already serves AI agents, so this one did not start. Close the other window, or turn AI agents off there.",
+        "NotReady": "AI agents cannot connect yet: the window is not ready.",
+        "StartFailed": "AI agents cannot connect: {0}",
+        "Approval": {
+            "Caption": "AI agent request",
+            "AllowOnce": "Allow once",
+            "AllowForSession": "Allow for this session",
+            "AllowAll": "Allow all listed commands for this session",
+            "Refuse": "Refuse",
+            "Intro": "An AI agent wants to run a command in {0}.",
+            "Command": "Command: {0} ({1})",
+            "WhatItDoes": "What it does: {0}",
+            "Arguments": "Arguments: {0}",
+            "Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking."
+        }
+    },
+    "AgentToolOptions": {
+        "Switch": "Allow AI agents to use {0}",
+        "SwitchHint": "A local AI agent (an MCP client) can then reach the commands allowed below. It connects through a pipe of your Windows account only, never through the network. The switch is shared by every window of the tool and by the AI agents page of TombIDE.",
+        "AutoMode": "Auto mode: run the allowed commands without asking",
+        "AutoModeHint": "Without auto mode you are asked before an agent runs a command that changes something; with it, the allowed commands run at once and the status bar shows that an agent is working, with a Stop button. Queries only read and never ask.",
+        "Unavailable": "{0} cannot serve AI agents yet. Its switch is kept and takes effect in a version that can.",
+        "PermissionsHeader": "Commands of {0} an agent may use",
+        "KindQuery": "Reads",
+        "KindAction": "Changes",
+        "Recommended": "Recommended",
+        "OffByDefault": "Off by default",
+        "CopySetup": "Copy agent setup",
+        "CopySetupTip": "Puts the configuration entries of every tool of the suite on the clipboard, for the configuration file of an AI agent (Claude Code, Codex, Visual Studio Code and others).",
+        "SetupCopied": "The setup of the agents is on the clipboard. Paste the part for your agent into its configuration.",
+        "SetupNotCopied": "The setup could not be copied: another program holds the clipboard. Try again.",
+        "NotSaved": "The agent settings of {0} were not saved: {1}"
+    },
+    "AgentPermissions": {
+        "Description": "An agent sees only the commands that are on. Every query and every change you can undo is recommended; a command that writes files or cannot be undone starts off.",
+        "UseRecommended": "Use recommended permissions",
+        "UseRecommendedTip": "Puts every command back to its recommendation. Apply writes it."
+    },
+    "AgentSuite": {
+        "Description": "Every tool of the suite can serve a local AI agent (an MCP client). Turn on the tools an agent may use; each tool lists its own commands in its Options.",
+        "ColumnTool": "Tool",
+        "ColumnSwitch": "AI agents",
+        "ColumnAutoMode": "Auto mode",
+        "AutoModeHint": "Auto mode runs the allowed commands of an agent without asking you first. Queries only read and never ask.",
+        "CopySetup": "Copy agent setup",
+        "CopySetupTip": "Puts the configuration entries of every tool of the suite on the clipboard, for the configuration file of an AI agent (Claude Code, Codex, Visual Studio Code and others)."
+    },
+    "AgentSwitch": {
+        "Caption": "AI agents",
+        "Switch": "Allow AI agents to use {0}",
+        "CopySetup": "Copy agent setup",
+        "SetupCopied": "The setup of the agents for every tool of the suite is on the clipboard. Paste the part for your agent (Claude Code, Codex, Visual Studio Code and others) into its configuration.",
+        "SetupNotCopied": "The setup could not be copied: another program holds the clipboard. Try again.",
+        "NotSaved": "The switch of {0} was not saved, so the agents stay as they were: {1}"
+    },
+    "AgentStatus": {
+        "Connected": "AI agent connected",
+        "ConnectedMany": "{0} AI agents connected",
+        "Working": "AI agent working: {0}",
+        "WithAutoMode": "{0} (auto mode)",
+        "ApprovalTip": "You are asked before the agent runs a command that changes something.",
+        "AutoModeTip": "Auto mode is on: the allowed commands of the agent run without asking you.",
+        "Stop": "Stop",
+        "StopTip": "Disconnects the agent, cancels the command it runs and turns auto mode off, so it asks you again before its next change."
     }
 }

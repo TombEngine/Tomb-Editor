@@ -19,6 +19,7 @@ using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 
@@ -114,14 +115,15 @@ public class TwoRunningStudiosTests
 	});
 
 	[TestMethod]
-	public void TheSettingsAndTheNamedLayoutsAreTheOneThingThatTheStudiosShare() => WpfTestHost.RunAsync(async () =>
+	public void TheSettingsTheAgentSettingsAndTheNamedLayoutsAreTheOneThingThatTheStudiosShare() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Rig rig = Rig.Create();
 
 		ScriptingStudioHost first = rig.AddStudio("First", TRVersion.Game.TR4);
 		ScriptingStudioHost second = rig.AddStudio("Second", TRVersion.Game.TR4);
 
-		Assert.AreSame(first.Services.GetRequiredService<AccountRoutedSettingsStore>(), second.Services.GetRequiredService<AccountRoutedSettingsStore>(), "One store over one settings file: two would write each other's changes away.");
+		Assert.AreSame(first.Services.GetRequiredService<UserSettingsStore>(), second.Services.GetRequiredService<UserSettingsStore>(), "One store over one settings file: two would write each other's changes away.");
+		Assert.AreSame(first.Services.GetRequiredService<SuiteAgentSettingsStore>(), second.Services.GetRequiredService<SuiteAgentSettingsStore>(), "One store over the agent settings of the suite, for the same reason.");
 		Assert.AreSame(first.Services.GetRequiredService<NamedLayoutStore>(), second.Services.GetRequiredService<NamedLayoutStore>());
 		Assert.AreNotSame(first.Services.GetRequiredService<CommandHost>(), second.Services.GetRequiredService<CommandHost>());
 		Assert.AreNotSame(first.Services.GetRequiredService<ProjectScope>(), second.Services.GetRequiredService<ProjectScope>());
@@ -256,7 +258,7 @@ public class TwoRunningStudiosTests
 				services.AddSingleton(WpfTestHost.Themes);
 				services.AddSingleton(UiDispatcher.FromCurrent());
 				services.AddSingleton<IMessageBoxService>(messages);
-				services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), AccountSettingsFile: Path.Combine(user, "account.json")));
+				services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), Path.Combine(user, "agents.json")));
 				services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
 				services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50)));
 			});

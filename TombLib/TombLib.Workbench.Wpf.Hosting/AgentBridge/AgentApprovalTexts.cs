@@ -18,6 +18,9 @@ public sealed record AgentApprovalTexts
     /// <summary>Gets the text of the button that allows the command until the agent disconnects.</summary>
     public string AllowForSession { get; init; } = "Allow for this session";
 
+    /// <summary>Gets the text of the button that allows every listed command, without another question, until an agent connects or disconnects.</summary>
+    public string AllowAll { get; init; } = "Allow all listed commands for this session";
+
     /// <summary>Gets the text of the button that refuses, which Enter and Escape answer.</summary>
     public string Refuse { get; init; } = "Refuse";
 

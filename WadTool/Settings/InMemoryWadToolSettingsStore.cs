@@ -47,8 +47,8 @@ public sealed class InMemoryWadToolSettingsStore : IWadToolSettingsStore
     }
 
     /// <inheritdoc />
-    public PersistedSwitch ReadAgentBridge()
-        => Current.AgentBridgeEnabled ? PersistedSwitch.On : PersistedSwitch.Off;
+    public bool ReadEarlierAgentSwitch()
+        => false;
 
     /// <inheritdoc />
     public void Flush()

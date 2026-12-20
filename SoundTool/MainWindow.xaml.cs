@@ -12,6 +12,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 
 namespace SoundTool;
@@ -23,13 +24,22 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private bool _closeConfirmed;
 
-    public MainWindow(ISoundToolSettingsStore settings, MainViewModel viewModel, HostCommands commands, HostCommandTitles titles, ShortcutTexts shortcuts)
+    public MainWindow(
+        ISoundToolSettingsStore settings,
+        MainViewModel viewModel,
+        HostCommands commands,
+        HostCommandTitles titles,
+        ShortcutTexts shortcuts,
+        AgentSwitchViewModel agentSwitch,
+        AgentStatusViewModel agentStatus)
     {
         _settings = settings;
         _viewModel = viewModel;
         Commands = commands;
         Titles = titles;
         Shortcuts = shortcuts;
+        AgentSwitch = agentSwitch;
+        AgentStatus = agentStatus;
         InitializeComponent();
         DataContext = viewModel;
 
@@ -58,6 +68,12 @@ public partial class MainWindow : Window
 
     /// <summary>Gets the shortcuts that the commands have now, which the menus show as <c>Shortcuts[file.save]</c>.</summary>
     public ShortcutTexts Shortcuts { get; }
+
+    /// <summary>Gets the master switch of the agents of SoundTool for the Tools menu.</summary>
+    public AgentSwitchViewModel AgentSwitch { get; }
+
+    /// <summary>Gets the indicator that shows a connected agent and stops it.</summary>
+    public AgentStatusViewModel AgentStatus { get; }
 
     private void SoundsSelectionChanged(object sender, SelectionChangedEventArgs e) =>
         _viewModel.SelectedSounds = [.. ((DataGrid)sender).SelectedItems.OfType<SoundInfoViewModel>()];

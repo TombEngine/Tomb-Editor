@@ -20,4 +20,10 @@ public interface ISoundToolSettingsStore
     /// is of a newer version) is logged and does not throw: the change stays in effect until the program ends, and the next change writes the whole document again.
     /// </remarks>
     void Update(Func<SoundToolSettings, SoundToolSettings> change);
+
+    /// <summary>
+    /// Reads the switch of the agent bridge that the settings files of earlier versions kept, which now lives in the agent settings of the suite.
+    /// </summary>
+    /// <returns><see langword="true"/> when the file on the disk says the bridge was on; anything else (missing, unreadable, off) is <see langword="false"/>.</returns>
+    bool ReadEarlierAgentSwitch();
 }

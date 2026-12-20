@@ -39,6 +39,9 @@ public static class AgentCommandIds
 	/// <summary>Searches the files of the script folder.</summary>
 	public const string FindInFiles = "search.query";
 
-	/// <summary>Copies the setup text for an agent to the clipboard (a command of the user, never of an agent).</summary>
+	/// <summary>Copies the setup text of every tool of the suite for an agent to the clipboard (a command of the user, never of an agent).</summary>
 	public const string CopySetup = "agent.copySetup";
+
+	/// <summary>Turns the agent bridge of TombIDE on or off in the agent settings of the suite (a command of the user, never of an agent).</summary>
+	public const string Toggle = "agent.toggle";
 }

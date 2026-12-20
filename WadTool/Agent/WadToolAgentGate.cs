@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System;
+using TombLib.Workbench.AgentBridge;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
 
@@ -17,14 +18,14 @@ namespace WadTool.Agent;
 public sealed class WadToolAgentGate
 {
     private readonly WadToolRunActivity _activity;
-    private readonly WadToolAgentSwitch _switch;
+    private readonly AgentToolSwitch _switch;
     private readonly ILocalizationService _text;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolAgentGate"/> class.</summary>
     /// <param name="activity">Tells whether a run of the user is in progress.</param>
-    /// <param name="agentSwitch">Reads the switch of the settings file.</param>
+    /// <param name="agentSwitch">Reads the switch of WadTool from the agent settings file of the suite.</param>
     /// <param name="text">The text of the refusal.</param>
-    public WadToolAgentGate(WadToolRunActivity activity, WadToolAgentSwitch agentSwitch, ILocalizationService text)
+    public WadToolAgentGate(WadToolRunActivity activity, AgentToolSwitch agentSwitch, ILocalizationService text)
     {
         _activity = activity;
         _switch = agentSwitch;
