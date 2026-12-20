@@ -599,6 +599,46 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void ViewportFilterAppliesToDepthTestedAndSelectedServiceIcons()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var marker = new CameraInstance { Position = room.GetLocalCenter() };
+        room.AddObject(level, marker);
+        room.BuildGeometry();
+        var camera = new ArcBallCamera(marker.WorldPosition, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-marker.WorldPosition) * Matrix4x4.CreateScale(1.0f / 256.0f) *
+            Matrix4x4.CreateTranslation(0.0f, 0.0f, 0.5f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 129, 129);
+
+        byte[] Draw(bool bilinear, bool selected)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(129, 129), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, true,
+                false, false, false, EditorMode.FaceEdit, 10, highlighted: selected ? HighlightedObjects.Create(marker) : null,
+                selectionTint: Vector4.One, bilinearFilter: bilinear);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        foreach (bool selected in new[] { false, true })
+        {
+            var nearest = Draw(false, selected);
+            var filtered = Draw(true, selected);
+            CollectionAssert.AreNotEqual(nearest, filtered);
+            CollectionAssert.AreEqual(nearest, Draw(false, selected));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void CameraPreviewHidesMarkersAndPreservesGameSprites()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

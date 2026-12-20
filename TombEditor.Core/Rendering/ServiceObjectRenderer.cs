@@ -31,7 +31,8 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private readonly BufferHandle   _spriteViewCb;
     private readonly BufferHandle   _lineViewCb;
     private readonly TextureHandle  _iconAtlas;
-    private readonly SamplerHandle  _iconSampler;
+    private readonly SamplerHandle _iconSampler;
+    private SamplerHandle _pointSampler;
 
     private BufferHandle _spriteVb;
     private int          _spriteVbCapacity;
@@ -285,7 +286,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         HighlightedObjects? highlighted, Vector4 selectionTint,
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
-                        bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true)
+                        bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true)
     {
         if (visibleRooms.Count == 0)
             return default;
@@ -349,6 +350,11 @@ internal sealed class ServiceObjectRenderer : IDisposable
         // ---- Sprite pass ----
         if (spriteN > 0)
         {
+            if (!bilinearFilter && !_pointSampler.IsValid)
+                _pointSampler = _device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Clamp));
+
+            // Both the depth pass and the deferred selection overlay use this frame's filter.
+            _scratchSamp[0] = bilinearFilter ? _iconSampler : _pointSampler;
             cl.UpdateBuffer(_spriteVb, 0, new ReadOnlySpan<byte>(_spriteVbCpu, 0, spriteN * SpriteStride));
 
             var vp = new SpriteViewParams
@@ -405,7 +411,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
         cl.SetPipeline(pipeline);
         _scratchCbuf[0] = _spriteViewCb;
         _scratchTex[0]  = _iconAtlas;
-        _scratchSamp[0] = _iconSampler;
         cl.SetBindings(new Bindings
         {
             ConstantBuffers = _scratchCbuf,
@@ -425,6 +430,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         if (_lineViewCb.IsValid)     _device.Destroy(_lineViewCb);
         if (_iconAtlas.IsValid)      _device.Destroy(_iconAtlas);
         if (_iconSampler.IsValid)    _device.Destroy(_iconSampler);
+        if (_pointSampler.IsValid)   _device.Destroy(_pointSampler);
         if (_selectedIconPipeline.IsValid)
             _device.Destroy(_selectedIconPipeline);
 
@@ -629,10 +635,10 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
         int idx = (int)icon;
         int col = idx % AtlasCols, row = idx / AtlasCols;
-        float u0 = (col * IconCell + IconGutter)            / (float)AtlasW;
-        float v0 = (row * IconCell + IconGutter)            / (float)AtlasH;
-        float u1 = (col * IconCell + IconGutter + IconSize) / (float)AtlasW;
-        float v1 = (row * IconCell + IconGutter + IconSize) / (float)AtlasH;
+        float u0 = (col * IconCell + IconGutter + 0.5f) / AtlasW;
+        float v0 = (row * IconCell + IconGutter + 0.5f) / AtlasH;
+        float u1 = (col * IconCell + IconGutter + IconSize - 0.5f) / AtlasW;
+        float v1 = (row * IconCell + IconGutter + IconSize - 0.5f) / AtlasH;
         float h  = MarkerHalfExtent;
 
         // Quad corners in (right, up) coefficients. Up = +Y in the shader's

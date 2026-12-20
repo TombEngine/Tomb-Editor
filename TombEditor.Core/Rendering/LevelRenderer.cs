@@ -340,7 +340,7 @@ public sealed class LevelRenderer : IDisposable
                                  scene.Highlighted, scene.SelectionTint,
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
-                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects);
+                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter);
 
             // Hidden-room pass - rooms flagged hidden are drawn last and
             // faded (RoomAlpha < 1 via _viewCbHidden) instead of being
