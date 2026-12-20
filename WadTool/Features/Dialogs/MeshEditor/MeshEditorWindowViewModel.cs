@@ -674,8 +674,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     partial void OnEditingModeIndexChanged(int value)
     {
         if (_panelMesh is null) return;
-        _panelMesh.EditingMode = (MeshEditingMode)(value + 1);
         PreviewActive = false;
+        _panelMesh.EditingMode = (MeshEditingMode)(value + 1);
         OnPropertyChanged(nameof(IsFaceMode));
         OnPropertyChanged(nameof(IsRemapMode));
         OnPropertyChanged(nameof(IsColorsMode));
@@ -1188,12 +1188,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void Preview()
-    {
-        PreviewActive = !PreviewActive;
-        if (PreviewActive) _panelMesh?.StartPreview();
-        else _panelMesh?.StopPreview();
-    }
+    private void Preview() => PreviewActive = !PreviewActive;
 
     [RelayCommand]
     private void FindTexture()

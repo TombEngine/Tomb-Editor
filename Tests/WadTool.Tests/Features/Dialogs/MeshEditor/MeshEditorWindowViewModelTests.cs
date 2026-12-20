@@ -13,6 +13,58 @@ public sealed class MeshEditorWindowViewModelTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void SwitchingFromAnimatedEffectsToWeightsRestoresBoneColorsBeforePainting()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            var wad = new Wad2();
+            scope.Destination = wad;
+            var mesh = new WadMesh
+            {
+                VertexPositions = [Vector3.Zero, Vector3.UnitX],
+                VertexColors = [Vector3.Zero, Vector3.Zero],
+                VertexWeights =
+                [
+                    new VertexWeight { Index = [1, 0, 0, 0], Weight = [1, 0, 0, 0] },
+                    new VertexWeight { Index = [2, 0, 0, 0], Weight = [1, 0, 0, 0] }
+                ]
+            };
+            using var panel = new PanelRenderingMesh();
+            var editor = new MeshEditorWindowViewModel(scope.Tool, wad, mesh);
+            editor.AttachPanels(panel, new PanelTextureMap());
+
+            try
+            {
+                editor.EditingModeIndex = (int)MeshEditingMode.VertexWeights - 1;
+                var colors = panel.VisibleMesh.VertexColors.ToArray();
+                Assert.AreNotEqual(colors[0], colors[1]);
+
+                editor.EditingModeIndex = (int)MeshEditingMode.VertexEffects - 1;
+                editor.PreviewActive = true;
+                editor.EditingModeIndex = (int)MeshEditingMode.VertexWeights - 1;
+                Assert.IsFalse(editor.PreviewActive);
+                CollectionAssert.AreEqual(colors, panel.VisibleMesh.VertexColors.ToArray());
+
+                editor.WeightIndex1 = 2;
+                editor.WeightValue1 = 1;
+                panel.CurrentElement = 0;
+                Assert.AreEqual(colors[1], panel.VisibleMesh.VertexColors[0]);
+                Assert.AreEqual(colors[1], panel.VisibleMesh.VertexColors[1]);
+                Assert.AreEqual(Vector3.Zero, panel.Mesh.VertexColors[0]);
+            }
+            finally
+            {
+                editor.Detach();
+            }
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ApplyingWeightsToAllRestoresTheOriginalWeightsAndPreviewOnUndo()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
