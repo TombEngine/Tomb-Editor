@@ -21,6 +21,9 @@ public static class FixtureProjects
 
 	public const string TenFileVersion = "1.7.2.0";
 	public const string TrngProductVersion = "1, 3, 0, 5";
+
+	/// <summary>The <c>ProductVersion</c> of <c>TRNGCE.dll</c>, which numbers its versions in its own way.</summary>
+	public const string TrngceProductVersion = "1, 0, 2, 0";
 	public const string Tr2MainProductVersion = "2.4.1";
 	public const string Tomb3ProductVersion = "3.1.0";
 
@@ -50,7 +53,7 @@ public static class FixtureProjects
 
 		Directory.CreateDirectory(Path.Combine(root, options.LevelsFolderName));
 
-		if (engineId == EngineIds.Trng)
+		if (engineId is EngineIds.Trng or EngineIds.Trngce)
 			Directory.CreateDirectory(Path.Combine(root, "Plugins"));
 
 		var levels = new List<FixtureLevel>
@@ -90,6 +93,7 @@ public static class FixtureProjects
 		EngineIds.Ten => "TombEngine",
 		EngineIds.Trle => "TR4",
 		EngineIds.Trng => "TRNG",
+		EngineIds.Trngce => "TRNGCE",
 		EngineIds.Tr1x => "TR1",
 		EngineIds.Tr2x => "TR2X",
 		EngineIds.Tr3x => "TR3X",
@@ -114,7 +118,7 @@ public static class FixtureProjects
 	private static (string Executable, string ScriptFolder) Layout(string engineId, FixtureOptions options, string engineRoot) => engineId switch
 	{
 		EngineIds.Ten => (engineRoot + (options.TenWithoutBin ? "TombEngine.exe" : "Bin/x64/TombEngine.exe"), engineRoot + "Scripts"),
-		EngineIds.Trle or EngineIds.Trng => (engineRoot + "tomb4.exe", options.CustomScriptFolder ?? "Script"),
+		EngineIds.Trle or EngineIds.Trng or EngineIds.Trngce => (engineRoot + "tomb4.exe", options.CustomScriptFolder ?? "Script"),
 		EngineIds.Tr2Main => (engineRoot + "Tomb2.exe", options.CustomScriptFolder ?? "Script"),
 		EngineIds.Tomb3 => (engineRoot + "tomb3.exe", options.CustomScriptFolder ?? "Script"),
 		EngineIds.Tr1x => (engineRoot + (options.LegacyExecutableName ? "Tomb1Main.exe" : "TRX.exe"), engineRoot + "cfg"),
@@ -140,11 +144,16 @@ public static class FixtureProjects
 
 			case EngineIds.Trle:
 			case EngineIds.Trng:
+			case EngineIds.Trngce:
 				WriteText(root, executable, "executable");
 				WriteClassicScripts(root, options);
 
-				if (engineId == EngineIds.Trng)
+				// The community edition keeps the library of TRNG beside its own, so its detection has to prefer it over TRNG.
+				if (engineId is EngineIds.Trng or EngineIds.Trngce)
 					VersionResource.WriteStampedFile(Path.Combine(root, engineRoot + "Tomb_NextGeneration.dll"), productVersion: TrngProductVersion);
+
+				if (engineId == EngineIds.Trngce)
+					VersionResource.WriteStampedFile(Path.Combine(root, engineRoot + "TRNGCE.dll"), productVersion: TrngceProductVersion);
 
 				break;
 

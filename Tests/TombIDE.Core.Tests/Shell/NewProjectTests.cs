@@ -62,10 +62,11 @@ public class NewProjectTests
 		NewProjectViewModel page = await OpenPageAsync();
 
 		CollectionAssert.AreEqual(
-			new[] { EngineIds.Ten, EngineIds.Trng, EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr3x, EngineIds.Trle },
+			new[] { EngineIds.Ten, EngineIds.Trngce, EngineIds.Trng, EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr3x, EngineIds.Trle },
 			page.Engines.Select(static row => row.Offer.Engine.Id).ToArray(),
 			"TR2Main and tomb3 are not offered for new projects, and TRLE comes last.");
-		Assert.AreEqual("TombIDE.Shell.NewProject.EnginesHeader(6)", page.EnginesHeader);
+		Assert.AreEqual("TombIDE.Shell.NewProject.EnginesHeader(7)", page.EnginesHeader);
+		Assert.AreEqual("TombIDE.Shell.NewProject.State.DownloadSeparately", Row(page, EngineIds.Trngce).StateText, "Its package is not one the IDE has, offline or not.");
 		Assert.AreEqual("TombIDE.Shell.NewProject.State.Bundled", Row(page, EngineIds.Ten).StateText);
 		Assert.AreEqual("TombIDE.Shell.NewProject.State.Bundled", Row(page, EngineIds.Trle).StateText);
 		Assert.AreEqual("TombIDE.Shell.NewProject.State.Offline", Row(page, EngineIds.Trng).StateText);
@@ -74,6 +75,19 @@ public class NewProjectTests
 		Assert.IsTrue(page.IsOffline);
 		Assert.AreSame(Row(page, EngineIds.Ten), page.SelectedEngine, "The first engine that can be created is selected.");
 		Assert.AreEqual("TombIDE.Shell.NewProject.Engines.ten.Tagline", Row(page, EngineIds.Ten).Tagline);
+	}
+
+	[TestMethod]
+	public async Task AnEngineThatIsDownloadedSeparatelySaysSoWhenItIsSelected_AndCannotGoToStepTwo()
+	{
+		NewProjectViewModel page = await OpenPageAsync(EngineIds.Ten);
+
+		page.ProjectName = "Salt Caverns";
+		page.SelectedEngine = Row(page, EngineIds.Trngce);
+
+		Assert.IsTrue(Row(page, EngineIds.Trngce).IsUnavailable);
+		Assert.IsFalse(page.NextCommand.CanExecute(null));
+		Assert.AreEqual("TombIDE.Shell.NewProject.Summary.DownloadSeparately(TRNG Community Edition)", page.SummaryText);
 	}
 
 	[TestMethod]

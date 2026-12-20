@@ -12,7 +12,8 @@ namespace TombIDE.Core.EnginePackages;
 /// <summary>
 /// The packages that ship with the IDE, in a folder (<c>TIDE/Templates/Presets</c>). A folder with an index (<see cref="PackageFiles.IndexFileName"/>) offers what the index lists;
 /// a folder without one offers the file that each engine names in <see cref="InstallLayout.PresetArchive"/>, with the version and the "About this engine" text of its manifest
-/// (<see cref="PackageFiles.ManifestEntryName"/>) when the package has one, and otherwise without a version, a text or a hash.
+/// (<see cref="PackageFiles.ManifestEntryName"/>) when the package has one, and otherwise without a version, a text or a hash. An engine whose package is
+/// <see cref="InstallLayout.DownloadedSeparately"/> has no file here.
 /// </summary>
 public sealed class BundledPackageSource : IEnginePackageSource
 {
@@ -45,7 +46,7 @@ public sealed class BundledPackageSource : IEnginePackageSource
 
 		var packages = new List<EnginePackage>();
 
-		foreach (EngineDefinition engine in _catalog.Engines)
+		foreach (EngineDefinition engine in _catalog.Engines.Where(static engine => !engine.Install.DownloadedSeparately))
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 

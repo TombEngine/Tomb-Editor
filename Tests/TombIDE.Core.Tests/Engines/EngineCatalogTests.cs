@@ -34,9 +34,9 @@ public class EngineCatalogTests
 	[TestMethod]
 	public void TheNewProjectListPutsTrleLastAndLeavesOutTheEnginesThatAreNoLongerOffered()
 	{
-		// Tomb Engine first and TRLE last: TRLE is offered for its history, and a place near the top would read as a recommendation. TR2Main and tomb3 stay in the catalog for
-		// existing projects, beside the engines of their game.
-		string[] order = [EngineIds.Ten, EngineIds.Trng, EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr2Main, EngineIds.Tr3x, EngineIds.Tomb3, EngineIds.Trle];
+		// Tomb Engine first and TRLE last: TRLE is offered for its history, and a place near the top would read as a recommendation. TRNG Community Edition comes right above
+		// TRNG. TR2Main and tomb3 stay in the catalog for existing projects, beside the engines of their game.
+		string[] order = [EngineIds.Ten, EngineIds.Trngce, EngineIds.Trng, EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr2Main, EngineIds.Tr3x, EngineIds.Tomb3, EngineIds.Trle];
 
 		CollectionAssert.AreEqual(order, s_catalog.Engines.OrderBy(static engine => engine.ListOrder).Select(static engine => engine.Id).ToArray());
 		CollectionAssert.AreEqual(new[] { EngineIds.Tr2Main, EngineIds.Tomb3 }, s_catalog.Engines.Where(static engine => !engine.OfferedForNewProjects).Select(static engine => engine.Id).ToArray());
@@ -66,6 +66,7 @@ public class EngineCatalogTests
 		CollectionAssert.AreEqual(new[] { "tomb3.exe" }, s_catalog.Get(EngineIds.Tomb3).Executables.Names.ToArray());
 		CollectionAssert.AreEqual(new[] { "tomb4.exe" }, s_catalog.Get(EngineIds.Trle).Executables.Names.ToArray());
 		CollectionAssert.AreEqual(new[] { "tomb4.exe" }, s_catalog.Get(EngineIds.Trng).Executables.Names.ToArray());
+		CollectionAssert.AreEqual(new[] { "tomb4.exe" }, s_catalog.Get(EngineIds.Trngce).Executables.Names.ToArray());
 		CollectionAssert.AreEqual(new[] { "TombEngine.exe" }, s_catalog.Get(EngineIds.Ten).Executables.Names.ToArray());
 	}
 
@@ -76,7 +77,7 @@ public class EngineCatalogTests
 		CollectionAssert.AreEqual(new[] { EngineIds.Tr1x }, s_catalog.WithExecutable("Tomb1Main.exe").Select(static engine => engine.Id).ToArray());
 		CollectionAssert.AreEqual(new[] { EngineIds.Tr1x }, s_catalog.WithExecutable("tr1x.EXE").Select(static engine => engine.Id).ToArray());
 		CollectionAssert.AreEqual(new[] { EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr3x }, s_catalog.WithExecutable("TRX.exe").Select(static engine => engine.Id).ToArray());
-		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.WithExecutable("tomb4.exe").Select(static engine => engine.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng, EngineIds.Trngce }, s_catalog.WithExecutable("tomb4.exe").Select(static engine => engine.Id).ToArray());
 		Assert.AreEqual(0, s_catalog.WithExecutable("Renamed.exe").Count);
 		Assert.IsTrue(s_catalog.Get(EngineIds.Tr1x).Release.Files.Contains("Tomb1Main_ConfigTool.exe"));
 		Assert.IsTrue(s_catalog.Get(EngineIds.Tr1x).Trx!.GameflowPrefixes.Contains("Tomb1Main"));
@@ -109,7 +110,7 @@ public class EngineCatalogTests
 			Assert.AreEqual(new LanguageFileRule(LanguageFileKind.MainScript), trx.LanguageFile, id);
 		}
 
-		foreach (string id in new[] { EngineIds.Trle, EngineIds.Trng, EngineIds.Tr2Main, EngineIds.Tomb3 })
+		foreach (string id in new[] { EngineIds.Trle, EngineIds.Trng, EngineIds.Trngce, EngineIds.Tr2Main, EngineIds.Tomb3 })
 		{
 			ScriptLayout classic = s_catalog.Get(id).Script;
 
@@ -121,10 +122,13 @@ public class EngineCatalogTests
 	}
 
 	[TestMethod]
-	public void OnlyTrngHasPlugins()
+	public void OnlyTheNgEnginesHavePlugins_InTheSameLayout()
 	{
-		Assert.AreEqual("Plugins", s_catalog.Get(EngineIds.Trng).Features.PluginsFolder);
-		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Features.SupportsPlugins));
+		EngineDefinition[] withPlugins = [.. s_catalog.Engines.Where(static engine => engine.Features.SupportsPlugins)];
+
+		CollectionAssert.AreEqual(new[] { EngineIds.Trng, EngineIds.Trngce }, withPlugins.Select(static engine => engine.Id).ToArray());
+		Assert.IsTrue(withPlugins.All(static engine => engine.Features.PluginsFolder == "Plugins"));
+		Assert.AreEqual(s_catalog.Get(EngineIds.Trng).Features.Plugins, s_catalog.Get(EngineIds.Trngce).Features.Plugins, "The community edition takes the plugins of TRNG.");
 	}
 
 	[TestMethod]
@@ -136,17 +140,21 @@ public class EngineCatalogTests
 		Assert.AreEqual(new VersionSource { Format = VersionFormat.Trx }, s_catalog.Get(EngineIds.Tr3x).InstalledVersion);
 		Assert.AreEqual(new VersionSource { FileName = "TR2Main.dll" }, s_catalog.Get(EngineIds.Tr2Main).InstalledVersion);
 		Assert.AreEqual(new VersionSource { FileName = "Tomb_NextGeneration.dll", Format = VersionFormat.SeparatorsNormalized }, s_catalog.Get(EngineIds.Trng).InstalledVersion);
+		Assert.AreEqual(new VersionSource { FileName = "TRNGCE.dll", Format = VersionFormat.SeparatorsNormalized }, s_catalog.Get(EngineIds.Trngce).InstalledVersion);
 		Assert.AreEqual(new VersionSource(), s_catalog.Get(EngineIds.Tomb3).InstalledVersion);
 		Assert.AreEqual(new Version(1, 0), s_catalog.Get(EngineIds.Trle).InstalledVersion.Constant);
 		Assert.IsFalse(s_catalog.Get(EngineIds.Trle).Features.ShowsVersionNumber, "TRLE shows its name, not a version.");
-		Assert.AreEqual(7, s_catalog.Engines.Count(static engine => engine.Features.ShowsVersionNumber));
+		Assert.AreEqual(8, s_catalog.Engines.Count(static engine => engine.Features.ShowsVersionNumber));
 	}
 
 	[TestMethod]
-	public void OnlyTrngHasACompanionFileThatTellsItFromTrle()
+	public void OnlyTheNgEnginesHaveACompanionFileThatTellsThemFromTrle_AndTheCommunityEditionExtendsTrng()
 	{
 		Assert.AreEqual("Tomb_NextGeneration.dll", s_catalog.Get(EngineIds.Trng).Executables.CompanionFile);
-		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Executables.CompanionFile is not null));
+		Assert.AreEqual("TRNGCE.dll", s_catalog.Get(EngineIds.Trngce).Executables.CompanionFile);
+		Assert.AreEqual(EngineIds.Trng, s_catalog.Get(EngineIds.Trngce).Executables.Extends);
+		Assert.AreEqual(2, s_catalog.Engines.Count(static engine => engine.Executables.CompanionFile is not null));
+		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Executables.Extends is not null));
 	}
 
 	[TestMethod]
@@ -160,18 +168,19 @@ public class EngineCatalogTests
 		Assert.IsNull(ten.CompiledScriptFile);
 
 		Assert.IsTrue(s_catalog.Get(EngineIds.Trng).Features.Flep, "TRNG has FLEP.");
-		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Features.Flep));
+		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Features.Flep), "The community edition has no FLEP.");
 
 		CollectionAssert.AreEqual(new[] { EngineIds.Ten }, s_catalog.Engines.Where(static engine => engine.Features.DebugLaunchArgument is not null).Select(static engine => engine.Id).ToArray());
-		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Images.Find("loading-screen")?.Locator is FixedFileLocator { Path: "load.bmp" }).Select(static engine => engine.Id).ToArray(), "The loading screen is load.bmp for TRLE and TRNG.");
-		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Images.Find("title-logo")?.Locator is PakImageLocator).Select(static engine => engine.Id).ToArray(), "The title logo is the uklogo.pak of TRLE and TRNG.");
+		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng, EngineIds.Trngce }, s_catalog.Engines.Where(static engine => engine.Images.Find("loading-screen")?.Locator is FixedFileLocator { Path: "load.bmp" }).Select(static engine => engine.Id).ToArray(), "The loading screen is load.bmp for TRLE and the NG engines.");
+		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng, EngineIds.Trngce }, s_catalog.Engines.Where(static engine => engine.Images.Find("title-logo")?.Locator is PakImageLocator).Select(static engine => engine.Id).ToArray(), "The title logo is the uklogo.pak of TRLE and the NG engines.");
 
 		// The launch gate.
 		Assert.AreEqual("script.dat", s_catalog.Get(EngineIds.Trle).Features.CompiledScriptFile);
 		Assert.AreEqual("script.dat", s_catalog.Get(EngineIds.Trng).Features.CompiledScriptFile);
+		Assert.AreEqual("script.dat", s_catalog.Get(EngineIds.Trngce).Features.CompiledScriptFile);
 		Assert.AreEqual("data/tombpc.dat", s_catalog.Get(EngineIds.Tr2Main).Features.CompiledScriptFile);
 		Assert.AreEqual("data/tombpc.dat", s_catalog.Get(EngineIds.Tomb3).Features.CompiledScriptFile);
-		Assert.AreEqual(4, s_catalog.Engines.Count(static engine => engine.Features.CompiledScriptFile is not null));
+		Assert.AreEqual(5, s_catalog.Engines.Count(static engine => engine.Features.CompiledScriptFile is not null));
 
 		// The update button is enabled for the Tomb Engine and the TRX engines only.
 		CollectionAssert.AreEqual(
@@ -216,7 +225,7 @@ public class EngineCatalogTests
 			Assert.AreEqual("music", s_catalog.Get(id).Levels.AudioFolder, id);
 		}
 
-		foreach (string id in new[] { EngineIds.Trle, EngineIds.Trng, EngineIds.Tr2Main, EngineIds.Tomb3 })
+		foreach (string id in new[] { EngineIds.Trle, EngineIds.Trng, EngineIds.Trngce, EngineIds.Tr2Main, EngineIds.Tomb3 })
 		{
 			Assert.AreEqual(LevelScriptTarget.ClassicScript, s_catalog.Get(id).Levels.ScriptTarget, id);
 			Assert.AreEqual("audio", s_catalog.Get(id).Levels.AudioFolder, id);
@@ -355,7 +364,7 @@ public class EngineCatalogTests
 	[TestMethod]
 	public void TheScriptProfileIdOfEachEngine()
 	{
-		string[] expected = ["ten", "tr4", "trng", "trx", "trx", "trx", "tr2", "tr3"];
+		string[] expected = ["ten", "tr4", "trng", "trngce", "trx", "trx", "trx", "tr2", "tr3"];
 
 		CollectionAssert.AreEqual(expected, EngineIds.All.Select(id => s_catalog.Get(id).ScriptProfile).ToArray());
 	}

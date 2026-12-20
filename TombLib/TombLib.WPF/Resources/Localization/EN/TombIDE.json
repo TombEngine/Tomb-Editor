@@ -1565,7 +1565,8 @@
 				"Installed": "Installed",
 				"Download": "Download",
 				"Offline": "Unavailable offline",
-				"NotAvailable": "Not available"
+				"NotAvailable": "Not available",
+				"DownloadSeparately": "Download separately"
 			},
 			"Name": {
 				"Reserved": "\"{0}\" cannot be the name of a project: it is the name of the folder inside a project."
@@ -1623,6 +1624,7 @@
 			},
 			"Summary": {
 				"WillCreate": "Will create {0} with the latest {1}.",
+				"DownloadSeparately": "{0} does not ship with TombIDE. Download its engine package from its makers, then select Install from File... to add it here.",
 				"WillCreateDownload": "Will create {0} with the latest {1}. The {1} package ({2}) downloads when you select Create.",
 				"DownloadsThenCreates": "Downloads the {0} package ({1}), then creates {2}",
 				"LevelsIn": "Levels in {0}",
@@ -1653,6 +1655,10 @@
 				"trle": {
 					"Tagline": "The classic engine",
 					"About": "#### Tomb Raider 4 (Original TRLE)\n\nby: Core Design\n\nThis is the original, unmodified Tomb Raider 4 engine, exactly as it was released with the original TRLE editor. Perfect for creators seeking to build custom levels within the classic, traditional framework.\n\n**Warning:** This engine has never received any updates since its original release. It may not function correctly on modern systems."
+				},
+				"trngce": {
+					"Tagline": "TRNG, community maintained",
+					"About": "#### Tomb Raider Next-Generation (Community Edition)\n\nby: the TRNG community\n\nThis is a community-made edition of the Tomb Raider Next-Generation engine. It shares the level format, the script and the plugin system of TRNG, and adds community-created enhancements and fixes. Its script folder can also hold Lua files.\n\n**Note:** The engine package does not ship with TombIDE. Download it from its makers, then select **Install from File...** to add it."
 				},
 				"trng": {
 					"Tagline": "TRLE plus plugins",

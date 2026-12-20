@@ -26,6 +26,15 @@
     "scriptDirectory": "Script",
     "pluginsDirectory": "Plugins"
   },
+  "trngce": {
+    "engine": "trngce",
+    "engineExecutable": "Engine/tomb4.exe",
+    "launcher": "PLAY.exe",
+    "projectName": "Fixture Project",
+    "levelsDirectory": "Levels",
+    "scriptDirectory": "Script",
+    "pluginsDirectory": "Plugins"
+  },
   "tr2main": {
     "engine": "tr2main",
     "engineExecutable": "Engine/Tomb2.exe",

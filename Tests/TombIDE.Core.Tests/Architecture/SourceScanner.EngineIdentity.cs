@@ -19,7 +19,7 @@ internal static partial class SourceScanner
 	// The members whose value is an engine: the Engine of a project document, a detection or a project, and the Family and Trx of an engine definition.
 	private static readonly string[] s_engineMembers = ["Engine", "Family", "Trx"];
 
-	private static readonly string[] s_engineIdLiterals = ["ten", "trle", "trng", "tr1x", "tr2x", "tr3x", "tr2main", "tomb3"];
+	private static readonly string[] s_engineIdLiterals = ["ten", "trle", "trng", "trngce", "tr1x", "tr2x", "tr3x", "tr2main", "tomb3"];
 
 	// The methods that compare their receiver or an argument with another value, or look something up by it.
 	private static readonly string[] s_comparingMethods =

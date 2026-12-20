@@ -71,6 +71,8 @@
     <!-- The level badges of the engines, shown after the name of a project. -->
     <Resource Include="Resources\Badges\TEN_LVL.png" />
     <Resource Include="Resources\Badges\TRNG_LVL.png" />
+    <!-- The badge of TRNG Community Edition is a copy of the TRNG badge until the engine has a badge of its own. -->
+    <Resource Include="Resources\Badges\TRNGCE_LVL.png" />
     <Resource Include="Resources\Badges\TR1_LVL.png" />
     <Resource Include="Resources\Badges\TR2_LVL.png" />
     <Resource Include="Resources\Badges\TR3_LVL.png" />

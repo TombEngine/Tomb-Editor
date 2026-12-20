@@ -79,6 +79,15 @@ public class TrxVersionTests
 	}
 
 	[TestMethod]
+	public void TheCommunityEditionReadsItsVersionFromItsOwnLibrary_NotFromTheOneOfTrng()
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trngce);
+
+		Assert.AreEqual(new Version(1, 0, 2, 0), InstalledVersionReader.Read(EngineCatalog.BuiltIn.Get(EngineIds.Trngce), fixture.Absolute("Engine")));
+	}
+
+	[TestMethod]
 	public void TheTrleHasAConstantVersionAndNeedsNoFile()
 	{
 		Assert.AreEqual(new Version(1, 0), InstalledVersionReader.Read(EngineCatalog.BuiltIn.Get(EngineIds.Trle), Path.Combine(Path.GetTempPath(), "does-not-exist")));
