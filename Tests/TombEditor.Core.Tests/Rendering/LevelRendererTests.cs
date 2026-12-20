@@ -817,6 +817,57 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void GhostHandlesUnfoldFromFloorCenterAndLeaveTheActiveCornerHollow()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(2, 2), SelectedFloor = true };
+        room.AddObject(level, ghost);
+        var center = ghost.Center(true);
+        var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        bool Filled(Vector3 point, float unfold, bool selected = true, bool icons = false, bool preview = false)
+        {
+            // Clip the opposite face so only the handle at this height can cover the center.
+            var projection = Matrix4x4.CreateTranslation(-point) * Matrix4x4.CreateRotationX(MathF.PI / 2.0f) *
+                Matrix4x4.CreateScale(1.0f / 256.0f, 1.0f / 256.0f, 1.0f / 512.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, false,
+                false, false, false, EditorMode.FaceEdit, 10, highlighted: selected ? HighlightedObjects.Create(ghost) : null,
+                showGhostBlocks: true, ghostBlockColor: Vector4.One, ghostBlockUnfold: unfold, useServiceSprites: icons, cameraPreview: preview);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return pixels[(32 * 65 + 32) * 4 + 3] != 0;
+        }
+
+        room.BuildGeometry();
+        Assert.IsTrue(Filled(center, 1.0f, selected: false));
+        Assert.IsFalse(Filled(center, 1.0f, selected: false, preview: true));
+        Assert.IsTrue(Filled(center, 1.0f, selected: false, icons: true));
+        Assert.IsFalse(Filled(center, 1.0f, selected: false, icons: true, preview: true));
+        Assert.IsTrue(Filled(center, 0.0f));
+        Assert.IsFalse(Filled(center, 1.0f));
+        var floor = ghost.ControlPositions(true);
+        var ceiling = ghost.ControlPositions(false);
+
+        foreach (var corner in floor.Concat(ceiling))
+            Assert.IsTrue(Filled(corner, 1.0f));
+
+        ghost.SelectedCorner = SectorEdge.XpZn;
+        Assert.IsFalse(Filled(floor[2], 1.0f));
+        Assert.IsTrue(Filled(ceiling[2], 1.0f));
+        Assert.IsTrue(Filled(floor[1], 1.0f));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void FlybyGuideTracksHorizontalFovAndRollAndHidesInPreview()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

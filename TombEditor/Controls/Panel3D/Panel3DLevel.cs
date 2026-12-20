@@ -68,6 +68,7 @@ public partial class Panel3D
             flybyPathSequence: TryGetSelectedFlybySequence(out int sequence) ? sequence : -1,
             volumeColor: _editor.Configuration.UI_ColorScheme.ColorTrigger,
             ghostBlockColor: _editor.Configuration.UI_ColorScheme.ColorFloor,
+            ghostBlockUnfold: _movementTimer.Mode == AnimationMode.GhostBlockUnfold ? _movementTimer.MoveMultiplier : 1.0f,
             showExtraBlendingModes: ShowExtraBlendingModes,
             hideTransparentFaces: HideTransparentFaces,
             bilinearFilter: BilinearFilter,

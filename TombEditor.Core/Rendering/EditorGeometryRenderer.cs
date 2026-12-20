@@ -67,7 +67,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // Colour palette (RGBA8). Matches the legacy renderer's at-a-glance hues.
     private const uint RoomBoundsColor = 0xFF_C8_C8_C8u; // light grey
-    private const uint GhostColor      = 0xFF_40_D0_FFu;  // cyan
     private const uint BBoxColor       = 0xFF_30_FF_30u;  // green
     private const uint HeightColor     = 0xFF_FF_FF_FFu;  // white
     private const uint SplitColor      = 0xFF_00_A0_FFu;  // orange
@@ -332,7 +331,12 @@ internal sealed class EditorGeometryRenderer : IDisposable
                 foreach (var ghost in room.GhostBlocks)
                 {
                     bool gsel = highlighted != null && highlighted.Contains(ghost);
-                    EmitGhostBlock(v, ref n, ghost, gsel ? selRgba : GhostColor);
+                    if (gsel && ghost.SelectedCorner is { } corner)
+                    {
+                        var center = ghost.ControlPositions(ghost.SelectedFloor)[(int)corner];
+                        var radius = new Vector3(GhostHandleRadius);
+                        EmitBoxMinMax(v, ref n, center - radius, center + radius, GhostHandleColor(scene.GhostBlockColor));
+                    }
                 }
         }
 
@@ -506,35 +510,31 @@ internal sealed class EditorGeometryRenderer : IDisposable
             Line(v, ref n, centre + edges[i] * radius, centre + edges[i + 1] * radius, color);
     }
 
-    // ---- Ghost blocks -------------------------------------------------------
+    private const float GhostHandleRadius = 128.0f;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitGhostBlock(Span<LineVertex> v, ref int n, GhostBlockInstance ghost, uint color)
+    private static uint GhostHandleColor(Vector4 color) =>
+        PackRgba(new Vector4(color.X * 0.5f, color.Y * 0.5f, color.Z * 0.5f, 1.0f));
+
+    private static void EmitGhostHandles(Span<LineVertex> vertices, ref int count, GhostBlockInstance ghost, Vector4 color, float unfold)
     {
-        Vector3[]? floor;
-        Vector3[]? ceiling;
-        try
+        uint tint = GhostHandleColor(color);
+        bool opening = unfold < 1.0f && ghost.SelectedCorner is null;
+        var origin = opening ? ghost.Center(true) : default;
+
+        for (int face = 0; face < 2; face++)
         {
-            floor   = ghost.ControlPositions(true);
-            ceiling = ghost.ControlPositions(false);
+            bool floor = face == 0;
+            var corners = ghost.ControlPositions(floor);
+
+            for (int i = 0; i < corners.Length; i++)
+            {
+                if (ghost.SelectedFloor == floor && ghost.SelectedCorner is { } selected && (int)selected == i)
+                    continue;
+
+                var center = opening ? Vector3.Lerp(origin, corners[i], unfold) : corners[i];
+                EmitSolidBox(vertices, ref count, Matrix4x4.CreateTranslation(center), new Vector3(GhostHandleRadius), tint);
+            }
         }
-        catch { return; }
-        if (floor == null || ceiling == null || floor.Length < 4 || ceiling.Length < 4) return;
-
-        // ControlPositions order: [0]=XnZn [1]=XpZp [2]=XpZn [3]=XnZp.
-        // Walk the perimeter XnZn   XpZn   XpZp   XnZp.
-        EmitQuad(v, ref n, floor[0],   floor[2],   floor[1],   floor[3],   color);
-        EmitQuad(v, ref n, ceiling[0], ceiling[2], ceiling[1], ceiling[3], color);
-        for (int i = 0; i < 4; i++)
-            Line(v, ref n, floor[i], ceiling[i], color);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitQuad(Span<LineVertex> v, ref int n,
-                                 Vector3 a, Vector3 b, Vector3 c, Vector3 d, uint color)
-    {
-        Line(v, ref n, a, b, color); Line(v, ref n, b, c, color);
-        Line(v, ref n, c, d, color); Line(v, ref n, d, a, color);
     }
 
     // Solid translucent body for a ghost block - ported from the legacy
@@ -772,6 +772,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
                 foreach (var ghost in room.GhostBlocks)
                 {
                     bool gsel = highlighted != null && highlighted.Contains(ghost);
+                    if (gsel)
+                        EmitGhostHandles(v, ref n, ghost, scene.GhostBlockColor, scene.GhostBlockUnfold);
+
                     EmitGhostBlockBody(v, ref n, ghost, scene.GhostBlockColor, gsel);
                 }
         }

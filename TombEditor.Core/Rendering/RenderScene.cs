@@ -75,6 +75,7 @@ public readonly struct RenderScene
     public readonly bool BilinearFilter;
     public readonly bool ShowBrushTextures;
     public readonly bool ShowGhostBlocks;
+    public readonly bool ShowGhostMarkers;
     public readonly bool ShowVolumeMarkers;
     public readonly bool ShowVolumeGeometry;
     public readonly bool ShowBoundingBoxes;
@@ -95,6 +96,7 @@ public readonly struct RenderScene
     // Editor's configured ColorFloor - base colour for the ghost-block solid
     // body fill (derived shades match the legacy DrawGhostBlockBodies formula).
     public readonly Vector4 GhostBlockColor;
+    public readonly float GhostBlockUnfold;
 
     public RenderScene(
         Level             level,
@@ -144,7 +146,8 @@ public readonly struct RenderScene
         bool useServiceSprites = true,
         OverlayFont labelFont = default,
         ObjectTextureQuality objectQuality = ObjectTextureQuality.High,
-        bool cameraPreview = false)
+        bool cameraPreview = false,
+        float ghostBlockUnfold = 1.0f)
     {
         Level                         = level;
         Camera                        = camera;
@@ -177,6 +180,7 @@ public readonly struct RenderScene
         LabelFont                     = labelFont;
         ObjectQuality                 = objectQuality;
         ShowGhostBlocks               = showGhostBlocks;
+        ShowGhostMarkers              = showGhostBlocks && !cameraPreview;
         ShowVolumeMarkers             = showVolumes && !cameraPreview;
         ShowVolumeGeometry            = showVolumes && level.IsTombEngine;
         ShowBoundingBoxes             = showBoundingBoxes;
@@ -188,6 +192,7 @@ public readonly struct RenderScene
         FlybyPathSequence             = flybyPathSequence;
         VolumeColor                   = volumeColor;
         GhostBlockColor               = ghostBlockColor;
+        GhostBlockUnfold              = ghostBlockUnfold;
         ShowRealTintForObjects = showRealTintForObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
         HideObjectSelection = hideObjectSelection;

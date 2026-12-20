@@ -339,13 +339,14 @@ public sealed class LevelRenderer : IDisposable
 
             ServiceObjectRenderer.SelectionOverlay selectedIcons = default;
 
-            if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers))
+            if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers || scene.ShowGhostMarkers))
                 selectedIcons = _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
                                  scene.Camera.GetPosition(),
                                  scene.Highlighted, scene.SelectionTint,
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
-                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter, gameSprites);
+                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter, gameSprites,
+                                 scene.ShowGhostMarkers, scene.GhostBlockColor);
 
             gameSprites?.DrawThrough(cl, 0.0f);
 
