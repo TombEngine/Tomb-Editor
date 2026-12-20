@@ -1,3 +1,4 @@
+using DrawingPoint = System.Drawing.Point;
 using System;
 using System.Diagnostics;
 using System.Numerics;
@@ -29,8 +30,7 @@ public abstract class PanelItemPreview : RenderingPanel
     private readonly Stopwatch _tickClock = Stopwatch.StartNew();
     private TimeSpan _lastTick;
     private float _rotationFactor;
-    private float _lastX;
-    private float _lastY;
+    private DrawingPoint _lastMousePosition;
 
     /// <summary>Gets or sets the object displayed by this viewport.</summary>
     public IWadObject? CurrentObject
@@ -204,8 +204,7 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseDown(PointerEventArgs e)
     {
         base.OnMouseDown(e);
-        _lastX = e.X;
-        _lastY = e.Y;
+        _lastMousePosition = e.Location;
         if (CurrentObject is not WadSpriteSequence && e.Button != PointerButtons.Left)
         {
             _animationTimer.Stop();
@@ -227,20 +226,10 @@ public abstract class PanelItemPreview : RenderingPanel
         if (CurrentObject is null || (e.Button != PointerButtons.Right && e.Button != PointerButtons.Middle))
             return;
 
-        float deltaX = (e.X - _lastX) / Height;
-        float deltaY = (e.Y - _lastY) / Height;
-        _lastX = e.X;
-        _lastY = e.Y;
-        if (e.Button == PointerButtons.Right)
-        {
-            if (ModifierKeys.HasFlag(EditorKey.Control))
-                Camera.Zoom(-deltaY * NavigationSpeedMouseZoom);
-            else if (!ModifierKeys.HasFlag(EditorKey.Shift))
-                Camera.Rotate(deltaX * NavigationSpeedMouseRotate, -deltaY * NavigationSpeedMouseRotate);
-        }
-
-        if ((e.Button == PointerButtons.Right && ModifierKeys.HasFlag(EditorKey.Shift)) || e.Button == PointerButtons.Middle)
-            Camera.MoveCameraPlane(new Vector3(deltaX, deltaY, 0.0f) * NavigationSpeedMouseTranslate);
+        var delta = Delta(e.Location, _lastMousePosition);
+        _lastMousePosition = e.Location;
+        ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys,
+            NavigationSpeedMouseRotate, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate);
 
         Invalidate();
     }

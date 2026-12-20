@@ -1,5 +1,6 @@
 #nullable enable
 
+using DrawingPoint = System.Drawing.Point;
 using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
 using System;
@@ -140,8 +141,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
     private WadToolClass? _tool;
 
     // Interaction state
-    private float _lastX;
-    private float _lastY;
+    private DrawingPoint _lastMousePosition;
     private bool _drawGizmo;
     private bool _drawLights;
     private WadLight? _selectedLight;
@@ -355,8 +355,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
         Invalidate();
 
-        _lastX = e.X;
-        _lastY = e.Y;
+        _lastMousePosition = e.Location;
     }
 
     protected override void OnKeyDown(EditorKeyEventArgs e)
@@ -399,24 +398,10 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
-            // Use height for X coordinate because the camera FOV per pixel is defined by the height.
-            float deltaX = (e.X - _lastX) / Height;
-            float deltaY = (e.Y - _lastY) / Height;
-
-            _lastX = e.X;
-            _lastY = e.Y;
-
-            if (e.Button == PointerButtons.Right)
-            {
-                if ((ModifierKeys & EditorKey.Control) == EditorKey.Control)
-                    Camera.Zoom(-deltaY * Configuration.RenderingItem_NavigationSpeedMouseZoom);
-                else if ((ModifierKeys & EditorKey.Shift) != EditorKey.Shift)
-                    Camera.Rotate(deltaX * Configuration.RenderingItem_NavigationSpeedMouseRotate,
-                                 -deltaY * Configuration.RenderingItem_NavigationSpeedMouseRotate);
-            }
-            if ((e.Button == PointerButtons.Right && (ModifierKeys & EditorKey.Shift) == EditorKey.Shift) ||
-                 e.Button == PointerButtons.Middle)
-                Camera.MoveCameraPlane(new Vector3(deltaX, deltaY, 0) * Configuration.RenderingItem_NavigationSpeedMouseTranslate);
+            var delta = Delta(e.Location, _lastMousePosition);
+            _lastMousePosition = e.Location;
+            ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, Configuration.RenderingItem_NavigationSpeedMouseRotate,
+                Configuration.RenderingItem_NavigationSpeedMouseZoom, Configuration.RenderingItem_NavigationSpeedMouseTranslate);
 
             Invalidate();
         }

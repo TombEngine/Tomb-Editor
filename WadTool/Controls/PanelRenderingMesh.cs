@@ -587,20 +587,10 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
-            // Warp cursor
             var delta = WarpMouseCursor(e.Location, _lastMousePosition);
-
-            if (e.Button == PointerButtons.Right)
-            {
-                if ((ModifierKeys & EditorKey.Control) == EditorKey.Control)
-                    Camera.Zoom(-delta.Y * _tool.Configuration.RenderingItem_NavigationSpeedMouseZoom);
-                else if ((ModifierKeys & EditorKey.Shift) != EditorKey.Shift)
-                    Camera.Rotate(delta.X * _tool.Configuration.RenderingItem_NavigationSpeedMouseRotate,
-                                 -delta.Y * _tool.Configuration.RenderingItem_NavigationSpeedMouseRotate);
-            }
-            if ((e.Button == PointerButtons.Right && (ModifierKeys & EditorKey.Shift) == EditorKey.Shift) ||
-                 e.Button == PointerButtons.Middle)
-                Camera.MoveCameraPlane(new Vector3(delta.X, delta.Y, 0) * _tool.Configuration.RenderingItem_NavigationSpeedMouseTranslate);
+            var config = _tool.Configuration;
+            ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, config.RenderingItem_NavigationSpeedMouseRotate,
+                config.RenderingItem_NavigationSpeedMouseZoom, config.RenderingItem_NavigationSpeedMouseTranslate);
 
             Invalidate();
         }

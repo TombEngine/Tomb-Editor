@@ -3,6 +3,7 @@
 using System;
 using System.Drawing;
 using System.Numerics;
+using TombLib.Graphics;
 
 namespace TombLib.Input;
 
@@ -27,6 +28,24 @@ public static class ViewportMotion
         }
 
         return (delta / viewport.Height, position);
+    }
+
+    /// <summary>Applies an object preview drag. Control and Shift together zoom and pan in that order.</summary>
+    public static void Navigate(ArcBallCamera camera, Vector2 delta, PointerButtons button, EditorKey modifiers,
+        float rotationSpeed, float zoomSpeed, float panSpeed)
+    {
+        bool shift = (modifiers & EditorKey.Shift) != 0;
+
+        if (button == PointerButtons.Right)
+        {
+            if ((modifiers & EditorKey.Control) != 0)
+                camera.Zoom(-delta.Y * zoomSpeed);
+            else if (!shift)
+                camera.Rotate(delta.X * rotationSpeed, -delta.Y * rotationSpeed);
+        }
+
+        if (button == PointerButtons.Middle || (button == PointerButtons.Right && shift))
+            camera.MoveCameraPlane(new Vector3(delta, 0.0f) * panSpeed);
     }
 
     private static int Wrap(int coordinate, int extent)
