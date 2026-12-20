@@ -3,7 +3,6 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Commands.Mcp;
 using System;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
@@ -54,7 +53,7 @@ internal sealed class AgentBridgeController(
 
 		// The question that asks the user about an agent speaks the language of the studio.
 		if (prompt is AgentApprovalPrompt approval)
-			approval.Texts = CreateApprovalTexts();
+			approval.Texts = AgentApprovalWording.Create(localization);
 
 		settings.SettingChanged += HandleSettingChanged;
 		_isStarted = true;
@@ -147,32 +146,6 @@ internal sealed class AgentBridgeController(
 			AgentBridgeStartOutcome.NoUiDispatcher or AgentBridgeStartOutcome.NoApprovalPrompt => localization["~TombIDE.Agent.NotReady"],
 			_ => localization.Format("~TombIDE.Agent.StartFailed", result.Message ?? result.Outcome.ToString())
 		};
-
-	private AgentApprovalTexts CreateApprovalTexts()
-		=> new()
-		{
-			Caption = localization["~TombIDE.Agent.Approval.Caption"],
-			AllowOnce = localization["~TombIDE.Agent.Approval.AllowOnce"],
-			AllowForSession = localization["~TombIDE.Agent.Approval.AllowForSession"],
-			Refuse = localization["~TombIDE.Agent.Approval.Refuse"],
-			FormatMessage = FormatApproval
-		};
-
-	private string FormatApproval(AgentApprovalRequest request)
-	{
-		var text = new StringBuilder();
-
-		_ = text.AppendLine(localization["~TombIDE.Agent.Approval.Intro"]).AppendLine();
-		_ = text.AppendLine(localization.Format("~TombIDE.Agent.Approval.Command", request.Title, request.CommandId));
-
-		if (!string.IsNullOrWhiteSpace(request.Description))
-			_ = text.AppendLine(localization.Format("~TombIDE.Agent.Approval.WhatItDoes", request.Description));
-
-		if (request.ArgumentsText is { } arguments)
-			_ = text.AppendLine(localization.Format("~TombIDE.Agent.Approval.Arguments", arguments));
-
-		return text.AppendLine().Append(localization.Format("~TombIDE.Agent.Approval.Claim", request.ClientName)).ToString();
-	}
 
 	private CommandDescriptor CreateCopySetupCommand()
 		=> CommandDescriptor

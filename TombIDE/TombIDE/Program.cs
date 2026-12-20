@@ -11,6 +11,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using TombIDE.Agent;
 using TombIDE.Core;
 using TombIDE.Core.Hosting;
 using TombIDE.Core.Recents;
@@ -48,11 +49,12 @@ internal static class Program
 	[STAThread]
 	private static int Main(string[] args)
 	{
-		// An agent starts this executable with the relay switch and speaks MCP over its standard input and output; no window may be created and no WPF type may load first. The
+		// An agent starts this executable with the relay switch (followed by "projects" for the bridge of the shell, alone for the bridge of the studio) and speaks MCP over its standard
+		// input and output; no window may be created and no WPF type may load first. The
 		// runtime loads the types that a method names when it compiles the method, so the rest of the start is in methods of their own. Nothing before this check may touch the
 		// UI libraries.
 		if (AgentBridgeRelay.IsRequested(args))
-			return AgentBridgeRelay.Run();
+			return AgentBridgeRelay.Run(ProjectAgentRelay.SelectBridge(args));
 
 		// Velopack runs its hooks in the main executable (Tomb Editor) only; here it only notes the start.
 		SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombIDE, args).Run();
@@ -175,8 +177,8 @@ internal static class Program
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
 		ServiceCollection services = ShellApplication.Initialize(themeOptions, ShellDialogs.Register);
 
-		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there.
-		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment);
+		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there. The commands of an agent use the services of both.
+		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment).AddTombIdeAgent();
 
 		_ = services.Replace(ServiceDescriptor.Singleton<IIdeSettingsStore>(settings));
 
@@ -333,6 +335,9 @@ internal static class Program
 
 		// The automatic check for updates waits a few seconds more, so that it never competes with the start; the title bar shows an update that it finds.
 		provider.GetRequiredService<AppUpdateMonitor>().Start();
+
+		// The agent bridge of the projects reads its settings and starts when they say so; it is off by default.
+		_ = provider.GetRequiredService<ProjectAgentController>().StartAsync();
 
 		string[] files = [.. options.Files];
 

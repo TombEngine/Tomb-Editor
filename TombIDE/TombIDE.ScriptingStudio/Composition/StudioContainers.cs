@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -8,6 +10,7 @@ using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -36,6 +39,7 @@ public sealed class StudioContainers : IAsyncDisposable
 	private readonly ServiceProvider _user;
 	private readonly AccountRoutedSettingsStore _settings;
 	private readonly NamedLayoutStore _layouts;
+	private readonly SettingsService _userSettings;
 	private readonly List<StudioContainer> _open = [];
 	private readonly object _gate = new();
 
@@ -52,7 +56,20 @@ public sealed class StudioContainers : IAsyncDisposable
 		_user = Build(shareUserServices: false);
 		_settings = _user.GetRequiredService<AccountRoutedSettingsStore>();
 		_layouts = _user.GetRequiredService<NamedLayoutStore>();
+		_userSettings = new SettingsService(
+			_user.GetRequiredService<ISettingsRegistry>(),
+			_settings,
+			projectStore: null,
+			_user.GetRequiredService<ILoggerFactory>().CreateLogger<SettingsService>(),
+			_user.GetService<IUiDispatcher>() is { } dispatcher ? StudioSettingsServiceCollectionExtensions.CreatePost(dispatcher) : null);
 	}
+
+	/// <summary>
+	/// Gets the settings of the user that belong to no project: the user scope over the stores that every studio shares, so a change that the Options window of any studio writes is seen here.
+	/// The bridge of the shell reads the switch and the permissions of the agent bridges here (<see cref="Agent.AgentSettings"/>), with no project open as well; call
+	/// <see cref="ISettings.ReloadAsync"/> once before the values are read, because nothing reads the files before the first studio starts.
+	/// </summary>
+	public ISettings UserSettings => _userSettings;
 
 	/// <summary>
 	/// Makes the container of the studio of one project. Call it on the UI thread.
@@ -99,7 +116,11 @@ public sealed class StudioContainers : IAsyncDisposable
 	/// </summary>
 	/// <returns>A task that is complete when the shared services ended.</returns>
 	public async ValueTask DisposeAsync()
-		=> await _user.DisposeAsync().ConfigureAwait(false);
+	{
+		_userSettings.Dispose();
+
+		await _user.DisposeAsync().ConfigureAwait(false);
+	}
 
 	private void Forget(StudioContainer container)
 	{

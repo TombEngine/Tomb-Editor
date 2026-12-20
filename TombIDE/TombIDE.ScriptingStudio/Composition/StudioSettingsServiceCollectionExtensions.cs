@@ -72,7 +72,7 @@ public static class StudioSettingsServiceCollectionExtensions
 	}
 
 	// A write or a reload can finish on a pool thread; the notifications reach every handler on the UI thread, without a hop when they already are there.
-	private static Action<Action> CreatePost(IUiDispatcher dispatcher)
+	internal static Action<Action> CreatePost(IUiDispatcher dispatcher)
 		=> action =>
 		{
 			if (dispatcher.CheckAccess())

@@ -616,6 +616,10 @@
 					"Description": "Lets an agent run the build of the script. A build saves every modified file first, as the Build command does. The errors come back through the problems list.",
 					"Title": "Agent: build the script"
 				},
+				"buildLevels": {
+					"Description": "Lets an agent build one level or every level of a project with Tomb Editor, as Re-build Level does. The build shows in the Output pane of the Level Manager.",
+					"Title": "Agent: build the levels"
+				},
 				"findInFiles": {
 					"Description": "Lets an agent search the files of the script folder for a text or a regular expression (unsaved text included).",
 					"Title": "Agent: find in files"
@@ -628,9 +632,25 @@
 					"Description": "Lets an agent read the problems of the open documents and of the whole project.",
 					"Title": "Agent: list the problems"
 				},
+				"manageLevels": {
+					"Description": "Lets an agent create a level, import a level from a .prj2 file, and add the script entry and the string of a level. The level files and the scripts are written at once and are not undone with Undo.",
+					"Title": "Agent: create and import levels"
+				},
+				"managePlugins": {
+					"Description": "Lets an agent install a plugin from a zip file or a folder, and remove a plugin from a project (its files go into the recycle bin).",
+					"Title": "Agent: install and remove plugins"
+				},
+				"manageProjects": {
+					"Description": "Lets an agent create a project from an engine, open a project, close a project that has no unsaved documents, and rename a project. Creating a project writes a new folder; nothing else is deleted.",
+					"Title": "Agent: create, open, close and rename projects"
+				},
 				"openFile": {
 					"Description": "Lets an agent open a file of the project in a tab. It cannot open a file outside the script folder.",
 					"Title": "Agent: open a file"
+				},
+				"playGame": {
+					"Description": "Lets an agent start the game of a project, stop it (every program that runs from the engine folder of the project), and read the logs that the game writes.",
+					"Title": "Agent: start and stop the game, read its log"
 				},
 				"proposeChange": {
 					"Description": "Lets an agent propose a change to documents. You review the change in a window and accept or reject it; an accepted change stays unsaved and is one undo step.",
@@ -639,6 +659,10 @@
 				"readDocument": {
 					"Description": "Lets an agent read the active document, its selection, the visible lines and the list of open documents.",
 					"Title": "Agent: read the active document"
+				},
+				"readProjects": {
+					"Description": "Lets an agent read the open projects and the projects of the start page, the engines that a new project can use, and the settings, levels, plugins and level script entries of an open project.",
+					"Title": "Agent: read the projects"
 				}
 			},
 			"enabled": {

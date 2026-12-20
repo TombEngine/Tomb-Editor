@@ -8,7 +8,8 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The settings of the agent bridge: the switch that starts it, and the explicit list of what an agent may do, one setting for each thing.
+/// The settings of the agent bridges of TombIDE: the switch that starts them, and the explicit list of what an agent may do, one setting for each thing. The bridge of the studio (the scripts)
+/// and the bridge of the shell (the projects) follow the same switch and read the same list.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -29,7 +30,13 @@ public static class AgentSettings
 		["agent.allow.build"] = "Lets an agent run the build of the script. A build saves every modified file first, as the Build command does. The errors come back through the problems list.",
 		["agent.allow.findInFiles"] = "Lets an agent search the files of the script folder for a text or a regular expression (unsaved text included).",
 		["agent.allow.goTo"] = "Lets an agent move the caret to a line and character, select a range and scroll a line into view. Going to a place in a file opens the file and makes it the active document, so together with reading the active document it reaches every file of the script folder.",
-		["agent.allow.proposeChange"] = "Lets an agent propose a change to documents. You review the change in a window and accept or reject it; an accepted change stays unsaved and is one undo step."
+		["agent.allow.proposeChange"] = "Lets an agent propose a change to documents. You review the change in a window and accept or reject it; an accepted change stays unsaved and is one undo step.",
+		["agent.allow.readProjects"] = "Lets an agent read the open projects and the projects of the start page, the engines that a new project can use, and the settings, levels, plugins and level script entries of an open project.",
+		["agent.allow.manageProjects"] = "Lets an agent create a project from an engine, open a project, close a project that has no unsaved documents, and rename a project. Creating a project writes a new folder; nothing else is deleted.",
+		["agent.allow.manageLevels"] = "Lets an agent create a level, import a level from a .prj2 file, and add the script entry and the string of a level. The level files and the scripts are written at once and are not undone with Undo.",
+		["agent.allow.managePlugins"] = "Lets an agent install a plugin from a zip file or a folder, and remove a plugin from a project (its files go into the recycle bin).",
+		["agent.allow.buildLevels"] = "Lets an agent build one level or every level of a project with Tomb Editor, as Re-build Level does. The build shows in the Output pane of the Level Manager.",
+		["agent.allow.playGame"] = "Lets an agent start the game of a project, stop it (every program that runs from the engine folder of the project), and read the logs that the game writes."
 	}.ToFrozenDictionary();
 
 	/// <summary>
@@ -64,8 +71,27 @@ public static class AgentSettings
 	/// <summary>Gets the permission to propose a change that the user reviews.</summary>
 	public static SettingDescriptor<bool> AllowProposeChange { get; } = Create("agent.allow.proposeChange", "~TombIDE.Settings.agent.allow.proposeChange", "Agent: propose a change (you review it)");
 
+	/// <summary>Gets the permission to read the projects, their levels, plugins and level script entries.</summary>
+	public static SettingDescriptor<bool> AllowReadProjects { get; } = Create("agent.allow.readProjects", "~TombIDE.Settings.agent.allow.readProjects", "Agent: read the projects");
+
+	/// <summary>Gets the permission to create, open, close and rename projects.</summary>
+	public static SettingDescriptor<bool> AllowManageProjects { get; } = Create("agent.allow.manageProjects", "~TombIDE.Settings.agent.allow.manageProjects", "Agent: create, open, close and rename projects");
+
+	/// <summary>Gets the permission to create and import levels and to add their script entries.</summary>
+	public static SettingDescriptor<bool> AllowManageLevels { get; } = Create("agent.allow.manageLevels", "~TombIDE.Settings.agent.allow.manageLevels", "Agent: create and import levels");
+
+	/// <summary>Gets the permission to install and remove plugins.</summary>
+	public static SettingDescriptor<bool> AllowManagePlugins { get; } = Create("agent.allow.managePlugins", "~TombIDE.Settings.agent.allow.managePlugins", "Agent: install and remove plugins");
+
+	/// <summary>Gets the permission to build levels with Tomb Editor.</summary>
+	public static SettingDescriptor<bool> AllowBuildLevels { get; } = Create("agent.allow.buildLevels", "~TombIDE.Settings.agent.allow.buildLevels", "Agent: build the levels");
+
+	/// <summary>Gets the permission to start and stop the game and read its logs.</summary>
+	public static SettingDescriptor<bool> AllowPlayGame { get; } = Create("agent.allow.playGame", "~TombIDE.Settings.agent.allow.playGame", "Agent: start and stop the game, read its log");
+
 	/// <summary>
 	/// Gets what each permission lets an agent run: the ids of the commands that the setting names. The ids of the editor commands are those of <c>Nickelony.CodeKit.Editor.Commands</c>.
+	/// The permissions of the projects, the levels, the plugins and the game are for the bridge of the shell, the others for the bridge of the studio; each bridge finds only its own commands.
 	/// </summary>
 	public static IReadOnlyList<(SettingDescriptor<bool> Setting, string[] CommandIds)> Permissions { get; } =
 	[
@@ -75,7 +101,13 @@ public static class AgentSettings
 		(AllowBuild, [AgentCommandIds.Build]),
 		(AllowFindInFiles, [AgentCommandIds.FindInFiles]),
 		(AllowGoTo, [AgentCommandIds.GoTo, AgentCommandIds.Select, AgentCommandIds.RevealLine]),
-		(AllowProposeChange, [AgentCommandIds.ProposeChange])
+		(AllowProposeChange, [AgentCommandIds.ProposeChange]),
+		(AllowReadProjects, [AgentCommandIds.ListProjects, AgentCommandIds.ListProjectTemplates, AgentCommandIds.GetProject, AgentCommandIds.ListLevels, AgentCommandIds.GetLevelScript, AgentCommandIds.ListPlugins]),
+		(AllowManageProjects, [AgentCommandIds.CreateProject, AgentCommandIds.OpenProject, AgentCommandIds.CloseProject, AgentCommandIds.RenameProject]),
+		(AllowManageLevels, [AgentCommandIds.CreateLevel, AgentCommandIds.ImportLevel, AgentCommandIds.AddLevelScript]),
+		(AllowManagePlugins, [AgentCommandIds.InstallPlugin, AgentCommandIds.UninstallPlugin]),
+		(AllowBuildLevels, [AgentCommandIds.BuildLevels]),
+		(AllowPlayGame, [AgentCommandIds.StartGame, AgentCommandIds.StopGame, AgentCommandIds.ReadGameLog])
 	];
 
 	/// <summary>Gets every setting of the agent bridge, in the order of its page.</summary>
