@@ -1,11 +1,13 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-namespace TombEditor.Rendering;
+namespace TombLib.Rendering;
 
 /// <summary>Shared unit-radius geometry for light ranges and spherical trigger volumes.</summary>
-internal static class UnitSphere
+public static class UnitSphere
 {
     private const int Bands = 6;
     private const int Segments = Bands * 2;

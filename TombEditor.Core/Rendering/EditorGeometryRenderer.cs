@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
 
