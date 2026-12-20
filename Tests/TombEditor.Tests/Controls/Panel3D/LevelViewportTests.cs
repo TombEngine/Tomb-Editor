@@ -1,8 +1,11 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Tests.Surfaces;
+using TombLib.Graphics;
+using TombLib.LevelData;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.Controls.Panel3D;
@@ -13,6 +16,71 @@ public sealed class LevelViewportTests
     [TestMethod]
     [TestCategory("Vulkan")]
     public void PickingFollowsTheRenderedCameraWhenTheViewportWidens()
+    {
+        WithViewport((rig, panel, window) =>
+        {
+            var narrow = SampleCamera(panel);
+            bool original = rig.Editor.Configuration.Rendering3D_Antialias;
+            rig.Editor.Configuration.Rendering3D_Antialias = !original;
+            Assert.AreEqual(narrow, SampleCamera(panel), 0.0001f);
+            rig.Editor.Configuration.Rendering3D_Antialias = original;
+            window.Width = 640;
+            var wide = SampleCamera(panel);
+            Assert.IsTrue(wide < narrow, "A wider viewport must widen the picking cone.");
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void VolumeSelectionFollowsItsOwnVisibilityToggle(bool useSprites)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = useSprites;
+            var room = editor.SelectedRoom;
+            var volume = new BoxVolumeInstance { Position = room.GetLocalCenter() };
+            room.AddObject(editor.Level, volume);
+            panel.Camera = new ArcBallCamera(volume.WorldPosition, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+            var marker = new CameraInstance { Position = Vector3.Lerp(volume.WorldPosition, panel.Camera.GetPosition(), 0.3f) - room.WorldPos };
+            room.AddObject(editor.Level, marker);
+
+            panel.ShowOtherObjects = false;
+            panel.ShowVolumes = true;
+            editor.SelectedObject = null;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(volume, editor.SelectedObject);
+
+            editor.SelectedObject = null;
+            panel.ShowOtherObjects = true;
+            panel.ShowVolumes = false;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(marker, editor.SelectedObject);
+
+            editor.SelectedObject = null;
+            panel.ShowOtherObjects = false;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.IsNull(editor.SelectedObject);
+        });
+    }
+
+    private static void ClickCenter(LevelPanel panel)
+    {
+        var size = panel.ClientSize;
+        nint position = ((size.Height / 2) << 16) | (size.Width / 2);
+        SendMessage(panel.Handle, 0x0201, 1, position);
+        SendMessage(panel.Handle, 0x0202, 0, position);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
+
+    private static void WithViewport(Action<SurfaceRig, LevelPanel, Window> verify)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Requires Vulkan validation layers.");
@@ -36,14 +104,7 @@ public sealed class LevelViewportTests
             try
             {
                 window.Show();
-                var narrow = SampleCamera(panel);
-                bool original = rig.Editor.Configuration.Rendering3D_Antialias;
-                rig.Editor.Configuration.Rendering3D_Antialias = !original;
-                Assert.AreEqual(narrow, SampleCamera(panel), 0.0001f);
-                rig.Editor.Configuration.Rendering3D_Antialias = original;
-                window.Width = 640;
-                var wide = SampleCamera(panel);
-                Assert.IsTrue(wide < narrow, "A wider viewport must widen the picking cone.");
+                verify(rig, panel, window);
             }
             finally
             {

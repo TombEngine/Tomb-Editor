@@ -174,12 +174,7 @@ namespace TombEditor.Controls.Panel3D
                         foreach (var mesh in meshes)
                             DoMeshPicking(ref result, ray, instance, mesh, geometry.ObjectMatrix);
                     }
-                    else if (instance is VolumeInstance)
-                    {
-                        if (ShowVolumes)
-                            result = TryPickServiceObject(instance, ray, result, projection);
-                    }
-                    else if (ShowOtherObjects)
+                    else
                         result = TryPickServiceObject(instance, ray, result, projection);
 
                 if (!skipObjects && ShowGhostBlocks)
@@ -248,6 +243,9 @@ namespace TombEditor.Controls.Panel3D
 
         private PickingResult? TryPickServiceObject(PositionBasedObjectInstance instance, Ray ray, PickingResult? result, in BillboardProjection projection)
         {
+            if (instance is VolumeInstance ? !ShowVolumes : !ShowOtherObjects)
+                return result;
+
             float distance;
 
             if (instance is SpriteInstance sprite)
@@ -276,7 +274,7 @@ namespace TombEditor.Controls.Panel3D
                     return result;
                 }
             }
-            else if (ShowOtherObjects)
+            else if (_editor.CameraPreviewMode == CameraPreviewType.None)
             {
                 bool hit = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects
                     ? projection.TryPickMarker(ray, instance.WorldPosition, out distance)
