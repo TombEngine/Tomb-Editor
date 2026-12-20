@@ -80,6 +80,8 @@ public sealed class LevelRenderer : IDisposable
         public int RoomLightMode;
         public float WhiteLighting;
         public Vector3 SelectionOutline;
+        public RectangleInt2 SelectionArea;
+        public RectangleInt2 HighlightArea;
     }
 
     // Packed vertex layout (28 B):
@@ -123,7 +125,7 @@ public sealed class LevelRenderer : IDisposable
 
     private readonly record struct RoomMesh(BufferHandle Vb, int VertexCount, int OpaqueVertexCount);
 
-    private readonly List<RoomMesh> _transparentRooms = [];
+    private readonly List<(RoomMesh Mesh, int FirstInstance)> _transparentRooms = [];
 
     public LevelRenderer(IRhiDevice device, WadSceneGeometry geometry)
     {
@@ -220,6 +222,8 @@ public sealed class LevelRenderer : IDisposable
                 AlphaCutoff = scene.HideTransparentFaces ? 0.01f : -1.0f
             },
             ShowExtraBlendingModes = scene.ShowExtraBlendingModes ? 1.0f : 0.0f,
+            SelectionArea = scene.SelectionArea,
+            HighlightArea = scene.HighlightArea,
             SelectionOutline = new Vector3(selection.X, selection.Y, selection.Z),
             WhiteLighting = scene.LightingMode && scene.ShowLightingWhiteTextureOnly ? 1.0f : 0.0f,
             RoomLightMode = !scene.LightingMode ? -1 : scene.Level.Settings.GameVersion switch
@@ -304,26 +308,29 @@ public sealed class LevelRenderer : IDisposable
                 if (scene.HideHiddenRooms && room.Properties.Hidden) continue;
 
                 var mesh = GetOrCreateRoomMesh(room, scene);
+                // The instance index enables sector overlays only in the active room.
+                int firstInstance = ReferenceEquals(room, scene.SelectedRoom) ? 1 : 0;
+
                 if (mesh.VertexCount > mesh.OpaqueVertexCount)
-                    _transparentRooms.Add(mesh);
+                    _transparentRooms.Add((mesh, firstInstance));
 
                 if (mesh.OpaqueVertexCount == 0)
                     continue;
 
                 _scratchVb[0] = new VertexBufferBinding(mesh.Vb, 0);
                 cl.SetVertexBuffers(_scratchVb);
-                cl.Draw(mesh.OpaqueVertexCount);
+                cl.Draw(mesh.OpaqueVertexCount, firstInstance: firstInstance);
             }
 
             if (_transparentRooms.Count > 0)
                 cl.SetPipeline(_roomTransparentPipeline);
 
-            foreach (var mesh in _transparentRooms)
+            foreach (var (mesh, firstInstance) in _transparentRooms)
             {
                 int transparentCount = mesh.VertexCount - mesh.OpaqueVertexCount;
                 _scratchVb[0] = new VertexBufferBinding(mesh.Vb, 0);
                 cl.SetVertexBuffers(_scratchVb);
-                cl.Draw(transparentCount, 1, mesh.OpaqueVertexCount);
+                cl.Draw(transparentCount, 1, mesh.OpaqueVertexCount, firstInstance);
             }
 
             _objects?.Render(cl, visibleRooms, scene, _atlas);
@@ -389,7 +396,7 @@ public sealed class LevelRenderer : IDisposable
                     if (mesh.VertexCount == 0) continue;
                     _scratchVb[0] = new VertexBufferBinding(mesh.Vb, 0);
                     cl.SetVertexBuffers(_scratchVb);
-                    cl.Draw(mesh.VertexCount);
+                    cl.Draw(mesh.VertexCount, firstInstance: ReferenceEquals(room, scene.SelectedRoom) ? 1 : 0);
                 }
             }
 
@@ -489,18 +496,18 @@ public sealed class LevelRenderer : IDisposable
         }
     }
 
-    /// <summary>Refreshes baked colors and highlights without rescanning the texture regions.</summary>
+    /// <summary>Refreshes baked colors and sector overlays without rescanning the texture regions.</summary>
     internal void InvalidateRoomMesh(Room room)
     {
-        Remove(RenderScene.RoomDrawKind.Geometry);
-        Remove(RenderScene.RoomDrawKind.Texturing);
-        Remove(RenderScene.RoomDrawKind.Lighting);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Geometry);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+    }
 
-        void Remove(RenderScene.RoomDrawKind kind)
-        {
-            if (_roomMeshes.Remove(new RoomMeshKey(room, kind), out var mesh))
-                _device.Destroy(mesh.Vb);
-        }
+    internal void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
+    {
+        if (_roomMeshes.Remove(new RoomMeshKey(room, kind), out var mesh))
+            _device.Destroy(mesh.Vb);
     }
 
     /// <summary>Drop all cached room meshes and the atlas (call on LevelChanged).</summary>
@@ -632,11 +639,10 @@ public sealed class LevelRenderer : IDisposable
             }
 
             uint alphaByte = textured ? Math.Min((uint)ta.BlendMode, 15u) : (overlay ? 255u : 0u);
-            // The low six bits select the atlas layer. The next two mark sector overlays.
-            if (_sectorTextures.HighlightArea.Contains(faceId.Position))
-                layer |= 0x40u;
+            // Keep the 28-byte vertex layout. Each face carries its sector even on shared edges.
+            layer |= (uint)faceId.Position.X << 8 | (uint)faceId.Position.Y << 20;
 
-            if (textured && ta.Texture is not null && _sectorTextures.SelectionArea.Contains(faceId.Position))
+            if (textured && ta.Texture is not null)
                 layer |= 0x80u;
 
             ref int next = ref (textured && ta.BlendMode >= BlendMode.Additive ? ref nextTransparent : ref nextOpaque);

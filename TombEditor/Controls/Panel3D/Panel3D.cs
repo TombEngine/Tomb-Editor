@@ -18,6 +18,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Rendering;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -275,15 +276,15 @@ namespace TombEditor.Controls.Panel3D
             if (obj is Editor.ObjectChangedEvent { ChangeType: not ObjectChangeType.Remove, Object: LightInstance light })
                 _levelRenderer?.InvalidateRoomMesh(light.Room);
 
-            if (obj is Editor.SelectedSectorsChangedEvent or Editor.HighlightedSectorChangedEvent)
-                _levelRenderer?.InvalidateRoomMesh(_editor.SelectedRoom);
+            if (obj is Editor.SelectedSectorsChangedEvent)
+                _levelRenderer?.InvalidateRoomMesh(_editor.SelectedRoom, RenderScene.RoomDrawKind.Geometry);
 
             if (obj is Editor.SelectedRoomChangedEvent selection)
             {
                 if (selection.Previous is { } previous)
-                    _levelRenderer?.InvalidateRoomMesh(previous);
+                    _levelRenderer?.InvalidateRoomMesh(previous, RenderScene.RoomDrawKind.Geometry);
 
-                _levelRenderer?.InvalidateRoomMesh(_editor.SelectedRoom);
+                _levelRenderer?.InvalidateRoomMesh(_editor.SelectedRoom, RenderScene.RoomDrawKind.Geometry);
             }
 
             if (obj is Editor.RoomListChangedEvent ||

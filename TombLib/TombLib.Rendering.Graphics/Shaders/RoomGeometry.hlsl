@@ -31,6 +31,8 @@ cbuffer ViewParams : register(b0)
     #include "LevelView.hlsli"
     float WhiteLighting;
     float3 SelectionOutline;
+    int4 SelectionArea;
+    int4 HighlightArea;
 };
 
 VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
@@ -68,7 +70,7 @@ float ddAny(float value)
 
 #include "LevelOverlay.hlsli"
 
-VsOut vs_main(VsIn input)
+VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
 {
     VsOut o;
     o.PositionCS    = mul(ViewProjection, float4(input.PositionWS, 1.0));
@@ -89,7 +91,19 @@ VsOut vs_main(VsIn input)
     o.Uv            = input.Uv;
     o.GridUv        = input.GridUv;
     o.WorldPosition = input.PositionWS;
-    o.Layer         = input.Layer;
+    o.Layer = input.Layer & 63u;
+
+    if (activeRoom != 0u)
+    {
+        int2 sector = int2((input.Layer >> 8) & 4095u, input.Layer >> 20);
+
+        if (all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
+            o.Layer |= 64u;
+
+        if (all(sector >= SelectionArea.xy) && all(sector <= SelectionArea.zw))
+            o.Layer |= input.Layer & 128u;
+    }
+
     return o;
 }
 

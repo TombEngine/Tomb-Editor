@@ -417,12 +417,11 @@ public sealed class LevelRendererTests
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, 65, 65);
 
-        uint Sample(bool selected, bool highlighted, int x, bool fade = false, bool rebuild = true)
-        {
-            if (rebuild)
-                renderer.InvalidateRoomMesh(room);
+        var otherRoom = new Room(level, 4, 4, Vector3.One);
 
-            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+        uint Sample(bool selected, bool highlighted, int x, bool fade = false, bool active = true)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, active ? room : otherRoom,
                 selected ? sector : default, highlighted ? sector : default, default, colors, false, false,
                 false, fade, false, false, false, false, false, false, false, EditorMode.FaceEdit, 1.5f / 1024.0f);
             var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
@@ -432,16 +431,26 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0x00CC00u, Sample(true, false, 0));
         Assert.AreEqual(0xFF1400u, Sample(true, false, 12));
         Assert.AreEqual(0xFF3333u, Sample(false, true, 12));
+        Assert.AreEqual(0xFF0000u, Sample(true, true, 12, active: false));
         Assert.AreEqual(0xFF0000u, Sample(false, false, 32));
 
         room.Properties.Hidden = true;
         Assert.AreEqual(0x005200u, Sample(true, false, 0, fade: true));
-        Assert.AreEqual(0x00CC00u, Sample(true, false, 0, rebuild: false));
-        Assert.AreEqual(0x660800u, Sample(true, false, 12, fade: true, rebuild: false));
+        Assert.AreEqual(0x00CC00u, Sample(true, false, 0));
+        Assert.AreEqual(0x660800u, Sample(true, false, 12, fade: true));
 
         colors.SectorColorScheme.ColorSelection = new Vector4(0, 0, 1, 1);
         renderer.InvalidateSectorColors();
-        Assert.AreEqual(0x0000FFu, Sample(true, false, 0, rebuild: false));
+        Assert.AreEqual(0x0000FFu, Sample(true, false, 0));
+
+        room.Properties.Hidden = false;
+        var additive = room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
+        additive.BlendMode = BlendMode.Additive;
+        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, additive, additive.DoubleSided);
+        renderer.InvalidateRoomMesh(room);
+
+        Assert.AreEqual(0xFF3333u, Sample(false, true, 12));
+        Assert.AreEqual(0xFF0000u, Sample(false, true, 12, active: false));
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
