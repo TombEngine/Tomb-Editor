@@ -107,4 +107,8 @@ public abstract class PathfindingRules
     /// <param name="overlap">The overlap.</param>
     /// <param name="to">The box the overlap leads to, which exists in the flip state of the zone.</param>
     internal abstract bool CanCross(int zone, PathfindingBox start, PathfindingBox from, PathfindingOverlap overlap, PathfindingBox to);
+
+    /// <summary>Converts a height in the height unit of the engine, such as <see cref="PathfindingBox.Height"/>, to world units.</summary>
+    /// <param name="height">The height in the unit of the engine.</param>
+    public abstract int WorldUnits(int height);
 }

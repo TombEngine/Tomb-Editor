@@ -102,4 +102,7 @@ internal sealed class ClassicPathfindingRules : PathfindingRules
 
     private static short StoredFloor(PathfindingBox box)
         => (short)-LevelData.Clicks.ToWorld(box.Height);
+
+    public override int WorldUnits(int height)
+        => LevelData.Clicks.ToWorld(height);
 }

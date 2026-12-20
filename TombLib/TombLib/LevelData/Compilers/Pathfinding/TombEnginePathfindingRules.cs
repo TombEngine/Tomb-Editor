@@ -98,4 +98,7 @@ internal sealed class TombEnginePathfindingRules : PathfindingRules
     /// <param name="to">The box the overlap leads to.</param>
     public static bool IsAmphibiousTraversable(PathfindingBox from, PathfindingBox to)
         => from.Water && to.Water || from.Shallow && to.Shallow || Math.Abs(from.Height - to.Height) <= LevelData.Clicks.ToWorld(1);
+
+    public override int WorldUnits(int height)
+        => height;
 }
