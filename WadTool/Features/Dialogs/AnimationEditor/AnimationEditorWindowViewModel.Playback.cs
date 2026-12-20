@@ -289,7 +289,7 @@ public partial class AnimationEditorWindowViewModel
                 endVel = GetPreviewVelocity(endVel);
             }
 
-            var shiftX = Vector3.Lerp(startVel, endVel, (float)_frameCount / realRangeNumber);
+            var shiftX = AnimationVelocity.AtFrame(startVel, endVel, _frameCount, realRangeNumber);
             _panel.GridPosition += shiftX;
 
             if (_editor.Tool.Configuration.AnimationEditor_RecoverGridAfterPositionChange)
