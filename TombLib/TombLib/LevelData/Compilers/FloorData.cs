@@ -946,15 +946,18 @@ namespace TombLib.LevelData.Compilers
             return Result;
         }
 
-        private ushort TriangleCollisionGetUnsigned(int Value, Room reportRoom, VectorInt2 reportPos)
+#nullable enable
+        // A corner value of a triangulated surface is a 4-bit unsigned number of clicks (0 to 15).
+        internal ushort TriangleCollisionGetUnsigned(int Value, Room reportRoom, VectorInt2 reportPos)
         {
             if (Value < 0 || Value > 15)
             {
                 _progressReporter.ReportWarn("Triangle collision value outside range in room '" + reportRoom + "' at " + reportPos + ". Triangle is too steep, collision is inaccurate.");
-                Value = Math.Max(Math.Min(Value, 0), 15);
+                Value = Math.Clamp(Value, 0, 15);
             }
             return (ushort)Value;
         }
+#nullable restore
 
         private void BuildFloorDataCollision(RoomSectorShape shape, int oppositeExtreme, bool isCeiling, List<ushort> outFloorData, ref int lastFloorDataFunction,
             Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
