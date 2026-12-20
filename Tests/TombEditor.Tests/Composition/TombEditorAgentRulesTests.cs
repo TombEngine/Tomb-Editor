@@ -7,6 +7,7 @@ using System.Text.Json;
 using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Navigation;
@@ -87,6 +88,8 @@ public class TombEditorAgentRulesTests
         LevelInfoCommandIds.ListVolumes,
         LevelInfoCommandIds.ListEventSets,
         LevelInfoCommandIds.ListTextures,
+        LevelBuildCommandIds.CompileLog,
+        LevelBuildCommandIds.Check,
         SpatialCommandIds.At,
         SpatialCommandIds.Sector,
         SpatialCommandIds.Connection,
@@ -555,8 +558,19 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(LevelFileCommandIds.New, (Selection.InRoom, (_, _) => "{\"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Open, (Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Save, (Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
+        runs.TryAdd(LevelBuildCommandIds.Compile, (Selection.InRoom, static (editor, _) => NoCompile(editor)));
+        runs.TryAdd(LevelBuildCommandIds.CompileLog, (Selection.InRoom, (_, _) => "{\"kinds\": [\"warning\", \"error\"]}"));
+        runs.TryAdd(LevelBuildCommandIds.Check, (Selection.InRoom, (_, _) => "{}"));
 
         return runs;
+    }
+
+    // The compile of the fixture is pointed at a folder that does not exist, so it does not start and writes no game files; it still runs through the agent path and answers.
+    private static string NoCompile(Editor editor)
+    {
+        editor.Level.Settings.GameLevelFilePath = Path.Combine(s_files, "no-such-folder", "fixture.ten");
+
+        return "{}";
     }
 
     // A path in the folder of the files of the runs where no file is yet.

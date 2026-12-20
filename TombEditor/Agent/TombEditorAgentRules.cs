@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Lights;
@@ -23,10 +24,11 @@ namespace TombEditor.Agent;
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
-/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, and the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>.
+/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the level checks
+/// <c>level.check</c> and the log of the last compile <c>level.compile-log</c>.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture and editing an animated set are undo steps of the level settings, like the other edits), and the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
-/// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>). Every one of them takes its rooms, sectors and objects as arguments and never
+/// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>), and the compile of the level into the game files (<c>level.compile</c>, which Auto asks about too). Every one of them takes its rooms, sectors and objects as arguments and never
 /// reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
 /// </para>
@@ -86,6 +88,11 @@ public static class TombEditorAgentRules
         LevelFileCommandIds.New,
         LevelFileCommandIds.Open,
         LevelFileCommandIds.Save,
+
+        // Level build.
+        LevelBuildCommandIds.Compile,
+        LevelBuildCommandIds.CompileLog,
+        LevelBuildCommandIds.Check,
 
         // Space.
         SpatialCommandIds.At,
@@ -183,13 +190,14 @@ public static class TombEditorAgentRules
     /// </summary>
     /// <remarks>
     /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
-    /// writes the files of the user.
+    /// writes the files of the user, and <c>level.compile</c> writes the game files.
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [
         LevelFileCommandIds.New,
         LevelFileCommandIds.Open,
-        LevelFileCommandIds.Save
+        LevelFileCommandIds.Save,
+        LevelBuildCommandIds.Compile
     ];
 
     /// <summary>
