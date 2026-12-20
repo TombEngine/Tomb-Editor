@@ -364,15 +364,18 @@ public sealed class LevelViewportTests
         {
             var orbit = panel.Camera;
             float rotation = orbit.RotationY;
+            nint start = (100 << 16) | 100;
+            nint end = start + 24;
+            SendMessage(panel.Handle, 0x0204, 2, start);
+            Assert.IsTrue(panel.Capture);
             panel.ToggleCameraPreview(true);
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0205, 0, end);
             var preview = panel.Camera;
             Assert.AreNotSame(orbit, preview);
             panel.ToggleFlyMode(true);
             Assert.AreSame(preview, panel.Camera);
             Assert.IsFalse(rig.Editor.FlyMode);
-
-            nint start = (100 << 16) | 100;
-            nint end = start + 24;
 
             void Drag()
             {

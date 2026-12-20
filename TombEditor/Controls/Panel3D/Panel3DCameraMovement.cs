@@ -124,8 +124,7 @@ namespace TombEditor.Controls.Panel3D
             if (_oldCamera is not null || _editor.CameraPreviewMode != CameraPreviewType.None)
                 return;
 
-            _movementTimer.Stop(force: true);
-            CancelPointer();
+            StopOrbitInteraction();
             _lastWindow = GetForegroundWindow();
             _oldCamera = Camera;
             Camera = new FreeCamera(_oldCamera.GetPosition(), _oldCamera.RotationX, _oldCamera.RotationY - MathF.PI,
@@ -166,7 +165,13 @@ namespace TombEditor.Controls.Panel3D
             }
         }
 
-        public void ToggleCameraPreview(bool state, PositionBasedObjectInstance obj = null)
+        private void StopOrbitInteraction()
+        {
+            _movementTimer.Stop(force: true);
+            CancelPointer();
+        }
+
+        public void ToggleCameraPreview(bool state, PositionBasedObjectInstance? obj = null)
         {
             if (!state)
             {
@@ -186,8 +191,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor.CameraPreviewMode != CameraPreviewType.None || _flybyPreview != null)
                 ExitCameraPreview(false);
 
-            // Stop any in-progress camera animation so it doesn't interfere with preview.
-            _movementTimer.Stop(true);
+            StopOrbitInteraction();
 
             // Save the current camera before swapping to a free camera for preview.
             var savedCamera = Camera;
