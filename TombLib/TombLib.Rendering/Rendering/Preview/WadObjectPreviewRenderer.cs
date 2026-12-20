@@ -489,12 +489,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         matrices[count..].Fill(Matrix4x4.Identity);
 
         commands.UpdateBuffer(_skinConstants, 0, data);
-        commands.SetBindings(new Bindings
-        {
-            ConstantBuffers = [_skinConstants],
-            Textures = [_atlasArray],
-            Samplers = [_sampler]
-        });
+        BindMeshResources(commands, _skinConstants);
         _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
         _scratchVbs[1] = new VertexBufferBinding(mesh.Weights, 0);
         int active = -1;
@@ -586,16 +581,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         cl.UpdateBuffer(_dynamicInstanceVb, 0,
             new ReadOnlySpan<byte>(_batchCpu, 0, _pendingInstanceCount * InstanceStride));
 
+        BindMeshResources(cl, view);
         int activePipeline = -1;
-        _scratchCbuf[0] = view;
-        _scratchTex [0] = _atlasArray;
-        _scratchSamp[0] = Bilinear ? _sampler : _pointSampler;
-        cl.SetBindings(new Bindings
-        {
-            ConstantBuffers = _scratchCbuf,
-            Textures        = _scratchTex,
-            Samplers        = _scratchSamp,
-        });
 
         foreach (var (mesh, instanceOffset) in _pendingDraws)
         {
@@ -607,6 +594,19 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         _pendingDraws.Clear();
         _pendingInstanceCount = 0;
+    }
+
+    private void BindMeshResources(ICommandList commands, BufferHandle constants)
+    {
+        _scratchCbuf[0] = constants;
+        _scratchTex[0] = _atlasArray;
+        _scratchSamp[0] = Bilinear ? _sampler : _pointSampler;
+        commands.SetBindings(new Bindings
+        {
+            ConstantBuffers = _scratchCbuf,
+            Textures = _scratchTex,
+            Samplers = _scratchSamp
+        });
     }
 
     public bool TryGetMeshBounds(WadMesh mesh, out BoundingBox box)

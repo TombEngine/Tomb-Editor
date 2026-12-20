@@ -119,6 +119,55 @@ public sealed class WadObjectPreviewRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void SkinAndRigidMeshShareTheSelectedTextureFilter()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 64, 64);
+        var renderer = viewport.Objects;
+        var mesh = CreateRedVertexMesh();
+        var image = ImageC.CreateNew(4, 4);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, (byte)(x < 2 ? 255 : 0), 0, 0);
+        }
+
+        var polygon = mesh.Polys[0];
+        polygon.Texture.Texture = new WadTexture(image);
+        polygon.Texture.TexCoord1 = new Vector2(4, 0);
+        polygon.Texture.TexCoord2 = new Vector2(2, 4);
+        mesh.Polys[0] = polygon;
+
+        byte[] Draw(bool skin) => surface.Draw(Vector4.Zero, commands =>
+        {
+            if (skin)
+            {
+                renderer.RenderSkin(commands, mesh, Matrix4x4.Identity, [Matrix4x4.Identity]);
+                return;
+            }
+
+            renderer.BeginMeshBatch();
+            renderer.QueueMesh(mesh, Matrix4x4.Identity);
+            renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+        });
+
+        renderer.Bilinear = false;
+        var nearest = Draw(false);
+        CollectionAssert.AreEqual(nearest, Draw(true));
+        renderer.Bilinear = true;
+        var filtered = Draw(false);
+        CollectionAssert.AreNotEqual(nearest, filtered);
+        CollectionAssert.AreEqual(filtered, Draw(true));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     [DataRow(false)]
     [DataRow(true)]
     public void EditorMaterialsKeepCutoutsAndAdditiveFacesSeparateFromAlphaBlending(bool skin)
