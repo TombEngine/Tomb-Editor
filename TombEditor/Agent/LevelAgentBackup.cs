@@ -57,6 +57,17 @@ public sealed class LevelAgentBackup(EditorAccessor editor, AgentSessionBackup b
         if (file is null && !current.HasUnsavedChanges)
             return null;
 
-        return backups.Write(file, path => Prj2Writer.SaveToPrj2(path, level));
+        return backups.Write(file, path => Write(path, level));
+    }
+
+    // Built in memory as the file overload of Prj2Writer does, then written straight to the new file: that overload goes through a temporary file beside the path, which a failed
+    // write would leave behind.
+    private static void Write(string path, Level level)
+    {
+        using var memory = new MemoryStream();
+        Prj2Writer.SaveToPrj2(memory, level);
+
+        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        memory.WriteTo(file);
     }
 }

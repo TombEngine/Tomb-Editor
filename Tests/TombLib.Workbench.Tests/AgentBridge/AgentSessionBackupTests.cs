@@ -91,6 +91,27 @@ public class AgentSessionBackupTests
     }
 
     [TestMethod]
+    public void AClockSetBack_NeverRemovesTheBackupJustWritten()
+    {
+        AgentSessionBackup backups = Create(keep: 3);
+        var later = new List<string>();
+
+        for (int i = 0; i < 4; i++)
+        {
+            later.Add(backups.Write(Document, static target => File.WriteAllText(target, "level")));
+            _clock.Advance(TimeSpan.FromMinutes(1.0));
+        }
+
+        _clock.Advance(TimeSpan.FromHours(-2.0));
+
+        string written = backups.Write(Document, static target => File.WriteAllText(target, "now"));
+
+        Assert.IsTrue(File.Exists(written), "The backup of the session stays although four backups carry a later time.");
+        Assert.AreEqual("now", File.ReadAllText(written));
+        CollectionAssert.AreEquivalent(new[] { later[3], later[2], written }, backups.List(Document).ToArray(), "The new backup and the newest two others stay.");
+    }
+
+    [TestMethod]
     public void TwoBackupsInOneMillisecond_AreTwoFiles()
     {
         AgentSessionBackup backups = Create();

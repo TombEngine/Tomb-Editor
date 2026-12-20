@@ -190,6 +190,8 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
             throw new CommandRefusedException(UnsavedChangesMessage, PopupType.Warning);
     }
 
+    // Runs on the UI thread and cannot be cancelled: a large level holds the editor for the whole load. The menu loads in the progress dialog on a worker thread instead.
+    // Passing the token of the run needs a level-file command that is async and a loader that is safe off the UI thread for the agent path; left for later.
     private static Level Load(string fullPath)
     {
         try

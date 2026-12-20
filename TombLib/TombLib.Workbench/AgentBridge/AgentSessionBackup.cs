@@ -22,8 +22,10 @@ namespace TombLib.Workbench.AgentBridge;
 /// the editor, so neither cleanup removes the files of the other.
 /// </para>
 /// <para>
-/// <b>How many.</b> The newest <see cref="Keep"/> backups of a document stay. Writing one removes the older backups of the same document and never another file: a file counts only
-/// when its whole name has the form above, with the name of the document and a valid time. A write that fails leaves no file and removes nothing.
+/// <b>How many.</b> The backup just written and the newest <see cref="Keep"/> minus one of the other backups of the document stay. Writing one removes the older backups of the same
+/// document and never another file: a file counts only when its whole name has the form above, with the name of the document and a valid time. The backup just written is never
+/// removed, even when other backups carry a later time (the clock of the system was set back), so a session always has its backup. A write that fails removes the file at the path
+/// that the writer was given and nothing else, so the writer writes straight to that path (no temporary file beside it).
 /// </para>
 /// </remarks>
 public sealed partial class AgentSessionBackup
@@ -103,16 +105,16 @@ public sealed partial class AgentSessionBackup
     }
 
     /// <summary>
-    /// Writes a new backup of a document and removes its backups beyond <see cref="Keep"/>, the oldest first.
+    /// Writes a new backup of a document and removes its other backups beyond <see cref="Keep"/> minus one, the oldest first; the new backup always stays.
     /// </summary>
     /// <param name="documentPath">The full path of the file of the document, or <see langword="null"/> for a document that has no file.</param>
-    /// <param name="write">Writes the document to the full path that it is given.</param>
+    /// <param name="write">Writes the document to the full path that it is given, and to no other file.</param>
     /// <returns>The full path of the backup.</returns>
     /// <exception cref="ArgumentException"><paramref name="documentPath"/> is not a full path.</exception>
     /// <exception cref="InvalidOperationException">The writer returned without writing the file.</exception>
     /// <remarks>
-    /// Whatever the writer throws is thrown again after the file it may have started is removed; the older backups stay. An older backup that cannot be removed (a file in use) is
-    /// logged and stays until a later backup removes it.
+    /// Whatever the writer throws is thrown again after the file it may have started is removed; the older backups stay. A started file that cannot be removed is logged, and the
+    /// exception of the writer is the one thrown. An older backup that cannot be removed (a file in use) is logged and stays until a later backup removes it.
     /// </remarks>
     public string Write(string? documentPath, Action<string> write)
     {
@@ -129,14 +131,14 @@ public sealed partial class AgentSessionBackup
         }
         catch
         {
-            File.Delete(path);
+            DeleteStarted(path);
             throw;
         }
 
         if (!File.Exists(path))
             throw new InvalidOperationException("The writer of the backup returned without writing \"" + path + "\".");
 
-        RemoveOld(documentPath);
+        RemoveOld(documentPath, path);
 
         return path;
     }
@@ -186,9 +188,25 @@ public sealed partial class AgentSessionBackup
         }
     }
 
-    private void RemoveOld(string? documentPath)
+    // The file of a writer that failed; a failure to remove it is logged so that the exception of the writer is the one the caller sees.
+    private void DeleteStarted(string path)
     {
-        foreach (string old in List(documentPath).Skip(Keep))
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogStartedNotRemoved(_logger, path, exception);
+        }
+    }
+
+    // The other backups beyond Keep - 1 by time; the backup just written is never one of them, whatever its time says.
+    private void RemoveOld(string? documentPath, string written)
+    {
+        IEnumerable<string> others = List(documentPath).Where(old => !string.Equals(old, written, StringComparison.Ordinal));
+
+        foreach (string old in others.Skip(Keep - 1))
         {
             try
             {
@@ -203,4 +221,7 @@ public sealed partial class AgentSessionBackup
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "An old agent session backup could not be removed and stays until a later backup removes it: {Path}")]
     private static partial void LogNotRemoved(ILogger logger, string path, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The file of an agent session backup that failed could not be removed: {Path}")]
+    private static partial void LogStartedNotRemoved(ILogger logger, string path, Exception exception);
 }
