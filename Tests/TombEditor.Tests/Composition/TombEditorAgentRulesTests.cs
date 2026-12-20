@@ -8,6 +8,7 @@ using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.TextViews;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
@@ -67,7 +68,9 @@ public class TombEditorAgentRulesTests
         RoomCommandIds.Get,
         SectorCommandIds.Get,
         ObjectsCommandIds.List,
-        ObjectsCommandIds.Get
+        ObjectsCommandIds.Get,
+        TextViewCommandIds.Map,
+        TextViewCommandIds.Section
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.

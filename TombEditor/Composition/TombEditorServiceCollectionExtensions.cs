@@ -11,6 +11,7 @@ using System;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.TextViews;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
 using TombLib.Workbench.Commands;
@@ -98,6 +99,10 @@ public static class TombEditorServiceCollectionExtensions
         // Level info: the queries that read the level as a whole and its lists of portals, triggers, lights, volumes, event sets and textures.
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
+
+        // Text views: the queries that draw a room as text, a top-down map and a side section.
+        services.AddSingleton<ITextViewServices, TextViewServices>();
+        services.AddCommandGroup<TextViewCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
