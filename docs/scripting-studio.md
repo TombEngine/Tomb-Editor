@@ -1,7 +1,7 @@
 # Scripting Studio
 
-The Scripting Studio is the script editor of TombIDE. It edits the script files of a project (IrisScript for TR4 and TRNG, GameFlow for
-TR2 and TR3, the TRX game flow and Lua for the TRX engines, Lua for Tomb Engine), builds them, registers levels in them, and offers
+The Scripting Studio is the script editor of TombIDE. It edits the script files of a project (IrisScript for TR4 and TRNG, IrisScript and Lua for
+TRNG Community Edition, GameFlow for TR2 and TR3, the TRX game flow and Lua for the TRX engines, Lua for Tomb Engine), builds them, registers levels in them, and offers
 the editor features of an IDE: find, outline, problems, references, a command palette and an agent bridge. This file describes the
 provider model, the project layering, the workbench and the way TombIDE hosts the studio. `docs/tombide.md` describes the host.
 
@@ -38,13 +38,14 @@ Two separate concepts:
   descriptions) and options it validates. A plain-text language is the fallback.
 - An **engine profile** (`ScriptEngineProfile`) says which languages an engine uses, where (a root folder and include globs for each binding),
   how it builds (builders with trigger globs), which files it requires, which catalogs feed the Script Catalog, and which script
-  integration edits its scripts. Profiles are JSON files embedded in `TombLib.Scripting.Engines` (`tr4`, `trng`, `tr2`, `tr3`, `trx`, `ten`),
+  integration edits its scripts. Profiles are JSON files embedded in `TombLib.Scripting.Engines` (`tr4`, `trng`, `trngce`, `tr2`, `tr3`, `trx`, `ten`),
   described by `Schemas/engine-profile.schema.json` and read by `ScriptEngineProfileReader`, which reports every problem as an issue instead of
   throwing. A profile knows nothing about `TRVersion`: the host says which profile serves its engine.
 
 | Profile | Languages | Builder | Integration |
 | --- | --- | --- | --- |
 | trng | IrisScript (dialect `trng`) | NG_Scripter.NET in process (`ngScripter`); NG Center is an opt-in builder (`ngCenter`) | IrisScript |
+| trngce | IrisScript (dialect `trng`) and Lua, side by side in the script folder | as trng | IrisScript |
 | tr4 | IrisScript (dialect `tr4`) | the original TR4 script compiler (`tr4Script`) | IrisScript |
 | tr2, tr3 | GameFlow | GameFlow compilers (`gameFlow2`, `gameFlow3`); the TR3 builder uses the version 2 compiler when the engine executable's product version is 2.0 or later | GameFlow |
 | trx | TRX game flow (JSON5) and Lua | none | TRX |
@@ -139,7 +140,8 @@ TombIDE's adapter (`ProjectSessionScriptingSource`, `ScriptingSessionStudio`) is
 - GameFlow builds write to `<engine>\data`; the TR3 compiler path is gated on the engine executable's product version.
 - Lua: the Tomb Engine API stubs are generated into `<script folder>\.API` and a `.luarc.json` is copied to the script root by the host's engine
   quirk (`TenApiStubs` in `TombIDE.Core`) when a project is created, updated or opened; missing files are made and files of the author are never overwritten. One language server runs per Lua binding, restarts on failure, and the studio shows a plain message when the server
-  is missing. Language server positions are 0-based while the editor is 1-based.
+  is missing. Language server positions are 0-based while the editor is 1-based. The Lua files of TRNG Community Edition open without an API library;
+  a quirk of that engine that writes stubs and a `.luarc.json` the same way would give them the completion of its API.
 - A level registration appends the level's script entry, a plugin entry joins the plugin list of the script, and a rename updates the level's
   entries in the script and string files. Each works for open and closed files.
 - Required script files (`Script.txt`, `English.txt` for the classic engines) ask for confirmation before they are renamed or deleted.
