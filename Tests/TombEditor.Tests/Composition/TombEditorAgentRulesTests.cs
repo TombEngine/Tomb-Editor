@@ -9,6 +9,7 @@ using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Cameras;
+using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
@@ -119,6 +120,10 @@ public class TombEditorAgentRulesTests
         TextViewCommandIds.Map,
         TextViewCommandIds.Section,
         SeamCommandIds.List,
+        PathfindingCommandIds.Summary,
+        PathfindingCommandIds.Map,
+        PathfindingCommandIds.Sector,
+        PathfindingCommandIds.Reach,
         TexturingCommandIds.Preview,
         TexturingCommandIds.Sheet,
         TexturingAssistantCommandIds.Tiles,
@@ -592,6 +597,10 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Selection.InRoom, (_, _) => "{\"texture\": 0}"));
         runs.TryAdd(TexturingAssistantCommandIds.Check, (Selection.InRoom, (_, _) => "{\"rooms\": [0]}"));
         runs.TryAdd(SeamCommandIds.List, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(PathfindingCommandIds.Summary, (Selection.InRoom, (_, _) => null));
+        runs.TryAdd(PathfindingCommandIds.Map, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(PathfindingCommandIds.Sector, (Selection.InRoom, (_, _) => "{\"room\": 0, \"x\": 1, \"z\": 1}"));
+        runs.TryAdd(PathfindingCommandIds.Reach, (Selection.InRoom, (_, _) => "{\"kind\": \"basic\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 1, \"x\": 5, \"z\": 5}}"));
         runs.TryAdd(BlueprintCommandIds.Build, (Selection.InRoom, (_, _) => "{\"blueprint\": \"plan\\nz\\\\x 0 1 2\\n2 # # #\\n1 # . #\\n0 # # #\", \"x\": 60, \"z\": 60}"));
         runs.TryAdd(PlaceablesCommandIds.List, (Selection.InRoom, (_, _) => "{\"category\": \"enemy\"}"));
         runs.TryAdd(LightingAssistantCommandIds.Levels, (Selection.InRoom, (_, _) => "{\"room\": 0}"));

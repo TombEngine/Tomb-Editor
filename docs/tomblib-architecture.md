@@ -553,8 +553,11 @@ So that nothing the agents add has to move later:
 - **AG-28/AG-29 pathfinding**: shared generator code in `LevelData/Compilers/Pathfinding/` (namespace
   `TombLib.LevelData.Compilers.Pathfinding`), per-engine differences as named points; the on-demand preview entry
   point there too (it needs compiled room data, so it belongs with the compilers). No reference to `Graphics` or
-  `System.Drawing`. The text-map layer stays in TombEditor. Golden tests in `Tests/TombLib.Tests/LevelData/Compilers/`,
-  synthetic level builder in `Tests/Shared/Characterization/` so TL-14 reuses it.
+  `System.Drawing`. The preview and its zone layer for the text map live together in
+  `LevelData/Compilers/Pathfinding/Preview/`; the layer draws on the grid of `Analysis.TextViews` (the Compilers layer may
+  use Analysis), so it is tested on Linux against the generator, and TombEditor only wraps it in queries. Golden tests in
+  `Tests/TombLib.Tests/LevelData/Compilers/`, synthetic level builder in `Tests/Shared/Characterization/` so TL-14
+  reuses it.
 - **Anything UI, settings or process related** (AG-01 suite settings, AG-02 instances): not in `TombLib/TombLib`; it
   belongs in `TombLib.Workbench` (already `net10.0`) or the apps.
 - **No new code in `Utils/`** unless it is pure and has no TombLib dependency; no new members on `Room`, `Level` or

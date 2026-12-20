@@ -5,6 +5,12 @@ engine: `TombLib/TombLib/LevelData/Compilers/Pathfinding/PathfindingGenerator.cs
 in `ClassicPathfindingRules.cs` (TR1 to TR5, TRNG and TRX) and `TombEnginePathfindingRules.cs` next to it. The
 compilers turn the result into the level format in `Compilers/Pathfinding.cs` and `Compilers/TombEngine/Pathfinding.cs`.
 
+The editor runs the same generator on demand, without a compile (`Pathfinding/Preview/`): `PathfindingPreview.Build`
+takes the rooms in the order the compiler of the engine numbers them, so its boxes, overlaps and zones are the ones the
+level file gets (a test holds it to the compiler's output for every golden level and game version), and
+`PathfindingPreviewCache` keeps the result until something the generator reads changes. The agent queries
+`pathfinding.summary`, `pathfinding.map`, `pathfinding.sector` and `pathfinding.reach` answer from it.
+
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
 existing levels, so it is a deliberate change of its own. The golden tests in
@@ -27,6 +33,71 @@ to TRX commit 674c77e and TombEngine commit ca19e7d; the function names are stab
   `Game/control/box.cpp:1796`). The search then checks each step against the enemy's own step and drop (TRX
   `pathing/box.c:232-243`; TombEngine `Game/control/box.cpp:1803-1810`). So a zone that is too narrow keeps an enemy
   from a place it could walk to, and a zone that is too wide costs nothing but search time.
+
+## Slopes and steps for each kind of enemy
+
+The zones decide where an enemy can go; the engine search then checks each step of a path against the enemy's own step
+up and drop. Neither engine has a slope test of its own: the classic boxes carry no slope flag, and TombEngine's box
+flags are water, shallow, blocked and blockable only (the `BOX_*` flags in `Game/control/box.h`). So whether an enemy
+crosses a slope is decided by the generator alone: by the box a steep floor gets, and by the steps between the boxes of
+a gentle one.
+
+**Steep floors.** The generator calls a floor steep when its edges rise by three clicks or more in one of the patterns
+of `IsSteep` (`Pathfinding/PathfindingGenerator.cs:532-556`): a ramp of three clicks or more per sector, or two or three
+corners raised that far.
+
+| Engine | A dry steep floor | A steep floor in a water room |
+| --- | --- | --- |
+| TR1, TR2 | a slope box; no ground zone enters it, so each is a zone of its own for the walkers; flyers cross it | a slope box too |
+| TR3 to TR5 | no box at all: no enemy stands on it, flyers included | read as flat |
+| TombEngine | a slope box; the skeleton, basic and human zones do not enter it; flyers and swimmers cross it; amphibious enemies only where the floors are at most a click apart | read as flat |
+
+(`Pathfinding/ClassicPathfindingRules.cs:49-55` and `:85-86`, `Pathfinding/TombEnginePathfindingRules.cs:35-36` and
+`:68-72`.)
+
+**Gentle slopes and steps.** A sector that is not steep is read at the average of its corners, and a box grows only over
+sectors of the same height, so a ramp that rises k clicks per sector is a staircase of k-click steps between boxes. The
+zone rules then decide (heights as the level stores them, the same up and down):
+
+| Kind | Classic generator (TR1 to TR5) | TombEngine generator |
+| --- | --- | --- |
+| skeleton | one click; never between water and dry rooms | one click, or a jump; not between water and dry boxes except to wade in shallow water |
+| basic | one click; never between water and dry rooms | one click (a jump joins too: its boxes have one floor); as skeleton for water |
+| crocodile | one click, and any box in a water room | - |
+| water | - | any height, slopes included, only in water (or only dry) as the box the zone starts in |
+| amphibious | - | any height in water, one click on dry floors and onto dry slopes, between water and dry freely |
+| human | one sector, or into a box with a monkey swing; never between water and dry rooms | one sector, a jump or a monkey swing; between water and dry only on a monkey swing or to wade |
+| flyer | anything, slopes included | anything but between water and dry boxes |
+
+So skeleton, basic, crocodile and amphibious enemies walk ramps of one click per sector and stop at ramps of two clicks;
+humans walk ramps of one and two clicks and stop at steep ones; flyers cross every slope that has a box.
+`Tests/TombLib.Tests/LevelData/Compilers/Pathfinding/Preview/EnemyZoneMapTests.cs` checks these on the step and slope
+lanes of the golden levels.
+
+**What the engines check on top.** The zone is only the first test. The engines' own limits per enemy, from TRX
+`LOT_Setup` (`pathing/lot.c:14-85`) and TombEngine `InitializeSlot` (`Game/control/lot.cpp:211-327`), with the search
+tests in TRX `Box_SearchLOT` (`pathing/box.c:228-243`) and TombEngine `CanExpandToBox`
+(`Game/control/box.cpp:1783-1813`):
+
+| Engine | Enemies | Zone searched | Step up | Drop |
+| --- | --- | --- | --- | --- |
+| TR1 to TR3 | most enemies (default, beast, quadruped setups) | skeleton (by step, `Box_GetSetupZone`, `pathing/box.c:174-184`) | 1 click | 1 click in TR1, 2 clicks from TR2; a quadruped 1 sector |
+| TR1 to TR3 | apes, spiders, the armed snowmobile (jumper setup) | basic | 2 clicks | 1 sector |
+| TR2, TR3 | climbers and acrobats | human (TR1: the basic zone, copied in by TRX) | 1 sector | 1 sector |
+| TR1 to TR3 | flyers, sharks and barracudas (`objects/creatures/shark.c:164`, `barracuda.c:143`) | flyer (TR1, TR2); every box from TR3 on | any | any |
+| TombEngine | skeletons | skeleton | 1 click | 2 clicks, and jumps |
+| TombEngine | basic and blockable enemies | basic | 1 click | 2 clicks |
+| TombEngine | humans (some jump, some swing) | human | 1 sector | 1 sector |
+| TombEngine | spiders and apes; the armed snowmobile | human | 2 clicks; 1 click | 1 sector |
+| TombEngine | swimmers; amphibious enemies (amphibious overlaps only) | water; amphibious | any | any |
+| TombEngine | flyers | every box (`CreateZone`, `Game/control/lot.cpp:507-520`) | any | any |
+
+Where the two disagree is listed below: an enemy that drops two clicks is held to one by the zones (classic item 3,
+TombEngine item 1), the TR1 to TR3 enemies that step two clicks get a zone built for one (classic item 1), and the flyer
+zones are not read where the engine gives flyers every box. The answers of the agent queries carry these notes for each
+kind (`Pathfinding/Preview/EnemyZoneNotes.cs`). `pathfinding.reach` searches as the engine does: by the zone, or over
+every box and the overlaps that are not jumps for the flyers whose zone the engine ignores; it refuses a kind whose zone
+no enemy searches (`Pathfinding/Preview/EnemySearch.cs`).
 
 ## Disagreements with the classic engines (TRX)
 
