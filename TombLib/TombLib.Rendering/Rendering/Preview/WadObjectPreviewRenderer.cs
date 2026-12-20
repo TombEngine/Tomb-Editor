@@ -1,7 +1,5 @@
 #nullable enable
 using NLog;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -910,7 +908,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             int paddedY = pos.Value.Y;
             var inner = new Vector2(paddedX + Gutter, paddedY + Gutter);
             var scale = new Vector2((float)width / source.Width, (float)height / source.Height);
-            var image = width == source.Width && height == source.Height ? source : ResizeForAtlas(source, width, height);
+            var image = width == source.Width && height == source.Height ? source : ImageC.Resize(source, width, height);
             UploadRegion(i, paddedX, paddedY, padded, image);
 
             var entry = new AtlasEntry(i, inner, scale);
@@ -927,15 +925,6 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                          MaxLayers, AtlasSize);
         }
         return _whitePixel;
-    }
-
-    private static ImageC ResizeForAtlas(ImageC source, int width, int height)
-    {
-        using var image = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(source.ToByteArray(), source.Width, source.Height);
-        image.Mutate(context => context.Resize(width, height, KnownResamplers.Box));
-        var result = ImageC.CreateNew(width, height);
-        image.CopyPixelDataTo(result.ToByteArray());
-        return result;
     }
 
     private void UploadRegion(int layer, int x, int y, VectorInt2 padded, ImageC image)

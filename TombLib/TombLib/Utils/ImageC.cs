@@ -3,7 +3,11 @@
 using Assimp;
 using bzPSD;
 using ColorThiefDotNet;
+using SixLabors.ImageSharp.Formats.Bmp;
+using SixLabors.ImageSharp.Formats.Gif;
+using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
 using System;
 using System.Buffers;
 using System.Buffers.Binary;
@@ -616,51 +620,32 @@ namespace TombLib.Utils
 
         public void SaveToFile(string fileName)
         {
-            // Figure out image format
-            string extension = Path.GetExtension(fileName).Remove(0, 1).ToLowerInvariant();
-            switch (extension)
+            SixLabors.ImageSharp.Formats.IImageEncoder? encoder = Path.GetExtension(fileName).ToLowerInvariant() switch
             {
-                case "png":
-                    PngWriter.SaveToFile(fileName, _data, Width, Height);
-                    break;
-                case "bmp":
-                case "dib":
-                    GetTempSystemDrawingBitmap(bitmap => bitmap.Save(fileName, ImageFormat.Bmp));
-                    break;
-                case "jpg":
-                case "jpeg":
-                case "jpe":
-                case "jif":
-                case "jfif":
-                case "jfi":
-                    using (EncoderParameters encoderParameters = new EncoderParameters(1))
-                    using (EncoderParameter encoderParameter = new EncoderParameter(Encoder.Quality, 95L))
-                    {
-                        ImageCodecInfo codecInfo = ImageCodecInfo.GetImageDecoders().First(codec => codec.FormatID == ImageFormat.Jpeg.Guid);
-                        encoderParameters.Param[0] = encoderParameter;
-                        GetTempSystemDrawingBitmap(bitmap => bitmap.Save(fileName, codecInfo, encoderParameters));
-                    }
-                    break;
-                case "gif":
-                    GetTempSystemDrawingBitmap(bitmap => bitmap.Save(fileName, ImageFormat.Gif));
-                    break;
-                default:
-                    GetTempSystemDrawingBitmap(bitmap => bitmap.Save(fileName));
-                    break;
+                ".bmp" or ".dib" => new BmpEncoder { BitsPerPixel = BmpBitsPerPixel.Pixel24 },
+                ".jpg" or ".jpeg" or ".jpe" or ".jif" or ".jfif" or ".jfi" => new JpegEncoder { Quality = 95 },
+                ".gif" => new GifEncoder(),
+                _ => null
+            };
+
+            if (encoder is null)
+            {
+                PngWriter.SaveToFile(fileName, _data, Width, Height);
+                return;
             }
+
+            using var image = SixLabors.ImageSharp.Image.WrapMemory<Bgra32>(_data.AsMemory(), Width, Height);
+            using var stream = File.Create(fileName);
+            image.Save(stream, encoder);
         }
 
-        public void SaveToStream(Stream stream, ImageFormat format)
-        {
-            GetTempSystemDrawingBitmap(bitmap => bitmap.Save(stream, ImageFormat.Png));
-        }
+        public void SaveToStream(Stream stream, ImageFormat format) => SavePngToStreamFast(stream);
 
         public void SavePngToStreamFast(Stream stream)
         {
             PngWriter.SaveToStream(stream, _data, Width, Height);
         }
 
-        // Try to use 'GetTempSystemDrawingBitmap' instead if possible to avoid unnecessary data allocation
         // The returned Bitmap must be Dispose()ed.
         public Bitmap ToBitmap()
         {
@@ -684,14 +669,6 @@ namespace TombLib.Utils
                 result?.Dispose();
                 throw;
             }
-        }
-
-        // Bitmap has the pixel format 'Format32bppArgb'
-        public unsafe void GetTempSystemDrawingBitmap(Action<Bitmap> bitmapAction)
-        {
-            fixed (void* dataPtr = _data)
-                using (var bitmap = new Bitmap(Width, Height, Width * PixelSize, PixelFormat.Format32bppArgb, new IntPtr(dataPtr))) // Temporary bitmap
-                    bitmapAction(bitmap);
         }
 
         public unsafe void GetIntPtr(Action<IntPtr> intPtrAction)
@@ -1357,9 +1334,11 @@ namespace TombLib.Utils
 
         public static ImageC Resize(in ImageC Original, int newWidth, int newHeight)
         {
-            var bitmap = Original.ToBitmap();
-            var resizedBitmap = new Bitmap(bitmap, newWidth, newHeight);
-            return FromSystemDrawingBitmapMatchingPixelFormat(resizedBitmap);
+            using var source = SixLabors.ImageSharp.Image.WrapMemory<Bgra32>(Original._data.AsMemory(), Original.Width, Original.Height);
+            using var resized = source.Clone(context => context.Resize(newWidth, newHeight, KnownResamplers.Box));
+            var result = CreateNew(newWidth, newHeight);
+            resized.CopyPixelDataTo(result._data);
+            return result;
         }
 
         public static ImageC GrayScaleFilter(ImageC source, bool invert, int posX, int posY, int w, int h)
