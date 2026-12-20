@@ -16,7 +16,7 @@
   `Prj2MovementProfileChunk` only when the profile differs from the default, so existing files keep their bytes
   (G1 is unchanged); a file without the chunk, or a chunk without a value, loads the default.
 - Every user of the profile reads the level's: `SpatialServices.RulesOf` (`space.sector`, `space.route`,
-  `space.jump`). The jump basis text says "the movement setting of the level" when the gaps are not the defaults.
+  `space.jump`) and, since the wave 3 merge, `BuildingServices.ProfileOf` (the `build.*` commands of AG-22). The jump basis text says "the movement setting of the level" when the gaps are not the defaults.
   `space.at`, `space.connection` and `space.line-of-sight` use no movement limits. The text views use none.
 - Undo: the setting is a public settable property of `LevelSettings`, so `LevelSettingsSnapshot` compares and
   restores it like the other values (record equality).
