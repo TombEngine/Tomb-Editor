@@ -317,6 +317,16 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
 6. **Ceiling**: the floor and ceiling horizontal tile is the same picture today, so ceiling grid UVs already read correctly from
    below; the fitted picture uses the same UV frame. Confirm on the render test.
 
+### 5.3a Alternative: map the whole picture onto the half (owner idea, decide by rendering)
+
+- Instead of a half-size square in the corner, map the full arrow picture onto the triangle itself, at full width,
+  so its edges follow the triangle's edges. A picture squeezed this way bends inwards: the L-shaped arrow that points
+  at two corners folds into a straight line that points at the right corners, and every arrowhead ends on a real
+  corner of the geometry instead of short of it.
+- Cost is similar (a different per-fragment mapping in the pixel shader, same arrow index group, no new images).
+- Decide between 5.3 and this one by rendering both: the Lavapipe offscreen test can write a contact sheet of every
+  arrow type on each split direction, floor and ceiling, for both mappings, so the choice is made by eye, not guessed.
+
 ### 5.4 Checks and effort
 - Pure test (TombLib.Tests): for every arrow x split x step/wall x surface, apply `EditSectorGeometry`'s core to a copy of a sector
   and diff the corner heights; assert it equals `MovedCorners`.
