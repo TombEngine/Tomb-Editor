@@ -247,6 +247,12 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
                 }),
             null);
 
+        // Change ID asks the user for the new id of the selected sound, so it is Interactive; it is the wrapper of the same code that sound.assignId runs.
+        yield return new(
+            Command(
+                SoundToolCommandIds.SoundChangeId, CommandKind.Interactive, "SoundChangeId", "CategorySound", _viewModel.ChangeId, NeedsSelection),
+            KeyScope.Editor);
+
         yield return new(
             Command(
                 SoundToolCommandIds.SoundDelete, CommandKind.Interactive, "SoundDelete", "CategorySound", _viewModel.DeleteSounds, NeedsSelection),

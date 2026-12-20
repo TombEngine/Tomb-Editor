@@ -64,6 +64,7 @@ public class SoundToolUndoTests
             (SoundToolCommandIds.SoundEdit, _ => { }, new SoundEditArguments(1, Volume: 40, Mode: WadSoundLoopBehaviour.Looped)),
             (SoundToolCommandIds.SoundSetSamples, _ => { }, new SoundSamplesArguments(1, ["two.wav", "one.wav"])),
             (SoundToolCommandIds.SoundAssignId, _ => { }, new SoundAssignIdArguments(1, 5)),
+            (SoundToolCommandIds.SoundChangeId, host => host.Dialogs.Prompts.Enqueue("5"), null),
             (SoundToolCommandIds.SoundRemove, _ => { }, new SoundRemoveArguments([1])),
             (SoundToolCommandIds.SoundSetIncluded, _ => { }, new SoundSetIncludedArguments([2], true)),
             (SoundToolCommandIds.SoundDelete, host => host.ViewModel.SelectedSounds = [host.ViewModel.SelectedSound!], null),

@@ -303,6 +303,33 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
+    /// <summary>Asks the user for a new id of the selected sound and gives it to the sound as one change of the catalog.</summary>
+    /// <remarks>An id that is not a non-negative number, or that another sound has, is refused with a message that says why, and nothing changes.</remarks>
+    public void ChangeId()
+    {
+        if (SelectedSound is not { } sound)
+            return;
+
+        var value = _dialogs.Prompt(_text["~SoundTool.ChangeId.Title"], _text.Format("~SoundTool.ChangeId.Label", sound.Id, sound.Name), sound.Id.ToString());
+        if (value is null)
+            return;
+
+        if (!int.TryParse(value, out int id) || id < 0)
+        {
+            Warn(_text["~SoundTool.ChangeId.Invalid"]);
+            return;
+        }
+
+        var existing = Sounds.FirstOrDefault(other => other.Id == id && !ReferenceEquals(other, sound));
+        if (existing is not null)
+        {
+            Warn(_text.Format("~SoundTool.ChangeId.Taken", id, existing.Name));
+            return;
+        }
+
+        AssignId(sound.Id, id);
+    }
+
     /// <summary>Removes sounds from the catalog as one change, without asking the user.</summary>
     /// <param name="ids">The ids of the sounds; every id must name a sound.</param>
     /// <exception cref="ArgumentException">The list is empty.</exception>

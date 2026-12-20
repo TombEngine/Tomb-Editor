@@ -46,6 +46,7 @@ public class SoundToolCommandTests
         (SoundToolCommandIds.SoundEdit, CommandKind.Action, "SoundEdit"),
         (SoundToolCommandIds.SoundSetSamples, CommandKind.Action, "SoundSetSamples"),
         (SoundToolCommandIds.SoundAssignId, CommandKind.Action, "SoundAssignId"),
+        (SoundToolCommandIds.SoundChangeId, CommandKind.Interactive, "SoundChangeId"),
         (SoundToolCommandIds.SoundRemove, CommandKind.Action, "SoundRemove"),
         (SoundToolCommandIds.SoundSetIncluded, CommandKind.Action, "SoundSetIncluded"),
         (SoundToolCommandIds.SoundDelete, CommandKind.Interactive, "SoundDelete"),
