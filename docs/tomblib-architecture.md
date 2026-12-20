@@ -11,11 +11,20 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
   `develop` are resolved by hand when it is merged (see C7 in `work-plan.md`).
 - **Phase 0, the goldens and the lean split (`TombLib.Data`) are approved.** The full split (TL-30 to TL-34) stays
   optional.
-- **Replacements by the Toolkit (TL-04) are wanted where the Toolkit is truly better.** The image and PNG code goes
-  first: G7 (TL-17) compares the TombLib and Toolkit codecs on the same corpus, and the replacement is taken where the
-  Toolkit is equal or better, with every difference (gamma, formats the Toolkit does not decode) written down. The
-  other candidates are one lane each, taken only when clearly better, with the behavior change stated in the lane's
-  notes and existing user files still readable; doubtful ones stay listed for the owner.
+- **Replacements by the Toolkit (TL-04) are taken wherever the functional end result is the same** (owner, evening of
+  2026-12-20; this replaces "only where the Toolkit is truly better"). Differences in error reporting or logging do not
+  count. Where IDEKit lacks something needed for the same end result, IDEKit gets a generic option or feature, never a
+  Tomb Editor flavor. Each lane states its behavior change in its notes, and existing user files stay readable.
+- **Image decoding leaves TombLib by format:**
+  - PNG, BMP, PCX, PSD and TGA: the IDEKit imaging decoders (the `.Tga` and `.Psd` packages get published for this).
+  - DDS: stays on Pfim (MIT, already used).
+  - JPEG and GIF: move off GDI+ to SkiaSharp. No JPEG or GIF decoder is written in IDEKit; complex formats stay on
+    proven external libraries. SkiaSharp is already a suite dependency (TombIDE.Core, `SkiaSharpVersion` in
+    `Directory.Build.props`; only the x64 Windows native library ships, per `Directory.Build.targets`), and an
+    Avalonia port would use it anyway. TombLib references it directly, outside the lean data layer, so a PRJ2 or WAD2
+    reader needs no native library: decoding sits in the image layer.
+  - G7 compares the decoded pixels of the old and new decoders on the same corpus; the GDI+ comparison runs on Windows.
+  - Compiled TombEngine levels embed PNGs, so wherever the encoder changes the goldens compare decoded pixels, not bytes.
 - **AG-23 writes its PRJ2 chunk only when the movement profile differs from the default**, so existing files stay
   byte-identical (G1).
 - **The compilers share only code that is truly the same**, one piece at a time with byte-identical goldens (section 8).
@@ -198,7 +207,7 @@ may want exactly those helpers. Delete what is still unused after wave 3.
 | `Utils/TaskbarProgress` | `Nickelony.Toolkit.Windowing` `TaskbarProgressHandle`, `WindowAttentionHandle` | 1 (TombEditor) | same COM taskbar calls; handle-based instead of static | near (TombLib.WPF already references Windowing) |
 | `Utils/ShellLauncher` | `Nickelony.Toolkit.Subprocess` `ProcessRunner.Run` with `UseShellExecute` | 4 (TombIDE.Core, ScriptingStudio, Workbench.Wpf, TombLib.WPF) | Toolkit reports `ProcessRunOutcome` instead of throwing; `Reveal` (`explorer.exe /select,"path"`) has no Toolkit counterpart; the working-folder default differs | no, small |
 | `Utils/PngWriter` | `Nickelony.Toolkit.Imaging.Png` `PngWriter` in fast mode | 1 (inside `ImageC`), but its output is written into compiled TombEngine levels (`Compilers/TombEngine/Textures.cs` via `SavePngToStreamFast`) | both use the Sub filter and `ZLibStream` at `Fastest`; chunk layout and BGRA-to-RGBA handling not compared **(unsure)** | only if a byte golden proves equal output |
-| `Utils/ImageC` decoding (`FromStream`: GDI+ for PNG, BMP, JPEG, GIF, WMF/EMF; bzPSD for PSD; Pfim for TGA and DDS) | `Nickelony.Toolkit.Imaging` + `.Png`, `.Bmp`, `.Pcx` (packaged in `Libs/Nickelony`); `.Tga` and `.Psd` exist in IDEKit source but are **not packaged** | 18 call sites of `FromFile`/`FromStream` (TombLib 13, Rendering 4, WadTool 4, TombEditor 1) | GDI+ applies a PNG `gAMA` chunk, the Toolkit decoder probably does not **(unsure)**; no JPEG, GIF, WMF or DDS decoder in IDEKit | no: keep GDI+ on Windows behind a codec seam; a neutral path can use Toolkit + Pfim |
+| `Utils/ImageC` decoding (`FromStream`: GDI+ for PNG, BMP, JPEG, GIF, WMF/EMF; bzPSD for PSD; Pfim for TGA and DDS) | `Nickelony.Toolkit.Imaging` + `.Png`, `.Bmp`, `.Pcx` (packaged in `Libs/Nickelony`); `.Tga` and `.Psd` exist in IDEKit source but are **not packaged** | 18 call sites of `FromFile`/`FromStream` (TombLib 13, Rendering 4, WadTool 4, TombEditor 1) | GDI+ applies a PNG `gAMA` chunk, the Toolkit decoder probably does not **(unsure)**; no JPEG, GIF, WMF or DDS decoder in IDEKit | by format (Decisions): Toolkit for PNG, BMP, PCX, PSD, TGA; Pfim for DDS; SkiaSharp for JPEG and GIF |
 | `Utils/SingleInstanceManagement` (WM_COPYDATA to the other process's window) | `Nickelony.Toolkit.SingleInstance` (already used by TombIDE and TombLib.Updates) | 4 (TombEditor 2, SoundTool 2) | different IPC; an old and a new version of a tool would no longer find each other | no; app work, owner's call |
 | `Utils/Undo.cs` (`UndoManager`, `UndoRedoInstance`) | `Nickelony.Toolkit.Undo` | TombEditor 29+13 files, WadTool 15+3, tests 32 | TombEditor (`Undo/LegacyUndoBridge.cs`) and WadTool (`History/WadHistory.cs`) already keep their steps in a Toolkit history; `UndoRedoInstance` is still the step model of about 16 app files | no; retire with the app ports, never move into a new library |
 | `Utils/FileSystemWatcherManager` | `Nickelony.Toolkit.FileWatching` | 2 (`LevelSettingsWatcher`, one TombEditor file) | TombLib's retries reloads per object; Toolkit coalesces file changes | no; move with `LevelSettingsWatcher` to TombEditor (already lane L39) |
@@ -366,7 +375,7 @@ Every golden is text: a readable dump plus checksums, so a failing comparison sa
 | G4 | Classic compiled output | Compile the fixture for TR1-TR5, TRNG and TRX into a temp folder; golden = whole-file checksum and section checksums taken by reflection from the compiler's intermediate lists (rooms, floor data, boxes, overlaps, zones, object textures, meshes, animations, sound map). Needs a minimal wad with Lara built in code and a temp game folder **(unsure: what the compiler requires of the game folder; `ClassicFloorData.cs` says a full build needs it)**. Avoid UVRotate textures in the Linux fixture (GDI+ bicubic). | Windows authoritative; Linux for the non-texture sections |
 | G5 | TombEngine compiled output | As G4; the texture block goes through DirectXTex, so Linux compares every section except textures. | Windows authoritative |
 | G6 | Pathfinding (boxes, overlaps, zones) | **Owned by AG-29** (its first step is exactly these goldens for every game version). Reuse its synthetic levels for G4/G5. | Linux |
-| G7 | Image codecs | Decode the five `ResourcesC` resources and a small committed corpus (PNG with and without `gAMA`, TGA, BMP, PSD, DDS, JPEG) -> pixel checksums; `PngWriter` output bytes for fixed images. Tells whether a Toolkit replacement is byte-equal. | per platform, tagged |
+| G7 | Image codecs | Decode the five `ResourcesC` resources and a small committed corpus (PNG with and without `gAMA`, TGA, BMP, PSD, DDS, JPEG) -> pixel checksums; `PngWriter` output bytes for fixed images. Tells whether a replacement gives the same decoded pixels (encoder output is compared as decoded pixels, see Decisions). | per platform, tagged |
 | G8 | Imported geometry (for S15) | Compile a level with an imported OBJ (Metasequoia/OBJ text fixture) with a device present; and the headless case (no model, geometry skipped) as it is today. | Windows only (device) |
 
 Not coverable without fixture files the repository does not have: legacy `.prj` import (`PrjLoader`), `Tr4Wad` (`.wad`)
@@ -439,9 +448,11 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
 #### TL-04. Behavior-changing replacements (owner decision, not on the critical path)
 
 - Candidates: `SingleInstanceManagement` -> Toolkit SingleInstance; `Levenshtein` -> FuzzyMatching; dialog enums ->
-  Toolkit MessageBox enums; `PngWriter` -> Toolkit Png (only with G7 proving equal bytes); `ImageC` codecs -> Toolkit
-  Imaging + Pfim behind a codec seam (needs `.Tga` and `.Psd` packages published, and a decision on JPEG, GIF, WMF);
-  retiring `Utils/Undo.cs` with the app undo ports.
+  Toolkit MessageBox enums; `PngWriter` -> Toolkit Png (pixel-equal decoded output, see Decisions); `ImageC` codecs ->
+  Toolkit Imaging for PNG, BMP, PCX, PSD and TGA, Pfim for DDS, SkiaSharp for JPEG and GIF (see Decisions); retiring
+  `Utils/Undo.cs` with the app undo ports.
+- Each is taken when the functional end result is the same (Decisions); WMF/EMF has no replacement yet and is listed
+  for the owner if a caller needs it.
 - One lane per accepted item; each states its behavior change in its notes.
 
 ### Goldens
@@ -611,9 +622,8 @@ waves, which touch TombLib in AG-12, AG-23, AG-27, AG-28 and AG-29.
 
 ## 10. Open points and uncertainties
 
-- C7 must be lifted for TombLib by the owner before TL-03 and TL-22.
-- Whether the Toolkit PNG decoder honors `gAMA` like GDI+, and whether the Toolkit fast PNG writer is byte-equal to
-  `Utils/PngWriter.cs`: G7 answers both.
+- Whether the Toolkit PNG decoder honors `gAMA` like GDI+, and whether the Toolkit fast PNG writer gives the same
+  decoded pixels as `Utils/PngWriter.cs`: G7 answers both.
 - What the classic compiler needs from a game folder for a full compile in a test (G4).
 - Whether any app code casts `DialogChoice`/`DialogDefaultButton` numbers (blocks the MessageBox enum swap).
 - `DataVersion.GetCurrent`, `System.IO.Hashing`: confirm before deleting.
