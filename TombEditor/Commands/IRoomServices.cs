@@ -45,6 +45,11 @@ public interface IRoomServices
     /// <returns>The rooms, in the order of the slots.</returns>
     RoomListResult List();
 
+    /// <summary>Reads one room in full: what <see cref="List"/> gives for it, its type, ambient light and effects, its height range and its portals. A read-back that changes nothing.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The room.</returns>
+    RoomDetailsResult Get(RoomArguments arguments);
+
     /// <summary>Adds a new room in a free slot, and selects it when the service selects results.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomResult Add(AddRoomArguments arguments);

@@ -2,6 +2,8 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using TombEditor.Commands.Objects;
+using TombLib.LevelData;
 
 namespace TombEditor.Commands;
 
@@ -74,6 +76,31 @@ public enum RoomSide
     Back
 }
 
+/// <summary>The light effect of a room.</summary>
+public enum RoomEffect
+{
+    /// <summary>No effect.</summary>
+    None,
+
+    /// <summary>The effect that the game gives the type of the room (water rooms shimmer).</summary>
+    Default,
+
+    /// <summary>Reflected light from the water.</summary>
+    Reflection,
+
+    /// <summary>A glow.</summary>
+    Glow,
+
+    /// <summary>Moving light; a flicker in TR2.</summary>
+    Movement,
+
+    /// <summary>A glow and moving light; a sunset in TR2.</summary>
+    GlowAndMovement,
+
+    /// <summary>Mist.</summary>
+    Mist
+}
+
 /// <summary>The kind of the rooms that a command selects.</summary>
 public enum RoomSelectionKind
 {
@@ -113,7 +140,7 @@ public sealed record RoomFlagResult(int Room, bool Value);
 /// <param name="TriggersRemoved">The number of triggers in other rooms that pointed at the rooms and were removed.</param>
 public sealed record DeleteRoomsResult(IReadOnlyList<int> Rooms, int TriggersRemoved);
 
-/// <summary>The arguments of the commands that take one room: <c>rooms.duplicate</c> and <c>rooms.switch-flip</c>.</summary>
+/// <summary>The arguments of the commands that take one room: <c>rooms.get</c>, <c>rooms.duplicate</c> and <c>rooms.switch-flip</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 public sealed record RoomArguments(
     [property: Description("The slot of the room in the level.")] int Room);
@@ -254,3 +281,34 @@ public sealed record RoomSummary(
 /// <summary>What <c>rooms.list</c> answers: every room of the level, in the order of the slots.</summary>
 /// <param name="Rooms">The rooms.</param>
 public sealed record RoomListResult(IReadOnlyList<RoomSummary> Rooms);
+
+/// <summary>What <c>rooms.get</c> answers: one room with its environment, its height range and its portals.</summary>
+/// <param name="Room">The room as <c>rooms.list</c> shows it, with its flip relation.</param>
+/// <param name="Type">The type of the room.</param>
+/// <param name="TypeStrength">The strength of the rain or snow.</param>
+/// <param name="AmbientLight">The ambient light.</param>
+/// <param name="Effect">The light effect.</param>
+/// <param name="EffectStrength">The strength of the light effect.</param>
+/// <param name="LightInterpolation">How the light of the room is interpolated.</param>
+/// <param name="Reverberation">The reverb preset.</param>
+/// <param name="LowestFloor">The lowest floor corner, in units.</param>
+/// <param name="HighestCeiling">The highest ceiling corner, in units.</param>
+/// <param name="Portals">The portals of the room.</param>
+/// <param name="ObjectCount">The number of objects in the object list of the room.</param>
+/// <param name="ObjectsFingerprint">The fingerprint of the object list of the room.</param>
+/// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
+public sealed record RoomDetailsResult(
+    [property: Description("The room as rooms.list shows it: slot, name, position (X and Z in sectors, Y in units), size in sectors, flags, flip relation and tags.")] RoomSummary Room,
+    [property: Description("The type of the room: normal, rain, snow, water or quicksand.")] RoomType Type,
+    [property: Description("The strength of the rain or the snow (TRNG), from 0.")] int TypeStrength,
+    [property: Description("The ambient light of the room, each component from 0 to 2 where 1 is normal brightness.")] ColorValue AmbientLight,
+    [property: Description("The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist.")] RoomEffect Effect,
+    [property: Description("The strength of the light effect, from 0.")] int EffectStrength,
+    [property: Description("How the game blends the light of the room: default, interpolate or noInterpolate.")] RoomLightInterpolationMode LightInterpolation,
+    [property: Description("The number of the reverb preset of the room.")] int Reverberation,
+    [property: Description("The height of the lowest floor corner of the room, in units (256 per click), relative to the y of the room.")] int LowestFloor,
+    [property: Description("The height of the highest ceiling corner of the room, in units, relative to the y of the room.")] int HighestCeiling,
+    [property: Description("The portals of the room, in the order of the object list: each with its address, its sectors, its direction, the slot of the room it leads to and its faces.")] IReadOnlyList<PortalEntry> Portals,
+    [property: Description("The number of objects in the object list of the room (objects.list lists them).")] int ObjectCount,
+    [property: Description("The fingerprint of the object list of the room, as objects.list gives it.")] string ObjectsFingerprint,
+    [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);

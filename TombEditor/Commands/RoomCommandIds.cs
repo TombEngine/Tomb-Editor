@@ -11,6 +11,9 @@ public static class RoomCommandIds
     /// <summary>Lists the rooms of the level with their slots (a Query without arguments, answering <see cref="RoomListResult"/>).</summary>
     public const string List = "rooms.list";
 
+    /// <summary>Reads one room in full: its environment, its height range and its portals (a Query, <see cref="RoomArguments"/>, answering <see cref="RoomDetailsResult"/>).</summary>
+    public const string Get = "rooms.get";
+
     /// <summary>Adds a new room in a free slot (<see cref="AddRoomArguments"/>).</summary>
     public const string Add = "rooms.add";
 

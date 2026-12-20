@@ -76,6 +76,11 @@ public enum AddableObjectKind
 public sealed record ListObjectsArguments(
     [property: Description("The slot of the room in the room list of the level.")] int Room);
 
+/// <summary>The arguments of <c>objects.get</c>.</summary>
+/// <param name="Target">The object.</param>
+public sealed record GetObjectArguments(
+    [property: Description("The object: its room, index and fingerprint from objects.list or another list, or its script id, or its Lua name.")] ObjectTarget Target);
+
 /// <summary>The arguments of <c>objects.rotate</c>.</summary>
 /// <param name="Target">The object.</param>
 /// <param name="Axis">The axis.</param>
@@ -160,7 +165,10 @@ public sealed record DeleteObjectArguments(ObjectTarget Target);
 /// <param name="R">The red component.</param>
 /// <param name="G">The green component.</param>
 /// <param name="B">The blue component.</param>
-public sealed record ColorValue(float R, float G, float B);
+public sealed record ColorValue(
+    [property: Description("The red component, from 0; 1 is the full color, and a light or a tint can go up to 2.")] float R,
+    [property: Description("The green component, from 0; 1 is the full color.")] float G,
+    [property: Description("The blue component, from 0; 1 is the full color.")] float B);
 
 /// <summary>The arguments of <c>objects.color-static-meshes</c>.</summary>
 /// <param name="Rooms">The slots of the rooms.</param>

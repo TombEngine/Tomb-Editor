@@ -123,7 +123,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     }
 
     /// <summary>
-    /// Creates the descriptor of a query that takes no arguments: a command that only reads the editor and answers with data. It is not wrapped in the refusal mapping of <see cref="Core{TArguments, TResult}"/>.
+    /// Creates the descriptor of a query that takes no arguments: a command that only reads the editor and answers with data. A refusal of the state ends the run as unavailable, as for <see cref="Core{TArguments, TResult}"/>.
     /// </summary>
     /// <typeparam name="TResult">The answer.</typeparam>
     /// <param name="id">The id of the query, <c>area.action</c>.</param>
@@ -135,14 +135,15 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
         return CommandDescriptor.Create<TResult>(
                 id,
                 CommandKind.Query,
-                (_, _) => Task.FromResult(run()))
+                (_, _) => Task.FromResult(Invoke(run)))
             .WithTitle(Text(textKey))
             .WithCategory(Text(CategoryKey))
             .WithDescription(Text(textKey + "Description"));
     }
 
     /// <summary>
-    /// Creates the descriptor of a query: a command that only reads the editor and answers with data. It is not wrapped in the refusal mapping of <see cref="Core{TArguments, TResult}"/>.
+    /// Creates the descriptor of a query: a command that only reads the editor and answers with data. A refusal of the state (an address of an object whose list changed since) ends the run as
+    /// unavailable, as for <see cref="Core{TArguments, TResult}"/>.
     /// </summary>
     /// <typeparam name="TArguments">The arguments record.</typeparam>
     /// <typeparam name="TResult">The answer.</typeparam>
@@ -155,7 +156,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
         return CommandDescriptor.Create<TArguments, TResult>(
                 id,
                 CommandKind.Query,
-                (arguments, _, _) => Task.FromResult(run(arguments)))
+                (arguments, _, _) => Task.FromResult(Invoke(arguments, run)))
             .WithTitle(Text(textKey))
             .WithCategory(Text(CategoryKey))
             .WithDescription(Text(textKey + "Description"));

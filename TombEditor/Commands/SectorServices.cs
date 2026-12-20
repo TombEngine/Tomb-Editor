@@ -73,15 +73,16 @@ public sealed class SectorServices : ISectorServices
         }
 
         TRVersion.Game version = Level.Settings.GameVersion;
+        List<LevelTexture>? textures = arguments.Faces ? Level.Settings.Textures : null;
         var sectors = new List<SectorInfo>(width * depth);
 
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
-                sectors.Add(Describe(room.Sectors[x, z], x, z, version));
+                sectors.Add(Describe(room.Sectors[x, z], x, z, version, textures));
         }
 
-        return new SectorsResult(arguments.Room, arguments.Area, sectors);
+        return new SectorsResult(arguments.Room, arguments.Area, sectors, QueryFingerprint.Of(sectors));
     }
 
     /// <inheritdoc />
@@ -334,20 +335,47 @@ public sealed class SectorServices : ISectorServices
             _ => throw new CommandInvalidArgumentsException($"The flag {flag} is not known.")
         };
 
-    private static SectorInfo Describe(Sector sector, int x, int z, TRVersion.Game version)
+    // The textures are the level textures when the faces were asked for, or null to leave the faces out.
+    private static SectorInfo Describe(Sector sector, int x, int z, TRVersion.Game version, List<LevelTexture>? textures)
         => new(
             x,
             z,
             sector.Type,
             Heights(sector.Floor),
             Heights(sector.Ceiling),
-            sector.ExtraFloorSplits.Count,
-            sector.ExtraCeilingSplits.Count,
+            [.. sector.ExtraFloorSplits.Select(Heights)],
+            [.. sector.ExtraCeilingSplits.Select(Heights)],
             [.. Enum.GetValues<SectorFlag>().Where(flag => sector.HasFlag(MapFlag(flag, version).Flag))],
-            sector.ForceFloorSolid);
+            sector.ForceFloorSolid,
+            textures is null ? null : Faces(sector, textures));
 
     private static SurfaceHeights Heights(SectorSurface surface)
-        => new(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp, surface.DiagonalSplit);
+    {
+        SurfaceDiagonal diagonal = surface.SplitDirectionIsXEqualsZWithDiagonalSplit ? SurfaceDiagonal.XnZnToXpZp : SurfaceDiagonal.XpZnToXnZp;
+
+        return new SurfaceHeights(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp, surface.DiagonalSplit, diagonal);
+    }
+
+    private static SplitHeights Heights(SectorSplit split)
+        => new(split.XnZn, split.XpZn, split.XpZp, split.XnZp);
+
+    private static List<FaceTexture> Faces(Sector sector, List<LevelTexture> textures)
+    {
+        var faces = new List<FaceTexture>();
+
+        foreach ((SectorFace face, TextureArea texture) in sector.GetFaceTextures().OrderBy(static pair => pair.Key))
+        {
+            if (texture == TextureArea.None)
+                continue;
+
+            bool invisible = texture.TextureIsInvisible;
+            int index = texture.Texture is LevelTexture levelTexture ? textures.FindIndex(candidate => ReferenceEquals(candidate, levelTexture)) : -1;
+
+            faces.Add(new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided));
+        }
+
+        return faces;
+    }
 
     private static SectorVerticalPart ToPart(SectorLayer surface)
     {

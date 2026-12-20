@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
+using TombLib.Utils;
 
 namespace TombEditor.Commands;
 
@@ -38,6 +39,16 @@ public enum SectorKind
 
     /// <summary>A wall.</summary>
     Wall
+}
+
+/// <summary>The diagonal along which a surface of a sector is cut into its two triangles.</summary>
+public enum SurfaceDiagonal
+{
+    /// <summary>From the corner of the lower X and the lower Z to the corner of the higher X and the higher Z.</summary>
+    XnZnToXpZp,
+
+    /// <summary>From the corner of the higher X and the lower Z to the corner of the lower X and the higher Z.</summary>
+    XpZnToXnZp
 }
 
 /// <summary>The diagonal step that a command sets or rotates.</summary>
@@ -224,10 +235,12 @@ public sealed record SectorAreaArguments(
 
 /// <summary>The arguments of <c>sectors.get</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
-/// <param name="Area">The sectors to read, in the coordinates of the room. At most 32 by 32 sectors.</param>
+/// <param name="Area">The sectors to read, in the coordinates of the room. At most <see cref="SectorServices.MaxReadSectors"/> sectors of any shape.</param>
+/// <param name="Faces">Whether to answer the texture of each face of each sector.</param>
 public sealed record GetSectorsArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to read, in the coordinates of the room. At most 32 by 32 sectors; ask for several areas to read more.")] SectorRect Area);
+    [property: Description("The sectors to read, in the coordinates of the room. At most 256 sectors of any shape (16 by 16, or a strip of 256 by 1); ask for several areas to read more.")] SectorRect Area,
+    [property: Description("Whether to answer the texture of each textured face of each sector; without it the faces are left out (null), which keeps the answer small.")] bool Faces = false);
 
 /// <summary>The heights of the four corners of a surface of a sector, in units.</summary>
 /// <param name="XnZn">The corner of the lower X and the lower Z.</param>
@@ -235,12 +248,40 @@ public sealed record GetSectorsArguments(
 /// <param name="XpZp">The corner of the higher X and the higher Z.</param>
 /// <param name="XnZp">The corner of the lower X and the higher Z.</param>
 /// <param name="Split">The diagonal step of the surface: which corner the diagonal cuts off, or none.</param>
+/// <param name="Diagonal">The diagonal along which the surface is cut into its two triangles.</param>
 public sealed record SurfaceHeights(
     [property: Description("The height of the corner of the lower X and the lower Z, in units (256 per click), relative to the y of the room.")] int XnZn,
     [property: Description("The height of the corner of the higher X and the lower Z, in units.")] int XpZn,
     [property: Description("The height of the corner of the higher X and the higher Z, in units.")] int XpZp,
     [property: Description("The height of the corner of the lower X and the higher Z, in units.")] int XnZp,
-    [property: Description("The diagonal step of the surface: which corner the diagonal cuts off (xnZp, xpZp, xpZn or xnZn), or none.")] DiagonalSplit Split);
+    [property: Description("The diagonal step of the surface: which corner the diagonal cuts off (xnZp, xpZp, xpZn or xnZn), or none. On a wall sector a split makes it a diagonal wall, whose floor and ceiling are the triangle that is left.")] DiagonalSplit Split,
+    [property: Description("The diagonal along which the surface is cut into its two triangles: xnZnToXpZp or xpZnToXnZp. A diagonal step decides it; on a flat or a plain sloped surface it is the direction that geometry.flip-split flips.")] SurfaceDiagonal Diagonal);
+
+/// <summary>The heights of the four corners of an extra split of a sector, in units.</summary>
+/// <param name="XnZn">The corner of the lower X and the lower Z.</param>
+/// <param name="XpZn">The corner of the higher X and the lower Z.</param>
+/// <param name="XpZp">The corner of the higher X and the higher Z.</param>
+/// <param name="XnZp">The corner of the lower X and the higher Z.</param>
+public sealed record SplitHeights(
+    [property: Description("The height of the corner of the lower X and the lower Z, in units (256 per click), relative to the y of the room.")] int XnZn,
+    [property: Description("The height of the corner of the higher X and the lower Z, in units.")] int XpZn,
+    [property: Description("The height of the corner of the higher X and the higher Z, in units.")] int XpZp,
+    [property: Description("The height of the corner of the lower X and the higher Z, in units.")] int XnZp);
+
+/// <summary>The texture of a face of a sector.</summary>
+/// <param name="Face">The face.</param>
+/// <param name="Texture">The index of the level texture.</param>
+/// <param name="Invisible">Whether the face is invisible.</param>
+/// <param name="Area">The rectangle of the texture that the face shows.</param>
+/// <param name="BlendMode">The blending mode.</param>
+/// <param name="DoubleSided">Whether the face is double-sided.</param>
+public sealed record FaceTexture(
+    [property: Description("The face: floor and floor_Triangle2 (the two triangles of the floor), ceiling and ceiling_Triangle2, or a wall face named wall_<Side>_<Part>, where the side is PositiveZ (north), NegativeZ (south), PositiveX (east), NegativeX (west) or Diagonal, and the part is QA (the floor step), Floor2 to Floor9 (the extra floor splits), Middle (between the floor and the ceiling), WS (the ceiling step) or Ceiling2 to Ceiling9; for example wall_PositiveX_QA.")] SectorFace Face,
+    [property: Description("The index of the texture in the level textures of textures.list, or null when the face is invisible or shows a texture that is not one of them.")] int? Texture,
+    [property: Description("Whether the face is invisible (textured with the invisible texture).")] bool Invisible,
+    [property: Description("The rectangle of the texture that the face shows, in pixels (the box around its texture coordinates); null for an invisible face.")] TextureRect? Area,
+    [property: Description("The blending mode of the face: normal, alphaTest, additive, subtract and so on.")] BlendMode BlendMode,
+    [property: Description("Whether the face is drawn from both sides.")] bool DoubleSided);
 
 /// <summary>A sector as <c>sectors.get</c> answers it.</summary>
 /// <param name="X">The column of the sector in the room.</param>
@@ -248,26 +289,30 @@ public sealed record SurfaceHeights(
 /// <param name="Kind">What the sector is: floor, wall or borderWall (the walls around the room).</param>
 /// <param name="Floor">The floor, with its diagonal split.</param>
 /// <param name="Ceiling">The ceiling, with its diagonal split.</param>
-/// <param name="ExtraFloorSplits">The number of extra floor splits of the sector (their heights are not listed).</param>
-/// <param name="ExtraCeilingSplits">The number of extra ceiling splits of the sector (their heights are not listed).</param>
+/// <param name="ExtraFloorSplits">The extra floor splits of the sector, in the order of the parts <c>floor2</c>, <c>floor3</c> and so on.</param>
+/// <param name="ExtraCeilingSplits">The extra ceiling splits of the sector, in the order of the parts <c>ceiling2</c>, <c>ceiling3</c> and so on.</param>
 /// <param name="Flags">The flags that are on: the flags that <c>sectors.set-flag</c> toggles, and the two death flags that a loaded level can hold.</param>
 /// <param name="ForceFloorSolid">Whether the floor is forced solid, which <c>sectors.toggle-force-floor-solid</c> toggles.</param>
+/// <param name="Faces">The textured faces, when they were asked for.</param>
 public sealed record SectorInfo(
     [property: Description("The column of the sector in the room.")] int X,
     [property: Description("The row of the sector in the room.")] int Z,
     [property: Description("What the sector is: floor, wall, or borderWall (the walls around the room).")] SectorType Kind,
     [property: Description("The floor.")] SurfaceHeights Floor,
     [property: Description("The ceiling.")] SurfaceHeights Ceiling,
-    [property: Description("The number of extra floor splits of the sector; their heights are not listed.")] int ExtraFloorSplits,
-    [property: Description("The number of extra ceiling splits of the sector; their heights are not listed.")] int ExtraCeilingSplits,
+    [property: Description("The extra floor splits of the sector (the parts floor2, floor3 and so on of geometry.raise), in that order; empty when it has none.")] IReadOnlyList<SplitHeights> ExtraFloorSplits,
+    [property: Description("The extra ceiling splits of the sector (the parts ceiling2, ceiling3 and so on of geometry.raise), in that order; empty when it has none.")] IReadOnlyList<SplitHeights> ExtraCeilingSplits,
     [property: Description("The flags that are on: the flags that sectors.set-flag toggles, and the two death flags deathLava and deathElectricity that a loaded level can hold.")] IReadOnlyList<SectorFlag> Flags,
-    [property: Description("Whether the floor is forced solid, which sectors.toggle-force-floor-solid toggles.")] bool ForceFloorSolid);
+    [property: Description("Whether the floor is forced solid, which sectors.toggle-force-floor-solid toggles.")] bool ForceFloorSolid,
+    [property: Description("The faces of the sector that have a texture, in the order of the face ids; a face without a texture is left out. Null unless faces was asked for.")] IReadOnlyList<FaceTexture>? Faces);
 
-/// <summary>What <c>sectors.get</c> answers: the room, the rectangle that was read, and its sectors by column, then by row.</summary>
+/// <summary>What <c>sectors.get</c> answers: the room, the rectangle that was read, its sectors by column, then by row, and the fingerprint of what was read.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The rectangle that was read.</param>
 /// <param name="Sectors">The sectors, with the column first: for each X from the lowest, each Z from the lowest.</param>
+/// <param name="Fingerprint">The fingerprint of the sectors that were read.</param>
 public sealed record SectorsResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was read.")] SectorRect Area,
-    [property: Description("The sectors by x, then z: for each column from the lowest x, each row from the lowest z.")] IReadOnlyList<SectorInfo> Sectors);
+    [property: Description("The sectors by x, then z: for each column from the lowest x, each row from the lowest z.")] IReadOnlyList<SectorInfo> Sectors,
+    [property: Description("The fingerprint of the sectors that were read: the same area read again with the same arguments gives the same fingerprint until a value of the answer changes.")] string Fingerprint);

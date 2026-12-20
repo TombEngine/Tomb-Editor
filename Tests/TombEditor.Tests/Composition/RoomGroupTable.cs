@@ -4,7 +4,7 @@ using TombEditor.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The table that pins the cores of the Rooms group on purpose: every core is an Action (an agent may run it), except the read-back query, and each has a title and a description in the English file.
+/// The table that pins the cores of the Rooms group on purpose: every core is an Action (an agent may run it), except the two read-back queries, and each has a title and a description in the English file.
 /// </summary>
 internal static class RoomGroupTable
 {
@@ -12,6 +12,7 @@ internal static class RoomGroupTable
     public static IReadOnlyList<GroupCommandRow> Rows { get; } =
     [
         new(RoomCommandIds.List, CommandKind.Query, "Rooms.List"),
+        new(RoomCommandIds.Get, CommandKind.Query, "Rooms.Get"),
         new(RoomCommandIds.Add, CommandKind.Action, "Rooms.Add"),
         new(RoomCommandIds.Delete, CommandKind.Action, "Rooms.Delete"),
         new(RoomCommandIds.Duplicate, CommandKind.Action, "Rooms.Duplicate"),

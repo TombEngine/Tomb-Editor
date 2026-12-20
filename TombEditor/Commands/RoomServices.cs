@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
@@ -63,6 +64,35 @@ public sealed class RoomServices : IRoomServices
         }
 
         return new RoomListResult(rooms);
+    }
+
+    /// <inheritdoc />
+    public RoomDetailsResult Get(RoomArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RoomProperties properties = room.Properties;
+        var book = new ObjectAddressBook(Level);
+
+        PortalEntry[] portals = [.. book.ListOf<PortalInstance>(arguments.Room)
+            .Select(entry => new PortalEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.Portal((PortalInstance)entry.Instance, Level)))];
+
+        RoomDetailsResult details = new(
+            Summarize(arguments.Room, room),
+            properties.Type,
+            properties.TypeStrength,
+            new ColorValue(properties.AmbientLight.X, properties.AmbientLight.Y, properties.AmbientLight.Z),
+            (RoomEffect)properties.LightEffect,
+            properties.LightEffectStrength,
+            properties.LightInterpolationMode,
+            properties.Reverberation,
+            room.GetLowestCorner(),
+            room.GetHighestCorner(),
+            portals,
+            book.ObjectsOf(room).Count,
+            book.FingerprintOf(room),
+            string.Empty);
+
+        return details with { Fingerprint = QueryFingerprint.Of(details) };
     }
 
     /// <inheritdoc />

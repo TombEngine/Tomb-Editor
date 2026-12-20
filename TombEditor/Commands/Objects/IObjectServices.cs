@@ -42,6 +42,11 @@ public interface IObjectServices
     /// <returns>The description.</returns>
     ObjectResult Describe(ObjectInstance instance);
 
+    /// <summary>Reads an object in full: its address, and every value of its kind (the OCB, the Lua name, the color, the flags, the settings of a light, the target of a trigger and so on).</summary>
+    /// <param name="instance">The object, which must be part of a room.</param>
+    /// <returns>The answer of <c>objects.get</c>.</returns>
+    ObjectDetailsResult Get(ObjectInstance instance);
+
     /// <summary>Tells whether an object turns around an axis.</summary>
     /// <param name="target">The object.</param>
     /// <param name="axis">The axis.</param>

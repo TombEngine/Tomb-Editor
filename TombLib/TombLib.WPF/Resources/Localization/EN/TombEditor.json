@@ -1477,7 +1477,7 @@
         "Sectors": {
             "Category": "Sectors",
             "Get": "Read sectors",
-            "GetDescription": "Reads the sectors of an area of a room, at most 256 sectors in all (any shape: 16 by 16, or a strip of 256 by 1): the sectors come by x, then z; the heights are in units (256 per click), relative to the y of the room that rooms.list answers; for each sector the kind (floor, wall or border wall), the heights of the four corners of the floor and the ceiling with their diagonal splits, the number of extra splits, the flags that are on (including deathLava and deathElectricity that a loaded level can hold) and the forced solid floor. Changes nothing.",
+            "GetDescription": "Reads the sectors of an area of a room, at most 256 sectors in all (any shape: 16 by 16, or a strip of 256 by 1): the sectors come by x, then z; the heights are in units (256 per click), relative to the y of the room that rooms.list answers; for each sector the kind (floor, wall or border wall), the heights of the four corners of the floor and the ceiling with their diagonal steps and the diagonal that cuts them into triangles, the heights of the corners of each extra floor and ceiling split, the flags that are on (including deathLava and deathElectricity that a loaded level can hold) and the forced solid floor. With faces, also the texture of each textured face: the index of the level texture (as textures.list gives it), the rectangle of the texture in pixels, the blending mode and whether it is double-sided. The answer has a fingerprint of what was read. Changes nothing.",
             "SetKind": "Set floor, ceiling or wall",
             "SetKindDescription": "Sets the sectors of an area to a floor, a ceiling or a wall.",
             "SetFlag": "Toggle sector flag",
@@ -1491,6 +1491,8 @@
             "Category": "Rooms",
             "List": "List rooms",
             "ListDescription": "Lists every room of the level, in the order of the slots: the slot (the address that the other room commands use), the name, the position (X and Z in sectors, Y in units), the size in sectors, the flags that are on (the flags of the set-flag command), the flip relation (the slot of the other room of the pair, whether the room is the flip room, and the flip group) and the tags. Changes nothing.",
+            "Get": "Read room",
+            "GetDescription": "Reads one room in full: what rooms.list gives for it (with the flip room or base room and the flip group), its type (normal, water, quicksand, rain or snow), its ambient light (each component from 0 to 2, 1 is normal), its light effect, interpolation and reverb, the lowest floor and highest ceiling in units relative to the y of the room, its portals with their sectors, direction, destination room and faces, and the number and fingerprint of its objects. The answer has a fingerprint of its values. Changes nothing.",
             "Add": "Add new room",
             "AddDescription": "Adds a new empty room in a free slot of the level (the first free slot unless one is given). The selection of the user is not changed; the answer has the slot of the new room. Refused when the level has no free slot.",
             "Delete": "Delete rooms",
@@ -1528,6 +1530,8 @@
             "Category": "Objects",
             "List": "List objects",
             "ListDescription": "Lists the objects of a room with their indexes, kinds, positions, script ids and Lua names, and a fingerprint of the list. Commands that name an object by room, index and fingerprint refuse when the list changed since.",
+            "Get": "Read object",
+            "GetDescription": "Reads one object in full, named by room, index and fingerprint from objects.list, or by script id or Lua name: its address and position (world units relative to the room), its rotation in degrees, its color (1 is normal), scale and size, and what its kind holds: the wad id, OCB, flags and Lua properties of a moveable or static mesh, the settings of a light (ranges in sectors, angles in degrees), the shape, size and event set of a volume, the target and parameters of a trigger, the destination of a portal, and so on. It lists the triggers that point at the object. The answer has a fingerprint of its values. Changes nothing; a stale fingerprint is refused.",
             "Rotate": "Rotate object",
             "RotateDescription": "Rotates an object around the y, x or roll axis by an angle in degrees. Name the object by room, index and fingerprint from objects.list, or by script id or Lua name.",
             "Move": "Move object",
@@ -1552,6 +1556,23 @@
             "DeleteDescription": "Deletes an object without asking, together with the triggers that point at it, and returns how many triggers went with it. A deleted portal also removes its opposite portal in the other room, whose fingerprint is not returned; list that room again. The selection changes only as a fix-up, when the deleted object was the selected one.",
             "ColorStaticMeshes": "Color static meshes",
             "ColorStaticMeshesDescription": "Sets the color of the static meshes of rooms to a color, or to the ambient light of each room when no color is given."
+        },
+        "LevelInfo": {
+            "Category": "Level",
+            "Summary": "Summarize level",
+            "SummaryDescription": "Summarizes the level as a first orientation: the engine (game version), whether it has unsaved changes, the number of rooms and of room slots, the flip groups, the room that holds Lara, the number of objects of each kind, the paths of the level and its game, the wads and sound catalogs with their load state, the numbers of textures, animated texture sets, imported geometries and event sets, and the default ambient light and light quality. The answer has a fingerprint of its values. Changes nothing.",
+            "ListPortals": "List portals",
+            "ListPortalsDescription": "Lists the portals of a room, or of every room when no room is given: each with its address (room, index and the fingerprint of the object list of the room), its sectors, its direction (floor, ceiling or a wall side), the slot of the room it leads to, its faces and whether it can be passed. A portal between two rooms is listed from both sides. The answer has a fingerprint of its values. Changes nothing.",
+            "ListTriggers": "List triggers",
+            "ListTriggersDescription": "Lists the triggers of a room, or of every room when no room is given: each with its address, its sectors, its type, what it acts on, its target (a number, a text, an object with its address, or a room), its timer, extra and plugin parameters, whether it works once and its code bits. The answer has a fingerprint of its values. Changes nothing.",
+            "ListLights": "List lights",
+            "ListLightsDescription": "Lists the lights of a room, or of every room when no room is given: each with its address, its position in world units relative to the room, its direction in degrees, its type, color (1 is normal), intensity, inner and outer range in sectors, spot angles in degrees, and whether it is on, baked, dynamic or casts shadows. The answer has a fingerprint of its values. Changes nothing.",
+            "ListVolumes": "List volumes",
+            "ListVolumesDescription": "Lists the volumes of a room, or of every room when no room is given (Tomb Engine): each with its address, position and Lua name, its shape, its size or diameter in world units, its rotation in degrees, whether it is on, and the event set that it runs. The answer has a fingerprint of its values. Changes nothing.",
+            "ListEventSets": "List event sets",
+            "ListEventSetsDescription": "Lists the volume event sets and the global event sets of the level (Tomb Engine) by index: each with its name, folder, what sets off a volume set, the events that do something (the Lua function and argument of a level script event, or the number of node chains of a node editor event, with the call count) and the number of volumes that run it. The answer has a fingerprint of its values. Changes nothing.",
+            "ListTextures": "List textures",
+            "ListTexturesDescription": "Lists the level textures by index (the texture ids that sectors.get gives for the faces), with name, path, load state and size in pixels, and the animated texture sets with their kind, speed and frames (the texture index and rectangle in pixels of each frame). The answer has a fingerprint of its values. Changes nothing."
         }
     }
 }
