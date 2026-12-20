@@ -3,7 +3,9 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.UserPipes;
+using System.IO;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 
@@ -140,6 +142,43 @@ public class AgentBridgeHostTests
         Assert.IsTrue(changes >= 2, "Starting and stopping each raise StateChanged.");
 
         await kit.Host.StopAsync();
+    }
+
+    [TestMethod]
+    public async Task ARunningBridgeIsListedWithTheDocumentOfItsWindow_AndLeavesTheListWhenItStops()
+    {
+        var registry = new AgentInstanceRegistry(Path.Combine(Path.GetTempPath(), "agent-listing-" + Guid.NewGuid().ToString("N")));
+
+        try
+        {
+            await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { Listing = new AgentInstanceListing(registry, AgentTools.WadToolId) });
+
+            kit.Host.Document = "/wads/cellar.wad2";
+
+            Assert.AreEqual(0, registry.List().Count, "A bridge that is off is not listed.");
+
+            kit.Host.Start();
+
+            AgentInstance listed = registry.List().Single();
+
+            Assert.AreEqual(kit.Name, listed.Bridge);
+            Assert.AreEqual(AgentTools.WadToolId, listed.ToolId);
+            Assert.AreEqual("/wads/cellar.wad2", listed.Document);
+
+            kit.Host.Document = "/wads/attic.wad2";
+
+            Assert.AreEqual("/wads/attic.wad2", registry.List().Single().Document, "A change of the open file reaches the list at once.");
+
+            await kit.Host.StopAsync();
+            kit.Host.Document = "/wads/vault.wad2";
+
+            Assert.AreEqual(0, registry.List().Count, "A stopped bridge leaves the list, and a change of the file while it is off lists nothing.");
+        }
+        finally
+        {
+            if (Directory.Exists(registry.Folder))
+                Directory.Delete(registry.Folder, recursive: true);
+        }
     }
 
     [TestMethod]
@@ -567,20 +606,5 @@ public class AgentBridgeHostTests
 
             await pipe.ConnectAsync(300);
         });
-    }
-
-    [TestMethod]
-    public async Task TheSetupTextNamesTheExecutableTheRelayArgumentAndTheBridge()
-    {
-        await using var kit = new AgentBridgeTestKit();
-
-        Assert.AreEqual(0, kit.Host.GetSnippets().Count, "The text names the bridge that serves, so there is none while the bridge is off.");
-
-        kit.Host.Start();
-
-        var snippets = kit.Host.GetSnippets();
-
-        Assert.IsTrue(snippets.Count > 0);
-        Assert.IsTrue(snippets.All(snippet => snippet.Text.Contains("--mcp-relay", StringComparison.Ordinal)), "Every snippet names the relay argument.");
     }
 }

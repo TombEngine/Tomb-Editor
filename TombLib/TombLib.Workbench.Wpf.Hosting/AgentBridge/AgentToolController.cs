@@ -20,7 +20,7 @@ namespace TombLib.Workbench.Wpf.AgentBridge;
 /// <para>
 /// The bridge is off by default and registering it starts nothing. <see cref="Start"/> applies the settings once and then follows them: the file is shared by every tool
 /// and every window, so the store reports the writes of this process and, through its watcher, those of the others (the AI agents page of TombIDE switches every tool).
-/// The controller acts on a change of the switch only, so a start that fails (the name is in use by another window) is tried once per choice and not at every write. A
+/// The controller acts on a change of the switch only, so a start that fails is tried once per choice and not at every write. A
 /// change of the mode needs no action: the bridge reads it at every call.
 /// </para>
 /// <para>
@@ -114,8 +114,8 @@ public sealed partial class AgentToolController : IDisposable
     }
 
     /// <summary>
-    /// Tells the controller that the main window was activated: the file is read again, and a window that should serve and does not (the window that served has closed, and
-    /// this one found the name in use at startup) tries again, quietly. A failed retry is logged and shown to nobody.
+    /// Tells the controller that the main window was activated: the file is read again, and a window that should serve and does not (its start failed, or the file could not
+    /// be read when the switch went on) tries again, quietly. A failed retry is logged and shown to nobody.
     /// </summary>
     public void NotifyActivated()
     {

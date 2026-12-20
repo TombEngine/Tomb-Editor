@@ -12,6 +12,7 @@ using NLog.Extensions.Logging;
 using System;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Dialogs;
@@ -43,7 +44,10 @@ public static class WadToolServiceCollectionExtensions
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="settings">The settings session of the program: the store of the settings and the live configuration.</param>
     /// <param name="keyBindingsFile">The full path of the file that holds the shortcuts that the user changed.</param>
-    /// <param name="agentBridgeName">The name of the agent bridge, which its pipe derives from; a test gives each host a name of its own.</param>
+    /// <param name="agentBridgeName">
+    /// The name of the agent bridge, which its pipe derives from, or <see langword="null"/> for a new name of this window (<see cref="AgentInstance.CreateBridgeName"/>); a test gives a
+    /// name it knows.
+    /// </param>
     /// <param name="agentSettingsFile">
     /// The agent settings file of the suite, or <see langword="null"/> for the one of the user (<see cref="SuiteUserData.AgentSettingsFile"/>); a test gives a file of its own.
     /// </param>
@@ -57,7 +61,7 @@ public static class WadToolServiceCollectionExtensions
         this IServiceCollection services,
         WadToolSettingsSession settings,
         string keyBindingsFile,
-        string agentBridgeName = WadToolAgentRules.BridgeName,
+        string? agentBridgeName = null,
         string? agentSettingsFile = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(keyBindingsFile);
@@ -75,7 +79,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<WadFileService>();
         services.AddSingleton<WadContentService>();
         AddUndo(services);
-        AddAgent(services, agentBridgeName, agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
+        AddAgent(services, agentBridgeName ?? AgentInstance.CreateBridgeName(AgentTools.WadToolId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
 
         // The probe is registered first: AddWorkbenchWpf only adds the stock probe when there is none.
         services.AddSingleton<IEditorFocusProbe, WadTreeFocus>();
@@ -181,6 +185,7 @@ public static class WadToolServiceCollectionExtensions
                 new AgentBridgeOptions
                 {
                     Name = bridgeName,
+                    Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(agentSettingsFile), AgentTools.WadToolId),
                     Instructions = WadToolAgentDefinition.Instructions,
                     BeginRun = guard.Begin,
 

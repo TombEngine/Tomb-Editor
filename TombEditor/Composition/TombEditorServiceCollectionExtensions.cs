@@ -35,6 +35,8 @@ using TombEditor.Commands.Volumes;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Settings;
 using TombLib.Utils;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
@@ -248,7 +250,7 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<SplitHighlightKeys>();
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
 
-        services.AddTombEditorAgent(TombEditorAgentRules.BridgeName, agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
+        services.AddTombEditorAgent(AgentInstance.CreateBridgeName(AgentTools.TombEditorId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
 
         return services;
     }

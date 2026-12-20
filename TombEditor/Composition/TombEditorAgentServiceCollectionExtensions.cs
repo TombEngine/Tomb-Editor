@@ -8,6 +8,7 @@ using System;
 using System.Windows.Interop;
 using TombEditor.Agent;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.AgentBridge;
@@ -28,7 +29,7 @@ public static class TombEditorAgentServiceCollectionExtensions
     /// reaches the commands of the explicit lists of <see cref="TombEditorAgentRules"/>, asking the user first as the mode of Tomb Editor says.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="bridgeName">The name of the bridge, which the pipe and the relay of an agent derive from.</param>
+    /// <param name="bridgeName">The name of the bridge of this window, which its pipe derives from (<see cref="AgentInstance.CreateBridgeName"/>).</param>
     /// <param name="agentSettingsFile">The full path of the agent settings file of the suite.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
@@ -57,7 +58,7 @@ public static class TombEditorAgentServiceCollectionExtensions
 
         // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the guard, which the
         // library does not know. The rule allows nothing until the controller reads the settings.
-        services.AddSingleton(provider => CreateBridge(provider, bridgeName));
+        services.AddSingleton(provider => CreateBridge(provider, bridgeName, agentSettingsFile));
 
         services.AddSingleton<AgentBridgeUserRequest>();
         services.AddSingleton(static provider => new AgentToolController(
@@ -93,7 +94,7 @@ public static class TombEditorAgentServiceCollectionExtensions
         return services;
     }
 
-    private static AgentBridgeHost CreateBridge(IServiceProvider provider, string bridgeName)
+    private static AgentBridgeHost CreateBridge(IServiceProvider provider, string bridgeName, string agentSettingsFile)
     {
         var agentSwitch = provider.GetRequiredService<AgentToolSwitch>();
         var guard = provider.GetRequiredService<AgentRunGuard>();
@@ -105,6 +106,7 @@ public static class TombEditorAgentServiceCollectionExtensions
             new AgentBridgeOptions
             {
                 Name = bridgeName,
+                Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(agentSettingsFile), AgentTools.TombEditorId),
                 Instructions = TombEditorAgentDefinition.Instructions,
                 BeginRun = descriptor => BeginRun(provider, guard, descriptor),
 

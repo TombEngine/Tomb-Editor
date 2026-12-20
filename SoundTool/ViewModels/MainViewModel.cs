@@ -67,6 +67,10 @@ public partial class MainViewModel : ObservableObject
     public bool CanSave => _currentArchive is null || IsDirty;
     public bool HasRecentFiles => RecentFiles.Count > 0;
     public string Title => "SoundTool - " + (_currentArchive ?? "Untitled") + (IsDirty ? "*" : string.Empty);
+
+    /// <summary>Gets the full path of the open XML catalog, or <see langword="null"/> while the catalog has no file it saves to; <see cref="Title"/> reports a change.</summary>
+    public string? CurrentArchive => _currentArchive;
+
     public string Status => "Sound Infos: " + Sounds.Count + (_referenceLevel is null ? string.Empty : " | Reference project: " + _settings.Current.ReferenceProject);
 
     public MainViewModel(ISoundToolSettingsStore settings, ISoundToolDialogs dialogs, IMessageService messages, ISoundClipboard clipboard, ISoundPlayer player, UndoHistory history, ILocalizationService text)

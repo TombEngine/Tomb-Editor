@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using Nickelony.Toolkit.Commands;
+using TombLib.Workbench.AgentBridge.Instances;
 
 namespace TombLib.Workbench.AgentBridge;
 
@@ -9,17 +9,21 @@ namespace TombLib.Workbench.AgentBridge;
 /// </summary>
 public sealed record AgentBridgeOptions
 {
-    /// <summary>The default name of the bridge, which an agent's relay and the pipe name derive from.</summary>
-    public const string DefaultName = "tombide";
-
     /// <summary>The argument that starts the executable as the relay of an agent instead of as a window.</summary>
     public const string DefaultRelayArgument = "--mcp-relay";
 
     /// <summary>
-    /// Gets the name of the bridge: at most 24 letters, digits, <c>.</c>, <c>-</c> or <c>_</c>. The pipe name derives from it and
-    /// from the current user, so a second running instance of the application needs its own name.
+    /// Gets the name of the bridge: at most 24 letters, digits, <c>.</c>, <c>-</c> or <c>_</c>. The pipe name derives from it and from the current user, so every running
+    /// bridge needs a name of its own: a tool makes one for each bridge with <see cref="AgentInstance.CreateBridgeName"/>. <see cref="AgentBridgeHost.Start"/> refuses the empty
+    /// default as an invalid name.
     /// </summary>
-    public string Name { get; init; } = DefaultName;
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets where the bridge enters itself in the list of the running instances while it serves, so the relay of an agent finds it and can tell it from the other windows of the
+    /// tool, or <see langword="null"/> to stay out of the list, where no relay finds it.
+    /// </summary>
+    public AgentInstanceListing? Listing { get; init; }
 
     /// <summary>
     /// Gets the text that tells an agent about the application, such as how positions are counted and which command edits a
@@ -32,12 +36,6 @@ public sealed record AgentBridgeOptions
 
     /// <summary>Gets how long the same command is refused without a new question after the user refused it.</summary>
     public TimeSpan RefusalCooldown { get; init; } = TimeSpan.FromSeconds(30);
-
-    /// <summary>
-    /// Gets the arguments that start the executable as the relay of an agent. They must match the check the entry point makes
-    /// before it creates a window.
-    /// </summary>
-    public IReadOnlyList<string> RelayArguments { get; init; } = [DefaultRelayArgument];
 
     /// <summary>
     /// Gets the gate that every run of an action of an agent passes before the undo groups of the host open, or <see langword="null"/> for none. A query opens no undo group, so it

@@ -14,16 +14,15 @@ namespace TombIDE.Tests.Hosting;
 public class ProjectAgentBridgeTests
 {
 	[TestMethod]
-	public void TheRelayConnectsToTheBridgeOfTheShellOnlyWhenItIsNamed()
+	public void TheRelayConnectsToTheBridgesOfTheShellOnlyWhenTheyAreNamed()
 	{
-		Assert.AreEqual(ProjectAgentRelay.BridgeName, ProjectAgentRelay.SelectBridge([AgentBridgeOptions.DefaultRelayArgument, "projects"]));
-		Assert.AreEqual(ProjectAgentRelay.BridgeName, ProjectAgentRelay.SelectBridge(["PROJECTS", AgentBridgeOptions.DefaultRelayArgument]));
-		Assert.AreEqual(AgentBridgeOptions.DefaultName, ProjectAgentRelay.SelectBridge([AgentBridgeOptions.DefaultRelayArgument]), "The relay of the studio stays as it was.");
+		Assert.AreSame(AgentTools.TombIdeProjects, ProjectAgentRelay.SelectTool([AgentBridgeOptions.DefaultRelayArgument, "projects"]));
+		Assert.AreSame(AgentTools.TombIdeProjects, ProjectAgentRelay.SelectTool(["PROJECTS", AgentBridgeOptions.DefaultRelayArgument]));
+		Assert.AreSame(AgentTools.TombIde, ProjectAgentRelay.SelectTool([AgentBridgeOptions.DefaultRelayArgument]), "The relay alone reaches the studios.");
 
 		// The setup text of an agent names these arguments, and the entry point must find the relay in them.
-		Assert.IsTrue(AgentBridgeRelay.IsRequested(ProjectAgentRelay.RelayArguments));
-		Assert.AreEqual(ProjectAgentRelay.BridgeName, ProjectAgentRelay.SelectBridge(ProjectAgentRelay.RelayArguments));
-		Assert.AreNotEqual(AgentBridgeOptions.DefaultName, ProjectAgentRelay.BridgeName, "Two bridges of one user need two pipes.");
+		Assert.IsTrue(AgentBridgeRelay.IsRequested(AgentTools.TombIdeProjects.RelayArguments));
+		Assert.AreSame(AgentTools.TombIdeProjects, ProjectAgentRelay.SelectTool(AgentTools.TombIdeProjects.RelayArguments));
 	}
 
 	[TestMethod]
@@ -50,13 +49,5 @@ public class ProjectAgentBridgeTests
 
 		Assert.AreEqual(ids.Length, permissions.Permissions.Count);
 		CollectionAssert.AreEquivalent(new[] { AgentCommandIds.OpenProject, AgentCommandIds.CloseProject }, recommendedActions);
-	}
-
-	[TestMethod]
-	public void TheBridgeOfTheProjectsIsAToolOfTheSuite_WithTheRelayArgumentsOfTheShell()
-	{
-		Assert.AreEqual(ProjectAgentRelay.BridgeName, AgentTools.TombIdeProjects.Id, "The id of the entry in the agent settings is the name of the bridge.");
-		CollectionAssert.AreEqual(ProjectAgentRelay.RelayArguments.ToArray(), AgentTools.TombIdeProjects.RelayArguments.ToArray());
-		Assert.IsTrue(AgentTools.All.Contains(AgentTools.TombIdeProjects), "The AI agents page and the setup of the agents list it.");
 	}
 }

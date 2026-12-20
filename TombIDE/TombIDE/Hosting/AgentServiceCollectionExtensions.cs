@@ -6,6 +6,7 @@ using TombIDE.Core.Launching;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Composition;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Dialogs;
@@ -54,9 +55,9 @@ public static class AgentServiceCollectionExtensions
 
 				return new AgentBridgeOptions
 				{
-					Name = ProjectAgentRelay.BridgeName,
+					Name = AgentInstance.CreateBridgeName(AgentTools.TombIdeProjectsId),
+					Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(provider.GetRequiredService<StudioContainers>().AgentSettings.FilePath), AgentTools.TombIdeProjectsId),
 					Instructions = ProjectAgentController.Instructions,
-					RelayArguments = ProjectAgentRelay.RelayArguments,
 					IsOpenFor = descriptor => agentSwitch.IsOpenFor(descriptor.Id),
 					RunsWithoutAsking = agentSwitch.RunsWithoutAsking
 				};

@@ -49,12 +49,12 @@ internal static class Program
 	[STAThread]
 	private static int Main(string[] args)
 	{
-		// An agent starts this executable with the relay switch (followed by "projects" for the bridge of the shell, alone for the bridge of the studio) and speaks MCP over its standard
+		// An agent starts this executable with the relay switch (followed by "projects" for the bridge of the shell, alone for the bridges of the studios) and speaks MCP over its standard
 		// input and output; no window may be created and no WPF type may load first. The
 		// runtime loads the types that a method names when it compiles the method, so the rest of the start is in methods of their own. Nothing before this check may touch the
 		// UI libraries.
 		if (AgentBridgeRelay.IsRequested(args))
-			return AgentBridgeRelay.Run(ProjectAgentRelay.SelectBridge(args));
+			return AgentBridgeRelay.Run(ProjectAgentRelay.SelectTool(args), SuiteUserData.AgentSettingsFile);
 
 		// Velopack runs its hooks in the main executable (Tomb Editor) only; here it only notes the start.
 		SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombIDE, args).Run();

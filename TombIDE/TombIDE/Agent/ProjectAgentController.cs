@@ -39,7 +39,7 @@ internal sealed class ProjectAgentController(AgentToolController controller, ILo
 	/// <summary>
 	/// Applies the agent settings and follows them from now on: the bridge starts when they say so. Call it once, on the UI thread, when the window is on screen.
 	/// </summary>
-	/// <param name="window">The main window: its activation retries a start that found the name in use, and its closing stops the bridge.</param>
+	/// <param name="window">The main window: its activation retries a start that failed, and its closing stops the bridge.</param>
 	public void Start(Window window)
 	{
 		if (_isStarted)

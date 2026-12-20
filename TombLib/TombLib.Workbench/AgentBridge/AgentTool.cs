@@ -6,8 +6,8 @@ namespace TombLib.Workbench.AgentBridge;
 /// One tool of the suite that can serve an AI agent through its agent bridge.
 /// </summary>
 /// <param name="Id">
-/// The id of the tool: its key in the suite settings file of the agents, the name of its entry in the configuration of an agent, and the name of its bridge, which the pipe
-/// and the relay derive from (the bridge name of each tool is this id).
+/// The id of the tool: its key in the suite settings file of the agents, the name of its entry in the configuration of an agent, and the start of the bridge name of each of its
+/// running instances (<see cref="Instances.AgentInstance.CreateBridgeName"/>), so the name of a pipe tells which tool serves it. It is at most 17 characters, so a bridge name fits.
 /// </param>
 /// <param name="DisplayName">The name of the tool for the user; a product name, which is not translated.</param>
 /// <param name="ExecutableName">The file name of the executable in the folder of the suite, which an agent starts with the relay argument.</param>
@@ -39,7 +39,7 @@ public static class AgentTools
     public const string SoundToolId = "soundtool";
 
     /// <summary>The id of TombIDE: the bridge of its Scripting Studio, which serves the scripts of the open project.</summary>
-    public const string TombIdeId = AgentBridgeOptions.DefaultName;
+    public const string TombIdeId = "tombide";
 
     /// <summary>The id of the projects of TombIDE: the bridge of its shell, which serves the projects, levels, plugins, builds and game, with or without an open project.</summary>
     public const string TombIdeProjectsId = "tombide-projects";
