@@ -31,6 +31,10 @@ public partial class RenderingPanel
     /// <summary>Moves keyboard focus to the native viewport.</summary>
     public new bool Focus()
     {
+        // Reentering during capture must not bounce focus through WPF and cancel the native drag.
+        if (Focused && Capture)
+            return true;
+
         Keyboard.Focus(this);
         if (_windowHandle != IntPtr.Zero)
             SetFocus(_windowHandle);

@@ -56,7 +56,11 @@ public sealed class PanelRenderingSkeletonTests
                 SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
                 Assert.AreSame(first, panel.SelectedNode);
                 Assert.IsTrue(panel.Capture);
+
+                // Reenter the viewport while the native window owns the drag.
+                SendMessage(panel.Handle, 0x02A3, 0, 0);
                 SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 20));
+                Assert.IsTrue(panel.Capture);
                 var translation = first.Bone.Translation;
                 Assert.AreNotEqual(Vector3.Zero, translation);
 
