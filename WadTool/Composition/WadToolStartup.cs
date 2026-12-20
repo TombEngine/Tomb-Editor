@@ -5,7 +5,7 @@ using NLog;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
-using WadTool.Agent;
+using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace WadTool.Composition;
 
@@ -33,8 +33,10 @@ public static class WadToolStartup
     {
         try
         {
-            var controller = provider.GetRequiredService<WadToolAgentController>();
+            var controller = provider.GetRequiredService<AgentToolController>();
 
+            // The agent settings file of the suite is shared with the other tools and the other windows: their writes reach this window through the watcher.
+            controller.Settings.StartWatching();
             controller.Start();
 
             // A window that should serve and does not (the window that served has closed) tries again when it is activated.
@@ -48,7 +50,7 @@ public static class WadToolStartup
         }
     }
 
-    private static async Task StopAsync(WadToolAgentController controller)
+    private static async Task StopAsync(AgentToolController controller)
     {
         try
         {

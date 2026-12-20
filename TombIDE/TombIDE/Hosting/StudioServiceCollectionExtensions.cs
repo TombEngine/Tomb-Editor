@@ -12,6 +12,7 @@ using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Studio;
 using TombLib.Theming.Wpf;
+using TombLib.Utils;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Services.Abstract;
 
@@ -36,8 +37,9 @@ public static class StudioServiceCollectionExtensions
 	/// with the studio of that project: its documents, its search, its file watcher, the request router and the language servers, which start on the first document that needs one.
 	/// </para>
 	/// <para>
-	/// What the studio remembers lives in the configuration folder of this run (the settings, the key bindings, the named layouts, the drafts of unsaved text, the settings of the agent bridge)
-	/// and not in the folder of the program, so a run on another configuration folder (a test, a smoke run) never touches the files of the old IDE.
+	/// What the studio remembers lives in the configuration folder of this run (the settings, the key bindings, the named layouts, the drafts of unsaved text) and not in the folder of the
+	/// program, so a run on another configuration folder (a test, a smoke run) never touches the files of the old IDE. The agent settings are the suite's, in the application data folder of
+	/// the Windows account (<see cref="SuiteUserData.AgentSettingsFile"/>), which every tool of the suite shares.
 	/// </para>
 	/// </remarks>
 	public static IServiceCollection AddTombIdeStudio(this IServiceCollection services, AppEnvironment environment)
@@ -47,9 +49,11 @@ public static class StudioServiceCollectionExtensions
 		// The factory of the studio of a session publishes to the messenger of the IDE.
 		services.AddTombIdeMessenger();
 
-		var settings = new StudioSettingsOptions(
-			Path.Combine(configs, StudioSettingsOptions.UserFileName),
-			AccountSettingsFile: Path.Combine(configs, StudioSettingsOptions.AccountFileName));
+		// The agent settings belong to the Windows account and the whole suite; the ones that an earlier TombIDE kept in its configuration folder move into them once.
+		var settings = new StudioSettingsOptions(Path.Combine(configs, StudioSettingsOptions.UserFileName), SuiteUserData.AgentSettingsFile)
+		{
+			EarlierAgentSettingsFile = Path.Combine(configs, StudioSettingsOptions.EarlierAgentFileName)
+		};
 		// The studios of all projects and the shortcut table write the one file of the Studio's keys, as two TombIDE processes may: each takes the lock and merges.
 		var workbench = new StudioWorkbenchOptions(
 			Path.Combine(configs, StudioWorkbenchOptions.KeyBindingsFileName),

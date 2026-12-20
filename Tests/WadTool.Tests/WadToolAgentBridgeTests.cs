@@ -18,6 +18,7 @@ using System.Windows.Threading;
 using TestSupport;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Wpf.AgentBridge;
 using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Settings;
@@ -26,7 +27,7 @@ using WadTool.Tests.Characterization;
 namespace WadTool.Tests;
 
 /// <summary>
-/// The agent bridge of WadTool: off until the setting says so, an explicit list of commands pinned by a golden (the commands, their kinds and the shapes of their arguments and answers),
+/// The agent bridge of WadTool: off until the switch of WadTool in the agent settings of the suite says so, an explicit list of commands pinned by a golden (the commands, their kinds and the shapes of their arguments and answers),
 /// a real named pipe of a name of its own with a stock MCP client, ids and never the selection of the user, every change of an agent a labeled undo step of the user, and no run of an agent
 /// while the user is busy.
 /// </summary>
@@ -132,17 +133,17 @@ public class WadToolAgentBridgeTests
     }
 
     [TestMethod]
-    public void WithTheSettingOffNothingListens_AndTheBridgeIsOffByDefault()
+    public void WithTheSwitchOffNothingListens_AndTheBridgeIsOffByDefault()
     {
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var controller = host.Provider.GetRequiredService<WadToolAgentController>();
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
 
             controller.Start();
 
-            Assert.IsFalse(new WadToolSettings().AgentBridgeEnabled, "The setting is off by default.");
-            Assert.IsFalse(host.Session.Store.Current.AgentBridgeEnabled);
+            Assert.IsFalse(host.AgentSettings.Get(AgentTools.WadToolId).Enabled, "The switch is off by default.");
+            Assert.IsFalse(System.IO.File.Exists(host.AgentSettingsFile), "Starting the bridge writes no settings.");
             Assert.IsFalse(controller.Bridge.IsRunning);
             Assert.IsFalse(PipeAcceptsConnections(host.PipeName), "No pipe is listening.");
             Assert.AreEqual(0, host.Prompt.Requests.Count);
@@ -150,41 +151,64 @@ public class WadToolAgentBridgeTests
     }
 
     [TestMethod]
-    public void TheSettingTravelsThroughTheConfigurationOfTheOptionsAndTheStore()
+    public void TheSwitchOfAnEarlierVersionMovesIntoTheAgentSettingsOfTheSuiteOnce()
     {
-        var configuration = new Configuration { Tool_AgentBridgeEnabled = true };
+        StaUiThread.Run(() =>
+        {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wadtool-earlier-" + Guid.NewGuid().ToString("N"));
+            string settingsFile = System.IO.Path.Combine(folder, "WadToolSettings.json");
+            string agentFile = System.IO.Path.Combine(folder, "AgentSettings.json");
 
-        Assert.IsTrue(WadToolSettingsMapper.FromConfiguration(configuration).AgentBridgeEnabled);
+            System.IO.Directory.CreateDirectory(folder);
 
-        var target = new Configuration();
+            try
+            {
+                System.IO.File.WriteAllText(settingsFile, """{ "agentBridgeEnabled": true }""");
 
-        WadToolSettingsMapper.ToConfiguration(new WadToolSettings { AgentBridgeEnabled = true }, target);
+                using (var host = new WadToolTestHost(new WadToolSettingsSession(WadToolSettingsStore.Open(settingsFile, static () => new WadToolSettings())), agentSettingsFile: agentFile))
+                {
+                    Assert.IsTrue(host.AgentSettings.Get(AgentTools.WadToolId).Enabled, "The switch of the earlier version is on in the suite file.");
+                    Assert.IsFalse(host.AgentSettings.Get(AgentTools.WadToolId).AutoMode, "Auto mode starts off.");
+                }
 
-        Assert.IsTrue(target.Tool_AgentBridgeEnabled);
-        Assert.IsFalse(new Configuration().Tool_AgentBridgeEnabled);
+                // The user turns the bridge off in the suite file; the earlier file that still says on does not turn it on again.
+                using (var store = new SuiteAgentSettingsStore(agentFile))
+                {
+                    store.Load();
+                    _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = false });
+                }
+
+                using (var host = new WadToolTestHost(new WadToolSettingsSession(WadToolSettingsStore.Open(settingsFile, static () => new WadToolSettings())), agentSettingsFile: agentFile))
+                    Assert.IsFalse(host.AgentSettings.Get(AgentTools.WadToolId).Enabled, "The earlier settings move in once.");
+            }
+            finally
+            {
+                System.IO.Directory.Delete(folder, recursive: true);
+            }
+        });
     }
 
     [TestMethod]
-    public void TheSettingAloneStartsAndStopsTheBridgeAtOnce()
+    public void TheSwitchAloneStartsAndStopsTheBridgeAtOnce()
     {
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var controller = host.Provider.GetRequiredService<WadToolAgentController>();
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
 
             controller.Start();
-            host.Session.Store.Update(settings => settings with { AgentBridgeEnabled = true });
+            SetAgentEnabled(host, true);
 
             Assert.IsTrue(controller.Bridge.IsRunning, "Turning it on in Options starts it, without a restart.");
             Assert.IsTrue(PipeAcceptsConnections(host.PipeName));
 
-            host.Session.Store.Update(settings => settings with { AgentBridgeEnabled = false });
+            SetAgentEnabled(host, false);
 
             Assert.IsFalse(controller.Bridge.IsRunning, "Turning it off stops serving at once.");
 
             Pump(controller.Bridge.StopAsync());
 
-            Assert.IsFalse(PipeAcceptsConnections(host.PipeName), "The setting alone closed the pipe.");
+            Assert.IsFalse(PipeAcceptsConnections(host.PipeName), "The switch alone closed the pipe.");
         });
     }
 
@@ -193,10 +217,10 @@ public class WadToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var first = new WadToolTestHost(WadToolSettingsSession.CreateDetached(new Configuration { Tool_AgentBridgeEnabled = true }));
-            using var second = new WadToolTestHost(WadToolSettingsSession.CreateDetached(new Configuration { Tool_AgentBridgeEnabled = true }), agentBridgeName: first.AgentBridgeName);
-            var running = first.Provider.GetRequiredService<WadToolAgentController>();
-            var blocked = second.Provider.GetRequiredService<WadToolAgentController>();
+            using var first = new WadToolTestHost(agentEnabled: true);
+            using var second = new WadToolTestHost(agentBridgeName: first.AgentBridgeName, agentEnabled: true);
+            var running = first.Provider.GetRequiredService<AgentToolController>();
+            var blocked = second.Provider.GetRequiredService<AgentToolController>();
             var request = second.Provider.GetRequiredService<AgentBridgeUserRequest>();
 
             running.Start();
@@ -207,30 +231,31 @@ public class WadToolAgentBridgeTests
             Assert.IsFalse(blocked.Bridge.IsRunning, "The name is in use by the other instance.");
             Assert.AreEqual(0, second.Messages.Errors.Count, "At startup the failure is logged, not shown.");
 
-            // Another write of the settings does not try again.
+            // Another write of the settings does not try again: of WadTool, or of the agents of another tool.
             second.Session.Store.Update(settings => settings with { ColorThemeId = "darkui.light" });
+            _ = second.AgentSettings.Update(AgentTools.SoundToolId, static current => current with { Enabled = true });
             Settle(blocked);
 
             Assert.AreEqual(0, second.Messages.Errors.Count);
 
-            // A change of the value that did not come from Options (the file of another instance, merged in) shows nothing.
-            second.Session.Store.Update(settings => settings with { AgentBridgeEnabled = false });
-            second.Session.Store.Update(settings => settings with { AgentBridgeEnabled = true });
+            // A change of the value that the user did not ask for in this window (another tool or window wrote it) shows nothing.
+            SetAgentEnabled(second, false);
+            SetAgentEnabled(second, true);
             Settle(blocked);
 
             Assert.AreEqual(0, second.Messages.Errors.Count);
 
             using (request.Begin())
-                second.Session.Store.Update(settings => settings with { AgentBridgeEnabled = false });
+                SetAgentEnabled(second, false);
 
             using (request.Begin())
-                second.Session.Store.Update(settings => settings with { AgentBridgeEnabled = true });
+                SetAgentEnabled(second, true);
 
             Settle(blocked);
 
             Assert.AreEqual(1, second.Messages.Errors.Count, "The start that the user asked for failed, and the user is told once.");
 
-            first.Session.Store.Update(settings => settings with { AgentBridgeEnabled = false });
+            SetAgentEnabled(first, false);
             Pump(running.Bridge.StopAsync());
         });
     }
@@ -248,8 +273,8 @@ public class WadToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var host = new WadToolTestHost(WadToolSettingsSession.CreateDetached(new Configuration { Tool_AgentBridgeEnabled = true }));
-            var controller = host.Provider.GetRequiredService<WadToolAgentController>();
+            using var host = new WadToolTestHost(agentEnabled: true);
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
             var wad = WadFixture.Create();
 
             host.Tool.DestinationWad = wad;
@@ -284,7 +309,7 @@ public class WadToolAgentBridgeTests
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
             Assert.IsFalse((host.History.NextUndoDescription ?? string.Empty).StartsWith("Agent:", StringComparison.Ordinal));
 
-            host.Session.Store.Update(settings => settings with { AgentBridgeEnabled = false });
+            SetAgentEnabled(host, false);
             Pump(controller.Bridge.StopAsync());
         });
     }
@@ -294,7 +319,7 @@ public class WadToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var host = new WadToolTestHost(WadToolSettingsSession.CreateDetached(new Configuration { Tool_AgentBridgeEnabled = true }));
+            using var host = new WadToolTestHost(agentEnabled: true);
             var wad = WadFixture.Create();
             var gate = host.Provider.GetRequiredService<WadToolAgentGate>();
             var agent = host.Host.CreateRunner(gate.Begin);
@@ -398,7 +423,10 @@ public class WadToolAgentBridgeTests
         timed.GetAwaiter().GetResult();
     }
 
-    private static void Settle(WadToolAgentController controller)
+    private static void SetAgentEnabled(WadToolTestHost host, bool enabled)
+        => _ = host.AgentSettings.Update(AgentTools.WadToolId, current => current with { Enabled = enabled });
+
+    private static void Settle(AgentToolController controller)
     {
         Pump(controller.WhenIdle);
         Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);

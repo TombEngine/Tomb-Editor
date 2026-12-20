@@ -19,12 +19,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace SoundTool.Tests;
 
 /// <summary>
-/// The agent bridge of SoundTool over a real named pipe of a name of its own and a stock MCP client, as an agent connects through the relay: off until the setting says so,
-/// the commands of the kinds Query and Action in reach and the Interactive ones (and Undo, Redo, Copy and Paste) out of it, and every change of an agent an undo step of the user.
+/// The agent bridge of SoundTool over a real named pipe of a name of its own and a stock MCP client, as an agent connects through the relay: off until the switch of SoundTool in the
+/// agent settings of the suite says so, the commands of the kinds Query and Action in reach and the Interactive ones (and Undo, Redo, Copy and Paste) out of it, and every change of an
+/// agent an undo step of the user.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -62,16 +65,16 @@ public class SoundToolAgentBridgeTests
     }
 
     [TestMethod]
-    public void WithTheSettingOffNothingListens_AndTheRelayStartedByAnAgentFindsNobody()
+    public void WithTheSwitchOffNothingListens_AndTheRelayStartedByAnAgentFindsNobody()
     {
         StaUiThread.Run(() =>
         {
             using var host = new SoundToolTestHost();
-            var controller = host.Provider.GetRequiredService<SoundToolAgentController>();
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
 
             controller.Start();
 
-            Assert.IsFalse(host.Settings.Current.AgentBridgeEnabled, "The bridge is off by default.");
+            Assert.IsFalse(host.AgentSettings.Get(AgentTools.SoundToolId).Enabled, "The bridge is off by default.");
             Assert.IsFalse(controller.Bridge.IsRunning);
             Assert.IsFalse(PipeAcceptsConnections(host.PipeName), "No pipe is listening.");
             Assert.AreEqual(0, host.Prompt.Requests.Count);
@@ -79,26 +82,26 @@ public class SoundToolAgentBridgeTests
     }
 
     [TestMethod]
-    public void TheSettingAloneStartsAndStopsTheBridgeAtOnce()
+    public void TheSwitchAloneStartsAndStopsTheBridgeAtOnce()
     {
         StaUiThread.Run(() =>
         {
             using var host = new SoundToolTestHost();
-            var controller = host.Provider.GetRequiredService<SoundToolAgentController>();
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
 
             controller.Start();
-            host.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+            host.SetAgentEnabled(true);
 
             Assert.IsTrue(controller.Bridge.IsRunning, "Turning it on in Options starts it, without a restart.");
             Assert.IsTrue(PipeAcceptsConnections(host.PipeName));
 
-            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            host.SetAgentEnabled(false);
 
             Assert.IsFalse(controller.Bridge.IsRunning, "Turning it off stops serving at once.");
 
             Pump(controller.Bridge.StopAsync());
 
-            Assert.IsFalse(PipeAcceptsConnections(host.PipeName), "The setting alone closed the pipe.");
+            Assert.IsFalse(PipeAcceptsConnections(host.PipeName), "The switch alone closed the pipe.");
         });
     }
 
@@ -107,22 +110,22 @@ public class SoundToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var host = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
-            var controller = host.Provider.GetRequiredService<SoundToolAgentController>();
+            using var host = new SoundToolTestHost(agentEnabled: true);
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
 
             controller.Start();
 
             Assert.IsTrue(controller.Bridge.IsRunning);
 
-            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
-            host.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+            host.SetAgentEnabled(false);
+            host.SetAgentEnabled(true);
             Settle(controller);
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The start waited for the stop and then succeeded.");
             Assert.IsTrue(PipeAcceptsConnections(host.PipeName));
             Assert.AreEqual(0, host.Messages.Calls, "No refusal reached the user.");
 
-            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            host.SetAgentEnabled(false);
             Pump(controller.Bridge.StopAsync());
         });
     }
@@ -132,10 +135,10 @@ public class SoundToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var first = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
-            using var second = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true }, first.AgentBridgeName);
-            var running = first.Provider.GetRequiredService<SoundToolAgentController>();
-            var blocked = second.Provider.GetRequiredService<SoundToolAgentController>();
+            using var first = new SoundToolTestHost(agentEnabled: true);
+            using var second = new SoundToolTestHost(agentBridgeName: first.AgentBridgeName, agentEnabled: true);
+            var running = first.Provider.GetRequiredService<AgentToolController>();
+            var blocked = second.Provider.GetRequiredService<AgentToolController>();
             var request = second.Provider.GetRequiredService<AgentBridgeUserRequest>();
 
             running.Start();
@@ -146,36 +149,37 @@ public class SoundToolAgentBridgeTests
             Assert.IsFalse(blocked.Bridge.IsRunning, "The name is in use by the other instance.");
             Assert.AreEqual(0, second.Messages.Calls, "At startup the failure is logged, not shown.");
 
-            // Every other write of the settings (a theme, a file that was opened, the place of the window) must not try again.
+            // Every other write of the settings (a file that was opened, auto mode, the switch of another tool) must not try again.
             for (int index = 0; index < 3; index++)
             {
                 second.Settings.Update(settings => settings with { LastCatalogPath = "file" + index });
-                second.Settings.Update(settings => settings with { ColorThemeId = "darkui.light" });
+                _ = second.AgentSettings.Update(AgentTools.SoundToolId, current => current with { AutoMode = index % 2 == 0 });
+                _ = second.AgentSettings.Update(AgentTools.WadToolId, current => current with { Enabled = index % 2 == 0 });
             }
 
             Settle(blocked);
 
             Assert.AreEqual(0, second.Messages.Calls, "Unrelated writes cause no start and no box.");
 
-            // Another instance turned the bridge off and on in the shared file, and the change was merged in: it is a change of the value, but not the user's request in Options.
-            second.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
-            second.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+            // Another tool turned the bridge off and on in the shared file: it is a change of the value, but not the user's request in this window.
+            second.SetAgentEnabled(false);
+            second.SetAgentEnabled(true);
             Settle(blocked);
 
             Assert.AreEqual(0, second.Messages.Calls, "A change that did not come from Options shows no box.");
 
-            // The user turns it off and on again in Options: that start is asked for, so the failure is shown once.
+            // The user turns it off and on again in this window: that start is asked for, so the failure is shown once.
             using (request.Begin())
-                second.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+                second.SetAgentEnabled(false);
 
             using (request.Begin())
-                second.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+                second.SetAgentEnabled(true);
 
             Settle(blocked);
 
             Assert.AreEqual(1, second.Messages.Errors.Count);
 
-            first.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            first.SetAgentEnabled(false);
             Pump(running.Bridge.StopAsync());
         });
     }
@@ -185,29 +189,29 @@ public class SoundToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var first = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
-            using var second = new SoundToolTestHost(new SoundToolSettings(), first.AgentBridgeName);
-            var running = first.Provider.GetRequiredService<SoundToolAgentController>();
-            var blocked = second.Provider.GetRequiredService<SoundToolAgentController>();
+            using var first = new SoundToolTestHost(agentEnabled: true);
+            using var second = new SoundToolTestHost(agentBridgeName: first.AgentBridgeName);
+            var running = first.Provider.GetRequiredService<AgentToolController>();
+            var blocked = second.Provider.GetRequiredService<AgentToolController>();
             var request = second.Provider.GetRequiredService<AgentBridgeUserRequest>();
 
             running.Start();
             blocked.Start();
 
             // While the box of the failed start is open the user turns the bridge off again, as a message that arrives in the loop of the box would.
-            second.Messages.OnError = () => second.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            second.Messages.OnError = () => second.SetAgentEnabled(false);
 
             using (request.Begin())
-                second.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+                second.SetAgentEnabled(true);
 
             Settle(blocked);
 
             Assert.AreEqual(1, second.Messages.Errors.Count);
-            Assert.IsFalse(second.Settings.Current.AgentBridgeEnabled);
+            Assert.IsFalse(second.AgentSettings.Get(AgentTools.SoundToolId).Enabled);
             Assert.IsFalse(blocked.Bridge.IsRunning);
             Assert.IsTrue(blocked.WhenIdle.IsCompleted, "Every step is covered by WhenIdle.");
 
-            first.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            first.SetAgentEnabled(false);
             Pump(running.Bridge.StopAsync());
         });
     }
@@ -217,15 +221,15 @@ public class SoundToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var host = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
-            var controller = host.Provider.GetRequiredService<SoundToolAgentController>();
+            using var host = new SoundToolTestHost(agentEnabled: true);
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
 
             controller.Start();
 
             Assert.IsTrue(controller.Bridge.IsRunning);
 
-            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
-            host.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+            host.SetAgentEnabled(false);
+            host.SetAgentEnabled(true);
 
             // The start waits behind the stop; the shutdown comes before the start has its turn.
             Pump(controller.StopAsync());
@@ -240,8 +244,8 @@ public class SoundToolAgentBridgeTests
     {
         StaUiThread.Run(() =>
         {
-            using var host = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
-            var controller = host.Provider.GetRequiredService<SoundToolAgentController>();
+            using var host = new SoundToolTestHost(agentEnabled: true);
+            var controller = host.Provider.GetRequiredService<AgentToolController>();
 
             controller.Start();
 
@@ -254,7 +258,7 @@ public class SoundToolAgentBridgeTests
             Assert.AreEqual(1, host.ViewModel.Sounds.Count, "The agent created the sound.");
             Assert.AreEqual(1, history.UndoDescriptions.Count, "The change of the agent is one undo step.");
 
-            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            host.SetAgentEnabled(false);
             Pump(controller.Bridge.StopAsync());
         });
     }
@@ -316,7 +320,7 @@ public class SoundToolAgentBridgeTests
     }
 
     // Waits for the steps of a controller, then lets the messages that it posted (the box of a failed start) run.
-    private static void Settle(SoundToolAgentController controller)
+    private static void Settle(AgentToolController controller)
     {
         Pump(controller.WhenIdle);
         Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);

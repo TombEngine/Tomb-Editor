@@ -55,7 +55,6 @@ public class SoundToolSettingsTests
         Assert.AreEqual(legacy.Window_FormMain_Size.Height, defaults.Window.Height);
         Assert.IsNull(defaults.Window.Left);
         Assert.IsNull(defaults.ColorThemeId);
-        Assert.IsFalse(defaults.AgentBridgeEnabled, "The agent bridge is off until the user turns it on.");
         Assert.AreEqual(0, defaults.RecentFiles.Count);
     }
 
@@ -91,7 +90,6 @@ public class SoundToolSettingsTests
         Assert.IsFalse(settings.LogWriteToFile);
         Assert.AreEqual(3, settings.LogArchiveCount);
         CollectionAssert.AreEqual(new[] { @"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml" }, RecentFileList.NewestFirst(settings.RecentFiles).ToArray());
-        Assert.IsFalse(settings.AgentBridgeEnabled);
     }
 
     [TestMethod]
@@ -169,8 +167,7 @@ public class SoundToolSettingsTests
             LogMinLevel = "Error",
             LogWriteToFile = false,
             LogArchiveCount = 5,
-            RecentFiles = Entries("x.xml", "y.xml"),
-            AgentBridgeEnabled = true
+            RecentFiles = Entries("x.xml", "y.xml")
         });
 
         var reopened = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
@@ -187,7 +184,29 @@ public class SoundToolSettingsTests
         Assert.IsFalse(current.LogWriteToFile);
         Assert.AreEqual(5, current.LogArchiveCount);
         CollectionAssert.AreEqual(new[] { "x.xml", "y.xml" }, RecentFileList.NewestFirst(current.RecentFiles).ToArray());
-        Assert.IsTrue(current.AgentBridgeEnabled);
+    }
+
+    [TestMethod]
+    public void TheSwitchOfTheAgentBridgeThatAnEarlierVersionKept_IsReadFromTheFile_ForTheAgentSettingsOfTheSuite()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, """{ "version": 2, "allowMultipleInstances": true, "agentBridgeEnabled": true }""");
+
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        Assert.IsTrue(store.ReadEarlierAgentSwitch(), "The switch of the earlier version moves into the agent settings of the suite.");
+        Assert.IsTrue(store.Current.AllowMultipleInstances, "The other values are read as before.");
+
+        File.WriteAllText(file, """{ "version": 2, "agentBridgeEnabled": false }""");
+        Assert.IsFalse(store.ReadEarlierAgentSwitch());
+
+        File.WriteAllText(file, "{ not json");
+        Assert.IsFalse(store.ReadEarlierAgentSwitch(), "A file that cannot be read turns nothing on.");
+
+        File.Delete(file);
+        Assert.IsFalse(store.ReadEarlierAgentSwitch());
     }
 
     [TestMethod]

@@ -14,7 +14,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// names when it compiles the method, so a WPF or WinForms type there (or in <c>Main</c>) would load the UI libraries before the relay connects.
 /// </para>
 /// <para>
-/// The bridge itself is off by default: the user turns it on in Options, Agent bridge. A relay that is started while it is off finds nobody listening, exits with code 1 after a few seconds
+/// The bridge itself is off by default: the user turns it on for each tool in its options or in its menu. A relay that is started while it is off finds nobody listening, exits with code 1 after a few seconds
 /// and says so on standard error.
 /// </para>
 /// </remarks>

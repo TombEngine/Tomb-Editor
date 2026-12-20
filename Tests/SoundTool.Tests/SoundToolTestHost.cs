@@ -10,36 +10,48 @@ using System;
 using System.IO;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
 
 /// <summary>
-/// The composition root of SoundTool over fake dialogs and message boxes and settings in memory, with the file of the key bindings in a folder of its own.
+/// The composition root of SoundTool over fake dialogs and message boxes and settings in memory, with the file of the key bindings and the agent settings of the suite in a folder
+/// of its own.
 /// It must be built on the UI thread of the test application (<c>StaUiThread</c>), where the command host takes its dispatcher.
 /// </summary>
 internal sealed class SoundToolTestHost : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "soundtool-host-test-" + Guid.NewGuid().ToString("N"));
 
-    public SoundToolTestHost(SoundToolSettings? settings = null, string? agentBridgeName = null)
+    public SoundToolTestHost(SoundToolSettings? settings = null, string? agentBridgeName = null, bool agentEnabled = false)
     {
         Directory.CreateDirectory(_folder);
 
         Settings = new MemorySoundToolSettings(settings);
         KeyBindingsFile = Path.Combine(_folder, "SoundToolKeyBindings.json");
+        AgentSettingsFile = Path.Combine(_folder, "AgentSettings.json");
+
+        if (agentEnabled)
+        {
+            using var seed = new SuiteAgentSettingsStore(AgentSettingsFile);
+
+            seed.Load();
+            _ = seed.Update(AgentTools.SoundToolId, static current => current with { Enabled = true });
+        }
 
         var services = new ServiceCollection();
 
         services.AddSingleton<IMessageService>(Messages);
+        services.AddSingleton<IMessageBoxService>(Messages);
         services.AddSingleton<ISoundToolDialogs>(Dialogs);
         services.AddSingleton<ISoundClipboard>(Clipboard);
         services.AddSingleton<ISoundPlayer>(Player);
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddSingleton<IAgentApprovalPrompt>(Prompt);
         AgentBridgeName = agentBridgeName ?? "t" + Guid.NewGuid().ToString("N")[..20];
-        services.AddSoundTool(Settings, KeyBindingsFile, AgentBridgeName);
+        services.AddSoundTool(Settings, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
 
         Provider = services.BuildServiceProvider();
     }
@@ -58,6 +70,11 @@ internal sealed class SoundToolTestHost : IDisposable
 
     public string KeyBindingsFile { get; }
 
+    /// <summary>The agent settings of the suite of this host, which no other host shares.</summary>
+    public string AgentSettingsFile { get; }
+
+    public SuiteAgentSettingsStore AgentSettings => Provider.GetRequiredService<SuiteAgentSettingsStore>();
+
     public string AgentBridgeName { get; }
 
     /// <summary>The name of the pipe of the agent bridge, which has a name of its own for every host of a test.</summary>
@@ -68,6 +85,10 @@ internal sealed class SoundToolTestHost : IDisposable
     public MainViewModel ViewModel => Provider.GetRequiredService<MainViewModel>();
 
     public CommandHost Host => Provider.GetRequiredService<CommandHost>();
+
+    /// <summary>Turns the switch of SoundTool on or off in the agent settings of the suite, as another tool or window would.</summary>
+    public void SetAgentEnabled(bool enabled)
+        => _ = AgentSettings.Update(AgentTools.SoundToolId, current => current with { Enabled = enabled });
 
     public void Dispose()
     {

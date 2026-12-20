@@ -110,7 +110,7 @@ public sealed class StudioScenes : IDisposable
 
         services.AddSingleton<ILocalizationService, LocalizationService>();
         services.AddSingleton(host.GetRequiredService<AppThemeService>());
-        services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), AccountSettingsFile: Path.Combine(user, "account.json")));
+        services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), Path.Combine(user, "agents.json")));
         services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
         services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50))
         {

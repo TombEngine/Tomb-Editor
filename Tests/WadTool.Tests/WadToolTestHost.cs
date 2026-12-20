@@ -7,6 +7,8 @@ using System.IO;
 using System.Threading;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
@@ -17,7 +19,8 @@ using WadTool.Settings;
 namespace WadTool.Tests;
 
 /// <summary>
-/// The composition root of WadTool over fake dialogs and message boxes and settings in memory, with the file of the key bindings in a folder of its own.
+/// The composition root of WadTool over fake dialogs and message boxes and settings in memory, with the file of the key bindings and the agent settings of the suite in a folder of
+/// its own.
 /// It must be built on the UI thread of the test application (<c>StaUiThread</c>), where the command host takes its dispatcher.
 /// </summary>
 internal sealed class WadToolTestHost : IDisposable
@@ -25,9 +28,25 @@ internal sealed class WadToolTestHost : IDisposable
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "wadtool-host-test-" + Guid.NewGuid().ToString("N"));
     private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
 
-    public WadToolTestHost(WadToolSettingsSession? session = null, WadHistoryOptions? history = null, string? agentBridgeName = null, bool useRealPrompt = false)
+    public WadToolTestHost(
+        WadToolSettingsSession? session = null,
+        WadHistoryOptions? history = null,
+        string? agentBridgeName = null,
+        bool useRealPrompt = false,
+        bool agentEnabled = false,
+        string? agentSettingsFile = null)
     {
         Directory.CreateDirectory(_folder);
+
+        AgentSettingsFile = agentSettingsFile ?? Path.Combine(_folder, "AgentSettings.json");
+
+        if (agentEnabled)
+        {
+            using var seed = new SuiteAgentSettingsStore(AgentSettingsFile);
+
+            seed.Load();
+            _ = seed.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
+        }
 
         // The tool object raises its events on the synchronization context of the thread, as the program sets one before it builds the tool object.
         SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
@@ -39,6 +58,7 @@ internal sealed class WadToolTestHost : IDisposable
 
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new CapturingLoggerProvider(LogLines)));
         services.AddSingleton<IMessageService>(Messages);
+        services.AddSingleton<IMessageBoxService>(Messages);
         services.AddSingleton<IWadToolDialogs>(Dialogs);
         services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
         services.AddTransient<ILocalizationService, LocalizationService>();
@@ -50,7 +70,7 @@ internal sealed class WadToolTestHost : IDisposable
         if (history is not null)
             services.AddSingleton(history);
 
-        services.AddWadTool(Session, KeyBindingsFile, AgentBridgeName);
+        services.AddWadTool(Session, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
 
         Provider = services.BuildServiceProvider();
 
@@ -88,6 +108,13 @@ internal sealed class WadToolTestHost : IDisposable
     public WadHistory WadHistory => Provider.GetRequiredService<WadHistory>();
 
     public string KeyBindingsFile { get; }
+
+    /// <summary>The agent settings of the suite of this host; a test that plays two windows of one user gives both the same file.</summary>
+    public string AgentSettingsFile { get; }
+
+    public SuiteAgentSettingsStore AgentSettings => Provider.GetRequiredService<SuiteAgentSettingsStore>();
+
+    public AgentToolController AgentController => Provider.GetRequiredService<AgentToolController>();
 
     public ServiceProvider Provider { get; }
 

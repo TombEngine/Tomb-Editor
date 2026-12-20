@@ -9,7 +9,7 @@ using TombLib.Workbench.Dialogs;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// The approval question of the agent bridge as a message box: allow once, allow for the session, or refuse.
+/// The approval question of the agent bridge as a message box: allow once, allow the command for the session, allow every listed command for the session, or refuse.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -54,6 +54,7 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
         [
             new(texts.AllowOnce, AgentApprovalDecision.AllowOnce),
             new(texts.AllowForSession, AgentApprovalDecision.AllowForSession),
+            new(texts.AllowAll, AgentApprovalDecision.AllowAllForSession),
             new(texts.Refuse, AgentApprovalDecision.Deny, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
         ];
 

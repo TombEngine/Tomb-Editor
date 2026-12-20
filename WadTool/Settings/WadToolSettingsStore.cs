@@ -57,6 +57,9 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
 
     private static readonly WadToolSettings s_defaults = new();
 
+    // The name under which the files of earlier versions kept the switch of the agent bridge, which now lives in the agent settings of the suite.
+    private const string EarlierAgentSwitchProperty = "agentBridgeEnabled";
+
     private readonly object _gate = new();
     private readonly JsonSettingsStore<WadToolSettings> _store;
     private ICollection<LogEventInfo>? _startupLog;
@@ -191,29 +194,19 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     }
 
     /// <inheritdoc />
-    public PersistedSwitch ReadAgentBridge()
+    /// <remarks>A file that cannot be read says off. The write of the settings drops the value, so the program reads it before anything is written.</remarks>
+    public bool ReadEarlierAgentSwitch()
     {
-        lock (_gate)
-        {
-            if (_isReadOnly)
-                return PersistedSwitch.Unreadable;
-        }
-
-        // Fresh from the disk, with none of the unwritten changes of this window. Anything that is not a clear answer (missing, locked, damaged, a newer version) is
-        // not "on".
         if (ReadFile(out JsonObject? root) is not FileState.Read || root is null)
-            return PersistedSwitch.Unreadable;
+            return false;
 
         try
         {
-            if (root.Deserialize((JsonTypeInfo<WadToolSettings>)s_options.GetTypeInfo(typeof(WadToolSettings))) is not { } settings)
-                return PersistedSwitch.Unreadable;
-
-            return settings.AgentBridgeEnabled ? PersistedSwitch.On : PersistedSwitch.Off;
+            return root.TryGetPropertyValue(EarlierAgentSwitchProperty, out JsonNode? value) && value?.GetValue<bool>() is true;
         }
         catch (Exception exception) when (!IsCritical(exception))
         {
-            return PersistedSwitch.Unreadable;
+            return false;
         }
     }
 

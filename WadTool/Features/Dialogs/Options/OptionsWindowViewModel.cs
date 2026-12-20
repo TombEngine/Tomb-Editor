@@ -9,13 +9,13 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Theming;
-using WadTool.Agent;
 using WadTool.Settings;
 using WpfColor = System.Windows.Media.Color;
 
@@ -33,7 +33,6 @@ namespace WadTool.Features.Dialogs.Options
         private readonly WadToolSettingsSession _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
-        private readonly AgentBridgeUserRequest? _agentRequest;
         private readonly IMessageService? _messages;
 
         // What each row showed when the dialog opened, and after each write. Only a row that differs from it is the user's change: the configuration changes under an open dialog (the save of
@@ -48,6 +47,12 @@ namespace WadTool.Features.Dialogs.Options
         /// <summary>The page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
         public FileTypesViewModel FileTypes { get; }
 
+        /// <summary>
+        /// The page of the "AI agents" tab: the switch, auto mode and the commands of WadTool, which Apply and OK write to the agent settings of the suite, or
+        /// <see langword="null"/> when the window was opened without them (a test), which leaves the tab out.
+        /// </summary>
+        public AgentToolOptionsViewModel? Agents { get; }
+
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
@@ -56,14 +61,14 @@ namespace WadTool.Features.Dialogs.Options
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
-            AgentBridgeUserRequest? agentRequest = null,
+            AgentToolOptionsViewModel? agents = null,
             IMessageService? messages = null,
             IFileTypesService? fileTypes = null)
         {
             _messages = messages;
             _config = tool.Configuration;
             _settings = tool.Settings;
-            _agentRequest = agentRequest;
+            Agents = agents;
             _colorPickerService = colorPickerService ?? new ColorPickerService();
 
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -126,6 +131,9 @@ namespace WadTool.Features.Dialogs.Options
 
             if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.ThemePicker))
                 ThemePicker.SelectDefault();
+
+            if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.Agents))
+                Agents?.ResetToDefaults();
         }
 
         private async Task WriteAsync()
@@ -133,6 +141,10 @@ namespace WadTool.Features.Dialogs.Options
             await ThemePicker.CommitAsync();
 
             WriteConfigFromItems();
+
+            // The agent settings live in the file of the suite. A write that failed leaves the agents as the file says, and the user is told why.
+            if (Agents?.Apply() is { } failure)
+                _messages?.ShowError(failure, "WadTool");
         }
 
         // Reflection get / set.
@@ -143,10 +155,10 @@ namespace WadTool.Features.Dialogs.Options
         private void SetOption(string name, object? value)
             => _config.GetType().GetProperty(name)?.SetValue(_config, value);
 
-        // The picker keeps its own state and stores through the theme service, and the page of the file types acts on the registry of the user when its button is pressed, so the
-        // reflection pass leaves their rows alone.
+        // The picker keeps its own state and stores through the theme service, the page of the file types acts on the registry of the user when its button is pressed, and the
+        // agents live in the agent settings of the suite, so the reflection pass leaves their rows alone.
         private static bool IsConfigless(OptionItem item)
-            => item.Kind is OptionKind.ThemePicker or OptionKind.FileTypes;
+            => item.Kind is OptionKind.ThemePicker or OptionKind.FileTypes or OptionKind.Agents;
 
         private IEnumerable<OptionItem> ConfigItems(OptionTab? onlyTab = null)
             => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => !IsConfigless(item));
@@ -180,38 +192,6 @@ namespace WadTool.Features.Dialogs.Options
             }
         }
 
-        // The file is read back after a change of the bridge row. A choice to turn the bridge on counts only when the file says on: it stays off, and the user is told why (a
-        // session that cannot write needs a restart, a write that failed needs the file freed, and a write that went through but cannot be read back needs a moment). A choice to turn it off that the
-        // file does not clearly show leaves another window that is on serving, so the user is warned.
-        private void CheckBridgeWrite()
-        {
-            var persisted = _settings.Store.ReadAgentBridge();
-
-            if (_config.Tool_AgentBridgeEnabled)
-            {
-                if (persisted is PersistedSwitch.On)
-                    return;
-
-                // The reason is read before the revert below, which writes again.
-                string message = _settings.Store.IsReadOnly
-                    ? _localizationService["~WadToolCommands.AgentToggleReadOnly"]
-                    : _settings.Store.HasUnwrittenChanges
-                        ? _localizationService["~WadToolCommands.AgentToggleNotSaved"]
-                        : _localizationService["~WadToolCommands.AgentToggleNotRead"];
-
-                _config.Tool_AgentBridgeEnabled = false;
-                _settings.Save();
-                ShowBridgeMessage(message);
-            }
-            else if (persisted is not PersistedSwitch.Off)
-            {
-                ShowBridgeMessage(_localizationService["~WadToolCommands.AgentToggleOffNotSaved"]);
-            }
-        }
-
-        private void ShowBridgeMessage(string message)
-            => _messages?.ShowError(message, "WadTool");
-
         private void RememberShownValues()
         {
             _shown.Clear();
@@ -225,15 +205,11 @@ namespace WadTool.Features.Dialogs.Options
 
         private void WriteConfigFromItems()
         {
-            bool bridgeChanged = false;
-
             foreach (var item in ConfigItems().Where(IsChanged))
             {
                 var option = GetOption(_config, item.ConfigName);
                 if (option is null)
                     continue;
-
-                bridgeChanged |= item.ConfigName == nameof(Configuration.Tool_AgentBridgeEnabled);
 
                 switch (option)
                 {
@@ -258,13 +234,8 @@ namespace WadTool.Features.Dialogs.Options
                 }
             }
 
-            // Writes the rows that the user changed. Only a write in which the user changed the check box of the agent bridge is the user's
-            // request, which tells the bridge that a start that fails is shown; a value that the save merged in from another window is not.
-            using (bridgeChanged ? _agentRequest?.Begin() : null)
-                _settings.Save();
-
-            if (bridgeChanged)
-                CheckBridgeWrite();
+            // Writes the rows that the user changed.
+            _settings.Save();
 
             // The save takes back what the store holds, which may differ from the rows that the user left alone (another window changed them); the dialog shows what is in effect.
             ReadConfigIntoItems(_config);
@@ -334,7 +305,6 @@ namespace WadTool.Features.Dialogs.Options
                     Num(_localizationService["Opt_RenderingItem_NavigationSpeedMouseRotate"], "RenderingItem_NavigationSpeedMouseRotate", 0, 10000)),
                 Group(_localizationService["Group_System"],
                     Bool(_localizationService["Opt_Tool_MakeEmptyWadAtStartup"], "Tool_MakeEmptyWadAtStartup"),
-                    Bool(_localizationService["Opt_Tool_AgentBridgeEnabled"], "Tool_AgentBridgeEnabled"),
                     Bool(_localizationService["Opt_Log_WriteToFile"], "Log_WriteToFile"),
                     Num(_localizationService["Opt_Log_ArchiveN"], "Log_ArchiveN", 0, 100))));
 
@@ -363,6 +333,14 @@ namespace WadTool.Features.Dialogs.Options
             Tabs.Add(Tab(_localizationService["Tab_FileTypes"],
                 Group(_localizationService["Group_FileTypes"],
                     FileTypesRow(_localizationService["Opt_FileTypes"], FileTypes))));
+
+            // AI agents: the switch, auto mode and the commands of WadTool in the agent settings of the suite, which the other tools and TombIDE share.
+            if (Agents is not null)
+            {
+                Tabs.Add(Tab(_localizationService["Tab_Agents"],
+                    Group(_localizationService["Group_Agents"],
+                        AgentsRow(_localizationService["Opt_Agents"], Agents))));
+            }
 
             // Only keep options that actually exist on the configuration so reflection
             // read / write stays correct.
@@ -398,6 +376,9 @@ namespace WadTool.Features.Dialogs.Options
 
         private static OptionItem FileTypesRow(string label, FileTypesViewModel fileTypes)
             => new() { Kind = OptionKind.FileTypes, Label = label, FileTypes = fileTypes };
+
+        private static OptionItem AgentsRow(string label, AgentToolOptionsViewModel agents)
+            => new() { Kind = OptionKind.Agents, Label = label, Agents = agents };
 
         private static OptionItem Color(string label, string cfg)
             => new() { Kind = OptionKind.Color, Label = label, ConfigName = cfg };

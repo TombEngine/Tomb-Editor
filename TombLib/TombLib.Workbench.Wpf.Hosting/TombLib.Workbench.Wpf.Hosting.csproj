@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The editor-free part of the WPF half of the workbench: the host commands, the key router, the message box service, the icon factory,
-       the approval question of the agent bridge and the registration of them (AddWorkbenchWpf). It is what a tool without an editor, such as
+       the approval question, the controller, the options and the status of the agent bridge, and the registration of them (AddWorkbenchWpf). It is what a tool without an editor, such as
        SoundTool, needs, so its closure holds no CodeKit editor, no AvalonEdit and no scripting project. TombLib.Workbench.Wpf builds on it and adds
        the editor-facing half (options, palette, surfaces, theme bridge). The types keep the namespaces of TombLib.Workbench.Wpf. -->
   <PropertyGroup>
@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
     <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
@@ -22,6 +23,7 @@
     <PackageReference Include="Nickelony.Toolkit.MessageBox.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Windowing" Version="$(NickelonyVersion)" />
   </ItemGroup>
 

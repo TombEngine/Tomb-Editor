@@ -8,7 +8,7 @@ using TombLib.WPF.Services.Abstract;
 namespace WadTool.Agent;
 
 /// <summary>
-/// The question that asks the user before an agent runs a command, with two checks in front of it: the switch of the settings file, and the user's own work.
+/// The question that asks the user before an agent runs a command, with two checks in front of it: the switch of WadTool in the agent settings file of the suite, and the user's own work.
 /// </summary>
 /// <remarks>
 /// The box is not shown when the settings file does not say on: the prompt throws, which the library logs and answers with its own wording ("could not ask for approval ... a later call asks
@@ -18,16 +18,16 @@ namespace WadTool.Agent;
 public sealed class WadToolAgentPrompt : IAgentApprovalPrompt
 {
     private readonly IAgentApprovalPrompt _inner;
-    private readonly WadToolAgentSwitch _switch;
+    private readonly AgentToolSwitch _switch;
     private readonly WadToolRunActivity _activity;
     private readonly ILocalizationService _text;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolAgentPrompt"/> class.</summary>
     /// <param name="inner">The question that is asked once the checks pass.</param>
-    /// <param name="agentSwitch">Reads the switch of the settings file.</param>
+    /// <param name="agentSwitch">Reads the switch of WadTool from the agent settings file of the suite.</param>
     /// <param name="activity">Tells whether the user is busy.</param>
     /// <param name="text">The text of the refusal.</param>
-    public WadToolAgentPrompt(IAgentApprovalPrompt inner, WadToolAgentSwitch agentSwitch, WadToolRunActivity activity, ILocalizationService text)
+    public WadToolAgentPrompt(IAgentApprovalPrompt inner, AgentToolSwitch agentSwitch, WadToolRunActivity activity, ILocalizationService text)
     {
         _text = text;
         _inner = inner;

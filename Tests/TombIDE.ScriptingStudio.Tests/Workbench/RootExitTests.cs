@@ -24,7 +24,7 @@ public class RootExitTests
 
 		services.AddSingleton<ILocalizationService, LocalizationService>();
 		services.AddSingleton(WpfTestHost.Themes);
-		services.AddSingleton(new TombIDE.ScriptingStudio.Settings.StudioSettingsOptions(Path.Combine(folder, "settings.json"), AccountSettingsFile: Path.Combine(folder, "account.json")));
+		services.AddSingleton(new TombIDE.ScriptingStudio.Settings.StudioSettingsOptions(Path.Combine(folder, "settings.json"), Path.Combine(folder, "agents.json")));
 		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(folder, "keys.json"), Path.Combine(folder, "layouts.json")));
 		services.AddScriptingStudio();
 		configure?.Invoke(services);

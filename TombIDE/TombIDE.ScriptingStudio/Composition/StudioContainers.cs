@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Keys;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -24,8 +25,8 @@ namespace TombIDE.ScriptingStudio.Composition;
 /// was opened starts none, and closing a project ends exactly its own services.
 /// </para>
 /// <para>
-/// What is shared are the settings and the named layouts of the user, because their files are written from the state in memory: two stores over one file would write each other's changes
-/// away. They are made once here, given to every container as instances (a container never disposes an instance that it was given) and disposed with this object, which flushes the layouts.
+/// What is shared are the settings, the agent settings of the suite and the named layouts of the user, because their files are written from the state in memory: two stores over one file
+/// would write each other's changes away. They are made once here, given to every container as instances (a container never disposes an instance that it was given) and disposed with this object, which flushes the layouts.
 /// The key bindings are not shared, as a set: each studio has its own over the one file. The shortcut table edits the file through the key bindings of the user container
 /// (<see cref="GetKeyBindingsAsync"/>), with no project open as well, and then every open studio reads the file again (<see cref="ReloadKeyBindingsAsync"/>).
 /// </para>
@@ -34,7 +35,8 @@ public sealed class StudioContainers : IAsyncDisposable
 {
 	private readonly Action<IServiceCollection> _configure;
 	private readonly ServiceProvider _user;
-	private readonly AccountRoutedSettingsStore _settings;
+	private readonly UserSettingsStore _settings;
+	private readonly SuiteAgentSettingsStore _agentSettings;
 	private readonly NamedLayoutStore _layouts;
 	private readonly List<StudioContainer> _open = [];
 	private readonly object _gate = new();
@@ -50,7 +52,8 @@ public sealed class StudioContainers : IAsyncDisposable
 	{
 		_configure = configure;
 		_user = Build(shareUserServices: false);
-		_settings = _user.GetRequiredService<AccountRoutedSettingsStore>();
+		_settings = _user.GetRequiredService<UserSettingsStore>();
+		_agentSettings = _user.GetRequiredService<SuiteAgentSettingsStore>();
 		_layouts = _user.GetRequiredService<NamedLayoutStore>();
 	}
 
@@ -118,6 +121,7 @@ public sealed class StudioContainers : IAsyncDisposable
 		if (shareUserServices)
 		{
 			services.Replace(ServiceDescriptor.Singleton(_settings));
+			services.Replace(ServiceDescriptor.Singleton(_agentSettings));
 			services.Replace(ServiceDescriptor.Singleton(_layouts));
 		}
 

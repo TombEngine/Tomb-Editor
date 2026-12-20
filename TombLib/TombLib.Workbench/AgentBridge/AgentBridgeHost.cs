@@ -29,9 +29,11 @@ namespace TombLib.Workbench.AgentBridge;
 /// <item><description>The reach is the <see cref="AgentAllowRule"/>, an explicit list of command ids with no default, which the host
 /// reads on every call, so a change of the list applies at once. A command that is not listed is neither shown nor runnable, and the
 /// commands that control the bridge can never be listed. Interactive commands and presets are refused by the library.</description></item>
-/// <item><description>The user is asked before the first run of each listed command in a session (<see cref="IAgentApprovalPrompt"/>).
-/// There is no unattended mode: the bridge does not start without a prompt. A missing answer, an exception and a refusal all end the call as
-/// refused. Commands run on the UI thread, so the command host needs a dispatcher: the bridge does not start without one either.</description></item>
+/// <item><description>The user is asked before the first run of each listed action in a session (<see cref="IAgentApprovalPrompt"/>).
+/// The bridge does not start without a prompt. A missing answer, an exception and a refusal all end the call as refused. A query only reads, so it never asks: the
+/// switch that started the bridge and the rule are its approval. Auto mode (<see cref="AgentBridgeOptions.IsAutoMode"/>), which the user turns on for a tool, runs the
+/// listed actions without a question too, and the answer "allow all" of the prompt does the same until an agent connects or leaves. Commands run on the UI thread, so the
+/// command host needs a dispatcher: the bridge does not start without one either.</description></item>
 /// <item><description>The agent runs through a runner of its own, so <see cref="AgentCommandRunCompleted"/> is the trail of what the agent did, apart from
 /// the keys and the menus. Each run is logged.</description></item>
 /// </list>
@@ -59,11 +61,15 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     private readonly ILogger _logger;
     private readonly object _gate = new();
 
+    private readonly HashSet<string> _allowAllClients = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _oneQuestionAtATime = new(1, 1);
+
     private AgentAllowRule _allowRule;
     private CommandMcpServer? _server;
     private CommandRunner? _runner;
     private Task _stopTask = Task.CompletedTask;
     private int _connectedAgents;
+    private string? _activeCommandTitle;
     private bool _isDisposed;
 
     /// <summary>
@@ -112,6 +118,12 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     public int ConnectedAgents => Volatile.Read(ref _connectedAgents);
 
     /// <summary>
+    /// Gets the title of the action that an agent is running now, or <see langword="null"/> while no action of an agent runs. One action runs at a time; a query is not
+    /// counted, because it changes nothing and ends at once.
+    /// </summary>
+    public string? ActiveCommandTitle => Volatile.Read(ref _activeCommandTitle);
+
+    /// <summary>
     /// Gets or sets the commands an agent may reach. A change applies to the next call of a running bridge.
     /// </summary>
     public AgentAllowRule AllowRule
@@ -123,7 +135,9 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         }
     }
 
-    /// <summary>Raised when the bridge starts or stops or an agent connects or leaves, on the thread that changed it or a thread-pool thread.</summary>
+    /// <summary>
+    /// Raised when the bridge starts or stops, an agent connects or leaves, or an action of an agent starts or ends, on the thread that changed it or a thread-pool thread.
+    /// </summary>
     public event EventHandler? StateChanged;
 
     /// <summary>Raised once for every run an agent started, whatever the outcome, on the thread the runner raises it on.</summary>
@@ -263,7 +277,8 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             if (!_commands.HasDispatcher)
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.NoUiDispatcher);
 
-            CommandRunner runner = _commands.CreateRunner(_options.BeginRun);
+            CommandRunner runner = _commands.CreateRunner(BeginAgentRun);
+            _allowAllClients.Clear();
 
             try
             {
@@ -318,7 +333,11 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         if (runner is not null)
             runner.CommandRunCompleted -= HandleAgentCommandRunCompleted;
 
+        lock (_gate)
+            _allowAllClients.Clear();
+
         Volatile.Write(ref _connectedAgents, 0);
+        Volatile.Write(ref _activeCommandTitle, null);
         LogStopped(_logger);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -327,10 +346,75 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     private bool IsExposed(CommandDescriptor command)
         => AllowRule.Allows(command) && (_options.IsOpenFor?.Invoke(command) ?? true);
 
+    // Runs on the thread of the command handlers before the undo groups of an action of an agent open: the gate of the application first, then the record of the action that
+    // the status of an agent shows. A gate that refuses throws, and nothing is recorded.
+    private IDisposable? BeginAgentRun(CommandDescriptor descriptor)
+    {
+        IDisposable? gate = _options.BeginRun?.Invoke(descriptor);
+
+        Volatile.Write(ref _activeCommandTitle, descriptor.Title ?? descriptor.Id);
+        StateChanged?.Invoke(this, EventArgs.Empty);
+
+        return new ActiveRun(this, gate);
+    }
+
+    private void EndAgentRun()
+    {
+        Volatile.Write(ref _activeCommandTitle, null);
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private async Task<CommandMcpApprovalDecision> AskAsync(CommandMcpApprovalRequest request, CancellationToken cancellationToken)
     {
-        if (_prompt is null)
+        if (_prompt is not { } prompt)
             return CommandMcpApprovalDecision.Deny;
+
+        // A query only reads: the switch that started the bridge and the rule that lists it are its approval. Allowing it once keeps every call subject to the rule.
+        if (request.Command.Kind is CommandKind.Query)
+            return CommandMcpApprovalDecision.AllowOnce;
+
+        if (DecideWithoutAsking(request.ClientName) is { } decided)
+            return decided;
+
+        // One question at a time, so a request that waited behind an open box is decided again when its turn comes: after the answer "allow all", or with auto mode turned
+        // on meanwhile, it shows no box of its own.
+        try
+        {
+            await _oneQuestionAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return CommandMcpApprovalDecision.Deny;
+        }
+
+        try
+        {
+            return await AskInTurnAsync(prompt, request, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _oneQuestionAtATime.Release();
+        }
+    }
+
+    // The answer that needs no question: "allow all" for the client, or auto mode of the tool; null when the user is asked.
+    private CommandMcpApprovalDecision? DecideWithoutAsking(string clientName)
+    {
+        lock (_gate)
+        {
+            if (_allowAllClients.Contains(clientName))
+                return CommandMcpApprovalDecision.AllowForSession;
+        }
+
+        // Once, and not for the session, so auto mode that the user turns off asks again at the next call.
+        return _options.IsAutoMode?.Invoke() is true ? CommandMcpApprovalDecision.AllowOnce : null;
+    }
+
+    // Runs on the thread of the command handlers, the UI thread, with the turn of the question.
+    private async Task<CommandMcpApprovalDecision> AskInTurnAsync(IAgentApprovalPrompt prompt, CommandMcpApprovalRequest request, CancellationToken cancellationToken)
+    {
+        if (DecideWithoutAsking(request.ClientName) is { } decided)
+            return decided;
 
         var question = new AgentApprovalRequest(
             request.Command.Id,
@@ -339,13 +423,22 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             request.ClientName,
             FormatArguments(request.Arguments));
 
-        AgentApprovalDecision decision = await _prompt.AskAsync(question, cancellationToken).ConfigureAwait(false);
+        AgentApprovalDecision decision = await prompt.AskAsync(question, cancellationToken).ConfigureAwait(false);
+
+        if (decision is AgentApprovalDecision.AllowAllForSession)
+        {
+            lock (_gate)
+            {
+                if (_server is not null)
+                    _allowAllClients.Add(request.ClientName);
+            }
+        }
 
         // A value this version does not know is a refusal, so a prompt can never allow by accident.
         return decision switch
         {
             AgentApprovalDecision.AllowOnce => CommandMcpApprovalDecision.AllowOnce,
-            AgentApprovalDecision.AllowForSession => CommandMcpApprovalDecision.AllowForSession,
+            AgentApprovalDecision.AllowForSession or AgentApprovalDecision.AllowAllForSession => CommandMcpApprovalDecision.AllowForSession,
             _ => CommandMcpApprovalDecision.Deny
         };
     }
@@ -356,14 +449,21 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         AgentCommandRunCompleted?.Invoke(this, e);
     }
 
+    // "Allow all" holds for the agents that were there when the user chose it: an agent that comes or goes ends it, so a new client is asked as before.
     private void HandleAgentConnected(object? sender, AgentConnectedEventArgs e)
     {
+        lock (_gate)
+            _allowAllClients.Clear();
+
         Interlocked.Increment(ref _connectedAgents);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void HandleAgentDisconnected(object? sender, AgentDisconnectedEventArgs e)
     {
+        lock (_gate)
+            _allowAllClients.Clear();
+
         Interlocked.Decrement(ref _connectedAgents);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -386,6 +486,21 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         catch (Exception exception)
         {
             LogStopFailed(_logger, exception);
+        }
+    }
+
+    // Ends the record of an action of an agent and closes the gate of the application, whatever way the run ended.
+    private sealed class ActiveRun(AgentBridgeHost owner, IDisposable? gate) : IDisposable
+    {
+        private int _isDisposed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
+                return;
+
+            owner.EndAgentRun();
+            gate?.Dispose();
         }
     }
 }

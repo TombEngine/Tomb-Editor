@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using TombLib.Workbench.AgentBridge;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombLib.Workbench.Wpf.AgentBridge;
+
+/// <summary>
+/// The AI agents page: every tool of the suite with its master switch and auto mode, the commands of the tool that shows the page, and the one Copy agent setup that writes
+/// the entries of all tools at once.
+/// </summary>
+/// <remarks>
+/// Each tool is a draft of its own (<see cref="AgentToolOptionsViewModel"/>), written by Apply as the changes of the user, so a tool that runs while the page is open follows
+/// the switch through the shared settings file. The commands of another tool are set in the options of that tool, because only it knows them.
+/// </remarks>
+public sealed class AgentSuiteViewModel : ObservableObject
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AgentSuiteViewModel"/> class.
+    /// </summary>
+    /// <param name="settings">The suite settings file of the agents.</param>
+    /// <param name="homeTool">The tool that shows the page.</param>
+    /// <param name="homePermissions">The commands of that tool.</param>
+    /// <param name="createLocalization">Makes an instance of the localization service for each model, which keys it to its own texts.</param>
+    /// <param name="request">Marks the writes of Apply as the user's request, or <see langword="null"/>.</param>
+    /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="AgentSetupClipboard.TryCopy"/>.</param>
+    public AgentSuiteViewModel(
+        SuiteAgentSettingsStore settings,
+        AgentTool homeTool,
+        AgentPermissionSet homePermissions,
+        Func<ILocalizationService> createLocalization,
+        AgentBridgeUserRequest? request = null,
+        Func<string, bool>? copyText = null)
+    {
+        Tools = [.. AgentTools.All.Select(tool => new AgentToolOptionsViewModel(
+            settings,
+            tool,
+            string.Equals(tool.Id, homeTool.Id, StringComparison.Ordinal) ? homePermissions : AgentPermissionSet.Empty,
+            createLocalization(),
+            request,
+            copyText))];
+
+        HomeTool = Tools.First(tool => string.Equals(tool.Tool.Id, homeTool.Id, StringComparison.Ordinal));
+
+        foreach (AgentToolOptionsViewModel tool in Tools)
+            tool.PropertyChanged += HandleToolChanged;
+    }
+
+    /// <summary>Gets every tool of the suite, in the order of the page.</summary>
+    public IReadOnlyList<AgentToolOptionsViewModel> Tools { get; }
+
+    /// <summary>Gets the tool that shows the page, whose commands the page lists.</summary>
+    public AgentToolOptionsViewModel HomeTool { get; }
+
+    /// <summary>Gets a value indicating whether a tool holds changes that Apply would write.</summary>
+    public bool HasChanges => Tools.Any(static tool => tool.HasChanges);
+
+    /// <summary>
+    /// Writes the changes of every tool.
+    /// </summary>
+    /// <returns>Why something was not written, as sentences for the user, or <see langword="null"/> when everything is written.</returns>
+    public string? Apply()
+    {
+        string[] failures = [.. Tools.Select(static tool => tool.Apply()).OfType<string>()];
+
+        return failures.Length == 0 ? null : string.Join(Environment.NewLine, failures);
+    }
+
+    /// <summary>Drops the drafts of every tool.</summary>
+    public void Cancel()
+    {
+        foreach (AgentToolOptionsViewModel tool in Tools)
+            tool.Cancel();
+    }
+
+    /// <summary>
+    /// Puts every tool to the defaults in the drafts: the switches and auto mode off, and the command choices of every tool dropped, those of the other tools too. Apply
+    /// writes them.
+    /// </summary>
+    public void ResetToDefaults()
+    {
+        foreach (AgentToolOptionsViewModel tool in Tools)
+            tool.ResetToDefaults();
+    }
+
+    private void HandleToolChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AgentToolOptionsViewModel.HasChanges))
+            OnPropertyChanged(nameof(HasChanges));
+    }
+}
