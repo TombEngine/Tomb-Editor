@@ -102,6 +102,72 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void PlacementPicksTheDisplayedFloorOfAHiddenSelectedRoom()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var room = editor.SelectedRoom;
+            room.Properties.Hidden = true;
+            room.BuildGeometry();
+            panel.DisablePickingForHiddenRooms = true;
+            editor.Configuration.Rendering3D_SelectObjectsInAnyRoom = false;
+            var floor = room.GetFloorMidpointPosition(2, 3);
+            panel.Camera = new ArcBallCamera(room.WorldPos + floor, 1.2f, 0, -1.57f, 1.57f, 800, 10, 100000, 1);
+            var camera = new CameraInstance();
+            editor.Action = new EditorActionPlace(false, (_, _) => camera);
+            SampleCamera(panel);
+            ClickCenter(panel);
+
+            Assert.AreSame(room, camera.Room);
+            Assert.AreEqual(floor, camera.Position);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void PickingAcrossRoomsIgnoresMarkersInCulledRooms()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var room = editor.SelectedRoom;
+            var other = new Room(editor.Level, room.NumXSectors, room.NumZSectors, Vector3.One)
+            {
+                Position = new VectorInt3(100, 0, 0)
+            };
+            editor.Level.Rooms[1] = other;
+            var target = new CameraInstance { Position = room.GetLocalCenter() };
+            room.AddObject(editor.Level, target);
+            panel.Camera = new ArcBallCamera(target.WorldPosition, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+            var position = Vector3.Lerp(target.WorldPosition, panel.Camera.GetPosition(), 0.4f);
+            var closer = new CameraInstance { Position = position - other.WorldPos };
+            other.AddObject(editor.Level, closer);
+            other.BuildGeometry();
+            editor.RoomListChange();
+            panel.ShowAllRooms = true;
+            panel.ShowOtherObjects = true;
+
+            void Check(bool anyRoom, CameraInstance expected)
+            {
+                editor.SelectedObject = null;
+                editor.Configuration.Rendering3D_SelectObjectsInAnyRoom = anyRoom;
+                SampleCamera(panel);
+                ClickCenter(panel);
+                Assert.AreSame(expected, editor.SelectedObject);
+            }
+
+            Check(true, target);
+            other.Position = room.Position;
+            closer.Position = position - other.WorldPos;
+            editor.RoomPositionChange(other);
+            Check(false, target);
+            Check(true, closer);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void OverlappingSpritesPickTheLastVisibleTexelAtEqualDepth()
     {
         WithViewport((rig, panel, _) =>

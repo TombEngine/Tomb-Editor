@@ -136,7 +136,6 @@ namespace TombEditor.Controls.Panel3D
         // Pointer input may change the live camera before the next frame is drawn.
         private Matrix4x4 _viewProjection;
         private Vector3 _displayedCameraPosition;
-        private Vector3 _displayedCameraDirection;
 
         // Flyby preview state
         private FlybyPreview? _flybyPreview;

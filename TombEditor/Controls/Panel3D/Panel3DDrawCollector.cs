@@ -1,8 +1,6 @@
 #nullable enable
 
 using System;
-using System.Collections.Generic;
-using System.Numerics;
 using TombEditor.Rendering;
 using TombLib.LevelData;
 
@@ -12,17 +10,11 @@ public partial class Panel3D
 {
     private readonly RoomVisibility _visibility = new();
 
-    private List<Room> CollectRoomsToDraw(Room baseRoom, bool includeNeighbours)
-    {
-        bool all = includeNeighbours && ShowAllRooms;
-        bool portals = includeNeighbours && ShowPortals;
-        var direction = portals && !all ? _displayedCameraDirection : Vector3.Zero;
-        return _visibility.Collect(_editor.Level, baseRoom, all, portals, _editor.Configuration.Rendering3D_DrawRoomsMaxDepth, direction);
-    }
-
     private ReadOnlySpan<Room> CollectVisibleRooms()
     {
-        CollectRoomsToDraw(_editor.SelectedRoom, true);
+        var direction = _displayedCameraPosition - Camera.Target;
+        _visibility.Collect(_editor.Level, _editor.SelectedRoom, ShowAllRooms, ShowPortals,
+            _editor.Configuration.Rendering3D_DrawRoomsMaxDepth, direction);
         return _visibility.CullAndSort(_viewProjection, _displayedCameraPosition);
     }
 }

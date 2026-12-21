@@ -19,8 +19,8 @@ internal sealed class RoomVisibility
     private readonly List<Room> _visible = [];
     private float[] _distances = [];
 
-    /// <summary>Returns the last frame's back-to-front draw index, or -1 for a culled room.</summary>
-    public int GetDrawIndex(Room room) => _visible.IndexOf(room);
+    /// <summary>Rooms in draw order for the displayed camera, valid until the next cull or clear.</summary>
+    public ReadOnlySpan<Room> VisibleRooms => CollectionsMarshal.AsSpan(_visible);
 
     public void Invalidate(Room room)
     {

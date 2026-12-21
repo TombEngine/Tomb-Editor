@@ -60,10 +60,12 @@ namespace TombEditor.Controls.Panel3D
                 return result;
 
             var projection = new BillboardProjection(_viewProjection);
-            var rooms = CollectRoomsToDraw(_editor.SelectedRoom, pickAnyRoom);
 
-            foreach (var room in rooms)
+            foreach (var room in _visibility.VisibleRooms)
             {
+                if (!pickAnyRoom && room != _editor.SelectedRoom)
+                    continue;
+
                 float distance;
 
                 // First check for all objects in the room
@@ -195,27 +197,14 @@ namespace TombEditor.Controls.Panel3D
 
             if (instance is SpriteInstance sprite)
             {
-                if (_levelRenderer is null ||
-                    !_levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, ClientSize, BilinearFilter, out distance) ||
-                    (result is not null && distance > result.Distance))
+                // Equal-depth sprites blend in draw order, so the last visible texel wins.
+                if (_levelRenderer is not null &&
+                    _levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, ClientSize, BilinearFilter, out distance) &&
+                    (result is null || distance < result.Distance ||
+                     (distance == result.Distance && result is PickingResultObject { ObjectInstance: SpriteInstance })))
                 {
-                    return result;
+                    return new PickingResultObject(distance, sprite);
                 }
-
-                int drawIndex = _visibility.GetDrawIndex(sprite.Room);
-
-                if (drawIndex < 0)
-                    return result;
-
-                // Equal-depth sprites blend in draw order, which can differ from portal traversal.
-                if (result is not null && distance == result.Distance &&
-                    (result is not PickingResultObject { ObjectInstance: SpriteInstance previous } ||
-                     (sprite.Room != previous.Room && drawIndex < _visibility.GetDrawIndex(previous.Room))))
-                {
-                    return result;
-                }
-
-                return new PickingResultObject(distance, sprite);
             }
             else if (_editor.CameraPreviewMode == CameraPreviewType.None)
             {
