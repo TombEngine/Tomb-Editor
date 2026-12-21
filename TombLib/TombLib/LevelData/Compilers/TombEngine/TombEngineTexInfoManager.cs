@@ -40,7 +40,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-        private const int _noTexInfo = -1;
         private const int _dummyTexInfo = -2;
         private const int _minimumPadding = 1;
         private const int _minimumTileSize = 4096;
@@ -813,18 +812,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     throw new ArgumentOutOfRangeException(nameof(indices.Length));
 
                 int objectTextureIndex = TexInfoIndex;
-                int[] transformedIndices = new int[3] { indices[0], indices[1], indices[2] };
-
-                if (Rotation > 0)
-                {
-                    for (int i = 0; i < Rotation; i++)
-                    {
-                        int tempIndex = transformedIndices[0];
-                        transformedIndices[0] = transformedIndices[2];
-                        transformedIndices[2] = transformedIndices[1];
-                        transformedIndices[1] = tempIndex;
-                    }
-                }
+                int[] transformedIndices = FaceCorners.Turn(indices, Rotation);
 
                 var polygon = new TombEnginePolygon();
                 polygon.Shape = TombEnginePolygonShape.Triangle;
@@ -851,19 +839,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     throw new ArgumentOutOfRangeException(nameof(indices.Length));
 
                 int objectTextureIndex = TexInfoIndex;
-                int[] transformedIndices = new int[4] { indices[0], indices[1], indices[2], indices[3] };
-
-                if (Rotation > 0)
-                {
-                    for (int i = 0; i < Rotation; i++)
-                    {
-                        int tempIndex = transformedIndices[0];
-                        transformedIndices[0] = transformedIndices[3];
-                        transformedIndices[3] = transformedIndices[2];
-                        transformedIndices[2] = transformedIndices[1];
-                        transformedIndices[1] = tempIndex;
-                    }
-                }
+                int[] transformedIndices = FaceCorners.Turn(indices, Rotation);
 
                 var polygon = new TombEnginePolygon();
                 polygon.Shape = TombEnginePolygonShape.Quad;
@@ -896,7 +872,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         /// 2. For each parent whose parameters are compatible:
         ///    - Builds a bounding rectangle from the area UVs.
         ///    - Queries a spatial index (grid) to quickly find candidate children.
-        ///    - For those candidates, compares UVs using <see cref="TestUVSimilarity"/>.
+        ///    - For those candidates, compares UVs using <see cref="TexInfoLookupRules.FindRotation"/>.
         ///    - If no candidate from the grid matches, performs a full scan over all children.
         /// 3. If a match is found, it updates some bookkeeping info on the parent and returns
         ///    a <see cref="Result"/> containing the TexInfo index and the rotation needed
@@ -929,8 +905,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         /// If false, only UV similarity is checked.
         /// </param>
         /// <param name="lookupMargin">
-        /// Allowed margin for UV similarity. Passed to <see cref="TestUVSimilarity"/> as the
-        /// maximum squared distance threshold (after squaring inside that method).
+        /// Allowed margin for UV similarity, passed to <see cref="TexInfoLookupRules.FindRotation"/>.
         /// </param>
         /// <returns>
         /// A <see cref="Result"/> containing the matched TexInfo index and rotation if a match is found,
@@ -1000,9 +975,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         if (checkParameters && areaToLook.BlendMode != child.BlendMode)
                             continue;
 
-                        // Compare UVs with optional rotation using the SIMD-optimized UV similarity test.
-                        int rot = TestUVSimilarity(child.AbsCoord, lookupCoordinates, lookupMargin);
-                        if (rot != _noTexInfo)
+                        // Compare UVs, allowing the corners to be turned.
+                        int rot = TexInfoLookupRules.TombEngine.FindRotation(child.AbsCoord, lookupCoordinates, lookupMargin);
+                        if (rot != TexInfoLookupRules.NoMatch)
                         {
                             // We found a matching TexInfo.
                             // Update the parent's blend mode to the requested one.
@@ -1040,8 +1015,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         continue;
 
                     // Test UV similarity for this child.
-                    int rot = TestUVSimilarity(child.AbsCoord, lookupCoordinates, lookupMargin);
-                    if (rot != _noTexInfo)
+                    int rot = TexInfoLookupRules.TombEngine.FindRotation(child.AbsCoord, lookupCoordinates, lookupMargin);
+                    if (rot != TexInfoLookupRules.NoMatch)
                     {
                         // Matching TexInfo found in the fallback path.
                         parent.BlendMode = blendMode;
@@ -1061,153 +1036,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // No matching TexInfo found among any parent.
             return null;
         }
-
-		/// </returns>
-		/// <summary>
-		/// Tests whether two small UV sets (triangles or quads) are similar within a given margin,
-		/// optionally allowing for cyclic rotation of the vertices.
-		/// 
-		/// Returns:
-		/// - 0  -> UVs are similar with no rotation.
-		/// - N  -> UVs are similar, but the 'second' set is rotated N steps relative to 'first'
-		///         (encoded as 4 - rotation for quads, 3 - rotation for triangles).
-		/// - _noTexInfo -> UVs are not similar (different size, too far apart, or no rotation matches).
-		/// </summary>
-		/// <param name="first">
-		/// First UV set, as a plain array (must contain either 3 or 4 elements).
-		/// This set is treated as the canonical orientation.
-		/// </param>
-		/// <param name="second">
-		/// Second UV set, as a read-only span (must have the same length as <paramref name="first"/>).
-		/// The method will try all cyclic rotations of this set.
-		/// </param>
-		/// <param name="lookupMargin">
-		/// Maximum allowed Euclidean distance between corresponding UVs, *summed* over all vertices.
-		/// The comparison is done on squared distances, so this value is squared internally.
-		/// </param>
-		/// <returns>
-		/// An integer encoding the rotation needed to align the second UV set to the first,
-		/// or _noTexInfo if no match is found.
-		/// </returns>
-		[MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-		private int TestUVSimilarity(Vector2[] first, ReadOnlySpan<Vector2> second, float lookupMargin)
-		{
-			int len = first.Length;
-
-			// Only 3 or 4 vertices are supported.
-			// Conditions:
-			//  - lengths must match
-			//  - (uint)(len - 3) > 1 is a compact range check:
-			//      len == 3 -> len - 3 = 0  -> (uint)0 > 1?  false
-			//      len == 4 -> len - 3 = 1  -> (uint)1 > 1?  false
-			//      any other len -> result is either very large (for len < 3) or >= 2 (for len > 4),
-			//                       so the condition becomes true.
-			if (len != second.Length || (uint)(len - 3) > 1)
-				return _noTexInfo;
-
-			// Work with squared distances to avoid the cost of square roots.
-			// The caller specifies a distance in UV units, but internally we compare
-			// against lookupMargin^2.
-			float marginSquared = lookupMargin * lookupMargin;
-
-			// --- Quad path (4 vertices) -------------------------------------------------
-			if (len == 4)
-			{
-				// Try all 4 cyclic rotations of the "second" set.
-				// rotation = 0 -> (0,1,2,3)
-				// rotation = 1 -> (1,2,3,0)
-				// rotation = 2 -> (2,3,0,1)
-				// rotation = 3 -> (3,0,1,2)
-				for (int rotation = 0; rotation < 4; rotation++)
-				{
-					float sum = 0.0f;
-
-					// Accumulate the squared distance for all 4 vertices
-					// under the current rotation.
-					for (int i = 0; i < 4; i++)
-					{
-						// (i + rotation) & 3 is equivalent to (i + rotation) % 4,
-						// but avoids the modulo operator.
-						int idx = (i + rotation) & 3;
-
-						var f = first[i];
-						var s = second[idx];
-
-						float dx = f.X - s.X;
-						float dy = f.Y - s.Y;
-
-						sum += dx * dx + dy * dy;
-					}
-
-					// If the total squared distance is within the allowed margin,
-					// the two UV sets are considered equivalent under this rotation.
-					if (sum <= marginSquared)
-					{
-						// Encoding:
-						//  - rotation == 0 -> return 0 (no rotation needed)
-						//  - rotation == 1 -> return 3
-						//  - rotation == 2 -> return 2
-						//  - rotation == 3 -> return 1
-						//
-						// This "4 - rotation" encoding corresponds to how many steps are needed
-						// to rotate back to the canonical orientation and is used by the
-						// polygon-building code to reindex the vertices.
-						return rotation == 0 ? 0 : 4 - rotation;
-					}
-				}
-
-				// None of the 4 rotations produced a match.
-				return _noTexInfo;
-			}
-
-			// --- Triangle path (3 vertices) --------------------------------------------
-			// For triangles, we reuse the same idea as in the original version:
-			// test each of the 3 cyclic rotations and ensure that *each* corresponding
-			// vertex pair is within the allowed margin.
-
-			for (int rotation = 0; rotation < 3; rotation++)
-			{
-				bool allEqual = true;
-
-				// Test all 3 vertices for the current rotation.
-				for (int j = 0; j < 3; j++)
-				{
-					int idx = j + rotation;
-					if (idx >= 3)
-						idx -= 3; // Equivalent to (j + rotation) % 3.
-
-					var f = first[j];
-					var s = second[idx];
-
-					float dx = f.X - s.X;
-					float dy = f.Y - s.Y;
-
-					// If any vertex is further than allowed, this rotation fails.
-					if ((dx * dx + dy * dy) > marginSquared)
-					{
-						allEqual = false;
-						break;
-					}
-				}
-
-				// All vertices are within the margin for this rotation.
-				if (allEqual)
-				{
-					// Encoding mirrors the quad case:
-					//  - rotation == 0 -> return 0 (no rotation)
-					//  - rotation == 1 -> return 2
-					//  - rotation == 2 -> return 1
-					//
-					// Again, the return value represents how many steps you'd need
-					// to rotate back to the canonical ordering.
-					return rotation == 0 ? 0 : 3 - rotation;
-				}
-			}
-
-			// No rotation (for triangle) produced a match either.
-			return _noTexInfo;
-		}
-
 
 		// Generate new parent with incoming texture and immediately add incoming texture as a child
 
@@ -1340,91 +1168,24 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void GenerateAnimLookups(List<AnimatedTextureSet> sets, TextureDestination destination)
         {
+            // Create all possible versions of each animation, including mirrored and rotated ones. Later on, when parsing
+            // actual TextureAreas from faces, we will compare them with this "lookup table" and will be able to quickly
+            // return desired variation ID without complicated in-place calculations.
+
             foreach (var set in sets)
-            {
-                // Ignore trivial (single-frame non-UVRotated) anims
-                if (set.AnimationIsTrivial)
-                    continue;
-
-                int triangleVariation = 0;
-                bool mirroredVariation = false;
-
-                // Create all possible versions of current animation, including
-                // mirrored and rotated ones. Later on, when parsing actual TextureAreas
-                // from faces, we will compare them with this "lookup table" and will be
-                // able to quickly return desired variation ID without complicated in-place
-                // calculations.
-
-                while (true)
+                foreach (var variation in AnimatedTextureVariations.Of(set))
                 {
                     var refAnim = new ParentAnimatedTexture(set);
-                    int index = 0;
 
-                    foreach (var frame in set.Frames)
+                    // Make frames, including repeat versions
+                    for (int index = 0; index < variation.Frames.Count; index++)
                     {
-                        // Create base frame
-                        TextureArea newFrame = new TextureArea() { Texture = frame.Texture };
-
-                        // Rotate or cut 4nd coordinate if needed
-                        switch (triangleVariation)
-                        {
-                            case 0:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord2;
-                                newFrame.TexCoord3 = frame.TexCoord3;
-                                break;
-                            case 1:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord2;
-                                break;
-                            case 2:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord2;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                            case 3:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                            case 4:
-                                newFrame.TexCoord0 = frame.TexCoord1;
-                                newFrame.TexCoord1 = frame.TexCoord2;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                        }
-                        if (triangleVariation > 0)
-                            newFrame.TexCoord3 = newFrame.TexCoord2;
-
-                        // Mirror if needed
-                        if (mirroredVariation)
-                            newFrame.Mirror(triangleVariation > 0);
-
-                        // Make frame, including repeat versions
-                        for (int i = 0; i < frame.Repeat; i++)
-                        {
-                            AddTexture(newFrame, refAnim.CompiledAnimation, destination, (triangleVariation > 0), newFrame.BlendMode, index, set.IsUvRotate);
-                            index++;
-                        }
+                        var frame = variation.Frames[index];
+                        AddTexture(frame, refAnim.CompiledAnimation, destination, variation.IsForTriangle, frame.BlendMode, index, set.IsUvRotate);
                     }
 
                     _referenceAnimTextures.Add(refAnim);
-
-                    triangleVariation++;
-                    if (triangleVariation > 4)
-                    {
-                        if (!mirroredVariation)
-                        {
-                            triangleVariation = 0;
-                            mirroredVariation = true;
-                        }
-                        else
-                            break;
-                    }
                 }
-            }
         }
 
         // Generates real animated texture sequence from reference lookup.

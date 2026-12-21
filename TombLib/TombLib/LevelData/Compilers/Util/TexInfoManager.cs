@@ -20,7 +20,6 @@ namespace TombLib.LevelData.Compilers.Util
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-        private const int _noTexInfo = -1;
         private const int _dummyTexInfo = -2;
         private const int _minimumPadding = 1;
         private const int _minimumTileSize = 256;
@@ -637,20 +636,9 @@ namespace TombLib.LevelData.Compilers.Util
                     throw new ArgumentOutOfRangeException(nameof(indices.Length));
 
                 ushort objectTextureIndex = (ushort)(TexInfoIndex | (doubleSided ? 0x8000 : 0));
-                ushort[] transformedIndices = new ushort[3] { indices[0], indices[1], indices[2] };
+                ushort[] transformedIndices = FaceCorners.Turn(indices, Rotation);
 
-                if (Rotation > 0)
-                {
-                    for (int i = 0; i < Rotation; i++)
-                    {
-                        ushort tempIndex = transformedIndices[0];
-                        transformedIndices[0] = transformedIndices[2];
-                        transformedIndices[2] = transformedIndices[1];
-                        transformedIndices[1] = tempIndex;
-                    }
-                }
-
-                return new tr_face3 { Vertices = new ushort[3] { transformedIndices[0], transformedIndices[1], transformedIndices[2] }, Texture = objectTextureIndex, LightingEffect = lightingEffect };
+                return new tr_face3 { Vertices = transformedIndices, Texture = objectTextureIndex, LightingEffect = lightingEffect };
             }
 
             public tr_face4 CreateFace4(ushort[] indices, bool doubleSided, ushort lightingEffect)
@@ -659,21 +647,9 @@ namespace TombLib.LevelData.Compilers.Util
                     throw new ArgumentOutOfRangeException(nameof(indices.Length));
 
                 ushort objectTextureIndex = (ushort)(TexInfoIndex | (doubleSided ? 0x8000 : 0));
-                ushort[] transformedIndices = new ushort[4] { indices[0], indices[1], indices[2], indices[3] };
+                ushort[] transformedIndices = FaceCorners.Turn(indices, Rotation);
 
-                if (Rotation > 0)
-                {
-                    for (int i = 0; i < Rotation; i++)
-                    {
-                        ushort tempIndex = transformedIndices[0];
-                        transformedIndices[0] = transformedIndices[3];
-                        transformedIndices[3] = transformedIndices[2];
-                        transformedIndices[2] = transformedIndices[1];
-                        transformedIndices[1] = tempIndex;
-                    }
-                }
-
-                return new tr_face4 { Vertices = new ushort[4] { transformedIndices[0], transformedIndices[1], transformedIndices[2], transformedIndices[3] }, Texture = objectTextureIndex, LightingEffect = lightingEffect };
+                return new tr_face4 { Vertices = transformedIndices, Texture = objectTextureIndex, LightingEffect = lightingEffect };
             }
         }
 
@@ -712,8 +688,8 @@ namespace TombLib.LevelData.Compilers.Util
                         continue;
 
                     // Test if coordinates are mutually equal and return resulting rotation if they are
-                    var result = TestUVSimilarity(child.AbsCoord, lookupCoordinates, lookupMargin);
-                    if (result != _noTexInfo)
+                    var result = TexInfoLookupRules.Classic.FindRotation(child.AbsCoord, lookupCoordinates, lookupMargin);
+                    if (result != TexInfoLookupRules.NoMatch)
                     {
                         // Refresh topmost flag, as same texture may be applied to faces with different topmost priority
                         parent.TopmostAndUnpadded |= topmostAndUnpadded;
@@ -729,33 +705,6 @@ namespace TombLib.LevelData.Compilers.Util
             }
 
             return null; // No equal entry, new should be created
-        }
-
-        // Tests if all UV coordinates are similar with different rotations.
-        // If all coordinates are equal for one of the rotation factors, rotation factor is returned,
-        // otherwise NoTexInfo is returned (not similar). If coordinates are 100% equal, 0 is returned.
-
-        private int TestUVSimilarity(Vector2[] first, Vector2[] second, float lookupMargin)
-        {
-            // If first/second coordinates are not mutually quads/tris, quickly return NoTexInfo.
-            // Also discard out of bounds cases without exception.
-            if (first.Length == second.Length && first.Length >= 3 && first.Length <= 4)
-            {
-                for (int i = 0; i < first.Length; i++)
-                    for (int j = 0; j < second.Length; j++)
-                    {
-                        var shift = (j + i) % second.Length;
-
-                        if (!MathC.WithinEpsilon(first[j].X, second[shift].X, lookupMargin) ||
-                            !MathC.WithinEpsilon(first[j].Y, second[shift].Y, lookupMargin))
-                            break;
-
-                        //Comparison was successful
-                        if (j == second.Length - 1)
-                            return i == 0 ? 0 : second.Length - i;
-                    }
-            }
-            return _noTexInfo;
         }
 
         // Generate new parent with incoming texture and immediately add incoming texture as a child
@@ -903,91 +852,21 @@ namespace TombLib.LevelData.Compilers.Util
 
         private void GenerateAnimLookups(List<AnimatedTextureSet> sets)
         {
+            // Create all possible versions of each animation, including mirrored and rotated ones. Later on, when parsing
+            // actual TextureAreas from faces, we will compare them with this "lookup table" and will be able to quickly
+            // return desired variation ID without complicated in-place calculations.
+
             foreach (var set in sets)
-            {
-                // Ignore trivial (single-frame non-UVRotated) anims
-                if (set.AnimationIsTrivial)
-                    continue;
-
-                int triangleVariation = 0;
-                bool mirroredVariation = false;
-
-                // Create all possible versions of current animation, including
-                // mirrored and rotated ones. Later on, when parsing actual TextureAreas
-                // from faces, we will compare them with this "lookup table" and will be
-                // able to quickly return desired variation ID without complicated in-place
-                // calculations.
-
-                while (true)
+                foreach (var variation in AnimatedTextureVariations.Of(set))
                 {
                     var refAnim = new ParentAnimatedTexture(set);
-                    int index = 0;
 
-                    foreach (var frame in set.Frames)
-                    {
-                        // Create base frame
-                        TextureArea newFrame = new TextureArea() { Texture = frame.Texture };
-
-                        // Rotate or cut 4nd coordinate if needed
-                        switch (triangleVariation)
-                        {
-                            case 0:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord2;
-                                newFrame.TexCoord3 = frame.TexCoord3;
-                                break;
-                            case 1:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord2;
-                                break;
-                            case 2:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord2;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                            case 3:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                            case 4:
-                                newFrame.TexCoord0 = frame.TexCoord1;
-                                newFrame.TexCoord1 = frame.TexCoord2;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                        }
-                        if (triangleVariation > 0)
-                            newFrame.TexCoord3 = newFrame.TexCoord2;
-
-                        // Mirror if needed
-                        if (mirroredVariation)
-                            newFrame.Mirror(triangleVariation > 0);
-
-                        // Make frame, including repeat versions
-                        for (int i = 0; i < frame.Repeat; i++)
-                        {
-                            AddTexture(newFrame, refAnim.CompiledAnimation, true, (triangleVariation > 0), set.AnimationType == AnimatedTextureAnimationType.UVRotate, index, set.IsUvRotate);
-                            index++;
-                        }
-                    }
+                    // Make frames, including repeat versions
+                    for (int index = 0; index < variation.Frames.Count; index++)
+                        AddTexture(variation.Frames[index], refAnim.CompiledAnimation, true, variation.IsForTriangle, set.AnimationType == AnimatedTextureAnimationType.UVRotate, index, set.IsUvRotate);
 
                     _referenceAnimTextures.Add(refAnim);
-
-                    triangleVariation++;
-                    if (triangleVariation > 4)
-                    {
-                        if (!mirroredVariation)
-                        {
-                            triangleVariation = 0;
-                            mirroredVariation = true;
-                        }
-                        else
-                            break;
-                    }
                 }
-            }
         }
 
         // Generates real animated texture sequence from reference lookup.
