@@ -51,18 +51,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // both the renderer's billboards and the ray-cast.
     public const float MarkerHalfExtent = 192.0f;
 
-    // ----- Icon atlas layout -------------------------------------------------
-    // 16 icons of 89x89 each, packed in a 4x4 grid. Each cell gets an
-    // edge-replicated gutter so bilinear / mip sampling can't bleed pixels
-    // from the neighbouring icon.
-    private const int IconSize   = 89;
-    private const int IconGutter = 8;
-    private const int IconCell   = IconSize + IconGutter * 2;  // 105
-    private const int AtlasCols  = 4;
-    private const int AtlasRows  = 4;
-    private const int AtlasW     = IconCell * AtlasCols;       // 420
-    private const int AtlasH     = IconCell * AtlasRows;
-
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct SpriteVertex
     {
@@ -173,64 +161,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
         AllocSpriteVb(8192);
         AllocLineVb(2048);
 
-        // Icon atlas: BGRA8, single mip - CreateTexture takes only mip-0 data
-        // here. The per-cell edge-replicated gutter keeps bilinear sampling
-        // from bleeding across neighbouring icons.
-        var atlasBytes = BuildIconAtlas();
-        _iconAtlas = device.CreateTexture(
-            new TextureDesc(TextureKind.Texture2D, AtlasW, AtlasH,
-                            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource,
-                            mipLevels: 1, debugName: "ServiceIconAtlas"),
-            atlasBytes);
-        // Anisotropic sampling takes several taps even without a mip chain,
-        // which softens the minification aliasing on distant billboards.
+        _iconAtlas = ServiceIconAtlas.Shared.Upload(device);
         _iconSampler = device.CreateSampler(new SamplerDesc(
             FilterMode.Anisotropic, AddressMode.Clamp, maxAnisotropy: 16));
-    }
-
-    private static byte[] BuildIconAtlas()
-    {
-        var bytes = new byte[AtlasW * AtlasH * 4];
-        var icons = Enum.GetValues<ServiceObjectTexture>();
-        for (int i = 0; i < icons.Length && i < AtlasCols * AtlasRows; i++)
-        {
-            var img = ViewportTextures.Load(icons[i]);
-            if (img.Width != IconSize || img.Height != IconSize) continue;
-            byte[] src = img.ToByteArray();
-
-            int col = i % AtlasCols, row = i / AtlasCols;
-            int ox = col * IconCell + IconGutter;
-            int oy = row * IconCell + IconGutter;
-
-            // Inner icon.
-            for (int y = 0; y < IconSize; y++)
-                Buffer.BlockCopy(src, y * IconSize * 4, bytes,
-                                 ((oy + y) * AtlasW + ox) * 4, IconSize * 4);
-
-            // Top / bottom gutter - replicate the icon's edge rows.
-            for (int g = 1; g <= IconGutter; g++)
-            {
-                Buffer.BlockCopy(bytes, (oy * AtlasW + ox) * 4,
-                                 bytes, ((oy - g) * AtlasW + ox) * 4, IconSize * 4);
-                Buffer.BlockCopy(bytes, ((oy + IconSize - 1) * AtlasW + ox) * 4,
-                                 bytes, ((oy + IconSize - 1 + g) * AtlasW + ox) * 4, IconSize * 4);
-            }
-
-            // Left / right gutter (full padded height - fills the corners too).
-            for (int y = -IconGutter; y < IconSize + IconGutter; y++)
-            {
-                int yc       = Math.Clamp(y, 0, IconSize - 1);
-                int leftIdx  = ((oy + yc) * AtlasW + ox) * 4;
-                int rightIdx = ((oy + yc) * AtlasW + ox + IconSize - 1) * 4;
-                int rowBase  = (oy + y) * AtlasW * 4;
-                for (int g = 1; g <= IconGutter; g++)
-                {
-                    Buffer.BlockCopy(bytes, leftIdx,  bytes, rowBase + (ox - g) * 4, 4);
-                    Buffer.BlockCopy(bytes, rightIdx, bytes, rowBase + (ox + IconSize - 1 + g) * 4, 4);
-                }
-            }
-        }
-        return bytes;
     }
 
     private void AllocSpriteVb(int vertexCapacity)
@@ -287,7 +220,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
                         bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true,
-                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default)
+                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480)
     {
         if (visibleRooms.Count == 0)
             return default;
@@ -320,7 +253,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
             var span = MemoryMarshal.Cast<byte, SpriteVertex>(_spriteVbCpu.AsSpan());
 
-            EmitIcons(projection, span, ref spriteN);
+            EmitIcons(projection, span, ref spriteN, viewportHeight);
         }
 
         int lineN;
@@ -473,27 +406,28 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     // ======================================================== Sprite build
 
-    private void EmitIcons(in BillboardProjection projection, Span<SpriteVertex> span, ref int spriteN)
+    private void EmitIcons(in BillboardProjection projection, Span<SpriteVertex> span, ref int spriteN, int viewportHeight)
     {
+        float step = 4096.0f * Math.Max(1, viewportHeight) / 480.0f;
+
         foreach (var marker in _markers)
         {
-            const float fadeDistance = 256.0f;
-            float fade = marker.DistanceSquared < fadeDistance * fadeDistance
-                ? MathF.Sqrt(marker.DistanceSquared) / fadeDistance
-                : 1.0f;
+            float distance = MathF.Sqrt(marker.DistanceSquared);
+            float fade = MathF.Min(1.0f, distance / 256.0f);
+            var region = ServiceIconAtlas.Shared.GetRegion(marker.Icon, distance / step);
 
             if (marker.HasShadow)
             {
                 // The editor offsets the shadow by eight units in the scaled icon rectangle.
-                const int iconWidth = (int)(IconSize * 3.5f);
-                float scale = 2.0f * Level.SectorSizeUnit / MathF.Max(1.0f, MathF.Sqrt(marker.DistanceSquared));
+                const int iconWidth = (int)(ServiceIconAtlas.IconSize * 3.5f);
+                float scale = 2.0f * Level.SectorSizeUnit / MathF.Max(1.0f, distance);
                 var offset = new Vector2(8.0f, -8.0f) * (scale / iconWidth);
                 var center = projection.OffsetCenter(marker.Center, offset);
-                EmitBillboard(center, marker.Icon, (uint)(255.0f * fade) << 24, span, ref spriteN);
+                EmitBillboard(center, region, (uint)(255.0f * fade) << 24, span, ref spriteN);
             }
 
             uint tint = fade < 1.0f ? FadeTint(marker.Tint, fade) : marker.Tint;
-            EmitBillboard(marker.Center, marker.Icon, tint, span, ref spriteN);
+            EmitBillboard(marker.Center, region, tint, span, ref spriteN);
         }
     }
 
@@ -678,17 +612,12 @@ internal sealed class ServiceObjectRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitBillboard(Vector3 centre, ServiceObjectTexture icon, uint tint,
+    private static void EmitBillboard(Vector3 centre, Vector4 region, uint tint,
                                        Span<SpriteVertex> v, ref int n)
     {
         if (n + 6 > v.Length) { n += 6; return; }
 
-        int idx = (int)icon;
-        int col = idx % AtlasCols, row = idx / AtlasCols;
-        float u0 = (col * IconCell + IconGutter + 0.5f) / AtlasW;
-        float v0 = (row * IconCell + IconGutter + 0.5f) / AtlasH;
-        float u1 = (col * IconCell + IconGutter + IconSize - 0.5f) / AtlasW;
-        float v1 = (row * IconCell + IconGutter + IconSize - 0.5f) / AtlasH;
+        float u0 = region.X, v0 = region.Y, u1 = region.Z, v1 = region.W;
         float h  = MarkerHalfExtent;
 
         // Quad corners in (right, up) coefficients. Up = +Y in the shader's

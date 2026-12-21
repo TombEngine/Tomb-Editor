@@ -183,6 +183,46 @@ public sealed class ServiceMarkerTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void ServiceIconDetailTracksDistanceRelativeToViewportHeight()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var camera = new CameraInstance { Position = room.GetLocalCenter() };
+        room.AddObject(level, camera);
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 120, 120);
+
+        // Hold the projected size fixed to isolate changes in the sampled image.
+        byte[] Draw(float distance, int height)
+        {
+            var eye = camera.WorldPosition - Vector3.UnitZ * distance;
+            var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(512, 512, 1, 20000);
+            return surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                eye, null, Vector4.One, true, true, true, false, true, false, Vector4.One, viewportHeight: height));
+        }
+
+        var previous = Draw(400, 120);
+
+        for (int step = 1; step <= 4; step++)
+        {
+            var pixels = Draw(step * 1024, 120);
+            Assert.IsTrue(pixels.AsSpan().ContainsAnyExcept((byte)0));
+            CollectionAssert.AreNotEqual(previous, pixels);
+            CollectionAssert.AreEqual(pixels, Draw(step * 2048, 240));
+            previous = pixels;
+        }
+
+        CollectionAssert.AreEqual(previous, Draw(16000, 120));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void IconsFadeAsCameraApproaches()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
