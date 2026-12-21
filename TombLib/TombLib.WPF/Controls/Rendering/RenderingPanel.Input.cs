@@ -45,6 +45,9 @@ public partial class RenderingPanel
     /// <summary>Ends a gesture without treating an interrupted drag as a click or a drop.</summary>
     protected virtual void OnPointerCanceled() { }
 
+    /// <summary>Ends modes that capture the mouse independently of a button press.</summary>
+    protected virtual void OnCaptureInterrupted() { }
+
     protected virtual void OnMouseEnter(EventArgs e) { }
     protected virtual void OnMouseLeave(EventArgs e) { }
     protected virtual void OnMouseMove(PointerEventArgs e) { }
@@ -81,10 +84,20 @@ public partial class RenderingPanel
                 break;
             case 0x001F: // WM_CANCELMODE
                 CancelPointer();
+
+                if (!_disposing)
+                    OnCaptureInterrupted();
+
                 break;
             case 0x0215: // WM_CAPTURECHANGED
+                // An intentional release clears the manual flag before Windows calls back.
+                bool interrupted = _manualCapture;
                 _manualCapture = false;
                 CancelPressedButtons();
+
+                if (interrupted && !_disposing)
+                    OnCaptureInterrupted();
+
                 break;
             case 0x0100:
             case 0x0104:

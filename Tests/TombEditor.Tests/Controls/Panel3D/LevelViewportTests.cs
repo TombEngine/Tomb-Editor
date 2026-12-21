@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
@@ -327,6 +328,40 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void FlyModeYieldsCaptureWithoutWaitingForFocusLoss()
+    {
+        WithViewport((rig, panel, window) =>
+        {
+            var orbit = panel.Camera;
+            panel.ToggleFlyMode(true);
+            panel.Capture = true;
+            Assert.IsTrue(panel.Capture);
+            nint owner = new WindowInteropHelper(window).Handle;
+
+            try
+            {
+                SetCapture(owner);
+                Assert.IsFalse(rig.Editor.FlyMode);
+                Assert.AreSame(orbit, panel.Camera);
+                PumpViewport(panel);
+                Assert.AreEqual(owner, GetCapture());
+            }
+            finally
+            {
+                if (GetCapture() == owner)
+                    ReleaseCapture();
+            }
+
+            panel.ToggleFlyMode(true);
+            SendMessage(panel.Handle, 0x001F, 0, 0);
+            Assert.IsFalse(rig.Editor.FlyMode);
+            Assert.AreSame(orbit, panel.Camera);
+            Assert.IsFalse(panel.Capture);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void FlightIgnoresOrbitZoomAndDoubleClickReset()
     {
         WithViewport((rig, panel, _) =>
@@ -473,6 +508,15 @@ public sealed class LevelViewportTests
         SendMessage(panel.Handle, 0x0201, 1, position);
         SendMessage(panel.Handle, 0x0202, 0, position);
     }
+
+    [DllImport("user32.dll")]
+    private static extern nint SetCapture(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetCapture();
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
 
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
