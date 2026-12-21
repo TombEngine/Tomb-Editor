@@ -15,7 +15,7 @@ rooms: 9
     Quads: n=125 fnv=3532b165ecfc15c5
     Triangles: n=17 fnv=d04fdbe54f416026
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -29,6 +29,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -50,7 +51,7 @@ rooms: 9
     Quads: n=56 fnv=def5de3b89dde042
     Triangles: n=14 fnv=a3b3c55236c5844b
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -64,6 +65,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=56f70bce38259f34
@@ -284,7 +286,7 @@ rooms: 9
     Quads: n=125 fnv=3532b165ecfc15c5
     Triangles: n=17 fnv=d04fdbe54f416026
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -298,6 +300,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -319,7 +322,7 @@ rooms: 9
     Quads: n=56 fnv=def5de3b89dde042
     Triangles: n=14 fnv=a3b3c55236c5844b
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -333,6 +336,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=56f70bce38259f34
@@ -552,7 +556,7 @@ rooms: 9
     Quads: n=111 fnv=7eec13cad037fd14
     Triangles: n=14 fnv=8f2e70a0d67e1085
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -566,6 +570,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -587,7 +592,7 @@ rooms: 9
     Quads: n=48 fnv=dba41edcb0de1336
     Triangles: n=13 fnv=5f72b522667085f3
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -601,6 +606,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=6aed53a6f06845c9
@@ -821,7 +827,7 @@ rooms: 9
     Quads: n=111 fnv=7eec13cad037fd14
     Triangles: n=14 fnv=8f2e70a0d67e1085
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -835,6 +841,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -856,7 +863,7 @@ rooms: 9
     Quads: n=48 fnv=dba41edcb0de1336
     Triangles: n=13 fnv=5f72b522667085f3
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -870,6 +877,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=6aed53a6f06845c9
@@ -1091,7 +1099,7 @@ rooms: 9
     Quads: n=111 fnv=7eec13cad037fd14
     Triangles: n=14 fnv=8f2e70a0d67e1085
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -1105,6 +1113,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -1126,7 +1135,7 @@ rooms: 9
     Quads: n=48 fnv=dba41edcb0de1336
     Triangles: n=13 fnv=5f72b522667085f3
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -1140,6 +1149,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=6aed53a6f06845c9
@@ -1361,7 +1371,7 @@ rooms: 9
     Quads: n=125 fnv=3532b165ecfc15c5
     Triangles: n=17 fnv=d04fdbe54f416026
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -1375,6 +1385,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -1396,7 +1407,7 @@ rooms: 9
     Quads: n=56 fnv=def5de3b89dde042
     Triangles: n=14 fnv=a3b3c55236c5844b
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -1410,6 +1421,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=56f70bce38259f34
@@ -1639,7 +1651,7 @@ rooms: 9
     Quads: n=125 fnv=3532b165ecfc15c5
     Triangles: n=17 fnv=d04fdbe54f416026
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -1653,6 +1665,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -1674,7 +1687,7 @@ rooms: 9
     Quads: n=56 fnv=def5de3b89dde042
     Triangles: n=14 fnv=a3b3c55236c5844b
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -1688,6 +1701,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=56f70bce38259f34
@@ -1917,7 +1931,7 @@ rooms: 9
     Quads: n=111 fnv=7eec13cad037fd14
     Triangles: n=14 fnv=8f2e70a0d67e1085
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -1931,6 +1945,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -1952,7 +1967,7 @@ rooms: 9
     Quads: n=48 fnv=dba41edcb0de1336
     Triangles: n=13 fnv=5f72b522667085f3
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -1966,6 +1981,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=6aed53a6f06845c9
@@ -2196,7 +2212,7 @@ rooms: 9
     Quads: n=111 fnv=7eec13cad037fd14
     Triangles: n=14 fnv=8f2e70a0d67e1085
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -2210,6 +2226,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -2231,7 +2248,7 @@ rooms: 9
     Quads: n=48 fnv=dba41edcb0de1336
     Triangles: n=13 fnv=5f72b522667085f3
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -2245,6 +2262,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=6aed53a6f06845c9
@@ -2466,7 +2484,7 @@ rooms: 9
     Quads: n=111 fnv=7eec13cad037fd14
     Triangles: n=14 fnv=8f2e70a0d67e1085
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=15 fnv=327142df6ebb8bba
+    Portals: n=16 fnv=7714b88c6dadc645
       {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
       {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
@@ -2480,6 +2498,7 @@ rooms: 9
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
       {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
       {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
     NumZSectors: 5
@@ -2501,7 +2520,7 @@ rooms: 9
     Quads: n=48 fnv=dba41edcb0de1336
     Triangles: n=13 fnv=5f72b522667085f3
     Sprites: n=0 fnv=cbf29ce484222325
-    Portals: n=13 fnv=deaecd4e9467e6a5
+    Portals: n=14 fnv=0541b90494cad879
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
@@ -2515,6 +2534,7 @@ rooms: 9
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
       {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=6aed53a6f06845c9

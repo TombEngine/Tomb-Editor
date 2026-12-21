@@ -168,7 +168,7 @@ internal sealed class PortalBuilder
             var (heightAtXnZn, riseAlongX, riseAlongZ) = StepHalfShape.Plane(s);
             yield return new PortalPlane(x, heightAtXnZn, z, riseAlongX, riseAlongZ);
         }
-        else if (SectorSurface.IsQuad2(s.XnZn, s.XpZn, s.XnZp, s.XpZp))
+        else if (s.IsQuad)
         {
             yield return new PortalPlane(x, s.XnZn, z, s.XpZn - s.XnZn, s.XnZp - s.XnZn);
         }

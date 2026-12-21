@@ -70,11 +70,15 @@ public class PortalOracleTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4, "Hall", "Pit")]
     [DataRow(TRVersion.Game.TR4, "Hall", "RampX")]
     [DataRow(TRVersion.Game.TR4, "Hall", "RampXZ")]
+    [DataRow(TRVersion.Game.TR4, "Pit", "Hall")]
     [DataRow(TRVersion.Game.TR4, "RampX", "Hall")]
     [DataRow(TRVersion.Game.TR4, "RampXZ", "Hall")]
     [DataRow(TRVersion.Game.TR2, "RampX", "Hall")]
+    [DataRow(TRVersion.Game.TR2, "Pit", "Hall")]
+    [DataRow(TRVersion.Game.TR3X, "Hall", "Pit")]
     [DataRow(TRVersion.Game.TombEngine, "Hall", "Pit")]
     [DataRow(TRVersion.Game.TombEngine, "Hall", "RampX")]
     [DataRow(TRVersion.Game.TombEngine, "Hall", "RampXZ")]

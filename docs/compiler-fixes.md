@@ -144,3 +144,21 @@ engines it affects and what changes in an existing level when it is compiled aga
   openings to the same room through the floor or ceiling) whose first sector, row by row from negative Z, is sloped.
   Every other portal compiles to the same bytes. In the golden corpus the opening of `Portals` between the hall and
   the pit changes.
+
+## Both triangles of a twisted sector of a floor or ceiling portal get a portal
+
+- Issue: none (found by the portal oracle test, `PortalOracleTests`).
+- Engines: all (TR1 to TR5, TRNG, the TRX targets and TombEngine).
+- Cause: a sector of a floor or ceiling portal whose surface is one plane gets one portal plane; a twisted sector (its
+  four corners not in one plane) gets the plane of each triangle the room connection opens. The test for "one plane"
+  passed the corners to `SectorSurface.IsQuad2` in the wrong order, so it asked whether the two corners on positive X
+  add up to the two on negative X. A twisted sector whose corners do (for example 2, 0, 2 and 0 clicks around it) was
+  taken for one plane and got only the plane of the triangle at its corner on negative X and Z; the other triangle
+  lay on no portal. Where that plane rises above the other triangle, the engines skip the portal for a camera between
+  the two and clip the room beyond to the wrong rectangle. A sector that is one plane but slopes along X was taken
+  for twisted; its two triangle planes are the same plane, so it compiled right.
+- Fix: the portal code asks `SectorSurface.IsQuad`.
+- What changes in existing levels: only floor and ceiling portals with a twisted sector whose corners on positive X add
+  up to those on negative X. Such a sector gets a second portal, in the plane of its other triangle; in TombEngine the
+  joined quad can sit lower (floor) or higher (ceiling) if that triangle reaches further. Every other portal compiles
+  to the same bytes. In the golden corpus one sector of `Portals` changes, in the classic versions.
