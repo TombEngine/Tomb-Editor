@@ -5,16 +5,19 @@ the repository root; line numbers are from when this was written. Counts are non
 `.claude/`), matched as `editor.X`, `_editor.X`, `Editor.Instance.X` or `_editor.Current.X`, so they are rough.
 Status: the level session (section 4, `TombEditor.Core/Sessions`), the selection (A and B, section 3,
 `TombEditor.Core/Selection`), the other picks (C, `TombEditor.Core/Picks`), the notifications (G,
-`TombEditor.Core/Notifications`, app-wide) and the mode and tool (D, `TombEditor.Core/Modes`, app-wide) are built, all
-forwarded by `TombEditor/Editor.Forwarding.cs`; the settings (H) moved to `ISettings`; the other slices are design.
+`TombEditor.Core/Notifications`, app-wide), the mode and tool (D, `TombEditor.Core/Modes`, app-wide) and the undo history
+(I, a service of the level session, its message in `TombEditor.Core/Undo`) are built, all forwarded by
+`TombEditor/Editor.Forwarding.cs`; the settings (H) moved to `ISettings`; the other slices are design.
 Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
 state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
 
 ## 0. What already exists (build on it)
 
 - Narrow interfaces that `Editor` implements (Editor.cs:69) in `TombEditor/Services/`: `ILevelContext`, `ISelection`,
-  `IEditorMode` (fly mode, camera requests; the mode, tool and action left it for `IModeService`), `IUndoService`,
-  `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser; `SendMessage` left it for `INotificationService`).
+  `IEditorMode` (fly mode, camera requests; the mode, tool and action left it for `IModeService`), `IUndoService` (the
+  history of the current session), `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser; `SendMessage` left
+  it for `INotificationService`), `ILevelDocument` (the notices, the lighting and the level settings apply that the undo
+  history restores through; it goes with J).
   They are views of the god object, live in the WPF project and mix slices (`ISelection.SelectRoomsAndResetCamera` is a
   camera request). They are the facade during the move, not the target.
 - Composition root: `AddTombEditor` (TombEditor/Composition/TombEditorServiceCollectionExtensions.cs), one
@@ -52,7 +55,7 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 | F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616) | few each |
 | G. Notifications | `SendMessage` -> `MessageEvent` 898-908; moved: `INotificationService` (`Notify`, `Clear`) sends `NotificationPostedMessage` / `NotificationsClearedMessage`, Editor forwards and bridges to `MessageEvent` | 92/29 |
 | H. Configuration | `Configuration` 440-460, `ConfigurationChange` 983, config file watcher 1224-1254; moved: every reader takes `ISettings` (`Editor.Settings` forwards for the legacy callers), the configuration object, its forwarder, sync and bridge are deleted, the settings file watcher is `SettingsFileWatcher`, undo depth is followed by `EditorUndoManager`, autosave is `LevelAutoSave`, the last tool per mode is `LastToolPerMode`; `ConfigurationChange` and `ConfigurationChangedEvent` stay as the legacy notice of a change, and the level-settings watcher stays in Editor with J | 317/76 |
-| I. Undo | `UndoManager` 965 (`new EditorUndoManager(this, ...)` in the ctor), `UndoStackChanged` 974, `UpdateLevelSettingsWithUndo` 1161, `BeginResourceChange` 1204 | 125/26 |
+| I. Undo | `UndoManager` 965 (`new EditorUndoManager(this, ...)` in the ctor), `UndoStackChanged` 974, `UpdateLevelSettingsWithUndo` 1161, `BeginResourceChange` 1204; moved: `EditorUndoManager` is a service of the level session (`AddTombEditorUndo`), made by the scope with the session, the selection, the mode service, the settings, the notifications, the messenger and the level document (`ILevelDocument` through `LevelDocumentSlot`, which the editor binds when it takes the session); it sends `UndoStackChangedMessage` (Core), which the bridge raises as `UndoStackChangedEvent`; `UpdateLevelSettingsWithUndo`, `BeginResourceChange` and `EnsureNoResourceChangePending` moved into it and the blocks are `UndoBlocks` (Core); Editor forwards | 125/26 |
 | J. Level document, change notices | `Level` 92-133, `HasUnsavedChanges` 497, `UpdateLevelSettings` 1091, `Loaded*Change`, `Room*Change`, `ObjectChange` 509-770, level settings watcher, `IncrementReference`/`ShouldRelight` 1768-1773 | Level 425/83, ObjectChange 72/21, RoomSectorPropertiesChange 38/8 |
 | K. Lighting | `UpdateRoomLighting`, `UpdateRoomsLighting`, `RelightRooms` 640-700 | via IEditorChanges |
 | L. Background work | statistics 1449-1600 (a Task reading `SelectedRoom` off the UI thread), autosave 1619-1700 | |
@@ -249,8 +252,9 @@ Rules:
   rebind on that message; their view models are made per session by a factory and disposed with it (TombIDE pattern).
 - Editor during the move takes `EditorServices` by constructor (`ILevelSessionHost`, `IMessenger`,
   `INotificationService` and `IModeService`; Program.cs passes `EditorServices.From(provider)`, the existing
-  `new Editor(sync, settings, level)` overloads build a small Core container over the given settings so fixtures do
-  not change). Such an editor holds its level and its mode in a container of its own: a test that pairs it with a
+  `new Editor(sync, settings, level)` overloads build a small container (the Core registrations and the undo history of
+  `AddTombEditorUndo`) over the given settings so fixtures do not change; a container that the editor takes needs the
+  undo registrations too, which `AddTombEditor` makes). Such an editor holds its level and its mode in a container of its own: a test that pairs it with a
   container (`AddTombEditor(() => editor)`) and runs app-wide code that reads the session, the mode or posts
   notifications through that container must build the editor over the container's services instead, as the program
   does: register the editor's settings, build the container first, then `new Editor(sync, settings, level,
@@ -286,7 +290,13 @@ Rules:
    hear the switch after them.
 6. E + F, camera/view and shell requests: one-way requests to Panel3D and the main window; request services
    (`ICameraRequests`, shell-owned `IShellCommands`), not bus messages.
-7. I, undo: `EditorUndoManager` takes Editor and is used by 26 files; move it after the state it restores.
+7. I, undo: `EditorUndoManager` takes Editor and is used by 26 files; move it after the state it restores. Done: the
+   history is a service of the level session (section 1, row I) and ends with it, which also drops what an open command
+   run collected; the steps restore through the selection service, so its messages reach the views. What only the
+   editor has (the change notices of rooms, objects and settings, the lighting, the apply of level settings) comes
+   through `ILevelDocument`, which the editor implements until J. The bridge raises the legacy event of the new history
+   after the ones of the picks, where the clear of the old history raised it. The callers keep the forwarders
+   (`UndoManager`, `BeginResourceChange`, `UpdateLevelSettingsWithUndo`).
 8. J + K + L in parts: document and unsaved flag, room/object change messages (replacing the marker interfaces),
    lighting, statistics, autosave, watchers. Then delete Editor, `Editor.Instance`, `EditorAccessor`, the legacy
    events and `TombEditor.Services`, and rewire the composition from the services and the session host.
