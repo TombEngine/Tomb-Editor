@@ -173,9 +173,12 @@ mention the fallback when it materially limits repository context.
     `TombLib.Workbench.Wpf.Hosting` sets its root namespace to
     `TombLib.Workbench.Wpf`, so its folders have no `Hosting` segment and share
     namespaces such as `TombLib.Workbench.Wpf.Surfaces` with that project.
-    WadTool's animation editor namespace ends in `AnimEditor`, because a
-    namespace named `AnimationEditor` would shadow the class
-    `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
+    `TombLib.Data` sets its root namespace to `TombLib`, so its folders keep
+    the namespaces they have in `TombLib` (`TombLib.Wad`, `TombLib.LevelData`
+    and the others) and a folder can move between the two projects without
+    a namespace change. WadTool's animation editor namespace ends in
+    `AnimEditor`, because a namespace named `AnimationEditor` would shadow the
+    class `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
     their namespace until they are moved deliberately.
 
 ### Moving Files and Types
