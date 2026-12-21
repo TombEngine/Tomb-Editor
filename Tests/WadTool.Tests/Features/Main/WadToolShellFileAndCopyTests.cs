@@ -41,7 +41,7 @@ public sealed class WadToolShellFileAndCopyTests
 
             scope.Shell.Load(WadArea.Destination, path);
 
-            CollectionAssert.AreEqual(new[] { true, false }, marks, "The replace marks the destination unsaved and the load marks it saved, as before the file service took them over.");
+            CollectionAssert.AreEqual(new[] { true, false }, marks, "The replace marks the destination unsaved and the load then marks it saved.");
             Assert.AreEqual(path, scope.Destination.FileName);
             Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
             CollectionAssert.AreEqual(new[] { path }, scope.Settings.RecentFiles.ToArray());
@@ -68,6 +68,49 @@ public sealed class WadToolShellFileAndCopyTests
 
         Assert.AreEqual(TRVersion.Game.TR2, scope.Destination.GameVersion);
         Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    public void TheFirstSaveOfAnUntitledWadReadsItBack_AndASaveAsToAnotherFileListsThatFile()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "WadToolShellSave-" + Guid.NewGuid().ToString("N"));
+        string first = Path.Combine(folder, "first.wad2");
+        string second = Path.Combine(folder, "second.wad2");
+
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            var dialogs = new TestWadToolDialogs { SavePath = first };
+
+            using var scope = new ToolScope(dialogs: dialogs);
+
+            scope.Services.GetRequiredService<WadFileService>().CreateUntitled(TRVersion.Game.TR4);
+
+            var untitled = scope.Destination;
+
+            scope.Shell.Save(saveAs: false);
+
+            Assert.AreNotSame(untitled, scope.Destination, "A wad without a file is read back from the file it was saved to.");
+            Assert.AreEqual(first, scope.Destination.FileName);
+            Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
+            CollectionAssert.AreEqual(new[] { first }, scope.Settings.RecentFiles.ToArray());
+
+            var saved = scope.Destination;
+
+            dialogs.SavePath = second;
+            scope.Shell.Save(saveAs: true);
+
+            Assert.AreSame(saved, scope.Destination, "A wad with a file is not read back.");
+            Assert.AreEqual(second, scope.Destination.FileName);
+            Assert.IsTrue(File.Exists(second));
+            CollectionAssert.AreEquivalent(new[] { first, second }, scope.Settings.RecentFiles.ToArray());
+            Assert.AreEqual(0, scope.Messages.Count, string.Join("|", scope.Messages));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [TestMethod]
@@ -110,5 +153,43 @@ public sealed class WadToolShellFileAndCopyTests
 
         Assert.AreEqual(UndoOutcome.Applied, WadHistory.UndoAsync(history, default).AsTask().GetAwaiter().GetResult().Outcome);
         Assert.AreEqual(afterFirstCopy, WadTextDump.Dump(scope.Destination));
+    }
+
+    [TestMethod]
+    public void AnObjectWhoseSlotAnEarlierObjectOfTheCopyTook_AsksForAnotherSlot_SoBothAreCopied()
+    {
+        var dialogs = new TestWadToolDialogs();
+
+        using var scope = new ToolScope(dialogs: dialogs);
+
+        scope.Destination = WadFixture.Create();
+        scope.Source = WadFixture.CreateSource();
+
+        var occupied = new WadMoveableId(WadFixture.MoveableIds[1]);
+        var free = new WadMoveableId(WadFixture.SourceMoveableId);
+        var other = new WadMoveableId(WadFixture.SourceMoveableId + 2);
+
+        scope.Source.Moveables.Add(occupied, WadFixture.BareMoveable(occupied.TypeId, WadFixture.GradientTexture(16, 16)));
+
+        // The first object goes to the free slot of the second; the slot window of the second hides that slot, and gives it once more, as it does when it offers nothing.
+        dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.No);
+        dialogs.SlotAnswers.Enqueue(free);
+        dialogs.SlotAnswers.Enqueue(free);
+        dialogs.SlotAnswers.Enqueue(other);
+
+        var steps = WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count;
+        var copied = scope.Shell.CopyObjects([occupied, free], otherSlot: false);
+
+        CollectionAssert.AreEqual(new IWadObjectId[] { free, other }, copied!.ToArray());
+        CollectionAssert.AreEqual(
+            new[] { nameof(IWadObjectPrompts.AskReplaceOccupiedSlot), nameof(IWadObjectPrompts.PickSlot), nameof(IWadObjectPrompts.PickSlot), nameof(IWadObjectPrompts.PickSlot) },
+            dialogs.Requests,
+            "A slot that the copy took already cannot be replaced, so the second object goes to the slot window without the question.");
+        CollectionAssert.AreEqual(new[] { free.TypeId }, dialogs.HiddenSlots[1].ToArray());
+        Assert.AreEqual("Body", scope.Destination.Moveables[occupied].Bones[0].Name, "The occupied slot keeps its object.");
+        Assert.AreEqual("Only", scope.Destination.Moveables[free].Bones[0].Name);
+        Assert.AreEqual("Body", scope.Destination.Moveables[other].Bones[0].Name);
+        Assert.AreEqual(steps + 1, WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count, "The copy is one step.");
+        Assert.AreEqual("Info: Objects successfully copied.", scope.Messages[^1]);
     }
 }

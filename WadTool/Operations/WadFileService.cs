@@ -98,7 +98,7 @@ public sealed class WadFileService
     public string Save(string? path, bool overwrite)
     {
         var wad = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
-        string? ownFile = string.IsNullOrWhiteSpace(wad.FileName) ? null : Path.GetFullPath(Path.ChangeExtension(wad.FileName, "wad2"));
+        string? ownFile = OwnFile(wad);
         string target;
 
         if (string.IsNullOrWhiteSpace(path))
@@ -113,22 +113,33 @@ public sealed class WadFileService
                 AgentFilePaths.RequireFreeOrOverwrite(target, overwrite);
         }
 
-        bool hadFile = ownFile is not null;
-
-        WadFiles.Save(wad, target);
-
-        // A wad that had no file is read back from the file, as the save of the window does, so it is what a later open would give.
-        if (!hadFile)
-            Replace(WadArea.Destination, WadFiles.Load(target, _settings.Configuration.Tool_AllowTRNGDecryption));
-        else
-            wad.FileName = target;
-
-        MarkDestinationSaved();
-
-        if (!AgentFilePaths.AreSameFile(target, ownFile))
-            _settings.AddRecentFile(target);
+        Write(wad, target);
 
         return target;
+    }
+
+    /// <summary>
+    /// Writes a wad to a wad2 file: the save of <c>wad.save</c> and of Save, Save As and the conversion of the window, after the path is known. A wad that had no file is read back from
+    /// the file as the destination, so it is what a later open would give; the written wad takes the file, the destination is marked saved, and a file other than the wad's own goes to
+    /// the list of the recent wads.
+    /// </summary>
+    /// <param name="wad">The wad: the destination, or a wad without a file (a converted one) that becomes the destination.</param>
+    /// <param name="path">The file.</param>
+    /// <exception cref="InvalidOperationException">The file could not be written or read back; the message says why.</exception>
+    internal void Write(Wad2 wad, string path)
+    {
+        string? ownFile = OwnFile(wad);
+
+        WadFiles.Save(wad, path);
+
+        if (ownFile is null)
+            Replace(WadArea.Destination, WadFiles.Load(path, _settings.Configuration.Tool_AllowTRNGDecryption));
+
+        wad.FileName = path;
+        MarkDestinationSaved();
+
+        if (!AgentFilePaths.AreSameFile(path, ownFile))
+            _settings.AddRecentFile(path);
     }
 
     /// <summary>Reads a wad file, as Open of the window does: the questions of a legacy wad about the files it misses go to the user.</summary>
@@ -164,21 +175,6 @@ public sealed class WadFileService
         }
     }
 
-    /// <summary>
-    /// Finishes a save of the window after the file was written (and a wad without a file was read back as the destination): the saved wad takes the file, the destination is marked
-    /// saved, and the file goes to the list of the recent wads when the destination is not that file.
-    /// </summary>
-    /// <param name="wad">The wad that was written.</param>
-    /// <param name="path">The file.</param>
-    internal void CompleteSave(Wad2 wad, string path)
-    {
-        wad.FileName = path;
-        MarkDestinationSaved();
-
-        if (_workspace.Destination?.Wad.FileName != path)
-            _settings.AddRecentFile(path);
-    }
-
     /// <summary>Puts a wad into a role, or empties the role. A destination that another wad replaces is marked unsaved, as a change of the destination is.</summary>
     /// <param name="area">The role.</param>
     /// <param name="wad">The wad, or <see langword="null"/> to close the role.</param>
@@ -201,6 +197,10 @@ public sealed class WadFileService
 
         return session;
     }
+
+    // The wad2 file that a save of a wad writes when no other file is given, or null for a wad that has none.
+    private static string? OwnFile(Wad2 wad)
+        => string.IsNullOrWhiteSpace(wad.FileName) ? null : Path.GetFullPath(Path.ChangeExtension(wad.FileName, WadFiles.Wad2Extension));
 
     private void MarkDestinationSaved()
     {

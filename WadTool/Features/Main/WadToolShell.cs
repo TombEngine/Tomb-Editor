@@ -446,7 +446,7 @@ public sealed class WadToolShell : IDisposable
             _notifications.Notify("Destination wad was converted and saved to " + converted.FileName + ".", PopupType.Info);
     }
 
-    // Saves a wad to its file with the wad2 extension, or to a file that the user chooses; a wad that had no file is read back as the destination. Tells the user what failed.
+    // Saves a wad to its file with the wad2 extension, or to a file that the user chooses, through the file service. Tells the user what failed.
     private bool SaveWad(Wad2? wad, bool ask)
     {
         if (wad is null)
@@ -467,14 +467,7 @@ public sealed class WadToolShell : IDisposable
 
         try
         {
-            bool readBack = wad.FileName is null;
-
-            WadFiles.Write(wad, outPath);
-
-            if (readBack)
-                Load(WadArea.Destination, outPath);
-
-            _files.CompleteSave(wad, outPath);
+            _files.Write(wad, outPath);
         }
         catch (Exception exc)
         {

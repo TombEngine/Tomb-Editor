@@ -23,18 +23,21 @@ internal static class CopyQuestions
     /// <param name="alwaysChooseId"><see langword="true"/> to ask for the slot of every object, <see langword="false"/> to ask only where a slot is taken or not certain.</param>
     /// <param name="prompts">The prompts that ask.</param>
     /// <returns>
-    /// One request per object, each with its slot, or <see langword="null"/> when the user canceled. A slot that is taken in the destination is one that the user chose to replace.
+    /// One request per object, each with its own slot, or <see langword="null"/> when the user canceled. A slot that is taken in the destination is one that the user chose to replace;
+    /// no two requests share a slot.
     /// </returns>
     /// <remarks>
     /// A moveable of an older game that goes into a wad of the newer engine takes its first compatible slot there; when it has several, the user chooses among them. An object whose
-    /// slot is taken in the destination, or by an earlier object of the copy, asks whether to replace it (Yes), to choose another slot (No) or to stop (Cancel).
+    /// slot is taken in the destination asks whether to replace it (Yes), to choose another slot (No) or to stop (Cancel). An object whose slot an earlier object of the copy takes
+    /// cannot replace that object, so it asks for another slot right away.
     /// </remarks>
     public static IReadOnlyList<CopyRequest>? AskSlots(Wad2 source, Wad2 destination, IReadOnlyList<IWadObjectId> ids, bool alwaysChooseId, IWadObjectPrompts prompts)
     {
-        var listInProgress = new List<uint>();
         var pendingRemovals = new List<IWadObjectId>();
+        var requests = new List<CopyRequest>();
 
         bool IsTaken(IWadObjectId id) => destination.Contains(id) && !pendingRemovals.Contains(id);
+        bool IsTakenByCopy(IWadObjectId id) => requests.Any(request => id.Equals(request.To));
 
         // Figure out the new ids if there are any id collisions
         var newIds = ids.ToArray();
@@ -60,22 +63,18 @@ internal static class CopyQuestions
             }
         }
 
-        var requests = new List<CopyRequest>();
-
         for (int i = 0; i < ids.Count; ++i)
         {
             if (!source.Contains(ids[i]))
                 continue;
 
             bool mustChooseCompatibleMoveableSlot = newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out var filteredSlots) && filteredSlots.Count > 1;
+            bool takenByCopy = IsTakenByCopy(newIds[i]);
 
-            // There also must not be collisions with the other custom assigned ids.
-            bool collides = IsTaken(newIds[i]) || newIds.Take(i).Contains(newIds[i]);
-
-            if (alwaysChooseId || mustChooseCompatibleMoveableSlot || collides)
+            if (alwaysChooseId || mustChooseCompatibleMoveableSlot || takenByCopy || IsTaken(newIds[i]))
             {
                 // Ask for the new slot: whether to replace the occupied one first, unless the user picks a slot anyway.
-                var answer = alwaysChooseId || mustChooseCompatibleMoveableSlot
+                var answer = alwaysChooseId || mustChooseCompatibleMoveableSlot || takenByCopy
                     ? MessageBoxOutcome.No
                     : prompts.AskReplaceOccupiedSlot("The id " + newIds[i].ToString(destination.GameVersion) + " is already occupied in the destination wad.\n" +
                                                      "Do you want to replace it (Yes) or to select another Id (No)?");
@@ -86,21 +85,22 @@ internal static class CopyQuestions
                 if (answer == MessageBoxOutcome.No)
                 {
                     IEnumerable<uint>? allowedSlots = newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out filteredSlots) ? filteredSlots : null;
+                    IWadObjectId? chosenId;
 
-                    if (prompts.PickSlot(destination, newIds[i], listInProgress, allowedSlots) is not { } chosenId)
-                        return null;
+                    // The slot window hides the slots of the earlier objects of the copy; it is asked again when it still gives one of them, as it does when it has no free slot to offer.
+                    do
+                    {
+                        chosenId = prompts.PickSlot(destination, newIds[i], SlotsOfKind(requests, newIds[i]), allowedSlots);
+
+                        if (chosenId is null)
+                            return null;
+                    }
+                    while (IsTakenByCopy(chosenId));
 
                     if (IsTaken(chosenId))
                         pendingRemovals.Add(chosenId);
 
                     newIds[i] = chosenId;
-
-                    if (chosenId is WadStaticId staticId)
-                        listInProgress.Add(staticId.TypeId);
-                    else if (chosenId is WadMoveableId moveableId)
-                        listInProgress.Add(moveableId.TypeId);
-                    else if (chosenId is WadSpriteSequenceId sequenceId)
-                        listInProgress.Add(sequenceId.TypeId);
                 }
                 else if (IsTaken(newIds[i]))
                 {
@@ -130,5 +130,26 @@ internal static class CopyQuestions
         }
 
         return prompts.AskReplaceIncompatibleLara();
+    }
+
+    // The slot numbers that the requests take among the slots of the kind of an id, which the slot window of that kind hides.
+    private static List<uint> SlotsOfKind(IEnumerable<CopyRequest> requests, IWadObjectId kind)
+    {
+        var slots = new List<uint>();
+
+        foreach (var request in requests)
+        {
+            if (request.To?.GetType() != kind.GetType())
+                continue;
+
+            if (request.To is WadMoveableId moveableId)
+                slots.Add(moveableId.TypeId);
+            else if (request.To is WadStaticId staticId)
+                slots.Add(staticId.TypeId);
+            else if (request.To is WadSpriteSequenceId sequenceId)
+                slots.Add(sequenceId.TypeId);
+        }
+
+        return slots;
     }
 }

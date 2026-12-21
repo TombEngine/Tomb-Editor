@@ -22,7 +22,7 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 /// </summary>
 internal static class AnimationFilePrompts
 {
-    private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>Reads the animation of an XML file of the editor, and tells the user when it cannot.</summary>
     /// <param name="notifications">The notifications of the editor.</param>
@@ -37,7 +37,7 @@ internal static class AnimationFilePrompts
         catch (Exception exc)
         {
             notifications.Notify("Unknown error while importing animation! Possible reason: not valid XML format.", PopupType.Error);
-            logger.Warn(exc, "Reading the animation of '" + fileName + "' failed.");
+            s_logger.Warn(exc, "Reading the animation of '" + fileName + "' failed.");
             return null;
         }
     }
@@ -86,7 +86,7 @@ internal static class AnimationFilePrompts
         catch (Exception ex)
         {
             notifications.Notify("Unknown error while importing animation. \n" + ex.Message, PopupType.Error);
-            logger.Warn(ex, "Importing an animation from '" + fileName + "' failed.");
+            s_logger.Warn(ex, "Importing an animation from '" + fileName + "' failed.");
             return null;
         }
 

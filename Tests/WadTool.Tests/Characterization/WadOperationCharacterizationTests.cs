@@ -84,7 +84,7 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void ChangeSlot_Moveable()
     {
-        // The slot change of the main window asks for the slot and then calls Wad2.AssignNewId (through WadContentService.AssignId).
+        // The slot change of the main window asks for the slot and then calls Wad2.AssignNewId (through WadToolShell.AssignId and WadObjectOperations.AssignId).
         using var scope = Begin();
         scope.Destination.AssignNewId(Mov(35), Mov(50));
         Verify(nameof(ChangeSlot_Moveable), scope);

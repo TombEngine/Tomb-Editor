@@ -47,6 +47,9 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     /// <summary>Gets the answers to the slot dialog, in order; a <see langword="null"/> entry is a canceled dialog, and an empty queue cancels too.</summary>
     public Queue<IWadObjectId?> SlotAnswers { get; } = new();
 
+    /// <summary>Gets the slots that each request of the slot dialog hid, in order.</summary>
+    public List<IReadOnlyList<uint>> HiddenSlots { get; } = [];
+
     /// <summary>Gets the answers to the question about an occupied slot, in order; an empty queue cancels.</summary>
     public Queue<MessageBoxOutcome> ReplaceAnswers { get; } = new();
 
@@ -106,6 +109,7 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public IWadObjectId? PickSlot(Wad2 wad, IWadObjectId currentId, List<uint>? alreadyChosen, IEnumerable<uint>? allowedIds)
     {
         Count(nameof(PickSlot));
+        HiddenSlots.Add([.. alreadyChosen ?? []]);
 
         return SlotAnswers.Count == 0 ? null : SlotAnswers.Dequeue();
     }

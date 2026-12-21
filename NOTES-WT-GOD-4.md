@@ -19,7 +19,10 @@ Commits, in order (base `c1edc0f32`):
 3. **Split WadActions into the file and content services and the prompts** (the main change):
    - Files: `WadFileService` takes the workspace and the settings session, no tool object. `CreateNew`,
      `CreateUntitled` (the start-up wad, which stays unsaved), `Open` and `Save` (agents), and for the window
-     `Read(path, loadQuestions)`, `Install(area, wad, path)`, `CompleteSave(wad, path)` and `Replace(area, wad)`.
+     `Read(path, loadQuestions)`, `Install(area, wad, path)`, `Write(wad, path)` and `Replace(area, wad)`. `Write` is
+     the one save core: it writes, reads a wad without a file back as the destination, marks it saved and lists a
+     file other than the wad's own among the recent wads. `wad.save` checks its path and calls it; Save, Save As and
+     the conversion of the window ask for the path, call it and report a failure.
      `Replace` is the one home of the rule that a destination replaced by another wad is marked unsaved: the tool
      object's `DestinationWad`/`SourceWad` setters forward to it, and `MainWindow.ShowInitialState` calls
      `CreateUntitled`. The loaders mark the destination saved after it, so the messages come in the order they came
@@ -33,7 +36,10 @@ Commits, in order (base `c1edc0f32`):
      `CopyObject`; the shell then plans with `WadContentService.PlanCopy` (every occupied target is one the user chose
      to replace), asks about Lara with the plan (`CopyQuestions.AskUseReferenceLara`) and runs
      `WadContentService.RunCopy` as one step. The agent copy (`WadContentService.Copy`) is `PlanCopy` + `RunCopy`.
-     `CreateObject` and `ChangeSlot` ask, then call `WadContentService.CreateObject` / `AssignId`.
+     `CreateObject` asks, then calls `WadContentService.CreateObject`. `ChangeSlot` asks, then calls
+     `WadToolShell.AssignId` (over `WadObjectOperations.AssignId`): the slot move stays with the shell's other
+     operations without a dialog (convert lighting, remove objects and the others that the agent commands share),
+     which are not content of the copy service.
    - The reference wad of the TombEngine conversion and of the Lara replacement is a registered
      `TombEngineReferenceWad` record (`TryAddSingleton(TombEngineReferenceWad.Shipped)`), replacing the mutable static
      `WadActions.ReferenceWadPath`; tests register their own through `WadToolTestHost(referenceWad: ...)`.
@@ -76,19 +82,40 @@ in Playback); nothing else in them grew. The comment beside the ceiling says so.
   (pinned on Linux by `WadToolShellFileAndCopyTests.AnOpenedDestinationIsMarkedUnsavedByTheReplace_...`).
 - Small differences, none visible in a normal session:
   - A copy of ids that the source does not have skips them, as before, and no longer lists them among the copied slots
-    that the tree selects; a plan with two objects for one target slot is refused by `WadObjectCopy.Plan` (the
-    questions already prevent it: the slot window gets the slots chosen so far).
-  - `ChangeSlot` moves the slot through `WadContentService.AssignId`, which moves the main selection with the object
+    that the tree selects.
+  - Two objects of one copy never share a slot. The old questions let a later object take the slot of an earlier one
+    (the earlier one picked the later one's free slot, or two moveables of an older game map to one slot of the newer
+    engine), and a Yes then overwrote the earlier copy. Now an object whose slot an earlier object of the copy took
+    goes straight to the slot window, which hides the slots of the earlier objects of its kind (automatic ones
+    included, and no longer the numbers of other kinds), and is asked again if it still gives one of them (it does
+    when it has no free slot to offer). `WadObjectCopy.Plan` refuses two objects for one slot, so the questions must
+    never produce that.
+  - `ChangeSlot` moves the slot through `WadToolShell.AssignId`, which moves the main selection with the object
     before the tree is told to select it; the old code selected in the tree only.
   - `ConvertToTombEngine` loads the saved file once (the old code read it back twice: once in the save of a wad without
     a file, once after).
   - `CreateObject` no longer marks the wad unsaved a second time after the change already did.
+  - Save As of the window to another file lists that file among the recent wads, as `wad.save` does. The old check
+    compared the destination with the path after the wad had taken it, so it only listed a file through the read-back.
+  - A read-back that fails after the write (a wad2 that was just written) is reported as a failed save and leaves
+    the wad unsaved; the old code told of the failed load and marked the wad saved anyway.
   - The agent copy announces the change also when it fails halfway (what was copied stays, so the tree and the
     history hear of it).
   - The log line of a failed XML animation write reads "Writing an animation to '...' failed.".
 - `treeDestWad_MetadataChanged` (`MainWindow.Tree.cs`) keeps marking the destination unsaved through its document
   state: that is the mark of a change (the notes of the wad), not of a replace, so it is not a home of the replace
   rule that WT-GOD-3 asked to redesign.
+
+## Review fixes
+
+All six findings were confirmed by reading the code and fixed:
+
+- The copy questions no longer give two objects one slot (see the behaviour notes); a Linux test plays the sequence.
+- The save has one core, `WadFileService.Write`, for `wad.save` and the window; `CompleteSave` is gone and the shell
+  no longer writes or reads back itself.
+- The notes and the characterization comment name `WadToolShell.AssignId`, where the slot move is.
+- The new static loggers are `s_logger`; the ratchet comments and an assertion message no longer cite ids or history.
+- The place of `EditorLaunch` is explained under "Left out".
 
 ## Tests run on Linux
 
@@ -98,7 +125,10 @@ in Playback); nothing else in them grew. The comment beside the ceiling says so.
   `WadToolSettingsWiringTests` (through `WadToolShell.Load`), `WadActionsMeshExportTests` and the new
   `Features/Main/WadToolShellFileAndCopyTests` (three tests: the order of the marks of a load and the recent list,
   the unsaved start-up wad and the saved new wad, the questions and the single undoable step of a copy onto an
-  occupied slot, with a cancel that changes nothing) pass. `ToolScope` takes optional test prompts for them.
+  occupied slot, with a cancel that changes nothing) pass. After the review: `TheFirstSaveOfAnUntitledWadReadsItBack_...`
+  (the shell's save over `WadFileService.Write`: read-back, saved mark, recent list) and
+  `AnObjectWhoseSlotAnEarlierObjectOfTheCopyTook_...` (the No-then-collision sequence of the review; it fails on the
+  old questions) pass too. `ToolScope` takes optional test prompts for them.
 - `TombLib.Tests` repository tests (hygiene) pass.
 - `dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check`: every reference current.
 - Full solution build: 0 errors. The warnings in the touched files are the ones they had: `EditorLaunch.cs` carries the
@@ -138,7 +168,9 @@ None.
 ## Left out
 
 - `EditorLaunch` keeps the moved launchers as they were (static, the tool object passed in); the launcher of editor
-  sessions is WT-GOD-5. The editor file prompts are static classes with the signatures the editors need, so WT-GOD-5
+  sessions is WT-GOD-5. It sits in `Features/Dialogs` beside the editors it opens because it is a verbatim move
+  (block namespace, the CS8625/CS8629 of the launchers): its callers are the shell and `WadToolDialogs`, so it is not
+  one feature's code, and WT-GOD-5 replaces it with the editor session launcher in its own place. The editor file prompts are static classes with the signatures the editors need, so WT-GOD-5
   can call them from editor view models without change.
 - Sprite commands were not touched (AG-GAPS-3).
 - The tool object keeps its forwarders (`DestinationWad`/`SourceWad` now forward to `WadFileService.Replace`); they go

@@ -20,7 +20,7 @@ namespace WadTool.Operations;
 /// </summary>
 internal static class WadAnimationFiles
 {
-    private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>Reads the animations of a file.</summary>
     /// <param name="path">The file.</param>
@@ -92,7 +92,7 @@ internal static class WadAnimationFiles
         }
         catch (Exception exc)
         {
-            logger.Warn(exc, "Writing an animation to '" + fileName + "' failed.");
+            s_logger.Warn(exc, "Writing an animation to '" + fileName + "' failed.");
             return false;
         }
     }
@@ -130,7 +130,7 @@ internal static class WadAnimationFiles
         var read = TrwAnimationReader.Read(stream, sourceAnimIndex);
 
         if (read.StateChangesDropped)
-            logger.Warn(".trw file has incorrect state changes data block");
+            s_logger.Warn(".trw file has incorrect state changes data block");
 
         return read.Animation;
     }
