@@ -18,10 +18,10 @@ internal readonly struct ImportedGeometryPicker(ImportedGeometryMesh mesh) : IPi
         return new BoundingBox(Vector3.Min(a, Vector3.Min(b, c)), Vector3.Max(a, Vector3.Max(b, c)));
     }
 
-    public void PickFace(int face, Ray ray, ref float nearest)
+    public void PickFace(int face, Ray ray, ref MeshPickHit hit)
     {
         int start = face * 3;
-        if (Collision.RayIntersectsTriangle(ray, Position(start), Position(start + 1), Position(start + 2), true, out float distance) && distance < nearest)
-            nearest = distance;
+        if (Collision.RayIntersectsTriangle(ray, Position(start), Position(start + 1), Position(start + 2), hit.IncludeBackfaces, out float distance))
+            hit.Consider(face, distance);
     }
 }

@@ -273,6 +273,7 @@ public class PanelRenderingMesh : RenderingPanel
     private Point _lastMousePosition;
     private int _lastPickedVertex = -1;
     private float _normalLength = 1.0f;
+    private readonly WadMeshPicker _facePicker = new();
 
     // Vertex effect preview
     private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
@@ -703,7 +704,10 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (EditingMode == MeshEditingMode.FaceAttributes)
         {
-            candidate = WadMeshPicker.PickFace(VisibleMesh, ray);
+            var visible = VisibleMesh;
+            candidate = ReferenceEquals(visible, _mesh)
+                ? _facePicker.PickCachedFace(visible, ray)
+                : WadMeshPicker.PickFace(visible, ray);
         }
         else if (EditingMode is MeshEditingMode.VertexRemap or MeshEditingMode.VertexEffects or
             MeshEditingMode.VertexWeights or MeshEditingMode.VertexColorsAndNormals)
@@ -837,7 +841,13 @@ public class PanelRenderingMesh : RenderingPanel
 
     public void InvalidateMesh()
     {
+        _facePicker.Clear();
         _geometryBounds = null;
+        InvalidateFaceAttributes();
+    }
+
+    internal void InvalidateFaceAttributes()
+    {
         _vertexColorsDirty = false;
 
         if (_mesh is not null)

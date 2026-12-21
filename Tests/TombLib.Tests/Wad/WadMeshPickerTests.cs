@@ -55,6 +55,39 @@ public sealed class WadMeshPickerTests
     }
 
     [TestMethod]
+    public void CachedFacePickingPreservesSourceOrderAndReadsMaterialChanges()
+    {
+        var mesh = new WadMesh();
+
+        // The first and last triangles overlap, with their centers in opposite spatial partitions.
+        for (int i = 0; i <= 256; i++)
+        {
+            float x = 1.0f - i / 128.0f;
+            float y = i is 0 or 256 ? 0.0f : 4.0f;
+            var corner = new Vector3(x - 2.0f, y, 0.0f);
+            int start = mesh.VertexPositions.Count;
+            mesh.VertexPositions.AddRange([corner, corner + Vector3.UnitX * 4.0f, corner + Vector3.UnitY * 4.0f]);
+            mesh.Polys.Add(new WadPolygon { Shape = WadPolygonShape.Triangle, Index0 = start, Index1 = start + 1, Index2 = start + 2 });
+        }
+
+        var picker = new WadMeshPicker();
+        var front = new Ray(new Vector3(0.0f, 0.5f, 1.0f), -Vector3.UnitZ);
+        var back = new Ray(new Vector3(0.0f, 0.5f, -1.0f), Vector3.UnitZ);
+        Assert.AreEqual(0, picker.PickCachedFace(mesh, front));
+        Assert.AreEqual(-1, picker.PickCachedFace(mesh, back));
+
+        var face = mesh.Polys[256];
+        face.Texture.DoubleSided = true;
+        mesh.Polys[256] = face;
+        Assert.AreEqual(256, picker.PickCachedFace(mesh, back));
+        Assert.AreEqual(0, picker.PickCachedFace(mesh, front));
+
+        float nearest = float.PositiveInfinity;
+        Assert.IsTrue(picker.TryPick(mesh, Matrix4x4.Identity, back, ref nearest));
+        Assert.AreEqual(1.0f, nearest);
+    }
+
+    [TestMethod]
     public void RepeatedClicksCycleOnlyCoincidentVerticesAtTheNearestHit()
     {
         var mesh = new WadMesh

@@ -9,7 +9,24 @@ namespace TombLib.Utils;
 internal interface IPickGeometry
 {
     BoundingBox GetFaceBounds(int face);
-    void PickFace(int face, Ray ray, ref float nearest);
+    void PickFace(int face, Ray ray, ref MeshPickHit hit);
+}
+
+internal struct MeshPickHit(float limit, bool includeBackfaces)
+{
+    public readonly bool IncludeBackfaces = includeBackfaces;
+    public float Distance = limit;
+    public int Face = -1;
+
+    public void Consider(int face, float distance)
+    {
+        // Coincident faces must resolve in source order regardless of spatial traversal order.
+        if (distance < Distance || (distance == Distance && face < Face))
+        {
+            Distance = distance;
+            Face = face;
+        }
+    }
 }
 
 /// <summary>Groups nearby faces for picking without changing the order of the source geometry.</summary>
@@ -87,18 +104,18 @@ internal sealed class MeshPickIndex<T> where T : struct, IPickGeometry
         return (value | (value << 2)) & 0x09249249;
     }
 
-    public void Pick(Ray ray, ref float nearest)
-        => Pick(ray, ref nearest, 1);
+    public void Pick(Ray ray, ref MeshPickHit hit)
+        => Pick(ray, ref hit, 1);
 
-    private void Pick(Ray ray, ref float nearest, int node)
+    private void Pick(Ray ray, ref MeshPickHit hit, int node)
     {
-        if (!Collision.RayIntersectsBox(ray, _bounds[node], out float entry) || entry >= nearest)
+        if (!Collision.RayIntersectsBox(ray, _bounds[node], out float entry) || entry > hit.Distance)
             return;
 
         if (node < _firstLeaf)
         {
-            Pick(ray, ref nearest, node * 2);
-            Pick(ray, ref nearest, node * 2 + 1);
+            Pick(ray, ref hit, node * 2);
+            Pick(ray, ref hit, node * 2 + 1);
             return;
         }
 
@@ -106,6 +123,6 @@ internal sealed class MeshPickIndex<T> where T : struct, IPickGeometry
         int end = Boundary(leaf + 1);
 
         for (int i = Boundary(leaf); i < end; i++)
-            _geometry.PickFace(_faces[i], ray, ref nearest);
+            _geometry.PickFace(_faces[i], ray, ref hit);
     }
 }

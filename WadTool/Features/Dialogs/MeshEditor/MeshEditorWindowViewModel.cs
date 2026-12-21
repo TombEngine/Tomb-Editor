@@ -533,7 +533,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         poly.Texture = currTexture;
         _panelMesh.Mesh.Polys[newIndex] = poly;
-        _panelMesh.InvalidateMesh();
+        _panelMesh.InvalidateFaceAttributes();
     }
 
     // ---- UI sync ----

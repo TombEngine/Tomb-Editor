@@ -54,22 +54,22 @@ namespace TombLib.LevelData
 
         private MeshPickIndex<ImportedGeometryPicker>? _picker;
 
-        internal void Pick(Ray ray, ref float nearest)
+        internal void Pick(Ray ray, ref MeshPickHit hit)
         {
             if (_picker is not null)
             {
-                _picker.Pick(ray, ref nearest);
+                _picker.Pick(ray, ref hit);
                 return;
             }
 
-            if (!Collision.RayIntersectsBox(ray, BoundingBox, out float entry) || entry >= nearest)
+            if (!Collision.RayIntersectsBox(ray, BoundingBox, out float entry) || entry >= hit.Distance)
                 return;
 
             var picker = new ImportedGeometryPicker(this);
             int count = Indices.Count / 3;
 
             for (int i = 0; i < count; i++)
-                picker.PickFace(i, ray, ref nearest);
+                picker.PickFace(i, ray, ref hit);
         }
 
         internal void Rebuild()
@@ -155,16 +155,15 @@ namespace TombLib.LevelData
                 if (!ray.TryToLocal(transform, out var local, out float scale))
                     return false;
 
-                float limit = nearest * scale;
-                float closest = limit;
+                var hit = new MeshPickHit(nearest * scale, includeBackfaces: true);
 
                 foreach (var mesh in Meshes)
-                    mesh.Pick(local, ref closest);
+                    mesh.Pick(local, ref hit);
 
-                if (closest >= limit)
+                if (hit.Face < 0)
                     return false;
 
-                nearest = closest / scale;
+                nearest = hit.Distance / scale;
                 return true;
             }
 
