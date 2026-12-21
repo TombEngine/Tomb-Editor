@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
-using System.Text;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
@@ -24,10 +23,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
-using TombLib.Wad;
-using TombLib.Wad.Catalog;
 using TombLib.WPF;
-using TombLib.WPF.Input;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -190,46 +186,14 @@ namespace TombEditor
                 args.Editor.ResetCamera();
             });
 
-            AddCommand("AddTrigger", "Add trigger...", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window) &&
-                    RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
-                {
-                    if (KeyboardState.ModifierKeys.HasFlag(Keys.Shift) || args.Editor.SelectedObject == null ||
-                        !(args.Editor.SelectedObject is PositionBasedObjectInstance))
-                        EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
-                    else
-                        EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.SelectedObject);
-                }
-            });
-
-            AddCommand("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window) &&
-                    RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
-                {
-                    EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
-                }
-            });
+            AddCommand("AddTrigger", "Add trigger...", CommandType.Objects, args => ObjectLegacyCommands.AddTrigger(args));
+            AddCommand("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, args => ObjectLegacyCommands.AddTriggerWithBookmark(args));
 
             AddCommand("AddPortal", "Add portal", CommandType.Geometry, args => GeometryLegacyCommands.AddPortal(args));
 
-            AddCommand("RenameObject", "Rename object...", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.RenameObject(args.Editor.SelectedObject, args.Window);
-            });
-
-            AddCommand("EditObject", "Edit object properties...", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (args.Editor.SelectedObject != null)
-                    EditorActions.EditObject(args.Editor.SelectedObject, args.Window);
-            });
-
-            AddCommand("EditObjectColor", "Edit object color", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (args.Editor.SelectedObject.CanBeColored())
-                    EditorActions.EditColor(args.Window, (IColorable)args.Editor.SelectedObject);
-            });
+            AddCommand("RenameObject", "Rename object...", CommandType.Objects, args => EditorActions.RenameObject(args.Editor.SelectedObject, args.Window));
+            AddCommand("EditObject", "Edit object properties...", CommandType.Objects, args => ObjectLegacyCommands.Edit(args));
+            AddCommand("EditObjectColor", "Edit object color", CommandType.Objects, args => ObjectLegacyCommands.EditColor(args));
 
             AddCommand("SwitchBlendMode", "Switch blending mode", CommandType.Textures, delegate (CommandArgs args)
             {
@@ -281,63 +245,17 @@ namespace TombEditor
                 TexturingLegacyCommands.ChangeTileSelectionSize(args.Editor);
             });
 
-            AddCommand("RotateObjectLeft", "Rotate object left", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, -1.0f);
-            });
-
-            AddCommand("RotateObjectRight", "Rotate object right", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 1.0f);
-            });
-
-            AddCommand("RotateObjectUp", "Rotate object up", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.X, 1.0f);
-            });
-
-            AddCommand("RotateObjectDown", "Rotate object down", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.X, -1.0f);
-            });
-
-            AddCommand("MoveObjectLeft", "Move object left (4 clicks)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(-Level.SectorSizeUnit, 0, 0));
-            });
-
-            AddCommand("MoveObjectRight", "Move object right (4 clicks)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(Level.SectorSizeUnit, 0, 0));
-            });
-
-            AddCommand("MoveObjectForward", "Move object forward (4 clicks)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, Level.SectorSizeUnit));
-            });
-
-            AddCommand("MoveObjectBack", "Move object back (4 clicks)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, -Level.SectorSizeUnit));
-            });
-
-            AddCommand("MoveObjectUp", "Move object up", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, Level.SectorSizeUnit, 0));
-            });
-
-            AddCommand("MoveObjectDown", "Move object down", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, -Level.SectorSizeUnit, 0));
-            });
-
-            AddCommand("SelectFloorBelowObject", "Select floor below current object", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.SelectFloorBelowObject(args.Editor.SelectedObject as PositionBasedObjectInstance);
-                else
-                    args.Editor.SendMessage("Please select an object.", PopupType.Error);
-            });
+            AddCommand("RotateObjectLeft", "Rotate object left", CommandType.Objects, args => ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, -1.0f));
+            AddCommand("RotateObjectRight", "Rotate object right", CommandType.Objects, args => ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 1.0f));
+            AddCommand("RotateObjectUp", "Rotate object up", CommandType.Objects, args => ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.X, 1.0f));
+            AddCommand("RotateObjectDown", "Rotate object down", CommandType.Objects, args => ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.X, -1.0f));
+            AddCommand("MoveObjectLeft", "Move object left (4 clicks)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(-Level.SectorSizeUnit, 0, 0)));
+            AddCommand("MoveObjectRight", "Move object right (4 clicks)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(Level.SectorSizeUnit, 0, 0)));
+            AddCommand("MoveObjectForward", "Move object forward (4 clicks)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, Level.SectorSizeUnit)));
+            AddCommand("MoveObjectBack", "Move object back (4 clicks)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, -Level.SectorSizeUnit)));
+            AddCommand("MoveObjectUp", "Move object up", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, Level.SectorSizeUnit, 0)));
+            AddCommand("MoveObjectDown", "Move object down", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, -Level.SectorSizeUnit, 0)));
+            AddCommand("SelectFloorBelowObject", "Select floor below current object", CommandType.Objects, args => ObjectLegacyCommands.SelectFloorBelow(args));
 
             // The Rooms family declares its entries itself; the two that open a window of a feature slice get their bodies from here.
             RoomLegacyCommands.AddTo(
@@ -387,21 +305,9 @@ namespace TombEditor
             AddCommand("LowerUJ1Click", "Lower selected ceiling diagonal step (1 click)", CommandType.Geometry, args => GeometryLegacyCommands.Raise(args, SectorVerticalPart.WS, -1, false, true));
             AddCommand("LowerUJ4Click", "Lower selected ceiling diagonal step (4 clicks)", CommandType.Geometry, args => GeometryLegacyCommands.Raise(args, SectorVerticalPart.WS, -4, false, true));
 
-            AddCommand("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 5.0f);
-            });
-
-            AddCommand("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 45.0f);
-            });
-
-            AddCommand("MoveObjectToCurrentRoom", "Move object to current room", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (args.Editor.SelectedObject is PositionBasedObjectInstance)
-                    EditorActions.MoveObjectToOtherRoom((PositionBasedObjectInstance)args.Editor.SelectedObject, args.Editor.SelectedRoom);
-            });
+            AddCommand("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, args => ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 5.0f));
+            AddCommand("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, args => ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 45.0f));
+            AddCommand("MoveObjectToCurrentRoom", "Move object to current room", CommandType.Objects, args => ObjectLegacyCommands.MoveToCurrentRoom(args));
 
             AddCommand("RelocateCamera", "Relocate camera", CommandType.View, delegate (CommandArgs args)
             {
@@ -554,10 +460,7 @@ namespace TombEditor
                 }
             });
 
-            AddCommand("StampObject", "Stamp object", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.TryStampObject(args.Editor.SelectedObject, args.Window);
-            });
+            AddCommand("StampObject", "Stamp object", CommandType.Objects, args => EditorActions.TryStampObject(args.Editor.SelectedObject, args.Window));
 
             AddCommand("Delete", "Delete", CommandType.Edit, delegate (CommandArgs args)
             {
@@ -650,15 +553,8 @@ namespace TombEditor
                     args.Editor.SelectedSectors = new SectorSelection { Region = selection.Region.Widened(), Arrow = selection.Arrow };
             });
 
-            AddCommand("BookmarkObject", "Bookmark object", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.BookmarkObject(args.Editor.SelectedObject);
-            });
-
-            AddCommand("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, delegate (CommandArgs args)
-            {
-                args.Editor.SelectedObject = args.Editor.BookmarkedObject;
-            });
+            AddCommand("BookmarkObject", "Bookmark object", CommandType.Objects, args => EditorActions.BookmarkObject(args.Editor.SelectedObject));
+            AddCommand("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, args => ObjectLegacyCommands.SelectBookmarked(args));
 
             AddCommand("Search", "Search...", CommandType.Edit, delegate (CommandArgs args)
             {
@@ -700,40 +596,14 @@ namespace TombEditor
                 args.Editor.UndoManager.Undo();
             });
 
-            AddCommand("AddWad", "Add wad...", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.AddWad(args.Window);
-            });
+            AddCommand("AddWad", "Add wad...", CommandType.Objects, args => EditorActions.AddWad(args.Window));
+            AddCommand("RemoveWads", "Remove all wads", CommandType.Objects, args => EditorActions.RemoveWads(args.Window));
+            AddCommand("ReloadWads", "Reload all wads", CommandType.Objects, args => EditorActions.ReloadWads(args.Window));
+            AddCommand("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, args => EditorActions.ReloadSounds(args.Window));
 
-            AddCommand("RemoveWads", "Remove all wads", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.RemoveWads(args.Window);
-            });
-
-            AddCommand("ReloadWads", "Reload all wads", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.ReloadWads(args.Window);
-            });
-
-            AddCommand("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.ReloadSounds(args.Window);
-            });
-
-            AddCommand("AddCamera", "Add camera", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Camera);
-            });
-
-            AddCommand("AddSprite", "Add room sprite", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Sprite);
-            });
-
-            AddCommand("AddFlybyCamera", "Add flyby camera", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.FlybyCamera);
-            });
+            AddCommand("AddCamera", "Add camera", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Camera));
+            AddCommand("AddSprite", "Add room sprite", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Sprite));
+            AddCommand("AddFlybyCamera", "Add flyby camera", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.FlybyCamera));
 
             AddCommand("PreviewCamera", "Preview camera or flyby sequence", CommandType.View, delegate (CommandArgs args)
             {
@@ -764,84 +634,20 @@ namespace TombEditor
                 }
             });
 
-            AddCommand("AddSink", "Add sink", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Sink);
-            });
-
-            AddCommand("AddMemo", "Add memo", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Memo);
-            });
-
-            AddCommand("AddGhostBlock", "Add ghost block", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.GhostBlock);
-            });
-
-            AddCommand("AddSoundSource", "Add sound source", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.SoundSource);
-            });
-
-            AddCommand("AddImportedGeometry", "Add imported geometry", CommandType.Objects, delegate (CommandArgs args)
-            {
-                args.Editor.Action = new EditorActionPlace(false, (l, r) => new ImportedGeometryInstance() { Model = args.Editor.ChosenItems.OfType<ImportedGeometry>().FirstOrDefault() });
-            });
-
-            AddCommand("AddBoxVolumeInSelectedArea", "Add box volume in selected area", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (!EditorActions.VersionCheck(args.Editor.Level.IsTombEngine, "Volume"))
-                    return;
-                EditorActions.AddBoxVolumeInSelectedArea(args.Window);
-            });
-
-            AddCommand("AddBoxVolume", "Add box volume", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.BoxVolume);
-            });
-
-            AddCommand("AddSphereVolume", "Add sphere volume", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.SphereVolume);
-            });
-
-            AddCommand("AddItem", "Add item", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.BeginItemPlacement(args.Editor);
-            });
-
-            AddCommand("LocateItem", "Locate item", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.FindItem();
-            });
-
-            AddCommand("MoveLara", "Move Lara here", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-
-                // Lara goes to the start corner of the selection when it is selected (for a shape, the lowest corner of its bounds), else to its first sector.
-                SectorSelection selection = args.Editor.SelectedSectors;
-                VectorInt2 target = selection.Region.Contains(selection.Start) ? selection.Start : selection.Region.SectorsWidened().First();
-
-                EditorActions.MoveLara(args.Window, args.Editor.SelectedRoom, target);
-            });
-
-            AddCommand("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.AssignScriptIdAndCopy(args.Editor);
-            });
-
-            AddCommand("GenerateObjectNames", "Generate Lua names for unnamed objects", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.GenerateLuaNames(args.Editor);
-            });
-
-            AddCommand("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.SplitSectorObjectOnSelection(args.Editor.SelectedObject as SectorBasedObjectInstance);
-            });
+            AddCommand("AddSink", "Add sink", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Sink));
+            AddCommand("AddMemo", "Add memo", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Memo));
+            AddCommand("AddGhostBlock", "Add ghost block", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.GhostBlock));
+            AddCommand("AddSoundSource", "Add sound source", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.SoundSource));
+            AddCommand("AddImportedGeometry", "Add imported geometry", CommandType.Objects, args => ObjectLegacyCommands.BeginImportedGeometryPlacement(args));
+            AddCommand("AddBoxVolumeInSelectedArea", "Add box volume in selected area", CommandType.Objects, args => ObjectLegacyCommands.AddBoxVolumeInSelectedArea(args));
+            AddCommand("AddBoxVolume", "Add box volume", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.BoxVolume));
+            AddCommand("AddSphereVolume", "Add sphere volume", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.SphereVolume));
+            AddCommand("AddItem", "Add item", CommandType.Objects, args => ObjectLegacyCommands.BeginItemPlacement(args.Editor));
+            AddCommand("LocateItem", "Locate item", CommandType.Objects, args => EditorActions.FindItem());
+            AddCommand("MoveLara", "Move Lara here", CommandType.Objects, args => ObjectLegacyCommands.MoveLara(args));
+            AddCommand("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, args => ObjectLegacyCommands.AssignScriptIdAndCopy(args.Editor));
+            AddCommand("GenerateObjectNames", "Generate Lua names for unnamed objects", CommandType.Objects, args => ObjectLegacyCommands.GenerateLuaNames(args.Editor));
+            AddCommand("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, args => EditorActions.SplitSectorObjectOnSelection(args.Editor.SelectedObject as SectorBasedObjectInstance));
 
             AddCommand("AddTexture", "Add texture...", CommandType.Textures, delegate (CommandArgs args)
             {
@@ -1332,12 +1138,7 @@ namespace TombEditor
             AddCommand("SetTriggerTriggerer", "Set trigger triggerer / minecart left (TR3/TRX)", CommandType.Sectors, args => SectorLegacyCommands.SetFlag(args, SectorFlag.TriggerTriggerer));
             AddCommand("ToggleForceFloorSolid", "Force solid floor", CommandType.Sectors, args => SectorLegacyCommands.ToggleForceFloorSolid(args));
 
-            AddCommand("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    return;
-                EditorActions.AddGhostBlocks(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region);
-            });
+            AddCommand("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, args => ObjectLegacyCommands.AddGhostBlocksToSelection(args));
 
             AddCommand("FlattenFloor", "Flatten floor", CommandType.Geometry, args => GeometryLegacyCommands.Flatten(args, SectorLayer.Floor));
             AddCommand("FlattenCeiling", "Flatten ceiling", CommandType.Geometry, args => GeometryLegacyCommands.Flatten(args, SectorLayer.Ceiling));
@@ -1349,27 +1150,10 @@ namespace TombEditor
                 args.Editor.ToggleFlyMode(!args.Editor.FlyMode);
             });
 
-            AddCommand("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.SetStaticMeshesColorToRoomAmbientLight();
-            });
-
-            AddCommand("SetStaticMeshesColor", "Set room static meshes color", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.SetStaticMeshesColor(args.Window);
-            });
-
-            AddCommand("MakeQuickItemGroup", "Make quick itemgroup", CommandType.Objects, delegate (CommandArgs args)
-            {
-                if (!EditorActions.VersionCheck(args.Editor.Level.IsNG, "Item grouping"))
-                    return;
-                EditorActions.MakeQuickItemGroup(args.Window);
-            });
-
-            AddCommand("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, delegate (CommandArgs args)
-            {
-                EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors);
-            });
+            AddCommand("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => EditorActions.SetStaticMeshesColorToRoomAmbientLight());
+            AddCommand("SetStaticMeshesColor", "Set room static meshes color", CommandType.Objects, args => EditorActions.SetStaticMeshesColor(args.Window));
+            AddCommand("MakeQuickItemGroup", "Make quick itemgroup", CommandType.Objects, args => ObjectLegacyCommands.MakeQuickItemGroup(args));
+            AddCommand("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors));
 
             AddCommand("InPlaceSearchRooms", "Room in-place search", CommandType.General, delegate (CommandArgs args)
             {
@@ -1415,61 +1199,13 @@ namespace TombEditor
                 }
             });
 
-            AddCommand("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, delegate (CommandArgs args)
-            {
-                SortedDictionary<WadMoveableId,uint> moveablesCount = new SortedDictionary<WadMoveableId, uint>();
-                SortedDictionary<WadStaticId,uint> staticsCount = new SortedDictionary<WadStaticId, uint>();
-                int totalMoveablesCount;
-                int totalStaticsCount;
-
-                EditorActions.GetObjectStatistics(args.Editor, moveablesCount, staticsCount, out totalMoveablesCount, out totalStaticsCount);
-
-                var sb = new StringBuilder();
-                foreach (var kvp in moveablesCount) {
-                    string name = TrCatalog.GetMoveableName(args.Editor.Level.Settings.GameVersion, kvp.Key.TypeId);
-                    sb.AppendLine(name + "\t\t\tx" + kvp.Value);
-                }
-                sb.AppendLine("----------------------------------------------------");
-                foreach (var kvp in staticsCount) {
-                    string name = TrCatalog.GetStaticName(args.Editor.Level.Settings.GameVersion, kvp.Key.TypeId);
-                    sb.AppendLine(name + "\t\t\tx" + kvp.Value);
-                }
-                sb.AppendLine("----------------------------------------------------");
-                sb.AppendLine("Total Moveables :\t\t\t" + totalMoveablesCount);
-                sb.AppendLine("Total Statics :\t\t\t" + totalStaticsCount);
-                Clipboard.SetText(sb.ToString());
-                args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
-            });
-
-            AddCommand("MoveObjectLeftPrecise", "Move object left (8 units)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(-8, 0, 0));
-            });
-
-            AddCommand("MoveObjectRightPrecise", "Move object right (8 units)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(8, 0, 0));
-            });
-
-            AddCommand("MoveObjectForwardPrecise", "Move object forward (8 units)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, 8));
-            });
-
-            AddCommand("MoveObjectBackPrecise", "Move object back (8 units)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, -8));
-            });
-
-            AddCommand("MoveObjectUpPrecise", "Move object up (8 units)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 8, 0));
-            });
-
-            AddCommand("MoveObjectDownPrecise", "Move object down (8 units)", CommandType.Objects, delegate (CommandArgs args)
-            {
-                ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, -8, 0));
-            });
+            AddCommand("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, args => ObjectLegacyCommands.CopyStatistics(args));
+            AddCommand("MoveObjectLeftPrecise", "Move object left (8 units)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(-8, 0, 0)));
+            AddCommand("MoveObjectRightPrecise", "Move object right (8 units)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(8, 0, 0)));
+            AddCommand("MoveObjectForwardPrecise", "Move object forward (8 units)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, 8)));
+            AddCommand("MoveObjectBackPrecise", "Move object back (8 units)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 0, -8)));
+            AddCommand("MoveObjectUpPrecise", "Move object up (8 units)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, 8, 0)));
+            AddCommand("MoveObjectDownPrecise", "Move object down (8 units)", CommandType.Objects, args => ObjectLegacyCommands.MoveSelected(args.Editor, new Vector3(0, -8, 0)));
 
             AddCommand("IncreaseStepHeight", "Increase step height", CommandType.General, delegate (CommandArgs args)
             {

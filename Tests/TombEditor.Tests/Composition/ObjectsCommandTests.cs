@@ -1,10 +1,13 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.IO;
 using System.Numerics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
@@ -23,7 +26,8 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class ObjectsCommandTests
 {
-    private static readonly string[] s_unclaimedObjectsCommands = ["AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"];
+    // Opens the transform window of a feature slice, which the command groups do not reference, so its body stays in the table.
+    private const string TransformCommand = "EditObjectTransform";
 
     private static readonly GroupCommandRow[] s_rows =
     [
@@ -61,7 +65,7 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheGroupClaimsTheObjectsCommandsAndDeleteAndSelectAll_AndLeavesTheAssetCommandsToTheLegacyContributor()
+    public void TheGroupClaimsTheObjectsCommandsAndDeleteAndSelectAll_AndLeavesTheAssetCommandsToTheLevelSetupGroup()
     {
         StaUiThread.Run(() =>
         {
@@ -73,7 +77,7 @@ public class ObjectsCommandTests
                 .. CommandHandler.Commands
                     .Where(static command => command.Type == CommandType.Objects || command.Name is "Delete" or "SelectAll")
                     .Select(static command => command.Name)
-                    .Except(s_unclaimedObjectsCommands)
+                    .Except(LevelSetupCommandContributor.LegacyCommandIds)
             ];
 
             var group = rig.Services.GetRequiredService<ObjectsCommandContributor>();
@@ -92,13 +96,31 @@ public class ObjectsCommandTests
                 Assert.IsNull(descriptor.GetUnavailableReason(), id + ": no availability on the descriptor.");
                 CollectionAssert.DoesNotContain(declaredByLegacy, id);
             }
-
-            foreach (string id in s_unclaimedObjectsCommands)
-            {
-                CollectionAssert.Contains(declaredByLegacy, id);
-                Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
-            }
         });
+    }
+
+    [TestMethod]
+    public void TheEntryOfEveryObjectsCommandIsOneCallOfItsLegacyCommands_OrTheOneCallOfEditorActionsThatIsItsWholeBody()
+    {
+        string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        CommandObj[] commands = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Objects && command.Name != TransformCommand)];
+
+        Assert.IsTrue(commands.Length > 50, "The table holds the whole Objects section of the menu.");
+
+        foreach (CommandObj command in commands)
+        {
+            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\.Objects, args => (?<body>[^\n]*)\\);\n");
+
+            Assert.IsTrue(match.Success, command.Name + ": one line in the table.");
+
+            string body = match.Groups["body"].Value;
+
+            // A body that is more than one call of EditorActions has a method of the legacy commands; a single call with no call in its arguments is the entry itself.
+            if (body.StartsWith(nameof(EditorActions) + ".", StringComparison.Ordinal))
+                Assert.AreEqual(1, body.Count(static c => c == '('), command.Name + ": one call of EditorActions, with no call in its arguments.");
+            else
+                StringAssert.StartsWith(body, nameof(ObjectLegacyCommands) + ".", command.Name);
+        }
     }
 
     [TestMethod]

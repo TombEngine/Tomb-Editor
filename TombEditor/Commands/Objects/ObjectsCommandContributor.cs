@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
@@ -16,12 +17,12 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The Objects command group: every legacy command of the type Objects (except the four that manage the wads and the sound catalogs of the level) plus <c>Delete</c> and <c>SelectAll</c> of the type Edit,
-/// each declared under its legacy id, and the cores <c>objects.*</c> for an agent.
+/// The Objects command group: every legacy command of the type Objects (except the four that manage the wads and the sound catalogs of the level, which the LevelSetup group claims) plus <c>Delete</c>
+/// and <c>SelectAll</c> of the type Edit, each declared under its legacy id, and the cores <c>objects.*</c> for an agent.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The legacy ids are Interactive wrappers over the current selection (<see cref="ObjectLegacyCommands"/>, or the static helpers of <see cref="EditorActions"/> that delegate to <see cref="IObjectServices"/>); they
+/// The legacy ids are Interactive wrappers over the current selection (<see cref="ObjectLegacyCommands"/>, which calls a core or the static helpers of <see cref="EditorActions"/>); they
 /// keep their menus, keys and toasts. The cores are Actions with explicit arguments, and two Queries, <c>objects.list</c> and <c>objects.get</c>. An object is addressed by <c>(room slot, index, fingerprint)</c> or by its script id or Lua
 /// name: the fingerprint of the object list of the room is computed on demand, and a command that takes a stale one refuses before it changes anything.
 /// </para>
@@ -42,7 +43,7 @@ public sealed class ObjectsCommandContributor(
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
     : CommandGroupContributor(
-        CommandGroupClaim.OfTypes(CommandType.Objects).Including("Delete", "SelectAll").Excluding("AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"),
+        CommandGroupClaim.OfTypes(CommandType.Objects).Including("Delete", "SelectAll").Excluding([.. LevelSetupCommandContributor.LegacyCommandIds]),
         editor,
         states,
         text,

@@ -11,7 +11,12 @@ for the lines of both files, the `AddCommand` entries of Command.cs and the meth
 grows fails, and a measure that drops fails until its ceiling is lowered to it in the same change. The Rooms family has
 moved (GF-02): `CommandHandler` passes a `LegacyCommandTable` (`Commands/LegacyCommandTable.cs`, an `Add(name,
 friendlyName, type, body)` over its `AddCommand`) to `RoomLegacyCommands.AddTo`, which declares the 47 entries in the
-order Command.cs did; every entry of the type is claimed by a group.
+order Command.cs did; every entry of the type is claimed by a group. The Objects family bodies have moved (GF-03): each
+of its entries in Command.cs is one line, a call of `ObjectLegacyCommands` or, when the whole body is one call of
+`EditorActions`, that call (the four wad entries, which the LevelSetup group claims, are of that kind), except
+`EditObjectTransform`, whose body opens a window of a feature slice and stays in Command.cs. The Objects entries
+themselves still move into `ObjectLegacyCommands` through `LegacyCommandTable`, as the Rooms entries did. No
+`EditorActions` method has moved under this design yet.
 
 Related: [editor-state.md](editor-state.md) (the slices of `Editor`, letters A to N, used in the tables below),
 [agents.md](agents.md) (the rules every agent command follows), [tomblib-architecture.md](tomblib-architecture.md),
@@ -48,12 +53,12 @@ argument throws `CommandInvalidArgumentsException`, a state that cannot take the
 allows it. `AddTombEditor` registers each group with `AddCommandGroup<T>()` and its service as a singleton
 `I<Area>Services`.
 
-Five groups claim legacy entries: Geometry and Sectors (every entry of their type; Sectors also
+Seven groups claim legacy entries: Geometry and Sectors (every entry of their type; Sectors also
 `ToggleClassicPortalMirror`), Rooms (every entry of its type but `EditAmbientLight` and `ToggleClassicPortalMirror`),
-Lights (`EditAmbientLight` alone, through `CommandGroupClaim.None.Including`) and Objects (every entry of its type but
-`AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `Delete` and `SelectAll` of the type Edit): 184 of the 342
-entries. The other 24 groups (Texturing, LevelFiles, LevelBuild, Volumes, Triggers, ...) pass `CommandGroupClaim.None`
-and declare cores only.
+Lights (`EditAmbientLight` alone, through `CommandGroupClaim.None.Including`), Objects (every entry of its type but
+`AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `Delete` and `SelectAll` of the type Edit), LevelSetup
+(those four wad entries, by name) and Texturing (every entry of its type but the three portal opacity toggles). The
+other groups (LevelFiles, LevelBuild, Volumes, Triggers, ...) pass `CommandGroupClaim.None` and declare cores only.
 
 **Services.** The cores call a service of their area: `ISectorServices` (`SectorServices`, Geometry and Sectors),
 `IRoomServices`, `IObjectServices` (`Commands/Objects`), `ILightServices` (`Commands/Lights`), `ITexturingServices`
@@ -93,7 +98,7 @@ at run time; "Lines" is the lines of those calls in Command.cs, a blank line eac
 | Rooms | 47 | 242, moved | Rooms, all but 2: `EditAmbientLight` by Lights, `ToggleClassicPortalMirror` by Sectors | `RoomLegacyCommands.AddTo`, one line each: 34 calls of the wrappers (`For(editor)`); 11 call EditorActions (the commands that ask the user mid-way; `DeleteRooms` through `RoomLegacyCommands.DeleteSelected`); `EditAmbientLight` and `ApplyRoomProperties` take their bodies from Command.cs, which opens the windows of their feature slices | `DeleteRooms`, `TransformRooms` (4), `CropRoom`, `MergeRoomsHorizontally`, `SelectRoomsByTags`, `ExportRooms`, `ImportRooms`, `ToggleClassicPortalMirror` | `MakeNewRoom`, `RenameRoom`, `DeleteRooms`, `DuplicateRoom`, `CropRoomToArea`, `CropRemovesPortalsOrTriggers`, `SplitRoom`, `MergeRoomsHorizontally`, `CreateAdjoiningRoomOrRefuse`, `MoveRooms`, `TransformRooms`, `Select*Rooms`, `SelectRoomsByTags`; the wrappers call `CheckForLockedRooms`, `CheckForRoomAndSectorSelection` |
 | Geometry | 66 | 330 | Geometry, all | one-line calls of `SectorCommandWrappers` | - | `EditSectorGeometry`, `SmoothArea`, `SmoothRandom`, `SharpRandom`, `AverageSectors`, `FlattenRoomArea`, `RealignToStepHeight`, `ConvertAreaToQuads`, `FlipFloorSplit`, `FlipCeilingSplit`, `GridWalls`, `GridWallsSquares`, `CreatePortal`; the wrappers call `CheckForRoomAndSectorSelection`, `ChoosePortalDestination`, `MoveObjectRelative` |
 | Sectors | 17 | 85 | Sectors, all | one-line calls of `SectorCommandWrappers` | - | `SetFloor`, `SetCeiling`, `SetWall`, `SetDiagonalFloorSplit`, `SetDiagonalCeilingSplit`, `SetDiagonalWall`, `ToggleSectorFlag`, `ToggleForceFloorSolid` |
-| Objects | 56 | 349 | Objects, all but 4 (see 1) | 30 call `ObjectLegacyCommands`; 23 call EditorActions (dialogs, selection, clipboard, the wads); `SelectBookmarkedObject`, `AddImportedGeometry` and `EditObjectTransform` are inline | `AddTrigger` (2), `RenameObject`, `EditObject`, `EditColor`, `SelectFloorBelowObject`, `MoveObjectToOtherRoom`, `TryStampObject`, `BookmarkObject`, `FindItem`, `MoveLara`, `AddBoxVolumeInSelectedArea`, `AddGhostBlocks`, `SplitSectorObjectOnSelection`, `SetStaticMeshesColor`, `SetStaticMeshesColorToRoomAmbientLight`, `MakeQuickItemGroup`, `SelectObjectsInArea`, `GetObjectStatistics`, `CheckForRoomAndSectorSelection` (4), `VersionCheck` (2), `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` | `RotateObject`, `MoveObjectRelative`, `PlaceObjectWithoutUpdate`, `PlaceGhostBlockWithoutUpdate`, `PlaceObjectGroupContents`, `DeleteObjects` |
+| Objects (bodies moved, GF-03; the entries wait for GF-01) | 56 | 89 (349 before) | Objects, all but 4; the 4 wad entries by LevelSetup (see 1) | 43 one-line calls of `ObjectLegacyCommands` (`Commands/Objects`), which holds the bodies of the 30 entries that call a core, of the 11 that call EditorActions in more than one call (dialogs, selection, clipboard) and the inline `SelectBookmarkedObject` and `AddImportedGeometry`; 12 entries whose whole body is one call of EditorActions make that call (8 of the Objects group, the 4 wad entries of LevelSetup); `EditObjectTransform` stays inline in Command.cs (it opens a window of `Features/Dialogs/Transform`) | `AddTrigger` (2), `RenameObject`, `EditObject`, `EditColor`, `SelectFloorBelowObject`, `MoveObjectToOtherRoom`, `TryStampObject`, `BookmarkObject`, `FindItem`, `MoveLara`, `AddBoxVolumeInSelectedArea`, `AddGhostBlocks`, `SplitSectorObjectOnSelection`, `SetStaticMeshesColor`, `SetStaticMeshesColorToRoomAmbientLight`, `MakeQuickItemGroup`, `SelectObjectsInArea`, `GetObjectStatistics`, `CheckForRoomAndSectorSelection` (4), `VersionCheck` (2), `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` | `RotateObject`, `MoveObjectRelative`, `PlaceObjectWithoutUpdate`, `PlaceGhostBlockWithoutUpdate`, `PlaceObjectGroupContents`, `DeleteObjects` |
 | Textures | 28 | 231 | no (Texturing has cores only) | inline: the blend modes, double-sided and invisible, rotate and mirror of the selected texture, `ConvertTexturesToPNG` (43 lines), the remap, search and animation range dialogs | `SetSelectionTileSize`, `AddTexture`, `RemoveTextures`, `UnloadTextures`, `TexturizeAll` (4), `ClearAllTexturesInLevel`, `SetPortalOpacity` (3) | - |
 | Lighting | 6 | 30 | no (Lights claims only `EditAmbientLight`, of the type Rooms) | one call each | `PlaceLight` (6) | - |
 | View | 26 | 177 | no | inline: 23 toggle a `Rendering3D_*` option and call `ConfigurationChange`; `ResetCamera`, `RelocateCamera` (an editor action), `PreviewCamera` (29 lines) | - | - |
@@ -236,7 +241,7 @@ Dependencies on other work:
 |---|---|---|---|
 | GF-01 | Geometry and Sectors families: `LegacyCommandTable` and the family shape; the 83 entries out of Command.cs into `Commands/Geometry` (a move commit takes `SectorCommandWrappers` and the group files there first) | 415 lines of Command.cs | P3P-5 |
 | GF-02 | Rooms family; the 11 bodies that call EditorActions into `RoomLegacyCommands`; the claims of the five excluded entries | 242 | GF-01 |
-| GF-03 | Objects family; the 23 bodies that call EditorActions and the 3 inline ones into `ObjectLegacyCommands`; the 4 wad entries claimed by LevelSetup | 349 | GF-01 |
+| GF-03 | Objects family; the bodies that call EditorActions and the 3 inline ones into `ObjectLegacyCommands` (a body that is one call stays that call, see 4); the 4 wad entries claimed by LevelSetup | 349 | GF-01 |
 | GF-04 | Lighting family, claimed by Lights | 30 | GF-01 |
 | CMD-TEX | Textures family, claimed by Texturing (own item) | 231 | GF-01 |
 | GF-05 | File family, claimed by LevelFiles and LevelBuild | 48 | GF-01 |
