@@ -884,10 +884,10 @@ Plays the level through from Lara's start and answers what she reaches and what 
 | `entries[].openers` | array of object or null | For a door, the triggers that name it; for a hole, its key triggers; at most 10. Null for the other kinds. |
 | `entries[].openers[].room` | integer | The slot of the room of the trigger. |
 | `entries[].openers[].area` | object | The sectors of the trigger, in the room. |
-| `entries[].openers[].area.x0` | integer | The first sector column, in the sectors of the room. |
-| `entries[].openers[].area.z0` | integer | The first sector row, in the sectors of the room. |
-| `entries[].openers[].area.x1` | integer | The last sector column, included. |
-| `entries[].openers[].area.z1` | integer | The last sector row, included. |
+| `entries[].openers[].area.x0` | integer | The lowest X of the rectangle, in sectors. |
+| `entries[].openers[].area.z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `entries[].openers[].area.x1` | integer | The highest X of the rectangle, in sectors. |
+| `entries[].openers[].area.z1` | integer | The highest Z of the rectangle, in sectors. |
 | `entries[].openers[].type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger that sets up its sectors, which decides when they fire: switch (when Lara uses the switch), key (when she uses the hole with its item), pickup, trigger (when she gets there), pad, heavy (an object such as a pushed block sets it off; taken to fire when Lara gets there), and so on. |
 | `entries[].openers[].device` | string or null | The catalog name of the switch, hole or pickup that the trigger waits for, or null when Lara only has to get to the sector. |
 | `entries[].openers[].reachedSectors` | integer | How many of its sectors Lara reaches. |

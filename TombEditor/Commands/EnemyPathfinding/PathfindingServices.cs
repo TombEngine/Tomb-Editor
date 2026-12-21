@@ -316,13 +316,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
     }
 
     private static void CheckSector(int slot, Room room, int x, int z, string? name = null)
-    {
-        if (x >= 0 && z >= 0 && x < room.NumXSectors && z < room.NumZSectors)
-            return;
-
-        string what = name is null ? "The sector" : $"The sector of {name}";
-        throw new CommandInvalidArgumentsException($"{what} ({x}, {z}) is not inside room {slot}, which has the sectors (0, 0)-({room.NumXSectors - 1}, {room.NumZSectors - 1}).");
-    }
+        => RoomSectors.EnsureInside(slot, room, x, z, name is null ? "The sector" : $"The sector of {name}");
 
     // A flip room stands in the level only while the flip maps are on.
     private static bool FlipStateOf(Level level, Room room, int slot, bool? flipped)

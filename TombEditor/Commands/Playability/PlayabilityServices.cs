@@ -1,6 +1,5 @@
 #nullable enable
 
-using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,7 +33,7 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
         // The page is checked before the level is analyzed, so a refused call does not pay for the analysis.
         AnswerPage.Check(arguments.Offset, arguments.Limit);
 
-        Room? room = arguments.Room is { } slot ? BaseRoomOf(level, slot) : null;
+        Room? room = arguments.Room is { } slot ? RoomLookup.GetBase(level, slot, "The playability check reads") : null;
         IReadOnlyCollection<PlayEntryKind> kinds = arguments.Kinds is { Count: > 0 } asked ? [.. asked.Distinct()] : s_defaultKinds;
 
         PlayabilityReport report = PlayabilityAnalysis.Run(level);
@@ -66,21 +65,6 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
             string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
-    }
-
-    private static Room BaseRoomOf(Level level, int slot)
-    {
-        Room room = RoomLookup.Get(level, slot);
-
-        if (room.AlternateBaseRoom is { } baseRoom)
-        {
-            int baseSlot = RoomLookup.GetSlot(level, baseRoom);
-
-            throw new CommandInvalidArgumentsException(
-                $"Room {slot} is the flip room of room {baseSlot}. The playability check reads the level with every flip map off: pass room {baseSlot}.");
-        }
-
-        return room;
     }
 
     private static PlayShortage Shortage(ItemShortage shortage)
@@ -235,11 +219,9 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
         private PlayOpener Opener(OpenerReach opener)
         {
             TriggerInstance trigger = opener.Trigger;
-            RectangleInt2 area = trigger.Area;
-
             return new PlayOpener(
                 Slots[trigger.Room],
-                new SectorArea(area.X0, area.Y0, area.X1, area.Y1),
+                SectorRect.From(trigger.Area),
                 opener.Type,
                 opener.Device is { } device ? PlayabilityText.NameOf(device, _game) : null,
                 opener.ReachedSectors,

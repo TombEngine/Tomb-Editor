@@ -190,29 +190,13 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
         => new(new LevelSpace(level), level.Settings.MovementProfile.ForGame(level.Settings.GameVersion));
 
     private static Room BaseRoomOf(Level level, int slot)
-    {
-        Room room = RoomLookup.Get(level, slot);
-
-        if (room.AlternateBaseRoom is { } baseRoom)
-        {
-            int baseSlot = RoomLookup.GetSlot(level, baseRoom);
-
-            throw new CommandInvalidArgumentsException(
-                $"Room {slot} is the flip room of room {baseSlot}. The spatial queries read the level with every flip map off: pass room {baseSlot}.");
-        }
-
-        return room;
-    }
+        => RoomLookup.GetBase(level, slot, "The spatial queries read");
 
     private static RoomCell CellOf(Level level, LevelSpace space, SectorAddress address)
     {
         Room room = BaseRoomOf(level, address.Room);
 
-        if (room.CoordinateInvalid(address.X, address.Z))
-        {
-            throw new CommandInvalidArgumentsException(
-                $"The sector ({address.X}, {address.Z}) is not inside room {address.Room}, which has the sectors (0, 0)-({room.NumXSectors - 1}, {room.NumZSectors - 1}).");
-        }
+        RoomSectors.EnsureInside(address.Room, room, address.X, address.Z);
 
         return space.CellOf(room, address.X, address.Z)
             ?? throw new CommandInvalidArgumentsException($"The sector ({address.X}, {address.Z}) of room {address.Room} is a wall. Pass an open sector; sectors.get tells the walls.");
