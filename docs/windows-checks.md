@@ -628,3 +628,24 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   it is open and comes back when it closes. Run an agent batch of edits: one "Agent: <title>" step, undone in one go;
   "Undo own" of an agent undoes only its own steps. Delete an object with triggers, undo: the object is selected and
   its triggers come back. Undo an added adjoining room: the parent room is selected.
+
+## Statistics and autosave off the editor (P35-L)
+- NOTES-P35-L.md, "Check on Windows": run `EditorForwardingTests` (4 new methods, written on Linux and never run:
+  `ShowingTheStatisticsBarCountsTheLevel_...`, `AChangeOfAnObjectThroughTheEditorCountsTheLevelAgain_...`,
+  `ACompileIsKeptWithTheStatistics_...`, `AnAutosaveReachesTheLegacySubscribers`). Run `Characterization/*`,
+  `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests` without regenerating: no golden
+  may change. Run `Composition/*` (the Debug container builds `LevelAutoSave` and the scoped `ILevelStatistics` with
+  `ValidateOnBuild`), `Surfaces/CommandStateRelayTests`, `Theming/StatusBarViewThemeTests` and `BatchBuild/*`.
+- By hand, statistics: with the statistics bar shown, open a level: the counts of the level appear; select other rooms
+  (the room counts and the vertices and faces follow); add, delete and move objects, lights (switch one off: it leaves
+  the light count; an effect light is not dynamic), cameras and flyby cameras; add and delete rooms; edit the geometry
+  and the textures of the selected room (vertices and faces follow) and of another room; change the game version;
+  build the level: "Last level output" shows the boxes, overlaps and texinfos; open another level: it shows "compile
+  level" again. Hide the bar, edit, show it again: the counts are up to date. Drag an object around quickly in a large
+  level: the editor stays smooth and the counts settle on the final state.
+- By hand, autosave: switch it on with a short interval in the options; edit a saved level: a backup
+  `<name><separator><date>.backup.prj2` appears beside the level file and the status bar shows "Autosave OK: <time>";
+  with cleanup on, only the newest backups of that level are kept; an untitled level backs up to the Autosave folder of
+  the Tomb Editor user data; save the level: no backup while it has no unsaved changes; make the folder read-only:
+  "Autosave failed!" in the status bar and the failure message in the main window. Switch autosave off: no more
+  backups. Open another level and edit it: its backups are written beside its own file.
