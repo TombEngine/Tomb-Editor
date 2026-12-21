@@ -309,7 +309,9 @@ P35-H1, GF-09 follows slice D, and GF-10 and GF-37 close.
   regeneration with a reason in the commit.
 - **The ratchets.** `GodFileRatchetTests` (lower the ceilings to the new measures in the same commit) and
   `AmbientAccessRatchetTests` (no new `Editor.Instance`, `EditorAccessor` or service locator use; a moved method that
-  reads the editor through a service lowers the counts), both on Linux.
+  reads the editor through a service lowers the counts), both on Linux. A lane that adds a command group raises the
+  `EditorAccessor` ceiling by one, because each group passes the accessor to the `CommandGroupContributor`
+  constructor; no other new use is allowed.
 - **New Linux tests** for what a lane moves to TombLib or TombEditor.Core: the pure rules against the old behavior on
   small levels (the characterization fixture builders in `Tests/Shared` help), under the AGENTS.md test rule. A test
   goes in the project that covers the code it tests: `Tests/TombLib.Data.Tests` for TombLib.Data, `Tests/TombLib.Tests`
