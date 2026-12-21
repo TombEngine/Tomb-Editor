@@ -45,7 +45,10 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
     /// <param name="session">The level session, whose level is counted.</param>
     /// <param name="selection">The selection of the session, whose selected room is counted apart.</param>
     /// <param name="settings">The settings, which tell whether the statistics bar is shown.</param>
-    /// <param name="messenger">The messenger of the editor, on which the statistics are announced and the changes of the selected rooms are heard.</param>
+    /// <param name="messenger">
+    /// The messenger of the editor, on which the statistics are announced and the changes of the selected rooms, an apply of the settings (which may show the statistics bar)
+    /// and a compile of the level are heard.
+    /// </param>
     public LevelStatisticsService(LevelSession session, ISelectionService selection, ISettings settings, IMessenger messenger)
     {
         _session = session;
@@ -54,6 +57,8 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
         _messenger = messenger;
 
         _messenger.Register<LevelStatisticsService, RoomSelectionChangedMessage>(this, static (service, _) => service.Recount());
+        _messenger.Register<LevelStatisticsService, SettingsAppliedMessage>(this, static (service, _) => service.Recount());
+        _messenger.Register<LevelStatisticsService, LevelCompiledMessage>(this, static (service, message) => service.CompilationCompleted(message.Counts));
         RegisterChanges();
         Recount();
     }

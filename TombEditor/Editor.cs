@@ -4,11 +4,9 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
-using System.Windows.Threading;
 using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Events;
@@ -22,7 +20,6 @@ using TombEditor.Shell;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Settings;
@@ -393,7 +390,7 @@ namespace TombEditor
         // This is invoked when level statistics change.
         public class StatisticsChangedEvent : IEditorEvent { }
 
-        // A camera request that the 3D view carried out (see Editor.Forwarding.cs): the camera framed a room.
+        // A reset of the camera that the 3D view carried out, raised from its message (see Editor.Forwarding.cs): the camera framed a room.
         public class ResetCameraEvent : IEditorCameraEvent
         {
             public bool NewCamera { get; set; }
@@ -573,41 +570,6 @@ namespace TombEditor
             SelectedObject = objectInstance;
         }
 
-        private void Editor_EditorEventRaised(IEditorEvent obj)
-        {
-            if (obj is ConfigurationChangedEvent)
-            {
-                // The tool of the geometry mode, or of the texturing modes for every other mode.
-                _modes.RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
-            }
-
-            // Update room selection so that no deleted rooms are selected
-            if (obj is RoomListChangedEvent)
-            {
-                if (SelectedRooms.Count == 0) return;
-                List<Room> newSelection = SelectedRooms.Intersect(Level.ExistingRooms).ToList();
-                if (newSelection.FirstOrDefault() == null)
-                    Selection.SelectStartRoom();
-                else if (newSelection.Contains(SelectedRoom))
-                    SelectRooms(newSelection);
-                else
-                    SelectRoomsAndResetCamera(newSelection);
-
-                if (SelectedObject != null && !newSelection.Contains(SelectedObject.Room))
-                    SelectedObject = null;
-            }
-
-            // Count the statistics of the level again after a compile or a change of the configuration (see Editor.Forwarding.cs).
-            RecountStatistics(obj);
-
-            // Make sure an object that was removed is neither selected nor bookmarked
-            if (obj is ObjectChangedEvent { ChangeType: ObjectChangeType.Remove } removal)
-            {
-                Selection.Forget(removal.Object);
-                Picks.Forget(removal.Object);
-            }
-        }
-
         public class LevelCompilationCompletedEvent : IEditorEvent
         {
             public int BoxCount { get; internal set; }
@@ -620,13 +582,13 @@ namespace TombEditor
         public class SuspendRenderingEvent : IEditorEvent { }
         public class ResumeRenderingEvent : IEditorEvent { }
 
-        // Construction
+        /// <summary>Gets the UI thread of the editor, on which its events are raised and to which its forwarders pass the calls that come from other threads.</summary>
         public SynchronizationContext SynchronizationContext { get; }
 
         // The level session host holds the level and the state of the level, and the opener makes a level the open one; the messenger carries the changes of that state, the hub
-        // carries the legacy events to their subscribers, the notifications post the messages for the user on it, the mode service holds how the user works, and the viewport service and the sector coloring hold the state of the 3D
-        // view; the camera requests and the shell commands reach the 3D view and the main window that attached themselves. The program passes the ones of its container, and an
-        // editor made without them (tests, tools) makes a small container of its own, to which no view attaches.
+        // carries the legacy events to their subscribers, the notifications post the messages for the user on it, the mode service holds how the user works, and the viewport
+        // service and the sector coloring hold the state of the 3D view; the camera requests and the shell commands reach the 3D view and the main window that attached
+        // themselves. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small container of its own, to which no view attaches.
         private readonly ILevelSessionHost _sessions;
         private readonly ILevelOpener _opener;
         private readonly IMessenger _messenger;
@@ -660,9 +622,9 @@ namespace TombEditor
             _coloring = services.Coloring;
             RegisterServiceMessages();
             Settings = settings;
-            EditorEventRaised += Editor_EditorEventRaised;
 
-            Editor_EditorEventRaised(new ConfigurationChangedEvent { UpdateKeyboardShortcuts = true });
+            // The editor starts with its settings applied: the mode service selects the tool that they keep.
+            _messenger.Send(new SettingsAppliedMessage(UpdateKeyboardShortcuts: true, UpdateLayout: false, UpdateToolbarLayout: false));
             Level = level;
 
             // Make border wall grids, as in dxtre3d

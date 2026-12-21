@@ -244,6 +244,36 @@ public sealed class EditorForwardingTests
     }
 
     [TestMethod]
+    public void ARoomThatLeftTheLevelLeavesTheSelection_AndTheSubscribersHearTheNewRoomAndTheCameraBeforeTheRoomList()
+    {
+        using var rig = new Rig();
+        Room first = rig.Editor.SelectedRoom;
+        Room other = rig.AddRoom();
+
+        rig.Editor.SelectedRooms = [other, first];
+        rig.Events.Clear();
+        rig.Editor.Level.Rooms[1] = null;
+        rig.Editor.RoomListChange();
+
+        CollectionAssert.AreEqual(new[] { first }, rig.Editor.SelectedRooms.ToArray());
+        CollectionAssert.AreEqual(new[] { typeof(Editor.SelectedRoomChangedEvent), typeof(Editor.ResetCameraEvent), typeof(Editor.RoomListChangedEvent) },
+            rig.EventTypes().Where(static type => type != typeof(Editor.HasUnsavedChangesChangedEvent)).ToArray());
+    }
+
+    [TestMethod]
+    public void AChangeOfTheConfigurationSelectsTheToolThatTheSettingsKeep_BeforeTheSubscribersHearOfTheConfiguration()
+    {
+        using var rig = new Rig();
+
+        _ = rig.Editor.Settings.SetAsync(UiStateSettings.LastGeometryTool, ToolState.From(new EditorTool { Tool = EditorToolType.Smooth })).Result;
+        rig.Events.Clear();
+        rig.Editor.ConfigurationChange();
+
+        Assert.AreEqual(EditorToolType.Smooth, rig.Editor.Tool.Tool);
+        CollectionAssert.AreEqual(new[] { typeof(Editor.ToolChangedEvent), typeof(Editor.ConfigurationChangedEvent) }, rig.EventTypes());
+    }
+
+    [TestMethod]
     public void ThePicksSetOnTheEditorAreThePicksOfTheSession_AndRaiseTheirLegacyEventsOnce()
     {
         using var rig = new Rig();

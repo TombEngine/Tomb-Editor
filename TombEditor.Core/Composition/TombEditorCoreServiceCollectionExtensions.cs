@@ -131,6 +131,22 @@ public static class TombEditorCoreServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers the repair of the selection of a level (<see cref="SelectionRepair"/>, one per level session): it follows the changes of the level of its session, so the code
+    /// that takes a session resolves it once to start it.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the requests to the 3D view of <see cref="AddTombEditorMessenger"/>,
+    /// <see cref="AddLevelSessionServices"/> and <see cref="AddTombEditorViewport"/>.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorSelectionRepair(this IServiceCollection services)
+    {
+        services.TryAddScoped<SelectionRepair>();
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers the level document: the opener of levels (one for the program, <see cref="ILevelOpener"/>), which every path that replaces the level takes, and the document of
     /// each level (one per level session, <see cref="ILevelDocument"/>), which holds whether the level has unsaved changes and applies new level settings.
     /// </summary>

@@ -127,6 +127,25 @@ public sealed class LevelStatisticsServiceTests
     }
 
     [TestMethod]
+    public void AppliedSettingsCountTheLevelAgain_AndACompileOfTheLevelIsKeptWithTheStatistics()
+    {
+        using var rig = new Rig(showStatistics: false);
+        Level level = Level.CreateSimpleLevel();
+        ILevelStatistics statistics = rig.Open(level);
+
+        rig.ShowStatistics(true);
+        rig.Messenger.Send(new SettingsAppliedMessage(UpdateKeyboardShortcuts: false, UpdateLayout: false, UpdateToolbarLayout: false));
+        rig.PumpUntil(() => rig.Announced.Count == 1);
+
+        Assert.AreEqual(1, statistics.Current.RoomCount, "Settings that show the statistics bar count the level.");
+
+        rig.Messenger.Send(new LevelCompiledMessage(s_compiled));
+        rig.PumpUntil(() => rig.Announced.Count == 2);
+
+        Assert.AreEqual(s_compiled, statistics.Current.Compiled);
+    }
+
+    [TestMethod]
     public void AChangeOfTheSelectedRoomsCountsTheNewSelectedRoom()
     {
         using var rig = new Rig();
@@ -249,6 +268,9 @@ public sealed class LevelStatisticsServiceTests
 
         public void ShowStatistics(bool show)
             => _ = _settingsHost.Settings.SetAsync(UiStateSettings.CurrentLayout, LayoutState.Default with { ShowStats = show }).Result;
+
+        public IMessenger Messenger
+            => _services.GetRequiredService<IMessenger>();
 
         public ILevelStatistics Open(Level level)
             => Host.Open(level).Services.GetRequiredService<ILevelStatistics>();

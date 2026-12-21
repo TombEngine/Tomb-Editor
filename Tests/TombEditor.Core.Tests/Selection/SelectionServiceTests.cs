@@ -114,6 +114,28 @@ public sealed class SelectionServiceTests
     }
 
     [TestMethod]
+    public void TheRoomSelectedBeforeIsKeptByItsPlaceInTheLevel_AndTheLevelKeepsTheSelectedRoomToOpenWith()
+    {
+        using var rig = new Rig(rooms: 3, lastSelected: 7);
+        Room first = rig.Level.Rooms[0];
+        Room second = rig.Level.Rooms[1];
+        Room third = rig.Level.Rooms[2];
+
+        Assert.AreEqual(0, rig.Level.Settings.LastSelectedRoom, "A level whose kept room is gone opens with its first room and keeps that one.");
+        Assert.AreSame(first, rig.Selection.PreviousRoom, "Before another room is selected, the first place of the level counts.");
+
+        rig.Selection.SelectRooms([second]);
+        rig.Selection.SelectRooms([third, second]);
+
+        Assert.AreSame(second, rig.Selection.PreviousRoom);
+        Assert.AreEqual(2, rig.Level.Settings.LastSelectedRoom);
+
+        rig.Level.Rooms[1] = null;
+
+        Assert.IsNull(rig.Selection.PreviousRoom, "The place of the room selected before is empty now.");
+    }
+
+    [TestMethod]
     public void EveryChangeOfTheObjectIsAnnouncedOnce_AndASpatialObjectBecomesTheLastSelectionEveryTime()
     {
         using var rig = new Rig();
