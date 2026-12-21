@@ -702,3 +702,22 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   in selected rooms (each asks first); the toolbar's Copy and Paste buttons.
 - By hand: each Add light command (point, shadow, sun, spot, effect, fog bulb) from the command palette starts the
   placement of its light; Ctrl+T or the object context menu's Transform opens the transform window.
+
+## WadTool interactive operations on cores and prompts (WT-GOD-4)
+- NOTES-WT-GOD-4.md, "Check on Windows". `WadActions.cs` is gone: the main window asks through `IWadFilePrompts` and
+  `IWadObjectPrompts` and calls `WadFileService` and `WadContentService`; the editors ask through `MeshFilePrompts`,
+  `AnimationFilePrompts` and `ReferenceLevelPrompt`; the editor launchers moved verbatim to `EditorLaunch`.
+- Run `WadTool.Tests` in full, especially `WadToolUndoSafetyTests` (the copy questions, the reference wad of a test
+  through `WadToolTestHost(referenceWad:)`), `WadToolAgentSwitchTests`, `WadToolShellStateTests`,
+  `WadToolCommandTests`, `WadToolActionTests`, `WadToolCompositionTests`, `WadToolStartupGraphTests`,
+  `WadToolAgentBridgeTests` and `WadToolWindowBindingTests`.
+- By hand in WadTool (Debug): New wad (game version window, the question about unsaved changes); Open destination and
+  source (file dialog, recent list, a legacy wad that asks for missing files); Save and Save As (Save As of an untitled
+  wad reads it back as the destination); Convert to TombEngine (file dialog, the saved wad opens).
+- By hand, copy objects with and without "other slot": a free slot copies silently; an occupied slot asks Yes/No/Cancel
+  and No opens the slot window; a Lara of an older game into a TombEngine wad asks about the reference Lara. New
+  moveable, static and sprite sequence (slot window; an occupied slot is refused), Change slot, Delete (confirmation).
+  Load and unload the reference project; the animation editor's sound toggles ask for a project when none is loaded.
+- By hand in the editors: mesh import and export in the mesh, skeleton and static editors (file dialog, the settings
+  window with the last preset, a non-ANSI path asks again); animation import from .anim, .trw and a 3D model (the
+  picker when the file has several animations), export to .anim, and the batch import of the animation editor's menu.
