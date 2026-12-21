@@ -176,3 +176,20 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   exception); undo/redo a room deletion; Alt-click an item; place a light after picking a palette color (it takes the color); pick a
   palette cell, New/Open level, place a light (it takes the color of the cell the palette panel shows selected); New
   level with a light placement armed (cursor resets, no exception).
+
+## Textures commands in the Texturing group
+- The Textures commands in the Texturing command group (NOTES-CMD-TEX.md, "Check on Windows"): run
+  `Composition/TexturingCommandTests` (a new claim test), `Composition/CommandGroupSeamTests`,
+  `Composition/LegacyCommandContributorTests`, `Characterization/CommandCatalogTests` (`CommandCatalog.txt`
+  unchanged), `CommandEffectsTests` and `CommandEffectsThroughTheHostTests` (the Textures goldens unchanged; 17 new
+  host cases of the claimed ids), `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,
+  `DialogSkippedCommandTests` (`DialogSkips.txt` unchanged), `Undo/ResourceUndoTests`, `Undo/ClearAllTexturesUndoTests`,
+  `Undo/SilentRoomPropertyWriterUndoTests`, `Undo/LevelSettingsUndoTests`, `Undo/PortalPropertyUndoTests`, `Surfaces/*`
+  and `KeyBindings/*`. A golden difference is a bug to report, not a golden to regenerate.
+- By hand, Face Edit mode: the keys of the selected texture (Shift+1 blend cycle, Shift+2 double-sided, Shift+3
+  invisible, rotate and mirror, the tile selection size key), Ctrl+Alt+T/V/W; the Textures menu (add with a broken
+  file, remove all and unload all with undo, reload, convert to PNG over an existing PNG, remap, search, animation
+  ranges, clear in room and in level with undo); the texture panel's tile size and delete button, a click on the empty
+  texture map, an image file dropped on the window; the Fill, Group, Brush, Pencil and Grid paint tools with the UV
+  fixer on and off, the double-sided toast, the automatic skybox on the invisible texture, the drag tool on a wall;
+  the toolbar's portal opacity buttons on a selected portal.
