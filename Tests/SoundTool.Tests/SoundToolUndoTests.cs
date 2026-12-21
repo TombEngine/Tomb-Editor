@@ -48,11 +48,28 @@ public class SoundToolUndoTests
         [SoundToolCommandIds.SfxBuildTr2] = "writes a MAIN.SFX file",
         [SoundToolCommandIds.SfxBuildTr3] = "writes a MAIN.SFX file",
         [SoundToolCommandIds.SfxUnpack] = "writes sample files",
+        [SoundToolCommandIds.CatalogNew] = "starts an empty catalog with a history of its own (TheHistoryIsClearedByNewAndOpen)",
+        [SoundToolCommandIds.CatalogOpen] = "replaces the catalog and starts a history of its own (TheHistoryIsClearedByNewAndOpen)",
+        [SoundToolCommandIds.CatalogSave] = "writes the file and marks the saved point (TheDirtyStateAndSaveFollowTheUndo)",
+        [SoundToolCommandIds.CatalogSaveAs] = "writes the file and marks the saved point (TheDirtyStateAndSaveFollowTheUndo)",
+        [SoundToolCommandIds.ReferenceOpen] = "loads the reference project, which is not part of the catalog",
+        [SoundToolCommandIds.SfxBuild] = "writes a MAIN.SFX file",
+        [SoundToolCommandIds.SfxExtract] = "writes sample files",
         [SoundToolCommandIds.ToolsOptions] = "shows a dialog",
         [SoundToolCommandIds.HelpAbout] = "shows a dialog",
         [UndoCommandSet.UndoCommandId] = "is the undo",
         [UndoCommandSet.RedoCommandId] = "is the redo"
     };
+
+    // The sample files that the commands for agents take by full path, which must exist.
+    private static readonly string s_sampleFolder = Path.Combine(Path.GetTempPath(), "soundtool-undo-samples-" + Guid.NewGuid().ToString("N"));
+
+    [ClassCleanup]
+    public static void DeleteSampleFolder()
+    {
+        if (Directory.Exists(s_sampleFolder))
+            Directory.Delete(s_sampleFolder, recursive: true);
+    }
 
     [TestMethod]
     public void EveryCommandThatChangesTheCatalogUndoesAndRedoesThroughTheHost()
@@ -61,6 +78,7 @@ public class SoundToolUndoTests
         {
             (SoundToolCommandIds.SoundAdd, host => host.Dialogs.Prompts.Enqueue("9"), null),
             (SoundToolCommandIds.SoundCreate, _ => { }, new SoundCreateArguments(7, "CREATED")),
+            (SoundToolCommandIds.SoundCreate, _ => { }, new SoundCreateArguments(8, "FROM_FILES", [SampleFile("created.wav")])),
             (SoundToolCommandIds.SoundEdit, _ => { }, new SoundEditArguments(1, Volume: 40, Mode: WadSoundLoopBehaviour.Looped)),
             (SoundToolCommandIds.SoundSetSamples, _ => { }, new SoundSamplesArguments(1, ["two.wav", "one.wav"])),
             (SoundToolCommandIds.SoundAssignId, _ => { }, new SoundAssignIdArguments(1, 5)),
@@ -74,7 +92,8 @@ public class SoundToolUndoTests
             (SoundToolCommandIds.SoundExcludeAll, host => { foreach (var sound in host.ViewModel.Sounds) sound.Indexed = true; }, null),
             (SoundToolCommandIds.SampleAdd, host => host.Dialogs.Prompts.Enqueue("added"), null),
             (SoundToolCommandIds.SampleBrowse, host => host.Dialogs.SamplePaths = [@"C:\Samples\browsed.wav"], null),
-            (SoundToolCommandIds.SampleDelete, host => host.ViewModel.SelectedSamples = [host.ViewModel.SelectedSound!.Samples[0]], null)
+            (SoundToolCommandIds.SampleDelete, host => host.ViewModel.SelectedSamples = [host.ViewModel.SelectedSound!.Samples[0]], null),
+            (SoundToolCommandIds.SampleAddFiles, _ => { }, new AddSampleFilesArguments(1, [SampleFile("added.wav"), SampleFile("one.wav")]))
         };
 
         // The table is checked against the catalog: a command that is added later and changes the catalog must be put in the table, or in the list of those that do not, with a reason.
@@ -555,6 +574,16 @@ public class SoundToolUndoTests
         history.MarkSaved();
     }
 
+    private static string SampleFile(string name)
+    {
+        string path = Path.Combine(s_sampleFolder, name);
+
+        Directory.CreateDirectory(s_sampleFolder);
+        File.WriteAllBytes(path, TestWaves.Create(22050, 1, 2, 3));
+
+        return path;
+    }
+
     // The bytes that Copy puts on the clipboard for another sound of the catalog, so Paste has a different sound to take.
     private static byte[] CopyOfSound(SoundToolTestHost host, int id)
     {
@@ -590,6 +619,7 @@ public class SoundToolUndoTests
             SoundAssignIdArguments assign => CommandRunRequest.Create(id, assign),
             SoundRemoveArguments remove => CommandRunRequest.Create(id, remove),
             SoundSetIncludedArguments included => CommandRunRequest.Create(id, included),
+            AddSampleFilesArguments files => CommandRunRequest.Create(id, files),
             OpenCatalogArguments open => CommandRunRequest.Create(id, open),
             _ => throw new ArgumentException("Unknown arguments.", nameof(arguments))
         };

@@ -219,7 +219,7 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             AgentCommand<SoundCreateArguments, SoundSummary>(
                 SoundToolCommandIds.SoundCreate,
                 "SoundCreate",
-                arguments => SoundSummary.From(_viewModel.CreateSound(arguments.Id, arguments.Name))),
+                arguments => SoundSummary.From(_viewModel.CreateSound(arguments.Id, arguments.Name, RequireSampleFiles(arguments.SampleFiles ?? [], allowNone: true)))),
             null);
 
         yield return new(
@@ -351,6 +351,11 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             Command(SoundToolCommandIds.SampleDelete, CommandKind.Action, "SampleDelete", "CategorySample", _viewModel.DeleteSample, NeedsSelection),
             KeyScope.Editor);
 
+        // Browse for agents: the files as full paths, and the sound by its id instead of the selection.
+        yield return new(
+            AgentCommand<AddSampleFilesArguments, SampleFilesResult>(SoundToolCommandIds.SampleAddFiles, "SampleAddFiles", AddSampleFiles, categoryKey: "CategorySample"),
+            null);
+
         // Building and unpacking ask for folders and files and show the result in a message, so all three are Interactive.
         yield return new(
             Command(SoundToolCommandIds.SfxBuildTr2, CommandKind.Interactive, "SfxBuildTr2", "CategorySfx", _viewModel.BuildTr2),
@@ -416,6 +421,26 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
         _viewModel.SaveFileAs(path);
 
         return _viewModel.GetCatalogSummary();
+    }
+
+    private SampleFilesResult AddSampleFiles(AddSampleFilesArguments arguments)
+    {
+        var addition = _viewModel.AddSampleFiles(arguments.Id, RequireSampleFiles(arguments.Files ?? [], allowNone: false));
+
+        return new SampleFilesResult(
+            SoundDetails.From(_viewModel.FindSound(arguments.Id).ToState()),
+            addition.Added,
+            addition.Skipped,
+            _viewModel.FindSamplesOutsideReference(arguments.Id));
+    }
+
+    // The files that Browse offers: .wav files that exist, by full path.
+    private static string[] RequireSampleFiles(IReadOnlyList<string> files, bool allowNone)
+    {
+        if (files.Count == 0 && !allowNone)
+            throw new CommandInvalidArgumentsException("Name at least one sample file.");
+
+        return [.. files.Select(static file => AgentFilePaths.RequireExistingFile(file, "sample file", ".wav"))];
     }
 
     private ReferenceResult OpenReference(OpenReferenceArguments arguments)

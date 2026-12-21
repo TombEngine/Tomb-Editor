@@ -18,9 +18,29 @@ public sealed record OpenCatalogArguments(string? Path = null);
 /// <summary>The arguments of <c>sound.create</c>.</summary>
 /// <param name="Id">The id of the new sound; it must not be negative or assigned already.</param>
 /// <param name="Name">The name of the sound, or <see langword="null"/> for the default name of a new sound.</param>
+/// <param name="SampleFiles">The full paths of the sample files of the sound, or <see langword="null"/> for none.</param>
 public sealed record SoundCreateArguments(
     [property: Description("The id of the new sound: the number that the level and the scripts play it by. It must not be negative or assigned already.")] int Id,
-    [property: Description("The name of the sound; without it the default name of a new sound (NEW_SOUND).")] string? Name = null);
+    [property: Description("The name of the sound; without it the default name of a new sound (NEW_SOUND).")] string? Name = null,
+    [property: Description("The full paths of .wav files that become the samples of the new sound, as sample.addFiles adds them: each sample is named by its file name, and a name given twice is added once. Without it the sound has no samples.")] IReadOnlyList<string>? SampleFiles = null);
+
+/// <summary>The arguments of <c>sample.addFiles</c>.</summary>
+/// <param name="Id">The id of the sound.</param>
+/// <param name="Files">The full paths of the sample files.</param>
+public sealed record AddSampleFilesArguments(
+    [property: Description("The id of the sound that gets the samples.")] int Id,
+    [property: Description("The full paths of the .wav files to add as samples of the sound, after the samples it has, in this order, as Browse adds the files that the user chooses. A sample is named by the file name of its file (the catalog keeps no folder), so a name that the sound has already, or that the list gives twice, is skipped. The game finds a sample in the sound folders of the level, so a file outside them is added but not found until it is copied there.")] IReadOnlyList<string> Files);
+
+/// <summary>What <c>sample.addFiles</c> answers.</summary>
+/// <param name="Sound">The sound after the command.</param>
+/// <param name="Added">The samples that were added.</param>
+/// <param name="Skipped">The samples that were skipped.</param>
+/// <param name="NotInSampleFolders">The samples that the reference project does not find.</param>
+public sealed record SampleFilesResult(
+    [property: Description("The sound with its samples after the command, as sound.get answers it.")] SoundDetails Sound,
+    [property: Description("The file names of the samples that were added, in order.")] IReadOnlyList<string> Added,
+    [property: Description("The file names of the files that were not added because the sound has a sample of that name already (the names are compared without regard to case).")] IReadOnlyList<string> Skipped,
+    [property: Description("The samples of the sound that the sound folders of the reference project do not hold, so neither the preview nor a level of that project finds them; copy the files into one of the folders that reference.open answered. Null while no reference project is loaded.")] IReadOnlyList<string>? NotInSampleFolders);
 
 /// <summary>The arguments of <c>sound.select</c>.</summary>
 /// <param name="Id">The id of the sound to select.</param>

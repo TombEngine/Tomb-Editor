@@ -160,6 +160,82 @@ public class SoundToolFileCommandTests
         });
     }
 
+    [TestMethod]
+    public void SampleFilesAreAddedByPathAsBrowseAddsThem_AndTheAnswerNamesWhatTheReferenceProjectDoesNotFind()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            string samples = Path.Combine(_folder, "samples");
+            string outside = Path.Combine(_folder, "outside");
+            string door = Wave(samples, "door.wav");
+            string other = Wave(outside, "ONE.wav");
+            string creak = Wave(outside, "creak.wav");
+            string otherDoor = Wave(outside, "door.wav");
+            string text = Path.Combine(samples, "notes.txt");
+
+            File.WriteAllText(text, "not a sample");
+            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(4, "DOOR"));
+            Run(host, SoundToolCommandIds.SoundSetSamples, new SoundSamplesArguments(4, ["one.wav"]));
+
+            Refused(new AddSampleFilesArguments(4, []), "At least one file is named.");
+            Refused(new AddSampleFilesArguments(4, ["door.wav"]), "A path is a full path.");
+            Refused(new AddSampleFilesArguments(4, [door, text]), "A sample is a .wav file, and one bad file refuses the whole list.");
+            Refused(new AddSampleFilesArguments(4, [Path.Combine(samples, "missing.wav")]), "The file exists.");
+            Refused(new AddSampleFilesArguments(9, [door]), "The sound exists.");
+
+            var result = AddFiles(host, new AddSampleFilesArguments(4, [door, other, creak, otherDoor]));
+
+            CollectionAssert.AreEqual(new[] { "one.wav", "door.wav", "creak.wav" }, result.Sound.Samples.ToArray(), "The samples come after the ones that the sound has, named by their files.");
+            CollectionAssert.AreEqual(new[] { "door.wav", "creak.wav" }, result.Added.ToArray());
+            CollectionAssert.AreEqual(new[] { "ONE.wav", "door.wav" }, result.Skipped.ToArray(), "A name that the sound has, in any case, or that the list gave before is skipped.");
+            Assert.IsNull(result.NotInSampleFolders, "Without a reference project nothing can be said of the sample folders.");
+
+            var level = Level.CreateSimpleLevel(TRVersion.Game.TR3);
+
+            level.Settings.WadSoundPaths.Clear();
+            level.Settings.WadSoundPaths.Add(new WadSoundPath(samples));
+            host.ViewModel.SetReferenceLevel(level);
+
+            var again = AddFiles(host, new AddSampleFilesArguments(4, [door]));
+
+            Assert.AreEqual(0, again.Added.Count, "A file whose name the sound has adds nothing.");
+            CollectionAssert.AreEqual(new[] { "one.wav", "creak.wav" }, again.NotInSampleFolders?.ToArray(), "The samples that the sound folders of the reference project lack are named.");
+
+            var created = Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(5, "CREAK", [creak, creak]));
+
+            Assert.AreEqual(new SoundSummary(5, "CREAK", 1, false), created.ReadValue<SoundSummary>(), "A new sound takes its sample files in the same step.");
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(6, null, [text])).Outcome, "A new sound takes .wav files only.");
+            Assert.IsFalse(host.ViewModel.Sounds.Any(sound => sound.Id == 6), "A refused sound is not created.");
+            Assert.AreEqual(0, host.Dialogs.Calls + host.Messages.Calls, "Nobody was asked.");
+
+            void Refused(AddSampleFilesArguments arguments, string message)
+            {
+                string[] before = [.. host.ViewModel.FindSound(4).Samples.Select(sample => sample.FileName)];
+
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SampleAddFiles, arguments).Outcome, message);
+                CollectionAssert.AreEqual(before, host.ViewModel.FindSound(4).Samples.Select(sample => sample.FileName).ToArray(), message + " Nothing changed.");
+            }
+        });
+    }
+
+    private static string Wave(string folder, string name)
+    {
+        string path = Path.Combine(folder, name);
+
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(path, TestWaves.Create(22050, 1, 2, 3));
+
+        return path;
+    }
+
+    private static SampleFilesResult AddFiles(SoundToolTestHost host, AddSampleFilesArguments arguments)
+    {
+        var result = Run(host, SoundToolCommandIds.SampleAddFiles, arguments);
+
+        return result.ReadValue<SampleFilesResult>() ?? throw new AssertFailedException("sample.addFiles answered nothing: " + result.Outcome + " " + result.Message);
+    }
+
     private static CatalogSummary Read(CommandRunResult result)
         => result.ReadValue<CatalogSummary>() ?? throw new AssertFailedException("The command answered no catalog: " + result.Outcome + " " + result.Message);
 

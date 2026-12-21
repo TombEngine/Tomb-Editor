@@ -66,6 +66,7 @@ public class SoundToolCommandTests
         (SoundToolCommandIds.SampleAdd, CommandKind.Interactive, "SampleAdd"),
         (SoundToolCommandIds.SampleBrowse, CommandKind.Interactive, "SampleBrowse"),
         (SoundToolCommandIds.SampleDelete, CommandKind.Action, "SampleDelete"),
+        (SoundToolCommandIds.SampleAddFiles, CommandKind.Action, "SampleAddFiles"),
         (SoundToolCommandIds.SfxBuildTr2, CommandKind.Interactive, "SfxBuildTr2"),
         (SoundToolCommandIds.SfxBuildTr3, CommandKind.Interactive, "SfxBuildTr3"),
         (SoundToolCommandIds.SfxUnpack, CommandKind.Interactive, "SfxUnpack"),
