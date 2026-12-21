@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using TombEditor.Documents;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
@@ -109,6 +110,23 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.AddSessionSlot<LevelSession>();
         services.TryAddScoped<ISelectionService, SelectionService>();
         services.TryAddScoped<IPickService, PickService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the level document: the opener of levels (one for the program, <see cref="ILevelOpener"/>), which every path that replaces the level takes, and the document of
+    /// each level (one per level session, <see cref="ILevelDocument"/>), which holds whether the level has unsaved changes and applies new level settings.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the mode service of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/>
+    /// and <see cref="AddTombEditorModes"/>, and the settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorDocuments(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ILevelOpener, LevelOpener>();
+        services.TryAddScoped<ILevelDocument, LevelDocument>();
 
         return services;
     }

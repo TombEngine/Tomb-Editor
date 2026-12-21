@@ -23,9 +23,9 @@ public class EventSetsUndoInstance : EditorUndoRedoInstance
             var changedVolumes = _snapshot.Restore(Parent.Level);
 
             foreach (var volume in changedVolumes.Where(volume => volume.Room is not null))
-                Parent.Document.ObjectChange(volume, ObjectChangeType.Change);
+                Parent.Changes.ObjectChange(volume, ObjectChangeType.Change);
 
-            Parent.Document.EventSetsChange();
+            Parent.Changes.EventSetsChange();
         };
 
         RedoInstance = () => new EventSetsUndoInstance(Parent, EventSetsSnapshot.Capture(Parent.Level));

@@ -32,6 +32,7 @@ using TombEditor.Commands.Texturing;
 using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.Triggers;
 using TombEditor.Commands.Volumes;
+using TombEditor.FileWatching;
 using TombEditor.Settings;
 using TombEditor.Viewport;
 using TombLib.Utils;
@@ -74,8 +75,9 @@ public static class TombEditorServiceCollectionExtensions
     /// </para>
     /// <para>
     /// <see cref="AddTombEditorState"/> registers the state that moved out of the editor and the requests to the views. The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
-    /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the editor opens a session for each level, and the state of a level (the selection, the
-    /// picks and the undo history of <see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>) is made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
+    /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the opener of levels (<c>AddTombEditorDocuments</c>) opens a session for each level, and
+    /// the state of a level (the selection, the picks, the level document, the watcher of its files of <see cref="AddTombEditorLevelFileWatcher"/> and the undo history of
+    /// <see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>) is made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
     /// The mode service, the state of the 3D view, the coloring of the sectors and the requests to the 3D view and to the main window (<c>AddTombEditorModes</c>,
     /// <c>AddTombEditorViewport</c>, <see cref="AddTombEditorSectorColoring"/> and <c>AddTombEditorShell</c>) serve the whole program too; the 3D view and the main window
     /// attach themselves to the requests when they are made.
@@ -109,9 +111,9 @@ public static class TombEditorServiceCollectionExtensions
 
     /// <summary>
     /// Registers the services that hold the state which moved out of <see cref="Editor"/> and the ones that carry its requests to the views: everything that
-    /// <see cref="EditorServices.From"/> reads, and the undo history of each level session (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), which the
-    /// editor resolves in the scope of each session it takes. <see cref="AddTombEditor"/> registers them for the program, and an editor made without them makes a small container of
-    /// its own with them.
+    /// <see cref="EditorServices.From"/> reads, and the level document, the watcher of the level files (<see cref="AddTombEditorLevelFileWatcher"/>) and the undo history
+    /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>) of each level session, which the editor resolves in the scope of each session it takes.
+    /// <see cref="AddTombEditor"/> registers them for the program, and an editor made without them makes a small container of its own with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
     /// <returns>The service collection.</returns>
@@ -125,7 +127,23 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorViewport()
             .AddTombEditorSectorColoring()
             .AddTombEditorShell()
+            .AddTombEditorDocuments()
+            .AddTombEditorLevelFileWatcher()
             .AddTombEditorUndo();
+    }
+
+    /// <summary>
+    /// Registers the watcher of the files of a level (<see cref="LevelFileWatcher"/>, one per level session, so it watches the files of its level and ends with it). It passes a
+    /// reload to the UI thread through the <c>IUiDispatcher</c> of the container; a container without one (the small container of an editor made without services) reloads on the
+    /// thread of the watcher.
+    /// </summary>
+    /// <param name="services">The service collection, with the messenger, the level session services and the settings.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLevelFileWatcher(this IServiceCollection services)
+    {
+        services.TryAddScoped<LevelFileWatcher>();
+
+        return services;
     }
 
     /// <summary>

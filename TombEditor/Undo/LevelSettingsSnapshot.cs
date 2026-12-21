@@ -286,7 +286,7 @@ public sealed class LevelSettingsSnapshot
             cleared.Instance.Model = cleared.Model;
 
             if (cleared.Instance.Room is not null)
-                undo.Document.ObjectChange(cleared.Instance, ObjectChangeType.Change);
+                undo.Changes.ObjectChange(cleared.Instance, ObjectChangeType.Change);
         }
 
         RestoreFaces(undo);
@@ -345,14 +345,14 @@ public sealed class LevelSettingsSnapshot
         if (restoredRooms.Count == 0)
             return;
 
-        undo.Document.SuspendRendering();
+        undo.SuspendRendering();
 
         Parallel.ForEach(restoredRooms, room => room.Rebuild(undo.ShouldRelight, undo.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
         foreach (var room in restoredRooms)
-            undo.Document.RoomTextureChange(room);
+            undo.Changes.RoomTextureChange(room);
 
-        undo.Document.ResumeRendering();
+        undo.ResumeRendering();
     }
 
     // The animated texture sets that were restored as a whole have their frames back. Sets that were edited after the step stay, and
@@ -384,7 +384,7 @@ public sealed class LevelSettingsSnapshot
         }
 
         if (changed)
-            undo.Document.AnimatedTexturesChange();
+            undo.Changes.AnimatedTexturesChange();
     }
 
     // Puts the original object back wherever it is not live any more, with the values of its copy. The copy of a live resource stays,

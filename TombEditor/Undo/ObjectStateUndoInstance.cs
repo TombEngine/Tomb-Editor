@@ -29,10 +29,10 @@ public sealed class ObjectStateUndoInstance : EditorUndoRedoInstance
         {
             restore();
 
-            Parent.Document.ObjectChange(instance, ObjectChangeType.Change);
+            Parent.Changes.ObjectChange(instance, ObjectChangeType.Change);
 
             if (instance is SectorBasedObjectInstance && instance.Room is { } room)
-                Parent.Document.RoomSectorPropertiesChange(room);
+                Parent.Changes.RoomSectorPropertiesChange(room);
         };
 
         RedoInstance = () => new ObjectStateUndoInstance(Parent, instance, capture);

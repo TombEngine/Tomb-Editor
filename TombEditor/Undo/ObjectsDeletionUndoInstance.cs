@@ -111,12 +111,12 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 
     private void Restore()
     {
-        var restored = _record.Restore(Parent.Level, Parent.Document);
+        var restored = _record.Restore(Parent.Level, Parent.Changes);
 
         foreach (var instance in restored)
         {
             EditorActions.RebuildLightsForObject(instance);
-            Parent.Document.ObjectChange(instance, ObjectChangeType.Change);
+            Parent.Changes.ObjectChange(instance, ObjectChangeType.Change);
         }
 
         if (restored.Count > 0)
@@ -132,6 +132,6 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         if (Parent.Selection.Object is { } selected && ClearsSelection(selected))
             Parent.Selection.SelectObject(null);
 
-        _record.Delete(Parent.Level, Parent.Document);
+        _record.Delete(Parent.Level, Parent.Changes);
     }
 }

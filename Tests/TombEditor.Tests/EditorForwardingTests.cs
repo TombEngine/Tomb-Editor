@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using TestSupport;
 using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
@@ -667,6 +668,138 @@ public sealed class EditorForwardingTests
         Assert.AreSame(sink, rig.Events.OfType<Editor.SelectedObjectChangedEvent>().Single().Current);
     }
 
+    [TestMethod]
+    public void ANewLevelSetOnTheEditorIsOpenedThroughTheOpener_AndRaisesTheLegacyEventsOfANewLevelInTheirOrder_EndingSaved()
+    {
+        using var rig = new Rig();
+        LevelSession previous = rig.Host.Current!;
+        ILevelDocument previousDocument = rig.Document;
+        Level level = Level.CreateSimpleLevel();
+
+        rig.Events.Clear();
+        rig.Editor.Level = level;
+
+        Type[] order = [.. rig.EventTypes().Where(static type => type != typeof(Editor.UndoStackChangedEvent))];
+        bool[] unsaved = [.. rig.Events.OfType<Editor.HasUnsavedChangesChangedEvent>().Select(static change => change.Current)];
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                typeof(Editor.LevelChangedEvent), typeof(Editor.SelectedRoomChangedEvent), typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.RoomListChangedEvent),
+                typeof(Editor.ResetCameraEvent), typeof(Editor.LoadedWadsChangedEvent), typeof(Editor.LoadedSoundsCatalogsChangedEvent), typeof(Editor.LoadedTexturesChangedEvent),
+                typeof(Editor.LoadedImportedGeometriesChangedEvent), typeof(Editor.LevelFileNameChangedEvent), typeof(Editor.HasUnsavedChangesChangedEvent)
+            },
+            order,
+            "The order of the NewLevel golden.");
+        CollectionAssert.AreEqual(new[] { true, false }, unsaved);
+        Assert.AreSame(previous.Level, rig.Events.OfType<Editor.LevelChangedEvent>().Single().Previous);
+        Assert.AreSame(level, rig.Document.Level);
+        Assert.AreNotSame(previousDocument, rig.Document);
+        Assert.IsFalse(rig.Editor.HasUnsavedChanges);
+
+        rig.Events.Clear();
+        previousDocument.MarkChanged();
+
+        Assert.AreEqual(0, rig.Events.Count(), "The document of the old level announces nothing.");
+    }
+
+    [TestMethod]
+    public void AChangeNoticeMarksTheDocumentOfTheSessionOnce_AndTheEditorMarksItSavedThroughTheDocument_EachRaisingTheLegacyEventOnce()
+    {
+        using var rig = new Rig();
+        List<UnsavedChangesChangedMessage> announced = rig.Record<UnsavedChangesChangedMessage>();
+
+        rig.Events.Clear();
+        rig.Editor.RoomPropertiesChange(rig.Editor.SelectedRoom);
+        rig.Editor.RoomGeometryChange(rig.Editor.SelectedRoom);
+
+        Assert.IsTrue(rig.Document.HasUnsavedChanges);
+        Assert.IsTrue(rig.Editor.HasUnsavedChanges);
+
+        rig.Editor.HasUnsavedChanges = false;
+
+        CollectionAssert.AreEqual(new[] { new UnsavedChangesChangedMessage(false, true), new UnsavedChangesChangedMessage(true, false) }, announced);
+        CollectionAssert.AreEqual(new[] { true, false }, rig.Events.OfType<Editor.HasUnsavedChangesChangedEvent>().Select(static change => change.Current).ToArray());
+        Assert.IsTrue(
+            Array.IndexOf(rig.EventTypes(), typeof(Editor.HasUnsavedChangesChangedEvent)) < Array.IndexOf(rig.EventTypes(), typeof(Editor.RoomPropertiesChangedEvent)),
+            "The internal handler marks the level before the views hear the change.");
+        Assert.IsFalse(rig.Document.HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    public void LevelSettingsAppliedThroughTheEditor_RaiseTheLegacyEventsOfWhatChanged_ThenTheReplacedSettingsLast()
+    {
+        using var rig = new Rig();
+        Level level = rig.Editor.Level;
+        var geometry = new ImportedGeometry();
+        var instance = new ImportedGeometryInstance { Model = geometry };
+
+        level.Settings.ImportedGeometries.Add(geometry);
+        rig.Editor.SelectedRoom.AddObject(level, instance);
+
+        LevelSettings previous = level.Settings;
+        LevelSettings next = previous.Clone();
+
+        next.ImportedGeometries.Clear();
+        next.GameVersion = TRVersion.Game.TombEngine;
+        rig.Events.Clear();
+        rig.Editor.UpdateLevelSettings(next);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.ObjectChangedEvent), typeof(Editor.LoadedImportedGeometriesChangedEvent),
+                typeof(Editor.GameVersionChangedEvent), typeof(Editor.LevelSettingsReplacedEvent)
+            },
+            rig.EventTypes());
+        Assert.AreSame(instance, rig.Events.OfType<Editor.ObjectChangedEvent>().Single().Object);
+        Assert.IsFalse(rig.Events.OfType<Editor.LoadedImportedGeometriesChangedEvent>().Single().UpdateLevelSettingsFileWatcher);
+        Assert.AreSame(previous, rig.Events.OfType<Editor.LevelSettingsReplacedEvent>().Single().Previous);
+        Assert.AreSame(next, level.Settings);
+        Assert.IsTrue(rig.Editor.HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    public void AReloadedFileOfTheLevelRaisesTheLegacyEventOfItsList_AndAReloadOfImportedGeometryAsksTheWatcherToFollowTheFilesAgain()
+    {
+        using var rig = new Rig();
+        var messenger = rig.Services.GetRequiredService<IMessenger>();
+
+        rig.Events.Clear();
+        messenger.Send(new LevelFileReloadedMessage(LevelFileKind.Texture));
+        messenger.Send(new LevelFileReloadedMessage(LevelFileKind.Wad));
+        messenger.Send(new LevelFileReloadedMessage(LevelFileKind.SoundCatalog));
+        messenger.Send(new LevelFileReloadedMessage(LevelFileKind.ImportedGeometry));
+
+        Editor.IUpdateLevelSettingsFileWatcher[] raised = [.. rig.Events.OfType<Editor.IUpdateLevelSettingsFileWatcher>()];
+
+        CollectionAssert.AreEqual(
+            new[] { typeof(Editor.LoadedTexturesChangedEvent), typeof(Editor.LoadedWadsChangedEvent), typeof(Editor.LoadedSoundsCatalogsChangedEvent), typeof(Editor.LoadedImportedGeometriesChangedEvent) },
+            raised.Select(static change => change.GetType()).ToArray());
+        CollectionAssert.AreEqual(new[] { false, false, false, true }, raised.Select(static change => change.UpdateLevelSettingsFileWatcher).ToArray());
+        Assert.IsTrue(rig.Editor.HasUnsavedChanges, "A reloaded file is a change of the level.");
+    }
+
+    [TestMethod]
+    public void AnUndoPausesThe3DViewThroughTheShell_AfterTheLegacyEvent()
+    {
+        using var rig = new Rig();
+        var window = new RecordingShellWindow();
+        using IDisposable attachment = rig.Services.GetRequiredService<ShellCommands>().Attach(window);
+        var heardBefore = new List<string>();
+
+        rig.Undo.PushGeometryChanged(rig.Editor.SelectedRoom);
+        rig.Editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.SuspendRenderingEvent or Editor.ResumeRenderingEvent)
+                heardBefore.Add(change.GetType().Name + " before " + window.Requests.Count);
+        };
+        rig.Undo.Undo();
+
+        CollectionAssert.AreEqual(new[] { "suspend", "resume" }, window.Requests);
+        CollectionAssert.AreEqual(new[] { "SuspendRenderingEvent before 0", "ResumeRenderingEvent before 1" }, heardBefore);
+    }
+
     // An editor over the session host, the messenger, the notifications, the mode service, the state of the 3D view, the requests and the undo history of a container, as the
     // program makes it, with the background work of the editor turned off.
     private sealed class Rig : IDisposable
@@ -713,6 +846,9 @@ public sealed class EditorForwardingTests
 
             return messages;
         }
+
+        public ILevelDocument Document
+            => Host.Current!.Services.GetRequiredService<ILevelDocument>();
 
         public ISelectionService Selection
             => Host.Current!.Services.GetRequiredService<ISelectionService>();
