@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using TombLib.LevelData.Compilers.Util;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.TexturePacking;

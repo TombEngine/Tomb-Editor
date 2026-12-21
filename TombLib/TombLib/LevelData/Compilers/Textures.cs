@@ -135,7 +135,7 @@ namespace TombLib.LevelData.Compilers
             var spriteSequences = _level.Settings.WadGetAllSpriteSequences();
 
             // Add all sprites to the texture packer
-            var spriteAllocator = new Util.SpriteAllocator(new ClassicSpritePackingRules());
+            var spriteAllocator = new SpriteAllocator(new ClassicSpritePackingRules());
             var spriteTextureIDs = new Dictionary<Hash, int>();
             foreach (var sprite in spriteSequences.Values.SelectMany(sequence => sequence.Sprites))
                 if (!spriteTextureIDs.ContainsKey(sprite.Texture.Hash))

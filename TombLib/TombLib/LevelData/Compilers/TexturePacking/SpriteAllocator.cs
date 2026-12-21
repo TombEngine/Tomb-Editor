@@ -4,10 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.Utils;
 
-namespace TombLib.LevelData.Compilers.Util;
+namespace TombLib.LevelData.Compilers.TexturePacking;
 
 /// <summary>
 /// Collects the sprite pictures of a level, each once, and packs them into the sprite pages of an engine. Pictures with the same hash count as one;

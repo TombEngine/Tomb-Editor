@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.LevelData.Compilers.Util;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.TexturePacking;
