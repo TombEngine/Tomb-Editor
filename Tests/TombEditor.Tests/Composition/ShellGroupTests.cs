@@ -6,7 +6,8 @@ using TombEditor.Settings;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Shell command group: it declares the legacy ids of the types Windows and Settings as the legacy contributor did, and the entries of each type are one line each in the block of its family.
+/// The Shell command group: it declares the legacy ids of the types Windows and Settings, and the commands of the type General that ask the main window and its panels, as the legacy contributor
+/// did, and the entries of the types Windows and Settings are one line each in the block of their family.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -16,16 +17,17 @@ public class ShellGroupTests
     private const string LayoutSwitch = "SwitchLayout";
 
     [TestMethod]
-    public void TheGroupDeclaresTheLegacyIdsOfTheTypesWindowsAndSettings_AsInteractiveWrappersWithTheTitlesOfBefore()
+    public void TheGroupDeclaresTheLegacyIdsOfTheTypesWindowsAndSettings_AndTheGeneralCommandsOfTheMainWindow_AsInteractiveWrappersWithTheTitlesOfBefore()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null);
 
             string[] shell = [.. CommandHandler.Commands.Where(static command => command.Type is CommandType.Windows or CommandType.Settings).Select(static command => command.Name)];
+            string[] general = ["QuitEditor", "SamplePaletteFromTextures", "ResetPalette", "InPlaceSearchRooms", "InPlaceSearchItems", "InPlaceSearchTextures", "InPlaceSearchImportedGeometry", CommandPaletteCommand.Name];
 
             Assert.IsTrue(shell.Length > 25, "The group holds the Window menu, the layouts, the settings windows and the start of the other programs.");
-            LegacyClaim.Verify<ShellCommandContributor>(rig, shell);
+            LegacyClaim.Verify<ShellCommandContributor>(rig, [.. shell, .. general]);
         });
     }
 

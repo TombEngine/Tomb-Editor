@@ -5,14 +5,15 @@ using TombEditor.Commands.View;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The View command group: it declares the legacy ids of the type View as the legacy contributor did, and the entries of the type are one line each in the block of the family.
+/// The View command group: it declares the legacy ids of the type View and the toggle of the fly mode as the legacy contributor did, and the entries of the type View are one line each in the block
+/// of the family.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class ViewGroupTests
 {
     [TestMethod]
-    public void TheGroupDeclaresTheLegacyIdsOfTheTypeView_AsInteractiveWrappersWithTheTitlesOfBefore()
+    public void TheGroupDeclaresTheLegacyIdsOfTheTypeView_AndTheFlyMode_AsInteractiveWrappersWithTheTitlesOfBefore()
     {
         StaUiThread.Run(() =>
         {
@@ -21,7 +22,7 @@ public class ViewGroupTests
             string[] view = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.View).Select(static command => command.Name)];
 
             Assert.IsTrue(view.Length > 20, "The group holds the camera commands and the draw toggles of the View menu.");
-            LegacyClaim.Verify<ViewCommandContributor>(rig, view);
+            LegacyClaim.Verify<ViewCommandContributor>(rig, [.. view, "ToggleFlyMode"]);
         });
     }
 

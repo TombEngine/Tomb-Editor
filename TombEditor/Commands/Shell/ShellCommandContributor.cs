@@ -11,8 +11,10 @@ namespace TombEditor.Commands.Shell;
 
 /// <summary>
 /// The Shell command group: the legacy commands of the types <see cref="CommandType.Windows"/> and <see cref="CommandType.Settings"/> under their legacy ids (Interactive wrappers), which show and
-/// hide the tool windows, pop the views out, switch the layouts of the main window, open the level settings, the editor options and the keyboard layout, and start the other programs of the suite.
-/// Their entries and bodies are in <see cref="WindowLegacyCommands"/> and <see cref="SettingsLegacyCommands"/>; the group has no cores.
+/// hide the tool windows, pop the views out, switch the layouts of the main window, open the level settings, the editor options and the keyboard layout, and start the other programs of the suite;
+/// and the commands of the type <see cref="CommandType.General"/> that ask the main window and its panels (<see cref="GeneralCommandIds"/>): the quit, the sampling and the reset of the palette
+/// panel, the in-place searches of the panels and the command palette. Their entries and bodies are in <see cref="WindowLegacyCommands"/>, <see cref="SettingsLegacyCommands"/> and
+/// <see cref="Modes.GeneralLegacyCommands"/>; the group has no cores.
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -23,8 +25,21 @@ public sealed class ShellCommandContributor(
     LegacyCommandStates states,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings), editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings).Including([.. GeneralCommandIds]), editor, states, text, getWindowOwner)
 {
+    /// <summary>Gets the names of the legacy commands of the type <see cref="CommandType.General"/> that the group claims.</summary>
+    internal static IReadOnlyList<string> GeneralCommandIds { get; } =
+    [
+        "QuitEditor",
+        "SamplePaletteFromTextures",
+        "ResetPalette",
+        "InPlaceSearchRooms",
+        "InPlaceSearchItems",
+        "InPlaceSearchTextures",
+        "InPlaceSearchImportedGeometry",
+        CommandPaletteCommand.Name
+    ];
+
     /// <inheritdoc />
     public override string Contributor => "shell";
 

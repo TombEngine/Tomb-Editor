@@ -51,6 +51,17 @@ internal static class ViewLegacyCommands
     }
 
     /// <summary>
+    /// Turns the fly mode of the camera of the 3D view on or off, after a message that tells the keys that move the camera and end the fly mode. The entry is of the type
+    /// <see cref="CommandType.General"/> (<see cref="Modes.GeneralLegacyCommands"/>); the View group claims it with the other camera commands.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    public static void ToggleFlyMode(Editor editor)
+    {
+        editor.SendMessage("Push WASD keys to move around.\nPush ESC to exit fly mode.", PopupType.Info);
+        editor.ToggleFlyMode(!editor.FlyMode);
+    }
+
+    /// <summary>
     /// Ends the camera preview that runs; otherwise starts the preview of the selected flyby camera (its sequence) or of the selected camera. Fly mode and a selection of anything else are refused
     /// with a message.
     /// </summary>

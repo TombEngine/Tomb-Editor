@@ -10,8 +10,9 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.View;
 
 /// <summary>
-/// The View command group: the legacy commands of the type <see cref="CommandType.View"/> under their legacy ids (Interactive wrappers), which move and preview the camera of the 3D view and turn the
-/// drawing and the picking options of the viewport on and off. Their entries and bodies are in <see cref="ViewLegacyCommands"/>; the group has no cores.
+/// The View command group: the legacy commands of the type <see cref="CommandType.View"/> and the toggle of the fly mode (typed <see cref="CommandType.General"/>) under their legacy ids (Interactive
+/// wrappers), which move, fly and preview the camera of the 3D view and turn the drawing and the picking options of the viewport on and off. Their entries and bodies are in
+/// <see cref="ViewLegacyCommands"/> (the entry of the fly mode in <see cref="Modes.GeneralLegacyCommands"/>); the group has no cores.
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -22,8 +23,11 @@ public sealed class ViewCommandContributor(
     LegacyCommandStates states,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.View), editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.View).Including([.. GeneralCommandIds]), editor, states, text, getWindowOwner)
 {
+    /// <summary>Gets the names of the legacy commands of the type <see cref="CommandType.General"/> that the group claims: the toggle of the fly mode of the camera.</summary>
+    internal static IReadOnlyList<string> GeneralCommandIds { get; } = ["ToggleFlyMode"];
+
     /// <inheritdoc />
     public override string Contributor => "view";
 

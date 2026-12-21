@@ -21,6 +21,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
+using TombEditor.Commands.Modes;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
@@ -223,6 +224,9 @@ public static class TombEditorServiceCollectionExtensions
 
         // Shell: the tool windows, the layouts, the settings windows and the start of the other programs of the suite, under their legacy ids.
         services.AddCommandGroup<ShellCommandContributor>();
+
+        // Modes: the switches of the mode and of the tool, the highlighted split, the step height and the cancel of the action under way, under their legacy ids.
+        services.AddCommandGroup<ModesCommandContributor>();
 
         // Level files: new, open and save of the level without a dialog. A test registers recent files of its own, so it never writes the list of the user.
         services.TryAddSingleton<IRecentLevelFiles>(static provider => new RecentLevelFiles(provider.GetRequiredService<ISettings>()));
