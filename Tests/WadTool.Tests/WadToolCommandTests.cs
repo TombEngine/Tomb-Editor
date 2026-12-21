@@ -134,7 +134,7 @@ public class WadToolCommandTests
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
             // The texts that no descriptor names: the reasons of the availability, the titles that the undo commands build, the header of the Edit menu, and the texts of the undo history
-            // (the steps, the barriers and the refusals, which the history tests read through the history).
+            // (the steps, the barriers and the refusals, which the history tests read through the history), and the refusals of the agent bridge.
             string[] textsOfOtherParts =
             [
                 "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationSelection",
@@ -144,9 +144,7 @@ public class WadToolCommandTests
                 "StepAddAnimation", "StepDeleteAnimation", "StepSetAnimationProperties", "StepImportAnimation",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
                 "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh",
-                "AgentStartFailedCaption", "AgentNameInUse", "AgentNotReady", "AgentStartFailed", "AgentBusy", "AgentClosed", "AgentToggleNotSaved", "AgentToggleNotRead", "AgentToggleReadOnly", "AgentToggleOffNotSaved",
-                "AgentApprovalCaption", "AgentApprovalAllowOnce", "AgentApprovalAllowForSession", "AgentApprovalRefuse", "AgentApprovalIntro",
-                "AgentApprovalCommand", "AgentApprovalWhatItDoes", "AgentApprovalArguments", "AgentApprovalClaim"
+                "AgentBusy", "AgentClosed"
             ];
 
             foreach (string key in textsOfOtherParts)

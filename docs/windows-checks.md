@@ -317,3 +317,23 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   in the 2D map, Delete on a light picked in Objects in room deletes the light, not the room; the palette categories of
   the seams, pathfinding, text view, blueprint, lighting assistant, playability and level guide commands are as before;
   a TombEngine level with Lua properties compiled on Windows runs with its properties.
+
+## The tool failures of the first Windows run and the display scale
+(NOTES-WIN-SUITE.md, "Check on Windows".) Run at a display scale of 125 percent, then once at 100 percent.
+- DPI: every WPF test project now makes its process DPI-unaware when the test assembly loads
+  (`Tests/Shared/UnscaledWpfTestProcess.cs`). Run DarkUI.WPF.Tests `TemplatePixelTests.TheHost_RendersAt96Dpi` first,
+  then the pixel and size tests that failed at 125 percent: DarkUI.WPF.Tests (the whole project), TombEditor.Tests
+  `EditorViewsThemeTests`, TombIDE.Tests `ShellViewsTests`, `StartPageViewTests`, `ButtonOutlineTests`, WadTool.Tests
+  `ToolBarSeparatorTests`, TombIDE.ScriptingStudio.Tests `ArgumentHintSlideTests`, `FindInFilesViewLayoutTests`,
+  `TextRenderingPageTests`, `ExplorerEditBoxTests`, and the dialog placement tests on two monitors.
+- DarkUI.WPF.Tests `TokenConsumersTests` (the `Color_Text_Warning` reader was added by hand; if it fails, regenerate
+  with `DARKUI_REGENERATE=1` and commit).
+- SoundTool.Tests `MainWindowStyleTests`; WadTool.Tests `WadToolWindowBindingTests`, `WadToolCommandTests`,
+  `WadToolUndoTests`, `WadToolAgentSwitchTests`.
+- TombIDE.Core.Tests `AgentRelayStartupTests` and `ProjectCreationTests.TheShippedPackagesInstallAProjectThatOpens`
+  (all rows, virus scanner on, twice); TombIDE.Tests `NewProjectViewTests`.
+- TombIDE.ScriptingStudio.Tests `MenuAccessKeyTests`, `StepOrderTests`, `FlushGuardTests`, `CoreCommandsTests`,
+  `StatusBarTests`, and `ScriptCatalogViewTests.CtrlPageDownInTheCatalog_...` and
+  `ExplorerOperationsTests.ANewFileOfTheExplorer_...` (each failed once at 125 percent and passed in the rerun).
+- By hand: create a TRNG project with FLEP in TombIDE with the virus scanner on; it is created, at most a few seconds
+  later than usual.

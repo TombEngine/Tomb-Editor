@@ -70,7 +70,8 @@ public class NewProjectViewTests
 			ListBox engines = FindAll<ListBox>(view).Single(static list => AutomationId(list) == "EngineList");
 
 			Assert.AreEqual(272, engines.ActualWidth, "The engine list is 272 px wide (the grid is 272 / 24 / 544).");
-			Assert.AreEqual(6, engines.Items.Count);
+			Assert.IsTrue(page.Engines.Count > 1, "The catalog offers several engines.");
+			Assert.AreEqual(page.Engines.Count, engines.Items.Count, "The list has a row for every engine that new projects are offered.");
 
 			TextBox name = FindAll<TextBox>(view).Single(static box => AutomationId(box) == "NewName");
 			TextBox location = FindAll<TextBox>(view).Single(static box => AutomationId(box) == "NewLocation");

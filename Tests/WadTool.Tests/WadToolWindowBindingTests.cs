@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using TestSupport;
 using TombLib.Workbench.Wpf.Commands;
 using WadTool.Commands;
@@ -31,11 +32,18 @@ public class WadToolWindowBindingTests
             var items = Descendants(window).OfType<DependencyObject>().ToList();
             var withCommand = items.Where(static item => item is MenuItem { Command: not null } or Button { Command: not null }).ToList();
 
+            // The agent items belong to the models that every tool of the suite shares: Copy agent setup of the switch and Stop of the status indicator.
+            ICommand[] sharedAgentCommands = [window.AgentSwitch.CopySetupCommand, window.AgentStatus.StopCommand];
+
             Assert.IsTrue(withCommand.Count >= 30, "The menus and the toolbars were found: " + withCommand.Count);
+            Assert.IsTrue(withCommand.OfType<MenuItem>().Any(item => ReferenceEquals(item.Command, window.AgentSwitch.CopySetupCommand)), "The Tools menu copies the agent setup.");
 
             foreach (var item in withCommand)
             {
                 var command = item is MenuItem menuItem ? menuItem.Command : ((Button)item).Command;
+
+                if (sharedAgentCommands.Contains(command))
+                    continue;
 
                 Assert.IsTrue(command is HostCommand or SelectionActionCommand, item.GetType().Name + " is bound to " + command.GetType().Name + ", not to a command of the host.");
             }

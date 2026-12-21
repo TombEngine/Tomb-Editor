@@ -860,6 +860,7 @@
         "TombIDE/TombIDE/Views/StartPageView.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
+        "TombLib/TombLib.Workbench.Wpf.Hosting/AgentBridge/AgentStatusIndicator.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Keeps its old name; read by the hosts and the bridge only."

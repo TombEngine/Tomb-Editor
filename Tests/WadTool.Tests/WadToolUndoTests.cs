@@ -505,6 +505,7 @@ public class WadToolUndoTests
             AddAnimationArguments addAnimation => Run(host, id, addAnimation),
             DeleteAnimationArguments deleteAnimation => Run(host, id, deleteAnimation),
             SetAnimationPropertiesArguments animationProperties => Run(host, id, animationProperties),
+            ImportAnimationArguments importAnimation => Run(host, id, importAnimation),
             _ => throw new AssertFailedException("The case has arguments of a type that the test does not know.")
         };
 
