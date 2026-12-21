@@ -25,15 +25,15 @@ public sealed class PanelRenderingAnimationEditorTests
         {
             using var scope = new ToolScope();
             var tool = scope.Tool;
-            tool.Configuration.AnimationEditor_ShowGizmo = true;
+            scope.Configuration.AnimationEditor_ShowGizmo = true;
             var moveable = CreateMoveable();
             var wad = new Wad2();
             wad.Moveables.Add(moveable.Id, moveable);
             scope.Destination = wad;
-            var editor = new AnimationEditor(tool, wad, moveable.Id);
+            var editor = new AnimationEditor(tool, scope.Configuration, scope.Notifications, wad, moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();
-            panel.InitializeRendering(editor, null);
+            panel.InitializeRendering(editor, scope.Configuration, null);
             panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
             var window = new Window
             {
@@ -56,7 +56,7 @@ public sealed class PanelRenderingAnimationEditorTests
                 };
 
                 var size = panel.ClientSize;
-                float offset = tool.Configuration.GizmoAnimationEditor_Size / MathF.Sqrt(2.0f);
+                float offset = scope.Configuration.GizmoAnimationEditor_Size / MathF.Sqrt(2.0f);
                 var projected = Vector4.Transform(new Vector4(offset, offset, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
                 int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
                 int y = (int)Math.Round((1.0f - projected.Y / projected.W) * size.Height * 0.5f);
@@ -73,11 +73,11 @@ public sealed class PanelRenderingAnimationEditorTests
                 Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
                 Click();
                 Assert.AreEqual(1, picks);
-                tool.Configuration.AnimationEditor_ShowGizmo = false;
+                scope.Configuration.AnimationEditor_ShowGizmo = false;
                 Click();
                 Assert.AreEqual(1, picks);
 
-                tool.Configuration.AnimationEditor_ShowGizmo = true;
+                scope.Configuration.AnimationEditor_ShowGizmo = true;
                 var rotation = editor.CurrentKeyFrame.Quaternions[0];
                 SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
                 Assert.AreEqual(2, picks);
@@ -126,15 +126,15 @@ public sealed class PanelRenderingAnimationEditorTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
-            scope.Tool.Configuration.AnimationEditor_ShowGizmo = false;
+            scope.Configuration.AnimationEditor_ShowGizmo = false;
             var moveable = CreateMoveable();
             var wad = new Wad2();
             wad.Moveables.Add(moveable.Id, moveable);
             scope.Destination = wad;
-            var editor = new AnimationEditor(scope.Tool, wad, moveable.Id);
+            var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, wad, moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();
-            panel.InitializeRendering(editor, null);
+            panel.InitializeRendering(editor, scope.Configuration, null);
             panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
             var window = new Window
             {

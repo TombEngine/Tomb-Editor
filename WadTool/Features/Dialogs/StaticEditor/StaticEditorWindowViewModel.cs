@@ -17,6 +17,7 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
+using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.StaticEditor;
 
@@ -30,6 +31,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     private readonly WadToolClass _tool;
+    private readonly Configuration _configuration;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
     private readonly Wad2 _wad;
     private readonly WadStatic _static;
@@ -80,12 +82,13 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     public ObservableCollection<StaticLightItem> Lights { get; } = new();
     public ObservableCollection<string> SoundIds { get; } = new();
 
-    /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
-    public event Action<string, PopupType>? MessageRaised;
+    /// <summary>Gets the notifications of the editor, which its window shows as a popup over the 3D view.</summary>
+    public NotificationService Notifications { get; } = new();
 
-    public StaticEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadStatic staticMesh)
+    public StaticEditorWindowViewModel(WadToolClass tool, Configuration configuration, Wad2 wad, WadStatic staticMesh)
     {
         _tool = tool;
+        _configuration = configuration;
         _wad = wad;
         _static = staticMesh.Clone();
 
@@ -105,8 +108,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     {
         _panel = panel;
 
-        panel.InitializeRendering(_tool);
-        panel.Configuration = _tool.Configuration;
+        panel.InitializeRendering(_tool, _configuration);
         panel.Static = _static;
         panel.DrawGrid = true;
         panel.DrawGizmo = true;
@@ -143,10 +145,6 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
                 UpdateLightUI();
                 _static.Version = DataVersion.GetNext();
                 _panel?.Invalidate();
-                break;
-
-            case WadToolClass.MessageEvent message:
-                MessageRaised?.Invoke(message.Message, message.Type);
                 break;
         }
     }
@@ -614,7 +612,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel?.Static?.Mesh is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad, _static.Mesh.Clone());
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _configuration, _tool.DestinationWad, _static.Mesh.Clone());
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -631,7 +629,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        var mesh = WadActions.ImportMesh(_tool, Owner);
+        var mesh = WadActions.ImportMesh(_tool, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -648,7 +646,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void ExportMesh() => WadActions.ExportMesh(_static.Mesh, _tool, Owner);
+    private void ExportMesh() => WadActions.ExportMesh(_static.Mesh, _tool, _configuration, Notifications, Owner);
 
     [RelayCommand]
     private void ResetShatterAttributes()

@@ -13,6 +13,7 @@ using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
 using WadTool.History;
+using WadTool.Notifications;
 using WadTool.Services;
 using WadTool.Settings;
 
@@ -121,6 +122,9 @@ internal sealed class WadToolTestHost : IDisposable
     public ServiceProvider Provider { get; }
 
     public WadToolClass Tool => Provider.GetRequiredService<WadToolClass>();
+
+    /// <summary>Gets the notifications of the main window, whose messages the window shows.</summary>
+    public NotificationService Notifications => Provider.GetRequiredService<NotificationService>();
 
     public CommandHost Host => Provider.GetRequiredService<CommandHost>();
 

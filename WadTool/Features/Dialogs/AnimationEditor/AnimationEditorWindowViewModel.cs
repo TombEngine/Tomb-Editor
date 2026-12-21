@@ -12,6 +12,7 @@ using System.Numerics;
 using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -20,6 +21,7 @@ using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
 using WadTool.Features.Dialogs.StateChangesEditor;
+using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -128,12 +130,16 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     public event EventHandler? NameFocusRequested;
 
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
-    public WadTool.Configuration Configuration => _editor.Tool.Configuration;
+    public WadTool.Configuration Configuration { get; }
 
-    public AnimationEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadMoveableId id)
+    /// <summary>Gets the notifications of the editor, which it shows as a popup over the 3D view.</summary>
+    public NotificationService Notifications { get; } = new();
+
+    public AnimationEditorWindowViewModel(WadToolClass tool, WadTool.Configuration configuration, Wad2 wad, WadMoveableId id)
     {
         _moveableId = id;
-        _editor = new AnimationEditor(tool, wad, id);
+        Configuration = configuration;
+        _editor = new AnimationEditor(tool, configuration, Notifications, wad, id);
         Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
 
         // Max state value in TR5 was 137 but just in case.
@@ -156,34 +162,34 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _timeline = timeline;
         _bezier = bezier;
 
-        panel.Configuration = _editor.Tool.Configuration;
-
         WadMoveable skin;
         var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_editor.Wad.GameVersion, _moveableId.TypeId));
         skin = _editor.Wad.Moveables.ContainsKey(skinId) ? _editor.Wad.Moveables[skinId] : _editor.Wad.Moveables[_moveableId];
-        panel.InitializeRendering(_editor, skin);
+        panel.InitializeRendering(_editor, Configuration, skin);
 
         _playTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = PlayStep };
         _playTimer.Tick += (_, _) => OnPlayTimerTick();
 
         _editor.Tool.EditorEventRaised += OnEditorEventRaised;
+        _editor.Tool.UndoManager.MessageSent += OnUndoMessageSent;
+        Notifications.Posted += OnNotificationPosted;
 
         IsTombEngine = _editor.Wad.GameVersion == TRVersion.Game.TombEngine;
 
-        if (!IsTombEngine && _editor.Tool.Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
-            _editor.Tool.Configuration.AnimationEditor_SoundPreviewType = SoundPreviewType.Land;
+        if (!IsTombEngine && Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
+            Configuration.AnimationEditor_SoundPreviewType = SoundPreviewType.Land;
 
         _allowUpdate = false;
-        ChainPlayback = _editor.Tool.Configuration.AnimationEditor_ChainPlayback;
-        SoundPreview = _editor.Tool.Configuration.AnimationEditor_SoundPreview && _editor.Tool.ReferenceLevel is not null;
+        ChainPlayback = Configuration.AnimationEditor_ChainPlayback;
+        SoundPreview = Configuration.AnimationEditor_SoundPreview && _editor.Tool.ReferenceLevel is not null;
         UpdateSoundCondition();
-        ScrollGrid = _editor.Tool.Configuration.AnimationEditor_ScrollGrid;
-        RestoreGridHeight = _editor.Tool.Configuration.AnimationEditor_RecoverGridAfterPositionChange;
-        SmoothAnimation = _editor.Tool.Configuration.AnimationEditor_SmoothAnimation;
-        ShowGizmo = _editor.Tool.Configuration.AnimationEditor_ShowGizmo;
-        ShowGrid = _editor.Tool.Configuration.AnimationEditor_ShowGrid;
-        ShowCollisionBox = _editor.Tool.Configuration.AnimationEditor_ShowCollisionBox;
-        ShowSkin = _editor.Tool.Configuration.AnimationEditor_ShowSkin;
+        ScrollGrid = Configuration.AnimationEditor_ScrollGrid;
+        RestoreGridHeight = Configuration.AnimationEditor_RecoverGridAfterPositionChange;
+        SmoothAnimation = Configuration.AnimationEditor_SmoothAnimation;
+        ShowGizmo = Configuration.AnimationEditor_ShowGizmo;
+        ShowGrid = Configuration.AnimationEditor_ShowGrid;
+        ShowCollisionBox = Configuration.AnimationEditor_ShowCollisionBox;
+        ShowSkin = Configuration.AnimationEditor_ShowSkin;
         _allowUpdate = true;
 
         Bones.Clear();
@@ -208,6 +214,8 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     {
         if (_playTimer is not null) _playTimer.Stop();
         _editor.Tool.EditorEventRaised -= OnEditorEventRaised;
+        _editor.Tool.UndoManager.MessageSent -= OnUndoMessageSent;
+        Notifications.Posted -= OnNotificationPosted;
         _editor.Tool.UndoManager.ClearAll();
         _popup.Dispose();
     }
@@ -260,17 +268,21 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             UpdateReferenceLevel();
 
         if (obj is WadToolClass.AnimationEditorStateChangeEvent stateChange &&
-            _playTimer is not null && _playTimer.IsEnabled && _editor.Tool.Configuration.AnimationEditor_ChainPlayback)
+            _playTimer is not null && _playTimer.IsEnabled && Configuration.AnimationEditor_ChainPlayback)
         {
             _chainedIncomingAnimation = stateChange.NextAnimation;
             _chainedIncomingFrame = stateChange.NextFrame;
             _chainedIncomingFrameRange = stateChange.FrameRange;
             _blendState.SetPendingBlend(stateChange.BlendFrames, stateChange.BlendCurve);
         }
-
-        if (obj is WadToolClass.MessageEvent message)
-            ShowPopup(message.Message, message.Type);
     }
+
+    private void OnNotificationPosted(Notification notification)
+        => ShowPopup(notification.Text, notification.Type);
+
+    // The undo stack tells why it ignored an undo or a redo of this editor.
+    private void OnUndoMessageSent(object? sender, UndoManager.UndoManagerMessageEventArgs e)
+        => ShowPopup(e.Message, PopupType.Warning);
 
     /// <summary>A click on the animation list resets the chained playback start and the grid position.</summary>
     public void ResetChainedPlaybackStart()
@@ -351,7 +363,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             _panel.Model.BuildAnimationPose(_editor.CurrentKeyFrame);
 
         // Continue scrolling the grid if we're in chain playback mode.
-        if (!(_editor.Tool.Configuration.AnimationEditor_ChainPlayback && IsPlaying))
+        if (!(Configuration.AnimationEditor_ChainPlayback && IsPlaying))
             _panel.GridPosition = Vector3.Zero;
 
         _panel.Invalidate();

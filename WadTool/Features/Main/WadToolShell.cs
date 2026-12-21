@@ -8,8 +8,10 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using WadTool.History;
+using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
+using WadTool.Settings;
 
 namespace WadTool.Features.Main;
 
@@ -33,7 +35,7 @@ public enum WadObjectKind
 /// <remarks>
 /// <para>
 /// The methods of the first group open dialogs (through <see cref="IWadToolDialogs"/>, also the pickers of the files, and the operations of <see cref="WadActions"/>, which keep the other dialogs of their own) and
-/// report to the user by messages. The methods of the second group (the operations on object ids, <see cref="ConvertLighting"/> and the ones after it) show nothing: they change
+/// report to the user through the notifications of the main window. The methods of the second group (the operations on object ids, <see cref="ConvertLighting"/> and the ones after it) show nothing: they change
 /// the destination wad, tell the tool object about it, return what they did and throw <see cref="InvalidOperationException"/> when they cannot.
 /// </para>
 /// <para>
@@ -44,6 +46,8 @@ public enum WadObjectKind
 public sealed class WadToolShell : IDisposable
 {
     private readonly WadToolClass _tool;
+    private readonly WadToolSettingsSession _settings;
+    private readonly INotificationService _notifications;
     private readonly IWadToolDialogs _dialogs;
     private readonly WadHistory _history;
     private readonly UserRunActivity _activity;
@@ -51,12 +55,16 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
     /// <param name="tool">The tool object whose wads the operations change.</param>
+    /// <param name="settings">The settings session: the configuration that the operations read and the list of the recent wads.</param>
+    /// <param name="notifications">The notifications of the main window, which the interactive operations report to.</param>
     /// <param name="dialogs">The dialogs and windows that the interactive operations open.</param>
     /// <param name="history">The undo history of the destination wad, which every operation that changes the wad records its step in.</param>
     /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
-    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs, WadHistory history, UserRunActivity activity)
+    public WadToolShell(WadToolClass tool, WadToolSettingsSession settings, INotificationService notifications, IWadToolDialogs dialogs, WadHistory history, UserRunActivity activity)
     {
         _tool = tool;
+        _settings = settings;
+        _notifications = notifications;
         _dialogs = dialogs;
         _history = history;
         _activity = activity;
@@ -91,7 +99,7 @@ public sealed class WadToolShell : IDisposable
             return false;
 
         if (choice == MessageBoxOutcome.Yes)
-            WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, false, _dialogs);
+            WadActions.SaveWad(_tool, _settings, _notifications, _dialogs.Owner, _tool.DestinationWad, false, _dialogs);
 
         return true;
     }
@@ -111,9 +119,9 @@ public sealed class WadToolShell : IDisposable
             return;
 
         if (string.IsNullOrWhiteSpace(path))
-            WadActions.LoadWadOpenFileDialog(_tool, _dialogs.Owner, true, _dialogs);
+            WadActions.LoadWadOpenFileDialog(_tool, _settings, _notifications, _dialogs.Owner, true, _dialogs);
         else
-            WadActions.LoadWad(_tool, _dialogs.Owner, true, path);
+            WadActions.LoadWad(_tool, _settings, _notifications, _dialogs.Owner, true, path);
     }
 
     /// <summary>Opens a wad as the source.</summary>
@@ -121,19 +129,19 @@ public sealed class WadToolShell : IDisposable
     public void OpenSource(string? path = null)
     {
         if (string.IsNullOrWhiteSpace(path))
-            WadActions.LoadWadOpenFileDialog(_tool, _dialogs.Owner, false, _dialogs);
+            WadActions.LoadWadOpenFileDialog(_tool, _settings, _notifications, _dialogs.Owner, false, _dialogs);
         else
-            WadActions.LoadWad(_tool, _dialogs.Owner, false, path);
+            WadActions.LoadWad(_tool, _settings, _notifications, _dialogs.Owner, false, path);
     }
 
     /// <summary>Saves the destination wad.</summary>
     /// <param name="saveAs"><see langword="true"/> to ask for the file even when the wad has one.</param>
     public void Save(bool saveAs)
-        => WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, saveAs, _dialogs);
+        => WadActions.SaveWad(_tool, _settings, _notifications, _dialogs.Owner, _tool.DestinationWad, saveAs, _dialogs);
 
     /// <summary>Clears the list of the recent wads.</summary>
     public void ClearRecentFiles()
-        => _tool.Settings.ClearRecentFiles();
+        => _settings.ClearRecentFiles();
 
     /// <summary>Closes the main window, which asks about unsaved changes.</summary>
     public void Exit()
@@ -142,11 +150,11 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Loads the reference level.</summary>
     /// <param name="path">The project to load, or <see langword="null"/> to ask the user with the file dialog.</param>
     public void LoadReference(string? path = null)
-        => WadActions.LoadReferenceLevel(_tool, _dialogs.Owner, string.IsNullOrWhiteSpace(path) ? null : path);
+        => WadActions.LoadReferenceLevel(_tool, _settings.Configuration, _dialogs.Owner, string.IsNullOrWhiteSpace(path) ? null : path);
 
     /// <summary>Unloads the reference level.</summary>
     public void UnloadReference()
-        => WadActions.UnloadReferenceLevel(_tool);
+        => WadActions.UnloadReferenceLevel(_tool, _settings.Configuration);
 
     /// <summary>Creates a new object in a slot that the user chooses, and selects it.</summary>
     /// <param name="kind">The kind of the object.</param>
@@ -161,7 +169,7 @@ public sealed class WadToolShell : IDisposable
 
         var result = _history.RunRecordedAfterAsking(
             "StepCreateObject",
-            begin => WadActions.CreateObject(_tool, initial, _dialogs, begin));
+            begin => WadActions.CreateObject(_tool, _notifications, initial, _dialogs, begin));
 
         if (result is not null)
             _dialogs.SelectInDestinationTree([result]);
@@ -176,11 +184,11 @@ public sealed class WadToolShell : IDisposable
     /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
     /// </remarks>
     public void EditObject()
-        => _history.RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _dialogs.Owner));
+        => _history.RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _settings.Configuration, _notifications, _dialogs.Owner));
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
     public void EditSkeleton()
-        => _history.RunUnrecorded("BarrierEditSkeleton", () => WadActions.EditSkeleton(_tool, _dialogs.Owner));
+        => _history.RunUnrecorded("BarrierEditSkeleton", () => WadActions.EditSkeleton(_tool, _settings.Configuration, _dialogs.Owner));
 
     /// <summary>Opens the Lua properties of the destination wad.</summary>
     /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
@@ -188,7 +196,7 @@ public sealed class WadToolShell : IDisposable
     {
         var focus = focusSelected ? _tool.DestinationWad?.TryGet(_tool.MainSelection?.Id)?.Id : null;
 
-        _history.RunUnrecorded("BarrierEditProperties", () => WadActions.EditLuaProperties(_tool, _dialogs.Owner, focus));
+        _history.RunUnrecorded("BarrierEditProperties", () => WadActions.EditLuaProperties(_tool, _notifications, _dialogs.Owner, focus));
     }
 
     /// <summary>Opens the mesh editor on the selected object.</summary>
@@ -215,7 +223,7 @@ public sealed class WadToolShell : IDisposable
     public void ShowOptions()
     {
         _dialogs.ShowOptions();
-        _tool.UndoManager.Resize(_tool.Configuration.AnimationEditor_UndoDepth);
+        _tool.UndoManager.Resize(_settings.Configuration.AnimationEditor_UndoDepth);
     }
 
     /// <summary>Opens the About window.</summary>
@@ -225,7 +233,7 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Asks for a new slot for the selected object and moves it there.</summary>
     public void ChangeSlot()
     {
-        var result = _history.RunRecordedAfterAsking("StepChangeSlot", begin => WadActions.ChangeSlot(_tool, _dialogs, begin));
+        var result = _history.RunRecordedAfterAsking("StepChangeSlot", begin => WadActions.ChangeSlot(_tool, _notifications, _dialogs, begin));
 
         if (result is not null)
             _dialogs.SelectInDestinationTree([result]);
@@ -253,11 +261,11 @@ public sealed class WadToolShell : IDisposable
         var ids = _tool.GetSelectedObjects(WadArea.Source);
         var result = _history.RunRecordedAfterAsking(
             "StepCopyObjects",
-            begin => WadActions.CopyObject(_tool, [.. ids], otherSlot, _dialogs, begin));
+            begin => WadActions.CopyObject(_tool, _settings.Configuration, _notifications, [.. ids], otherSlot, _dialogs, begin));
 
         if (result is null)
         {
-            _tool.SendMessage("No objects were copied.", PopupType.Info);
+            _notifications.Notify("No objects were copied.", PopupType.Info);
         }
         else if (result.Count > 0)
         {
@@ -265,7 +273,7 @@ public sealed class WadToolShell : IDisposable
         }
         else
         {
-            _tool.SendMessage("No objects were copied because they are already in different slots.", PopupType.Warning);
+            _notifications.Notify("No objects were copied because they are already in different slots.", PopupType.Warning);
         }
     }
 
@@ -275,10 +283,10 @@ public sealed class WadToolShell : IDisposable
         var owner = _dialogs.Owner;
         var converted = WadActions.ConvertWad2ToTombEngine(_tool, owner, _tool.DestinationWad);
 
-        if (WadActions.SaveWad(_tool, owner, converted, true, _dialogs))
+        if (WadActions.SaveWad(_tool, _settings, _notifications, owner, converted, true, _dialogs))
         {
-            WadActions.LoadWad(_tool, owner, true, converted.FileName);
-            _tool.SendMessage("Destination wad was converted and saved to " + converted.FileName + ".", PopupType.Info);
+            WadActions.LoadWad(_tool, _settings, _notifications, owner, true, converted.FileName);
+            _notifications.Notify("Destination wad was converted and saved to " + converted.FileName + ".", PopupType.Info);
         }
     }
 

@@ -33,8 +33,10 @@ using WadTool.Features.Dialogs.NewWad2;
 using WadTool.Features.Dialogs.SkeletonEditor;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
 using WadTool.Features.Dialogs.StaticEditor;
+using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
+using WadTool.Settings;
 
 namespace WadTool
 {
@@ -42,7 +44,7 @@ namespace WadTool
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-        public static void LoadWad(WadToolClass tool, IWindowOwner owner, bool destination, string fileName)
+        public static void LoadWad(WadToolClass tool, WadToolSettingsSession settings, INotificationService notifications, IWindowOwner owner, bool destination, string fileName)
         {
             bool isWad2 = Path.GetExtension(fileName).ToLower() == ".wad2";
 
@@ -50,11 +52,11 @@ namespace WadTool
             Wad2 newWad = null;
             try
             {
-                newWad = Wad2.ImportFromFile(fileName, true, new GraphicalDialogHandler(owner), tool.Configuration.Tool_AllowTRNGDecryption);
+                newWad = Wad2.ImportFromFile(fileName, true, new GraphicalDialogHandler(owner), settings.Configuration.Tool_AllowTRNGDecryption);
 
                 if (newWad.HasUnknownData)
                 {
-                    tool.SendMessage("Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool.", PopupType.Warning);
+                    notifications.Notify("Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool.", PopupType.Warning);
                 }
             }
             catch (OperationCanceledException)
@@ -64,7 +66,7 @@ namespace WadTool
             catch (Exception exc)
             {
                 logger.Info(exc, "Unable to load " + (destination ? "destination" : "source") + " file from '" + fileName + "'.");
-                tool.SendMessage("Loading the file failed! \n" + exc.Message, PopupType.Error);
+                notifications.Notify("Loading the file failed! \n" + exc.Message, PopupType.Error);
                 return;
             }
 
@@ -73,7 +75,7 @@ namespace WadTool
             {
                 tool.DestinationWad = newWad;
                 tool.ToggleUnsavedChanges(false);
-                tool.Settings.AddRecentFile(fileName);
+                settings.AddRecentFile(fileName);
             }
             else
             {
@@ -86,7 +88,7 @@ namespace WadTool
             }
         }
 
-        public static void LoadWadOpenFileDialog(WadToolClass tool, IWindowOwner owner, bool destination, IWadToolDialogs dialogs = null)
+        public static void LoadWadOpenFileDialog(WadToolClass tool, WadToolSettingsSession settings, INotificationService notifications, IWindowOwner owner, bool destination, IWadToolDialogs dialogs = null)
         {
             // Ask for the file: through the dialogs of the program when the caller has them, so a test can answer
             string previousFilePath = destination ? tool.DestinationWad?.FileName : tool.SourceWad?.FileName;
@@ -97,14 +99,14 @@ namespace WadTool
             if (path is null)
                 return;
 
-            LoadWad(tool, owner, destination, path);
+            LoadWad(tool, settings, notifications, owner, destination, path);
         }
 
-        public static bool SaveWad(WadToolClass tool, IWindowOwner owner, Wad2 wadToSave, bool ask, IWadToolDialogs dialogs = null)
+        public static bool SaveWad(WadToolClass tool, WadToolSettingsSession settings, INotificationService notifications, IWindowOwner owner, Wad2 wadToSave, bool ask, IWadToolDialogs dialogs = null)
         {
             if (wadToSave is null)
             {
-                tool.SendMessage("You have no wad opened. Nothing to save.", PopupType.Warning);
+                notifications.Notify("You have no wad opened. Nothing to save.", PopupType.Warning);
                 return false;
             }
 
@@ -143,7 +145,7 @@ namespace WadTool
                 // Immediately reload new wad, if it wasn't saved before (new or imported)
                 if (wadToSave.FileName is null)
                 {
-                    LoadWad(tool, owner, true, outPath);
+                    LoadWad(tool, settings, notifications, owner, true, outPath);
                 }
 
                 // Update last actual filename and call global event to update UI etc
@@ -153,13 +155,13 @@ namespace WadTool
                 // Update recent files
                 if (tool.DestinationWad.FileName != outPath)
                 {
-                    tool.Settings.AddRecentFile(outPath);
+                    settings.AddRecentFile(outPath);
                 }
             }
             catch (Exception exc)
             {
                 logger.Warn(exc, "Unable to save to '" + outPath + "'");
-                tool.SendMessage("Unable to save to '" + outPath + "'.   " + exc, PopupType.Error);
+                notifications.Notify("Unable to save to '" + outPath + "'.   " + exc, PopupType.Error);
                 return false;
             }
 
@@ -178,7 +180,7 @@ namespace WadTool
             tool.ToggleUnsavedChanges(false);
         }
 
-        public static bool LoadReferenceLevel(WadToolClass tool, IWindowOwner owner, string path = null)
+        public static bool LoadReferenceLevel(WadToolClass tool, Configuration configuration, IWindowOwner owner, string path = null)
         {
             if (string.IsNullOrEmpty(path))
             {
@@ -192,7 +194,7 @@ namespace WadTool
 
             if (tool.ReferenceLevel is not null)
             {
-                tool.Configuration.Tool_ReferenceProject = path;
+                configuration.Tool_ReferenceProject = path;
                 return true;
             }
             else
@@ -201,13 +203,13 @@ namespace WadTool
             }
         }
 
-        public static void UnloadReferenceLevel(WadToolClass tool)
+        public static void UnloadReferenceLevel(WadToolClass tool, Configuration configuration)
         {
             tool.ReferenceLevel = null;
-            tool.Configuration.Tool_ReferenceProject = string.Empty;
+            configuration.Tool_ReferenceProject = string.Empty;
         }
 
-        public static IWadObjectId? ChangeSlot(WadToolClass tool, IWadToolDialogs dialogs, Action beforeChange)
+        public static IWadObjectId? ChangeSlot(WadToolClass tool, INotificationService notifications, IWadToolDialogs dialogs, Action beforeChange)
         {
             if (tool.MainSelection?.WadArea == WadArea.Source)
                 return null;
@@ -216,7 +218,7 @@ namespace WadTool
             IWadObject wadObject = wad?.TryGet(tool.MainSelection?.Id);
             if (wad is null || wadObject is null)
             {
-                tool.SendMessage("You must have an object selected", PopupType.Error);
+                notifications.Notify("You must have an object selected", PopupType.Error);
                 return null;
             }
 
@@ -231,7 +233,7 @@ namespace WadTool
 
             if (wad.Contains(newId))
             {
-                tool.SendMessage("The slot " + newId.ToString(wad.GameVersion) + " is already occupied.", PopupType.Error);
+                notifications.Notify("The slot " + newId.ToString(wad.GameVersion) + " is already occupied.", PopupType.Error);
                 return null;
             }
 
@@ -292,6 +294,8 @@ namespace WadTool
 
         public static List<IWadObjectId>? CopyObject(
             WadToolClass tool,
+            Configuration configuration,
+            INotificationService notifications,
             List<IWadObjectId> objectIdsToMove,
             bool alwaysChooseId,
             IWadToolDialogs dialogs,
@@ -315,7 +319,7 @@ namespace WadTool
 
             if (destinationWad is null || sourceWad is null || objectIdsToMove.Count == 0)
             {
-                tool.SendMessage("You must have two wads loaded and at least one source object selected.", PopupType.Error);
+                notifications.Notify("You must have two wads loaded and at least one source object selected.", PopupType.Error);
                 return null;
             }
 
@@ -498,7 +502,7 @@ namespace WadTool
 
                 // Optionally consolidate the just-copied objects' textures into shared pages, so
                 // textures coming out of legacy/TR files don't pile up as per-object duplicates.
-                if (tool.Configuration.Tool_AutoConsolidateTexturesOnCopy)
+                if (configuration.Tool_AutoConsolidateTexturesOnCopy)
                 {
                     var copiedMeshes = WadObjectOperations.GatherObjectMeshes(destinationWad, copiedIds, out _);
                     WadMesh.ConsolidateTextures(copiedMeshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
@@ -521,12 +525,12 @@ namespace WadTool
 
             // Indicate that object is copied
             string infoString = (objectIdsToMove.Count == 1 ? "Object" : "Objects") + " successfully copied.";
-            tool.SendMessage(infoString, PopupType.Info);
+            notifications.Notify(infoString, PopupType.Info);
 
             return newIds.ToList();
         }
 
-        public static void EditObject(WadToolClass tool, IWindowOwner owner)
+        public static void EditObject(WadToolClass tool, Configuration configuration, INotificationService notifications, IWindowOwner owner)
         {
             Wad2 wad = tool.GetWad(tool.MainSelection?.WadArea);
             var wadObject = wad?.TryGet(tool.MainSelection?.Id);
@@ -536,14 +540,14 @@ namespace WadTool
 
             if (wad is null)
             {
-                tool.SendMessage("You must have a wad loaded and an object selected.", PopupType.Error);
+                notifications.Notify("You must have a wad loaded and an object selected.", PopupType.Error);
                 return;
             }
 
             // Choose behavior
             if (wadObject is WadStatic)
             {
-                var staticViewModel = new StaticEditorWindowViewModel(tool, wad, (WadStatic)wadObject);
+                var staticViewModel = new StaticEditorWindowViewModel(tool, configuration, wad, (WadStatic)wadObject);
                 DialogHost.Show(staticViewModel, owner);
 
                 if (staticViewModel.DialogResult != true)
@@ -553,7 +557,7 @@ namespace WadTool
             }
             else if (wadObject is WadMoveable)
             {
-                var animViewModel = new AnimationEditorWindowViewModel(tool, wad, ((WadMoveable)wadObject).Id);
+                var animViewModel = new AnimationEditorWindowViewModel(tool, configuration, wad, ((WadMoveable)wadObject).Id);
                 DialogHost.Show(animViewModel, owner);
 
                 if (animViewModel.DialogResult != true)
@@ -573,11 +577,11 @@ namespace WadTool
             }
         }
 
-        public static void EditLuaProperties(WadToolClass tool, IWindowOwner owner, IWadObjectId focusObjectId = null)
+        public static void EditLuaProperties(WadToolClass tool, INotificationService notifications, IWindowOwner owner, IWadObjectId focusObjectId = null)
         {
             if (tool.DestinationWad is null)
             {
-                tool.SendMessage("No destination wad is loaded.", PopupType.Info);
+                notifications.Notify("No destination wad is loaded.", PopupType.Info);
                 return;
             }
 
@@ -585,12 +589,12 @@ namespace WadTool
             DialogHost.Show(luaViewModel, owner);
         }
 
-        public static IWadObjectId? CreateObject(WadToolClass tool, IWadObject initialWadObject, IWadToolDialogs dialogs, Action beforeChange)
+        public static IWadObjectId? CreateObject(WadToolClass tool, INotificationService notifications, IWadObject initialWadObject, IWadToolDialogs dialogs, Action beforeChange)
         {
             Wad2 destinationWad = tool.DestinationWad;
             if (destinationWad is null)
             {
-                tool.SendMessage("You must have a destination wad opened.", PopupType.Error);
+                notifications.Notify("You must have a destination wad opened.", PopupType.Error);
                 return null;
             }
 
@@ -603,7 +607,7 @@ namespace WadTool
 
             if (destinationWad.Contains(newId))
             {
-                tool.SendMessage("The slot " + newId.ToString(destinationWad.GameVersion) + " is already occupied.", PopupType.Error);
+                notifications.Notify("The slot " + newId.ToString(destinationWad.GameVersion) + " is already occupied.", PopupType.Error);
                 return null;
             }
 
@@ -761,7 +765,7 @@ namespace WadTool
             }
         }
 
-        public static WadAnimation ImportAnimationFromXml(WadToolClass tool, string fileName)
+        public static WadAnimation ImportAnimationFromXml(INotificationService notifications, string fileName)
         {
             try
             {
@@ -770,7 +774,7 @@ namespace WadTool
             }
             catch (Exception exc)
             {
-                tool.SendMessage("Unknown error while importing animation! Possible reason: not valid XML format.", PopupType.Error);
+                notifications.Notify("Unknown error while importing animation! Possible reason: not valid XML format.", PopupType.Error);
                 logger.Warn(exc, "'ImportAnimationFromXml' failed.");
                 return null;
             }
@@ -787,7 +791,7 @@ namespace WadTool
             return read.Animation;
         }
 
-        public static WadAnimation ImportAnimationFromModel(WadToolClass tool, IWindowOwner owner, int nodeCount, string fileName)
+        public static WadAnimation ImportAnimationFromModel(Configuration configuration, INotificationService notifications, IWindowOwner owner, int nodeCount, string fileName)
         {
             IOModel tmpModel = null;
 
@@ -799,7 +803,7 @@ namespace WadTool
                     new() { ProcessAnimations = true, ProcessGeometry = false }
                 );
 
-                viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedAnimationPresetName);
+                viewModel.SelectPreset(configuration.GeometryIO_LastUsedAnimationPresetName);
 
                 string resultingExtension = Path.GetExtension(fileName).ToLowerInvariant();
 
@@ -808,7 +812,7 @@ namespace WadTool
                 if (viewModel.DialogResult != true)
                     return null;
 
-                tool.Configuration.GeometryIO_LastUsedAnimationPresetName = viewModel.SelectedPreset?.Name;
+                configuration.GeometryIO_LastUsedAnimationPresetName = viewModel.SelectedPreset?.Name;
 
                 var settings = viewModel.GetCurrentSettings();
                 var importer = BaseGeometryImporter.CreateForFile(fileName, settings, null);
@@ -817,20 +821,20 @@ namespace WadTool
                 // We don't support animation importing from custom-written mqo importer yet...
                 if (importer is MetasequoiaImporter)
                 {
-                    tool.SendMessage("Metasequoia importer isn't currently supported.", PopupType.Error);
+                    notifications.Notify("Metasequoia importer isn't currently supported.", PopupType.Error);
                     return null;
                 }
 
                 // If no animations, return null
                 if (tmpModel.Animations.Count == 0)
                 {
-                    tool.SendMessage("Selected file has no supported animations!", PopupType.Error);
+                    notifications.Notify("Selected file has no supported animations!", PopupType.Error);
                     return null;
                 }
             }
             catch (Exception ex)
             {
-                tool.SendMessage("Unknown error while importing animation. \n" + ex?.Message, PopupType.Error);
+                notifications.Notify("Unknown error while importing animation. \n" + ex?.Message, PopupType.Error);
                 logger.Warn(ex, "'ImportAnimationFromModel' failed.");
                 return null;
             }
@@ -855,35 +859,35 @@ namespace WadTool
             // Integrity check, for cases when something totally went wrong with assimp
             if (animToImport is null)
             {
-                tool.SendMessage("Animation importer encountered serious error. No animation imported.", PopupType.Error);
+                notifications.Notify("Animation importer encountered serious error. No animation imported.", PopupType.Error);
                 return null;
             }
 
             // Integrity check, is there any valid frames?
             if (animToImport.Frames.Count <= 0)
             {
-                tool.SendMessage("Selected animation has no frames!", PopupType.Error);
+                notifications.Notify("Selected animation has no frames!", PopupType.Error);
                 return null;
             }
 
             // Integrity check, number of bones = number of nodes?
             if (animToImport.NumNodes != nodeCount)
             {
-                tool.SendMessage("Selected animation has different number of bones!", PopupType.Error);
+                notifications.Notify("Selected animation has different number of bones!", PopupType.Error);
                 return null;
             }
 
             return AnimationFile.FromModel(animToImport);
         }
 
-        public static void EditSkeleton(WadToolClass tool, IWindowOwner owner)
+        public static void EditSkeleton(WadToolClass tool, Configuration configuration, IWindowOwner owner)
         {
             if (tool.MainSelection?.WadArea == WadArea.Source)
                 return;
 
             Wad2 wad = tool.GetWad(tool.MainSelection.Value.WadArea);
             var moveableId = (WadMoveableId)tool.MainSelection.Value.Id;
-            var skeletonViewModel = new SkeletonEditorWindowViewModel(tool, wad, moveableId);
+            var skeletonViewModel = new SkeletonEditorWindowViewModel(tool, configuration, wad, moveableId);
             DialogHost.Show(skeletonViewModel, owner);
 
             if (skeletonViewModel.DialogResult != true)
@@ -892,7 +896,7 @@ namespace WadTool
             tool.WadChanged(WadArea.Destination);
         }
 
-        public static void ExportMesh(WadMesh mesh, WadToolClass tool, IWindowOwner owner)
+        public static void ExportMesh(WadMesh mesh, WadToolClass tool, Configuration configuration, INotificationService notifications, IWindowOwner owner)
         {
             var saveFileDialog = new SaveFileDialog();
             saveFileDialog.Title = "Export mesh";
@@ -908,7 +912,7 @@ namespace WadTool
             if (!saveFileDialog.FileName.IsANSI())
             {
                 UserDialogs.NonANSIFilePathError(owner);
-                ExportMesh(mesh, tool, owner);
+                ExportMesh(mesh, tool, configuration, notifications, owner);
                 return;
             }
 
@@ -919,14 +923,14 @@ namespace WadTool
                     new() { Export = true }
                 );
 
-                viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName);
+                viewModel.SelectPreset(configuration.GeometryIO_LastUsedGeometryExportPresetName);
 
                 DialogHost.Show(viewModel, owner);
 
                 if (viewModel.DialogResult != true)
                     return;
 
-                tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName = viewModel.SelectedPreset?.Name;
+                configuration.GeometryIO_LastUsedGeometryExportPresetName = viewModel.SelectedPreset?.Name;
 
                 var settings = viewModel.GetCurrentSettings();
 
@@ -941,22 +945,22 @@ namespace WadTool
                             return;
                     }
 
-                    tool.SendMessage("Selected mesh is broken and can't be exported.\nPlease replace this mesh with another.");
+                    notifications.Notify("Selected mesh is broken and can't be exported.\nPlease replace this mesh with another.", PopupType.None);
                     return;
 
                 }).Start();
             }
             catch (Exception ex)
             {
-                tool.SendMessage("There was an error exporting 3D model.\nException: " + ex.Message, PopupType.Error);
+                notifications.Notify("There was an error exporting 3D model.\nException: " + ex.Message, PopupType.Error);
             }
         }
 
-        public static WadMesh ImportMesh(WadToolClass tool, IWindowOwner owner)
+        public static WadMesh ImportMesh(WadToolClass tool, Configuration configuration, INotificationService notifications, IWindowOwner owner)
         {
             if (tool.DestinationWad is null)
             {
-                tool.SendMessage("You must have a wad opened", PopupType.Error);
+                notifications.Notify("You must have a wad opened", PopupType.Error);
                 return null;
             }
 
@@ -971,20 +975,20 @@ namespace WadTool
             if (!dialog.FileName.IsANSI())
             {
                 UserDialogs.NonANSIFilePathError(owner);
-                return ImportMesh(tool, owner);
+                return ImportMesh(tool, configuration, notifications, owner);
             }
 
             try
             {
                 var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets, new() { ImportWadMesh = true });
-                viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
+                viewModel.SelectPreset(configuration.GeometryIO_LastUsedGeometryImportPresetName);
 
                 DialogHost.Show(viewModel, owner);
 
                 if (viewModel.DialogResult != true)
                     return null;
 
-                tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+                configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
 
                 var settings = viewModel.GetCurrentSettings();
 
@@ -994,7 +998,7 @@ namespace WadTool
                 WadMesh mesh = WadMesh.ImportFromExternalModel(dialog.FileName, settings, tool.DestinationWad.MeshTexInfosUnique.FirstOrDefault());
                 if (mesh is null)
                 {
-                    tool.SendMessage("Error loading 3D model. Check that the file format \n" +
+                    notifications.Notify("Error loading 3D model. Check that the file format \n" +
                                         "is supported, meshes are textured and texture file is present.", PopupType.Error);
                     return null;
                 }
@@ -1003,7 +1007,7 @@ namespace WadTool
             }
             catch (Exception ex)
             {
-                tool.SendMessage("There was an error importing 3D model.\nException: " + ex.Message, PopupType.Error);
+                notifications.Notify("There was an error importing 3D model.\nException: " + ex.Message, PopupType.Error);
                 return null;
             }
         }

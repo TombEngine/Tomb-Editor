@@ -8,10 +8,8 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Types;
-using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Services;
-using WadTool.Settings;
 
 namespace WadTool
 {
@@ -59,10 +57,6 @@ namespace WadTool
         {
             SynchronizationContext.Current.Send(eventObj_ => EditorEventRaised?.Invoke((IEditorEvent)eventObj_), eventObj);
         }
-
-        // The configuration of the session, and the settings session that keeps it in step with the settings file.
-        public Configuration Configuration { get; }
-        public WadToolSettingsSession Settings { get; }
 
         // Open wads
         private Wad2 _destinationWad;
@@ -348,17 +342,6 @@ namespace WadTool
             RaiseEvent(new UnsavedChangesEvent { UnsavedChanges = unsaved });
         }
 
-        // Send message
-        public class MessageEvent : IEditorEvent
-        {
-            public string Message { get; internal set; }
-            public PopupType Type { get; internal set; }
-        }
-        public void SendMessage(string message = "", PopupType type = PopupType.None)
-        {
-            RaiseEvent(new MessageEvent { Message = message, Type = type });
-        }
-
         // Undo-redo manager
         public WadToolUndoManager UndoManager { get; private set; }
 
@@ -380,17 +363,8 @@ namespace WadTool
             });
         }
 
-        // Construction
-        public WadToolClass(WadToolSettingsSession settings)
-        {
-            Settings = settings;
-            Configuration = settings.Configuration;
-            UndoManager = new WadToolUndoManager(this, Configuration.AnimationEditor_UndoDepth);
-        }
-
-        // A tool whose settings are kept in memory only: the configuration is what the caller gives.
+        // The configuration gives the depth of the undo stack of the editors.
         public WadToolClass(Configuration configuration)
-            : this(WadToolSettingsSession.CreateDetached(configuration))
-        { }
+            => UndoManager = new WadToolUndoManager(this, configuration.AnimationEditor_UndoDepth);
     }
 }

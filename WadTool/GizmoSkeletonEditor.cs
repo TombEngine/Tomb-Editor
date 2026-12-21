@@ -14,7 +14,7 @@ namespace WadTool
 
         internal GizmoSkeletonEditor(WadToolClass tool, PanelRenderingSkeleton control)
         {
-            _configuration = tool.Configuration;
+            _configuration = control.Configuration;
             _control = control;
             _tool = tool;
         }

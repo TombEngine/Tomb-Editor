@@ -254,7 +254,7 @@ public partial class AnimationEditorWindowViewModel
 
             try
             {
-                var animation = WadActions.ImportAnimationFromXml(_editor.Tool, file);
+                var animation = WadActions.ImportAnimationFromXml(Notifications, file);
 
                 if (animation.KeyFrames[0].Angles.Count != _editor.Moveable.Bones.Count)
                     throw new InvalidDataException("Incorrect amount of bones in animation imported from file " + file);

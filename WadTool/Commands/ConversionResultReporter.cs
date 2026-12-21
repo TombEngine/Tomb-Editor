@@ -3,6 +3,7 @@
 using Nickelony.Toolkit.Commands;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
+using WadTool.Notifications;
 using WadTool.Operations;
 
 namespace WadTool.Commands;
@@ -18,14 +19,14 @@ namespace WadTool.Commands;
 /// </remarks>
 public sealed class ConversionResultReporter
 {
-    private readonly WadToolClass _tool;
+    private readonly INotificationService _notifications;
 
     /// <summary>Initializes a new instance of the <see cref="ConversionResultReporter"/> class and starts listening.</summary>
     /// <param name="host">The host whose runs are watched.</param>
-    /// <param name="tool">The tool object, whose popup shows the message.</param>
-    public ConversionResultReporter(CommandHost host, WadToolClass tool)
+    /// <param name="notifications">The notifications of the main window, whose popup shows the message.</param>
+    public ConversionResultReporter(CommandHost host, INotificationService notifications)
     {
-        _tool = tool;
+        _notifications = notifications;
 
         host.CommandRunCompleted += HandleCommandRunCompleted;
     }
@@ -45,6 +46,6 @@ public sealed class ConversionResultReporter
         };
 
         if (message is not null)
-            _tool.SendMessage(message, PopupType.Info);
+            _notifications.Notify(message, PopupType.Info);
     }
 }

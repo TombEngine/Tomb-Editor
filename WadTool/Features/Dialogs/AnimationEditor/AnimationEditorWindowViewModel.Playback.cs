@@ -19,7 +19,7 @@ public partial class AnimationEditorWindowViewModel
 
     partial void OnChainPlaybackChanged(bool value)
     {
-        _editor.Tool.Configuration.AnimationEditor_ChainPlayback = value;
+        Configuration.AnimationEditor_ChainPlayback = value;
 
         // Translate global event.
         if (_allowUpdate)
@@ -29,18 +29,18 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void ToggleSound()
     {
-        if (_editor.Tool.ReferenceLevel is null && !WadActions.LoadReferenceLevel(_editor.Tool, Owner)) return;
-        _editor.Tool.Configuration.AnimationEditor_SoundPreview = !_editor.Tool.Configuration.AnimationEditor_SoundPreview;
-        SoundPreview = _editor.Tool.Configuration.AnimationEditor_SoundPreview;
+        if (_editor.Tool.ReferenceLevel is null && !WadActions.LoadReferenceLevel(_editor.Tool, Configuration, Owner)) return;
+        Configuration.AnimationEditor_SoundPreview = !Configuration.AnimationEditor_SoundPreview;
+        SoundPreview = Configuration.AnimationEditor_SoundPreview;
     }
 
     [RelayCommand]
     private void CycleSoundCondition()
     {
-        if (_editor.Tool.ReferenceLevel is null && !WadActions.LoadReferenceLevel(_editor.Tool, Owner)) return;
-        var t = _editor.Tool.Configuration.AnimationEditor_SoundPreviewType;
+        if (_editor.Tool.ReferenceLevel is null && !WadActions.LoadReferenceLevel(_editor.Tool, Configuration, Owner)) return;
+        var t = Configuration.AnimationEditor_SoundPreviewType;
         bool isTEN = IsTombEngine;
-        _editor.Tool.Configuration.AnimationEditor_SoundPreviewType = t switch
+        Configuration.AnimationEditor_SoundPreviewType = t switch
         {
             SoundPreviewType.Land => SoundPreviewType.LandWithMaterial,
             SoundPreviewType.LandWithMaterial => SoundPreviewType.Water,
@@ -53,7 +53,7 @@ public partial class AnimationEditorWindowViewModel
 
     private void UpdateSoundCondition()
     {
-        var previewType = _editor.Tool.Configuration.AnimationEditor_SoundPreviewType;
+        var previewType = Configuration.AnimationEditor_SoundPreviewType;
         SoundConditionLabel = previewType.ToString();
         SoundConditionToolTip = "Sound preview type: " + previewType.ToString().SplitCamelcase();
     }
@@ -104,8 +104,8 @@ public partial class AnimationEditorWindowViewModel
         else
         {
             _playTimer.Stop();
-            if (_editor.Tool.Configuration.AnimationEditor_ChainPlayback &&
-                _editor.Tool.Configuration.AnimationEditor_RewindAfterChainPlayback)
+            if (Configuration.AnimationEditor_ChainPlayback &&
+                Configuration.AnimationEditor_RewindAfterChainPlayback)
             {
                 var origNode = _editor.Animations.FirstOrDefault(item => item.Index == _chainedInitialAnim);
                 if (origNode is not null && origNode != _editor.CurrentAnim)
@@ -131,7 +131,7 @@ public partial class AnimationEditorWindowViewModel
 
         _panel.GridPosition = System.Numerics.Vector3.Zero;
         _panel.Invalidate();
-        _editor.Tool.TogglePlayback(IsPlaying, _editor.Tool.Configuration.AnimationEditor_ChainPlayback);
+        _editor.Tool.TogglePlayback(IsPlaying, Configuration.AnimationEditor_ChainPlayback);
     }
 
     private bool SelectAnimByIndex(int index)
@@ -206,7 +206,7 @@ public partial class AnimationEditorWindowViewModel
         var nextFrame = _editor.CurrentAnim.WadAnimation.NextFrame;
         var nextRange = new TombLib.VectorInt2(realRangeNumber);
 
-        bool chain = _editor.Tool.Configuration.AnimationEditor_ChainPlayback;
+        bool chain = Configuration.AnimationEditor_ChainPlayback;
 
         if (chain && _chainedIncomingAnimation >= 0)
         {
@@ -233,14 +233,14 @@ public partial class AnimationEditorWindowViewModel
         {
             if (chain)
             {
-                bool blendStarted = _blendState.TryBegin(_editor.CurrentAnim, _frameCount, _editor.Tool.Configuration.AnimationEditor_SmoothAnimation);
+                bool blendStarted = _blendState.TryBegin(_editor.CurrentAnim, _frameCount, Configuration.AnimationEditor_SmoothAnimation);
                 _panel.DisablePicking = blendStarted;
                 _chainedIncomingAnimation = -1;
 
                 var nextNode = _editor.Animations.FirstOrDefault(item => item.Index == nextIndex);
                 if (nextNode is not null)
                 {
-                    if (_editor.Tool.Configuration.AnimationEditor_ScrollGrid && _editor.CurrentAnim.WadAnimation.AnimCommands.Count > 0 &&
+                    if (Configuration.AnimationEditor_ScrollGrid && _editor.CurrentAnim.WadAnimation.AnimCommands.Count > 0 &&
                         _editor.CurrentAnim.WadAnimation.AnimCommands.Any(cmd => cmd.Type == WadAnimCommandType.SetPosition))
                         _chainedSetPosRecoveryCount = 0;
 
@@ -274,7 +274,7 @@ public partial class AnimationEditorWindowViewModel
                 _frameCount = 0;
         }
 
-        if (_editor.Tool.Configuration.AnimationEditor_ScrollGrid)
+        if (Configuration.AnimationEditor_ScrollGrid)
         {
             if (!chain && _frameCount >= (realRangeNumber - 1) &&
                 _editor.CurrentAnim.WadAnimation.NextAnimation != _editor.CurrentAnim.Index)
@@ -292,7 +292,7 @@ public partial class AnimationEditorWindowViewModel
             var shiftX = AnimationVelocity.AtFrame(startVel, endVel, _frameCount, realRangeNumber);
             _panel.GridPosition += shiftX;
 
-            if (_editor.Tool.Configuration.AnimationEditor_RecoverGridAfterPositionChange)
+            if (Configuration.AnimationEditor_RecoverGridAfterPositionChange)
             {
                 if (_panel.GridPosition.Y != 0 &&
                     !_editor.CurrentAnim.WadAnimation.AnimCommands.Any(cmd => cmd.Type == WadAnimCommandType.SetPosition) &&
@@ -321,7 +321,7 @@ public partial class AnimationEditorWindowViewModel
             int newFrameNumber = (int)Math.Round((double)(_frameCount / frameRate));
             _timeline.Value = newFrameNumber > _timeline.Maximum ? 0 : newFrameNumber;
         }
-        else if (_editor.Tool.Configuration.AnimationEditor_SmoothAnimation)
+        else if (Configuration.AnimationEditor_SmoothAnimation)
         {
             float k = (float)_frameCount / frameRate;
             k = _frameCount == realFrameNumber - 1 ? 1.0f : k - (float)Math.Floor(k);
@@ -330,7 +330,7 @@ public partial class AnimationEditorWindowViewModel
 
         if (_blendState.IsActive)
         {
-            _blendState.BuildPose(_panel.Model, _editor.CurrentAnim, _frameCount, _editor.Tool.Configuration.AnimationEditor_SmoothAnimation);
+            _blendState.BuildPose(_panel.Model, _editor.CurrentAnim, _frameCount, Configuration.AnimationEditor_SmoothAnimation);
             _panel.Invalidate();
             if (!_blendState.Advance())
                 _panel.DisablePicking = false;
@@ -379,7 +379,7 @@ public partial class AnimationEditorWindowViewModel
 
     private void PreviewSounds()
     {
-        if (!_editor.Tool.Configuration.AnimationEditor_SoundPreview || _editor.Tool.ReferenceLevel is null)
+        if (!Configuration.AnimationEditor_SoundPreview || _editor.Tool.ReferenceLevel is null)
             return;
 
         _overallPlaybackCount++;
@@ -400,7 +400,7 @@ public partial class AnimationEditorWindowViewModel
                 }
         }
 
-        var previewSoundType = _editor.Tool.Configuration.AnimationEditor_SoundPreviewType;
+        var previewSoundType = Configuration.AnimationEditor_SoundPreviewType;
         foreach (var ac in _editor.CurrentAnim.WadAnimation.AnimCommands)
         {
             int idToPlay = -1;
@@ -451,7 +451,7 @@ public partial class AnimationEditorWindowViewModel
         if (_panel is null) return;
         _panel.Level = _editor.Tool.ReferenceLevel;
         _panel.Invalidate();
-        SoundPreview = _editor.Tool.Configuration.AnimationEditor_SoundPreview && _editor.Tool.ReferenceLevel is not null;
+        SoundPreview = Configuration.AnimationEditor_SoundPreview && _editor.Tool.ReferenceLevel is not null;
 
         _allowUpdate = false;
         Rooms.Clear();

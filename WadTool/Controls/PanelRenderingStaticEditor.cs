@@ -148,13 +148,13 @@ public class PanelRenderingStaticEditor : RenderingPanel
     private GizmoStaticEditor? _gizmo;
     private GizmoStaticEditorLight? _gizmoLight;
 
-    public void InitializeRendering(WadToolClass tool)
+    public void InitializeRendering(WadToolClass tool, Configuration configuration)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
         _tool = tool;
-        Configuration = tool.Configuration;
+        Configuration = configuration;
 
         try
         {

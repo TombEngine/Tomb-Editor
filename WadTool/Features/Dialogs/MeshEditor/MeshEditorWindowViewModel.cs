@@ -25,6 +25,7 @@ using TombLib.WPF.Input;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
+using WadTool.Notifications;
 using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
@@ -41,7 +42,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private readonly WadToolClass _tool;
 
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
-    public WadTool.Configuration Configuration => _tool.Configuration;
+    public WadTool.Configuration Configuration { get; }
     private readonly Wad2 _wad;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
     private readonly WadMesh? _singleMesh;
@@ -133,16 +134,17 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     public PanelRenderingMesh? Panel => _panelMesh;
 
-    /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
-    public event Action<string, PopupType>? MessageRaised;
+    /// <summary>Gets the notifications of the editor, which its window shows as a popup over the 3D view.</summary>
+    public NotificationService Notifications { get; } = new();
     /// <summary>Raised when the tree should scroll the selected node into view.</summary>
     public event Action? EnsureSelectionVisible;
 
-    public MeshEditorWindowViewModel(WadToolClass tool, Wad2 wad,
+    public MeshEditorWindowViewModel(WadToolClass tool, WadTool.Configuration configuration, Wad2 wad,
         WadMesh? mesh = null, IWadObjectId? focusObjectId = null, IColorPickerService? colorPickerService = null)
     {
         _colorPickerService = colorPickerService ?? new ColorPickerService();
         _tool = tool;
+        Configuration = configuration;
         _wad = wad;
         _singleMesh = mesh;
         _focusObjectId = focusObjectId;
@@ -162,8 +164,9 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         _panelTextureMap = panelTextureMap;
 
         _tool.EditorEventRaised += OnEditorEventRaised;
-        panelMesh.InitializeRendering(_tool);
-        panelTextureMap.Initialize(_tool);
+        _tool.UndoManager.MessageSent += OnUndoMessageSent;
+        panelMesh.InitializeRendering(_tool, Configuration);
+        panelTextureMap.Initialize(Configuration);
 
         ReadConfig();
         PrepareUI(_singleMesh);
@@ -182,7 +185,11 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         RepopulateTextureList();
     }
 
-    public void Detach() => _tool.EditorEventRaised -= OnEditorEventRaised;
+    public void Detach()
+    {
+        _tool.EditorEventRaised -= OnEditorEventRaised;
+        _tool.UndoManager.MessageSent -= OnUndoMessageSent;
+    }
 
     /// <summary>Called by the window when the texture map's selection changed.</summary>
     public void NotifyTextureSelectionChanged() => UpdateStatusLabel();
@@ -199,10 +206,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     private void ReadConfig()
     {
-        AlphaTest = _tool.Configuration.MeshEditor_AlphaTest;
-        DrawAxis = _tool.Configuration.MeshEditor_DrawGrid;
-        Bilinear = _tool.Configuration.MeshEditor_Bilinear;
-        Wireframe = _tool.Configuration.MeshEditor_Wireframe;
+        AlphaTest = Configuration.MeshEditor_AlphaTest;
+        DrawAxis = Configuration.MeshEditor_DrawGrid;
+        Bilinear = Configuration.MeshEditor_Bilinear;
+        Wireframe = Configuration.MeshEditor_Wireframe;
     }
 
     // ---- Tree / mesh selection ----
@@ -390,10 +397,11 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             UpdateUI();
             UpdateMeshTreeName();
         }
-
-        if (obj is WadToolClass.MessageEvent message)
-            MessageRaised?.Invoke(message.Message, message.Type);
     }
+
+    // The undo stack tells why it ignored an undo or a redo of this editor.
+    private void OnUndoMessageSent(object? sender, UndoManager.UndoManagerMessageEventArgs e)
+        => Notifications.Notify(e.Message, PopupType.Warning);
 
     private void HandleElementChanged(int newIndex)
     {
@@ -660,7 +668,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         // The data is new in the mesh, whatever the caller does next, and an Alt-click on a vertex pushes no undo of its own.
         _unsavedChanges = true;
-        MessageRaised?.Invoke("Missing vertex data was automatically generated for this mesh.", PopupType.Info);
+        Notifications.Notify("Missing vertex data was automatically generated for this mesh.", PopupType.Info);
     }
 
     private void SetVertexColor(Drawing.Color color)
@@ -819,14 +827,14 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         if ((int)VertexNum == _panelMesh.CurrentElement)
         {
-            MessageRaised?.Invoke("Please specify other vertex number.", PopupType.Error);
+            Notifications.Notify("Please specify other vertex number.", PopupType.Error);
             return;
         }
 
         var newVertexIndex = (int)VertexNum;
         if (newVertexIndex >= _panelMesh.Mesh.VertexPositions.Count)
         {
-            MessageRaised?.Invoke("Please specify index between 0 and " + (_panelMesh.Mesh.VertexPositions.Count - 1) + ".", PopupType.Error);
+            Notifications.Notify("Please specify index between 0 and " + (_panelMesh.Mesh.VertexPositions.Count - 1) + ".", PopupType.Error);
             VertexNum = _panelMesh.CurrentElement;
             return;
         }
@@ -839,9 +847,9 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             _tool.ToggleUnsavedChanges();
             var message = "Successfully replaced vertex " + _panelMesh.CurrentElement + " with " + newVertexIndex + " in " + count + " faces.";
             if (newVertexIndex > _panelMesh.SafeVertexRemapLimit)
-                MessageRaised?.Invoke(message + "\nSpecified vertex number is out of recommended bounds. Glitches may happen in game.", PopupType.Warning);
+                Notifications.Notify(message + "\nSpecified vertex number is out of recommended bounds. Glitches may happen in game.", PopupType.Warning);
             else
-                MessageRaised?.Invoke(message, PopupType.Info);
+                Notifications.Notify(message, PopupType.Info);
 
             _panelMesh.CurrentElement = newVertexIndex;
         }
@@ -880,7 +888,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         var newVertexIndex = (int)VertexNum;
         if (newVertexIndex >= _panelMesh!.Mesh.VertexPositions.Count)
         {
-            MessageRaised?.Invoke("Please specify index between 0 and " + (_panelMesh.Mesh.VertexPositions.Count - 1) + ".", PopupType.Error);
+            Notifications.Notify("Please specify index between 0 and " + (_panelMesh.Mesh.VertexPositions.Count - 1) + ".", PopupType.Error);
             return;
         }
         _panelMesh.CurrentElement = newVertexIndex;
@@ -893,15 +901,15 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         if (_panelMesh!.Mesh.VertexPositions.Count < _panelMesh.SafeVertexRemapLimit)
         {
-            MessageRaised?.Invoke("Vertex count is lower than remap limit. No auto-fitting is needed.", PopupType.Info);
+            Notifications.Notify("Vertex count is lower than remap limit. No auto-fitting is needed.", PopupType.Info);
             return;
         }
 
         int count = AutoFitInternal();
         if (count == 0)
-            MessageRaised?.Invoke("No vertices were auto-fitted. Possibly mesh is already remapped or contains no holes.", PopupType.Warning);
+            Notifications.Notify("No vertices were auto-fitted. Possibly mesh is already remapped or contains no holes.", PopupType.Warning);
         else
-            MessageRaised?.Invoke("Auto-fitted " + count + " vertices.", PopupType.Info);
+            Notifications.Notify("Auto-fitted " + count + " vertices.", PopupType.Info);
 
         _panelMesh.InvalidateMesh();
     }
@@ -1116,28 +1124,28 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     partial void OnWireframeChanged(bool value)
     {
         if (_initializing || _panelMesh is null) return;
-        _tool.Configuration.MeshEditor_Wireframe = _panelMesh.WireframeMode = value;
+        Configuration.MeshEditor_Wireframe = _panelMesh.WireframeMode = value;
         UpdateUI();
     }
 
     partial void OnAlphaTestChanged(bool value)
     {
         if (_initializing || _panelMesh is null) return;
-        _tool.Configuration.MeshEditor_AlphaTest = _panelMesh.AlphaTest = value;
+        Configuration.MeshEditor_AlphaTest = _panelMesh.AlphaTest = value;
         UpdateUI();
     }
 
     partial void OnBilinearChanged(bool value)
     {
         if (_initializing || _panelMesh is null) return;
-        _tool.Configuration.MeshEditor_Bilinear = _panelMesh.Bilinear = value;
+        Configuration.MeshEditor_Bilinear = _panelMesh.Bilinear = value;
         UpdateUI();
     }
 
     partial void OnDrawAxisChanged(bool value)
     {
         if (_initializing || _panelMesh is null) return;
-        _tool.Configuration.MeshEditor_DrawGrid = _panelMesh.DrawGrid = value;
+        Configuration.MeshEditor_DrawGrid = _panelMesh.DrawGrid = value;
         UpdateUI();
     }
 
@@ -1165,7 +1173,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void ImportMesh()
     {
-        var mesh = WadActions.ImportMesh(_tool, Owner);
+        var mesh = WadActions.ImportMesh(_tool, Configuration, Notifications, Owner);
         if (mesh is null || _panelMesh is null) return;
         _tool.UndoManager.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh = mesh;
@@ -1176,7 +1184,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void ExportMesh() => WadActions.ExportMesh(_panelMesh?.Mesh, _tool, Owner);
+    private void ExportMesh() => WadActions.ExportMesh(_panelMesh?.Mesh, _tool, Configuration, Notifications, Owner);
 
     [RelayCommand]
     private void ToggleHide()
@@ -1215,7 +1223,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         if (_panelTextureMap.SelectedTexture == TextureArea.None)
         {
-            MessageRaised?.Invoke("Please select valid texture area", PopupType.Error);
+            Notifications.Notify("Please select valid texture area", PopupType.Error);
             return;
         }
 
@@ -1247,7 +1255,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             return;
         }
 
-        MessageRaised?.Invoke("No meshes with any textures from enclosed area were found.", PopupType.Info);
+        Notifications.Notify("No meshes with any textures from enclosed area were found.", PopupType.Info);
     }
 
     // ---- Texture commands ----
@@ -1288,7 +1296,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             if (existing is not null)
             {
                 SelectedTexture = existing;
-                MessageRaised?.Invoke("The image of " + Path.GetFileName(path) + " is already in the texture list as '" + existing + "'.\nThe existing texture was selected.", PopupType.Info);
+                Notifications.Notify("The image of " + Path.GetFileName(path) + " is already in the texture list as '" + existing + "'.\nThe existing texture was selected.", PopupType.Info);
                 continue;
             }
 
@@ -1302,7 +1310,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         if (_panelMesh is null || _panelTextureMap?.VisibleTexture is null || _panelTextureMap.VisibleTexture.IsUnavailable)
         {
-            MessageRaised?.Invoke("Unable to replace texture.\nSelected texture is invalid.", PopupType.Error);
+            Notifications.Notify("Unable to replace texture.\nSelected texture is invalid.", PopupType.Error);
             return;
         }
 
@@ -1338,7 +1346,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                     for (int i = 0; i < 4; i++)
                         if (tex.TexCoords[i].X > image.Width || tex.TexCoords[i].Y > image.Height)
                         {
-                            MessageRaised?.Invoke("New texture is smaller than existing one.\nPlease specify another texture.", PopupType.Error);
+                            Notifications.Notify("New texture is smaller than existing one.\nPlease specify another texture.", PopupType.Error);
                             return;
                         }
                 }
@@ -1391,12 +1399,12 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         if (_panelMesh.Mesh.Polys.Any(p => p.Texture.Texture == _panelTextureMap.VisibleTexture))
         {
-            MessageRaised?.Invoke("Unable to remove selected texture because it's still used in mesh.", PopupType.Error);
+            Notifications.Notify("Unable to remove selected texture because it's still used in mesh.", PopupType.Error);
             return;
         }
         if (_tool.DestinationWad.MeshTexturesUnique.Contains(_panelTextureMap.VisibleTexture as WadTexture))
         {
-            MessageRaised?.Invoke("Unable to remove selected texture because it's still used in wad.", PopupType.Error);
+            Notifications.Notify("Unable to remove selected texture because it's still used in wad.", PopupType.Error);
             return;
         }
 
@@ -1415,7 +1423,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         if (_panelTextureMap?.VisibleTexture is null || _panelTextureMap.VisibleTexture.IsUnavailable)
         {
-            MessageRaised?.Invoke("Unable to save texture.\nSelected texture is invalid.", PopupType.Error);
+            Notifications.Notify("Unable to save texture.\nSelected texture is invalid.", PopupType.Error);
             return;
         }
 
@@ -1433,7 +1441,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         catch (Exception exc)
         {
             _logger.Error(exc, "Unable to save texture to '{Path}'.", fileDialog.FileName);
-            MessageRaised?.Invoke("Unable to save texture. Exception: \n" + exc, PopupType.Error);
+            Notifications.Notify("Unable to save texture. Exception: \n" + exc, PopupType.Error);
         }
     }
 
@@ -1442,20 +1450,20 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         var texture = SelectedTexture as WadTexture;
         var list = Textures.Where(t => !string.IsNullOrEmpty(t.AbsolutePath));
-        var result = MaterialEditorDialog.Show(list, new ConfigurationWindowPlacementStore(_tool.Configuration), texture);
+        var result = MaterialEditorDialog.Show(list, new ConfigurationWindowPlacementStore(Configuration), texture);
         if (result.MaterialChanged)
-            MessageRaised?.Invoke("Material settings for current texture were saved to " + result.MaterialFileName + ".", PopupType.Info);
+            Notifications.Notify("Material settings for current texture were saved to " + result.MaterialFileName + ".", PopupType.Info);
     }
 
     [RelayCommand]
     private void AnimationRanges()
     {
         var context = new WadToolAnimatedTexturesContext(_tool, _userTextures);
-        var textureMap = new WpfAnimatedTextureMapView(_tool);
+        var textureMap = new WpfAnimatedTextureMapView(_tool, Configuration);
         var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
 
         // The mark is raised at once, whatever the outer editor does with its own window afterwards.
-        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, Owner, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures")));
+        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, Owner, new DialogPlacement(Configuration, "FormAnimatedTextures")));
     }
 
     [RelayCommand]

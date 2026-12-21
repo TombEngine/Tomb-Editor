@@ -50,7 +50,7 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
     public AnimationFixerOutcome Outcome { get; private set; } = AnimationFixerOutcome.Cancelled;
 
     /// <summary>Exposed so the window can persist its placement into the configuration.</summary>
-    public Configuration Configuration => _editor.Tool.Configuration;
+    public Configuration Configuration => _editor.Configuration;
 
     public AnimationFixerWindowViewModel(AnimationEditor editor, List<AnimationNode> animations,
         ILocalizationService? localizationService = null)

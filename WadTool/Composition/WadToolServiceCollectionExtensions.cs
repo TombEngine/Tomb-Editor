@@ -27,6 +27,7 @@ using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Features.Main;
 using WadTool.History;
+using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Settings;
@@ -110,19 +111,25 @@ public static class WadToolServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the tool object with its narrow views, the history of the wad, the operations that the commands run and the two contributors of the wad commands.
+    /// Registers the tool object with its narrow views, the configuration, the notifications of the main window, the history of the wad, the operations that the commands run and
+    /// the two contributors of the wad commands.
     /// </summary>
     /// <param name="services">The service collection, which holds the settings session, the dialogs, the run activity of the user and the language service.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <see cref="AddWadTool"/> registers them with the rest of the program, and the command reference for agents (<see cref="WadToolAgentReference"/>) registers them
-    /// alone to describe their commands. One history holds the destination wad, and it is the active history of the tracker, which the undo commands follow. The history has
-    /// no dispatcher: every change of the wad is made on the UI thread, where the commands and the bindings of the views run. The options of the history are registered
-    /// with TryAdd, so a test sets a small budget.
+    /// alone to describe their commands. The configuration is the live one of the settings session. The registered notifications are those of the main window, which shows
+    /// what is posted to them; an editor window has notifications of its own. One history holds the destination wad, and it is the active history of the tracker, which the
+    /// undo commands follow. The history has no dispatcher: every change of the wad is made on the UI thread, where the commands and the bindings of the views run. The
+    /// options of the history are registered with TryAdd, so a test sets a small budget.
     /// </remarks>
     public static IServiceCollection AddWadToolCommandContributors(this IServiceCollection services)
     {
-        services.AddSingleton(static provider => new WadToolClass(provider.GetRequiredService<WadToolSettingsSession>()));
+        services.AddSingleton(static provider => provider.GetRequiredService<WadToolSettingsSession>().Configuration);
+        services.AddSingleton<NotificationService>();
+        services.AddSingleton<INotificationService>(static provider => provider.GetRequiredService<NotificationService>());
+
+        services.AddSingleton(static provider => new WadToolClass(provider.GetRequiredService<Configuration>()));
         services.AddSingleton<IWadDocument>(static provider => provider.GetRequiredService<WadToolClass>());
         services.AddSingleton<IWadSelection>(static provider => provider.GetRequiredService<WadToolClass>());
 

@@ -15,6 +15,7 @@ using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Theming;
 using WadTool.Features.Dialogs.Options;
+using WadTool.Settings;
 
 namespace WadTool.Tests;
 
@@ -294,7 +295,7 @@ public class OptionsThemePickerTests
     /// <summary>A theme service whose store is the configuration, as <c>Program</c> wires it, and the options view model on top of it.</summary>
     private sealed class Harness : IDisposable
     {
-        private readonly WadToolClass _tool;
+        private readonly WadToolSettingsSession _settings;
         private readonly AppThemeService _themes;
 
         public Harness(string? stored = null)
@@ -302,7 +303,7 @@ public class OptionsThemePickerTests
             Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
 
             Configuration = new Configuration { UI_ColorTheme = stored };
-            _tool = new WadToolClass(Configuration);
+            _settings = WadToolSettingsSession.CreateDetached(Configuration);
 
             var store = ThemeSelectionStore.FromDelegates(
                 () => Configuration.UI_ColorTheme,
@@ -323,7 +324,7 @@ public class OptionsThemePickerTests
         public List<string> Saved { get; } = [];
 
         public OptionsWindowViewModel CreateViewModel()
-            => new(_tool, localizationService: new LocalizationService(), themes: _themes);
+            => new(_settings, localizationService: new LocalizationService(), themes: _themes);
 
         public void Dispose()
         {

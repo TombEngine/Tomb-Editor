@@ -253,6 +253,7 @@ public class PanelRenderingMesh : RenderingPanel
 
     // General state
     private WadToolClass _tool;
+    private Configuration _configuration = new();
 
     // Interaction state
     private bool _actionStarted;
@@ -278,21 +279,22 @@ public class PanelRenderingMesh : RenderingPanel
     private readonly List<int> _oldLaraHairIndices = new List<int>() { 37, 38, 39, 40 };
     private readonly List<int> _youngLaraHairIndices = new List<int>() { 68, 69, 70, 71, 76, 77, 78, 79 };
 
-    protected override bool Antialias => _tool.Configuration.RenderingItem_Antialias;
+    protected override bool Antialias => _configuration.RenderingItem_Antialias;
 
-    protected override Vector4 ClearColor => _tool.Configuration.RenderingItem_BackgroundColor;
+    protected override Vector4 ClearColor => _configuration.RenderingItem_BackgroundColor;
 
     public PanelRenderingMesh()
     {
         _previewTimer.Tick += new EventHandler(PreviewTimer_Tick);
     }
 
-    public void InitializeRendering(WadToolClass tool)
+    public void InitializeRendering(WadToolClass tool, Configuration configuration)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
         _tool = tool;
+        _configuration = configuration;
 
         try
         {
@@ -301,7 +303,7 @@ public class PanelRenderingMesh : RenderingPanel
             viewport.Objects.BlendTransparentFaces = true;
             _viewport = viewport;
             viewport.Objects.Bilinear = Bilinear;
-            _gizmo = new GizmoMeshEditor(tool.Configuration, this);
+            _gizmo = new GizmoMeshEditor(configuration, this);
             InitializeSurface(device, commands => DrawMesh(commands, viewport));
         }
         catch
@@ -372,7 +374,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (sphere)
             viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, UnitSphere.MeshBounds, 0x80FFFFFF);
 
-        viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _tool.Configuration.Rendering3D_FontName, _tool.Configuration.Rendering3D_FontSize, _tool.Configuration.Rendering3D_FontIsBold);
+        viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _configuration.Rendering3D_FontName, _configuration.Rendering3D_FontSize, _configuration.Rendering3D_FontIsBold);
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, sphere && DrawExtraInfo ? _gizmo : null);
     }
 
@@ -485,11 +487,11 @@ public class PanelRenderingMesh : RenderingPanel
             }
 
             if (!string.IsNullOrEmpty(label))
-                viewport.AddLabel(TextLabel.World(label, position, Vector4.One, _tool.Configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
+                viewport.AddLabel(TextLabel.World(label, position, Vector4.One, _configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
         }
 
         foreach (var (position, index) in _remapLabels)
-            viewport.AddLabel(TextLabel.World(index < 0 ? "..." : index.ToString(), position, Vector4.One, _tool.Configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
+            viewport.AddLabel(TextLabel.World(index < 0 ? "..." : index.ToString(), position, Vector4.One, _configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
     }
 
     private uint VertexColor(int index, int safe)
@@ -551,7 +553,7 @@ public class PanelRenderingMesh : RenderingPanel
     {
         base.OnMouseWheel(e);
 
-        Camera.Zoom(-e.Delta * _tool.Configuration.RenderingItem_NavigationSpeedMouseWheelZoom / 4);
+        Camera.Zoom(-e.Delta * _configuration.RenderingItem_NavigationSpeedMouseWheelZoom / 4);
         Invalidate();
     }
 
@@ -580,7 +582,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
             var delta = WarpMouseCursor(e.Location, _lastMousePosition);
-            var config = _tool.Configuration;
+            var config = _configuration;
             ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, config.RenderingItem_NavigationSpeedMouseRotate,
                 config.RenderingItem_NavigationSpeedMouseZoom, config.RenderingItem_NavigationSpeedMouseTranslate);
 

@@ -49,7 +49,7 @@ public partial class AnimCommandsEditorWindow : DialogView
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (_vm is not null)
-            WindowConfiguration.ConfigureWindow(this, _vm.Tool.Configuration, key: "FormAnimCommandsEditor");
+            WindowConfiguration.ConfigureWindow(this, _vm.Configuration, key: "FormAnimCommandsEditor");
     }
 
     private void OnClosed(object? sender, EventArgs e)

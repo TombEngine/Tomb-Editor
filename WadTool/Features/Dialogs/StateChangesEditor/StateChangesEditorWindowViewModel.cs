@@ -43,8 +43,8 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     /// <summary>State changes built by the last save.</summary>
     public List<WadStateChange>? StateChanges { get; private set; }
 
-    /// <summary>Exposed so the window can persist its placement into the configuration.</summary>
-    public WadToolClass Tool => _editor.Tool;
+    /// <summary>Gets the configuration, which the window keeps its placement in.</summary>
+    public Configuration Configuration => _editor.Configuration;
 
     /// <summary>Raised when a blend curve cell was clicked; the window opens the BlendCurveEditor dialog.</summary>
     public event Action<StateChangeRow>? BlendCurveEditRequested;
@@ -345,7 +345,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     {
         int limit = WadStateChangeLimits.Maximum;
 
-        if (_editor.Tool.Configuration.AnimationEditor_ClampStateChangeValues)
+        if (_editor.Configuration.AnimationEditor_ClampStateChangeValues)
         {
             limit = field switch
             {

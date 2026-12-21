@@ -693,7 +693,7 @@ public class WadToolUndoSafetyTests
             {
                 host.Dialogs.OnShowMeshEditor = () =>
                 {
-                    var editor = new MeshEditorWindowViewModel(host.Tool, wad);
+                    var editor = new MeshEditorWindowViewModel(host.Tool, host.Session.Configuration, wad);
 
                     foreach (var undoEvent in events)
                     {

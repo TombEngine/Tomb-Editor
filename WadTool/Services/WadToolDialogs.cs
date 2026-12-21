@@ -19,6 +19,7 @@ using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Dialogs.Options;
 using WadTool.Features.Dialogs.SelectSlot;
+using WadTool.Settings;
 
 namespace WadTool.Services;
 
@@ -26,6 +27,7 @@ namespace WadTool.Services;
 public sealed class WadToolDialogs : IWadToolDialogs
 {
     private readonly WadToolClass _tool;
+    private readonly WadToolSettingsSession _settings;
     private readonly WadToolWindowSlot _slot;
     private readonly Func<AgentToolController> _agents;
     private readonly AgentBridgeUserRequest _agentRequest;
@@ -33,6 +35,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
     /// <param name="tool">The tool object that the dialogs read and write.</param>
+    /// <param name="settings">The settings session, which Options shows and writes and whose configuration the windows read.</param>
     /// <param name="slot">The holder of the main window.</param>
     /// <param name="agents">
     /// Gets the agent bridge of WadTool, whose settings and commands the AI agents tab of Options shows. It is read when Options opens, not here: the bridge needs the
@@ -40,12 +43,19 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// </param>
     /// <param name="agentRequest">Marks the write of the agent settings that the user made in Options.</param>
     /// <param name="messages">Tells the user that a setting could not be saved.</param>
-    public WadToolDialogs(WadToolClass tool, WadToolWindowSlot slot, Func<AgentToolController> agents, AgentBridgeUserRequest agentRequest, IMessageService messages)
+    public WadToolDialogs(
+        WadToolClass tool,
+        WadToolSettingsSession settings,
+        WadToolWindowSlot slot,
+        Func<AgentToolController> agents,
+        AgentBridgeUserRequest agentRequest,
+        IMessageService messages)
     {
         _messages = messages;
         _agents = agents;
         _agentRequest = agentRequest;
         _tool = tool;
+        _settings = settings;
         _slot = slot;
     }
 
@@ -116,7 +126,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
         AgentToolController controller = _agents();
         var agents = new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), _agentRequest);
 
-        DialogHost.Show(new OptionsWindowViewModel(_tool, agents: agents, messages: _messages), _slot.Window?.Window);
+        DialogHost.Show(new OptionsWindowViewModel(_settings, agents: agents, messages: _messages), _slot.Window?.Window);
         _slot.Window?.ApplyOptions();
     }
 
@@ -138,10 +148,10 @@ public sealed class WadToolDialogs : IWadToolDialogs
             return;
 
         var context = new WadToolAnimatedTexturesContext(_tool, new List<WadTexture>());
-        var textureMap = new WpfAnimatedTextureMapView(_tool);
+        var textureMap = new WpfAnimatedTextureMapView(_tool, _settings.Configuration);
         var viewModel = new AnimatedTexturesWindowViewModel(context, textureMap);
 
-        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, _slot.Window?.Window, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures")));
+        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, _slot.Window?.Window, new DialogPlacement(_settings.Configuration, "FormAnimatedTextures")));
     }
 
     /// <inheritdoc />
@@ -150,7 +160,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
         if (_tool.DestinationWad is null)
             return;
 
-        var viewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad, focusObjectId: focusObjectId);
+        var viewModel = new MeshEditorWindowViewModel(_tool, _settings.Configuration, _tool.DestinationWad, focusObjectId: focusObjectId);
 
         DialogHost.Show(viewModel, _slot.Window?.Window);
     }
