@@ -255,13 +255,13 @@ public class WadToolKeyBindingTests
             using var attachment = router.Attach(root);
             var ran = Record(host);
 
-            // The method of the viewport that turns a key message into the routed events of WPF, which it raises from itself.
+            // The method of the viewport that turns a key message into the routed events of WPF, which it raises from itself. The third argument says that WPF has not raised them yet.
             var dispatch = typeof(RenderingPanel).GetMethod("DispatchKey", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new AssertFailedException("The viewport has no DispatchKey.");
-            object?[] arguments = [(int)KeyInterop.VirtualKeyFromKey(Key.F9), true, false];
+            object?[] arguments = [(int)KeyInterop.VirtualKeyFromKey(Key.F9), true, false, false];
 
             dispatch.Invoke(viewport, arguments);
 
-            Assert.AreEqual(true, arguments[2], "The router took the key. Source: " + (PresentationSource.FromVisual(viewport) is null ? "none" : "yes") + ", ran: " + string.Join(",", ran));
+            Assert.AreEqual(true, arguments[3], "The router took the key. Source: " + (PresentationSource.FromVisual(viewport) is null ? "none" : "yes") + ", ran: " + string.Join(",", ran));
             CollectionAssert.AreEqual(new[] { WadToolCommandIds.HelpAbout }, ran, "A key of the 3D view runs the command, as a key of any other control does.");
             CollectionAssert.AreEqual(new[] { "ShowAbout" }, host.Dialogs.Requests.ToArray());
         });
