@@ -2,6 +2,8 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombEditor.Commands.Spatial;
@@ -10,10 +12,14 @@ namespace TombEditor.Commands.Spatial;
 /// <param name="Center">The height in the middle.</param>
 /// <param name="Lowest">The lowest corner.</param>
 /// <param name="Highest">The highest corner.</param>
+/// <param name="StepHalf">The world heights of a detached step half at its two diagonal corners, or <see langword="null"/> (then left out of the answer).</param>
 public sealed record HeightRange(
     [property: Description("The world height in the middle of the sector, in world units (Y up, 256 per click).")] int Center,
-    [property: Description("The world height of the lowest corner, in world units.")] int Lowest,
-    [property: Description("The world height of the highest corner, in world units.")] int Highest);
+    [property: Description("The world height of the lowest corner, in world units; with a detached step half, its corners count too.")] int Lowest,
+    [property: Description("The world height of the highest corner, in world units; with a detached step half, its corners count too.")] int Highest,
+    [property: Description("Only for a diagonal step or wall whose step half is detached (has heights of its own, see geometry.detach-halves): the world heights of the step half at its diagonal corner of the lower x and of the higher x, in world units, ghost blocks included; its third corner is the apex. Left out otherwise, when the step half is flat at the height of its apex.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    StepHalfHeights? StepHalf = null);
 
 /// <summary>A move of Lara across a side of a sector.</summary>
 /// <param name="Side">The side.</param>
