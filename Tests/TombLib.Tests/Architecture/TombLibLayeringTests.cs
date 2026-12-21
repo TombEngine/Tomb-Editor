@@ -31,6 +31,9 @@ public class TombLibLayeringTests
         new("LevelData/Compilers/Geometry/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The room geometry faces and vertices that both compilers make of the level model: no renderer, image or drawing types, and no logging; "
             + "faces left out are reported through the compiler's progress reporter."),
+        new("LevelData/Compilers/TexturePacking/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
+            "The texture and sprite packing that both compilers share works on pictures in memory: no renderer or drawing types, and no logging; the "
+            + "texture managers report what they cannot pack."),
     ];
 
     private static TombLibSourceScan Scan

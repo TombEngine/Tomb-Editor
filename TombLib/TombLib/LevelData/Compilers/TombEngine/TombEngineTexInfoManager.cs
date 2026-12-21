@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -39,7 +40,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-        private const int _noTexInfo = -1;
         private const int _dummyTexInfo = -2;
         private const int _minimumPadding = 1;
         private const int _minimumTileSize = 4096;
@@ -137,30 +137,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
             public bool HasNormalMap;
         }
 
-        // ChildTextureArea is a simple enclosed relative texture area with stripped down parameters
-        // which should be the same among all children of same parent.
-        // Stripped down parameters include BumpLevel and IsForTriangle, because if these are
-        // different, it automatically means we should assign new parent for this child.
-
-        public class ChildTextureArea
-        {
-            public int TextureId;
-            public Vector2[] RelCoord;  // Relative to parent!
-            public Vector2[] AbsCoord; // Absolute
-
-            public BlendMode BlendMode;
-            public bool IsForTriangle;
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public Rectangle2 GetRect()
-            {
-                if (AbsCoord.Length == 3)
-                    return Rectangle2.FromCoordinates(AbsCoord[0], AbsCoord[1], AbsCoord[2]);
-                else
-                    return Rectangle2.FromCoordinates(AbsCoord[0], AbsCoord[1], AbsCoord[2], AbsCoord[3]);
-            }
-        }
-
         // ParentTextureArea is a texture area which contains all other texture areas which are
         // completely inside current one. Bumpmapping parameter define that parent is different,
         // hence two TextureAreas with same UV coordinates but with different BumpLevel will be 
@@ -172,7 +148,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             public int Page { get; set; }
             public int AtlasIndex { get; set; }
             public VectorInt2 AtlasDimensions { get; set; }
-            public int[] Padding { get; set; } = new int[4]; // LTRB
+            public PagePadding Padding { get; set; }
             public Texture Texture { get; private set; }
             public TextureDestination Destination { get; set; }
             public BlendMode BlendMode { get; set; }
@@ -193,8 +169,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     {
                         var delta = _area.Start - value.Start;
                         foreach (var child in Children)
-                            for (int i = 0; i < child.RelCoord.Length; i++)
-                                child.RelCoord[i] += delta;
+                            child.Shift(delta);
                     }
 
                     _area = value;
@@ -460,23 +435,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // Adds texture as a child to existing parent, with recalculating coordinates to relative.
             public void AddChild(TextureArea texture, int newTextureID, bool isForTriangle, BlendMode blendMode)
             {
-                var relative = new Vector2[isForTriangle ? 3 : 4];
-                var absolute = new Vector2[isForTriangle ? 3 : 4];
-
-                for (int i = 0; i < relative.Length; i++)
-                {
-                    absolute[i] = texture.GetTexCoord(i);
-                    relative[i] = absolute[i] - Area.Start;
-                }
-
-                Children.Add(new ChildTextureArea()
-                {
-                    TextureId = newTextureID,
-                    BlendMode = texture.BlendMode,
-                    IsForTriangle = isForTriangle,
-                    RelCoord = relative,
-                    AbsCoord = absolute
-                });
+                Children.Add(ChildTextureArea.Of(texture, newTextureID, isForTriangle, Area.Start));
 
                 IndexChild(Children.Count - 1);
 
@@ -496,18 +455,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 if (childIndex != last) Children[childIndex] = Children[last];
                 Children.RemoveAt(last);
 
-                var newRel = new Vector2[child.AbsCoord.Length];
-                for (int i = 0; i < newRel.Length; i++)
-                    newRel[i] = child.AbsCoord[i] - newParent.Area.Start;
-
-                newParent.Children.Add(new ChildTextureArea
-                {
-                    TextureId = child.TextureId,
-                    BlendMode = child.BlendMode,
-                    IsForTriangle = child.IsForTriangle,
-                    RelCoord = newRel,
-                    AbsCoord = child.AbsCoord
-                });
+                newParent.Children.Add(child.RelativeTo(newParent.Area.Start));
                 newParent.IndexChild(newParent.Children.Count - 1);
                 newParent.Version++;
                 Version++;
@@ -523,19 +471,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // Moves child to another parent by absolute coordinate. This is intended to work between texture sets.
             public void MoveChildWithoutRepositioning(ChildTextureArea child, ParentTextureArea newParent)
             {
-                var newAbsCoord = new Vector2[child.AbsCoord.Length];
-                for (int i = 0; i < newAbsCoord.Length; i++)
-                    newAbsCoord[i] = child.RelCoord[i] + newParent.Area.Start;
-
-                newParent.Children.Add(new ChildTextureArea()
-                {
-                    TextureId = child.TextureId,
-                    BlendMode = child.BlendMode,
-                    IsForTriangle = child.IsForTriangle,
-                    RelCoord = child.RelCoord,
-                    AbsCoord = newAbsCoord
-                });
-
+                newParent.Children.Add(child.MovedTo(newParent.Area.Start));
                 newParent.IndexChild(newParent.Children.Count - 1);
                 newParent.Version++;
             }
@@ -603,25 +539,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     var newParent = new ParentTextureArea(parent.Area, parent.Texture, parent.Destination);
 
                     foreach (var child in parent.Children)
-                    {
-                        var newChild = new ChildTextureArea()
-                        {
-                            BlendMode = child.BlendMode,
-                            IsForTriangle = child.IsForTriangle,
-                            TextureId = child.TextureId
-                        };
+                        newParent.Children.Add(child.Clone());
 
-                        newChild.RelCoord = new Vector2[child.RelCoord.Length];
-                        newChild.AbsCoord = new Vector2[child.AbsCoord.Length];
-
-                        for (int i = 0; i < child.RelCoord.Length; i++)
-                        {
-                            newChild.RelCoord[i] = child.RelCoord[i];
-                            newChild.AbsCoord[i] = child.AbsCoord[i];
-                        }
-
-                        newParent.Children.Add(newChild);
-                    }
                     result.CompiledAnimation.Add(newParent);
                 }
                 return result;
@@ -667,8 +586,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 for (int i = 0; i < child.RelCoord.Length; i++)
                 {
-                    var coord = new Vector2(child.RelCoord[i].X + (float)(parent.PositionInPage.X + parent.Padding[0]),
-                                            child.RelCoord[i].Y + (float)(parent.PositionInPage.Y + parent.Padding[1]));
+                    var coord = new Vector2(child.RelCoord[i].X + (float)(parent.PositionInPage.X + parent.Padding.Left),
+                                            child.RelCoord[i].Y + (float)(parent.PositionInPage.Y + parent.Padding.Top));
 
                     // Clamp coordinates that are possibly out of bounds
                     coord.X = (float)MathC.Clamp(coord.X, 0, maxTextureSize);
@@ -812,18 +731,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     throw new ArgumentOutOfRangeException(nameof(indices.Length));
 
                 int objectTextureIndex = TexInfoIndex;
-                int[] transformedIndices = new int[3] { indices[0], indices[1], indices[2] };
-
-                if (Rotation > 0)
-                {
-                    for (int i = 0; i < Rotation; i++)
-                    {
-                        int tempIndex = transformedIndices[0];
-                        transformedIndices[0] = transformedIndices[2];
-                        transformedIndices[2] = transformedIndices[1];
-                        transformedIndices[1] = tempIndex;
-                    }
-                }
+                int[] transformedIndices = FaceCorners.Turn(indices, Rotation);
 
                 var polygon = new TombEnginePolygon();
                 polygon.Shape = TombEnginePolygonShape.Triangle;
@@ -850,19 +758,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     throw new ArgumentOutOfRangeException(nameof(indices.Length));
 
                 int objectTextureIndex = TexInfoIndex;
-                int[] transformedIndices = new int[4] { indices[0], indices[1], indices[2], indices[3] };
-
-                if (Rotation > 0)
-                {
-                    for (int i = 0; i < Rotation; i++)
-                    {
-                        int tempIndex = transformedIndices[0];
-                        transformedIndices[0] = transformedIndices[3];
-                        transformedIndices[3] = transformedIndices[2];
-                        transformedIndices[2] = transformedIndices[1];
-                        transformedIndices[1] = tempIndex;
-                    }
-                }
+                int[] transformedIndices = FaceCorners.Turn(indices, Rotation);
 
                 var polygon = new TombEnginePolygon();
                 polygon.Shape = TombEnginePolygonShape.Quad;
@@ -895,7 +791,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         /// 2. For each parent whose parameters are compatible:
         ///    - Builds a bounding rectangle from the area UVs.
         ///    - Queries a spatial index (grid) to quickly find candidate children.
-        ///    - For those candidates, compares UVs using <see cref="TestUVSimilarity"/>.
+        ///    - For those candidates, compares UVs using <see cref="TexInfoLookupRules.FindRotation"/>.
         ///    - If no candidate from the grid matches, performs a full scan over all children.
         /// 3. If a match is found, it updates some bookkeeping info on the parent and returns
         ///    a <see cref="Result"/> containing the TexInfo index and the rotation needed
@@ -928,8 +824,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         /// If false, only UV similarity is checked.
         /// </param>
         /// <param name="lookupMargin">
-        /// Allowed margin for UV similarity. Passed to <see cref="TestUVSimilarity"/> as the
-        /// maximum squared distance threshold (after squaring inside that method).
+        /// Allowed margin for UV similarity, passed to <see cref="TexInfoLookupRules.FindRotation"/>.
         /// </param>
         /// <returns>
         /// A <see cref="Result"/> containing the matched TexInfo index and rotation if a match is found,
@@ -999,9 +894,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         if (checkParameters && areaToLook.BlendMode != child.BlendMode)
                             continue;
 
-                        // Compare UVs with optional rotation using the SIMD-optimized UV similarity test.
-                        int rot = TestUVSimilarity(child.AbsCoord, lookupCoordinates, lookupMargin);
-                        if (rot != _noTexInfo)
+                        // Compare UVs, allowing the corners to be turned.
+                        int rot = TexInfoLookupRules.TombEngine.FindRotation(child.AbsCoord, lookupCoordinates, lookupMargin);
+                        if (rot != TexInfoLookupRules.NoMatch)
                         {
                             // We found a matching TexInfo.
                             // Update the parent's blend mode to the requested one.
@@ -1016,7 +911,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                             // Return the matched TexInfo index and the rotation needed to align UVs.
                             return new Result
                             {
-                                TexInfoIndex = child.TextureId,
+                                TexInfoIndex = child.TexInfoIndex,
                                 Rotation = (byte)rot
                             };
                         }
@@ -1039,8 +934,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         continue;
 
                     // Test UV similarity for this child.
-                    int rot = TestUVSimilarity(child.AbsCoord, lookupCoordinates, lookupMargin);
-                    if (rot != _noTexInfo)
+                    int rot = TexInfoLookupRules.TombEngine.FindRotation(child.AbsCoord, lookupCoordinates, lookupMargin);
+                    if (rot != TexInfoLookupRules.NoMatch)
                     {
                         // Matching TexInfo found in the fallback path.
                         parent.BlendMode = blendMode;
@@ -1050,7 +945,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                         return new Result
                         {
-                            TexInfoIndex = child.TextureId,
+                            TexInfoIndex = child.TexInfoIndex,
                             Rotation = (byte)rot
                         };
                     }
@@ -1060,153 +955,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // No matching TexInfo found among any parent.
             return null;
         }
-
-		/// </returns>
-		/// <summary>
-		/// Tests whether two small UV sets (triangles or quads) are similar within a given margin,
-		/// optionally allowing for cyclic rotation of the vertices.
-		/// 
-		/// Returns:
-		/// - 0  -> UVs are similar with no rotation.
-		/// - N  -> UVs are similar, but the 'second' set is rotated N steps relative to 'first'
-		///         (encoded as 4 - rotation for quads, 3 - rotation for triangles).
-		/// - _noTexInfo -> UVs are not similar (different size, too far apart, or no rotation matches).
-		/// </summary>
-		/// <param name="first">
-		/// First UV set, as a plain array (must contain either 3 or 4 elements).
-		/// This set is treated as the canonical orientation.
-		/// </param>
-		/// <param name="second">
-		/// Second UV set, as a read-only span (must have the same length as <paramref name="first"/>).
-		/// The method will try all cyclic rotations of this set.
-		/// </param>
-		/// <param name="lookupMargin">
-		/// Maximum allowed Euclidean distance between corresponding UVs, *summed* over all vertices.
-		/// The comparison is done on squared distances, so this value is squared internally.
-		/// </param>
-		/// <returns>
-		/// An integer encoding the rotation needed to align the second UV set to the first,
-		/// or _noTexInfo if no match is found.
-		/// </returns>
-		[MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-		private int TestUVSimilarity(Vector2[] first, ReadOnlySpan<Vector2> second, float lookupMargin)
-		{
-			int len = first.Length;
-
-			// Only 3 or 4 vertices are supported.
-			// Conditions:
-			//  - lengths must match
-			//  - (uint)(len - 3) > 1 is a compact range check:
-			//      len == 3 -> len - 3 = 0  -> (uint)0 > 1?  false
-			//      len == 4 -> len - 3 = 1  -> (uint)1 > 1?  false
-			//      any other len -> result is either very large (for len < 3) or >= 2 (for len > 4),
-			//                       so the condition becomes true.
-			if (len != second.Length || (uint)(len - 3) > 1)
-				return _noTexInfo;
-
-			// Work with squared distances to avoid the cost of square roots.
-			// The caller specifies a distance in UV units, but internally we compare
-			// against lookupMargin^2.
-			float marginSquared = lookupMargin * lookupMargin;
-
-			// --- Quad path (4 vertices) -------------------------------------------------
-			if (len == 4)
-			{
-				// Try all 4 cyclic rotations of the "second" set.
-				// rotation = 0 -> (0,1,2,3)
-				// rotation = 1 -> (1,2,3,0)
-				// rotation = 2 -> (2,3,0,1)
-				// rotation = 3 -> (3,0,1,2)
-				for (int rotation = 0; rotation < 4; rotation++)
-				{
-					float sum = 0.0f;
-
-					// Accumulate the squared distance for all 4 vertices
-					// under the current rotation.
-					for (int i = 0; i < 4; i++)
-					{
-						// (i + rotation) & 3 is equivalent to (i + rotation) % 4,
-						// but avoids the modulo operator.
-						int idx = (i + rotation) & 3;
-
-						var f = first[i];
-						var s = second[idx];
-
-						float dx = f.X - s.X;
-						float dy = f.Y - s.Y;
-
-						sum += dx * dx + dy * dy;
-					}
-
-					// If the total squared distance is within the allowed margin,
-					// the two UV sets are considered equivalent under this rotation.
-					if (sum <= marginSquared)
-					{
-						// Encoding:
-						//  - rotation == 0 -> return 0 (no rotation needed)
-						//  - rotation == 1 -> return 3
-						//  - rotation == 2 -> return 2
-						//  - rotation == 3 -> return 1
-						//
-						// This "4 - rotation" encoding corresponds to how many steps are needed
-						// to rotate back to the canonical orientation and is used by the
-						// polygon-building code to reindex the vertices.
-						return rotation == 0 ? 0 : 4 - rotation;
-					}
-				}
-
-				// None of the 4 rotations produced a match.
-				return _noTexInfo;
-			}
-
-			// --- Triangle path (3 vertices) --------------------------------------------
-			// For triangles, we reuse the same idea as in the original version:
-			// test each of the 3 cyclic rotations and ensure that *each* corresponding
-			// vertex pair is within the allowed margin.
-
-			for (int rotation = 0; rotation < 3; rotation++)
-			{
-				bool allEqual = true;
-
-				// Test all 3 vertices for the current rotation.
-				for (int j = 0; j < 3; j++)
-				{
-					int idx = j + rotation;
-					if (idx >= 3)
-						idx -= 3; // Equivalent to (j + rotation) % 3.
-
-					var f = first[j];
-					var s = second[idx];
-
-					float dx = f.X - s.X;
-					float dy = f.Y - s.Y;
-
-					// If any vertex is further than allowed, this rotation fails.
-					if ((dx * dx + dy * dy) > marginSquared)
-					{
-						allEqual = false;
-						break;
-					}
-				}
-
-				// All vertices are within the margin for this rotation.
-				if (allEqual)
-				{
-					// Encoding mirrors the quad case:
-					//  - rotation == 0 -> return 0 (no rotation)
-					//  - rotation == 1 -> return 2
-					//  - rotation == 2 -> return 1
-					//
-					// Again, the return value represents how many steps you'd need
-					// to rotate back to the canonical ordering.
-					return rotation == 0 ? 0 : 3 - rotation;
-				}
-			}
-
-			// No rotation (for triangle) produced a match either.
-			return _noTexInfo;
-		}
-
 
 		// Generate new parent with incoming texture and immediately add incoming texture as a child
 
@@ -1317,113 +1065,31 @@ namespace TombLib.LevelData.Compilers.TombEngine
         // alpha.
         private void SortOutAlpha(List<ParentTextureArea> parentList)
         {
-            Parallel.For(0, parentList.Count, i =>
-            {
-                var opaqueChildren = parentList[i].Children.Where(child => child.BlendMode < BlendMode.Additive);
-                if (opaqueChildren.Count() > 0)
-                {
-                    var realBlendMode = parentList[i].Texture.Image.HasAlpha(TRVersion.Game.TombEngine,
-                        (int)parentList[i].Area.X0,
-                        (int)parentList[i].Area.Y0,
-                        (int)parentList[i].Area.Width,
-                        (int)parentList[i].Area.Height);
-
-                    if (realBlendMode != BlendMode.Normal)
-                        foreach (var children in opaqueChildren)
-                            children.BlendMode = realBlendMode;
-                }
-            });
+            Parallel.For(0, parentList.Count, i => TextureAlpha.Resolve(parentList[i].Texture, parentList[i].Area, parentList[i].Children, TRVersion.Game.TombEngine));
         }
 
         // Generates list of dummy lookup animated textures.
 
         private void GenerateAnimLookups(List<AnimatedTextureSet> sets, TextureDestination destination)
         {
+            // Create all possible versions of each animation, including mirrored and rotated ones. Later on, when parsing
+            // actual TextureAreas from faces, we will compare them with this "lookup table" and will be able to quickly
+            // return desired variation ID without complicated in-place calculations.
+
             foreach (var set in sets)
-            {
-                // Ignore trivial (single-frame non-UVRotated) anims
-                if (set.AnimationIsTrivial)
-                    continue;
-
-                int triangleVariation = 0;
-                bool mirroredVariation = false;
-
-                // Create all possible versions of current animation, including
-                // mirrored and rotated ones. Later on, when parsing actual TextureAreas
-                // from faces, we will compare them with this "lookup table" and will be
-                // able to quickly return desired variation ID without complicated in-place
-                // calculations.
-
-                while (true)
+                foreach (var variation in AnimatedTextureVariations.Of(set))
                 {
                     var refAnim = new ParentAnimatedTexture(set);
-                    int index = 0;
 
-                    foreach (var frame in set.Frames)
+                    // Make frames, including repeat versions
+                    for (int index = 0; index < variation.Frames.Count; index++)
                     {
-                        // Create base frame
-                        TextureArea newFrame = new TextureArea() { Texture = frame.Texture };
-
-                        // Rotate or cut 4nd coordinate if needed
-                        switch (triangleVariation)
-                        {
-                            case 0:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord2;
-                                newFrame.TexCoord3 = frame.TexCoord3;
-                                break;
-                            case 1:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord2;
-                                break;
-                            case 2:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord2;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                            case 3:
-                                newFrame.TexCoord0 = frame.TexCoord0;
-                                newFrame.TexCoord1 = frame.TexCoord1;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                            case 4:
-                                newFrame.TexCoord0 = frame.TexCoord1;
-                                newFrame.TexCoord1 = frame.TexCoord2;
-                                newFrame.TexCoord2 = frame.TexCoord3;
-                                break;
-                        }
-                        if (triangleVariation > 0)
-                            newFrame.TexCoord3 = newFrame.TexCoord2;
-
-                        // Mirror if needed
-                        if (mirroredVariation)
-                            newFrame.Mirror(triangleVariation > 0);
-
-                        // Make frame, including repeat versions
-                        for (int i = 0; i < frame.Repeat; i++)
-                        {
-                            AddTexture(newFrame, refAnim.CompiledAnimation, destination, (triangleVariation > 0), newFrame.BlendMode, index, set.IsUvRotate);
-                            index++;
-                        }
+                        var frame = variation.Frames[index];
+                        AddTexture(frame, refAnim.CompiledAnimation, destination, variation.IsForTriangle, frame.BlendMode, index, set.IsUvRotate);
                     }
 
                     _referenceAnimTextures.Add(refAnim);
-
-                    triangleVariation++;
-                    if (triangleVariation > 4)
-                    {
-                        if (!mirroredVariation)
-                        {
-                            triangleVariation = 0;
-                            mirroredVariation = true;
-                        }
-                        else
-                            break;
-                    }
                 }
-            }
         }
 
         // Generates real animated texture sequence from reference lookup.
@@ -1440,10 +1106,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
             }
 
             // Sort and assign TexInfo indices for frames by the order they were created in reference animation
-            var orderedFrameList = refCopy.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TextureId);
+            var orderedFrameList = refCopy.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TexInfoIndex);
             foreach (var frame in orderedFrameList)
             {
-                frame.TextureId = GetNewTextureId();
+                frame.TexInfoIndex = GetNewTextureId();
             }
 
             _actualAnimTextures.Add(refCopy);
@@ -1480,70 +1146,22 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (textures.Count == 0)
                 return 0;
 
-            int currentPage = -1;
-            List<RectPacker> texPackers = new List<RectPacker>();
+            var packer = new PagePacker(new VectorInt2(MaxTileSize, MaxTileSize));
+            int padding = _padding == 0 ? _minimumPadding : _padding;
 
-            for (int i = 0; i < textures.Count; i++)
+            foreach (var texture in textures)
             {
                 // Get the size of the quad surrounding texture area, typically should be the texture area itself
-                int w = (int)(textures[i].Area.Width);
-                int h = (int)(textures[i].Area.Height);
+                var size = new VectorInt2((int)texture.Area.Width, (int)texture.Area.Height);
 
                 // Calculate adaptive padding at all sides
-                int padding = _padding == 0 ? _minimumPadding : _padding;
+                var texturePadding = PagePadding.Fit(size, padding, MaxTileSize);
 
-                int tP = padding;
-                int bP = padding;
-                int lP = padding;
-                int rP = padding;
-
-                int horizontalPaddingSpace = MaxTileSize - w;
-                int verticalPaddingSpace = MaxTileSize - h;
-
-                // If hor/ver padding won't fully fit, get existing space and calculate padding out of it
-                if (verticalPaddingSpace < tP + bP)
-                {
-                    tP = verticalPaddingSpace / 2;
-                    bP = verticalPaddingSpace - tP;
-                }
-                if (horizontalPaddingSpace < padding * 2)
-                {
-                    lP = horizontalPaddingSpace / 2;
-                    rP = horizontalPaddingSpace - lP;
-                }
-
-                w += lP + rP;
-                h += tP + bP;
-
-                // Pack texture
-                int fitPage;
-                VectorInt2? pos;
-
-                for (ushort j = 0; j <= currentPage; ++j)
-                {
-                    pos = texPackers[j].TryAdd(new VectorInt2(w, h));
-                    if (pos.HasValue)
-                    {
-                        fitPage = j;
-                        goto PackNextUsedTexture;
-                    }
-                }
-
-                currentPage++;
-                fitPage = currentPage;
-                texPackers.Add(new RectPackerTree(new VectorInt2(MaxTileSize, MaxTileSize)));
-                pos = texPackers.Last().TryAdd(new VectorInt2(w, h));
-
-            PackNextUsedTexture:
-                textures[i].Padding[0] = lP;
-                textures[i].Padding[1] = tP;
-                textures[i].Padding[2] = rP;
-                textures[i].Padding[3] = bP;
-                textures[i].Page = fitPage;
-                textures[i].PositionInPage = pos.Value;
+                (texture.Page, texture.PositionInPage) = packer.Add(texturePadding.Around(size));
+                texture.Padding = texturePadding;
             }
 
-            return (currentPage + 1);
+            return packer.PageCount;
         }
 
         private VectorInt2 PlaceAnimatedTexturesInMap(ref List<ParentTextureArea> textures, bool uvrotate)
@@ -1553,76 +1171,32 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 return VectorInt2.Zero;
             }
 
-            bool done;
-            int atlasWidth = uvrotate ? (int)textures[0].Area.Width : 256;
-            int atlasHeight = uvrotate ? (int)textures[0].Area.Height : 256;
+            // UVRotate textures are unpadded, and their atlas starts at the size of the first one
+            int padding = uvrotate ? 0 : (_padding == 0 ? _minimumPadding : _padding);
+            var startSize = uvrotate ? new VectorInt2((int)textures[0].Area.Width, (int)textures[0].Area.Height) : new VectorInt2(256, 256);
 
-            do
+            var paddings = new PagePadding[textures.Count];
+            var paddedSizes = new VectorInt2[textures.Count];
+
+            for (int i = 0; i < textures.Count; i++)
             {
-                RectPacker texPacker = new RectPackerTree(new VectorInt2(atlasWidth, atlasHeight));
+                // Get the size of the quad surrounding texture area, typically should be the texture area itself
+                var size = new VectorInt2((int)textures[i].Area.Width, (int)textures[i].Area.Height);
 
-                done = true;
+                paddings[i] = PagePadding.Fit(size, padding, MaxTileSize);
+                paddedSizes[i] = paddings[i].Around(size);
+            }
 
-                for (int i = 0; i < textures.Count; i++)
-                {
-                    // Get the size of the quad surrounding texture area, typically should be the texture area itself
-                    int w = (int)(textures[i].Area.Width);
-                    int h = (int)(textures[i].Area.Height);
+            (VectorInt2 atlasSize, VectorInt2[] positions) = GrowingAtlas.Pack(paddedSizes, startSize, 256);
 
-                    // Calculate adaptive padding at all sides
-                    int padding = 0;
-                    if (!uvrotate)
-                    {
-                        padding = _padding == 0 ? _minimumPadding : _padding;
-                    }
+            for (int i = 0; i < textures.Count; i++)
+            {
+                textures[i].Padding = paddings[i];
+                textures[i].Page = 0;
+                textures[i].PositionInPage = positions[i];
+            }
 
-                    int tP = padding;
-                    int bP = padding;
-                    int lP = padding;
-                    int rP = padding;
-
-                    int horizontalPaddingSpace = MaxTileSize - w;
-                    int verticalPaddingSpace = MaxTileSize - h;
-
-                    // If hor/ver padding won't fully fit, get existing space and calculate padding out of it
-                    if (verticalPaddingSpace < tP + bP)
-                    {
-                        tP = verticalPaddingSpace / 2;
-                        bP = verticalPaddingSpace - tP;
-                    }
-
-                    if (horizontalPaddingSpace < padding * 2)
-                    {
-                        lP = horizontalPaddingSpace / 2;
-                        rP = horizontalPaddingSpace - lP;
-                    }
-
-                    w += lP + rP;
-                    h += tP + bP;
-
-                    // Pack texture
-                    VectorInt2? pos = texPacker.TryAdd(new VectorInt2(w, h));
-                    if (pos.HasValue)
-                    {
-                        textures[i].Padding[0] = lP;
-                        textures[i].Padding[1] = tP;
-                        textures[i].Padding[2] = rP;
-                        textures[i].Padding[3] = bP;
-                        textures[i].Page = 0;
-                        textures[i].PositionInPage = pos.Value;
-                    }
-                    else
-                    {
-                        done = false;
-                        atlasWidth += 256;
-                        atlasHeight += 256;
-                        break;
-                    }
-                }
-            } while (!done);
-
-
-            return new VectorInt2(atlasWidth, atlasHeight);
+            return atlasSize;
         }
 
         private class SidecarLoadingCacheEntry
@@ -1686,12 +1260,12 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 var image = atlasList[p.Page];
 
-                var destX = p.PositionInPage.X + p.Padding[0];
-                var destY = p.PositionInPage.Y + p.Padding[1];
+                var destX = p.PositionInPage.X + p.Padding.Left;
+                var destY = p.PositionInPage.Y + p.Padding.Top;
 
                 // Always copy color data
                 image.ColorMap.CopyFrom(destX, destY, p.Texture.Image, x, y, width, height);
-                AddPadding(p, p.Texture.Image, image.ColorMap, 0, actualPadding);
+                AddPadding(p, p.Texture.Image, image.ColorMap, actualPadding);
 
                 // Try sidecar loading
                 if (!sidecarLoadingCache.ContainsKey(p.Texture))
@@ -1867,7 +1441,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Add padding for normal map
                 if (image.NormalMap is not null)
-                    AddPadding(p, image.NormalMap.Value, image.NormalMap.Value, 0, actualPadding, destX, destY);
+                    AddPadding(p, image.NormalMap.Value, image.NormalMap.Value, actualPadding, destX, destY);
 
                 // Ambient occlusion map
                 if (currentCacheEntry.AmbientOcclusionMap is not null)
@@ -1911,14 +1485,14 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Add padding here for AmbientOcclusionRoughnessSpecularMap because we have packed three textures in RGB channels
                 if (image.ORSHMap is not null)
-                    AddPadding(p, image.ORSHMap.Value, image.ORSHMap.Value, 0, actualPadding, destX, destY);
+                    AddPadding(p, image.ORSHMap.Value, image.ORSHMap.Value, actualPadding, destX, destY);
 
                 // Emissive map
                 if (currentCacheEntry.EmissiveMap is not null)
                 {
                     EnsureMap(ref image.EmissiveMap, new ColorC(0, 0, 0, 255));
                     image.EmissiveMap.Value.CopyFrom(destX, destY, currentCacheEntry.EmissiveMap.Value, x, y, width, height);
-                    AddPadding(p, image.EmissiveMap.Value, image.EmissiveMap.Value, 0, actualPadding, destX, destY);
+                    AddPadding(p, image.EmissiveMap.Value, image.EmissiveMap.Value, actualPadding, destX, destY);
                 }
             }
 
@@ -1933,59 +1507,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         // Expands edge pixels to create padding which prevents border bleeding problems.
 
-        private void AddPadding(ParentTextureArea texture, ImageC from, ImageC to, int pageOffset, int padding, int? customX = null, int? customY = null)
+        private static void AddPadding(ParentTextureArea texture, ImageC from, ImageC to, int padding, int? customX = null, int? customY = null)
         {
-            var p = texture;
-            var x = customX.HasValue ? customX.Value : (int)p.Area.Start.X;
-            var y = customY.HasValue ? customY.Value : (int)p.Area.Start.Y;
-            var width = (int)p.Area.Width;
-            var height = (int)p.Area.Height;
-            var dataOffset = 0;
-
-            // Add actual padding (ported code from OT bordered_texture_atlas.cpp)
-
-            var topLeft = from.GetPixel(x, y);
-            var topRight = from.GetPixel(x + width - 1, y);
-            var bottomLeft = from.GetPixel(x, y + height - 1);
-            var bottomRight = from.GetPixel(x + width - 1, y + height - 1);
-
-            for (int xP = 0; xP < padding; xP++)
-            {
-                // copy left line
-                if (xP < p.Padding[0])
-                    to.CopyFrom(p.PositionInPage.X + xP, dataOffset + p.PositionInPage.Y + p.Padding[1], from,
-                               x, y, 1, height);
-
-                // copy right line
-                if (xP < p.Padding[2])
-                    to.CopyFrom(p.PositionInPage.X + xP + width + p.Padding[0], dataOffset + p.PositionInPage.Y + p.Padding[1], from,
-                               x + width - 1, y, 1, height);
-
-                for (int yP = 0; yP < padding; yP++)
-                {
-                    // copy top line
-                    if (yP < p.Padding[1])
-                        to.CopyFrom(p.PositionInPage.X + p.Padding[0], dataOffset + p.PositionInPage.Y + yP, from,
-                                   x, y, width, 1);
-                    // copy bottom line
-                    if (yP < p.Padding[3])
-                        to.CopyFrom(p.PositionInPage.X + p.Padding[0], dataOffset + p.PositionInPage.Y + yP + height + p.Padding[1], from,
-                                   x, y + height - 1, width, 1);
-
-                    // expand top-left pixel
-                    if (xP < p.Padding[0] && yP < p.Padding[1])
-                        to.SetPixel(p.PositionInPage.X + xP, dataOffset + p.PositionInPage.Y + yP, topLeft);
-                    // expand top-right pixel
-                    if (xP < p.Padding[2] && yP < p.Padding[1])
-                        to.SetPixel(p.PositionInPage.X + xP + width + p.Padding[0], dataOffset + p.PositionInPage.Y + yP, topRight);
-                    // expand bottom-left pixel
-                    if (xP < p.Padding[0] && yP < p.Padding[3])
-                        to.SetPixel(p.PositionInPage.X + xP, dataOffset + p.PositionInPage.Y + yP + height + p.Padding[1], bottomLeft);
-                    // expand bottom-right pixel
-                    if (xP < p.Padding[2] && yP < p.Padding[3])
-                        to.SetPixel(p.PositionInPage.X + xP + width + p.Padding[0], dataOffset + p.PositionInPage.Y + yP + height + p.Padding[1], bottomRight);
-                }
-            }
+            EdgePadding.Extend(from, customX ?? (int)texture.Area.Start.X, customY ?? (int)texture.Area.Start.Y, (int)texture.Area.Width, (int)texture.Area.Height,
+                to, texture.PositionInPage, texture.Padding, padding);
         }
 
         // Groups all textures by their attributes, cleans them up and builds actual texture data.
@@ -2131,7 +1656,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 				{
 					foreach (var child in parent.Children)
 					{
-						if (_objectTextures.ContainsKey(child.TextureId))
+						if (_objectTextures.ContainsKey(child.TexInfoIndex))
 							continue;
 
 						var newObjectTexture = new ObjectTexture(parent, child, maxSize);
@@ -2148,10 +1673,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
 							(!child.IsForTriangle && (newObjectTexture.TexCoord[3].X < 0 || newObjectTexture.TexCoord[3].Y < 0)))
 						{
 							_progressReporter.ReportWarn(
-								"Compiled TexInfo " + child.TextureId + " is broken, coordinates are invalid.");
+								"Compiled TexInfo " + child.TexInfoIndex + " is broken, coordinates are invalid.");
 						}
 #endif
-						_objectTextures.Add(child.TextureId, newObjectTexture);
+						_objectTextures.Add(child.TexInfoIndex, newObjectTexture);
 					}
 				}
 			}
@@ -2169,8 +1694,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 				{
 					foreach (var child in parent.Children)
 					{
-						if (!_objectTextures.ContainsKey(child.TextureId))
-							_objectTextures.Add(child.TextureId, new ObjectTexture(parent, child, maxSize));
+						if (!_objectTextures.ContainsKey(child.TexInfoIndex))
+							_objectTextures.Add(child.TexInfoIndex, new ObjectTexture(parent, child, maxSize));
 					}
 				}
 			}
@@ -2190,9 +1715,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
             foreach (var compiledAnimatedTexture in _actualAnimTextures)
             {
                 var list = new List<int>();
-                var orderedFrameList = compiledAnimatedTexture.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TextureId).ToList();
+                var orderedFrameList = compiledAnimatedTexture.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TexInfoIndex).ToList();
                 foreach (var frame in orderedFrameList)
-                    list.Add(frame.TextureId);
+                    list.Add(frame.TexInfoIndex);
 
                 _animTextureIndices.Add(list);
             }
