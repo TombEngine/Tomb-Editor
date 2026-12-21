@@ -567,3 +567,64 @@ sound map: 2048 entries, used:
 sound infos: 
 samples: 
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TRNGCE ==
+warnings: 7
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 1
+  0 Ghosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=114 fnv=0caf4e97df9599d8
+    Quads: n=111 fnv=f314b5d4b0f92ae3
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 6
+    NumXSectors: 12
+    Sectors: n=72 fnv=9fcf51abc53c8e86
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 5 words
+  0000: 0000 8068 0300 8002 0300
+plugin floor data: bytes=5 fnv=e4bc4fd9252be94f
+object textures: bytes=1296 fnv=8306a7095224f1cc
+animated textures: bytes=34 fnv=ed9cba1372b5dc88
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=8 fnv=2d14ce6fa5428fc4
+overlaps: n=32 fnv=bdcaa976c2d02644
+zones: n=8 fnv=3e063e3e00ac512b
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0

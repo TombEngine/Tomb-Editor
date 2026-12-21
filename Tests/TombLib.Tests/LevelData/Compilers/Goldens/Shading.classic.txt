@@ -1143,3 +1143,128 @@ sound map: 2048 entries, used:
 sound infos: 
 samples: 
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TRNGCE ==
+warnings: 7
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 4
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=100 fnv=918c96dd0bc3dae6
+    Quads: n=91 fnv=54a14f9ea39f9ff6
+    Triangles: n=1 fnv=59d81a62a7d5493b
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=ad04388f7ee71a7b
+      {AdjoiningRoom=1 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=7168}, {X=7168 Y=-3072 Z=7168}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}]}
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=c23863cdfde84e22
+    AmbientIntensity: 1712179
+    LightMode: 0
+    Lights: n=2 fnv=6c494703c3e88c8c
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Side:
+    Info: {X=6144 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=100 fnv=b5a02f20197f2e46
+    Quads: n=91 fnv=80408d4ec7833ca2
+    Triangles: n=1 fnv=5fbb7fedfe0983f8
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=f71b2b5fffa7d829
+      {AdjoiningRoom=0 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=7168}, {X=1023 Y=0 Z=7168}]}
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=ea7068af00d1d7a7
+    AmbientIntensity: 5059354
+    LightMode: 0
+    Lights: n=2 fnv=a2301922ff226ae1
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Pool:
+    Info: {X=1024 Z=1024 YBottom=1024 YTop=-2048}
+    NumDataWords: 0
+    Vertices: n=50 fnv=b4363a9a53069949
+    Quads: n=48 fnv=3e1dbb494d7812c7
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=8f69528cb9772a31
+    AmbientIntensity: 861760
+    LightMode: 2
+    Lights: n=1 fnv=f59337779aa62974
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 321
+    WaterScheme: 0
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Glow:
+    Info: {X=20480 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=32 fnv=7502187b71186449
+    Quads: n=30 fnv=a103fe14976a2cb2
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 5
+    NumXSectors: 5
+    Sectors: n=25 fnv=6dc72056b38b275d
+    AmbientIntensity: 2105376
+    LightMode: 3
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 352
+    WaterScheme: 10
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 45 words
+  0000: 0000 8002 0100 8002 0100 8002 0100 8002 0100 8001 0001 8001 0001 8001 0001 8001
+  0010: 0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001
+  0020: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000
+plugin floor data: bytes=45 fnv=f739742d5bc540af
+object textures: bytes=1562 fnv=6ecc1248f24d40df
+animated textures: bytes=48 fnv=0bd557d350c96c46
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=6 fnv=9f3eb29986352896
+overlaps: n=10 fnv=1ae464a52b384883
+zones: n=6 fnv=641b8d18ff44602b
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0

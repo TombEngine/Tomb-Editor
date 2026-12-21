@@ -612,3 +612,69 @@ sound map: 2048 entries, used:
 sound infos: 
 samples: 
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TRNGCE ==
+warnings: 7
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 1
+  0 Splits:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=332 fnv=759a80ce36ba170b
+    Quads: n=263 fnv=acab242cc542ba21
+    Triangles: n=137 fnv=5a7a67adfa1e008d
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 13
+    NumXSectors: 13
+    Sectors: n=169 fnv=d77b99d8ae52af78
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 81 words
+  0000: 0000 8028 0100 8c07 3000 8027 0010 8007 2020 8088 0400 9008 0004 8048 0200 9007
+  0010: 4000 8047 0020 8007 3030 8088 0400 9008 0004 8068 0300 8408 0001 8067 0030 f408
+  0020: 3033 6408 0000 9c0a 0000 0328 0000 80ea 0000 8088 0400 8808 0002 8087 0040 83a7
+  0030: 0333 9007 4000 8087 0040 8407 1000 8c08 0003 fbc7 0202 83a8 3330 9007 4000 8087
+  0040: 0040 8807 2000 9008 0004 f7a7 0303 f407 3303 0327 0000 80e9 0000 6407 0000 9c09
+  0050: 0000
+plugin floor data: bytes=81 fnv=0edbe9edbe9a769f
+object textures: bytes=2018 fnv=81fc500d73dff745
+animated textures: bytes=62 fnv=fd8a59df9d5d5ac8
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=34 fnv=5008b8797758c7a2
+overlaps: n=278 fnv=ccc1e173e00a0316
+zones: n=34 fnv=28e1a791b1d5822f
+items: n=1 fnv=f2d84054b399bd3a
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
