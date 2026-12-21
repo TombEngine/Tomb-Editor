@@ -69,18 +69,6 @@ public interface IEditorChanges
     /// <param name="room">The room.</param>
     void RoomPositionChange(Room room);
 
-    /// <summary>Marks the lighting of a room as outdated and computes it at once in the lighting mode.</summary>
-    /// <param name="room">The room.</param>
-    void UpdateRoomLighting(Room room);
-
-    /// <summary>Marks the lighting of rooms as outdated and computes it at once in the lighting mode.</summary>
-    /// <param name="rooms">The rooms.</param>
-    void UpdateRoomsLighting(IEnumerable<Room> rooms);
-
-    /// <summary>Computes the lighting of rooms now, whatever the mode, as the lighting mode does: the views show it at once. It changes no level data.</summary>
-    /// <param name="rooms">The rooms.</param>
-    void RelightRooms(IEnumerable<Room> rooms);
-
     /// <summary>Tells the views that the list of wads of the level changed.</summary>
     /// <param name="updateLevelSettingsFileWatcher">Whether the watcher of the level files follows the new list.</param>
     void LoadedWadsChange(bool updateLevelSettingsFileWatcher = true);

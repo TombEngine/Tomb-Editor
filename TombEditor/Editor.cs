@@ -9,7 +9,6 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
-using System.Threading.Tasks;
 using System.Windows.Threading;
 using TombEditor.Composition;
 using TombEditor.Documents;
@@ -195,7 +194,6 @@ namespace TombEditor
             public bool UpdateKeyboardShortcuts { get; internal set; } = false;
             public bool UpdateToolbarLayout { get; internal set; } = false;
         }
-        private bool _lastHighQualityLightPreview;
 
         /// <summary>Gets the settings of the program, for the callers that reach them through the editor; new code takes <see cref="ISettings"/> by injection.</summary>
         public ISettings Settings { get; }
@@ -335,60 +333,6 @@ namespace TombEditor
         public void RoomLightingChange(Room room)
         {
             RaiseEvent(new RoomLightingChangedEvent { Room = room });
-        }
-
-        public void UpdateRoomLighting(Room room)
-        {
-            ArgumentNullException.ThrowIfNull(room);
-            SynchronizationContext.Send(_ => UpdateRoomLightingCore(room), null);
-        }
-
-        public void UpdateRoomsLighting(IEnumerable<Room> rooms)
-        {
-            ArgumentNullException.ThrowIfNull(rooms);
-
-            var distinctRooms = rooms.Where(room => room is not null).Distinct().ToList();
-
-            SynchronizationContext.Send(_ =>
-            {
-                if (!ShouldRelight)
-                {
-                    foreach (var room in distinctRooms)
-                        room.InvalidateLighting();
-
-                    return;
-                }
-
-                RelightRoomsCore(distinctRooms);
-            }, null);
-        }
-
-        public void RelightRooms(IEnumerable<Room> rooms)
-        {
-            var distinctRooms = rooms.Distinct().ToList();
-
-            SynchronizationContext.Send(_ => RelightRoomsCore(distinctRooms), null);
-        }
-
-        private void RelightRoomsCore(IReadOnlyCollection<Room> rooms)
-        {
-            Parallel.ForEach(rooms,
-                room => room.RebuildLighting(Settings.Get(ViewportSettings.HighQualityLightPreview)));
-
-            foreach (var room in rooms)
-                RoomLightingChange(room);
-        }
-
-        private void UpdateRoomLightingCore(Room room)
-        {
-            if (!ShouldRelight)
-            {
-                room.InvalidateLighting();
-                return;
-            }
-
-            room.RebuildLighting(Settings.Get(ViewportSettings.HighQualityLightPreview));
-            RoomLightingChange(room);
         }
 
         // This is invoked when room pos is changed.
@@ -586,20 +530,7 @@ namespace TombEditor
                 UpdateToolbarLayout = updateToolbarLayout
             });
 
-            UpdateLightingForPreviewQualityChange();
-        }
-
-        private void UpdateLightingForPreviewQualityChange()
-        {
-            bool highQualityLightPreview = Settings.Get(ViewportSettings.HighQualityLightPreview);
-
-            if (highQualityLightPreview == _lastHighQualityLightPreview)
-                return;
-
-            _lastHighQualityLightPreview = highQualityLightPreview;
-
-            if (Level is not null)
-                UpdateRoomsLighting(Level.ExistingRooms);
+            FollowLightPreviewQuality();
         }
 
         // Select a room and (optonally) center the camera
@@ -767,7 +698,6 @@ namespace TombEditor
             _coloring = services.Coloring;
             RegisterServiceMessages();
             Settings = settings;
-            UpdateLightingForPreviewQualityChange();
             EditorEventRaised += Editor_EditorEventRaised;
 
             Editor_EditorEventRaised(new ConfigurationChangedEvent { UpdateKeyboardShortcuts = true });

@@ -6,6 +6,7 @@ using TestSupport;
 using TombEditor.AutoSave;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
@@ -28,7 +29,7 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The selection, the picks and the statistics, which the level session holds, and the notifications, the mode and tool, the state of the 3D view and the autosave, which the
+/// The selection, the picks, the statistics and the lighting of the rooms, which the level session holds, and the notifications, the mode and tool, the state of the 3D view and the autosave, which the
 /// program holds, as the editor still shows them to its callers: the members of the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor
 /// held them itself. The requests to the 3D view and the main window made through the editor reach the attached view or window and the subscribers of their legacy events in
 /// the order in which those heard them.
@@ -404,6 +405,77 @@ public sealed class EditorForwardingTests
         Type[] types = rig.EventTypes();
 
         Assert.IsTrue(Array.IndexOf(types, typeof(Editor.RoomLightingChangedEvent)) < Array.IndexOf(types, typeof(Editor.ModeChangedEvent)));
+    }
+
+    [TestMethod]
+    public void TheLightingOfTheEditorIsTheOneOfTheSession_AndEachRoomThatItLightsRaisesTheLegacyEventOnce_InItsOrder()
+    {
+        using var rig = new Rig();
+        Room room = rig.Editor.SelectedRoom;
+        Room other = rig.AddRoom();
+        List<RoomsRelitMessage> announced = rig.Record<RoomsRelitMessage>();
+
+        rig.Editor.Mode = EditorMode.Lighting;
+        room.InvalidateLighting();
+        other.InvalidateLighting();
+        rig.Events.Clear();
+        announced.Clear();
+        rig.Lighting.UpdateRooms([other, room, other]);
+
+        CollectionAssert.AreEqual(new[] { other, room }, rig.Events.OfType<Editor.RoomLightingChangedEvent>().Select(static change => change.Room).ToArray());
+
+        rig.Events.Clear();
+        rig.Editor.UpdateRoomsLighting([room, null, room]);
+
+        Assert.AreEqual(2, announced.Count);
+        CollectionAssert.AreEqual(new[] { room }, announced[1].Rooms.ToArray());
+        CollectionAssert.AreEqual(new[] { room }, rig.Events.OfType<Editor.RoomLightingChangedEvent>().Select(static change => change.Room).ToArray());
+        Assert.IsFalse(rig.Editor.HasUnsavedChanges, "A relight changes no level data.");
+    }
+
+    [TestMethod]
+    public void ANewLevelHasALightingOfItsOwn_AndTheOldOneLightsNothing()
+    {
+        using var rig = new Rig();
+        Room oldRoom = rig.Editor.SelectedRoom;
+        ILevelLighting previous = rig.Lighting;
+
+        rig.Editor.Level = Level.CreateSimpleLevel();
+        oldRoom.InvalidateLighting();
+        rig.Events.Clear();
+
+        List<RoomsRelitMessage> announced = rig.Record<RoomsRelitMessage>();
+
+        previous.Relight([oldRoom]);
+
+        Assert.AreNotSame(previous, rig.Lighting);
+        Assert.IsTrue(oldRoom.PendingRelight);
+        Assert.AreEqual(0, announced.Count);
+        Assert.AreEqual(0, rig.Events.OfType<Editor.RoomLightingChangedEvent>().Count());
+    }
+
+    [TestMethod]
+    public void AnUndoLightsTheRoomsThatItRestoredThroughTheLightingOfTheSession()
+    {
+        using var rig = new Rig();
+        Room room = rig.Editor.SelectedRoom;
+        List<RoomsRelitMessage> announced = rig.Record<RoomsRelitMessage>();
+
+        rig.Editor.Mode = EditorMode.Lighting;
+        rig.Undo.PushRoomPropertiesChanged(room);
+        room.Properties.AmbientLight = new Vector3(0.25f, 0.5f, 0.75f);
+        room.InvalidateLighting();
+        announced.Clear();
+        rig.Events.Clear();
+        rig.Undo.Undo();
+
+        Assert.IsFalse(room.PendingRelight);
+        Assert.AreEqual(1, announced.Count);
+        CollectionAssert.AreEqual(new[] { room }, announced[0].Rooms.ToArray());
+
+        Type[] types = rig.EventTypes();
+
+        Assert.IsTrue(Array.IndexOf(types, typeof(Editor.RoomLightingChangedEvent)) < Array.IndexOf(types, typeof(Editor.RoomPropertiesChangedEvent)), "The room is lit before the views hear of its properties.");
     }
 
     [TestMethod]
@@ -975,6 +1047,9 @@ public sealed class EditorForwardingTests
 
         public ILevelStatistics Statistics
             => Host.Current!.Services.GetRequiredService<ILevelStatistics>();
+
+        public ILevelLighting Lighting
+            => Host.Current!.Services.GetRequiredService<ILevelLighting>();
 
         // Shows the statistics bar, as its toggle does: the layout changes, then the configuration.
         public void ShowStatistics()

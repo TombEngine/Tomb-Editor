@@ -132,6 +132,6 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         if (Parent.Selection.Object is { } selected && ClearsSelection(selected))
             Parent.Selection.SelectObject(null);
 
-        _record.Delete(Parent.Level, Parent.Changes);
+        _record.Delete(Parent.Level, Parent.Changes, Parent.Lighting);
     }
 }
