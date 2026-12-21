@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Commands;
@@ -10,6 +11,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Toolbar;
+using TombEditor.Sessions;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Workbench.Commands;
@@ -52,8 +54,6 @@ internal sealed class SurfaceRig : IDisposable
         configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
         configuration.AutoSave_Enable = false;
 
-        Editor = new Editor(Context, configuration, level) { HasUnsavedChanges = false };
-
         var services = new ServiceCollection();
 
         services.AddSingleton<ILocalizationService>(static _ => new LocalizationService());
@@ -62,8 +62,12 @@ internal sealed class SurfaceRig : IDisposable
         services.AddSingleton<IClipboardQuery>(Clipboard);
         services.AddTombEditor(() => Editor, Path.Combine(_folder, "TombEditorKeyBindings.json"));
 
-        Provider = services.BuildServiceProvider();
+        Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         ServiceLocator.Configure(Provider);
+
+        // The editor, the window and the 3D view share the level session host and the messenger of the container, as in the program, so a view that reads the session from the
+        // container finds the one of this editor. The container reads the editor lazily, so it can be built first.
+        Editor = new Editor(Context, configuration, level, Provider.GetRequiredService<ILevelSessionHost>(), Provider.GetRequiredService<IMessenger>()) { HasUnsavedChanges = false };
 
         Window = new MainWindow(Editor, initializeViewports: false);
 
@@ -143,8 +147,8 @@ internal sealed class SurfaceRig : IDisposable
         s_context = null;
         ToolbarOracle.Dispose();
         MenuOracle.Dispose();
-        Provider.Dispose();
         Editor.Dispose();
+        Provider.Dispose();
 
         if (_previousProvider is not null)
             ServiceLocator.Configure(_previousProvider);

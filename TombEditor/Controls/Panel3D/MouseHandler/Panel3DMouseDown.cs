@@ -1,5 +1,11 @@
+#nullable enable
+
 using Keys = TombLib.Input.EditorKey;
+using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.Drawing;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -122,7 +128,7 @@ namespace TombEditor.Controls.Panel3D
                         }
                         else if (_editor.Tool.Tool == EditorToolType.PortalDigger && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pos))
                         {
-                            Room newRoom = null;
+                            Room? newRoom = null;
 
                             if (newSectorPicking.IsVerticalPlane)
                             {
@@ -234,7 +240,7 @@ namespace TombEditor.Controls.Panel3D
                         break;
                 }
             }
-            else if (newPicking is PickingResultGizmo)
+            else if (newPicking is PickingResultGizmo gizmoPicking)
             {
                 if (_editor.SelectedObject is PositionBasedObjectInstance)
                     _editor.UndoManager.PushObjectTransformed((PositionBasedObjectInstance)_editor.SelectedObject);
@@ -242,7 +248,8 @@ namespace TombEditor.Controls.Panel3D
                     _editor.UndoManager.PushGhostBlockTransformed((GhostBlockInstance)_editor.SelectedObject);
 
                 // Set gizmo axis
-                _gizmo.ActivateGizmo((PickingResultGizmo)newPicking);
+                // A gizmo picking comes only from the gizmo, so the gizmo exists here.
+                _gizmo?.ActivateGizmo(gizmoPicking);
                 _gizmoEnabled = true;
             }
             else if (newPicking is PickingResultObject)
@@ -289,7 +296,13 @@ namespace TombEditor.Controls.Panel3D
                     _dragObjectPicked = true; // Prepare for drag-n-drop
 
                 if (obj is ISpatial)
-                    _editor.LastSelection = LastSelectionType.SpatialObject;
+                {
+                    // An object was picked, so the editor has a level, and the editor and this view share one session host.
+                    LevelSession session = _sessions.Current
+                        ?? throw new InvalidOperationException("The 3D view has no level session: the editor and the view must share one level session host.");
+
+                    session.Services.GetRequiredService<ISectorSelectionService>().NoteObjectSelected();
+                }
             }
             else if (newPicking == null)
             {

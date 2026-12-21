@@ -142,7 +142,7 @@ public class SectorGroupTests
     [DynamicData(nameof(Cores), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
     public void ACoreRunsWithStrictDialogs_ChangesTheLevel_AndShowsNothing(string id, string argumentsJson)
     {
-        StrictCoreRun run = StrictCoreRuns.Run(Selection.InSectors, id, argumentsJson);
+        StrictCoreRun run = StrictCoreRuns.Run(Characterization.Selection.InSectors, id, argumentsJson);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, id + ": " + run.Result.Message);
         Assert.IsTrue(run.ChangedLevel, id + " changed nothing.");
@@ -156,7 +156,7 @@ public class SectorGroupTests
     [TestMethod]
     public void TheCoreThatAddsAPortalRunsWithStrictDialogs_WhenOneRoomCanBeConnected()
     {
-        Selection selection = CommandCases.Find("AddPortal").Selection;
+        Characterization.Selection selection = CommandCases.Find("AddPortal").Selection;
         string json = "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}";
         StrictCoreRun run = StrictCoreRuns.Run(selection, SectorCommandIds.AddPortal, json);
 
@@ -307,7 +307,7 @@ public class SectorGroupTests
         int steps = -1;
         Exception? thrown = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             editor.Configuration.Editor_StepHeight = 0;
 
@@ -351,7 +351,7 @@ public class SectorGroupTests
             int steps = -1;
             Exception? thrown = null;
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
             {
                 editor.Configuration.Editor_StepHeight = 0;
 
@@ -392,22 +392,22 @@ public class SectorGroupTests
     [TestMethod]
     public void ACoreThatIsGivenWrongArgumentsOrCannotRunEndsWithoutAnyBox()
     {
-        (string Id, string Json, Selection Selection, CommandRunOutcome Outcome, string Message)[] cases =
+        (string Id, string Json, Characterization.Selection Selection, CommandRunOutcome Outcome, string Message)[] cases =
         [
-            (SectorCommandIds.SetKind, "{\"room\": 99, " + Area + ", \"kind\": \"wall\"}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
-            (SectorCommandIds.SetKind, "{" + Hall + ", \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 500, \"z1\": 1}, \"kind\": \"wall\"}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "is not inside room 0"),
-            (SectorCommandIds.SetKind, "{" + Hall + ", \"area\": {\"x0\": 5, \"z0\": 2, \"x1\": 2, \"z1\": 4}, \"kind\": \"wall\"}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "is empty"),
-            (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"roof\"}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "kind"),
-            (SectorCommandIds.SetKind, "{" + Hall + "}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "area"),
-            (SectorCommandIds.Raise, "{" + Hall + ", " + Area + ", \"amount\": 0}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "must not be zero"),
-            (SectorCommandIds.Realign, "{" + Hall + ", " + Area + ", \"surface\": \"floor\", \"stepHeight\": 0}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "step height"),
-            (SectorCommandIds.AddPortal, "{" + Hall + ", " + Area + ", \"destination\": 99}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
-            (SectorCommandIds.AddPortal, "{" + Hall + ", \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 0, \"z1\": 0}}", Selection.InSectors, CommandRunOutcome.Unavailable, "four room's corners"),
-            (SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"monkeyswing\"}", Selection.Legacy, CommandRunOutcome.Unavailable, "Monkeyswing is not supported in current game version."),
-            (SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"beetle\"}", Selection.Legacy, CommandRunOutcome.Unavailable, "This flag is not supported in current game version.")
+            (SectorCommandIds.SetKind, "{\"room\": 99, " + Area + ", \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
+            (SectorCommandIds.SetKind, "{" + Hall + ", \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 500, \"z1\": 1}, \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "is not inside room 0"),
+            (SectorCommandIds.SetKind, "{" + Hall + ", \"area\": {\"x0\": 5, \"z0\": 2, \"x1\": 2, \"z1\": 4}, \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "is empty"),
+            (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"roof\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "kind"),
+            (SectorCommandIds.SetKind, "{" + Hall + "}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "area"),
+            (SectorCommandIds.Raise, "{" + Hall + ", " + Area + ", \"amount\": 0}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "must not be zero"),
+            (SectorCommandIds.Realign, "{" + Hall + ", " + Area + ", \"surface\": \"floor\", \"stepHeight\": 0}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "step height"),
+            (SectorCommandIds.AddPortal, "{" + Hall + ", " + Area + ", \"destination\": 99}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
+            (SectorCommandIds.AddPortal, "{" + Hall + ", \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 0, \"z1\": 0}}", Characterization.Selection.InSectors, CommandRunOutcome.Unavailable, "four room's corners"),
+            (SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"monkeyswing\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "Monkeyswing is not supported in current game version."),
+            (SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"beetle\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "This flag is not supported in current game version.")
         ];
 
-        foreach ((string id, string json, Selection selection, CommandRunOutcome outcome, string message) in cases)
+        foreach ((string id, string json, Characterization.Selection selection, CommandRunOutcome outcome, string message) in cases)
         {
             StrictCoreRun run = StrictCoreRuns.Run(selection, id, json);
             string what = id + " " + json;
@@ -443,8 +443,8 @@ public class SectorGroupTests
         foreach (bool sharp in new[] { false, true })
         {
             string json = "{" + Hall + ", " + Area + ", \"surface\": \"floor\", \"direction\": \"up\", \"sharp\": " + (sharp ? "true" : "false") + ", \"seed\": 12345}";
-            StrictCoreRun first = StrictCoreRuns.Run(Selection.InSectors, SectorCommandIds.Randomize, json);
-            StrictCoreRun second = StrictCoreRuns.Run(Selection.InSectors, SectorCommandIds.Randomize, json);
+            StrictCoreRun first = StrictCoreRuns.Run(Characterization.Selection.InSectors, SectorCommandIds.Randomize, json);
+            StrictCoreRun second = StrictCoreRuns.Run(Characterization.Selection.InSectors, SectorCommandIds.Randomize, json);
 
             Assert.AreEqual(CommandRunOutcome.Completed, first.Result.Outcome, first.Result.Message);
             Assert.IsTrue(first.ChangedLevel, "The run changed the level, so the comparison says something (sharp: " + sharp + ").");
@@ -461,7 +461,7 @@ public class SectorGroupTests
         CommandRunResult? result = null;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
@@ -504,7 +504,7 @@ public class SectorGroupTests
         string undone = string.Empty;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
 

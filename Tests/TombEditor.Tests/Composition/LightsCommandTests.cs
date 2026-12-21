@@ -234,7 +234,7 @@ public class LightsCommandTests
     {
         foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in StrictCases())
         {
-            StrictCoreRun run = ObjectsCommandTests.RunStrict(id, arguments, Selection.InSectors);
+            StrictCoreRun run = ObjectsCommandTests.RunStrict(id, arguments, Characterization.Selection.InSectors);
 
             Assert.AreEqual(outcome, run.Result.Outcome, id + ": " + run.Result.Message);
             run.AssertShowedNothing(id);

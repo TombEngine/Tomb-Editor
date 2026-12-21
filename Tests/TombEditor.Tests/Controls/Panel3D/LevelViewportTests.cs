@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Sessions;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.Graphics;
@@ -465,7 +466,7 @@ public sealed class LevelViewportTests
         StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var panel = new LevelPanel();
+            using var panel = new LevelPanel(rig.Provider.GetRequiredService<ILevelSessionHost>());
             panel.InitializeRendering();
             var window = new Window
             {

@@ -13,4 +13,9 @@
     <ProjectReference Include="..\TombLib\TombLib.Rendering.Graphics\TombLib.Rendering.Graphics.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
   </ItemGroup>
+  <!-- The level session and the services of its state: the messenger that announces their changes and the container that makes a scope per level. Neither needs WPF. -->
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+  </ItemGroup>
 </Project>

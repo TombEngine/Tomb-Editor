@@ -59,7 +59,8 @@ public static class TombEditorServiceCollectionExtensions
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Registers the editor accessor, the focus probe of the key bindings, the command host of the workbench, the legacy commands, the key bindings and the command palette of the editor.
+    /// Registers the editor accessor, the messenger and the level session host, the focus probe of the key bindings, the command host of the workbench, the legacy commands, the key bindings
+    /// and the command palette of the editor.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
@@ -77,6 +78,10 @@ public static class TombEditorServiceCollectionExtensions
     /// The editor is never registered, and neither are the narrow interfaces that it implements (<c>TombEditor.Services</c>): a service that the container makes from a
     /// factory belongs to the container, which would dispose the editor with itself, and a contributor that took a view could not be resolved before the editor exists.
     /// A contributor takes the <see cref="EditorAccessor"/> and reads the editor, as the interface it needs, when a command runs.
+    /// </para>
+    /// <para>
+    /// The messenger and the level session host (<c>AddTombEditorMessenger</c> and <c>AddLevelSessionServices</c> of <c>TombEditor.Core</c>) are what the program gives the editor when it
+    /// creates it; the editor opens a session for each level, and the state of a level (the sector selection) is made in the scope of that session, never in the root.
     /// </para>
     /// <para>
     /// The focus probe is registered before <c>AddWorkbenchWpf</c>, which keeps what is there (see <see cref="TombEditorEditingFocus"/>). Every command is declared Global (see
@@ -110,6 +115,10 @@ public static class TombEditorServiceCollectionExtensions
         services.AddLogging(static builder => builder.AddNLog());
 
         services.AddSingleton(getEditor is null ? new EditorAccessor() : new EditorAccessor(getEditor));
+
+        // The messenger and the level session host, which the editor takes when the program creates it, and the state of a level, which each session makes for itself.
+        services.AddTombEditorMessenger();
+        services.AddLevelSessionServices();
 
         services.AddSingleton<IEditorFocusProbe, TombEditorEditingFocus>();
         services.AddWorkbenchWpf();

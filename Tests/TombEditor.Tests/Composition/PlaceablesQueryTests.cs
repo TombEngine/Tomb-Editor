@@ -95,7 +95,7 @@ public class PlaceablesQueryTests
     private static T WithWads<T>(Func<Editor, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             editor.Level.Settings.Wads.Add(InMemoryWad.Create(FixtureWad()));
             value = body(editor);

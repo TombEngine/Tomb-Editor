@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
@@ -18,6 +19,7 @@ using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.NG;
 using TombLib.Services;
@@ -39,6 +41,13 @@ public static class Program
 {
     // The name of the single-instance mutex, which every version of the editor uses. The mutex is made after the relay check, so an agent's relay never takes it.
     private const string InstanceMutexName = "{84867F76-232B-442B-9B10-DC72C8288839}";
+
+    // A debug build checks that no state of a level session is resolved from the root of the container, where it would outlive its level.
+#if DEBUG
+    private const bool ValidateServiceScopes = true;
+#else
+    private const bool ValidateServiceScopes = false;
+#endif
 
     private static Mutex? s_instanceMutex;
 
@@ -104,7 +113,7 @@ public static class Program
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
         services.AddTombEditor();
-        ServiceLocator.Configure(services.BuildServiceProvider());
+        ServiceLocator.Configure(services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = ValidateServiceScopes }));
 
         if (configuration.Editor_AllowMultipleInstances || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
         {
@@ -117,7 +126,7 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            using var editor = new Editor(synchronizationContext, configuration);
+            using var editor = new Editor(synchronizationContext, configuration, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>());
 
             if (batchFile is not null && batchReport is not null)
             {

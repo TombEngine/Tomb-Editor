@@ -1,5 +1,7 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -9,8 +11,11 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using TombEditor.Composition;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Selection;
 using TombEditor.Services;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -46,13 +51,6 @@ namespace TombEditor
         Change
     }
 
-    public enum LastSelectionType
-    {
-        None,
-        Sector,
-        SpatialObject
-    }
-
     public enum CameraPreviewType
     {
         None,
@@ -66,7 +64,7 @@ namespace TombEditor
         ObjectChangeType ChangeType { get; }
     }
 
-    public class Editor : IDisposable, IEditorChanges, IEditorConfiguration, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
+    public partial class Editor : IDisposable, IEditorChanges, IEditorConfiguration, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -89,33 +87,31 @@ namespace TombEditor
             public Level Current { get; internal set; }
         }
 
-        private Level _level;
         public Level Level
         {
-            get { return _level; }
+            get { return _sessions.Current?.Level; }
             set
             {
-                if (value == _level)
+                if (value == Level)
                     return;
 
                 // Validate level
                 int roomCount = value.Rooms.Count(room => room != null);
                 if (roomCount <= 0)
                     value.Rooms[0] = new Room(value, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions,
-                                              _level.Settings.DefaultAmbientLight, "Room 0");
+                                              Level.Settings.DefaultAmbientLight, "Room 0");
 
                 // Reset state that was related to the old level
                 _levelSettingsWatcher?.StopReloading();
                 SelectedObject = null;
                 ChosenItems = Array.Empty<IWadObject>();
-                SelectedSectors = SectorSelection.None;
                 Action = null;
                 SelectedTexture = TextureArea.None;
                 UndoManager?.ClearAll();
 
-                // Delete old level after the new level is set
+                // The new level gets a session of its own, whose state (the sector selection among it) starts clean, and the session of the old level ends.
                 var previousLevel = Level;
-                _level = value;
+                _sessions.Open(value);
                 EditorEventRaised?.Invoke(new LevelChangedEvent { Previous = previousLevel, Current = value });
                 RoomListChange();
                 SelectLastOrDefaultRoom();
@@ -127,7 +123,7 @@ namespace TombEditor
                 LevelFileNameChange();
 
                 // Start watching for file changes
-                _levelSettingsWatcher?.WatchLevelSettings(_level.Settings);
+                _levelSettingsWatcher?.WatchLevelSettings(value.Settings);
                 _levelSettingsWatcher?.RestartReloading();
 
                 // Reset unsaved changes flag (needed to be last cause certain events override it)
@@ -254,8 +250,6 @@ namespace TombEditor
             RaiseEvent(new ObjectBrushSettingsChangedEvent());
         }
 
-        public LastSelectionType LastSelection = LastSelectionType.None;
-
         public class SelectedRoomsChangedEvent : IEditorPropertyChangedEvent
         {
             public IReadOnlyList<Room> Previous { get; internal set; }
@@ -297,7 +291,7 @@ namespace TombEditor
                     RaiseEvent(new SelectedRoomsChangedEvent { Previous = previous, Current = value });
 
                 // Reset sector selection
-                SelectedSectors = SectorSelection.None;
+                Sectors.Clear();
 
                 // Keep last selected room index in level settings
                 Level.Settings.LastSelectedRoom = Array.FindIndex(Level.Rooms, item => item == _selectedRooms[0]);
@@ -367,7 +361,7 @@ namespace TombEditor
                 }
 
                 if (value != null && value is ISpatial)
-                    LastSelection = LastSelectionType.SpatialObject;
+                    Sectors.NoteObjectSelected();
 
                 if (value == _selectedObject)
                     return;
@@ -383,40 +377,11 @@ namespace TombEditor
             public SectorSelection Previous { get; internal set; }
             public SectorSelection Current { get; internal set; }
         }
-        private SectorSelection _selectedSectors = SectorSelection.None;
-        public SectorSelection SelectedSectors
-        {
-            get { return _selectedSectors; }
-            set
-            {
-                if (value != SectorSelection.None)
-                    LastSelection = LastSelectionType.Sector;
-
-                if (value == _selectedSectors)
-                    return;
-                var previous = _selectedSectors;
-                _selectedSectors = value;
-                RaiseEvent(new SelectedSectorsChangedEvent { Previous = previous, Current = value });
-            }
-        }
 
         public class HighlightedSectorChangedEvent : IEditorPropertyChangedEvent
         {
             public SectorSelection Previous { get; internal set; }
             public SectorSelection Current { get; internal set; }
-        }
-        private SectorSelection _highlightedSectors = SectorSelection.None;
-        public SectorSelection HighlightedSectors
-        {
-            get { return _highlightedSectors; }
-            set
-            {
-                if (value == _highlightedSectors)
-                    return;
-                var previous = _highlightedSectors;
-                _highlightedSectors = value;
-                RaiseEvent(new HighlightedSectorChangedEvent { Previous = previous, Current = value });
-            }
         }
 
         public class SelectedTexturesChangedEvent : IEditorPropertyChangedEvent
@@ -1003,8 +968,8 @@ namespace TombEditor
 
             _lastHighQualityLightPreview = highQualityLightPreview;
 
-            if (_level is not null)
-                UpdateRoomsLighting(_level.ExistingRooms);
+            if (Level is not null)
+                UpdateRoomsLighting(Level.ExistingRooms);
         }
 
         // Select a room and (optonally) center the camera
@@ -1012,7 +977,7 @@ namespace TombEditor
         {
             if (SelectedRoom == newRoom)
                 return;
-            SelectedSectors = SectorSelection.None;
+            Sectors.Clear();
             SelectedRoom = newRoom;
 
             if (Configuration.Rendering3D_ResetCameraOnRoomSwitch)
@@ -1049,11 +1014,11 @@ namespace TombEditor
         // Select last used room or first available room if not available
         private void SelectLastOrDefaultRoom()
         {
-            if (_level.Settings.LastSelectedRoom >= 0 &&
-                _level.Rooms[_level.Settings.LastSelectedRoom] != null)
-                SelectedRooms = new[] { _level.Rooms[_level.Settings.LastSelectedRoom] };
+            if (Level.Settings.LastSelectedRoom >= 0 &&
+                Level.Rooms[Level.Settings.LastSelectedRoom] != null)
+                SelectedRooms = new[] { Level.Rooms[Level.Settings.LastSelectedRoom] };
             else
-                SelectedRooms = new[] { _level.Rooms.First(room => room != null) };
+                SelectedRooms = new[] { Level.Rooms.First(room => room != null) };
         }
 
         public Room GetRoomAtPosition(Vector3 pos)
@@ -1091,28 +1056,28 @@ namespace TombEditor
         // All required update methods will be invoked automatically.
         public void UpdateLevelSettings(LevelSettings newSettings)
         {
-            if (_level == null || newSettings == null)
+            if (Level == null || newSettings == null)
                 return;
 
             // Determine what will change when the new settings are applied
             // This has to be done now, because the old state will be lost after the new settings are applied
-            bool importedGeometryChanged = !newSettings.ImportedGeometries.SequenceEqual(_level.Settings.ImportedGeometries);
-            bool texturesChanged = !newSettings.Textures.SequenceEqual(_level.Settings.Textures);
-            bool wadsChanged = !newSettings.Wads.SequenceEqual(_level.Settings.Wads);
-            bool soundsChanged = !newSettings.SoundCatalogs.SequenceEqual(_level.Settings.SoundCatalogs);
-            bool animatedTexturesChanged = !newSettings.AnimatedTextureSets.SequenceEqual(_level.Settings.AnimatedTextureSets);
-            bool mergedStaticsChanged = !newSettings.AutoStaticMeshMerges.SequenceEqual(_level.Settings.AutoStaticMeshMerges);
-            bool levelFilenameChanged = newSettings.MakeAbsolute(newSettings.LevelFilePath) != _level.Settings.MakeAbsolute(_level.Settings.LevelFilePath);
-            bool gameVersionChanged = newSettings.GameVersion != _level.Settings.GameVersion ||
-                                      newSettings.GameEnableExtraBlendingModes != _level.Settings.GameEnableExtraBlendingModes ||
-                                      newSettings.GameEnableExtraReverbPresets != _level.Settings.GameEnableExtraReverbPresets;
-            bool lightQualityChanged = newSettings.DefaultLightQuality != _level.Settings.DefaultLightQuality ||
-                                       newSettings.OverrideIndividualLightQualitySettings != _level.Settings.OverrideIndividualLightQualitySettings;
+            bool importedGeometryChanged = !newSettings.ImportedGeometries.SequenceEqual(Level.Settings.ImportedGeometries);
+            bool texturesChanged = !newSettings.Textures.SequenceEqual(Level.Settings.Textures);
+            bool wadsChanged = !newSettings.Wads.SequenceEqual(Level.Settings.Wads);
+            bool soundsChanged = !newSettings.SoundCatalogs.SequenceEqual(Level.Settings.SoundCatalogs);
+            bool animatedTexturesChanged = !newSettings.AnimatedTextureSets.SequenceEqual(Level.Settings.AnimatedTextureSets);
+            bool mergedStaticsChanged = !newSettings.AutoStaticMeshMerges.SequenceEqual(Level.Settings.AutoStaticMeshMerges);
+            bool levelFilenameChanged = newSettings.MakeAbsolute(newSettings.LevelFilePath) != Level.Settings.MakeAbsolute(Level.Settings.LevelFilePath);
+            bool gameVersionChanged = newSettings.GameVersion != Level.Settings.GameVersion ||
+                                      newSettings.GameEnableExtraBlendingModes != Level.Settings.GameEnableExtraBlendingModes ||
+                                      newSettings.GameEnableExtraReverbPresets != Level.Settings.GameEnableExtraReverbPresets;
+            bool lightQualityChanged = newSettings.DefaultLightQuality != Level.Settings.DefaultLightQuality ||
+                                       newSettings.OverrideIndividualLightQualitySettings != Level.Settings.OverrideIndividualLightQualitySettings;
 
             // Update the current settings
-            var previousSettings = _level.Settings;
+            var previousSettings = Level.Settings;
 
-            _level.ApplyNewLevelSettings(newSettings, instance => ObjectChange(instance, ObjectChangeType.Change));
+            Level.ApplyNewLevelSettings(newSettings, instance => ObjectChange(instance, ObjectChangeType.Change));
 
             // Update state
             if (importedGeometryChanged)
@@ -1140,15 +1105,15 @@ namespace TombEditor
                 GameVersionChange();
 
             if (lightQualityChanged && Configuration.Rendering3D_HighQualityLightPreview)
-                UpdateRoomsLighting(_level.ExistingRooms);
+                UpdateRoomsLighting(Level.ExistingRooms);
 
-            _levelSettingsWatcher?.WatchLevelSettings(_level.Settings);
+            _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
 
             HasUnsavedChanges = true;
 
             // Last, so that tools that react to it see the state that the events above announced.
-            if (!ReferenceEquals(previousSettings, _level.Settings))
-                RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = _level.Settings });
+            if (!ReferenceEquals(previousSettings, Level.Settings))
+                RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = Level.Settings });
         }
 
 #nullable enable
@@ -1161,10 +1126,10 @@ namespace TombEditor
         /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
         public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
         {
-            if (_level is null)
+            if (Level is null)
                 return;
 
-            var before = LevelSettingsSnapshot.Capture(_level, newSettings);
+            var before = LevelSettingsSnapshot.Capture(Level, newSettings);
 
             UpdateLevelSettings(newSettings);
             UndoManager.PushLevelSettingsChanged(before, companions);
@@ -1204,10 +1169,10 @@ namespace TombEditor
         /// </param>
         public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
         {
-            if (_level is null)
+            if (Level is null)
                 return new ResourceChangeScope(this, null, null);
 
-            var replacement = _level.Settings.Clone();
+            var replacement = Level.Settings.Clone();
 
             announceChange?.Invoke(replacement);
 
@@ -1216,7 +1181,7 @@ namespace TombEditor
             if (undoBlock is not null)
                 _pendingBackgroundResourceChanges++;
 
-            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(_level, replacement), undoBlock);
+            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(Level, replacement), undoBlock);
         }
 
 #nullable restore
@@ -1343,7 +1308,7 @@ namespace TombEditor
                 if ((@event.Previous == EditorMode.Map2D) != (@event.Current == EditorMode.Map2D))
                     SendMessage();
                 if (Configuration.UI_DiscardSelectionOnModeSwitch)
-                    SelectedSectors = SectorSelection.None;
+                    Sectors.Clear();
 
                 if (@event.Current == EditorMode.Geometry)
                     Tool = _lastGeometryTool;
@@ -1381,15 +1346,15 @@ namespace TombEditor
             }
 
             // Reset highlight, because otherwise it will stuck until _toolHandler.Disengage() is
-            // explicitly called
+            // explicitly called. The constructor sets the tool before the first level has a session.
             if (obj is ModeChangedEvent || obj is ToolChangedEvent)
-                HighlightedSectors = SectorSelection.None;
+                _sectors?.Highlight(SectorSelection.None);
 
             // Update room selection so that no deleted rooms are selected
             if (obj is RoomListChangedEvent)
             {
                 if (SelectedRooms == null) return;
-                List<Room> newSelection = SelectedRooms.Intersect(_level.ExistingRooms).ToList();
+                List<Room> newSelection = SelectedRooms.Intersect(Level.ExistingRooms).ToList();
                 if (newSelection.FirstOrDefault() == null)
                     SelectLastOrDefaultRoom();
                 else if (newSelection.Contains(SelectedRoom))
@@ -1435,7 +1400,7 @@ namespace TombEditor
 
             // Update level settings watcher
             if (obj is IUpdateLevelSettingsFileWatcher && ((IUpdateLevelSettingsFileWatcher)obj).UpdateLevelSettingsFileWatcher)
-                _levelSettingsWatcher?.WatchLevelSettings(_level.Settings);
+                _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
 
             // Update bookmarks
             if (obj is LevelChangedEvent ||
@@ -1705,13 +1670,29 @@ namespace TombEditor
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
 
+        // The level session host holds the level and the state of the level; the messenger carries the changes of that state. The program passes the ones of its container, and an
+        // editor made without them (tests, tools) makes a small container of its own.
+        private readonly ILevelSessionHost _sessions;
+        private readonly IMessenger _messenger;
+
         public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level)
+            : this(synchronizationContext, configuration, level, CreateOwnServices())
+        { }
+
+        private Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level, IServiceProvider ownServices)
+            : this(synchronizationContext, configuration, level, ownServices.GetRequiredService<ILevelSessionHost>(), ownServices.GetRequiredService<IMessenger>())
+        { }
+
+        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level, ILevelSessionHost sessions, IMessenger messenger)
         {
 
             if (synchronizationContext == null)
                 throw new ArgumentNullException(nameof(synchronizationContext));
             Editor.Instance = this;
             SynchronizationContext = synchronizationContext;
+            _sessions = sessions;
+            _messenger = messenger;
+            RegisterSessionMessages();
             Configuration = configuration;
             SectorColoringManager = new SectorColoringManager(this);
             UndoManager = new EditorUndoManager(this, configuration.Editor_UndoDepth);
@@ -1738,11 +1719,17 @@ namespace TombEditor
             _autoSavingTimer.Tick -= OnAutoSaveTick;
             _levelSettingsWatcher?.Dispose();
             _configurationWatcher?.Dispose();
+            _messenger.UnregisterAll(this);
         }
 
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration)
-            : this(synchronizationContext, configuration, Level.CreateSimpleLevel(configuration.Editor_DefaultProjectGameVersion))
+        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, ILevelSessionHost sessions, IMessenger messenger)
+            : this(synchronizationContext, configuration, Level.CreateSimpleLevel(configuration.Editor_DefaultProjectGameVersion), sessions, messenger)
         { }
+
+        // The small container is not disposed with the editor: that would end the level session, and views that outlive a disposed editor still read its level. It holds no
+        // resource besides the session.
+        private static ServiceProvider CreateOwnServices()
+            => new ServiceCollection().AddTombEditorMessenger().AddLevelSessionServices().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         public static Editor Instance;
 

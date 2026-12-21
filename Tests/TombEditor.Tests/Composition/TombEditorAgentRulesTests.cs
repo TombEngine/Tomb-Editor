@@ -288,7 +288,7 @@ public class TombEditorAgentRulesTests
     [TestMethod]
     public void EveryCoreOnTheListRunsWithStrictDialogs_AndShowsNothing()
     {
-        Dictionary<string, (Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
+        Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
 
         foreach (string id in TombEditorAgentRules.CommandIds.Where(static id => !s_historyAndView.Contains(id)))
         {
@@ -304,13 +304,13 @@ public class TombEditorAgentRulesTests
     [TestMethod]
     public void NoListedActionTouchesTheSelectionOfTheUser_ExceptTheFixUpsThatAreNamed()
     {
-        Dictionary<string, (Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
+        Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
         string[] actions = Actions();
 
         foreach (string id in actions)
         {
             // 1. The selection of the user is on a room and an object that the core does not touch, with a tool action started: nothing changes.
-            Selection unrelated = new("unrelated", EditorMode.Geometry, [s_touchesIsland.Contains(id) ? FixtureLevel.AnnexSlot : FixtureLevel.IslandSlot], new RectangleInt2(1, 1, 2, 2), s_touchesIsland.Contains(id) ? "AnnexStatic" : "IslandStatic");
+            Characterization.Selection unrelated = new("unrelated", EditorMode.Geometry, [s_touchesIsland.Contains(id) ? FixtureLevel.AnnexSlot : FixtureLevel.IslandSlot], new RectangleInt2(1, 1, 2, 2), s_touchesIsland.Contains(id) ? "AnnexStatic" : "IslandStatic");
             (SelectionState before, SelectionState after, CommandRunResult result, int cameraResets) = RunOnSelection(id, unrelated, runs[id].Arguments, startAction: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, id + ": " + result.Message);
@@ -318,7 +318,7 @@ public class TombEditorAgentRulesTests
             Assert.AreEqual(0, cameraResets, id + " reset the camera of the user.");
 
             // 2. The selection of the user is on the thing that the core changes: only the named fix-ups may move it, and none of them moves the view.
-            (Selection affected, string? selectedObject) = Affected(id, runs[id].Selection);
+            (Characterization.Selection affected, string? selectedObject) = Affected(id, runs[id].Selection);
 
             (before, after, result, cameraResets) = RunOnSelection(id, affected, runs[id].Arguments, startAction: false, selectedObject);
 
@@ -341,7 +341,7 @@ public class TombEditorAgentRulesTests
     [TestMethod]
     public void NoListedActionTouchesTheSelectionWhicheverObjectTheUserHasSelected_ExceptTheFixUpsThatAreNamed()
     {
-        Dictionary<string, (Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
+        Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
 
         // Nothing selected, and each kind of object in turn (Lara is added to the fixture by the run).
         string?[] selectedObjects = [null, "Lara", "Door", "Statue", "Light", "Camera", "Sink", "WallPortal", "CeilingPortal", "SwitchTrigger", "Ghost"];
@@ -353,7 +353,7 @@ public class TombEditorAgentRulesTests
             foreach (string? name in selectedObjects)
             {
                 string what = id + " with " + (name ?? "nothing") + " selected";
-                (SelectionState before, SelectionState after, CommandRunResult result, int cameraResets) = RunOnSelection(id, Selection.InRoom, runs[id].Arguments, startAction: false, name);
+                (SelectionState before, SelectionState after, CommandRunResult result, int cameraResets) = RunOnSelection(id, Characterization.Selection.InRoom, runs[id].Arguments, startAction: false, name);
 
                 if (result.Outcome != CommandRunOutcome.Completed)
                     problems.Add(what + " did not complete: " + result.Message);
@@ -371,7 +371,7 @@ public class TombEditorAgentRulesTests
     public void ATransformSwapsOnlyTheTransformedRoomsInTheSelection_AndTheCameraAndTheSelectedRoomStay()
     {
         // The island is the selected room and the hall is selected too; only the hall (with its flip room) is transformed.
-        var selection = new Selection("partial", EditorMode.Geometry, [FixtureLevel.IslandSlot, FixtureLevel.HallSlot], null, null);
+        var selection = new Characterization.Selection("partial", EditorMode.Geometry, [FixtureLevel.IslandSlot, FixtureLevel.HallSlot], null, null);
         SelectionState? before = null;
         SelectionState? after = null;
         Room? island = null;
@@ -441,7 +441,7 @@ public class TombEditorAgentRulesTests
     }
 
     // The selection of the user on the thing that a core changes: the rooms that its arguments name, the object that it works on, or the sectors of its area.
-    private static (Selection Selection, string? SelectedObject) Affected(string id, Selection fromTable)
+    private static (Characterization.Selection Selection, string? SelectedObject) Affected(string id, Characterization.Selection fromTable)
     {
         var area = new RectangleInt2(1, 1, 2, 2);
 
@@ -450,11 +450,11 @@ public class TombEditorAgentRulesTests
             RoomCommandIds.Delete or RoomCommandIds.Move or RoomCommandIds.Crop => (new("affected", EditorMode.Geometry, [FixtureLevel.IslandSlot], area, "IslandStatic"), null),
             RoomCommandIds.Merge => (new("affected", EditorMode.Geometry, [FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot], area, null), null),
             RoomCommandIds.Transform => (new("affected", EditorMode.Map2D, [FixtureLevel.HallSlot, FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot, FixtureLevel.FlippedSlot], null, null), null),
-            ObjectsCommandIds.SplitSectorObject => (Selection.ObjectAndSectors("SwitchTrigger", new RectangleInt2(6, 2, 6, 2)), null),
-            ObjectsCommandIds.AssignScriptId => (Selection.InRoom, "Sink"),
-            ObjectsCommandIds.ColorStaticMeshes => (Selection.InRoom, "Statue"),
-            ObjectsCommandIds.MoveLara => (Selection.InRoom, "Lara"),
-            _ when id.StartsWith("objects.", StringComparison.Ordinal) => (Selection.InRoom, "Door"),
+            ObjectsCommandIds.SplitSectorObject => (Characterization.Selection.ObjectAndSectors("SwitchTrigger", new RectangleInt2(6, 2, 6, 2)), null),
+            ObjectsCommandIds.AssignScriptId => (Characterization.Selection.InRoom, "Sink"),
+            ObjectsCommandIds.ColorStaticMeshes => (Characterization.Selection.InRoom, "Statue"),
+            ObjectsCommandIds.MoveLara => (Characterization.Selection.InRoom, "Lara"),
+            _ when id.StartsWith("objects.", StringComparison.Ordinal) => (Characterization.Selection.InRoom, "Door"),
             _ => (fromTable, null)
         };
     }
@@ -481,7 +481,7 @@ public class TombEditorAgentRulesTests
     // selectedObject, when given, is selected after the selection of the fixture is applied ("Lara" or the name of an object of the fixture).
     private static (SelectionState Before, SelectionState After, CommandRunResult Result, int CameraResets) RunOnSelection(
         string id,
-        Selection selection,
+        Characterization.Selection selection,
         Func<Editor, FixtureHandles, string?> arguments,
         bool startAction,
         string? selectedObject = null)
@@ -534,14 +534,14 @@ public class TombEditorAgentRulesTests
 
 
     // One run of each core of the list that completes on the fixture, from the tables that the groups run their cores by.
-    private static Dictionary<string, (Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Runs()
+    private static Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Runs()
     {
-        var runs = new Dictionary<string, (Selection, Func<Editor, FixtureHandles, string?>)>(StringComparer.Ordinal);
+        var runs = new Dictionary<string, (Characterization.Selection, Func<Editor, FixtureHandles, string?>)>(StringComparer.Ordinal);
 
         foreach (object[] row in RoomGroupTests.Cores)
         {
             string json = (string)row[1];
-            Selection selection = (string)row[2] == "previous" ? CommandCases.Find("SelectPreviousRoom").Selection : Selection.InRoom;
+            Characterization.Selection selection = (string)row[2] == "previous" ? CommandCases.Find("SelectPreviousRoom").Selection : Characterization.Selection.InRoom;
 
             runs.TryAdd((string)row[0], (selection, (_, _) => json.Length == 0 ? null : json));
         }
@@ -550,25 +550,25 @@ public class TombEditorAgentRulesTests
         {
             string json = (string)row[1];
 
-            runs.TryAdd((string)row[0], (Selection.InSectors, (_, _) => json));
+            runs.TryAdd((string)row[0], (Characterization.Selection.InSectors, (_, _) => json));
         }
 
         foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in ObjectsCommandTests.StrictCases())
         {
             if (outcome == CommandRunOutcome.Completed)
-                runs.TryAdd(id, (Selection.InSectors, arguments));
+                runs.TryAdd(id, (Characterization.Selection.InSectors, arguments));
         }
 
         foreach ((string id, Func<Editor, FixtureHandles, string?> arguments) in TexturingCommandTests.AgentRuns())
-            runs.TryAdd(id, (Selection.InRoom, arguments));
+            runs.TryAdd(id, (Characterization.Selection.InRoom, arguments));
 
         foreach ((string id, Func<Editor, FixtureHandles, string?> arguments) in BuildingCommandTests.AgentRuns())
-            runs.TryAdd(id, (Selection.InRoom, arguments));
+            runs.TryAdd(id, (Characterization.Selection.InRoom, arguments));
 
         foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in LightsCommandTests.StrictCases())
         {
             if (outcome == CommandRunOutcome.Completed)
-                runs.TryAdd(id, (Selection.InSectors, arguments));
+                runs.TryAdd(id, (Characterization.Selection.InSectors, arguments));
         }
 
         foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in LevelDataCommandTests.StrictCases())
@@ -577,49 +577,49 @@ public class TombEditorAgentRulesTests
                 runs.TryAdd(id, (LevelDataCommandTests.SelectionFor(id), arguments));
         }
 
-        runs.TryAdd(RoomCommandIds.List, (Selection.InRoom, (_, _) => null));
-        runs.TryAdd(RoomCommandIds.Get, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
-        runs.TryAdd(ObjectsCommandIds.Get, (Selection.InRoom, (_, _) => "{\"target\": {\"luaName\": \"door_main\"}}"));
-        runs.TryAdd(LevelInfoCommandIds.Summary, (Selection.InRoom, (_, _) => null));
-        runs.TryAdd(LevelInfoCommandIds.ListPortals, (Selection.InRoom, (_, _) => "{}"));
-        runs.TryAdd(LevelInfoCommandIds.ListTriggers, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
-        runs.TryAdd(LevelInfoCommandIds.ListLights, (Selection.InRoom, (_, _) => "{}"));
-        runs.TryAdd(LevelInfoCommandIds.ListVolumes, (Selection.InRoom, (_, _) => "{}"));
-        runs.TryAdd(LevelInfoCommandIds.ListEventSets, (Selection.InRoom, (_, _) => null));
-        runs.TryAdd(LevelInfoCommandIds.ListTextures, (Selection.InRoom, (_, _) => null));
-        runs.TryAdd(SpatialCommandIds.At, (Selection.InRoom, (_, _) => "{\"x\": 1536, \"y\": 500, \"z\": 1536}"));
-        runs.TryAdd(SpatialCommandIds.Sector, (Selection.InRoom, (_, _) => "{\"room\": 0, \"x\": 1, \"z\": 1}"));
-        runs.TryAdd(SpatialCommandIds.Connection, (Selection.InRoom, (_, _) => "{\"from\": 0, \"to\": 1}"));
-        runs.TryAdd(SpatialCommandIds.Route, (Selection.InRoom, (_, _) => "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 1, \"x\": 5, \"z\": 5}}"));
-        runs.TryAdd(SpatialCommandIds.Jump, (Selection.InRoom, (_, _) => "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 7}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 5}}"));
-        runs.TryAdd(SpatialCommandIds.LineOfSight, (Selection.InRoom, (_, _) => "{\"from\": {\"x\": 1536, \"y\": 1000, \"z\": 3584}, \"to\": {\"x\": 12000, \"y\": 1000, \"z\": 3584}}"));
-        runs.TryAdd(RulesCommandIds.Get, (Selection.InRoom, (_, _) => null));
-        runs.TryAdd(RulesCommandIds.SetMovement, (Selection.InRoom, (_, _) => "{\"grabGap\": 3.2}"));
-        runs.TryAdd(RulesCommandIds.ResetMovement, (Selection.InRoom, (_, _) => null));
-        runs.TryAdd(LevelGuideCommandIds.Read, (Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
-        runs.TryAdd(TextViewCommandIds.Map, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
-        runs.TryAdd(TextViewCommandIds.Section, (Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
-        runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Selection.InRoom, (_, _) => "{\"texture\": 0}"));
-        runs.TryAdd(TexturingAssistantCommandIds.Check, (Selection.InRoom, (_, _) => "{\"rooms\": [0]}"));
-        runs.TryAdd(SeamCommandIds.List, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
-        runs.TryAdd(PathfindingCommandIds.Summary, (Selection.InRoom, (_, _) => null));
-        runs.TryAdd(PathfindingCommandIds.Map, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
-        runs.TryAdd(PathfindingCommandIds.Sector, (Selection.InRoom, (_, _) => "{\"room\": 0, \"x\": 1, \"z\": 1}"));
-        runs.TryAdd(PathfindingCommandIds.Reach, (Selection.InRoom, (_, _) => "{\"kind\": \"basic\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 1, \"x\": 5, \"z\": 5}}"));
-        runs.TryAdd(BlueprintCommandIds.Build, (Selection.InRoom, (_, _) => "{\"blueprint\": \"plan\\nz\\\\x 0 1 2\\n2 # # #\\n1 # . #\\n0 # # #\", \"x\": 60, \"z\": 60}"));
-        runs.TryAdd(PlaceablesCommandIds.List, (Selection.InRoom, (_, _) => "{\"category\": \"enemy\"}"));
-        runs.TryAdd(LightingAssistantCommandIds.Levels, (Selection.InRoom, (_, _) => "{\"room\": 0}"));
-        runs.TryAdd(LightingAssistantCommandIds.Check, (Selection.InRoom, (_, _) => "{\"all\": true}"));
-        runs.TryAdd(SectorCommandIds.Get, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
-        runs.TryAdd(SectorCommandIds.Randomize, (Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
+        runs.TryAdd(RoomCommandIds.List, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(RoomCommandIds.Get, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(ObjectsCommandIds.Get, (Characterization.Selection.InRoom, (_, _) => "{\"target\": {\"luaName\": \"door_main\"}}"));
+        runs.TryAdd(LevelInfoCommandIds.Summary, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelInfoCommandIds.ListPortals, (Characterization.Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(LevelInfoCommandIds.ListTriggers, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(LevelInfoCommandIds.ListLights, (Characterization.Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(LevelInfoCommandIds.ListVolumes, (Characterization.Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(LevelInfoCommandIds.ListEventSets, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelInfoCommandIds.ListTextures, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(SpatialCommandIds.At, (Characterization.Selection.InRoom, (_, _) => "{\"x\": 1536, \"y\": 500, \"z\": 1536}"));
+        runs.TryAdd(SpatialCommandIds.Sector, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0, \"x\": 1, \"z\": 1}"));
+        runs.TryAdd(SpatialCommandIds.Connection, (Characterization.Selection.InRoom, (_, _) => "{\"from\": 0, \"to\": 1}"));
+        runs.TryAdd(SpatialCommandIds.Route, (Characterization.Selection.InRoom, (_, _) => "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 1, \"x\": 5, \"z\": 5}}"));
+        runs.TryAdd(SpatialCommandIds.Jump, (Characterization.Selection.InRoom, (_, _) => "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 7}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 5}}"));
+        runs.TryAdd(SpatialCommandIds.LineOfSight, (Characterization.Selection.InRoom, (_, _) => "{\"from\": {\"x\": 1536, \"y\": 1000, \"z\": 3584}, \"to\": {\"x\": 12000, \"y\": 1000, \"z\": 3584}}"));
+        runs.TryAdd(RulesCommandIds.Get, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(RulesCommandIds.SetMovement, (Characterization.Selection.InRoom, (_, _) => "{\"grabGap\": 3.2}"));
+        runs.TryAdd(RulesCommandIds.ResetMovement, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelGuideCommandIds.Read, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
+        runs.TryAdd(TextViewCommandIds.Map, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(TextViewCommandIds.Section, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
+        runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Characterization.Selection.InRoom, (_, _) => "{\"texture\": 0}"));
+        runs.TryAdd(TexturingAssistantCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{\"rooms\": [0]}"));
+        runs.TryAdd(SeamCommandIds.List, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(PathfindingCommandIds.Summary, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(PathfindingCommandIds.Map, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(PathfindingCommandIds.Sector, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0, \"x\": 1, \"z\": 1}"));
+        runs.TryAdd(PathfindingCommandIds.Reach, (Characterization.Selection.InRoom, (_, _) => "{\"kind\": \"basic\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 1, \"x\": 5, \"z\": 5}}"));
+        runs.TryAdd(BlueprintCommandIds.Build, (Characterization.Selection.InRoom, (_, _) => "{\"blueprint\": \"plan\\nz\\\\x 0 1 2\\n2 # # #\\n1 # . #\\n0 # # #\", \"x\": 60, \"z\": 60}"));
+        runs.TryAdd(PlaceablesCommandIds.List, (Characterization.Selection.InRoom, (_, _) => "{\"category\": \"enemy\"}"));
+        runs.TryAdd(LightingAssistantCommandIds.Levels, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
+        runs.TryAdd(LightingAssistantCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{\"all\": true}"));
+        runs.TryAdd(SectorCommandIds.Get, (Characterization.Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
+        runs.TryAdd(SectorCommandIds.Randomize, (Characterization.Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
         runs.TryAdd(SectorCommandIds.AddPortal, (CommandCases.Find("AddPortal").Selection, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}"));
-        runs.TryAdd(LevelFileCommandIds.New, (Selection.InRoom, (_, _) => "{\"discardUnsavedChanges\": true}"));
-        runs.TryAdd(LevelFileCommandIds.Open, (Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
-        runs.TryAdd(LevelFileCommandIds.Save, (Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
-        runs.TryAdd(LevelBuildCommandIds.Compile, (Selection.InRoom, static (editor, _) => NoCompile(editor)));
-        runs.TryAdd(LevelBuildCommandIds.CompileLog, (Selection.InRoom, (_, _) => "{\"kinds\": [\"warning\", \"error\"]}"));
-        runs.TryAdd(LevelBuildCommandIds.Check, (Selection.InRoom, (_, _) => "{}"));
-        runs.TryAdd(PlayabilityCommandIds.Check, (Selection.InRoom, (_, _) => "{\"kinds\": [\"room\", \"door\"]}"));
+        runs.TryAdd(LevelFileCommandIds.New, (Characterization.Selection.InRoom, (_, _) => "{\"discardUnsavedChanges\": true}"));
+        runs.TryAdd(LevelFileCommandIds.Open, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
+        runs.TryAdd(LevelFileCommandIds.Save, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
+        runs.TryAdd(LevelBuildCommandIds.Compile, (Characterization.Selection.InRoom, static (editor, _) => NoCompile(editor)));
+        runs.TryAdd(LevelBuildCommandIds.CompileLog, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"warning\", \"error\"]}"));
+        runs.TryAdd(LevelBuildCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(PlayabilityCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"room\", \"door\"]}"));
 
         return runs;
     }

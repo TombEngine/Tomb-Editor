@@ -3,7 +3,9 @@
 Scope: `TombEditor/Editor.cs` (1,775 lines), the god object reached through `Editor.Instance`. Paths are relative to
 the repository root; line numbers are from when this was written. Counts are non-test `.cs` files (not `Tests/`, not
 `.claude/`), matched as `editor.X`, `_editor.X`, `Editor.Instance.X` or `_editor.Current.X`, so they are rough.
-Status: design; nothing is built. Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
+Status: the level session (section 4, `TombEditor.Core/Sessions`) and the sector selection slice (A, section 3,
+`TombEditor.Core/Selection`, forwarded by `TombEditor/Editor.Forwarding.cs`) are built; the other slices are design.
+Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
 state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
 
 ## 0. What already exists (build on it)
@@ -181,9 +183,10 @@ state by hand (92-133), and every cache or subscription it forgets survives into
 
 Shape (borrowed from TombIDE): `LevelSession` (TombEditor.Core/Sessions/) owns one `IServiceScope` from
 `IServiceScopeFactory`, the `Level`, an `Id`, and nothing else; services are resolved from its scope, it does not grow
-typed properties (it must not become the next god object). `ILevelSessionHost` (app-wide singleton) holds `Current`,
-`Open(Level)` and `Replace`. Replace order: build the new session (load can fail and the old one stays), set
-`Current`, send `LevelSessionChangedMessage(Previous, Current)` on the app messenger, then dispose the old scope.
+typed properties (it must not become the next god object). `ILevelSessionHost` (app-wide singleton) holds `Current`
+and `Open(Level)`, which replaces the current session. The caller loads the level first (a failed load never reaches
+the host, so the old session stays). Replace order: build the new session, set `Current`, send
+`LevelSessionChangedMessage(Previous, Current)` on the app messenger, then dispose the old scope.
 
 | App-wide (root singletons) | Level session (scoped) |
 |---|---|
@@ -208,7 +211,10 @@ Rules:
   rebind on that message; their view models are made per session by a factory and disposed with it (TombIDE pattern).
 - Editor during the move takes `ILevelSessionHost` and `IMessenger` by constructor (Program.cs passes the container's,
   the existing `new Editor(sync, config, level)` overloads build a small Core container so fixtures do not change).
-  The `Level` setter becomes `Replace(new session)` followed by its remaining legacy resets and events; `Level` and
+  Such an editor holds its level in a host of its own: a test that pairs it with a container (`AddTombEditor(() =>
+  editor)`) and runs app-wide code that reads the session from that container must build the editor over the
+  container's `ILevelSessionHost` and `IMessenger` instead, as the program does.
+  The `Level` setter calls `Open(value)`, followed by its remaining legacy resets and events; `Level` and
   every moved member read `Current`. Each moved slice deletes its manual reset from the setter, because a new scope
   starts clean.
 - Linux tests: `new ServiceCollection().AddTombEditorMessenger().AddLevelSessionServices()`, build with scope
