@@ -17,7 +17,10 @@ using TestSupport;
 using TombLib.LuaProperties;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
+using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.WPF;
+using TombLib.WPF.Controls;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
@@ -347,7 +350,7 @@ public class TombLibWpfViewTests
                 EmptyState emptyState = Descendants<EmptyState>(tree).Single();
                 var search = (TextBox)tree.FindName("tbSearch");
 
-                Assert.AreEqual("Click here to load new wad file.", emptyState.Message);
+                Assert.AreEqual("Click here to load a WAD file.", emptyState.Message);
                 Assert.AreEqual(Visibility.Visible, ((Border)tree.FindName("emptyPanel")).Visibility);
                 Assert.AreEqual(StatusSeverity.None, Status.GetSeverity(search));
 
@@ -357,6 +360,36 @@ public class TombLibWpfViewTests
                 flash.Invoke(tree, null);
 
                 Assert.AreEqual(StatusSeverity.Error, Status.GetSeverity(search));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void ATextureMapWithoutItsTexture_ShowsTheSharedEmptyState_AndAClickOnItReachesTheMap()
+    {
+        StaUiThread.Run(() =>
+        {
+            var map = new HintedTextureMap();
+            var window = Host(map);
+
+            try
+            {
+                EmptyState emptyState = Descendants<EmptyState>(map).Single();
+                Point hintCenter = emptyState.TranslatePoint(new Point(emptyState.ActualWidth / 2, emptyState.ActualHeight / 2), map);
+
+                Assert.AreEqual(Visibility.Visible, emptyState.Visibility);
+                Assert.AreEqual(HintedTextureMap.Hint, emptyState.Message);
+                Assert.IsTrue(emptyState.ActualWidth > 0, "The empty state is laid out over the map.");
+                Assert.AreSame(map, map.InputHitTest(hintCenter), "A click on the hint is a click on the map, which loads a texture.");
+
+                map.VisibleTexture = new WadTexture(ImageC.CreateNew(4, 4));
+                map.UpdateLayout();
+
+                Assert.AreEqual(Visibility.Collapsed, emptyState.Visibility, "A texture that can be shown hides the hint.");
             }
             finally
             {
@@ -621,6 +654,26 @@ public class TombLibWpfViewTests
 
             return [.. registered.Select(extension => new SuiteFileTypeOutcome(extension, SuiteFileTypeResult.Registered))];
         }
+    }
+
+    // A texture map with the empty-state text of a panel that loads textures.
+    private sealed class HintedTextureMap : TextureMapBase
+    {
+        public const string Hint = "Load a texture";
+
+        protected override float TileSelectionSize => 32.0f;
+        protected override bool ResetAttributesOnNewSelection => false;
+        protected override bool MouseWheelMovesTheTextureInsteadOfZooming => false;
+        protected override float NavigationSpeedKeyMove => 100.0f;
+        protected override float NavigationSpeedKeyZoom => 0.15f;
+        protected override float NavigationSpeedMouseZoom => 0.002f;
+        protected override float NavigationSpeedMouseWheelZoom => 0.0003f;
+        protected override float NavigationMaxZoom => 2000.0f;
+        protected override float NavigationMinZoom => 0.5f;
+        protected override bool DrawSelectionDirectionIndicators => false;
+
+        protected override string GetMissingTextureMessage()
+            => Hint;
     }
 
     private static Window Host(FrameworkElement content)

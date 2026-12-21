@@ -2,9 +2,9 @@
 
 using System.Windows.Input;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Controls;
+using TombLib.WPF.Services;
 
 namespace TombEditor.Controls;
 
@@ -15,6 +15,7 @@ namespace TombEditor.Controls;
 public class WpfTextureMapView : TextureMapBase
 {
     protected readonly Editor _editor;
+    private readonly LocalizationService _localization = new();
 
     public WpfTextureMapView()
     {
@@ -66,20 +67,19 @@ public class WpfTextureMapView : TextureMapBase
         base.OnMouseDown(e);
     }
 
-    protected override string GetMissingTextureMessage()
+    // The whole map is the click target of its empty state.
+    protected override void OnQueryCursor(QueryCursorEventArgs e)
     {
-        var current = base.VisibleTexture as LevelTexture;
+        if (base.VisibleTexture is { IsAvailable: true })
+        {
+            base.OnQueryCursor(e);
+            return;
+        }
 
-        if (current is null || string.IsNullOrEmpty(current.Path))
-            return "Click here to load new texture file.";
-
-        string fileName = PathC.GetFileNameWithoutExtensionTry(current.Path) ?? string.Empty;
-        string head = PathC.IsFileNotFoundException(current.LoadException)
-            ? $"Texture file '{fileName}' was not found!\n"
-            : $"Unable to load texture from file '{fileName}'.\n";
-
-        return head
-            + "Click here to choose a replacement.\n\n"
-            + "Path: " + (_editor.Level.Settings.MakeAbsolute(current.Path) ?? string.Empty);
+        e.Cursor = Cursors.Hand;
+        e.Handled = true;
     }
+
+    protected override string GetMissingTextureMessage()
+        => ResourceLoadHint.For(_localization, ReloadableResourceType.Texture, base.VisibleTexture as LevelTexture, _editor.Level.Settings);
 }
