@@ -100,13 +100,19 @@ public class WpfTextureMapViewTests
             var settings = rig.Editor.Level.Settings;
             var texture = new LevelTexture(settings, Path.Combine(Path.GetTempPath(), "missing", "old.png"));
 
+            // The view gets its view model after its controls are made, so WPF connects their bindings when the dispatcher runs.
+            SurfaceRig.Pump();
+
             settings.Textures.Add(texture);
             rig.Editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
+            SurfaceRig.Pump();
             Assert.AreSame(texture, model.SelectedTexture);
+            Assert.AreSame(model.SelectedEntry, list.SelectedItem, "The list is connected to the view model.");
             StringAssert.StartsWith(list.SelectionBoxItem.ToString(), "old (at ");
 
             texture.SetPath(settings, Path.Combine(Path.GetTempPath(), "missing", "new.png"));
             rig.Editor.LoadedTexturesChange(updateLevelSettingsFileWatcher: false);
+            SurfaceRig.Pump();
 
             Assert.AreSame(texture, model.SelectedTexture, "The replaced texture stays selected.");
             StringAssert.StartsWith(list.SelectionBoxItem.ToString(), "new (at ");
