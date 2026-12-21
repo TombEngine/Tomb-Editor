@@ -10,6 +10,9 @@ namespace TombLib.Rendering.Graphics.Backends.Vulkan;
 // Graphics-pipeline and render-pass creation for the Vulkan backend.
 public unsafe sealed partial class VkDevice
 {
+    // Share driver compilation results across viewports using this device.
+    private PipelineCache _pipelineCache;
+
     // Cache of render passes keyed by attachment shape. A pipeline needs a
     // "compatible" render pass at creation time and BeginPass needs one too --
     // keying on these values yields one VkRenderPass per shape, reused
@@ -337,7 +340,7 @@ public unsafe sealed partial class VkDevice
             };
 
             Pipeline pipeline;
-            var result = Api.CreateGraphicsPipelines(Device, default, 1, in pipelineCreateInfo, null, &pipeline);
+            var result = Api.CreateGraphicsPipelines(Device, _pipelineCache, 1, in pipelineCreateInfo, null, &pipeline);
             if (result != Result.Success)
                 throw new InvalidOperationException(
                     $"vkCreateGraphicsPipelines failed: {result} (debug='{desc.DebugName}'). " +

@@ -106,6 +106,10 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             CreateInstance();
             PickPhysicalDevice();
             CreateLogicalDevice();
+
+            var cacheInfo = new PipelineCacheCreateInfo { SType = StructureType.PipelineCacheCreateInfo };
+            CheckResult(Api.CreatePipelineCache(Device, in cacheInfo, null, out _pipelineCache), "vkCreatePipelineCache");
+
             CreateSharedDescriptorLayout();
             CreateFrameResources();
         }
@@ -660,6 +664,9 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
         foreach (var renderPass in RenderPassCache.Values)
             Api.DestroyRenderPass(Device, renderPass, null);
+
+        if (_pipelineCache.Handle != 0)
+            Api.DestroyPipelineCache(Device, _pipelineCache, null);
 
         RenderPassCache.Clear();
         Swapchains.Clear();
