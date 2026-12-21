@@ -5,18 +5,21 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Composition;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Undo;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombEditor;
 
-// The state and the notices that moved out of the editor into services: the ones of the level session, and the notifications and the mode and tool of the program. The members
+// The state and the notices that moved out of the editor into services: the ones of the level session (the selection, the picks and the undo history), and the notifications
+// and the mode and tool of the program. The members
 // here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are
 // raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the
 // other way, so no change comes back as an echo.
@@ -24,6 +27,7 @@ public partial class Editor
 {
     private ISelectionService? _selection;
     private IPickService? _picks;
+    private EditorUndoManager? _undo;
 
     // The index, not the room: the room object of a deleted room would linger after a few deletions in a row on the 2D map.
     private int _previousRoom;
@@ -45,7 +49,7 @@ public partial class Editor
     /// <summary>Gets what the user selected last, sectors or a spatial object (<see cref="ISelectionService.LastKind"/> of the current level session).</summary>
     public LastSelectionType LastSelection => Selection.LastKind;
 
-    // The members of the selected rooms and object and of the picks are not annotated, as the editor's own members are not, so that their callers get no new nullable
+    // The members of the selected rooms and object, of the picks and of the undo history are not annotated, as the editor's own members are not, so that their callers get no new nullable
     // warnings; the services that they forward to state which values may be null.
 #nullable disable annotations
 
@@ -128,6 +132,10 @@ public partial class Editor
         set => Picks.SetBookmark(value);
     }
 
+    /// <summary>Gets the undo history of the current level session, or <see langword="null"/> before the first level.</summary>
+    public EditorUndoManager UndoManager
+        => _undo;
+
 #nullable enable annotations
 
     /// <summary>Gets or sets the mode of the editor (<see cref="IModeService.Mode"/>); another mode runs the reactions of <see cref="IModeService.SwitchMode"/>.</summary>
@@ -154,6 +162,23 @@ public partial class Editor
         set => _modes.HighlightSplit(value);
     }
 
+    /// <summary>Applies new level settings and makes the change undoable (<see cref="EditorUndoManager.UpdateLevelSettingsWithUndo"/> of the current level session).</summary>
+    /// <param name="newSettings">The settings to apply.</param>
+    /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
+    public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
+        => _undo?.UpdateLevelSettingsWithUndo(newSettings, companions);
+
+    /// <summary>Returns whether a change of the level resources may start (<see cref="EditorUndoManager.EnsureNoResourceChangePending"/> of the current level session).</summary>
+    public bool EnsureNoResourceChangePending()
+        => _undo?.EnsureNoResourceChangePending() ?? true;
+
+    /// <summary>Starts the undo step of a change of the level resources (<see cref="EditorUndoManager.BeginResourceChange"/> of the current level session).</summary>
+    /// <param name="announceChange">Applies the change to a copy of the settings, so the step knows the resources that the change adds.</param>
+    /// <param name="blockUndoReason">Blocks undo and redo with this message until the scope is disposed, for a change that is applied in the background.</param>
+    /// <exception cref="InvalidOperationException">The editor has no level yet.</exception>
+    public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
+        => UndoHistory.BeginResourceChange(announceChange, blockUndoReason);
+
     /// <summary>Gets the color that the user last used from the palette (<see cref="IPickService.PaletteColor"/> of the current level session).</summary>
     public ColorC LastUsedPaletteColor
         => _picks?.PaletteColor ?? PickService.DefaultPaletteColor;
@@ -174,6 +199,9 @@ public partial class Editor
 
     private IPickService Picks
         => _picks ?? throw new InvalidOperationException("The editor has no level yet.");
+
+    private EditorUndoManager UndoHistory
+        => _undo ?? throw new InvalidOperationException("The editor has no level yet.");
 
     /// <summary>Shows the user a message in a popup, which is no dialog, through <see cref="INotificationService"/>.</summary>
     /// <param name="message">The text, or an empty text to remove the message that is shown.</param>
@@ -228,14 +256,17 @@ public partial class Editor
         _messenger.Register<Editor, NotificationsClearedMessage>(this, static (editor, _)
             => editor.RaiseBridgedEvent(new MessageEvent { Message = string.Empty, Type = PopupType.None }));
 
+        _messenger.Register<Editor, UndoStackChangedMessage>(this, static (editor, message) => editor.RaiseUndoStackEvent(message));
+
         // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the services of that
         // session now.
         if (_sessions.Current is { } session)
             TakeSession(session);
     }
 
-    // Binds the forwarders to the services of the session, and raises the legacy events of the object and the picks that differ from those of the previous session, as the
-    // editor did when it reset them for a new level. The rooms are announced by the level setter, after the event of the level.
+    // Binds the forwarders to the services of the session, and raises the legacy events of the object and the picks that differ from those of the previous session, and then the
+    // one of the undo history of the new session, as the editor did when it reset them for a new level. The rooms are announced by the level setter, after the event of the
+    // level. The undo history restores through the level document of the editor, which the editor binds to the session before the history is made.
     private void TakeSession(LevelSession session)
     {
         ISelectionService? previousSelection = _selection;
@@ -243,8 +274,11 @@ public partial class Editor
         var selection = session.Services.GetRequiredService<ISelectionService>();
         var picks = session.Services.GetRequiredService<IPickService>();
 
+        session.Services.GetRequiredService<LevelDocumentSlot>().Bind(this);
+
         _selection = selection;
         _picks = picks;
+        _undo = session.Services.GetRequiredService<EditorUndoManager>();
 
         if (previousSelection is not null && !ReferenceEquals(previousSelection.Object, selection.Object))
             RaiseBridgedEvent(new SelectedObjectChangedEvent { Previous = previousSelection.Object, Current = selection.Object });
@@ -260,6 +294,20 @@ public partial class Editor
 
         if (!ReferenceEquals(previousPicks.Bookmark, picks.Bookmark))
             RaiseBridgedEvent(new BookmarkedObjectChanged { Previous = previousPicks.Bookmark, Current = picks.Bookmark });
+
+        // The history of the new level is empty, as the clear of the history of the old level left it.
+        RaiseUndoStackEvent(_undo.CreateStackMessage());
+    }
+
+    private void RaiseUndoStackEvent(UndoStackChangedMessage stack)
+    {
+        RaiseBridgedEvent(new UndoStackChangedEvent
+        {
+            UndoPossible = stack.UndoPossible,
+            RedoPossible = stack.RedoPossible,
+            UndoReversible = stack.UndoReversible,
+            RedoReversible = stack.RedoReversible
+        });
     }
 
     // Raises the legacy event of a change of the selected rooms: SelectedRoomChangedEvent when the selected room changed, else SelectedRoomsChangedEvent. The room selected

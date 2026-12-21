@@ -11,6 +11,7 @@ using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
+using TombEditor.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -445,6 +446,92 @@ public sealed class EditorForwardingTests
         Assert.AreEqual(0, rig.Events.OfType<Editor.ModeChangedEvent>().Count() + rig.Events.OfType<Editor.ToolChangedEvent>().Count());
     }
 
+    [TestMethod]
+    public void TheUndoHistoryOfTheEditorIsTheOneOfTheSession_AndEachChangeIsAnnouncedOnceAndRaisesTheLegacyEventOnce()
+    {
+        using var rig = new Rig();
+        List<UndoStackChangedMessage> announced = rig.Record<UndoStackChangedMessage>();
+
+        rig.Events.Clear();
+        rig.Editor.UndoManager.PushRoomNameChanged(rig.Editor.SelectedRoom);
+
+        Editor.UndoStackChangedEvent[] raised = [.. rig.Events.OfType<Editor.UndoStackChangedEvent>()];
+
+        Assert.AreSame(rig.Undo, rig.Editor.UndoManager);
+        CollectionAssert.AreEqual(new[] { new UndoStackChangedMessage(true, false, true, false) }, announced);
+        Assert.AreEqual(1, raised.Length);
+        Assert.IsTrue(raised[0].UndoPossible);
+        Assert.IsTrue(raised[0].UndoReversible);
+        Assert.IsFalse(raised[0].RedoPossible);
+    }
+
+    [TestMethod]
+    public void ABlockOfUndoIsAnnounced_AndItsEndAsWell()
+    {
+        using var rig = new Rig();
+        List<UndoStackChangedMessage> announced = rig.Record<UndoStackChangedMessage>();
+
+        rig.Editor.UndoManager.PushRoomNameChanged(rig.Editor.SelectedRoom);
+        announced.Clear();
+        rig.Events.Clear();
+
+        using (rig.Editor.UndoManager.BlockUndo("The event set editor is open."))
+            Assert.IsFalse(rig.Editor.UndoManager.UndoPossible);
+
+        CollectionAssert.AreEqual(new[] { false, true }, announced.Select(static message => message.UndoPossible).ToArray());
+        CollectionAssert.AreEqual(new[] { false, true }, rig.Events.OfType<Editor.UndoStackChangedEvent>().Select(static change => change.UndoPossible).ToArray());
+    }
+
+    [TestMethod]
+    public void ANewLevelHasAnUndoHistoryOfItsOwn_TheOldOneEndsAndSendsNothing_AndTheLegacyEventFollowsTheOnesOfThePicks()
+    {
+        using var rig = new Rig();
+        EditorUndoManager previous = rig.Undo;
+
+        previous.PushRoomNameChanged(rig.Editor.SelectedRoom);
+        rig.Editor.SelectedTexture = new TextureArea { Texture = TextureInvisible.Instance };
+        rig.Events.Clear();
+        rig.Editor.Level = Level.CreateSimpleLevel();
+
+        Type[] types = rig.EventTypes();
+        List<UndoStackChangedMessage> announced = rig.Record<UndoStackChangedMessage>();
+
+        previous.PushRoomNameChanged(rig.Editor.SelectedRoom);
+        previous.Undo();
+
+        Assert.AreNotSame(previous, rig.Editor.UndoManager);
+        Assert.AreSame(rig.Undo, rig.Editor.UndoManager);
+        Assert.IsFalse(rig.Editor.UndoManager.UndoPossible);
+        Assert.IsFalse(previous.UndoPossible, "The history of the old level ended with its session.");
+        Assert.AreEqual(0, announced.Count, "A history whose session ended announces nothing.");
+        Assert.AreEqual(1, types.Count(static type => type == typeof(Editor.UndoStackChangedEvent)));
+        Assert.IsTrue(Array.IndexOf(types, typeof(Editor.SelectedTexturesChangedEvent)) < Array.IndexOf(types, typeof(Editor.UndoStackChangedEvent)));
+        Assert.IsTrue(Array.IndexOf(types, typeof(Editor.UndoStackChangedEvent)) < Array.IndexOf(types, typeof(Editor.LevelChangedEvent)));
+    }
+
+    [TestMethod]
+    public void AnUndoRestoresTheSelectionThroughTheSession_SoTheSelectionIsAnnounced()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        ObjectsDeletionUndoInstance? deletion = ObjectsDeletionUndoInstance.Capture(rig.Undo, [sink]);
+
+        Assert.IsNotNull(deletion);
+
+        deletion.Delete();
+        rig.Undo.Push(deletion);
+
+        List<ObjectSelectionChangedMessage> selected = rig.Record<ObjectSelectionChangedMessage>();
+
+        rig.Events.Clear();
+        rig.Undo.Undo();
+
+        Assert.IsNotNull(sink.Room);
+        Assert.AreSame(sink, rig.Selection.Object);
+        CollectionAssert.AreEqual(new[] { new ObjectSelectionChangedMessage(null, sink) }, selected);
+        Assert.AreSame(sink, rig.Events.OfType<Editor.SelectedObjectChangedEvent>().Single().Current);
+    }
+
     // An editor over the session host, the messenger, the notifications and the mode service of a container, as the program makes it, with the background work of the editor
     // turned off.
     private sealed class Rig : IDisposable
@@ -458,7 +545,7 @@ public sealed class EditorForwardingTests
             var services = new ServiceCollection();
 
             services.AddSingleton(settings);
-            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes()
+            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorUndo()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
             Notifications = _services.GetRequiredService<INotificationService>();
@@ -492,6 +579,9 @@ public sealed class EditorForwardingTests
 
         public IPickService Picks
             => Host.Current!.Services.GetRequiredService<IPickService>();
+
+        public EditorUndoManager Undo
+            => Host.Current!.Services.GetRequiredService<EditorUndoManager>();
 
         public Type[] EventTypes()
             => [.. Events.Select(static change => change.GetType())];
