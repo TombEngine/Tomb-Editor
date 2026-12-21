@@ -77,12 +77,33 @@ public sealed class PanelRenderingSkeletonTests
                 int y = size.Height / 2;
                 panel.Update();
                 Assert.IsNull(panel.RenderingError);
+                if (hasMesh)
+                {
+                    panel.SelectedNode = null;
+                    second.GlobalTransform = Matrix4x4.CreateTranslation(4096, 0, 0);
+                    panel.Invalidate();
+                    int center = (y << 16) | (size.Width / 2);
+                    SendMessage(panel.Handle, 0x0201, 1, center);
+                    SendMessage(panel.Handle, 0x0202, 0, center);
+                    Assert.AreSame(second, panel.SelectedNode);
+                    panel.Update();
+                    SendMessage(panel.Handle, 0x0201, 1, center);
+                    SendMessage(panel.Handle, 0x0202, 0, center);
+                    Assert.IsNull(panel.SelectedNode);
+                    panel.SelectedNode = first;
+                    panel.Update();
+                }
+
+                var displayed = first.GlobalTransform;
+                first.GlobalTransform = Matrix4x4.CreateTranslation(4096, 0, 0);
                 panel.Camera.MoveCameraLinear(new Vector3(4096, 0, 0));
                 panel.Invalidate();
                 SendMessage(panel.Handle, 0x0200, 0, (y << 16) | x);
                 SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
                 Assert.AreSame(first, panel.SelectedNode);
                 Assert.IsTrue(panel.Capture);
+
+                first.GlobalTransform = displayed;
 
                 // Reenter the viewport while the native window owns the drag.
                 SendMessage(panel.Handle, 0x02A3, 0, 0);

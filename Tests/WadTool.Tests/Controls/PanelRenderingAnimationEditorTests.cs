@@ -138,6 +138,21 @@ public sealed class PanelRenderingAnimationEditorTests
                 SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 45));
                 Assert.IsNull(displayed);
                 Assert.AreEqual(lastRotation, editor.CurrentKeyFrame.Quaternions[0]);
+
+                panel.Update();
+                float arrow = tool.Configuration.GizmoAnimationEditor_Size * 1.13f;
+                var tip = Vector4.Transform(new Vector4(arrow, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+                int arrowX = (int)Math.Round((1.0f + tip.X / tip.W) * size.Width * 0.5f);
+                int row = (size.Height / 2) << 16;
+                SendMessage(panel.Handle, 0x0201, 1, row | arrowX);
+                SendMessage(panel.Handle, 0x0200, 1, row | (arrowX + 30));
+                var moved = editor.CurrentKeyFrame.Translations[0];
+                Assert.AreNotEqual(Vector3.Zero, moved);
+
+                // Repeated input before the next draw must not apply the same translation twice.
+                SendMessage(panel.Handle, 0x0200, 1, row | (arrowX + 30));
+                SendMessage(panel.Handle, 0x0202, 0, row | (arrowX + 30));
+                Assert.AreEqual(moved.X, editor.CurrentKeyFrame.Translations[0].X, 0.001f);
             }
             finally
             {

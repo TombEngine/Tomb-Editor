@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Numerics;
+using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
@@ -83,13 +84,19 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         get
         {
             int bone = SelectedBoneIndex;
-            return bone < 0 ? Vector3.Zero : GetDisplayedTransform(bone).Translation;
+            return bone < 0 ? Vector3.Zero : Model.AnimationTransforms[bone].Translation;
         }
     }
 
     private Matrix4x4 GetDisplayedTransform(int bone)
     {
         return _viewport?.DisplayedViewProjection is not null ? _displayedTransforms[bone] : Model.AnimationTransforms[bone];
+    }
+
+    private PickingResultGizmo? PickGizmo(GizmoAnimationEditor gizmo, Ray ray)
+    {
+        int bone = SelectedBoneIndex;
+        return gizmo.PickAtDisplayedPosition(ray, Model.AnimationTransforms[bone].Translation, GetDisplayedTransform(bone).Translation);
     }
 
     private bool CanPickGizmo => !DisablePicking && Configuration.AnimationEditor_ShowGizmo && SelectedBoneIndex >= 0;
@@ -310,7 +317,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
                 if (CanPickGizmo)
                 {
-                    var result = _gizmo.DoPicking(ray);
+                    var result = PickGizmo(_gizmo, ray);
                     if (result is not null)
                     {
                         _gizmo.ActivateGizmo(result);
@@ -373,7 +380,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         {
             var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
 
-            if (_gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray)))
+            if (_gizmo.GizmoUpdateHoverEffect(PickGizmo(_gizmo, ray)))
                 Invalidate();
 
             if (_gizmo.MouseMoved(viewProjection, ray))

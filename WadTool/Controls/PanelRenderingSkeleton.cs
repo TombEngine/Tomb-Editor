@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Numerics;
+using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
@@ -64,18 +65,32 @@ public class PanelRenderingSkeleton : RenderingPanel
         }
     }
 
-    internal Vector3 SelectedCenter
+    internal Vector3 SelectedCenter => SelectedNode is { } node ? GetCenter(node, node.GlobalTransform) : Vector3.Zero;
+
+    private Matrix4x4 GetDisplayedTransform(WadMeshBoneNode node)
     {
-        get
-        {
-            if (SelectedNode is not { } node)
-                return Vector3.Zero;
+        return _displayedTransforms.GetValueOrDefault(node, node.GlobalTransform);
+    }
 
-            if (_viewport is not null && _viewport.Objects.TryGetMeshBounds(node.Mesh, out var bounds))
-                return Vector3.Transform(bounds.Center, node.GlobalTransform);
+    private PickingResultGizmo? PickGizmo(GizmoSkeletonEditor gizmo, WadMeshBoneNode node, Ray ray)
+    {
+        var displayed = GetDisplayedTransform(node);
 
-            return node.Center;
-        }
+        if (displayed == node.GlobalTransform)
+            return gizmo.DoPicking(ray);
+
+        return gizmo.PickAtDisplayedPosition(ray, SelectedCenter, GetCenter(node, displayed));
+    }
+
+    private Vector3 GetCenter(WadMeshBoneNode node, Matrix4x4 transform)
+    {
+        if (node.Mesh is null)
+            return Vector3.Zero;
+
+        if (_viewport is not null && _viewport.Objects.TryGetMeshBounds(node.Mesh, out var bounds))
+            return Vector3.Transform(bounds.Center, transform);
+
+        return Vector3.Transform(node.Mesh.BoundingBox.Center, transform);
     }
 
     public Matrix4x4 GizmoTransform
@@ -91,6 +106,7 @@ public class PanelRenderingSkeleton : RenderingPanel
     // General state
     private WadToolClass? _tool;
     private readonly WadMeshPicker _picker = new();
+    private readonly Dictionary<WadMeshBoneNode, Matrix4x4> _displayedTransforms = new();
     private WadViewportRenderer? _viewport;
 
     // Interaction state
@@ -143,8 +159,12 @@ public class PanelRenderingSkeleton : RenderingPanel
         viewport.Begin();
         viewport.Objects.UseVertexLuminance = _tool?.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
 
+        _displayedTransforms.Clear();
+
         foreach (var node in Skeleton)
         {
+            _displayedTransforms[node] = node.GlobalTransform;
+
             if (node.Mesh is { Polys.Count: > 0 } mesh)
                 viewport.Objects.QueueLitMesh(mesh, node.GlobalTransform);
         }
@@ -194,7 +214,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _);
 
-        if (DrawGizmo && SelectedNode is not null && _gizmo?.DoPicking(ray) is { } hit)
+        if (DrawGizmo && SelectedNode is not null && _gizmo is not null && PickGizmo(_gizmo, SelectedNode, ray) is { } hit)
         {
             _gizmo.ActivateGizmo(hit);
             Invalidate();
@@ -206,7 +226,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         foreach (var node in Skeleton)
         {
-            if (node.Mesh is not null && _picker.TryPick(node.Mesh, node.GlobalTransform, ray, ref distance))
+            if (node.Mesh is not null && _picker.TryPick(node.Mesh, GetDisplayedTransform(node), ray, ref distance))
                 nearest = node;
         }
 
@@ -222,7 +242,7 @@ public class PanelRenderingSkeleton : RenderingPanel
         if (DrawGizmo && SelectedNode is not null && _gizmo is not null && e.Button is not (PointerButtons.Right or PointerButtons.Middle))
         {
             var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
-            bool hover = _gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray));
+            bool hover = _gizmo.GizmoUpdateHoverEffect(PickGizmo(_gizmo, SelectedNode, ray));
 
             if (_gizmo.MouseMoved(viewProjection, ray) || hover)
                 Invalidate();
