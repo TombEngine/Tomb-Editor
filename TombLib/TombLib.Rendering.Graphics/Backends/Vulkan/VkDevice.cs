@@ -97,6 +97,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
     public VkDevice(WindowSystem windowSystem)
     {
+        ValidateWindowSystem(windowSystem);
         _windowSystem = windowSystem;
         Api = Vk.GetApi();
 

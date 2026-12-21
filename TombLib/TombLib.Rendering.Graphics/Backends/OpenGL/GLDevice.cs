@@ -54,6 +54,9 @@ public unsafe sealed partial class GLDevice : IRhiDevice
 
     public GLDevice()
     {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("GLDevice requires Windows.");
+
         // A GL context needs a Win32 window. The editor's Panel3D HWND arrives
         // later via CreateSwapchain -- at device-creation time there's none yet.
         // Trick: bootstrap a context on a throwaway "dummy" window, then bind

@@ -53,6 +53,9 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
 
     public Dx11Device()
     {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Dx11Device requires Windows.");
+
         // GetApi(null) loads the system D3D11 / DXGI without binding to any
         // specific window -- the swapchain explicitly supplies its HWND later.
         _d3d11 = DX.D3D11.GetApi((Silk.NET.Core.Contexts.INativeWindowSource?)null);

@@ -1,22 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <!-- Clear the suite default so MSBuild selects the renderer for the consuming project. -->
+    <TargetFramework />
+    <TargetFrameworks>net10.0;net10.0-windows</TargetFrameworks>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SilkVersion>2.21.0</SilkVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="2.1.6" />
-    <PackageReference Include="Silk.NET.Direct3D11" Version="$(SilkVersion)" />
-    <PackageReference Include="Silk.NET.DXGI" Version="$(SilkVersion)" />
-    <PackageReference Include="Silk.NET.OpenGL" Version="$(SilkVersion)" />
     <PackageReference Include="Silk.NET.Vulkan" Version="$(SilkVersion)" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="$(SilkVersion)" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="$(SilkVersion)" />
   </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <PackageReference Include="Silk.NET.Direct3D11" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.DXGI" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.OpenGL" Version="$(SilkVersion)" />
+    <DesktopShader Include="Shaders/*.dxbc;Shaders/*.glsl" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-windows'">
+    <Compile Remove="Backends/Dx11/**/*.cs;Backends/OpenGL/**/*.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ShaderSource Include="Shaders/*.hlsl" />
-    <EmbeddedResource Include="Shaders/*.dxbc;Shaders/*.glsl;@(ShaderSource->'Shaders/%(Filename).vs.spv');@(ShaderSource->'Shaders/%(Filename).ps.spv')">
+    <EmbeddedResource Include="@(DesktopShader);@(ShaderSource->'Shaders/%(Filename).vs.spv');@(ShaderSource->'Shaders/%(Filename).ps.spv')">
       <WithCulture>false</WithCulture>
       <LogicalName>Shaders.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
@@ -33,7 +41,10 @@
     <Exec Command="spirv-val --target-env vulkan1.1 Shaders/%(ShaderSource.Filename).ps.spv" />
   </Target>
   <!-- The Windows SDK supplies FXC. OpenGL uses the same sources with an upright vertex stage. -->
-  <Target Name="CompileDesktopShaders" DependsOnTargets="CompileShaders">
+  <Target Name="CheckDesktopShaderHost">
+    <Error Condition="!$([MSBuild]::IsOSPlatform('Windows'))" Text="Compiling DXBC shaders requires FXC on Windows." />
+  </Target>
+  <Target Name="CompileDesktopShaders" DependsOnTargets="CheckDesktopShaderHost;CompileShaders">
     <PropertyGroup>
       <FxcPath Condition="'$(FxcPath)' == ''">fxc</FxcPath>
     </PropertyGroup>
