@@ -71,13 +71,14 @@ play-tests a small level only through agent commands, with tests that check ever
   - When on, one mode, and no other choice is needed:
     - **Auto** (recommended, the default once the switch is on): queries and the recommended edits run without a
       prompt: every edit that is one undo step, including file writes that are one undo step (TombIDE's scripts),
-      and the agent undoing its own steps. Saving the user's work, opening or replacing a document, building,
+      and, in Tomb Editor, the agent undoing its own steps. Saving the user's work, opening or replacing a document, building,
       deleting files and exporting still ask. Undo and redo of the user's steps are out of reach.
     - **Ask before every edit**: queries run; every edit asks, with "Allow once", "Allow for this session" and
       "Allow all listed commands for this session". Undo and redo of the user's steps are out of reach.
-    - **Full control**: nothing asks, saving and building included, and only here can an agent undo and redo the
-      user's steps. A tool lists such commands apart from its other commands; in the other modes an agent does not
-      see them, and the Advanced list does not show them.
+    - **Full control**: nothing asks, saving and building included, and in Tomb Editor only here can an agent undo
+      and redo the user's steps; WadTool and SoundTool offer no undo or redo to an agent in any mode. A tool lists
+      such commands apart from its other commands; in the other modes an agent does not see them, and the Advanced
+      list does not show them.
   - **Advanced**, collapsed: "Customize what Auto allows" (the per-command list, with the recommended choices and a
     reset) and any extras of one tool. Differences between the tools appear only here; most users never open it.
 - The settings live in one suite settings file, so TombIDE's **AI agents** page shows the same control once per tool,

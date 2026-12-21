@@ -237,11 +237,11 @@
         "Switch": "Let AI agents work in {0}",
         "SwitchHint": "Off by default: while it is off, {0} does not listen. On, a local AI agent (an MCP client) can connect through a pipe of your Windows account only, never through the network. The switch is shared by every window of {0} and by the AI agents page of TombIDE.",
         "Auto": "Auto (recommended)",
-        "AutoHint": "Queries and the edits you review or can undo run without asking, and so does an agent undoing its own steps. Saving, deleting and anything that touches your own steps still ask.",
+        "AutoHint": "Queries and the edits you review or can undo run without asking, and so does an agent undoing its own steps in Tomb Editor. Saving, deleting and anything that touches your own steps still ask.",
         "AskBeforeEveryEdit": "Ask before every edit",
         "AskBeforeEveryEditHint": "Queries run without asking. Every edit asks first; you can allow it once, for this session, or allow all listed commands for this session.",
         "FullControl": "Full control",
-        "FullControlHint": "Nothing asks, including undo and redo of your own steps, saving and deleting. The status of the agent shows Full control in a warning color.",
+        "FullControlHint": "Nothing asks, including saving and deleting, and in Tomb Editor undo and redo of your own steps. The status of the agent shows Full control in a warning color.",
         "Advanced": "Advanced",
         "Unavailable": "{0} cannot serve AI agents yet. Its switch is kept and takes effect in a version that can.",
         "ServedElsewhere": "What Auto allows in {0} is customized in the options of {0}, which knows its commands.",
@@ -282,7 +282,7 @@
         "FullControl": "Full control",
         "AutoTip": "Auto: queries and the edits you can review or undo run without asking; saving, deleting and your own steps ask.",
         "AskBeforeEveryEditTip": "You are asked before every edit of the agent.",
-        "FullControlTip": "Full control: nothing asks, including undo and redo of your own steps, saving and deleting.",
+        "FullControlTip": "Full control: nothing asks, including saving and deleting, and in Tomb Editor undo and redo of your own steps.",
         "Stop": "Stop",
         "StopTip": "Disconnects the agent, cancels the command it runs and sets this tool to ask before every edit, so it asks you again before its next change."
     }

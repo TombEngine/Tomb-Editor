@@ -26,12 +26,13 @@ tool of the suite.
   connects through a named pipe of the Windows account of the user, never through the network.
 - With the switch on, one mode decides what an agent may do without asking:
   - **Auto (recommended)**, the mode of a switch that was just turned on. Queries run without asking, and so do the edits
-    that are one undo step and the agent undoing its own steps. Saving the work of the user, opening or replacing a
+    that are one undo step and, in Tomb Editor, the agent undoing its own steps. Saving the work of the user, opening or replacing a
     document, building, deleting files and exporting ask first. Undo and redo of the user's own steps are out of reach.
   - **Ask before every edit**. Queries run without asking; every edit asks first. Undo and redo of the user's steps are
     out of reach.
-  - **Full control**. Nothing asks, saving and building included, and only here can an agent undo and redo any step,
-    the user's included. The status of the agent shows Full control in a warning color.
+  - **Full control**. Nothing asks, saving and building included. In Tomb Editor only here can an agent undo and redo
+    any step, the user's included; WadTool and SoundTool offer no undo or redo to an agent in any mode. The status of
+    the agent shows Full control in a warning color.
 - **Advanced**, folded, holds **Customize what Auto allows**: one check box per action of the tool, checked when Auto
   runs it without asking. Every command starts at its recommendation (the "In Auto" column of the references), and
   **Use recommended choices** puts them all back. The commands that only Full control reaches are not on the list.
@@ -158,7 +159,7 @@ An agent cannot:
 
 - open a dialog or run an interactive command (the commands of the menus, the toolbars and the keys that open windows or
   act on the selection);
-- undo or redo the user's own steps, except in Full control;
+- undo or redo the user's own steps, except in Full control in Tomb Editor;
 - start, stop or reconfigure the bridge, or change its own permissions: the commands that control the bridge
   (`agent.*`) are never listed;
 - change anything while the user runs a command or has a dialog open: its change is refused, and it tries again later;
