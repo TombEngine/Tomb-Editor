@@ -111,8 +111,8 @@ public sealed class WadViewportRenderer : IDisposable
         if (_labels.Count > 0)
         {
             _text ??= new TextRenderer(_device);
-            _text.Prepare(_labels, LabelFont);
-            _text.Render(commands, _labels, viewProjection, width, height);
+            var visible = _text.PrepareVisible(_labels, viewProjection, width, height, LabelFont);
+            _text.Render(commands, visible, Matrix4x4.Identity, width, height);
         }
 
         DisplayedViewProjection = viewProjection;

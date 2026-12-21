@@ -23,6 +23,7 @@ public sealed class TextRenderer : IDisposable
     private readonly BufferHandle   _viewCb;
     private readonly GlyphAtlas     _atlas;
 
+    private readonly List<TextLabel> _projected = [];
     private BufferHandle _vb;
     private int          _vbCapacity;   // in vertices
     private byte[]       _vbCpu = [];
@@ -101,6 +102,39 @@ public sealed class TextRenderer : IDisposable
                 bindFlags: BufferBindFlags.Vertex,
                 debugName: "TextVertices"),
             ReadOnlySpan<byte>.Empty);
+    }
+
+    /// <summary>
+    /// Projects labels before collecting glyphs so hidden text cannot exhaust the atlas.
+    /// The returned screen labels remain valid until the next call to this method.
+    /// </summary>
+    public IReadOnlyList<TextLabel> PrepareVisible(IReadOnlyList<TextLabel> labels, Matrix4x4 viewProjection,
+        int width, int height, OverlayFont font = default)
+    {
+        _projected.Clear();
+
+        if (width <= 0 || height <= 0)
+            return _projected;
+
+        for (int i = 0; i < labels.Count; i++)
+        {
+            var label = labels[i];
+
+            if (string.IsNullOrEmpty(label.Text))
+                continue;
+
+            if (label.ScreenSpace)
+            {
+                _projected.Add(label);
+            }
+            else if (Project(label.WorldPosition, viewProjection, width, height, out var anchor))
+            {
+                _projected.Add(TextLabel.Screen(label.Text, anchor + label.PixelOffset, label.Color, label.Background, label.Alignment));
+            }
+        }
+
+        Prepare(_projected, font);
+        return _projected;
     }
 
     /// <summary>

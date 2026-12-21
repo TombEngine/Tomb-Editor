@@ -110,6 +110,32 @@ public class TextRendererTests
     }
 
     [TestMethod]
+    public void HiddenWorldLabelsDoNotReduceVisibleTextResolution()
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, 128);
+        using var renderer = new TextRenderer(device);
+        var font = new OverlayFont(null, 128.0f, true);
+
+        byte[] Draw(params TextLabel[] labels) => surface.Draw(Vector4.Zero, commands =>
+        {
+            var visible = renderer.PrepareVisible(labels, Matrix4x4.Identity, surface.Width, surface.Height, font);
+            renderer.Render(commands, visible, Matrix4x4.Identity, surface.Width, surface.Height);
+        });
+
+        var reference = Draw(TextLabel.Screen("M", new Vector2(8, 0), Vector4.One, true, Vector2.Zero));
+        var alphabet = string.Concat(Enumerable.Range(33, 700).Select(value => (char)value));
+        var actual = Draw(
+            TextLabel.World(alphabet, -Vector3.UnitZ, Vector4.One, false, Vector2.Zero),
+            TextLabel.World("M", new Vector3(-1.25f, 1.0f, 0.5f), Vector4.One, true, Vector2.Zero, new Vector2(40, 0)),
+            TextLabel.World(alphabet, Vector3.UnitZ * 2.0f, Vector4.One, false, Vector2.Zero));
+
+        Assert.IsTrue(reference.Any(value => value != 0));
+        CollectionAssert.AreEqual(reference, actual);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void AddingGlyphsDuringRecordingPreservesEarlierLabels()
     {
         var device = CreateDevice();

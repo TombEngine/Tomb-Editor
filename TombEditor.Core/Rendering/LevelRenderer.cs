@@ -222,8 +222,10 @@ public sealed class LevelRenderer : IDisposable
 
     public void RenderFrame(ICommandList cl, in RenderScene scene, Room[] visibleRooms)
     {
-        if (_text != null && scene.Labels is { Count: > 0 })
-            _text.Prepare(scene.Labels, scene.LabelFont);
+        var labels = scene.Labels;
+
+        if (_text is not null && labels is { Count: > 0 })
+            labels = _text.PrepareVisible(labels, scene.ViewProjection, scene.ViewportSize.Width, scene.ViewportSize.Height, scene.LabelFont);
 
         // Upload view-projection. NOTE: no transpose. .NET's Matrix4x4 is
         // row-major and HLSL matrices default to column-major, so the
@@ -442,8 +444,8 @@ public sealed class LevelRenderer : IDisposable
             // Text overlay - room names, coordinates, selected-object info,
             // cardinal directions, FPS. Drawn after the gizmo so labels read
             // on top of everything else.
-            if (_text != null && scene.Labels is { Count: > 0 })
-                _text.Render(cl, scene.Labels, scene.ViewProjection, scene.ViewportSize.Width, scene.ViewportSize.Height);
+            if (_text is not null && labels is { Count: > 0 })
+                _text.Render(cl, labels, Matrix4x4.Identity, scene.ViewportSize.Width, scene.ViewportSize.Height);
 
         }
 
