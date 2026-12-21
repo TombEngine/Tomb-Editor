@@ -1,6 +1,6 @@
 using System.IO;
-using System.Xml.Serialization;
 using TombEditor.Settings;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Settings.Infrastructure;
 
@@ -24,13 +24,12 @@ public sealed class SettingsFolder : IDisposable
     public static string Fixture(string name)
         => Path.Combine(AppContext.BaseDirectory, "Settings", "Fixtures", name);
 
-    /// <summary>Reads an old configuration file the way the earlier versions did.</summary>
+    /// <summary>
+    /// Reads an old configuration file the way the earlier versions did: through the XML reader of <see cref="XmlUtils"/>, which keeps a text of white space, where the
+    /// serializer's own reader of a stream would empty it.
+    /// </summary>
     public static LegacyConfigurationShape Deserialize(string file)
-    {
-        using FileStream stream = File.OpenRead(file);
-
-        return (LegacyConfigurationShape)new XmlSerializer(typeof(LegacyConfigurationShape)).Deserialize(stream)!;
-    }
+        => XmlUtils.ReadXmlFile<LegacyConfigurationShape>(file);
 
     /// <summary>Copies a fixture to the place of the old configuration file of the folder.</summary>
     public void PlaceOldConfiguration(string fixture)

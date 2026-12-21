@@ -33,8 +33,9 @@ public sealed record LegacyConfigurationContent(IReadOnlyList<SettingValue> Valu
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each element is read as the serializer read it: numbers and switches as <see cref="XmlConvert"/> reads them, a choice by the exact name of its value, a text that
-/// is only white space as an empty text, and a structured element (a color, a tool, a layout) from the defaults of its type with the parts that the element has.
+/// Each element is read as the serializer read it: numbers and switches as <see cref="XmlConvert"/> reads them, a choice by the exact name of its value, a text as
+/// it is, white space included (the default separator of the autosave names is one space), and a structured element (a color, a tool, a layout) from the defaults of
+/// its type with the parts that the element has.
 /// An element that is missing keeps the default, which is how an older file that lacks the newer settings reads.
 /// </para>
 /// <para>
@@ -78,7 +79,8 @@ public static partial class LegacyConfigurationReader
             using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
 
-            document = XDocument.Load(reader);
+            // The old program read the file through an XmlReader that keeps white space, so a text of white space is that text, not an empty one.
+            document = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
         }
         catch (XmlException)
         {
@@ -91,7 +93,7 @@ public static partial class LegacyConfigurationReader
     /// <summary>
     /// Reads an old configuration.
     /// </summary>
-    /// <param name="document">The XML of the configuration.</param>
+    /// <param name="document">The XML of the configuration, loaded with <see cref="LoadOptions.PreserveWhitespace"/> to keep a text of white space as the old program did.</param>
     /// <param name="resolveTheme">Turns the theme elements into the id of a theme, or <see langword="null"/> to take <c>UI_ColorTheme</c> as it is.</param>
     /// <returns>The values, or <see langword="null"/> when the root is not a configuration.</returns>
     public static LegacyConfigurationContent? Read(XDocument document, LegacyThemeResolver? resolveTheme = null)
@@ -132,11 +134,11 @@ public static partial class LegacyConfigurationReader
         string? colorTheme = Text(elements, "UI_ColorTheme");
         string? id = resolveTheme is null ? colorTheme : resolveTheme(colorTheme, Text(elements, "UI_FormColor_Brightness"));
 
-        if (!string.IsNullOrEmpty(id))
+        if (!string.IsNullOrWhiteSpace(id))
             values.Add(new SettingValue(ThemeSettings.ColorTheme, id));
 
         static string? Text(Dictionary<string, XElement> elements, string name)
-            => elements.TryGetValue(name, out XElement? element) && !IsNil(element) ? ReadString(element) : null;
+            => elements.TryGetValue(name, out XElement? element) && !IsNil(element) ? element.Value : null;
     }
 
     private static void ReadColors(Dictionary<string, XElement> elements, List<SettingValue> values, List<string> problems)
@@ -194,7 +196,7 @@ public static partial class LegacyConfigurationReader
     private static void ReadToolbar(Dictionary<string, XElement> elements, List<SettingValue> values, List<string> problems)
     {
         if (elements.TryGetValue(ToolbarElement, out XElement? element))
-            Add(values, problems, UiStateSettings.ToolbarButtons, ToolbarElement, () => element.Elements("string").Select(ReadString).ToArray());
+            Add(values, problems, UiStateSettings.ToolbarButtons, ToolbarElement, () => element.Elements("string").Select(static item => item.Value).ToArray());
     }
 
     private static void ReadLayouts(Dictionary<string, XElement> elements, List<SettingValue> values, List<string> problems)
@@ -212,10 +214,10 @@ public static partial class LegacyConfigurationReader
         LayoutState layout = LayoutState.Default;
 
         if (element.Element("Name") is { } name)
-            layout = layout with { Name = ReadString(name) };
+            layout = layout with { Name = name.Value };
 
         if (element.Element("AvalonDockState") is { } dock)
-            layout = layout with { DockState = ReadString(dock) };
+            layout = layout with { DockState = dock.Value };
 
         if (element.Element("ToolboxPosition") is { } toolbox)
             layout = layout with { ToolboxPosition = ReadPoint(toolbox) };
@@ -317,7 +319,7 @@ public static partial class LegacyConfigurationReader
                 return XmlConvert.ToSingle(text);
 
             if (type == typeof(string))
-                return ReadString(element);
+                return text;
 
             if (type.IsEnum)
                 return Enum.GetNames(type).Contains(text, StringComparer.Ordinal) ? Enum.Parse(type, text) : throw new FormatException("'" + text + "' names no " + type.Name + ".");
@@ -329,10 +331,6 @@ public static partial class LegacyConfigurationReader
 
         throw new InvalidOperationException("The old configuration held no value of the type " + type.Name + ".");
     }
-
-    // The serializer reads a text that is only white space as an empty text.
-    private static string ReadString(XElement element)
-        => string.IsNullOrWhiteSpace(element.Value) ? string.Empty : element.Value;
 
     private static bool IsNil(XElement element)
         => (string?)element.Attribute(XName.Get("nil", "http://www.w3.org/2001/XMLSchema-instance")) == "true";
