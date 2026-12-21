@@ -946,6 +946,8 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
 - Run `WadTool.Tests` in full, especially `MeshEditorWindowViewModelTests` (with `TOMBEDITOR_VK_VALIDATION=1`),
   `MeshEditorSwatchTests`, the mesh editor style tests, `WadToolUndoSafetyTests` and `WadToolWindowBindingTests`;
   watch the debug output of the mesh editor for binding errors.
+- Run `DarkUI.WPF.Tests` `HostCSharpColorTests`: its allow-list names `MeshEditorVertexTools.cs` for the white
+  starting vertex color, which moved there from the view model.
 - By hand in WadTool (Debug): the mesh editor of the Tools menu, every mode (paint and Alt to read, apply to all),
   search and Find texture, the texture buttons (add, replace, delete, export, rotate, mirror, materials, animated
   textures), import, export and rename, undo and redo, OK (the unsaved mark only after an edit); the mesh editor of an

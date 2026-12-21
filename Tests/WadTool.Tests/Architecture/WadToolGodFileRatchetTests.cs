@@ -30,7 +30,6 @@ public sealed class WadToolGodFileRatchetTests
         ["WadTool/WadToolClass.cs: lines"] = 130,
         ["WadTool/WadToolClass.cs: nested event types"] = 1,
         ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 623,
-        // Raised by 3: the parts name the namespaces of the file services and of the reference level prompt.
         ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2490,
     };
 

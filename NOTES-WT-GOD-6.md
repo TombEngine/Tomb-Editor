@@ -99,6 +99,9 @@ Commits, in order:
 - The new tests (18 in TombLib.Data.Tests, 12 in WadTool.Tests) pass on Linux; none had to be added to the baseline.
 - `dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check`: every file current.
 - Unused usings: a build with IDE0005 as a warning reports none in the new and changed files.
+- The DarkUI HostCSharpColor allow-list entry for the white starting vertex color follows the brush to
+  `MeshEditorVertexTools.cs` (review fix). `HostCSharpColorTests` needs PresentationCore and fails on Linux (baseline);
+  a grep with its pattern over the changed host files finds that brush as the only color read.
 
 ## Not verified (needs Windows)
 
@@ -112,6 +115,8 @@ Commits, in order:
   `MeshEditorSwatchTests`, `WadToolUndoSafetyTests` (the two mesh editor history tests), `WadToolWindowBindingTests`
   and the mesh editor style tests (`MeshEditorHeadersAreSectionHeaders` and the others); watch the debug output of the
   mesh editor for binding errors.
+- Run `DarkUI.WPF.Tests` `HostCSharpColorTests`: the HostCSharpColor allow-list entry for the white starting vertex
+  color now names `MeshEditorVertexTools.cs`, where that brush moved (it is in the Linux baseline).
 - By hand, the mesh editor of the Tools menu (tree mode): search a mesh by name twice (the second search wraps), pick
   meshes, each mode: face attributes (paint texture, blend, sheen, double sided, Alt to read, apply to all), remap
   (number, find vertex, auto fit), colors and normals (pick color, paint, recalc normals, apply shades, convert from
