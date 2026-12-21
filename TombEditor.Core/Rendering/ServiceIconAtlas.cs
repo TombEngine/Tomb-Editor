@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Utils;
 
 namespace TombEditor.Rendering;
 
@@ -18,7 +19,7 @@ internal sealed class ServiceIconAtlas
     private const int Width = 4 * (IconSize + 2 * Gutter);
     private const int Levels = 5;
     private readonly Vector4[,] _regions;
-    private readonly byte[] _pixels;
+    private readonly ImageC _pixels;
     private readonly int _height;
 
     public static ServiceIconAtlas Shared { get; } = new();
@@ -37,7 +38,7 @@ internal sealed class ServiceIconAtlas
             _height += cell * ((icons.Length + columns - 1) / columns);
         }
 
-        _pixels = new byte[Width * _height * 4];
+        _pixels = ImageC.CreateNew(Width, _height);
 
         foreach (var icon in icons)
         {
@@ -67,7 +68,7 @@ internal sealed class ServiceIconAtlas
             : source.Clone(context => context.Resize(size, size, KnownResamplers.Bicubic));
         (resized ?? source).ProcessPixelRows(rows =>
         {
-            var atlas = MemoryMarshal.Cast<byte, Bgra32>(_pixels);
+            var atlas = MemoryMarshal.Cast<byte, Bgra32>(_pixels.ToByteArray());
 
             for (int row = -Gutter; row < size + Gutter; row++)
             {
@@ -83,7 +84,16 @@ internal sealed class ServiceIconAtlas
     public TextureHandle Upload(IRhiDevice device)
     {
         return device.CreateTexture(new TextureDesc(TextureKind.Texture2D, Width, _height,
-            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, mipLevels: 1, debugName: "ServiceIconAtlas"), _pixels);
+            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, mipLevels: 1, debugName: "ServiceIconAtlas"), _pixels.ToByteArray());
+    }
+
+    public bool HasCoverage(ServiceObjectTexture icon, float distanceInSteps, Vector2 uv, bool bilinear)
+    {
+        var region = GetRegion(icon, distanceInSteps);
+        var texel = new Vector2(
+            (region.X + uv.X * (region.Z - region.X)) * Width,
+            (region.Y + uv.Y * (region.W - region.Y)) * _height);
+        return _pixels.SampleAlpha(texel, bilinear) > 0.0f;
     }
 
     public Vector4 GetRegion(ServiceObjectTexture icon, float distanceInSteps)

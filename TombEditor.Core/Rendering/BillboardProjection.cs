@@ -60,13 +60,20 @@ internal readonly struct BillboardProjection
         return ServiceIconAtlas.DisplaySize * w / (_scale.Y * MathF.Max(cameraDistance, 1.0f));
     }
 
-    public bool TryPickMarker(Ray ray, Vector3 camera, Vector3 center, out float distance)
+    public bool TryPickMarker(Ray ray, Vector3 camera, Vector3 center, out float distance, out Vector2 uv)
     {
+        uv = default;
+
         if (!TryIntersect(ray, center, out distance, out var offset, out _))
             return false;
 
         float extent = MarkerHalfExtent(center, Vector3.Distance(camera, center));
-        return MathF.Abs(offset.X) <= extent && MathF.Abs(offset.Y) <= extent;
+
+        if (MathF.Abs(offset.X) > extent || MathF.Abs(offset.Y) > extent)
+            return false;
+
+        uv = new Vector2(0.5f) + new Vector2(offset.X, -offset.Y) / (2.0f * extent);
+        return true;
     }
 
     // WAD bounds use upward Y after projection and a mirrored horizontal origin.

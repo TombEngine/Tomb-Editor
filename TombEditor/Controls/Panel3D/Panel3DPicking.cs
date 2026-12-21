@@ -163,7 +163,7 @@ namespace TombEditor.Controls.Panel3D
                             var center = ghost.Center(true);
                             var radius = new Vector3(_littleCubeRadius);
                             bool hit = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects
-                                ? projection.TryPickMarker(ray, _displayedCameraPosition, center, out distance)
+                                ? projection.TryPickMarker(ray, _displayedCameraPosition, center, out distance, out _)
                                 : Collision.RayIntersectsBox(ray, new BoundingBox(center - radius, center + radius), out distance);
 
                             if (hit && (result is null || distance < result.Distance))
@@ -188,6 +188,17 @@ namespace TombEditor.Controls.Panel3D
             }
 
             return result;
+        }
+
+        private bool TryPickIcon(PositionBasedObjectInstance instance, in BillboardProjection projection, Ray ray, out float distance)
+        {
+            var center = instance.WorldPosition;
+
+            if (!projection.TryPickMarker(ray, _displayedCameraPosition, center, out distance, out var uv))
+                return false;
+
+            float cameraDistance = Vector3.Distance(_displayedCameraPosition, center);
+            return ServiceObjectRenderer.HasIconCoverage(instance, _editor.Level, uv, cameraDistance, Height, BilinearFilter);
         }
 
         // At equal depth icons follow game sprites, with selected icons in the final overlay.
@@ -222,7 +233,7 @@ namespace TombEditor.Controls.Panel3D
             {
                 bool icon = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects;
                 bool hit = icon
-                    ? projection.TryPickMarker(ray, _displayedCameraPosition, instance.WorldPosition, out distance)
+                    ? TryPickIcon(instance, projection, ray, out distance)
                     : ServiceMarker.TryPick(ray, instance, out distance);
 
                 if (!hit)

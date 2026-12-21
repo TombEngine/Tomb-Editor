@@ -22,8 +22,8 @@ public sealed class BillboardProjectionTests
         // At a distance of 1000 in a 1000-pixel-high view, the marker spans 311 pixels.
         var inside = Ray.GetPickRay(new Vector2(x, 655), projection, 2000, 1000);
         var outside = Ray.GetPickRay(new Vector2(x, 656), projection, 2000, 1000);
-        Assert.IsTrue(billboards.TryPickMarker(inside, Vector3.Zero, center, out _));
-        Assert.IsFalse(billboards.TryPickMarker(outside, Vector3.Zero, center, out _));
+        Assert.IsTrue(billboards.TryPickMarker(inside, Vector3.Zero, center, out _, out _));
+        Assert.IsFalse(billboards.TryPickMarker(outside, Vector3.Zero, center, out _, out _));
     }
 
     [TestMethod]
@@ -37,14 +37,16 @@ public sealed class BillboardProjectionTests
         Assert.IsTrue(Vector3.Dot(billboards.Right, -Vector3.UnitY) > 0.999f);
         Assert.IsTrue(Vector3.Dot(billboards.Up, Vector3.UnitX) > 0.999f);
         var inside = Ray.GetPickRay(new Vector2(590, 410), projection, 1000, 1000);
-        Assert.IsTrue(billboards.TryPickMarker(inside, Vector3.Zero, center, out float distance));
+        Assert.IsTrue(billboards.TryPickMarker(inside, Vector3.Zero, center, out float distance, out var uv));
+        Assert.AreEqual(0.5f + 90.0f / 311.0f, uv.X, 0.001f);
+        Assert.AreEqual(0.5f - 90.0f / 311.0f, uv.Y, 0.001f);
         Assert.AreEqual(center.Z, (inside.Position + inside.Direction * distance).Z, 0.01f);
         var outside = Ray.GetPickRay(new Vector2(657, 500), projection, 1000, 1000);
-        Assert.IsFalse(billboards.TryPickMarker(outside, Vector3.Zero, center, out _));
+        Assert.IsFalse(billboards.TryPickMarker(outside, Vector3.Zero, center, out _, out _));
 
         var straight = Ray.GetPickRay(new Vector2(500, 500), projection, 1000, 1000);
-        Assert.IsFalse(billboards.TryPickMarker(straight, Vector3.Zero, -center, out _));
-        Assert.IsFalse(billboards.TryPickMarker(straight, Vector3.Zero, center * 6.0f, out _));
+        Assert.IsFalse(billboards.TryPickMarker(straight, Vector3.Zero, -center, out _, out _));
+        Assert.IsFalse(billboards.TryPickMarker(straight, Vector3.Zero, center * 6.0f, out _, out _));
     }
 
     [TestMethod]

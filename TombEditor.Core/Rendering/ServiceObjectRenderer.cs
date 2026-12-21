@@ -443,9 +443,19 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     // ======================================================== Sprite build
 
+    private static float IconDistanceStep(int viewportHeight) => 4096.0f * Math.Max(1, viewportHeight) / 480.0f;
+
+    internal static bool HasIconCoverage(PositionBasedObjectInstance instance, Level level, Vector2 uv, float distance, int viewportHeight, bool bilinear)
+    {
+        if (!TryGetServiceIcon(instance, level, true, true, true, out var icon, out _))
+            return false;
+
+        return ServiceIconAtlas.Shared.HasCoverage(icon, distance / IconDistanceStep(viewportHeight), uv, bilinear);
+    }
+
     private void EmitIcons(in BillboardProjection projection, Span<SpriteVertex> span, ref int spriteN, int viewportHeight)
     {
-        float step = 4096.0f * Math.Max(1, viewportHeight) / 480.0f;
+        float step = IconDistanceStep(viewportHeight);
 
         foreach (ref readonly var marker in CollectionsMarshal.AsSpan(_markers))
         {

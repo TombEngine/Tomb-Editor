@@ -126,6 +126,41 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TransparentLightIconCornersLeaveTheCameraBehindSelectable(bool bilinear)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = true;
+            var room = editor.SelectedRoom;
+            var camera = new CameraInstance { Position = room.GetLocalCenter() };
+            var light = new LightInstance(LightType.Point) { Position = camera.Position };
+            room.AddObject(editor.Level, camera);
+            room.AddObject(editor.Level, light);
+            panel.ShowOtherObjects = true;
+            panel.BilinearFilter = bilinear;
+            panel.Camera = new ArcBallCamera(camera.WorldPosition, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+            editor.SelectedObject = null;
+            SampleCamera(panel);
+
+            var size = panel.ClientSize;
+            int offset = (int)Math.Round(size.Height * 0.125);
+            nint point = ((size.Height / 2 + offset) << 16) | (size.Width / 2 + offset);
+            SendMessage(panel.Handle, 0x0201, 1, point);
+            SendMessage(panel.Handle, 0x0202, 0, point);
+            Assert.AreSame(camera, editor.SelectedObject);
+
+            editor.SelectedObject = null;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(light, editor.SelectedObject);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ClickingOverlappingServiceIconsPicksTheLastDrawnCamera()
     {
         WithViewport((rig, panel, _) =>
