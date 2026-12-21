@@ -555,6 +555,75 @@ public sealed class WadObjectPreviewRendererTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void FullViewportAtlasRebuildsAllQueuedMeshesTogether(bool includeSkin)
+    {
+        using var device = CreateDevice();
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 100, 40, antialias: false);
+        var meshes = new List<WadMesh>();
+        uint[] colors = [0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFF00FFFF];
+
+        for (int i = 0; i < colors.Length; i++)
+        {
+            var mesh = CreateRedVertexMesh();
+            var image = ImageC.CreateNew(1100, 1100);
+            MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan()).Fill(colors[i]);
+            var face = mesh.Polys[0];
+            face.Texture.Texture = new WadTexture(image);
+            mesh.Polys[0] = face;
+            mesh.VertexColors.Clear();
+
+            for (int j = 0; j < mesh.VertexPositions.Count; j++)
+            {
+                var point = mesh.VertexPositions[j];
+                point.X = point.X * 0.19f + i * 0.4f - 0.8f;
+                mesh.VertexPositions[j] = point;
+            }
+
+            meshes.Add(mesh);
+        }
+
+        // Fill the atlas with the first four meshes before switching to the larger batch.
+        surface.Draw(Vector4.Zero, commands =>
+        {
+            viewport.Begin();
+
+            for (int i = 0; i < meshes.Count - 1; i++)
+                viewport.Objects.QueueMesh(meshes[i], Matrix4x4.Identity);
+
+            viewport.Objects.FlushMeshBatch(commands, Matrix4x4.Identity);
+        });
+
+        for (int frame = 0; frame < 2; frame++)
+        {
+            var pixels = surface.Draw(Vector4.Zero, commands =>
+            {
+                viewport.Begin();
+
+                for (int i = 0; i < meshes.Count - 1; i++)
+                    viewport.Objects.QueueMesh(meshes[i], Matrix4x4.Identity);
+
+                if (includeSkin)
+                {
+                    viewport.Objects.RenderSkin(commands, meshes[^1], Matrix4x4.Identity, [Matrix4x4.Identity]);
+                }
+                else
+                {
+                    viewport.Objects.QueueMesh(meshes[^1], Matrix4x4.Identity);
+                    viewport.Objects.FlushMeshBatch(commands, Matrix4x4.Identity);
+                }
+            });
+
+            for (int i = 0; i < colors.Length; i++)
+                Assert.AreEqual(colors[i], BitConverter.ToUInt32(pixels, (20 * 100 + 10 + i * 20) * 4));
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void ExpandingTheAtlasPreservesCachedSpritesAcrossLayers()
     {
         static WadTexture Sprite(uint color)

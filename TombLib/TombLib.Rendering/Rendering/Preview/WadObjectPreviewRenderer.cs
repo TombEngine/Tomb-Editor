@@ -285,7 +285,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private BufferHandle _dynamicInstanceVb;
     private int                     _dynamicInstanceCapacity;
     private byte[]                  _batchCpu = new byte[InstanceStride * 16];
-    private readonly List<(PerObject Mesh, int InstanceOffset)> _pendingDraws = new();
+    private readonly List<(WadMesh Source, PerObject Mesh, int InstanceOffset)> _pendingDraws = [];
+    private bool _canReclaimAtlas;
     private int                     _pendingInstanceCount;
     private readonly SamplerHandle _sampler;
     private SamplerHandle _pointSampler;
@@ -587,7 +588,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     public void RenderSkin(ICommandList commands, WadMesh skin, Matrix4x4 viewProjection, ReadOnlySpan<Matrix4x4> palette)
     {
         int count = Math.Min(palette.Length, WadMoveablePose.MaxBones);
-        var mesh = GetOrBuildMesh(skin, count);
+        var mesh = PrepareMeshBatch(skin, count);
 
         if (mesh is null)
         {
@@ -627,6 +628,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     public void BeginMeshBatch()
     {
+        _canReclaimAtlas = HasPackedTextures;
         _pendingDraws.Clear();
         _pendingInstanceCount = 0;
     }
@@ -659,12 +661,47 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         };
         MemoryMarshal.Write(_batchCpu.AsSpan(instanceIndex * InstanceStride), in data);
 
-        _pendingDraws.Add((per, instanceIndex * InstanceStride));
+        _pendingDraws.Add((mesh, per, instanceIndex * InstanceStride));
         _pendingInstanceCount++;
     }
 
     public void FlushMeshBatch(ICommandList cl, Matrix4x4 viewProjection, int viewIndex = 0)
-        => FlushMeshBatch(cl, viewProjection, viewIndex, null);
+    {
+        PrepareMeshBatch(null, 0);
+        FlushMeshBatch(cl, viewProjection, viewIndex, null);
+    }
+
+    private PerObject? PrepareMeshBatch(WadMesh? skin, int boneCount)
+    {
+        var weighted = skin is null ? null : GetOrBuildMesh(skin, boneCount);
+
+        // All queued buffers contain atlas coordinates. Repack the entire batch before
+        // binding any of them, including the skin that may have filled the last layer.
+        while (SingleObjectPreview && AtlasExhausted)
+        {
+            if (_canReclaimAtlas)
+            {
+                _canReclaimAtlas = false;
+                InvalidateAll();
+            }
+            else if (!TryReduceTextureLimit())
+            {
+                break;
+            }
+
+            for (int i = 0; i < _pendingDraws.Count; i++)
+            {
+                var (source, previous, offset) = _pendingDraws[i];
+                var rebuilt = GetOrBuildMesh(source, dynamicVertices: previous.DynamicVertices is not null)
+                    ?? throw new InvalidOperationException("Queued mesh geometry changed while repacking the atlas.");
+                _pendingDraws[i] = (source, rebuilt, offset);
+            }
+
+            weighted = skin is null ? null : GetOrBuildMesh(skin, boneCount);
+        }
+
+        return weighted;
+    }
 
     private void FlushMeshBatch(ICommandList cl, Matrix4x4 viewProjection, int viewIndex, PerObject? skin)
     {
@@ -706,7 +743,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     {
         bool hasAdditive = false;
 
-        foreach (var (mesh, instanceOffset) in _pendingDraws)
+        foreach (var (_, mesh, instanceOffset) in _pendingDraws)
         {
             ReadOnlySpan<DrawRange> ranges = mesh.Ranges;
             int split = AlphaTest ? mesh.OpaqueRangeCount : ranges.Length;
