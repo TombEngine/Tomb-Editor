@@ -11,6 +11,7 @@ using TombEditor.Features.CommandPalette;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Shell;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;

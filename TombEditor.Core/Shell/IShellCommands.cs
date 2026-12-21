@@ -1,6 +1,6 @@
 #nullable enable
 
-namespace TombEditor.Services;
+namespace TombEditor.Shell;
 
 /// <summary>
 /// The requests that a command makes to the main window: the shell raises an editor event and the window does the work.

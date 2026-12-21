@@ -19,6 +19,7 @@ using TombEditor.Notifications;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Shell;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
