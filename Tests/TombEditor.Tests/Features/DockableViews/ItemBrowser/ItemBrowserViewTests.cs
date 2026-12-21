@@ -1,8 +1,10 @@
+using System.Numerics;
 using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Controls;
 using TombEditor.Features.DockableViews.ItemBrowser;
 using TombEditor.Tests.Surfaces;
+using TombLib.LevelData;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.Features.DockableViews.ItemBrowser;
@@ -11,7 +13,7 @@ namespace TombEditor.Tests.Features.DockableViews.ItemBrowser;
 public sealed class ItemBrowserViewTests
 {
     [TestMethod]
-    public void ClearingSelectionReleasesThePreviewObject()
+    public void PreviewKeepsItsCameraAcrossGeometrySelectionsAndClearsWithTheItem()
     {
         StaUiThread.Run(() =>
         {
@@ -27,6 +29,15 @@ public sealed class ItemBrowserViewTests
                 model.Items.Add(entry);
                 model.SelectedItem = entry;
                 Assert.AreSame(item, preview.CurrentObject);
+
+                var center = preview.Camera.GetTarget();
+                preview.Camera.MoveCameraLinear(Vector3.UnitX * 100);
+                var panned = preview.Camera.GetTarget();
+                rig.Editor.ChosenItems = [new ImportedGeometry()];
+                Assert.AreEqual(panned, preview.Camera.GetTarget());
+
+                rig.Editor.ChosenItems = [item];
+                Assert.AreEqual(center, preview.Camera.GetTarget());
 
                 model.SelectedItem = null;
                 Assert.IsNull(preview.CurrentObject);

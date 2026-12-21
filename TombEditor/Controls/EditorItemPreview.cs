@@ -27,13 +27,10 @@ public sealed class EditorItemPreview : PanelItemPreview
         if (editorEvent is Editor.ConfigurationChangedEvent)
             Camera.FieldOfView = _editor.Configuration.RenderingItem_FieldOfView * (float)(Math.PI / 180);
 
-        if (editorEvent is Editor.ChosenItemsChangedEvent)
-            ResetCamera();
-
         if (editorEvent is Editor.LoadedWadsChangedEvent or Editor.LoadedImportedGeometriesChangedEvent or Editor.LevelChangedEvent)
             GarbageCollect();
 
-        if (editorEvent is Editor.ConfigurationChangedEvent or Editor.ChosenItemsChangedEvent or Editor.LoadedWadsChangedEvent
+        if (editorEvent is Editor.ConfigurationChangedEvent or Editor.LoadedWadsChangedEvent
             or Editor.LoadedImportedGeometriesChangedEvent or Editor.LevelChangedEvent or Editor.EditorFocusedEvent)
         {
             Invalidate();

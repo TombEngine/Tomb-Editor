@@ -59,7 +59,7 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
         }
     }
 
-    // Raised after the selection changes so the View can sync the previous preview's CurrentObject.
+    // The preview also reframes when a different tool chooses the displayed geometry again.
     public event EventHandler<ImportedGeometry?>? SelectedGeometryChanged;
 
     public ICommand AddCommand { get; }
@@ -103,7 +103,14 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
             if (geo is null)
                 return;
 
+            if (SelectedGeometry?.Geometry == geo)
+            {
+                SelectedGeometryChanged?.Invoke(this, geo);
+                return;
+            }
+
             _suppressEditorSync = true;
+
             try
             {
                 SelectedGeometry = Geometries.FirstOrDefault(g => g.Geometry == geo);

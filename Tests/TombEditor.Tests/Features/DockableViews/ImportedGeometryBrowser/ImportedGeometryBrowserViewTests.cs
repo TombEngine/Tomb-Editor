@@ -1,4 +1,5 @@
 using System.IO;
+using System.Numerics;
 using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Controls;
@@ -6,6 +7,7 @@ using TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.Features.DockableViews.ImportedGeometryBrowser;
 
@@ -62,7 +64,16 @@ public sealed class ImportedGeometryBrowserViewTests
                 rig.Editor.ChosenItems = [selected];
                 Assert.AreSame(selected, preview.CurrentObject);
                 Assert.IsNotNull(selected.DirectXModel);
-                Assert.AreEqual(selected.DirectXModel.Meshes.Single().BoundingBox.Center, preview.Camera.GetTarget());
+                var center = selected.DirectXModel.Meshes.Single().BoundingBox.Center;
+                Assert.AreEqual(center, preview.Camera.GetTarget());
+
+                preview.Camera.MoveCameraLinear(Vector3.UnitX * 100);
+                var panned = preview.Camera.GetTarget();
+                rig.Editor.ChosenItems = [new WadStatic(new WadStaticId(0))];
+                Assert.AreEqual(panned, preview.Camera.GetTarget());
+
+                rig.Editor.ChosenItems = [selected];
+                Assert.AreEqual(center, preview.Camera.GetTarget());
             }
             finally
             {

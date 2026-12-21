@@ -122,6 +122,8 @@ public abstract class PanelItemPreview : RenderingPanel
         Camera = _preview is not null && CurrentObject is { } current && current is not WadSpriteSequence
             ? _preview.CreateCamera(current, FieldOfView) ?? CreateDefaultCamera()
             : CreateDefaultCamera();
+
+        Invalidate();
     }
 
     private ArcBallCamera CreateDefaultCamera() => new(new Vector3(0.0f, 256.0f, 0.0f), 0.0f, 0.0f,
