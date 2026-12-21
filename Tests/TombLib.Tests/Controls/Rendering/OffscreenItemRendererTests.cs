@@ -106,6 +106,8 @@ public class OffscreenItemRendererTests
 
         using var device = CreateDevice(backend);
         using var renderer = new OffscreenItemRenderer(device);
+        using var preview = new WadObjectPreviewRenderer(device) { SingleObjectPreview = true };
+        using var surface = new OffscreenSurface(device, 32, 32);
         var images = renderer.RenderThumbnails(sprites, Vector4.Zero, 32);
 
         for (int i = 0; i < sprites.Count; i++)
@@ -115,6 +117,10 @@ public class OffscreenItemRendererTests
         {
             var single = renderer.RenderThumbnail(sprites[i], Vector4.Zero, 32);
             CollectionAssert.AreEqual(images[i].ToByteArray(), single.ToByteArray());
+
+            var texture = ((WadSpriteSequence)sprites[i]).Sprites[0].Texture;
+            var frame = surface.Draw(Vector4.Zero, commands => preview.RenderSprite(commands, texture, 32, 32));
+            CollectionAssert.AreEqual(images[i].ToByteArray(), frame);
         }
 
         if (device is VkDevice vulkan)
@@ -160,6 +166,36 @@ public class OffscreenItemRendererTests
         var center = renderer.RenderThumbnail(item, Vector4.Zero, 64).GetPixel(32, 32);
         Assert.IsTrue(center.G > 0);
         Assert.AreEqual(0, center.R);
+
+        using var preview = new WadObjectPreviewRenderer(device) { SingleObjectPreview = true };
+        using var surface = new OffscreenSurface(device, 64, 64);
+        var camera = preview.CreateCamera(item, 50.0f);
+        Assert.IsNotNull(camera);
+        var projection = camera.GetViewProjectionMatrix(64, 64);
+
+        for (int i = 0; i < 2; i++)
+        {
+            var frame = surface.Draw(Vector4.Zero, commands => preview.Render(commands, item, projection));
+            int pixel = (32 * 64 + 32) * 4;
+            Assert.IsTrue(frame[pixel + 1] > 0);
+            Assert.AreEqual(0, frame[pixel + 2]);
+        }
+
+        // Alternating texels expose a texture limit left over from the previous mesh.
+        var stripes = ImageC.CreateNew(1100, 128);
+
+        for (int y = 0; y < stripes.Height; y++)
+        {
+            for (int x = 0; x < stripes.Width; x++)
+                stripes.SetPixel(x, y, (byte)(x % 2 * 255), 0, 0);
+        }
+
+        var sprite = new WadTexture(stripes);
+        var switched = surface.Draw(Vector4.Zero, commands => preview.RenderSprite(commands, sprite, 64, 64));
+        preview.InvalidateAll();
+        var fresh = surface.Draw(Vector4.Zero, commands => preview.RenderSprite(commands, sprite, 64, 64));
+        Assert.IsTrue(fresh.Any(channel => channel != 0));
+        CollectionAssert.AreEqual(fresh, switched);
 
         if (device is VkDevice vulkan)
             Assert.AreEqual(0, vulkan.ValidationErrorCount);

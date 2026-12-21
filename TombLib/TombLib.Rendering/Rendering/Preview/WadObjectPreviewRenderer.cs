@@ -276,6 +276,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private bool _bilinear = true;
     private bool _useVertexLuminance;
 
+    /// <summary>Allow atlas replacement between draws when each frame contains only one object or sprite.</summary>
+    public bool SingleObjectPreview { get; init; }
+
     public bool AlphaTest { get; set; } = true;
 
     /// <summary>Blend ordinary faces after alpha testing. Additive materials retain their own blend mode.</summary>
@@ -906,10 +909,22 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     }
 
     /// <summary>Pack before recording a batch so atlas growth cannot invalidate earlier draws.</summary>
-    public void PrepareSprite(WadTexture texture)
+    public void PrepareSprite(WadTexture texture) => GetSpriteEntry(texture);
+
+    private AtlasEntry GetSpriteEntry(WadTexture texture)
     {
+        if (SingleObjectPreview && _textureLimit != FullTextureLimit)
+            InvalidateAll();
+
         EnsureAtlasArray();
-        EnsurePacked(texture);
+        var entry = EnsurePacked(texture);
+
+        if (!SingleObjectPreview || !AtlasExhausted)
+            return entry;
+
+        InvalidateAll();
+        EnsureAtlasArray();
+        return EnsurePacked(texture);
     }
 
     /// <summary>Fits a sprite inside the viewport with a five percent margin on each side.</summary>
@@ -926,8 +941,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         var max = viewport * 0.5f + extent;
 
         // Interpolate between texel centers in the packed image, including resized sprites.
-        EnsureAtlasArray();
-        var entry = EnsurePacked(texture);
+        var entry = GetSpriteEntry(texture);
         int layer = entry.Layer;
         var inset = new Vector2(0.5f);
         var start = (entry.Origin + inset) / AtlasSize;
@@ -1135,9 +1149,34 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             _device.Destroy(existing.Vb);
         }
 
+        if (SingleObjectPreview && _textureLimit != FullTextureLimit)
+            InvalidateAll();
+
+        bool canReclaimSpace = SingleObjectPreview && HasPackedTextures;
+        var per = BuildAndCache(obj);
+
+        if (!SingleObjectPreview || !AtlasExhausted)
+            return per;
+
+        if (canReclaimSpace)
+        {
+            InvalidateAll();
+            per = BuildAndCache(obj);
+        }
+
+        while (TryReduceTextureLimit())
+            per = BuildAndCache(obj);
+
+        return per;
+    }
+
+    private PerObject? BuildAndCache(IWadObject obj)
+    {
         var per = Build(obj);
+
         if (per is not null)
             _cache[obj] = per;
+
         return per;
     }
 

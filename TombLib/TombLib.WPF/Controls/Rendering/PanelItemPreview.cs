@@ -92,7 +92,7 @@ public abstract class PanelItemPreview : RenderingPanel
     public void InitializePreview(IRhiDevice device)
     {
         _preview?.Dispose();
-        _preview = new WadObjectPreviewRenderer(device);
+        _preview = new WadObjectPreviewRenderer(device) { SingleObjectPreview = true };
         InitializeSurface(device, DrawPreview);
         ResetCamera();
     }
