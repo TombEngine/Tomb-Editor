@@ -248,3 +248,28 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   texture map, an image file dropped on the window; the Fill, Group, Brush, Pencil and Grid paint tools with the UV
   fixer on and off, the double-sided toast, the automatic skybox on the invisible texture, the drag tool on a wall;
   the toolbar's portal opacity buttons on a selected portal.
+
+## Fixes of the first Windows run: Tomb Editor and TombLib
+(NOTES-WIN-TE.md, "Check on Windows"; items 1 to 6 and 13 to 15 of `docs/windows-report.md`.)
+- TombEditor.Tests, failures of the report that must pass now: `TombEditorAgentRulesTests` (strict dialogs, the two
+  selection tests, and the golden `AgentCommands.txt`, whose `textures.apply`, `textures.clear`, `textures.copy-room`
+  and `animatedSets.add` lines were written on Linux from the reference catalog), `TexturingCommandTests.ApplyTextures...`,
+  the `TheCore...EnglishText(s)_AndTheGroupClaimsNoLegacyCommand` tests of the Seam, Pathfinding, TextView, Blueprint,
+  LightingAssistant and Playability groups, `TombEditorAgentEndToEndTests`, `FirstLevelWalkthroughTests`, the two
+  `LevelDataCommandTests` of the report, `TombEditorAgentReferenceTests.TheReferenceDescribesTheCommandsAsTheProgramDoes`.
+- New Windows-only test `Undo/TriggerAddUndoTests` (an added trigger can be redone); run `Undo/*`, `RoomStructureUndo/*`,
+  `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests` (no golden changes).
+- #821: run `CommandEffectsTests` with `TE_UPDATE_GOLDENS=1` once to write `Commands/Delete.map-object.txt` (the light
+  of the hall is deleted, no room), review and commit it, then `CommandEffectsTests`, `CommandEffectsThroughTheHostTests`
+  and `ThereAreNoGoldensOfCommandsThatAreNotRun` without the variable.
+- TombLib.Data.Tests: write `PngWriter.Windows.txt` with `TE_UPDATE_GOLDENS=1` (the bytes test is inconclusive until
+  then); the portable PngWriter test and `TombLibDataReferenceTests` pass without the variable.
+- TombLib.Tests: the 13 rows of `TombEngineCompiledOutputGoldenTests.TheCompiledSectionsAreWhatTheGoldenSays` pass (the
+  Lua property script ends its lines with LF on every platform now). After `claude/windows-checks` is merged, write the
+  `*.tombengine.windows.txt` goldens again with `TE_UPDATE_GOLDENS=1` (compiled file size and checksum change); the
+  `*.classic.windows.txt` goldens must not change.
+- TombLib.Scripting.Tests `WorkbenchArchitectureTests`; `Tools/AgentReference -- --check` reports all four current.
+- By hand: add a trigger with the dialog, Ctrl+Z, Ctrl+Y brings it back (two triggers on one sector keep their order);
+  in the 2D map, Delete on a light picked in Objects in room deletes the light, not the room; the palette categories of
+  the seams, pathfinding, text view, blueprint, lighting assistant, playability and level guide commands are as before;
+  a TombEngine level with Lua properties compiled on Windows runs with its properties.
