@@ -199,12 +199,12 @@ public sealed record SplitRoomArguments(
 /// <summary>The arguments of <c>rooms.crop</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors that the room keeps, with the border wall sectors around them, in the coordinates of the room before the crop.</param>
-/// <param name="UseFloor">Whether the new vertical extent follows the floor instead of the ceiling when the room has to grow or shrink.</param>
+/// <param name="UseFloor">Whether border wall sectors that end up inside the cropped room become floor sectors or walls, as <c>rooms.resize</c> fills new sectors.</param>
 /// <param name="RemoveOutside">Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then.</param>
 public sealed record CropRoomArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors that the room keeps, with the border wall sectors around them, in the coordinates of the room before the crop. At least 3 by 3.")] SectorRect Area,
-    [property: Description("Whether the new vertical extent follows the floor instead of the ceiling when the room has to grow or shrink.")] bool UseFloor = false,
+    [property: Description("Whether border wall sectors that end up inside the cropped room become floor sectors (true) or walls (false, the default), as useFloor of rooms.resize fills new sectors. The area lies within the room, so the old border walls on its edges stay border walls; only border wall sectors inside the area change.")] bool UseFloor = false,
     [property: Description("Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then.")] bool RemoveOutside = false);
 
 /// <summary>The arguments of <c>rooms.resize</c>: how far each side of the room moves, in sectors. A side that is left out stays.</summary>
