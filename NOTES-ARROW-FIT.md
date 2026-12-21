@@ -14,7 +14,7 @@ is unchanged and stays behind the test-only switch for comparison on the contact
   methods read the same classification of the moved corners (`SectorArrowEdit.MovedCorners`), so the place can never
   disagree with the picture or with what the keys move. `Get` returns exactly what it returned before.
 - Placement per picture (the same rule, mirrored, on all four splits, steps and the open halves of diagonal walls,
-  floor and ceiling); every picture is a third of the sector wide (`SquareSize`):
+  floor and ceiling); every picture is 0.4 of the sector wide (`SquareSize`; it was a third until the owner asked for larger arrows):
 
   | What the arrow moves in the half | Picture | Place, and why |
   |---|---|---|
@@ -22,13 +22,13 @@ is unchanged and stays behind the test-only switch for comparison on the contact
   | one diagonal corner | corner arrow toward it | along the side from the half's own corner toward it, as near to it as the drawing fits in the half: the arrow sits in that corner's end of the side. A 45 degree corner has room only a little past the middle of the side (centre at 0.59 of the side) |
   | the two corners of a side (own + one diagonal) | edge arrow toward that side | in the middle of that side: both corners move, so it marks the whole side |
   | the two diagonal corners (diagonal arrows only: an edge arrow names two adjacent corners, so a half gets at most one diagonal corner from it) | corner arrow across the diagonal | its far corner at the middle of the diagonal: the arrow points at the middle of the edge it tilts |
-  | nothing | cross | the middle of the half (the same place as the diagonal arrow, with squares a third wide) |
+  | nothing | cross | the middle of the half (its centroid) |
   | all three | none | the plain fill, as before |
 
   One size for every picture was chosen so a cross and an arrow side by side have the same weight; the half-size
   square of the earlier corner-square fit cannot leave the right-angle corner (a 45 degree corner fits a square of
   half the sector only at the right angle), so the size had to come down to move the pictures. Mock-ups of 0.5, 0.4,
-  0.35, 1/3, 0.3 and 0.27, and of mixed sizes, were compared; 1/3 keeps the pictures readable and places the corner
+  0.35, 1/3, 0.3 and 0.27, and of mixed sizes, were compared; 1/3 kept the pictures readable and places the corner
   arrows visibly in their corner.
 - `SplitArrowPictures.PictureMargin` (36/256): the arrow and cross pictures draw nothing that close to their sides; the
   diagonal-corner place lets that margin cross the diagonal. A test reads the pictures and checks it.
@@ -90,7 +90,7 @@ Need Windows: the Vulkan tests on a real GPU and with the dxc-built shaders.
 - Run `TombEditor.Core.Tests` (`SplitArrowRenderingTests` with `TOMBEDITOR_VK_VALIDATION=1` on a real GPU, and
   `SplitArrowPicturesTests`); no other test is affected.
 - By hand: geometry mode, select diagonal steps and diagonal walls on floor and ceiling, cycle the arrows with clicks
-  and Ctrl+clicks: each half shows its picture a third of the sector wide in the place of the table above, nothing is
+  and Ctrl+clicks: each half shows its picture 0.4 of the sector wide in the place of the table above, nothing is
   cut at the diagonal, and a corner arrow at the half's own corner points at the cyan or blue marker box without
   covering it. Arrows on plain (unsplit) sectors look exactly as before.
 
@@ -126,3 +126,12 @@ Need Windows: the Vulkan tests on a real GPU and with the dxc-built shaders.
 ## Library candidates (IDEKit)
 
 - None.
+
+## Owner follow-up: larger pictures
+
+The owner found the pictures too small. `SquareSize` went from 1/3 to 0.4, about 20% larger. That is close to the
+largest size that still fits: at 0.43 `EveryPlacedPictureDrawsInsideItsHalf` and
+`EveryPlacedPictureSitsWhereItMarksWhatMoves` fail, because the arrow at the middle of a side then crosses the
+diagonal (by hand, s * (1.5 - 2 * PictureMargin) <= 0.5 gives s <= 0.41). Larger still would need the pictures to
+overlap the diagonal or the corner markers. The C# change needs no shader rebuild. The SplitArrow tests pass on
+Lavapipe with validation.

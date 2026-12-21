@@ -350,7 +350,7 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
 - 5.3 put every picture in the square at the half's right angle, so an arrow toward one of the diagonal corners pointed
   past that corner. The pictures stay unstretched and unrotated (rotating them to the true direction was turned down);
   instead each is placed where it marks what moves (`SplitArrowPictures.GetSquare`, TombEditor.Core/Rendering):
-  - all pictures are a third of the sector wide, so a cross and an arrow next to each other have the same weight;
+  - all pictures are 0.4 of the sector wide (`SplitArrowPictures.SquareSize`, the largest size at which every place still fits inside its half), so a cross and an arrow next to each other have the same weight;
   - the half's own corner: in that corner, starting where the geometry view draws the corner's marker
     (`HalfMarkers.Inset`, an eighth of the sector in), so the arrow points at the marker without covering it;
   - one diagonal corner: along the side from the half's own corner toward it, as near to it as the drawing fits in the
@@ -360,7 +360,7 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
   - the two diagonal corners (a diagonal arrow): its far corner at the middle of the diagonal, so the arrow points at
     the middle of the edge it tilts. An edge arrow names two adjacent corners, so it moves at most one diagonal corner
     of a half;
-  - the cross: in the middle of the half (with squares a third wide this is the same place as the diagonal arrow).
+  - the cross: in the middle of the half (its centroid).
 - The square is worked out on the CPU per tile (arrow, split, half) and packed into the tile's flags (sides and size
   in 255ths of the sector); the pixel shader only maps the fragment into it, the same for floors, ceilings, steps and
   the open halves of diagonal walls. No mesh data changed.

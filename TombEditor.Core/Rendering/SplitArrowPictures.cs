@@ -23,7 +23,7 @@ namespace TombEditor.Rendering;
 public static class SplitArrowPictures
 {
     /// <summary>The side of the square that the unstretched fit draws a picture in, as a part of the sector's side.</summary>
-    public const float SquareSize = 1.0f / 3.0f;
+    public const float SquareSize = 0.4f;
 
     /// <summary>The part of a picture's side, along each of its four sides, in which the arrow and cross pictures draw nothing.</summary>
     public const float PictureMargin = 36.0f / 256.0f;
