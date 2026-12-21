@@ -100,7 +100,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal);
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves };
     }
 
     /// <inheritdoc />

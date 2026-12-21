@@ -112,7 +112,9 @@ public partial class Panel2DGrid
         using (StreamGeometryContext outlineContext = outline.Open())
         using (StreamGeometryContext halvesContext = halves.Open())
         {
-            foreach (SectorCell cell in region.Resolve(room).Cells)
+            SectorRegion resolved = region.Resolve(room);
+
+            foreach (SectorCell cell in resolved.Cells)
             {
                 VectorInt2 sector = cell.Position;
                 Rect tile = ToVisualCoord(new RectangleInt2(sector, sector));
@@ -128,16 +130,16 @@ public partial class Panel2DGrid
                 AddRectangle(fillContext, tile);
 
                 // The screen shows the higher Z at the top.
-                if (!region.Contains(sector.X, sector.Y + 1))
+                if (!FillsSide(resolved, sector.X, sector.Y + 1, SectorEdge.XpZn, SectorEdge.XnZn))
                     AddRectangle(outlineContext, new Rect(tile.X, tile.Y, tile.Width, thickness));
 
-                if (!region.Contains(sector.X, sector.Y - 1))
+                if (!FillsSide(resolved, sector.X, sector.Y - 1, SectorEdge.XnZp, SectorEdge.XpZp))
                     AddRectangle(outlineContext, new Rect(tile.X, tile.Bottom - thickness, tile.Width, thickness));
 
-                if (!region.Contains(sector.X - 1, sector.Y))
+                if (!FillsSide(resolved, sector.X - 1, sector.Y, SectorEdge.XpZp, SectorEdge.XpZn))
                     AddRectangle(outlineContext, new Rect(tile.X, tile.Y, thickness, tile.Height));
 
-                if (!region.Contains(sector.X + 1, sector.Y))
+                if (!FillsSide(resolved, sector.X + 1, sector.Y, SectorEdge.XnZp, SectorEdge.XnZn))
                     AddRectangle(outlineContext, new Rect(tile.Right - thickness, tile.Y, thickness, tile.Height));
             }
         }
@@ -148,6 +150,14 @@ public partial class Panel2DGrid
         dc.DrawGeometry(resources.GetBrush(color with { W = color.W * SelectionFillOpacity }), null, fill);
         dc.DrawGeometry(resources.GetBrush(color), null, outline);
         dc.DrawGeometry(null, resources.GetPen(color, thickness), halves);
+    }
+
+    // Whether the sector beside a whole selected sector fills the side that they share, so the outline needs no edge there: a whole sector does, a half only when its triangle has a
+    // leg on that side, that is when its corner is one of the two corners of the side.
+    private static bool FillsSide(SectorRegion region, int x, int z, SectorEdge first, SectorEdge second)
+    {
+        SectorPart part = region.PartAt(x, z);
+        return part.IsHalf ? part.Corner == first || part.Corner == second : part.IsWhole;
     }
 
     private static void AddRectangle(StreamGeometryContext context, Rect rectangle)

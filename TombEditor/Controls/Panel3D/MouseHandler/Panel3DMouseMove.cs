@@ -164,7 +164,7 @@ namespace TombEditor.Controls.Panel3D
                                     splitToEdit,
                                     Math.Sign(dragValue.Value.Y) * _editor.IncrementReference,
                                     ModifierKeys.HasFlag(Keys.Alt),
-                                    _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true);
+                                    _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true, grabbedFace: true);
                                 break;
                             }
                             case EditorToolType.Terrain:

@@ -76,6 +76,18 @@ public static class SectorHalf
     }
 
     /// <summary>
+    /// Gets the diagonal step flag of <see cref="Room.RaiseSectorStepWise"/> for a drag of the whole face, which grabbed one triangle of a sector: a half moves itself, whichever triangle
+    /// the drag grabbed, and any other part moves the triangle that matches the grabbed one, as before.
+    /// </summary>
+    /// <param name="sector">The sector.</param>
+    /// <param name="part">The part of the sector that the selection holds.</param>
+    /// <param name="surface">The surface that the drag changes.</param>
+    /// <param name="grabbedDiagonalStep">Whether the drag grabbed the level half of a diagonal step (or a wall on its side), which moves the level half of a sector held whole.</param>
+    /// <returns>Whether the drag moves the level half of the diagonal step.</returns>
+    public static bool DragRaisesDiagonalStep(Sector sector, SectorPart part, SectorVerticalPart surface, bool grabbedDiagonalStep)
+        => On(sector, part, surface) is { } half ? half == SplitHalf.Flat : grabbedDiagonalStep;
+
+    /// <summary>
     /// Gets whether texturing a floor or a ceiling of a sector applies to one of its two triangles: a half takes only its own triangle, anything else both.
     /// </summary>
     /// <param name="sector">The sector.</param>

@@ -78,7 +78,7 @@ public sealed class LevelRenderer : IDisposable
     private BufferHandle  _selectionMask;
     private SectorRegion? _selectionMaskRegion;
     private Room?         _selectionMaskRoom;
-    private ArrowType     _selectionMaskArrow;
+    private ArrowType?    _selectionMaskArrow;
 
     // One horizontal face, three wall bands per compass direction and per diagonal split, then the halves of split floors and ceilings.
     private const int SplitHalfArrowStart = 28;
@@ -325,7 +325,7 @@ public sealed class LevelRenderer : IDisposable
                 DropRoomMeshes();
             }
 
-            UpdateSelectionMask(scene.Selection, scene.SelectedRoom, scene.SelectionArrow);
+            UpdateSelectionMask(scene.Selection, scene.SelectedRoom, scene.DrawKind == RenderScene.RoomDrawKind.Geometry ? scene.SelectionArrow : null);
 
             // Bindings are persistent across pipeline switches in this RHI,
             // so we set them once up front: the room / object / skybox
@@ -526,20 +526,20 @@ public sealed class LevelRenderer : IDisposable
         => !selection.IsWholeRectangle || selection.HasHalves;
 
     // The buffer keeps the last mask until a selection that needs another one replaces it.
-    private void UpdateSelectionMask(SectorRegion selection, Room? room, ArrowType arrow)
+    private void UpdateSelectionMask(SectorRegion selection, Room? room, ArrowType? geometryArrow)
     {
         if (!IsMasked(selection))
             return;
 
         // Only halves read the arrow.
-        if (_selectionMaskRegion == selection && ReferenceEquals(_selectionMaskRoom, room) && (_selectionMaskArrow == arrow || !selection.HasHalves))
+        if (_selectionMaskRegion == selection && ReferenceEquals(_selectionMaskRoom, room) && (_selectionMaskArrow == geometryArrow || !selection.HasHalves))
             return;
 
         _device.Destroy(_selectionMask);
-        _selectionMask = CreateSelectionMask(SelectionMask.Pack(selection, room, arrow));
+        _selectionMask = CreateSelectionMask(SelectionMask.Pack(selection, room, geometryArrow));
         _selectionMaskRegion = selection;
         _selectionMaskRoom = room;
-        _selectionMaskArrow = arrow;
+        _selectionMaskArrow = geometryArrow;
     }
 
     private BufferHandle CreateSelectionMask(uint[] words)

@@ -12,7 +12,8 @@ namespace TombEditor.Rendering;
 /// The selected sectors of a selection of any shape as the room shader reads them: one byte per sector of the bounds of the selection, row by row (Z, then X, both from the lowest), four
 /// sectors to a word, the lowest byte first. The byte holds the part of the sector: <see cref="Selected"/>, and for a half also <see cref="Half"/>, <see cref="Ceiling"/> and its corner
 /// (<see cref="CornerShift"/>), plus <see cref="DiagonalFaces"/> for the solid half of a diagonal wall, which the shader finds on the diagonal faces of the sector, and
-/// <see cref="MovesWhole"/> when the arrow of the selection moves the half whole.
+/// <see cref="MovesWhole"/> when the arrow of the selection moves the half whole. In the geometry view an edge or a corner arrow moves the corners that both halves share, so there a half
+/// is drawn as its whole sector, as the edit takes it.
 /// </summary>
 /// <remarks>
 /// A face of a selected half is selected when it draws that half: in the geometry view the shader reads the half from the arrow index of the face (the halves of split floors and ceilings
@@ -52,9 +53,12 @@ internal static class SelectionMask
     /// </summary>
     /// <param name="region">The region.</param>
     /// <param name="room">The room of the region, to read its halves (<see cref="SectorRegion.Resolve"/>); <see langword="null"/> draws every half as its whole sector.</param>
-    /// <param name="arrow">The arrow of the selection.</param>
+    /// <param name="geometryArrow">
+    /// The arrow of the selection in the geometry view, which draws a half as its whole sector for an edge or a corner arrow; <see langword="null"/> for the texture views, which draw
+    /// every half as the half that texturing takes.
+    /// </param>
     /// <returns>The words of the mask; at least one, so the buffer that holds them is never empty.</returns>
-    public static uint[] Pack(SectorRegion region, Room? room, ArrowType arrow)
+    public static uint[] Pack(SectorRegion region, Room? room, ArrowType? geometryArrow)
     {
         RectangleInt2 bounds = region.Bounds;
 
@@ -69,7 +73,7 @@ internal static class SelectionMask
         foreach (SectorCell cell in resolved.Cells)
         {
             int index = (cell.Position.Y - bounds.Y0) * width + (cell.Position.X - bounds.X0);
-            uint part = room is null ? Selected : PartByte(room.Sectors[cell.Position.X, cell.Position.Y], cell.Part, arrow);
+            uint part = room is not null && cell.Part.IsHalf ? HalfByte(room.Sectors[cell.Position.X, cell.Position.Y], cell.Part, geometryArrow) : Selected;
             words[index / SectorsPerWord] |= part << (index % SectorsPerWord * 8);
         }
 
@@ -99,15 +103,15 @@ internal static class SelectionMask
         return 1u + (part.Surface == SectorVerticalPart.WS ? 1u : 0u) + ((uint)part.Corner << 1);
     }
 
-    // The byte of one selected sector.
-    private static uint PartByte(Sector sector, SectorPart part, ArrowType arrow)
+    // The byte of a selected half, which Resolve has checked against its sector.
+    private static uint HalfByte(Sector sector, SectorPart part, ArrowType? geometryArrow)
     {
-        if (!part.IsHalf)
+        if (geometryArrow is { } arrow && arrow != ArrowType.EntireFace)
             return Selected;
 
         uint value = Selected | Half | (part.Surface == SectorVerticalPart.WS ? Ceiling : 0u) | ((uint)part.Corner << CornerShift);
 
-        if (arrow == ArrowType.EntireFace)
+        if (geometryArrow == ArrowType.EntireFace)
             value |= MovesWhole;
 
         if (sector.Type == SectorType.Wall && SectorHalf.On(sector, part, part.Surface) == SplitHalf.Sloped)

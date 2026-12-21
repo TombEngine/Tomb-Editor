@@ -108,10 +108,12 @@ public enum SectorFlag
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The rectangle that was addressed, or the bounds of the cells. A run can change more than it: see the remarks of <see cref="ISectorServices"/>.</param>
 /// <param name="Cells">The cells as they were given, when they are not every sector of the area; <see langword="null"/> for every sector of the area.</param>
+/// <param name="Halves">The sectors of which <c>geometry.raise</c> moved one diagonal half, as they were given; <see langword="null"/> when every sector moved whole.</param>
 public sealed record SectorEditResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,
-    [property: Description("The cells as they were given, when they are not every sector of the area; null for every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
+    [property: Description("The cells as they were given, when they are not every sector of the area; null for every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
+    [property: Description("The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves.")] IReadOnlyList<SectorHalfArgument>? Halves = null);
 
 /// <summary>The arguments of <c>geometry.raise</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

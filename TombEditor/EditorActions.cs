@@ -136,9 +136,10 @@ namespace TombEditor
         /// <remarks>
         /// A sector that the region holds as one diagonal half of the edited surface moves only that half when the edit moves the whole face without smoothing, by the rules of the diagonal
         /// step (<see cref="SectorHalf.RaisesDiagonalStep"/>); <paramref name="oppositeDiagonalCorner"/> then moves the other half. Edge and corner arrows and smoothing move corners that both
-        /// halves share, so they take the whole sector.
+        /// halves share, so they take the whole sector. With <paramref name="grabbedFace"/> the flag names the triangle that a drag grabbed instead: it moves that triangle of the sectors held
+        /// whole, and a half moves itself (<see cref="SectorHalf.DragRaisesDiagonalStep"/>).
         /// </remarks>
-        public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false)
+        public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false)
         {
             RectangleInt2 area = region.Bounds;
             bool movesHalves = !smooth && arrow == ArrowType.EntireFace;
@@ -326,7 +327,7 @@ namespace TombEditor
                     var targetPos = new VectorInt2(x, z);
 
                     var lookupSector = room.GetSectorTryThroughPortal(x, z);
-                    bool diagonalStep = movesHalves ? SectorHalf.RaisesDiagonalStep(targetSector, region.PartAt(x, z), vertical, oppositeDiagonalCorner) : oppositeDiagonalCorner;
+                    bool diagonalStep = DiagonalStepOf(targetSector, movesHalves ? region.PartAt(x, z) : SectorPart.Whole, vertical, oppositeDiagonalCorner, grabbedFace);
 
                     EditSector:
                     {
@@ -353,6 +354,10 @@ namespace TombEditor
 
             SmartBuildGeometry(room, area);
         }
+
+        // The diagonal step flag of one sector of an edit: the flag of a key, or the triangle that a drag grabbed.
+        private static bool DiagonalStepOf(Sector sector, SectorPart part, SectorVerticalPart vertical, bool flag, bool grabbedFace)
+            => grabbedFace ? SectorHalf.DragRaisesDiagonalStep(sector, part, vertical, flag) : SectorHalf.RaisesDiagonalStep(sector, part, vertical, flag);
 
         public static void ResetObjectRotation(PositionBasedObjectInstance obj, RotationAxis axis = RotationAxis.None)
         {

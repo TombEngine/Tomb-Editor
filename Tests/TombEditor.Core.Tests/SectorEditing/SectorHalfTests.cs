@@ -111,6 +111,36 @@ public sealed class SectorHalfTests
     }
 
     [TestMethod]
+    public void ADragOfTheWholeFaceMovesTheSelectedHalfWhicheverTriangleItGrabbed_AndAWholeSectorTheGrabbedTriangle()
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach (SectorVerticalPart surface in s_surfaces)
+            {
+                foreach (SplitHalf grabbed in new[] { SplitHalf.Flat, SplitHalf.Sloped })
+                {
+                    // The drag tool grabs a triangle and passes whether it is the level half, the diagonal step.
+                    bool grabbedDiagonalStep = grabbed == SplitHalf.Flat;
+
+                    foreach (SplitHalf half in new[] { SplitHalf.Flat, SplitHalf.Sloped })
+                    {
+                        Room room = CreateRoom(split, isWall: false);
+                        SectorPart part = SectorPart.Half(SplitHalves.OffCorner(split, half), surface);
+                        bool diagonalStep = SectorHalf.DragRaisesDiagonalStep(room.Sectors[X, Z], part, surface, grabbedDiagonalStep);
+
+                        Assert.AreEqual(SplitHalves.ReadCorners(split, half), Raise(room, surface, diagonalStep), $"split {split}, {surface}, the {half} half, grabbed on the {grabbed} triangle");
+                    }
+
+                    Room wholeRoom = CreateRoom(split, isWall: false);
+                    bool wholeStep = SectorHalf.DragRaisesDiagonalStep(wholeRoom.Sectors[X, Z], SectorPart.Whole, surface, grabbedDiagonalStep);
+
+                    Assert.AreEqual(SplitHalves.ReadCorners(split, grabbed), Raise(wholeRoom, surface, wholeStep), $"split {split}, {surface}, the whole sector grabbed on the {grabbed} triangle");
+                }
+            }
+        }
+    }
+
+    [TestMethod]
     public void ARaiseOfAnyOtherPartKeepsTheDiagonalKey()
     {
         Room room = CreateRoom(DiagonalSplit.XpZn, isWall: false);
