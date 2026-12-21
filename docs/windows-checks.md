@@ -25,6 +25,27 @@ newest work last. The `NOTES-*.md` file named in each section has the full list 
 6. Start each app (Tomb Editor, WadTool, SoundTool, TombIDE) in Debug once and close it.
 7. The checks marked "by hand" need a person. List them in the report for the owner.
 
+## Run 3: what to check first
+
+Run 2 tested `e696be283`. Every section from "WadTool wad sessions (WT-GOD-1)" down is new since then. Check in
+this order, and report each item as passed, failed (with the message) or not run:
+
+1. **TombIDE starts and closes** in Debug and Release (the run 2 blocker: the duplicate command ids; WIN3-A renamed
+   the five shell ids). Then Tomb Editor, WadTool and SoundTool start and close.
+2. **Tomb Editor closes with the window's close button after the command palette was opened** (SC_CLOSE, WIN3-A), and
+   a window placed on a second monitor reopens there and fits (WIN3-B).
+3. **Every test project**, as in step 3 above, against the sections below. The largest moves since run 2: the Editor
+   object is a forwarding wrapper (P35-J1 to P35-M), Command.cs is retired and its classes renamed `Interactive*`
+   (GF-07 to GF-10B), and WadTool's tool object and WadActions.cs are gone (WT-GOD-1 to WT-GOD-7). The characterization
+   goldens must not change; report any that does.
+4. **By hand, Tomb Editor**: the menus, toolbar buttons and hotkeys of each command family (a sample per menu is
+   enough), the command palette, Undo and Redo after the portal window, Texture sounds and Bump maps (UNDO-GAPS), and
+   a level build and play.
+5. **By hand, WadTool**: open, save, Save As, a new wad, Change slot with nothing selected (it says so), "Save changes?
+   Yes" then cancel the file prompt (the wad stays), copying objects between wads (taken slots, the same copy twice),
+   and each editor window opening and accepting.
+6. **Agents**: the new commands of AG-GAPS-4 and AG-GAPS-5 through their test hosts, and step 5 above.
+
 ## From wave 3 (before tonight)
 - BuildingCommandTests, LevelBuildCommandTests, LookCommandTests, LocalizationKeyTests.
 - AgentCommands golden (TombEditorAgentRulesTests): written on Linux; if it differs, TE_UPDATE_GOLDENS=1.
