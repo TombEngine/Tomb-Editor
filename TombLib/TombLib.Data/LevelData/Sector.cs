@@ -25,6 +25,13 @@ namespace TombLib.LevelData
         public const int MAX_EXTRA_SPLITS = 8;
         public static Sector Empty { get; } = new Sector();
 
+        // The corners of the two floor triangles of a sector cut along each diagonal, in the order their normals are taken: along X = Z the triangle at the
+        // corner XpZn, then the one at XnZp; along X = -Z the triangle at XpZp, then the one at XnZn.
+        private static readonly SectorEdge[][] s_trianglesAlongXEqualsZ =
+            [[SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn], [SectorEdge.XpZp, SectorEdge.XnZn, SectorEdge.XnZp]];
+        private static readonly SectorEdge[][] s_trianglesAlongXEqualsMinusZ =
+            [[SectorEdge.XnZp, SectorEdge.XpZp, SectorEdge.XpZn], [SectorEdge.XnZp, SectorEdge.XpZn, SectorEdge.XnZn]];
+
         public SectorType Type { get; set; } = SectorType.Floor;
         public SectorFlags Flags { get; set; } = SectorFlags.None;
         public bool ForceFloorSolid { get; set; } // If this is set to true, portals are overwritten for this sector.
@@ -570,52 +577,79 @@ namespace TombLib.LevelData
             surface.SetHeight(edge, SurfaceHalf.Step, newHeight);
         }
 
+        /// <summary>
+        /// Gets the normals of the two triangles of the floor, in the order of <see cref="GetFloorTriangles"/>. The triangles are made of the stored corners;
+        /// a detached step half is a plane of its own, so its triangle takes the step half's heights.
+        /// </summary>
         public Vector3[] GetFloorTriangleNormals()
         {
-            Plane[] tri = new Plane[2];
+            SectorEdge[][] triangles = GetFloorTriangles();
+            var normals = new Vector3[2];
 
-            var p0 = new Vector3(0, Floor.XnZp, 0);
-            var p1 = new Vector3(1024, Floor.XpZp, 0);
-            var p2 = new Vector3(1024, Floor.XpZn, -1024);
-            var p3 = new Vector3(0, Floor.XnZn, -1024);
-
-            // Create planes based on floor split direction
-
-            if (Floor.SplitDirectionIsXEqualsZ)
+            for (int triangle = 0; triangle < 2; triangle++)
             {
-                tri[0] = Plane.CreateFromVertices(p1, p2, p3);
-                tri[1] = Plane.CreateFromVertices(p1, p3, p0);
-            }
-            else
-            {
-                tri[0] = Plane.CreateFromVertices(p0, p1, p2);
-                tri[1] = Plane.CreateFromVertices(p0, p2, p3);
+                SectorEdge[] corners = triangles[triangle];
+
+                normals[triangle] = Plane.CreateFromVertices(
+                    GetFloorTrianglePoint(corners, 0), GetFloorTrianglePoint(corners, 1), GetFloorTrianglePoint(corners, 2)).Normal;
             }
 
-            return new Vector3[2] { tri[0].Normal, tri[1].Normal };
+            return normals;
         }
 
+        /// <summary>
+        /// Gets the lowest point of a triangle of the floor (<see cref="GetFloorTriangles"/>), or <c>0</c> for a triangle index other than 0 and 1.
+        /// </summary>
         public int GetTriangleMinimumFloorPoint(int triangle)
         {
             if (triangle != 0 && triangle != 1)
                 return 0;
 
-            if (Floor.SplitDirectionIsXEqualsZ)
-            {
-                if (triangle == 0)
-                    return Math.Min(Math.Min(Floor.XpZp, Floor.XpZn), Floor.XnZn);
-                else
-                    return Math.Min(Math.Min(Floor.XpZp, Floor.XnZn), Floor.XnZp);
-            }
-            else
-            {
-                if (triangle == 0)
-                    return Math.Min(Math.Min(Floor.XnZp, Floor.XpZp), Floor.XpZn);
-                else
-                    return Math.Min(Math.Min(Floor.XnZp, Floor.XpZn), Floor.XnZn);
-            }
+            SectorEdge[] corners = GetFloorTriangles()[triangle];
+            return Math.Min(Math.Min(GetFloorTriangleHeight(corners, 0), GetFloorTriangleHeight(corners, 1)), GetFloorTriangleHeight(corners, 2));
         }
 
+        /// <summary>
+        /// Gets the corners of the two triangles of the floor, each in the order its normal is taken. The triangles are cut along the diagonal of
+        /// <see cref="SectorSurface.SplitDirectionIsXEqualsZ"/>, or along the diagonal of the split when the step half is detached. With a diagonal along
+        /// X = Z, the first triangle has the corner at positive X and negative Z; otherwise it has the corner at positive X and positive Z.
+        /// </summary>
+        private SectorEdge[][] GetFloorTriangles()
+        {
+            bool splitXEqualsZ = Floor.StepHalfDetached ? Floor.SplitDirectionIsXEqualsZWithDiagonalSplit : Floor.SplitDirectionIsXEqualsZ;
+            return splitXEqualsZ ? s_trianglesAlongXEqualsZ : s_trianglesAlongXEqualsMinusZ;
+        }
+
+        /// <summary>
+        /// Gets the height of a corner of a floor triangle: the stored corner, or, when the step half is detached and the triangle is the step half, the
+        /// step half's height there.
+        /// </summary>
+        private int GetFloorTriangleHeight(SectorEdge[] corners, int index)
+        {
+            if (!Floor.StepHalfDetached)
+                return Floor.GetHeight(corners[index]);
+
+            SurfaceHalf half = Array.IndexOf(corners, Floor.DiagonalSplit.GetApex()) >= 0 ? SurfaceHalf.Step : SurfaceHalf.Main;
+            return Floor.GetHeight(corners[index], half);
+        }
+
+        /// <summary>
+        /// Gets a corner of a floor triangle as a point of a sector with X across and Z down from the corner at negative X and positive Z, one sector
+        /// being 1024 units.
+        /// </summary>
+        private Vector3 GetFloorTrianglePoint(SectorEdge[] corners, int index)
+        {
+            float x = corners[index] is SectorEdge.XpZp or SectorEdge.XpZn ? 1024 : 0;
+            float z = corners[index] is SectorEdge.XpZn or SectorEdge.XnZn ? -1024 : 0;
+
+            return new Vector3(x, GetFloorTriangleHeight(corners, index), z);
+        }
+
+        /// <summary>
+        /// Gets the direction Lara slides on each triangle of the floor, by the face it is drawn as: index 0 is <see cref="SectorFace.Floor"/> and index 1
+        /// is <see cref="SectorFace.Floor_Triangle2"/>. <see cref="Direction.None"/> is no slide. The step half of a diagonal step or wall does not slide
+        /// unless it is detached and steep.
+        /// </summary>
         public Direction[] GetFloorTriangleSlopeDirections(SlopeCalculationMode mode)
         {
             var normals = GetFloorTriangleNormals();
@@ -627,55 +661,23 @@ namespace TombLib.LevelData
             if (!Floor.HasSlope())
                 return slopeDirections;
 
-            for (int i = 0; i < (Floor.IsQuad ? 1 : 2); i++) // If floor is quad, we don't solve second triangle
+            if (Floor.StepHalfDetached)
             {
-                if (mode == SlopeCalculationMode.Legacy)
+                // Both halves are planes cut along the diagonal of the split; each face takes the slope of its own triangle.
+                for (int face = 0; face < 2; face++)
                 {
-                    // Use legacy tilt mode calculation from TEN, as it's more consistent.
+                    SurfaceHalf half = Floor.HalfOf(face == 0 ? SectorFace.Floor : SectorFace.Floor_Triangle2);
+                    SectorEdge ownCorner = Floor.DiagonalSplit.GetOwnCorner(half);
+                    int triangle = Array.IndexOf(GetFloorTriangles()[0], ownCorner) >= 0 ? 0 : 1;
 
-                    var scaledNormal = -normals[i];
-
-                    var tilt = new Vector2(
-                        (float)(Math.Round(scaledNormal.X, MidpointRounding.AwayFromZero) * 4.0f),
-                        (float)(Math.Round(scaledNormal.Z, MidpointRounding.AwayFromZero) * 4.0f));
-
-                    if (tilt.X > 2)
-                        slopeDirections[i] = Direction.NegativeX;
-                    else if (tilt.X < -2)
-                        slopeDirections[i] = Direction.PositiveX;
-
-                    if (tilt.Y > 2 && tilt.Y > Math.Abs(tilt.X))
-                        slopeDirections[i] = Direction.NegativeZ;
-                    else if (tilt.Y < -2 && -tilt.Y > Math.Abs(tilt.X))
-                        slopeDirections[i] = Direction.PositiveZ;
+                    slopeDirections[face] = GetSlopeDirection(normals[triangle], mode);
                 }
-                else if (mode == SlopeCalculationMode.TombEngine)
-                {
-                    // Scale normal to original fake plane length.
 
-                    float scaleFactor = 1.0f / normals[i].Y;
-                    var scaledNormal = normals[i] * scaleFactor;
-
-                    var tilt = new Vector2(
-                        (float)(Math.Round(scaledNormal.X, MidpointRounding.AwayFromZero) * 4.0f),
-                        (float)(Math.Round(scaledNormal.Z, MidpointRounding.AwayFromZero) * 4.0f)) * -1.0f;
-
-                    // TEN does additional slope angle calculation to account for sub-click geometry.
-
-                    if (Math.Acos(Vector3.Dot(normals[i], Vector3.UnitY)) * 180.0 / Math.PI > 36.0f)
-                    {
-                        if (tilt.X > 2)
-                            slopeDirections[i] = Direction.NegativeX;
-                        else if (tilt.X < -2)
-                            slopeDirections[i] = Direction.PositiveX;
-
-                        if (tilt.Y > 2 && tilt.Y > Math.Abs(tilt.X))
-                            slopeDirections[i] = Direction.NegativeZ;
-                        else if (tilt.Y < -2 && -tilt.Y > Math.Abs(tilt.X))
-                            slopeDirections[i] = Direction.PositiveZ;
-                    }
-                }
+                return slopeDirections;
             }
+
+            for (int i = 0; i < (Floor.IsQuad ? 1 : 2); i++) // If floor is quad, we don't solve second triangle
+                slopeDirections[i] = GetSlopeDirection(normals[i], mode);
 
             // We swap triangle directions for XpZn and XnZp cases, because in these cases
             // triangle indices are inverted.
@@ -717,6 +719,63 @@ namespace TombLib.LevelData
             }
 
             return slopeDirections;
+        }
+
+        /// <summary>
+        /// Gets the direction Lara slides on a plane by the engines' tilt rule, or <see cref="Direction.None"/>.
+        /// </summary>
+        private static Direction GetSlopeDirection(Vector3 normal, SlopeCalculationMode mode)
+        {
+            Direction direction = Direction.None;
+
+            if (mode == SlopeCalculationMode.Legacy)
+            {
+                // Use legacy tilt mode calculation from TEN, as it's more consistent.
+
+                var scaledNormal = -normal;
+
+                var tilt = new Vector2(
+                    (float)(Math.Round(scaledNormal.X, MidpointRounding.AwayFromZero) * 4.0f),
+                    (float)(Math.Round(scaledNormal.Z, MidpointRounding.AwayFromZero) * 4.0f));
+
+                if (tilt.X > 2)
+                    direction = Direction.NegativeX;
+                else if (tilt.X < -2)
+                    direction = Direction.PositiveX;
+
+                if (tilt.Y > 2 && tilt.Y > Math.Abs(tilt.X))
+                    direction = Direction.NegativeZ;
+                else if (tilt.Y < -2 && -tilt.Y > Math.Abs(tilt.X))
+                    direction = Direction.PositiveZ;
+            }
+            else if (mode == SlopeCalculationMode.TombEngine)
+            {
+                // Scale normal to original fake plane length.
+
+                float scaleFactor = 1.0f / normal.Y;
+                var scaledNormal = normal * scaleFactor;
+
+                var tilt = new Vector2(
+                    (float)(Math.Round(scaledNormal.X, MidpointRounding.AwayFromZero) * 4.0f),
+                    (float)(Math.Round(scaledNormal.Z, MidpointRounding.AwayFromZero) * 4.0f)) * -1.0f;
+
+                // TEN does additional slope angle calculation to account for sub-click geometry.
+
+                if (Math.Acos(Vector3.Dot(normal, Vector3.UnitY)) * 180.0 / Math.PI > 36.0f)
+                {
+                    if (tilt.X > 2)
+                        direction = Direction.NegativeX;
+                    else if (tilt.X < -2)
+                        direction = Direction.PositiveX;
+
+                    if (tilt.Y > 2 && tilt.Y > Math.Abs(tilt.X))
+                        direction = Direction.NegativeZ;
+                    else if (tilt.Y < -2 && -tilt.Y > Math.Abs(tilt.X))
+                        direction = Direction.PositiveZ;
+                }
+            }
+
+            return direction;
         }
     }
 }
