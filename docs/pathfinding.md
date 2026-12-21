@@ -239,6 +239,6 @@ generator did, with golden tests first.
 | --- | --- | --- | --- |
 | Rooms reachable through portals (`GetAllReachableRooms`, `...Up`, `...Down`) | deleted | deleted | nothing read the lists they filled |
 | Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:184-303` | `TombEngine/LevelCompilerTombEngine.cs:164-282` | numbered and read once (`Objects/CameraTables.cs` with `ObjectTableRules`, `Objects/SoundSources.cs`, `Objects/FlybyCameraEntry.cs`); the structures, flags and sink boxes stay per engine |
-| Trigger parameters (`GetTriggerParameter`, now `TriggerParameters.Encode`) | `FloorData.cs:761-773` | `TombEngine/FloorData.cs:322-334` | shared (`Objects/TriggerParameterEncoder.cs`) over each compiler's tables; the trigger words stay per engine |
+| Trigger parameters (`GetTriggerParameter`, now `TriggerParameterEncoder.Encode`) | `FloorData.cs:761-773` | `TombEngine/FloorData.cs:322-334` | shared (`Objects/TriggerParameterEncoder.cs`) over each compiler's tables; the trigger words stay per engine |
 | Footstep sounds (`GetTextureSound`) | deleted | deleted | read once (`Collision/SectorFootstep.cs`) |
 | Floor data and collision (`BuildFloorData`, `BuildFloorDataCollision`) | `FloorData.cs` (most of the file) | `TombEngine/FloorData.cs` (most of the file) | the sector reading is shared (`Collision/RoomSectorShape.cs`); the encoders stay per engine: units, triangles, materials |

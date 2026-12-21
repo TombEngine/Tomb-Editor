@@ -110,9 +110,11 @@ PCX, PSD, TGA, DDS through `DecodeTexture`) and `SkiaSharp.txt` (JPEG, GIF), bot
   there and left the rest black; IDEKit's `TgaCodec` throws `InvalidDataException` ("The pixels of the TGA file are
   truncated.", "A raw packet ... is truncated", "A run ... is truncated"). `tga-rgb24.tga` missing its last 1, 10 or
   204 bytes and `tga-rgba32-rle.tga` missing 1, 10 or 109 bytes loaded before and fail now. So a level texture,
-  imported-geometry texture or wad mesh texture in a TGA file that is cut short no longer loads. **Listed for the
-  owner**: accept, or wait for the IDEKit option "Incomplete data" below. No suite workaround (such as a Pfim
-  fallback) was added.
+  imported-geometry texture or wad mesh texture in a TGA file that is cut short no longer loads. **Owner decision
+  (2026-12-21)**: failing stays the suite's behaviour (a damaged file does not load as if it were whole). IDEKit's
+  result-returning decode answers a cut-short file with a distinct incomplete outcome that carries the decoded part,
+  never a success, and its helpers that return an image or throw keep throwing; a recovery path in the suite can use
+  the incomplete outcome later. No suite workaround (such as a Pfim fallback) was added.
 - **BMP alpha** (review fix): a 32-bit bitmap is transparent only when its V4 or V5 header states an alpha mask; a
   plain 32-bit bitmap (40-byte header, BI_RGB) is opaque whatever its fourth bytes hold, as GDI+ is believed to have
   read it on Windows. This is the rule the TombIDE Game page already had, now in one place
