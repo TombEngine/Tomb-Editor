@@ -1,5 +1,8 @@
 using TombEditor.Selection;
+using TombLib;
 using TombLib.Input;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Tests.Selection;
 
@@ -54,5 +57,21 @@ public sealed class SectorSelectionGesturesTests
         Assert.IsTrue(SectorSelectionGestures.ToolSelectsSectors(EditorMode.ObjectPlacement, EditorToolType.Selection));
         Assert.IsFalse(SectorSelectionGestures.ToolSelectsSectors(EditorMode.ObjectPlacement, EditorToolType.Drag));
         Assert.IsTrue(SectorSelectionGestures.ToolSelectsSectors(EditorMode.Geometry, EditorToolType.Drag));
+    }
+
+    [TestMethod]
+    public void AHalfIsSelectedWhenItsSectorIsSelectedWholeOrThatHalfIs()
+    {
+        var sector = new VectorInt2(2, 2);
+        SectorPart floorNorthWest = SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.QA);
+        SectorRegion whole = new RectangleInt2(sector, sector);
+        SectorRegion half = whole.WithPart(sector, floorNorthWest);
+
+        Assert.IsTrue(SectorSelectionGestures.IsSelected(whole, sector, floorNorthWest), "A whole sector covers both halves.");
+        Assert.IsTrue(SectorSelectionGestures.IsSelected(half, sector, floorNorthWest));
+        Assert.IsFalse(SectorSelectionGestures.IsSelected(half, sector, floorNorthWest.OtherHalf), "The other half is a new selection.");
+        Assert.IsFalse(SectorSelectionGestures.IsSelected(half, sector, SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.WS)), "So is a half of the ceiling.");
+        Assert.IsTrue(SectorSelectionGestures.IsSelected(half, sector, SectorPart.Whole), "A part picked whole is inside any part of its sector.");
+        Assert.IsFalse(SectorSelectionGestures.IsSelected(half, new VectorInt2(3, 2), SectorPart.Whole));
     }
 }

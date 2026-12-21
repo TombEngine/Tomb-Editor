@@ -7,14 +7,21 @@ using System.Linq;
 namespace TombLib.LevelData;
 
 /// <summary>
-/// A set of sectors of one room, in the coordinates of the room: a rectangle, which is the common case and costs nothing, or any shape (a mask over its bounds). The value is immutable and
-/// compares by content.
+/// A set of sectors of one room, in the coordinates of the room: a rectangle, which is the common case and costs nothing, or any shape (a mask over its bounds). A sector of the region is held
+/// whole or as one diagonal half of its floor or ceiling (<see cref="SectorPart"/>). The value is immutable and compares by content.
 /// </summary>
 /// <remarks>
+/// <para>
 /// A region is always kept in one form: its <see cref="Bounds"/> are the tight box around its sectors, and a region that fills its bounds is stored as a plain rectangle. So two regions with the
 /// same sectors are equal, and <see cref="IsWholeRectangle"/> is <see langword="true"/> exactly when the sectors form a rectangle. A rectangle converts to a region implicitly; there is no conversion
 /// back, so code that needs a rectangle asks <see cref="TryGetRectangle"/> or reads <see cref="Bounds"/> on purpose. The <see langword="default"/> value is the single sector at (0, 0), not
 /// <see cref="Empty"/>.
+/// </para>
+/// <para>
+/// Halves widen by default: every member that speaks of sectors (<see cref="Contains(int, int)"/>, <see cref="Count"/>, <see cref="IsWholeRectangle"/>, <see cref="TryGetRectangle"/>,
+/// <see cref="SectorsWidened"/>, <see cref="ToRectangles"/> and the rectangle operations) counts a half as its whole sector. Code that acts on a half alone reads <see cref="PartAt(int, int)"/>
+/// or <see cref="Cells"/>. A half stays in the region when the split under it is removed later; it then reads as the whole sector at use (<see cref="Resolve"/>).
+/// </para>
 /// </remarks>
 public readonly struct SectorRegion : IEquatable<SectorRegion>
 {
@@ -24,6 +31,10 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
     private readonly ulong[]? _bits;
     private readonly int _count;
     private readonly int _maskHash;
+
+    // The sectors of the region that are held as one diagonal half, never empty; null when every sector is whole.
+    private readonly Dictionary<VectorInt2, SectorPart>? _halves;
+    private readonly int _halvesHash;
 
     /// <summary>The region without any sector.</summary>
     public static readonly SectorRegion Empty = new(new RectangleInt2(0, 0, -1, -1), [], 0, 0);
@@ -54,16 +65,41 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
         _maskHash = maskHash;
     }
 
+    // The sectors of another region with other halves; the halves must lie on sectors of the region.
+    private SectorRegion(SectorRegion sectors, Dictionary<VectorInt2, SectorPart>? halves)
+    {
+        this = sectors;
+
+        if (halves is null || halves.Count == 0)
+        {
+            _halves = null;
+            _halvesHash = 0;
+            return;
+        }
+
+        int hash = 0;
+
+        // The order of a dictionary is not part of its content, so the hash adds the entries.
+        foreach ((VectorInt2 position, SectorPart part) in halves)
+            hash = unchecked(hash + HashCode.Combine(position, part));
+
+        _halves = halves;
+        _halvesHash = hash;
+    }
+
     /// <summary>Gets the smallest rectangle that holds every sector of the region; both corners are inclusive. The bounds of <see cref="Empty"/> are an empty rectangle.</summary>
     public RectangleInt2 Bounds { get; }
 
-    /// <summary>Gets whether the region is every sector of its <see cref="Bounds"/>.</summary>
+    /// <summary>Gets whether the region is every sector of its <see cref="Bounds"/>. A sector held as a half counts as the whole sector.</summary>
     public bool IsWholeRectangle => _bits is null;
+
+    /// <summary>Gets whether some sector of the region is held as one diagonal half.</summary>
+    public bool HasHalves => _halves is not null;
 
     /// <summary>Gets whether the region has no sector.</summary>
     public bool IsEmpty => Count == 0;
 
-    /// <summary>Gets the number of sectors in the region.</summary>
+    /// <summary>Gets the number of sectors in the region; a sector held as a half counts once.</summary>
     public int Count
     {
         get
@@ -119,10 +155,23 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
         return Build(bounds, (x, z) => marked[IndexOf(bounds, x, z)]);
     }
 
-    /// <summary>Gets whether a sector is in the region.</summary>
+    /// <summary>
+    /// Lists the sectors of the region with their parts, in the order of <see cref="SectorsWidened"/>. Tools that act on a half alone read this; a half whose surface has no diagonal split any
+    /// more is listed as it was stored, so read it through <see cref="Resolve"/> first.
+    /// </summary>
+    public IEnumerable<SectorCell> Cells
+    {
+        get
+        {
+            foreach (VectorInt2 position in SectorsWidened())
+                yield return new SectorCell(position, PartAt(position));
+        }
+    }
+
+    /// <summary>Gets whether any part of a sector is in the region.</summary>
     /// <param name="x">The X of the sector in the room.</param>
     /// <param name="z">The Z of the sector in the room.</param>
-    /// <returns><see langword="true"/> when the sector is in the region.</returns>
+    /// <returns><see langword="true"/> when the sector is in the region, whole or as a half.</returns>
     public bool Contains(int x, int z)
     {
         if (x < Bounds.X0 || x > Bounds.X1 || z < Bounds.Y0 || z > Bounds.Y1)
@@ -131,11 +180,29 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
         return _bits is null || GetBit(_bits, IndexOf(Bounds, x, z));
     }
 
-    /// <summary>Gets whether a sector is in the region.</summary>
+    /// <summary>Gets whether any part of a sector is in the region.</summary>
     /// <param name="position">The X and the Z of the sector in the room.</param>
-    /// <returns><see langword="true"/> when the sector is in the region.</returns>
+    /// <returns><see langword="true"/> when the sector is in the region, whole or as a half.</returns>
     public bool Contains(VectorInt2 position)
         => Contains(position.X, position.Y);
+
+    /// <summary>Gets the part of a sector that the region holds.</summary>
+    /// <param name="x">The X of the sector in the room.</param>
+    /// <param name="z">The Z of the sector in the room.</param>
+    /// <returns><see cref="SectorPart.None"/>, <see cref="SectorPart.Whole"/> or a half, as it was stored (see <see cref="Resolve"/>).</returns>
+    public SectorPart PartAt(int x, int z)
+    {
+        if (!Contains(x, z))
+            return SectorPart.None;
+
+        return _halves is not null && _halves.TryGetValue(new VectorInt2(x, z), out SectorPart half) ? half : SectorPart.Whole;
+    }
+
+    /// <summary>Gets the part of a sector that the region holds.</summary>
+    /// <param name="position">The X and the Z of the sector in the room.</param>
+    /// <returns><see cref="SectorPart.None"/>, <see cref="SectorPart.Whole"/> or a half, as it was stored (see <see cref="Resolve"/>).</returns>
+    public SectorPart PartAt(VectorInt2 position)
+        => PartAt(position.X, position.Y);
 
     /// <summary>
     /// Gives the region as a rectangle when it is every sector of its bounds.
@@ -149,7 +216,7 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
     }
 
     /// <summary>
-    /// Lists the sectors of the region, row by row: for each Z from the lowest, each X from the lowest. A sector is listed whole.
+    /// Lists the sectors of the region, row by row: for each Z from the lowest, each X from the lowest. A sector is listed whole, also when the region holds one half of it.
     /// </summary>
     /// <returns>The positions of the sectors.</returns>
     public IEnumerable<VectorInt2> SectorsWidened()
@@ -212,17 +279,104 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
         return finished;
     }
 
-    /// <summary>Gives the region with one more sector.</summary>
+    /// <summary>Gives the region with one more whole sector; a half of it that the region held becomes the whole sector.</summary>
     /// <param name="position">The sector.</param>
     /// <returns>The new region.</returns>
     public SectorRegion With(VectorInt2 position)
         => Union(new RectangleInt2(position));
 
-    /// <summary>Gives the region without one sector.</summary>
+    /// <summary>Gives the region without one sector, whole or half.</summary>
     /// <param name="position">The sector.</param>
     /// <returns>The new region.</returns>
     public SectorRegion Without(VectorInt2 position)
         => Except(new RectangleInt2(position));
+
+    /// <summary>
+    /// Gives the region with a part of a sector added. The parts join: both halves of one surface make the whole sector, and a half adds nothing to a sector that the region holds whole. A
+    /// sector holds one part, so a half of the other surface replaces the half it had.
+    /// </summary>
+    /// <param name="position">The sector.</param>
+    /// <param name="part">The part; <see cref="SectorPart.None"/> adds nothing.</param>
+    /// <returns>The new region.</returns>
+    public SectorRegion With(VectorInt2 position, SectorPart part)
+    {
+        if (!part.IsHalf)
+            return part.IsWhole ? With(position) : this;
+
+        SectorPart current = PartAt(position);
+
+        if (current.IsWhole || current == part)
+            return this;
+
+        return WithPart(position, current == part.OtherHalf ? SectorPart.Whole : part);
+    }
+
+    /// <summary>
+    /// Gives the region with a part of a sector taken out. Taking one half out of a whole sector leaves the other half of that surface; taking out a part that the region does not hold
+    /// changes nothing.
+    /// </summary>
+    /// <param name="position">The sector.</param>
+    /// <param name="part">The part; <see cref="SectorPart.Whole"/> takes the sector out, whatever part the region holds.</param>
+    /// <returns>The new region.</returns>
+    public SectorRegion Without(VectorInt2 position, SectorPart part)
+    {
+        if (!part.IsHalf)
+            return part.IsWhole ? Without(position) : this;
+
+        SectorPart current = PartAt(position);
+
+        if (current.IsWhole)
+            return WithPart(position, part.OtherHalf);
+
+        return current == part ? Without(position) : this;
+    }
+
+    /// <summary>Gives the region with a sector set to exactly one part, whatever part it held before.</summary>
+    /// <param name="position">The sector.</param>
+    /// <param name="part">The part; <see cref="SectorPart.None"/> takes the sector out.</param>
+    /// <returns>The new region.</returns>
+    public SectorRegion WithPart(VectorInt2 position, SectorPart part)
+    {
+        if (part.IsNone)
+            return Without(position);
+
+        SectorRegion whole = With(position);
+
+        if (part.IsWhole)
+            return whole;
+
+        Dictionary<VectorInt2, SectorPart> halves = whole._halves is null ? [] : new(whole._halves);
+        halves[position] = part;
+        return new SectorRegion(whole, halves);
+    }
+
+    /// <summary>Gives the same sectors, each one whole.</summary>
+    /// <returns>The region without halves.</returns>
+    public SectorRegion Widened()
+        => HasHalves ? new SectorRegion(this, null) : this;
+
+    /// <summary>
+    /// Gives the region as it applies to a room: a half whose surface has no diagonal split (any more) reads as the whole sector.
+    /// </summary>
+    /// <param name="room">The room of the region.</param>
+    /// <returns>The region with only the halves that the room can show.</returns>
+    public SectorRegion Resolve(Room room)
+    {
+        if (_halves is null)
+            return this;
+
+        Dictionary<VectorInt2, SectorPart> valid = [];
+
+        foreach ((VectorInt2 position, SectorPart part) in _halves)
+        {
+            bool inRoom = position.X >= 0 && position.Y >= 0 && position.X < room.NumXSectors && position.Y < room.NumZSectors;
+
+            if (inRoom && part.IsValidOn(room.Sectors[position.X, position.Y]))
+                valid.Add(position, part);
+        }
+
+        return valid.Count == _halves.Count ? this : new SectorRegion(this, valid);
+    }
 
     /// <summary>Gives the region with every sector of a rectangle added.</summary>
     /// <param name="rectangle">The rectangle; both corners are inclusive. An empty rectangle adds nothing.</param>
@@ -236,7 +390,8 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
             return new SectorRegion(rectangle);
 
         SectorRegion source = this;
-        return Build(Bounds.Union(rectangle), (x, z) => rectangle.Contains(new VectorInt2(x, z)) || source.Contains(x, z));
+        SectorRegion union = Build(Bounds.Union(rectangle), (x, z) => rectangle.Contains(new VectorInt2(x, z)) || source.Contains(x, z));
+        return union.KeepHalves(_halves, position => !rectangle.Contains(position));
     }
 
     /// <summary>Gives the region without the sectors of a rectangle.</summary>
@@ -248,7 +403,7 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
             return this;
 
         SectorRegion source = this;
-        return Build(Bounds, (x, z) => !rectangle.Contains(new VectorInt2(x, z)) && source.Contains(x, z));
+        return Build(Bounds, (x, z) => !rectangle.Contains(new VectorInt2(x, z)) && source.Contains(x, z)).KeepHalves(_halves);
     }
 
     /// <summary>Gives the sectors of the region that lie inside a rectangle.</summary>
@@ -262,10 +417,10 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
         RectangleInt2 overlap = Bounds.Intersect(rectangle);
 
         if (_bits is null)
-            return new SectorRegion(overlap);
+            return new SectorRegion(overlap).KeepHalves(_halves);
 
         SectorRegion source = this;
-        return Build(overlap, source.Contains);
+        return Build(overlap, source.Contains).KeepHalves(_halves);
     }
 
     /// <summary>Gives the region moved by an offset, for example into the coordinates of another room.</summary>
@@ -277,13 +432,23 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
             return this;
 
         // The bits are relative to the bounds, so moving the bounds moves the whole region.
-        return _bits is null ? new SectorRegion(Bounds + offset) : new SectorRegion(Bounds + offset, _bits, _count, Hash(Bounds + offset, _bits));
+        SectorRegion moved = _bits is null ? new SectorRegion(Bounds + offset) : new SectorRegion(Bounds + offset, _bits, _count, Hash(Bounds + offset, _bits));
+
+        if (_halves is null)
+            return moved;
+
+        Dictionary<VectorInt2, SectorPart> halves = [];
+
+        foreach ((VectorInt2 position, SectorPart part) in _halves)
+            halves.Add(position + offset, part);
+
+        return new SectorRegion(moved, halves);
     }
 
     /// <inheritdoc />
     public bool Equals(SectorRegion other)
     {
-        if (Bounds != other.Bounds || IsWholeRectangle != other.IsWholeRectangle)
+        if (Bounds != other.Bounds || IsWholeRectangle != other.IsWholeRectangle || !HalvesEqual(_halves, _halvesHash, other._halves, other._halvesHash))
             return false;
 
         if (_bits is null || other._bits is null)
@@ -298,11 +463,51 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
 
     /// <inheritdoc />
     public override int GetHashCode()
-        => _bits is null ? Bounds.GetHashCode() : _maskHash;
+    {
+        int sectors = _bits is null ? Bounds.GetHashCode() : _maskHash;
+        return _halves is null ? sectors : HashCode.Combine(sectors, _halvesHash);
+    }
 
     /// <inheritdoc />
     public override string ToString()
-        => IsWholeRectangle ? Bounds.ToString() : $"{Count} sectors in {Bounds}";
+    {
+        string sectors = IsWholeRectangle ? Bounds.ToString() : $"{Count} sectors in {Bounds}";
+        return _halves is null ? sectors : $"{sectors}, {_halves.Count} of them as a half";
+    }
+
+    private static bool HalvesEqual(Dictionary<VectorInt2, SectorPart>? first, int firstHash, Dictionary<VectorInt2, SectorPart>? second, int secondHash)
+    {
+        if (first is null || second is null)
+            return first is null && second is null;
+
+        if (firstHash != secondHash || first.Count != second.Count)
+            return false;
+
+        foreach ((VectorInt2 position, SectorPart part) in first)
+        {
+            if (!second.TryGetValue(position, out SectorPart other) || other != part)
+                return false;
+        }
+
+        return true;
+    }
+
+    // The same sectors with the halves of another region that lie on them and pass a test; this region itself holds no halves.
+    private SectorRegion KeepHalves(Dictionary<VectorInt2, SectorPart>? halves, Func<VectorInt2, bool>? keep = null)
+    {
+        if (halves is null)
+            return this;
+
+        Dictionary<VectorInt2, SectorPart> kept = [];
+
+        foreach ((VectorInt2 position, SectorPart part) in halves)
+        {
+            if (Contains(position) && (keep is null || keep(position)))
+                kept.Add(position, part);
+        }
+
+        return new SectorRegion(this, kept);
+    }
 
     private static bool IsEmptyRectangle(RectangleInt2 rectangle)
         => rectangle.X1 < rectangle.X0 || rectangle.Y1 < rectangle.Y0;

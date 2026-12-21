@@ -1,6 +1,7 @@
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 
 namespace TombEditor.Tests.Selection;
@@ -88,5 +89,30 @@ public sealed class SectorRegionDragTests
         SectorRegion cut = SectorRegionDrag.Begin(s_square, new VectorInt2(0, 0), SectorRegionDragMode.Remove).RegionAt(new VectorInt2(3, 3));
 
         Assert.AreEqual(new SectorRegion(new RectangleInt2(2, 2, 5, 5)).Except(new RectangleInt2(2, 2, 3, 3)), cut);
+    }
+
+    [TestMethod]
+    public void AClickOnAHalfTogglesThatHalf_AndADragMakesTheAnchorWhole()
+    {
+        var sector = new VectorInt2(3, 3);
+        SectorPart northWest = SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.QA);
+        SectorPart southEast = northWest.OtherHalf;
+
+        // On a sector selected whole, the click takes the picked half out and leaves the other.
+        Assert.AreEqual(southEast, SectorRegionDrag.BeginAddOrRemove(s_square, sector, northWest).RegionAt(sector).PartAt(sector));
+
+        // On a sector that is not selected, it adds the picked half.
+        var outside = new VectorInt2(7, 1);
+        Assert.AreEqual(northWest, SectorRegionDrag.BeginAddOrRemove(s_square, outside, northWest).RegionAt(outside).PartAt(outside));
+
+        // On a sector whose other half is selected, it adds the picked half, so the sector is whole; on the selected half, it takes the sector out.
+        SectorSelection half = new() { Region = s_square.Region.WithPart(sector, southEast) };
+        Assert.AreEqual(SectorPart.Whole, SectorRegionDrag.BeginAddOrRemove(half, sector, northWest).RegionAt(sector).PartAt(sector));
+        Assert.AreEqual(SectorPart.None, SectorRegionDrag.BeginAddOrRemove(half, sector, southEast).RegionAt(sector).PartAt(sector));
+
+        // Once the press is a drag, the anchor counts whole, and so does every other sector of the rectangle.
+        SectorRegionDrag drag = SectorRegionDrag.BeginAddOrRemove(s_square, outside, northWest).Widened();
+        Assert.AreEqual(SectorPart.Whole, drag.RegionAt(outside).PartAt(outside));
+        Assert.IsFalse(drag.RegionAt(new VectorInt2(8, 2)).HasHalves);
     }
 }
