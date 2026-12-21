@@ -326,53 +326,7 @@ namespace TombEditor
                 TexturingLegacyCommands.MirrorSelected(args.Editor);
             });
 
-            AddCommand("NewLevel", "New level", CommandType.File, delegate (CommandArgs args)
-            {
-                if (!EditorActions.ContinueOnFileDrop(args.Window, "New level"))
-                    return;
-
-                LevelFileServices.For(args.Editor).CreateLevel(args.Editor.Settings.Get(Settings.GeneralSettings.DefaultGameVersion));
-            });
-
-            AddCommand("OpenLevel", "Open existing level...", CommandType.File, delegate (CommandArgs args)
-            {
-                EditorActions.OpenLevel(args.Window);
-            });
-
-            AddCommand("SaveLevel", "Save level", CommandType.File, delegate (CommandArgs args)
-            {
-                EditorActions.SaveLevel(args.Window, false);
-            });
-
-            AddCommand("SaveLevelAs", "Save level as...", CommandType.File, delegate (CommandArgs args)
-            {
-                EditorActions.SaveLevel(args.Window, true);
-            });
-
-            AddCommand("ImportPrj", "Import TRLE level...", CommandType.File, delegate (CommandArgs args)
-            {
-                EditorActions.OpenLevelPrj(args.Window);
-            });
-
-            AddCommand("ConvertLevelToTombEngine", "Convert level to TombEngine...", CommandType.File, delegate (CommandArgs args)
-            {
-                EditorActions.ConvertLevelToTombEngine(args.Window);
-            });
-
-            AddCommand("BuildLevel", "Build level", CommandType.File, delegate (CommandArgs args)
-            {
-                EditorActions.BuildLevel(false, args.Window);
-            });
-
-            AddCommand("BuildAndPlay", "Build level and play", CommandType.File, delegate (CommandArgs args)
-            {
-                EditorActions.BuildLevelAndPlay(args.Window);
-            });
-
-            AddCommand("BuildAndPlayPreview", "Build level and play in preview mode", CommandType.File, delegate (CommandArgs args)
-            {
-                EditorActions.BuildLevelAndPlay(args.Window, true);
-            });
+            LevelFileLegacyCommands.AddTo(table);
 
             AddCommand("Cut", "Cut", CommandType.Edit, delegate (CommandArgs args)
             {
