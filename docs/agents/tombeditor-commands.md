@@ -3470,50 +3470,6 @@ Takes back your own newest undo steps, newest first, and never a step of the use
 | `nextUndo` | string or null | The name of the step that an undo would take back now, or null when the undo list is empty. |
 | `nextUndoIsAgentStep` | boolean | Whether the step that an undo would take back now is one of your steps. When it is false, the newest step is the user's and edit.undo-own refuses. |
 
-### `edit.undo`
-
-**Undo**. Action, Full control only: an agent sees it in Full control alone, where nothing asks.
-
-Undoes the newest step of the undo list, whoever made it: a step of the user is undone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).
-
-**Arguments**
-
-None.
-
-**Answer**
-
-| Field | Type | Description |
-|---|---|---|
-| `outcome` | one of: unknown, applied, nothingToApply, refused, failed, canceled, notByAuthor, incomplete |  |
-| `description` | string or null |  |
-| `message` | string or null |  |
-| `author` | string or null |  |
-| `blockingDescription` | string or null |  |
-| `blockingEntryCount` | integer |  |
-
-### `edit.redo`
-
-**Redo**. Action, Full control only: an agent sees it in Full control alone, where nothing asks.
-
-Redoes the newest undone step, whoever made it: a step of the user is redone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).
-
-**Arguments**
-
-None.
-
-**Answer**
-
-| Field | Type | Description |
-|---|---|---|
-| `outcome` | one of: unknown, applied, nothingToApply, refused, failed, canceled, notByAuthor, incomplete |  |
-| `description` | string or null |  |
-| `message` | string or null |  |
-| `author` | string or null |  |
-| `blockingDescription` | string or null |  |
-| `blockingEntryCount` | integer |  |
-
-## Agent
-
 ### `edit.session-summary`
 
 **Summarize agent session**. Query: it reads and never asks.
@@ -3558,6 +3514,48 @@ Lists the undo steps that agents made in this session, oldest first, for the use
 | `steps[].rooms[].name` | string | The name of the room when the step was made. |
 | `steps[].roomsLeft` | integer | The number of rooms that the step changed and that rooms does not list. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes, such as when a step is undone. |
+
+### `edit.undo`
+
+**Undo**. Action, Full control only: an agent sees it in Full control alone, where nothing asks.
+
+Undoes the newest step of the undo list, whoever made it: a step of the user is undone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).
+
+**Arguments**
+
+None.
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `outcome` | one of: unknown, applied, nothingToApply, refused, failed, canceled, notByAuthor, incomplete |  |
+| `description` | string or null |  |
+| `message` | string or null |  |
+| `author` | string or null |  |
+| `blockingDescription` | string or null |  |
+| `blockingEntryCount` | integer |  |
+
+### `edit.redo`
+
+**Redo**. Action, Full control only: an agent sees it in Full control alone, where nothing asks.
+
+Redoes the newest undone step, whoever made it: a step of the user is redone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).
+
+**Arguments**
+
+None.
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `outcome` | one of: unknown, applied, nothingToApply, refused, failed, canceled, notByAuthor, incomplete |  |
+| `description` | string or null |  |
+| `message` | string or null |  |
+| `author` | string or null |  |
+| `blockingDescription` | string or null |  |
+| `blockingEntryCount` | integer |  |
 
 ## View
 
