@@ -52,7 +52,7 @@ namespace TombLib.LevelData
         public Dictionary<Material, Submesh> Submeshes { get; } = [];
         public BoundingBox BoundingBox { get; private set; }
 
-        private ImportedGeometryPicker? _picker;
+        private MeshPickIndex<ImportedGeometryPicker>? _picker;
 
         internal void Pick(Ray ray, ref float nearest)
         {
@@ -65,18 +65,11 @@ namespace TombLib.LevelData
             if (!Collision.RayIntersectsBox(ray, BoundingBox, out float entry) || entry >= nearest)
                 return;
 
-            for (int i = 0; i + 2 < Indices.Count; i += 3)
-                PickTriangle(i, ray, ref nearest);
-        }
+            var picker = new ImportedGeometryPicker(this);
+            int count = Indices.Count / 3;
 
-        internal void PickTriangle(int offset, Ray ray, ref float nearest)
-        {
-            var a = Vertices[Indices[offset]].Position;
-            var b = Vertices[Indices[offset + 1]].Position;
-            var c = Vertices[Indices[offset + 2]].Position;
-
-            if (Collision.RayIntersectsTriangle(ray, a, b, c, true, out float distance) && distance < nearest)
-                nearest = distance;
+            for (int i = 0; i < count; i++)
+                picker.PickFace(i, ray, ref nearest);
         }
 
         internal void Rebuild()
@@ -99,7 +92,7 @@ namespace TombLib.LevelData
             }
 
             BoundingBox = new BoundingBox(min, max);
-            _picker = Indices.Count >= 3 * 128 ? new ImportedGeometryPicker(this) : null;
+            _picker = MeshPickIndex<ImportedGeometryPicker>.Create(new ImportedGeometryPicker(this), Indices.Count / 3, BoundingBox);
         }
     }
 

@@ -8,6 +8,53 @@ namespace TombLib.Tests.Wad;
 public sealed class WadMeshPickerTests
 {
     [TestMethod]
+    public void DenseMeshPickingIncludesTheFourthCornerAndRefreshesAfterVertexEdits()
+    {
+        var mesh = new WadMesh();
+        mesh.Polys.Add(new WadPolygon { Index0 = -1 });
+
+        for (int i = 0; i < 257; i++)
+        {
+            var origin = new Vector3(i * 2.0f, 0.0f, 4.0f);
+            int start = mesh.VertexPositions.Count;
+            mesh.VertexPositions.AddRange([origin, origin + Vector3.UnitX, origin + Vector3.One, origin + Vector3.UnitY * 3.0f]);
+            mesh.Polys.Add(new WadPolygon
+            {
+                Shape = WadPolygonShape.Quad,
+                Index0 = start,
+                Index1 = start + 1,
+                Index2 = start + 2,
+                Index3 = start + 3
+            });
+        }
+
+        var picker = new WadMeshPicker();
+        var transform = Matrix4x4.CreateScale(2.0f);
+        var ray = new Ray(new Vector3(0.25f, 4.0f, 0.0f), Vector3.UnitZ);
+        float nearest = 7.0f;
+        Assert.IsFalse(picker.TryPick(mesh, transform, ray, ref nearest));
+        Assert.AreEqual(7.0f, nearest);
+
+        nearest = float.PositiveInfinity;
+        Assert.IsTrue(picker.TryPick(mesh, transform, ray, ref nearest));
+        Assert.AreEqual(8.0f, nearest, 0.0001f);
+
+        // Hit the raised corner on the other side of the quad diagonal.
+        var second = new Ray(new Vector3(1.5f, 2.0f, 0.0f), Vector3.UnitZ);
+        nearest = float.PositiveInfinity;
+        Assert.IsTrue(picker.TryPick(mesh, transform, second, ref nearest));
+        Assert.AreEqual(8.5f, nearest, 0.0001f);
+
+        for (int i = 0; i < 4; i++)
+            mesh.VertexPositions[i] += Vector3.UnitZ * 10.0f;
+
+        picker.Clear();
+        nearest = float.PositiveInfinity;
+        Assert.IsTrue(picker.TryPick(mesh, transform, ray, ref nearest));
+        Assert.AreEqual(28.0f, nearest, 0.0001f);
+    }
+
+    [TestMethod]
     public void RepeatedClicksCycleOnlyCoincidentVerticesAtTheNearestHit()
     {
         var mesh = new WadMesh
