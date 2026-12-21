@@ -14,7 +14,7 @@ Blockers: one, in Tomb Editor. It is older than the merge.
 
 Worth a look first:
 
-- `Skybox.*` is stale like `RoomGeometry.*` was, on all three APIs; low impact, not committed (item 1.2).
+- `Skybox.*` was stale like `RoomGeometry.*`, on all three APIs; rebuilt after the run in `fcef45bfb` (item 1.2).
 - The "+" of the Imported Geometry panel places an object with no model until the geometry was chosen by hand, though
   the panel shows one (item 6.2).
 - Seven failures in the full run and one more in the small run (4.1 to 4.3, 5.1 to 5.3). Four fail when run alone too:
@@ -43,12 +43,14 @@ Not run, for the owner: section 7.
 1.1. `dotnet build -t:CompileDesktopShaders` in `TombLib/TombLib.Rendering.Graphics`: passed, exit 0. The six
 `RoomGeometry.*` files changed and are committed in `6c6f5b8e5`, pushed before the rest.
 
-1.2. **`Skybox.*` is stale too, on all three APIs. Not committed, since only `RoomGeometry.*` was asked for.**
+1.2. **`Skybox.*` was stale too, on all three APIs. Left out during the run, since only `RoomGeometry.*` was asked for;
+rebuilt and committed afterwards in `fcef45bfb`, when the owner asked for it.**
 `Skybox.hlsl` is `#define LEVEL_OBJECT` and `#include "Object.hlsl"`. `Object.hlsl` got the bit 0x40000000 of the layer
 (alpha cutoff at 0.5 for a layer with that bit), and the committed `Skybox` binaries do not have it: they mask the layer
 with 0x7FFFFFFF where the source masks it with 0x3FFFFFFF. All six files (`.vs` and `.ps`, each `.spv`, `.glsl` and
-`.dxbc`) come out different. Low impact (from reading the code): this shader draws only the horizon of the level, a
-moveable of a wad, and only faces of imported geometry carry the bit. To fix: run the target and commit `Skybox.*`.
+`.dxbc`) came out different. Low impact (from reading the code): this shader draws only the horizon of the level, a
+moveable of a wad, and only faces of imported geometry carry the bit. The pixel tests of section 3 pass on all three APIs
+with the new files too (81 and 43 each).
 
 1.3. The other `.glsl` files (Gizmo, LevelObject, Object, ServiceSprite, Skinned, Sprite, Text) come out with one more
 empty line at the end and no other change: the spirv-cross of this SDK. Put back, not committed.
