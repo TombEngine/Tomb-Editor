@@ -364,7 +364,7 @@ public partial class Editor
         _messenger.Register<Editor, SelectionHiddenChangedMessage>(this, static (editor, message)
             => editor.RaiseBridgedEvent(new HideSelectionEvent { HideSelection = message.Current }));
 
-        _messenger.Register<Editor, SectorColoringChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new ChangeSectorColoringInfoEvent()));
+        _messenger.Register<Editor, SectorColoringChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new SectorColoringManager.ChangeSectorColoringInfoEvent()));
 
         _messenger.Register<Editor, ShellActivatedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new EditorFocusedEvent()));
 

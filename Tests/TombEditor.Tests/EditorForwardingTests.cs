@@ -564,7 +564,7 @@ public sealed class EditorForwardingTests
         rig.Services.GetRequiredService<IMessenger>().Send(new SectorColoringChangedMessage());
 
         Assert.AreSame(coloring.Info, rig.Editor.SectorColoringInfo);
-        Assert.AreEqual(1, rig.Events.OfType<Editor.ChangeSectorColoringInfoEvent>().Count());
+        Assert.AreEqual(1, rig.Events.OfType<SectorColoringManager.ChangeSectorColoringInfoEvent>().Count());
     }
 
     [TestMethod]

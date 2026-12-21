@@ -656,9 +656,6 @@ namespace TombEditor
                 UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.RedoReversible });
         }
 
-        // A step of the animated change of the sector coloring, raised from the message of the coloring (see Editor.Forwarding.cs).
-        public class ChangeSectorColoringInfoEvent : IEditorEvent { }
-
         public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false)
         {
             RaiseEvent(new ConfigurationChangedEvent

@@ -327,7 +327,7 @@ namespace TombEditor.Controls.Panel3D
                 obj is Editor.LevelChangedEvent)
                 InvalidateLevel();
 
-            if (obj is Editor.ConfigurationChangedEvent or Editor.ChangeSectorColoringInfoEvent)
+            if (obj is Editor.ConfigurationChangedEvent or SectorColoringManager.ChangeSectorColoringInfoEvent)
                 _levelRenderer?.InvalidateSectorColors();
 
             if (obj is Editor.ObjectBrushSettingsChangedEvent)
@@ -338,7 +338,7 @@ namespace TombEditor.Controls.Panel3D
                 if (obj is IEditorObjectChangedEvent ||
                     obj is Editor.SelectedObjectChangedEvent ||
                     obj is IEditorRoomEvent ||
-                    obj is Editor.ChangeSectorColoringInfoEvent ||
+                    obj is SectorColoringManager.ChangeSectorColoringInfoEvent ||
                     obj is Editor.ConfigurationChangedEvent ||
                     obj is Editor.SelectedSectorsChangedEvent ||
                     obj is Editor.HighlightedSectorChangedEvent ||
