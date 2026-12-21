@@ -222,12 +222,17 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private const int WhitePixelBlockSize = 3;
     public  const int MaxLayers           = 4;   // 4 x 2048^2 x 4 bytes = 64 MB cap
 
+    private const int FullTextureLimit = AtlasSize - Gutter * 2;
+
     private readonly RectPackerSimpleStack?[] _packers = new RectPackerSimpleStack?[MaxLayers];
     private TextureHandle _atlasArray;
     private int _capacity;
+    private int _textureLimit = FullTextureLimit;
 
     /// <summary>At least one texture could not fit since the last cache reset.</summary>
     public bool AtlasExhausted { get; private set; }
+
+    public bool HasPackedTextures => _texturePositions.Count > 0;
 
     private readonly record struct AtlasEntry(int Layer, Vector2 Origin, Vector2 Scale);
 
@@ -443,8 +448,21 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         _skinCache.Clear();
     }
 
+    /// <summary>Retry an isolated preview at a smaller texture size after all pending draws have completed.</summary>
+    public bool TryReduceTextureLimit()
+    {
+        if (!AtlasExhausted || _textureLimit == 1)
+            return false;
+
+        int nextLimit = Math.Max(1, _textureLimit / 2 - Gutter);
+        InvalidateAll();
+        _textureLimit = nextLimit;
+        return true;
+    }
+
     public void InvalidateAll()
     {
+        _textureLimit = FullTextureLimit;
         InvalidateGeometry();
         _scratchVertices.Clear();
         _scratchVertices.TrimExcess();
@@ -1023,9 +1041,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             return _whitePixel;
 
         // A full-width image starts on the row below the reserved white block.
-        const int limit = AtlasSize - Gutter * 2;
-        int width = Math.Min(source.Width, limit);
-        int height = Math.Min(source.Height, width > limit - WhitePixelBlockSize ? limit - WhitePixelBlockSize : limit);
+        int width = Math.Min(source.Width, _textureLimit);
+        int height = Math.Min(source.Height, _textureLimit);
+
+        if (width > FullTextureLimit - WhitePixelBlockSize)
+            height = Math.Min(height, FullTextureLimit - WhitePixelBlockSize);
         var padded = new VectorInt2(width + Gutter * 2, height + Gutter * 2);
 
         // Try every layer in order, allocating the next on demand. A packer

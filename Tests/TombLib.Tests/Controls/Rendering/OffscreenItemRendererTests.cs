@@ -121,6 +121,50 @@ public class OffscreenItemRendererTests
             Assert.AreEqual(0, vulkan.ValidationErrorCount);
     }
 
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.Vulkan)]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    public void SingleMeshLargerThanAtlasKeepsItsLastMaterial(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        var mesh = new WadMesh();
+        mesh.VertexPositions.AddRange([new(-200, -200, 0), new(200, -200, 0), new(0, 200, 0)]);
+
+        for (int i = 0; i <= WadObjectPreviewRenderer.MaxLayers; i++)
+        {
+            // Reserve a layer per material, with only the final triangle covering the center.
+            var image = ImageC.CreateNew(1100, 1100);
+            MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan()).Fill(0xFF00FF00u + (uint)i);
+            mesh.Polys.Add(new WadPolygon
+            {
+                Shape = WadPolygonShape.Triangle,
+                Index1 = 1,
+                Index2 = i == WadObjectPreviewRenderer.MaxLayers ? 2 : 1,
+                Texture = new TextureArea
+                {
+                    Texture = new WadTexture(image),
+                    DoubleSided = true,
+                    TexCoord1 = new Vector2(1100, 0),
+                    TexCoord2 = new Vector2(0, 1100)
+                }
+            });
+        }
+
+        using var device = CreateDevice(backend);
+        using var renderer = new OffscreenItemRenderer(device);
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var center = renderer.RenderThumbnail(item, Vector4.Zero, 64).GetPixel(32, 32);
+        Assert.IsTrue(center.G > 0);
+        Assert.AreEqual(0, center.R);
+
+        if (device is VkDevice vulkan)
+            Assert.AreEqual(0, vulkan.ValidationErrorCount);
+    }
+
     private static IRhiDevice CreateDevice(RhiBackendKind backend) => backend switch
     {
         RhiBackendKind.DirectX11 => new Dx11Device(),

@@ -40,13 +40,24 @@ public sealed class OffscreenItemRenderer : IDisposable
 
         for (int i = 0; i < items.Count; i++)
         {
+            bool canReclaimSpace = frames.Count > 0 || _preview.HasPackedTextures;
+            bool reduced = false;
             var frame = PrepareFrame(items[i], i, size);
 
             if (_preview.AtlasExhausted)
             {
                 // Earlier frames still reference the current atlas and cached geometry.
-                FlushAndResetAtlas();
-                frame = PrepareFrame(items[i], i, size);
+                if (canReclaimSpace)
+                {
+                    FlushAndResetAtlas();
+                    frame = PrepareFrame(items[i], i, size);
+                }
+
+                while (_preview.TryReduceTextureLimit())
+                {
+                    reduced = true;
+                    frame = PrepareFrame(items[i], i, size);
+                }
             }
 
             if (frame is { } ready)
@@ -54,8 +65,8 @@ public sealed class OffscreenItemRenderer : IDisposable
             else
                 images[i] = ImageC.CreateNew(size, size);
 
-            // A single oversized mesh must not force later items to use its fallback texels.
-            if (_preview.AtlasExhausted)
+            // Restore full resolution for the next thumbnail.
+            if (reduced || _preview.AtlasExhausted)
                 FlushAndResetAtlas();
         }
 
