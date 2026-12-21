@@ -12,7 +12,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
@@ -59,7 +58,7 @@ public class TexturingCommandTests
     }
 
     [TestMethod]
-    public void TheGroupClaimsTheTexturesCommands_AndLeavesThePortalOpacityToTheLegacyContributor()
+    public void TheGroupClaimsTheTexturesCommands_AndLeavesThePortalOpacityToTheSectorsGroup()
     {
         StaUiThread.Run(() =>
         {
@@ -67,16 +66,14 @@ public class TexturingCommandTests
             using var rig = GroupHostRig.Create(editor);
 
             string[] expected = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Textures).Select(static command => command.Name).Except(s_portalOpacityCommands)];
-
-            var legacy = rig.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
-            string[] declaredByLegacy = [.. legacy.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id)];
+            string[] claimedBySectors = [.. rig.Services.GetServices<ICommandGroup>().OfType<SectorsCommandContributor>().Single().ClaimedIds];
 
             Assert.IsTrue(expected.Length > 20, "The group holds the whole Textures section of the menu and the keys.");
             LegacyClaim.Verify<TexturingCommandContributor>(rig, expected);
 
             foreach (string id in s_portalOpacityCommands)
             {
-                CollectionAssert.Contains(declaredByLegacy, id);
+                CollectionAssert.Contains(claimedBySectors, id, id + " changes the selected portal, beside the toggle of its classic mirror.");
                 Assert.AreEqual(CommandType.Textures, CommandHandler.GetCommand(id).Type, id);
             }
         });
