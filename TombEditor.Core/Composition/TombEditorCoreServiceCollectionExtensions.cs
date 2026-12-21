@@ -10,6 +10,7 @@ using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Composition;
@@ -74,9 +75,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddLevelSessionServices(this IServiceCollection services)
     {
         services.TryAddSingleton<ILevelSessionHost, LevelSessionHost>();
-        services.TryAddScoped<LevelSessionSlot>();
-        services.TryAddScoped(static provider => provider.GetRequiredService<LevelSessionSlot>().Session
-            ?? throw new InvalidOperationException("The scope belongs to no level session: the services of a level are resolved from LevelSession.Services."));
+        services.AddSessionSlot<LevelSession>();
         services.TryAddScoped<ISelectionService, SelectionService>();
         services.TryAddScoped<IPickService, PickService>();
 

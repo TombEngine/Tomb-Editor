@@ -331,10 +331,10 @@ deleted with the tool object.
 - **Scope kinds are checked.** One container makes both kinds of scope, and Microsoft's container cannot tell them
   apart: a wad service resolved in an editor scope would silently be a second, empty instance. Every scoped service
   takes its session (`WadSession` or `EditorSession`) by constructor, and the session is resolved from a slot that
-  throws when the scope is of the other kind, as `LevelSessionSlot` does
-  (`TombEditor.Core/Composition/TombEditorCoreServiceCollectionExtensions.cs`). A test resolves every scoped
-  registration in a scope of each kind. An editor service that needs a wad service gets it in the target record
-  that the launcher fills from the wad session, never by resolving it from the session's provider.
+  throws when the scope is of the other kind: the shared `SessionSlot<TSession>`
+  (`TombLib/TombLib.Workbench/DependencyInjection`), which Tomb Editor's level session uses too. A test resolves
+  every scoped registration in a scope of each kind. An editor service that needs a wad service gets it in the
+  target record that the launcher fills from the wad session, never by resolving it from the session's provider.
 - **Messages** follow editor-state.md section 2: notifications only, past-tense sealed records, the owner commits
   then sends, UI thread only, recipients unregister in `Dispose`, messages that matter across sessions carry the
   session. The app messenger is the registered `IMessenger`; the editor messenger is a keyed scoped `IMessenger` of
@@ -354,9 +354,9 @@ deleted with the tool object.
 
 | Piece | Decision |
 |---|---|
-| Session plumbing: a slot per session type, its scoped registration that throws outside its kind, create and close of the scope | share: a small generic in `TombLib.Workbench/DependencyInjection` (`SessionSlot<TSession>`, `AddSessionSlot<TSession>()`), with Tomb Editor's `LevelSessionSlot` moved onto it in its own commit; each app keeps its typed session classes |
+| Session plumbing: a slot per session type, its scoped registration that throws outside its kind, create and close of the scope | shared: `SessionSlot<TSession>`, `AddSessionSlot<TSession>()` and `IServiceScopeFactory.CreateSession` in `TombLib.Workbench/DependencyInjection`, used by Tomb Editor's `LevelSession` and WadTool's `WadSession`; each app keeps its typed session classes and its host |
 | Session hosts | differ: `ILevelSessionHost` has one `Current`; the workspace has two role slots and the main selection |
-| Messenger registration | three copies of a three-line `TryAddSingleton<IMessenger>` (Tomb Editor, TombIDE, WadTool); sharing needs CommunityToolkit.Mvvm in `TombLib.Workbench` (question 5) |
+| Messenger registration | kept per app: three copies of a three-line `TryAddSingleton<IMessenger>` (`AddTombEditorMessenger`, `AddTombIdeMessenger`, `AddWadToolMessenger`); sharing would need CommunityToolkit.Mvvm in `TombLib.Workbench` (question 5) |
 | Notifications | Tomb Editor's `INotificationService` does the same job, but lives in `TombEditor.Core`, and `PopupType` is in `TombLib`, which `TombLib.Workbench` does not reference; WadTool needs one per window. Keep WadTool's own until the type can move (question 5) |
 | Exit and validation | share as they are: `ServiceProviderExit.DisposeAtExit`, `ValidateScopes` and `ValidateOnBuild` in Debug |
 | Ratchet scans | share: move `GodFileScan` and `AmbientAccessScan` of `Tests/TombEditor.Core.Tests/Infrastructure` to `Tests/Shared` with a rule table per app (`StaticStateScan` is there already) |
@@ -386,9 +386,9 @@ unchanged, and leaves the tool object forwarding to what moved; a forwarder goes
 | Slice | Scope | After |
 |---|---|---|
 | WT-GOD-0 (done) | Guards: the shared scans to `Tests/Shared` (own commit), the WadTool ratchets of 4.6, scope validation and `DisposeAtExit` in `Program`; delete the dead members and the test-only `WadActions` methods, moving their characterization onto the live path (`WadToolShell`, `WadObjectOperations`) | none |
-| WT-GOD-1 | Sessions: `WadTool.Core` (net10.0, no WPF) with `WadSession`, `IWadWorkspace`, `WadSessionChangedMessage`, the messenger; `SessionSlot<T>` in `TombLib.Workbench` with Tomb Editor's slot on it (own commit); the tool object's wad setters forward to `Open`; `WadHistory` per wad session (its clearing on replace goes); the Linux tests of 4.4 for wad sessions | 0 |
+| WT-GOD-1 (done) | Sessions: `WadTool.Core` (net10.0, no WPF) with `WadSession`, `IWadWorkspace`, `WadSessionChangedMessage`, the messenger; `SessionSlot<T>` in `TombLib.Workbench` with Tomb Editor's slot on it (own commit); the tool object's wad setters forward to `Open`; `WadHistory` per wad session (its clearing on replace goes); the Linux tests of 4.4 for wad sessions | 0 |
 | WT-GOD-2 | Fan-out, beside 1: configuration and settings by constructor (119 uses); the notification service and the reporting of cores (41 uses), messages shown only by the window that posted them | 0 |
-| WT-GOD-3 | Wad state: document state and `WadChangedMessage`, tree selection, main selection in the workspace, `IReferenceLevelService`; `IWadDocument`/`IWadSelection` over them; the hub subscribers move to messages (`WadToolCommandContributor`, `WadToolShell`, `MainWindow`, `WadToolStartup`, `WadHistory.RunUnrecorded`) | 1, 2 |
+| WT-GOD-3 | Wad state: document state and `WadChangedMessage`, tree selection, the main selection read from the workspace (which holds it and sends `MainSelectionChangedMessage`), `IReferenceLevelService`; `IWadDocument`/`IWadSelection` over them; the hub subscribers move to messages (`WadToolCommandContributor`, `WadToolShell`, `MainWindow`, `WadToolStartup`, `WadHistory.RunUnrecorded`) | 1, 2 |
 | WT-GOD-4 | `WadActions` into cores and prompts: files onto `WadFileService`, slots and copies onto `WadContentService` and `WadObjectCopy` (the interactive copy asks, then runs the plan), reference level onto its service, mesh and animation files onto `WadMeshFiles` and `WadAnimationFiles`; delete `WadActions.cs` | 3 |
 | WT-GOD-5 | Editor sessions, editors still modal: the launcher (replaces `EditObject`, `EditSkeleton`, `ShowMeshEditor`), targets, the editor messenger, the editor signals off the hub, one undo stack per editor (no more `ClearAll` on a shared stack), tool windows owned by the scope, editors read their target's wad; the Linux tests of 4.4 for editor sessions | 3 (4 for the file prompts the editors call) |
 | WT-GOD-6 | Split `MeshEditorWindowViewModel` along its modes and areas (tree, texture list, vertex tools, face attributes, close), and the animation editor's partials where a partial is a separate responsibility | 5 |
@@ -414,7 +414,9 @@ project. The counts below are those of the design, before the dead members were 
 - `WadToolAmbientAccessRatchetTests`, per project (WadTool, and WadTool.Core at zero): mentions of `WadToolClass`
   (132 lines in 34 files), subscriptions to `EditorEventRaised` (13), uses of the service locator (12), of
   `DialogHost.Current` (3), mutable static state.
-- An architecture test of `WadTool.Core`: no WPF or WinForms reference in the project or the assembly, as TombIDE's.
+- An architecture test of `WadTool.Core` (`Tests/WadTool.Core.Tests/Architecture`): plain .NET target, no UI
+  framework in the project file, references to `TombLib.Data` and `TombLib.Workbench` only, no UI assembly in the
+  compiled assembly.
 
 ### 4.7 Open questions
 

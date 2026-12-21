@@ -294,6 +294,7 @@ public class OptionsThemePickerTests
     /// <summary>A theme service whose store is the configuration, as <c>Program</c> wires it, and the options view model on top of it.</summary>
     private sealed class Harness : IDisposable
     {
+        private readonly TestWorkspace _workspace = new();
         private readonly WadToolClass _tool;
         private readonly AppThemeService _themes;
 
@@ -302,7 +303,7 @@ public class OptionsThemePickerTests
             Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
 
             Configuration = new Configuration { UI_ColorTheme = stored };
-            _tool = new WadToolClass(Configuration);
+            _tool = new WadToolClass(Configuration, _workspace.Workspace);
 
             var store = ThemeSelectionStore.FromDelegates(
                 () => Configuration.UI_ColorTheme,
@@ -328,6 +329,7 @@ public class OptionsThemePickerTests
         public void Dispose()
         {
             _themes.Dispose();
+            _workspace.Dispose();
 
             ThemeManager.SetContributor(null);
             ThemeManager.Apply(Theme.Dark);

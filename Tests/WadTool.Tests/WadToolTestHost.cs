@@ -14,6 +14,7 @@ using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
 using WadTool.History;
 using WadTool.Services;
+using WadTool.Sessions;
 using WadTool.Settings;
 
 namespace WadTool.Tests;
@@ -74,10 +75,7 @@ internal sealed class WadToolTestHost : IDisposable
 
         services.AddWadTool(Session, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
 
-        Provider = services.BuildServiceProvider();
-
-        // The history follows the tool object from its construction, so it exists before the first test step and no test depends on who resolved it first.
-        _ = Provider.GetRequiredService<WadHistory>();
+        Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
     /// <summary>The lines that the bridge and the library logged, as "Level: message". Read it through <see cref="LogSnapshot"/>: the bridge logs from its own threads.</summary>
@@ -105,9 +103,13 @@ internal sealed class WadToolTestHost : IDisposable
     /// <summary>The name of the pipe of the agent bridge.</summary>
     public string PipeName => UserPipeOperations.PipeName("nmcp", AgentBridgeName);
 
+    /// <summary>Gets the undo history of the destination wad.</summary>
     public Nickelony.Toolkit.Undo.UndoHistory History => WadHistory.History;
 
-    public WadHistory WadHistory => Provider.GetRequiredService<WadHistory>();
+    /// <summary>Gets the history service of the session of the destination wad; a test opens a destination first.</summary>
+    public WadHistory WadHistory => WadHistory.Of(Workspace.Destination ?? throw new InvalidOperationException("The test has not opened a destination wad."));
+
+    public IWadWorkspace Workspace => Provider.GetRequiredService<IWadWorkspace>();
 
     public string KeyBindingsFile { get; }
 

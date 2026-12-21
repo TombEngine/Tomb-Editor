@@ -83,12 +83,13 @@ internal static class AmbientAccessScan
     /// they read the project.
     /// </summary>
     /// <param name="project">The name of the project, which is the name of its folder under the repository root and of its project file.</param>
-    public static void AssertProjectIsRead(string project)
+    /// <param name="leastSources">The fewest sources that the project has; a young project gives the count it has.</param>
+    public static void AssertProjectIsRead(string project, int leastSources = 11)
     {
         string projectFile = ProjectSources.ProjectFileOf(project);
 
         Assert.IsTrue(File.Exists(projectFile), projectFile);
-        Assert.IsTrue(ProjectSources.SourcesOf(project).Count() > 10, project + " has the sources of a project");
+        Assert.IsTrue(ProjectSources.SourcesOf(project).Count() >= leastSources, project + " has the sources of a project");
     }
 
     /// <summary>

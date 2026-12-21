@@ -11,6 +11,7 @@ using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.AgentBridge;
 using WadTool.History;
+using WadTool.Sessions;
 
 namespace WadTool.Operations;
 
@@ -32,15 +33,15 @@ namespace WadTool.Operations;
 public sealed class WadContentService
 {
     private readonly WadToolClass _tool;
-    private readonly WadHistory _history;
+    private readonly IWadWorkspace _workspace;
 
     /// <summary>Initializes a new instance of the <see cref="WadContentService"/> class.</summary>
     /// <param name="tool">The tool object whose wads the operations read and change.</param>
-    /// <param name="history">The undo history of the destination wad, which records every change.</param>
-    public WadContentService(WadToolClass tool, WadHistory history)
+    /// <param name="workspace">The open wads; the undo history of the session of the destination records every change.</param>
+    public WadContentService(WadToolClass tool, IWadWorkspace workspace)
     {
         _tool = tool;
-        _history = history;
+        _workspace = workspace;
     }
 
     /// <summary>Gets an open wad.</summary>
@@ -302,7 +303,7 @@ public sealed class WadContentService
         var replacement = new WadTexture(image) { AbsolutePath = external ? fullPath : null };
         var meshes = WadObjectEdits.GetMeshes(wadObject);
 
-        return _history.RunRecorded(
+        return DestinationHistory.RunRecorded(
             "StepReplaceTexture",
             () =>
             {
@@ -592,6 +593,10 @@ public sealed class WadContentService
         return true;
     }
 
+    // Every change checks that the destination is open before it begins, so its history is there.
+    private WadHistory DestinationHistory
+        => WadHistory.Of(_workspace.Destination ?? throw new InvalidOperationException("No destination wad is open."));
+
     private void Record(string step, Action change)
         => Record(step, () =>
         {
@@ -601,7 +606,7 @@ public sealed class WadContentService
         });
 
     private T Record<T>(string step, Func<T> change)
-        => _history.RunRecorded(step, () =>
+        => DestinationHistory.RunRecorded(step, () =>
         {
             T result = change();
 

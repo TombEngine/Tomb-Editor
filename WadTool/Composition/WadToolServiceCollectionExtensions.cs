@@ -29,6 +29,7 @@ using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Operations;
 using WadTool.Services;
+using WadTool.Sessions;
 using WadTool.Settings;
 
 namespace WadTool.Composition;
@@ -110,25 +111,31 @@ public static class WadToolServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the tool object with its narrow views, the history of the wad, the operations that the commands run and the two contributors of the wad commands.
+    /// Registers the messenger, the workspace with the session of each open wad, the tool object with its narrow views, the history of a wad, the operations that the commands run and
+    /// the two contributors of the wad commands.
     /// </summary>
     /// <param name="services">The service collection, which holds the settings session, the dialogs, the run activity of the user and the language service.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <see cref="AddWadTool"/> registers them with the rest of the program, and the command reference for agents (<see cref="WadToolAgentReference"/>) registers them
-    /// alone to describe their commands. One history holds the destination wad, and it is the active history of the tracker, which the undo commands follow. The history has
-    /// no dispatcher: every change of the wad is made on the UI thread, where the commands and the bindings of the views run. The options of the history are registered
+    /// alone to describe their commands. The history belongs to the session of the destination wad and is the active history of the tracker, which the undo commands follow. The
+    /// history has no dispatcher: every change of the wad is made on the UI thread, where the commands and the bindings of the views run. The options of the history are registered
     /// with TryAdd, so a test sets a small budget.
     /// </remarks>
     public static IServiceCollection AddWadToolCommandContributors(this IServiceCollection services)
     {
-        services.AddSingleton(static provider => new WadToolClass(provider.GetRequiredService<WadToolSettingsSession>()));
+        services.AddWadToolMessenger();
+        services.AddWadSessionServices();
+        services.AddSingleton(static provider => new WadToolClass(provider.GetRequiredService<WadToolSettingsSession>(), provider.GetRequiredService<IWadWorkspace>()));
         services.AddSingleton<IWadDocument>(static provider => provider.GetRequiredService<WadToolClass>());
         services.AddSingleton<IWadSelection>(static provider => provider.GetRequiredService<WadToolClass>());
 
         services.TryAddSingleton(new WadHistoryOptions());
         services.AddSingleton(static _ => new UndoTracker(reportFault: static exception => s_logger.Error(exception, "An undo step failed.")));
-        services.AddSingleton(static provider => new WadHistory(
+        // Every wad session can resolve its services, but only the destination is edited and only its unsaved mark is the tool's, so only its session has a history: made in the
+        // source session, a history would take the tracker from the destination's.
+        services.AddScoped(static provider => new WadHistory(
+            DestinationSession(provider),
             provider.GetRequiredService<WadToolClass>(),
             provider.GetRequiredService<UndoTracker>(),
             provider.GetRequiredService<WadHistoryOptions>(),
@@ -147,23 +154,26 @@ public static class WadToolServiceCollectionExtensions
         return services;
     }
 
-    // The undo commands of the workbench, over the history of the wad (AddWadToolCommandContributors).
+    // The session of a scope that must be the destination's; the session of another scope, or none, throws.
+    private static WadSession DestinationSession(IServiceProvider provider)
+    {
+        var session = provider.GetRequiredService<WadSession>();
+
+        return session == provider.GetRequiredService<IWadWorkspace>().Destination
+            ? session
+            : throw new InvalidOperationException("The scope belongs to a wad session that is not the destination: only the destination wad has a history.");
+    }
+
+    // The undo commands of the workbench, over the active history of the tracker, which is the history of the destination wad (AddWadToolCommandContributors).
     private static void AddUndo(IServiceCollection services)
     {
         services.AddSingleton(static provider => new UndoCommandSet(
             provider.GetRequiredService<UndoTracker>(),
-            CreateUndoOptions(provider)));
+            new UndoCommandOptions { Dispatcher = provider.GetService<IUiDispatcher>(), UndoAsync = WadHistory.UndoAsync, RedoAsync = WadHistory.RedoAsync }));
 
         services.AddSingleton<WadToolUndoContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolUndoContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolUndoContributor>());
-    }
-
-    private static UndoCommandOptions CreateUndoOptions(IServiceProvider provider)
-    {
-        var history = provider.GetRequiredService<WadHistory>();
-
-        return new UndoCommandOptions { Dispatcher = provider.GetService<IUiDispatcher>(), UndoAsync = history.UndoAsync, RedoAsync = history.RedoAsync };
     }
 
     // The bridge host is registered and starts nothing; the controller starts it when the switch of WadTool in the agent settings of the suite (off by default) says so. An agent

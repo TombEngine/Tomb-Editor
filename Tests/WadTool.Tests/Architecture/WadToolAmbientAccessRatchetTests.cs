@@ -18,18 +18,26 @@ public sealed class WadToolAmbientAccessRatchetTests
     /// <summary>The WPF application.</summary>
     private const string App = "WadTool";
 
+    /// <summary>The part of the tool that needs no user interface: its open wads and their sessions.</summary>
+    private const string Core = "WadTool.Core";
+
     // The ceilings, keyed "project: rule". Lower one when its count drops; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["WadTool: WadToolClass"] = 128,
+        ["WadTool: WadToolClass"] = 127,
         ["WadTool: EditorEventRaised subscriptions"] = 13,
         ["WadTool: ServiceLocator"] = 13,
         ["WadTool: DialogHost.Current"] = 3,
         ["WadTool: Mutable static state"] = 3,
+        ["WadTool.Core: WadToolClass"] = 0,
+        ["WadTool.Core: EditorEventRaised subscriptions"] = 0,
+        ["WadTool.Core: ServiceLocator"] = 0,
+        ["WadTool.Core: DialogHost.Current"] = 0,
+        ["WadTool.Core: Mutable static state"] = 0,
     };
 
     /// <summary>The projects of the tool.</summary>
-    private static readonly string[] s_projects = [App];
+    private static readonly string[] s_projects = [App, Core];
 
     /// <summary>Gets the rules, each with the scan that finds its uses.</summary>
     internal static IReadOnlyList<AmbientAccessRule> Rules { get; } =
@@ -65,9 +73,10 @@ public sealed class WadToolAmbientAccessRatchetTests
         => s_projects.SelectMany(static project => Rules.Select(rule => new object[] { project, rule.Name }));
 
     [TestMethod]
-    [DataRow(App)]
-    public void TheProjectsAndTheirSourcesAreWhereTheRulesLook(string project)
-        => AmbientAccessScan.AssertProjectIsRead(project);
+    [DataRow(App, 11)]
+    [DataRow(Core, 5)]
+    public void TheProjectsAndTheirSourcesAreWhereTheRulesLook(string project, int leastSources)
+        => AmbientAccessScan.AssertProjectIsRead(project, leastSources);
 
     [TestMethod]
     [DynamicData(nameof(Ratchets))]
