@@ -774,11 +774,19 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     private static void EmitLightCone(Matrix4x4 model, float range, float width, uint color, Span<LineVertex> vertices, ref int count)
     {
-        if (range <= 0.0f || width <= 0.0f)
+        if (range <= 0.0f || width < 0.0f)
             return;
 
         // The editor scales the diameter linearly relative to a cone one sector wide and deep.
         float length = range * LightRangeToWorld;
+
+        if (width == 0.0f)
+        {
+            Push(model.Translation, color, vertices, ref count);
+            Push(Vector3.Transform(Vector3.UnitZ * length, model), color, vertices, ref count);
+            return;
+        }
+
         float diameter = width * length;
         var transform = Matrix4x4.CreateScale(diameter, diameter, length) * model;
         var previous = Vector3.Transform(s_lightRim[^1], transform);

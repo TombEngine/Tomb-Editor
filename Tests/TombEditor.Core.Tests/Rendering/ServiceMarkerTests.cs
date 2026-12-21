@@ -83,7 +83,9 @@ public sealed class ServiceMarkerTests
     }
 
     [TestMethod]
-    public void SpotLightRimsScaleLinearlyEvenAtRightAngles()
+    [DataRow(0, 60, 90, 36, 109)]
+    [DataRow(90, 0, 25, 32, 64)]
+    public void SpotLightRimsPreserveDirectionAndScale(int yaw, int innerAngle, int outerAngle, int innerExtent, int outerExtent)
     {
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -92,8 +94,9 @@ public sealed class ServiceMarkerTests
             Position = room.GetLocalCenter(),
             InnerRange = 1,
             OuterRange = 2,
-            InnerAngle = 60,
-            OuterAngle = 90
+            RotationY = yaw,
+            InnerAngle = innerAngle,
+            OuterAngle = outerAngle
         };
         room.AddObject(level, light);
         var eye = light.WorldPosition - Vector3.UnitZ * 4096.0f;
@@ -115,14 +118,18 @@ public sealed class ServiceMarkerTests
             for (int i = channel; i < pixels.Length; i += 4)
             {
                 if (pixels[i] > 0)
-                    radius = Math.Max(radius, Math.Abs(i / 4 / 257 - 128));
+                {
+                    // Measure the upright rim vertically and the side view along the beam.
+                    int coordinate = yaw == 0 ? i / 4 / 257 : i / 4 % 257;
+                    radius = Math.Max(radius, Math.Abs(coordinate - 128));
+                }
             }
 
             return radius;
         }
 
-        Assert.AreEqual(36.0, Radius(1), 1.0);
-        Assert.AreEqual(109.0, Radius(0), 1.0);
+        Assert.AreEqual((double)innerExtent, Radius(1), 1.0);
+        Assert.AreEqual((double)outerExtent, Radius(0), 1.0);
         AssertNoValidationErrors(device);
     }
 
