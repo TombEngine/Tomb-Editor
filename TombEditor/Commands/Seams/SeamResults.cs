@@ -9,7 +9,7 @@ namespace TombEditor.Commands.Seams;
 /// <summary>What <c>seams.list</c> answers: the findings of the page, how many there are in all, and the rooms that have any.</summary>
 /// <param name="Total">The number of findings of the rooms and the area that were checked.</param>
 /// <param name="Offset">The number of findings skipped before the page.</param>
-/// <param name="Left">The number of findings after the page.</param>
+/// <param name="Remaining">The number of findings after the page.</param>
 /// <param name="Rooms">The rooms with findings and how many each has, at most <see cref="SeamServices.MaxListedRooms"/>.</param>
 /// <param name="RoomsLeft">The number of rooms with findings that <paramref name="Rooms"/> does not list.</param>
 /// <param name="Findings">The findings of the page.</param>
@@ -17,7 +17,7 @@ namespace TombEditor.Commands.Seams;
 public sealed record SeamListResult(
     [property: Description("The number of T-junctions found in the checked rooms (and area), on every page.")] int Total,
     [property: Description("The number of findings skipped before this page.")] int Offset,
-    [property: Description("The number of findings after this page; pass offset plus the listed count to read them.")] int Left,
+    [property: Description("The number of findings after this page; pass offset plus the listed count to read them.")] int Remaining,
     [property: Description("The checked rooms that have findings, in the order of their slots, each with its count, at most 100.")] IReadOnlyList<SeamRoomCount> Rooms,
     [property: Description("The number of rooms with findings after the listed ones; 0 when rooms lists them all. Pass room to read the findings of one of them.")] int RoomsLeft,
     [property: Description("The findings of this page, by room, then sector (x, then z), face and corner.")] IReadOnlyList<SeamEntry> Findings,

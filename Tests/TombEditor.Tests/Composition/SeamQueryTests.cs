@@ -57,7 +57,7 @@ public class SeamQueryTests
         Assert.IsTrue(beside.Meeting.Any(static face => (face.Room, face.X, face.Z) == (FixtureLevel.HallSlot, 1, 1)), "The step of the raised sector meets the edge.");
         Assert.IsFalse(string.IsNullOrEmpty(beside.SuggestedFix));
 
-        Assert.AreEqual((1, expected.Length - 1), (first.Findings.Count, first.Left));
+        Assert.AreEqual((1, expected.Length - 1), (first.Findings.Count, first.Remaining));
         Assert.AreEqual((whole.Findings[1].X, whole.Findings[1].Z, whole.Findings[1].Face), (second.Findings[0].X, second.Findings[0].Z, second.Findings[0].Face), "The second page starts where the first ended.");
         Assert.AreNotEqual(first.Fingerprint, second.Fingerprint);
     }

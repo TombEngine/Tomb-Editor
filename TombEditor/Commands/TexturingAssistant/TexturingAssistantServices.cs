@@ -23,11 +23,17 @@ namespace TombEditor.Commands.TexturingAssistant;
 /// <param name="levelInfo">Gives <c>textures.list</c>, whose fingerprint the tile analysis repeats.</param>
 public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfoServices levelInfo) : ITexturingAssistantServices
 {
+    /// <summary>The number of tiles that <c>textures.tiles</c> answers when the arguments do not say.</summary>
+    public const int DefaultTiles = 16;
+
     /// <summary>The most tiles that <c>textures.tiles</c> answers.</summary>
     public const int MaxTiles = 64;
 
     /// <summary>The most joins with other tiles that <c>textures.tiles</c> answers per tile.</summary>
     public const int MaxJoins = 32;
+
+    /// <summary>The number of findings that <c>textures.check</c> answers when the arguments do not say.</summary>
+    public const int DefaultFindings = 32;
 
     /// <summary>The most findings that <c>textures.check</c> answers.</summary>
     public const int MaxFindings = 100;
@@ -54,8 +60,8 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
         if (arguments.MaxJoins is < 1 or > MaxJoins)
             throw new CommandInvalidArgumentsException($"Give maxJoins from 1 to {MaxJoins}; it is {arguments.MaxJoins}.");
 
-        if (arguments.Tiles is null && arguments.Count is < 1 or > MaxTiles)
-            throw new CommandInvalidArgumentsException($"Give count from 1 to {MaxTiles}; it is {arguments.Count}.");
+        if (arguments.Tiles is null)
+            AnswerPage.Check(arguments.Offset, arguments.Limit, MaxTiles);
 
         TileSizeEstimate size = arguments.TileSize is { } given ? new TileSizeEstimate(given, TileSizeSource.Given, 0.0) : _tiles.EstimateTileSize(texture);
         TextureTileGrid grid = TextureLookup.GetGrid(texture, size.TileSize);
@@ -67,7 +73,7 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
         }
 
         // The tiles are checked against the grid before the texture is analyzed, so a refused call does not pay for the analysis.
-        (IReadOnlyList<int> indexes, int more) = SelectTiles(arguments, grid.Count);
+        (IReadOnlyList<int> indexes, int remaining) = SelectTiles(arguments, grid.Count);
         TextureTileAnalysis analysis = _tiles.Get(texture, size.TileSize);
         TileInfo[] tiles = [.. indexes.Select(index => Describe(analysis, index, arguments.Joins ? arguments.MaxJoins : null))];
 
@@ -84,7 +90,7 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
             analysis.Grid.Count,
             analysis.Tiles.Count(static tile => tile.Blank),
             tiles,
-            more,
+            remaining,
             levelInfo.ListTextures().Fingerprint);
     }
 
@@ -95,11 +101,8 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
         RectangleInt2? area = SelectArea(arguments.Area, rooms);
         TextureCheckOptions options = ToOptions(arguments);
 
-        if (arguments.Count is < 1 or > MaxFindings)
-            throw new CommandInvalidArgumentsException($"Give count from 1 to {MaxFindings}; it is {arguments.Count}.");
-
-        if (arguments.First < 0)
-            throw new CommandInvalidArgumentsException($"Give first from 0; it is {arguments.First}.");
+        // The page is checked before the faces are, so a refused call does not pay for the check.
+        AnswerPage.Check(arguments.Offset, arguments.Limit, MaxFindings);
 
         TexturedFace[] faces = [.. rooms.SelectMany(room => TexturedFaces.Of(room.Room, area))];
 
@@ -108,7 +111,8 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
 
         TextureCheckReport report = TextureConsistencyCheck.Run(faces, options, texture => _tiles.EstimateTileSize(texture).TileSize);
         Dictionary<Room, int> slots = rooms.ToDictionary(static room => room.Room, static room => room.Slot);
-        TextureFindingInfo[] findings = [.. report.Findings.Skip(arguments.First).Take(arguments.Count).Select(finding => Describe(finding, slots))];
+        (IReadOnlyList<TextureFinding> page, int remaining) = AnswerPage.Take(report.Findings, arguments.Offset, arguments.Limit, MaxFindings);
+        TextureFindingInfo[] findings = [.. page.Select(finding => Describe(finding, slots))];
 
         return new TextureCheckResult(
             [.. rooms.Select(static room => room.Slot)],
@@ -120,13 +124,13 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Turned),
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Misaligned)),
             report.Findings.Count,
-            arguments.First,
+            arguments.Offset,
             findings,
-            Math.Max(0, report.Findings.Count - arguments.First - findings.Length),
+            remaining,
             Fingerprint(rooms, area));
     }
 
-    private static (IReadOnlyList<int> Indexes, int More) SelectTiles(TextureTilesArguments arguments, int count)
+    private static (IReadOnlyList<int> Indexes, int Remaining) SelectTiles(TextureTilesArguments arguments, int count)
     {
         if (arguments.Tiles is { } listed)
         {
@@ -142,12 +146,10 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
             return (listed, 0);
         }
 
-        if (arguments.First < 0 || arguments.First >= count)
-            throw new CommandInvalidArgumentsException($"The texture has {count} tiles, numbered from 0; first {arguments.First} is not one of them.");
+        int first = Math.Min(count, arguments.Offset);
+        int last = Math.Min(count, first + arguments.Limit);
 
-        int last = Math.Min(count, arguments.First + arguments.Count);
-
-        return ([.. Enumerable.Range(arguments.First, last - arguments.First)], count - last);
+        return ([.. Enumerable.Range(first, last - first)], count - last);
     }
 
     // Names the first of the rooms that one check takes, so the agent can check the level in groups of rooms.

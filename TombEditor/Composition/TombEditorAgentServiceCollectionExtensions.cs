@@ -131,7 +131,15 @@ public static class TombEditorAgentServiceCollectionExtensions
     {
         IDisposable? run = guard.Begin(descriptor);
 
-        provider.GetRequiredService<TombEditorAgentSessionBackup>().EnsureBackedUp();
+        try
+        {
+            provider.GetRequiredService<TombEditorAgentSessionBackup>().EnsureBackedUp();
+        }
+        catch
+        {
+            run?.Dispose();
+            throw;
+        }
 
         return run;
     }

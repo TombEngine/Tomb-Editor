@@ -29,7 +29,7 @@ public interface ILevelBuildServices
     /// <param name="arguments">The checks, the filters and the page.</param>
     /// <returns>The page, with the numbers of findings of each check that ran.</returns>
     /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">
-    /// A check id is unknown, the room does not exist, the offset is negative, or the limit is outside 1 to <see cref="LevelCheckArguments.MaxLimit"/>.
+    /// A check id is unknown, the room does not exist, the offset is negative, or the limit is outside 1 to <see cref="AnswerPage.MaxLimit"/>.
     /// </exception>
     LevelCheckResult Check(LevelCheckArguments arguments);
 }

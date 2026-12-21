@@ -27,15 +27,36 @@ internal static class AnswerPage
     /// <returns>The entries of the page and the number of entries after it.</returns>
     /// <exception cref="CommandInvalidArgumentsException">The offset is negative or the limit is out of its range.</exception>
     public static (IReadOnlyList<T> Items, int Remaining) Take<T>(IReadOnlyList<T> items, int offset, int limit)
-    {
-        if (offset < 0)
-            throw new CommandInvalidArgumentsException($"The offset {offset} is negative; pass 0 for the first page.");
+        => Take(items, offset, limit, MaxLimit);
 
-        if (limit < 1 || limit > MaxLimit)
-            throw new CommandInvalidArgumentsException($"The limit {limit} is out of range; pass from 1 to {MaxLimit}.");
+    /// <summary>Takes a page of a list whose pages hold at most another number of entries than <see cref="MaxLimit"/>.</summary>
+    /// <typeparam name="T">The type of the entries.</typeparam>
+    /// <param name="items">The whole list.</param>
+    /// <param name="offset">How many entries to skip, from 0.</param>
+    /// <param name="limit">The most entries to take, from 1 to <paramref name="maxLimit"/>.</param>
+    /// <param name="maxLimit">The most entries that one page of this list holds.</param>
+    /// <returns>The entries of the page and the number of entries after it.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">The offset is negative or the limit is out of its range.</exception>
+    public static (IReadOnlyList<T> Items, int Remaining) Take<T>(IReadOnlyList<T> items, int offset, int limit, int maxLimit)
+    {
+        Check(offset, limit, maxLimit);
 
         T[] page = [.. items.Skip(offset).Take(limit)];
 
         return (page, Math.Max(0, items.Count - offset - page.Length));
+    }
+
+    /// <summary>Checks the offset and the limit of a page before the list is read, for a query whose list is expensive to make.</summary>
+    /// <param name="offset">How many entries to skip, from 0.</param>
+    /// <param name="limit">The most entries to take, from 1 to <paramref name="maxLimit"/>.</param>
+    /// <param name="maxLimit">The most entries that one page of this list holds.</param>
+    /// <exception cref="CommandInvalidArgumentsException">The offset is negative or the limit is out of its range.</exception>
+    public static void Check(int offset, int limit, int maxLimit = MaxLimit)
+    {
+        if (offset < 0)
+            throw new CommandInvalidArgumentsException($"The offset {offset} is negative; pass 0 for the first page.");
+
+        if (limit < 1 || limit > maxLimit)
+            throw new CommandInvalidArgumentsException($"The limit {limit} is out of range; pass from 1 to {maxLimit}.");
     }
 }

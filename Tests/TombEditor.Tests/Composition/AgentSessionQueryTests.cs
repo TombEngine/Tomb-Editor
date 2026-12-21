@@ -53,7 +53,7 @@ public class AgentSessionQueryTests
             AgentSummaryResult summary = rig.Summary("{}");
 
             Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The summary makes no step.");
-            Assert.AreEqual((2, 2, 0, 0), (summary.StepCount, summary.AppliedCount, summary.UndoneCount, summary.Left));
+            Assert.AreEqual((2, 2, 0, 0), (summary.StepCount, summary.AppliedCount, summary.UndoneCount, summary.Remaining));
             CollectionAssert.AreEqual(new[] { 1, 2 }, summary.Steps.Select(static step => step.Number).ToArray());
             CollectionAssert.AreEqual(new[] { "Agent: Reshape the room", "Agent: Set the cell" }, summary.Steps.Select(static step => step.Title).ToArray(), "The names that the Edit menu shows.");
             CollectionAssert.AreEqual(new[] { "test.reshape", "test.set" }, summary.Steps.Select(static step => step.Command).ToArray());
@@ -123,7 +123,7 @@ public class AgentSessionQueryTests
             AgentSummaryResult page = rig.Summary("{\"offset\": 1, \"limit\": 2}");
             AgentSummaryResult ofTheRoom = rig.Summary("{\"room\": 0}");
 
-            Assert.AreEqual((4, 1, 1), (page.Total, page.Offset, page.Left));
+            Assert.AreEqual((4, 1, 1), (page.Total, page.Offset, page.Remaining));
             CollectionAssert.AreEqual(new[] { 2, 3 }, page.Steps.Select(static step => step.Number).ToArray());
             Assert.AreEqual(4, ofTheRoom.Steps.Single().Number, "Only the step that changed the room.");
             Assert.AreNotEqual(page.Fingerprint, ofTheRoom.Fingerprint);

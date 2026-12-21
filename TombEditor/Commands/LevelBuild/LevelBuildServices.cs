@@ -137,16 +137,9 @@ public sealed class LevelBuildServices(EditorAccessor editor) : ILevelBuildServi
     /// <inheritdoc />
     public CompileLogResult ReadLog(CompileLogArguments arguments)
     {
-        if (arguments.Offset < 0)
-            throw new CommandInvalidArgumentsException($"The offset is {arguments.Offset}; it must be 0 or more.");
-
-        if (arguments.Limit is < 1 or > CompileLogArguments.MaxLimit)
-            throw new CommandInvalidArgumentsException($"The limit is {arguments.Limit}; it must be from 1 to {CompileLogArguments.MaxLimit}.");
-
         CompileLogEntry[] matches = _last is null ? [] : [.. _last.Entries.Where(entry => Matches(entry, arguments))];
-        CompileLogEntry[] page = [.. matches.Skip(arguments.Offset).Take(arguments.Limit)];
+        (IReadOnlyList<CompileLogEntry> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit, CompileLogArguments.MaxLimit);
 
-        int remaining = Math.Max(0, matches.Length - arguments.Offset - page.Length);
         var result = new CompileLogResult(_last?.Number, _last?.Outcome, page, matches.Length, arguments.Offset, remaining, string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
@@ -155,11 +148,8 @@ public sealed class LevelBuildServices(EditorAccessor editor) : ILevelBuildServi
     /// <inheritdoc />
     public LevelCheckResult Check(LevelCheckArguments arguments)
     {
-        if (arguments.Offset < 0)
-            throw new CommandInvalidArgumentsException($"The offset is {arguments.Offset}; it must be 0 or more.");
-
-        if (arguments.Limit is < 1 or > LevelCheckArguments.MaxLimit)
-            throw new CommandInvalidArgumentsException($"The limit is {arguments.Limit}; it must be from 1 to {LevelCheckArguments.MaxLimit}.");
+        // The page is checked before the checks run, so a refused call does not pay for them.
+        AnswerPage.Check(arguments.Offset, arguments.Limit);
 
         Level level = editor.Current.Level;
         Room? room = arguments.Room is int slot ? RoomLookup.Get(level, slot) : null;
@@ -169,9 +159,8 @@ public sealed class LevelBuildServices(EditorAccessor editor) : ILevelBuildServi
         LevelFindingEntry[] matches = [.. findings
             .Where(finding => (room is null || finding.Room == room) && (arguments.Severity is null || finding.Severity == arguments.Severity))
             .Select(finding => Entry(level, finding))];
-        LevelFindingEntry[] page = [.. matches.Skip(arguments.Offset).Take(arguments.Limit)];
+        (IReadOnlyList<LevelFindingEntry> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
 
-        int remaining = Math.Max(0, matches.Length - arguments.Offset - page.Length);
         var result = new LevelCheckResult(Summarize(checks, findings), page, matches.Length, arguments.Offset, remaining, string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };

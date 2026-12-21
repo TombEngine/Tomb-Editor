@@ -25,11 +25,4 @@ public sealed record LightingCheckArguments(
     [property: Description("The slots of the rooms that are meant to be dark (a crypt, a cave lit by a flare): they are neither too dark nor flat and get no sun light. Rooms tagged dark are meant to be dark too.")] IReadOnlyList<int>? DarkRooms = null,
     [property: Description("Whether to answer every checked room, with its measures; false by default, which answers only the rooms with a problem.")] bool All = false,
     [property: Description("How many answered rooms to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its rooms.")] int Offset = 0,
-    [property: Description("The most rooms to answer, from 1 to 200; 50 by default.")] int Limit = LightingCheckArguments.DefaultLimit)
-{
-    /// <summary>The number of rooms that an answer holds when the arguments do not say.</summary>
-    public const int DefaultLimit = 50;
-
-    /// <summary>The most rooms that one answer holds.</summary>
-    public const int MaxLimit = 200;
-}
+    [property: Description("The most rooms to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);

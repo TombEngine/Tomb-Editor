@@ -1,7 +1,6 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Spatial;
@@ -19,12 +18,6 @@ namespace TombEditor.Commands.Seams;
 /// <param name="editor">Gives the editor whose level the query reads.</param>
 public sealed class SeamServices(EditorAccessor editor) : ISeamServices
 {
-    /// <summary>The number of findings that a page holds when the arguments name none.</summary>
-    public const int DefaultLimit = 50;
-
-    /// <summary>The most findings that a page holds.</summary>
-    public const int MaxLimit = 200;
-
     /// <summary>The most rooms that the counts per room list.</summary>
     public const int MaxListedRooms = 100;
 
@@ -33,11 +26,8 @@ public sealed class SeamServices(EditorAccessor editor) : ISeamServices
     {
         Level level = editor.Current.Level;
 
-        if (arguments.Limit is < 1 or > MaxLimit)
-            throw new CommandInvalidArgumentsException($"The limit {arguments.Limit} is out of range: a page holds 1 to {MaxLimit} findings.");
-
-        if (arguments.Offset < 0)
-            throw new CommandInvalidArgumentsException($"The offset {arguments.Offset} is negative: pass 0 for the first page.");
+        // The page is checked before the level is, so a refused call does not pay for the check.
+        AnswerPage.Check(arguments.Offset, arguments.Limit);
 
         IReadOnlyList<SeamFinding> findings = Check(level, arguments);
         var slots = new RoomSlots(level);
@@ -45,12 +35,13 @@ public sealed class SeamServices(EditorAccessor editor) : ISeamServices
         IGrouping<Room, SeamFinding>[] groups = [.. findings.GroupBy(static finding => finding.Room)];
         SeamRoomCount[] rooms = [.. groups.Take(MaxListedRooms).Select(group => new SeamRoomCount(slots[group.Key], group.Key.Name, group.Count()))];
 
-        SeamEntry[] page = [.. findings.Skip(arguments.Offset).Take(arguments.Limit).Select(finding => Entry(finding, slots))];
+        (IReadOnlyList<SeamFinding> taken, int remaining) = AnswerPage.Take(findings, arguments.Offset, arguments.Limit);
+        SeamEntry[] page = [.. taken.Select(finding => Entry(finding, slots))];
 
         SeamListResult result = new(
             findings.Count,
             arguments.Offset,
-            Math.Max(0, findings.Count - arguments.Offset - page.Length),
+            remaining,
             rooms,
             groups.Length - rooms.Length,
             page,

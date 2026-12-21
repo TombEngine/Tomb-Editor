@@ -2,7 +2,6 @@
 
 using NLog;
 using System;
-using System.IO;
 using TombEditor.Composition;
 using TombLib.Utils;
 using TombLib.WPF.Services.Abstract;
@@ -19,7 +18,7 @@ namespace TombEditor.Agent;
 /// backup. Both run on the UI thread, which owns the level. The next session, after the last agent left, writes a new backup.
 /// </para>
 /// <para>
-/// A backup that cannot be written (a level folder that is gone or read-only) is logged, and the user is told with a warning; the agent goes on, and its steps can still be undone.
+/// A backup that cannot be written (a level folder that is gone or read-only, or a level that the writer refuses) is logged, and the user is told with a warning; the agent goes on, and its steps can still be undone.
 /// </para>
 /// </remarks>
 public sealed class TombEditorAgentSessionBackup : IDisposable
@@ -62,8 +61,9 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
             if (_backup.BackUp() is { } path)
                 s_logger.Info("Saved a backup of the level for the agent session: {Path}", path);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception)
         {
+            // The backup is a courtesy copy: whatever stops it, the agent goes on and the user is warned.
             s_logger.Warn(exception, "The backup of the level for the agent session could not be saved.");
             _editor.Current.SendMessage(_text.Format("~TombEditor.Agent.BackupFailed", exception.Message), PopupType.Warning);
         }

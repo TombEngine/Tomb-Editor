@@ -31,11 +31,8 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
     {
         Level level = editor.Current.Level;
 
-        if (arguments.Limit is < 1 or > PlayabilityArguments.MaxLimit)
-            throw new CommandInvalidArgumentsException($"The limit is {arguments.Limit}; it must be from 1 to {PlayabilityArguments.MaxLimit}.");
-
-        if (arguments.Offset < 0)
-            throw new CommandInvalidArgumentsException($"The offset is {arguments.Offset}; it must be 0 or more.");
+        // The page is checked before the level is analyzed, so a refused call does not pay for the analysis.
+        AnswerPage.Check(arguments.Offset, arguments.Limit);
 
         Room? room = arguments.Room is { } slot ? BaseRoomOf(level, slot) : null;
         IReadOnlyCollection<PlayEntryKind> kinds = arguments.Kinds is { Count: > 0 } asked ? [.. asked.Distinct()] : s_defaultKinds;
@@ -51,7 +48,7 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
             .ThenBy(static entry => entry.X)
             .ThenBy(static entry => entry.Z)];
 
-        PlayEntry[] page = [.. matches.Skip(arguments.Offset).Take(arguments.Limit)];
+        (IReadOnlyList<PlayEntry> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
 
         var result = new PlayabilityResult(
             report.Start is { } start ? PlaceInfo.Of(start, reader.Slots) : null,
@@ -63,7 +60,7 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
             page,
             matches.Length,
             arguments.Offset,
-            Math.Max(0, matches.Length - arguments.Offset - page.Length),
+            remaining,
             report.Exhausted,
             MovementLimits.Of(report.Profile),
             string.Empty);

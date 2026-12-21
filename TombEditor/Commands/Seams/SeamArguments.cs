@@ -13,4 +13,4 @@ public sealed record SeamListArguments(
     [property: Description("The slot of the room to check; without it every room of the level, in the order of the slots.")] int? Room = null,
     [property: Description("The sectors whose faces to report, in the coordinates of the room; without it the whole room. Needs room.")] SectorRect? Area = null,
     [property: Description("The number of findings to skip, to read the next page: the offset of the answer plus the findings it listed.")] int Offset = 0,
-    [property: Description("The most findings to answer, 1 to 200.")] int Limit = SeamServices.DefaultLimit);
+    [property: Description("The most findings to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);

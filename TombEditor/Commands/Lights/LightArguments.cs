@@ -60,14 +60,14 @@ public sealed record AddLightArguments(
 
 /// <summary>The arguments of <c>lights.move</c>.</summary>
 /// <param name="Target">The light.</param>
-/// <param name="X">The new x coordinate.</param>
-/// <param name="Y">The new height.</param>
-/// <param name="Z">The new z coordinate.</param>
+/// <param name="ToX">The new x coordinate.</param>
+/// <param name="ToY">The new height.</param>
+/// <param name="ToZ">The new z coordinate.</param>
 public sealed record MoveLightArguments(
     [property: Description("The light: its room, index and fingerprint from lights.list or objects.list.")] ObjectTarget Target,
-    [property: Description("The new x coordinate, in world units relative to the room (1024 units are a sector); it must lie in a sector of the room that is no wall. Left out, x stays.")] float? X = null,
-    [property: Description("The new height, in world units relative to the y of the room (256 units are a click); up is positive. Left out, the height stays.")] float? Y = null,
-    [property: Description("The new z coordinate, in world units relative to the room; it must lie in a sector of the room that is no wall. Left out, z stays.")] float? Z = null);
+    [property: Description("The new x coordinate, in world units relative to the room (1024 units are a sector); it must lie in a sector of the room that is no wall. Left out, x stays.")] float? ToX = null,
+    [property: Description("The new height, in world units relative to the y of the room (256 units are a click); up is positive. Left out, the height stays.")] float? ToY = null,
+    [property: Description("The new z coordinate, in world units relative to the room; it must lie in a sector of the room that is no wall. Left out, z stays.")] float? ToZ = null);
 
 /// <summary>The arguments of <c>lights.edit</c>.</summary>
 /// <param name="Target">The light.</param>

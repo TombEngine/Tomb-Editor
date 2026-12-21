@@ -246,7 +246,7 @@ public class LightsCommandTests
         const CommandRunOutcome Done = CommandRunOutcome.Completed;
 
         yield return (LightsCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 2, z = 2, type = "point", height = 512 }));
-        yield return (LightsCommandIds.Move, Done, (editor, handles) => Json(new { target = Target(editor, handles.Light), x = 6656, y = 1024 }));
+        yield return (LightsCommandIds.Move, Done, (editor, handles) => Json(new { target = Target(editor, handles.Light), toX = 6656, toY = 1024 }));
         yield return (LightsCommandIds.Edit, Done, (editor, handles) => Json(new { target = Target(editor, handles.Light), settings = new { intensity = 0.6f } }));
         yield return (LightsCommandIds.SetRoomAmbient, Done, (_, _) => Json(new { rooms = new[] { 0 }, color = new { r = 0.5f, g = 0.5f, b = 0.6f } }));
         yield return (LightsCommandIds.SetRoomSun, Done, (_, _) => Json(new { rooms = new[] { 1 }, settings = new { directionX = -45 } }));

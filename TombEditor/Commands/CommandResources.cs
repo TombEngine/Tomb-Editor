@@ -14,12 +14,13 @@ namespace TombEditor.Commands;
 internal static class CommandResources
 {
     /// <summary>
-    /// Gives the full path of a file that an agent names: a full path as it is, or a path relative to the folder of a saved level.
+    /// Gives the full path of a file that an agent names: a full path as it is, or a path relative to the folder of a saved level. A path that is rooted but not full (<c>C:tex.png</c>
+    /// or <c>\tex.png</c> on Windows) is refused, because it would depend on the current folder of the editor.
     /// </summary>
     /// <param name="settings">The settings of the level, for the folder of its file.</param>
     /// <param name="path">The path that the agent gave.</param>
     /// <returns>The full path of a file that exists.</returns>
-    /// <exception cref="CommandInvalidArgumentsException">The path is empty, relative while the level is not saved, or names no file.</exception>
+    /// <exception cref="CommandInvalidArgumentsException">The path is empty, rooted but not full, relative while the level is not saved, or names no file.</exception>
     public static string FullPathOf(LevelSettings settings, string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -27,8 +28,10 @@ internal static class CommandResources
 
         string fullPath;
 
-        if (Path.IsPathRooted(path))
+        if (Path.IsPathFullyQualified(path))
             fullPath = Path.GetFullPath(path);
+        else if (Path.IsPathRooted(path))
+            throw new CommandInvalidArgumentsException($"The path '{path}' depends on the current drive or folder of the editor; give a full path, or a path relative to the folder of the level.");
         else if (!string.IsNullOrEmpty(settings.LevelFilePath))
             fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(settings.LevelFilePath) ?? string.Empty, path));
         else

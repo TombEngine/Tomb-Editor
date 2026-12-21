@@ -1,6 +1,5 @@
 #nullable enable
 
-using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,17 +18,13 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
     /// <inheritdoc />
     public PlaceableListResult List(PlaceableListArguments arguments)
     {
-        if (arguments.Offset < 0)
-            throw new CommandInvalidArgumentsException($"The offset is {arguments.Offset}; it must be 0 or more.");
-
-        if (arguments.Limit is < 1 or > PlaceableListArguments.MaxLimit)
-            throw new CommandInvalidArgumentsException($"The limit is {arguments.Limit}; it must be from 1 to {PlaceableListArguments.MaxLimit}.");
-
         LevelSettings settings = editor.Current.Level.Settings;
         IReadOnlyList<Placeable> offered = PlaceableObjects.Of(settings);
         Placeable[] matches = [.. offered.Where(placeable => Matches(placeable, arguments))];
 
-        PlaceableEntry[] page = [.. matches.Skip(arguments.Offset).Take(arguments.Limit).Select(static placeable => new PlaceableEntry(
+        (IReadOnlyList<Placeable> taken, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
+
+        PlaceableEntry[] page = [.. taken.Select(static placeable => new PlaceableEntry(
             placeable.Kind,
             placeable.Id,
             placeable.Name,
@@ -43,7 +38,6 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
         PlaceableCategoryCount[] categories = [.. offered.GroupBy(static placeable => placeable.Category).OrderBy(static group => group.Key)
             .Select(static group => new PlaceableCategoryCount(group.Key, group.Count()))];
 
-        int remaining = Math.Max(0, matches.Length - arguments.Offset - page.Length);
         var result = new PlaceableListResult(settings.GameVersion, page, matches.Length, arguments.Offset, remaining, categories, string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
