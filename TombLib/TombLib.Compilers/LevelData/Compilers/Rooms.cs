@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.SectorEnums;
@@ -982,7 +983,7 @@ namespace TombLib.LevelData.Compilers
                     var compiledSector = new tr_room_sector();
 
                     if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3)
-                        compiledSector.BoxIndex = (ushort)(0x7ff0 | (0xf & (short)GetTextureSound(room, x, z)));
+                        compiledSector.BoxIndex = (ushort)(0x7ff0 | (0xf & (short)SectorFootstep.Of(room, x, z)));
                     else
                         compiledSector.BoxIndex = 0xffff;
                     compiledSector.FloorDataIndex = 0;

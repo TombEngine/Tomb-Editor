@@ -54,32 +54,6 @@ namespace TombLib.LevelData.Compilers
             return numPages;
         }
 
-        private TextureFootStep.Type? GetTextureSound(bool isTriangle, TextureArea area)
-        {
-            LevelTexture texture = area.Texture as LevelTexture;
-            if (area.TextureIsInvisible || area.TextureIsUnavailable || area.TextureIsDegenerate || texture == null)
-                return null;
-
-            // Top right position for now
-            Vector2 topRight = Vector2.Min(Vector2.Min(area.TexCoord0, area.TexCoord1), isTriangle ? area.TexCoord2 : Vector2.Min(area.TexCoord2, area.TexCoord3));
-            return texture.GetTextureSoundFromTexCoord(topRight);
-        }
-
-        private TextureFootStep.Type GetTextureSound(Room room, int x, int z)
-        {
-            Sector sector = room.Sectors[x, z];
-
-            TextureFootStep.Type? result0 = GetTextureSound(!sector.Floor.IsQuad, sector.GetFaceTexture(SectorFace.Floor));
-            if (result0.HasValue)
-                return result0.Value;
-
-            TextureFootStep.Type? result1 = GetTextureSound(!sector.Floor.IsQuad, sector.GetFaceTexture(SectorFace.Floor_Triangle2));
-            if (result1.HasValue)
-                return result1.Value;
-
-            return TextureFootStep.Type.Stone;
-        }
-
         private Stream PrepareFontAndSkyTexture()
         {
             ReportProgress(96, "Building font & sky textures");

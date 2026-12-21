@@ -816,7 +816,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     compiledSector.CeilingCollision.Portals = new int[2] {-1, -1};
                     compiledSector.CeilingCollision.Planes = new Vector3[2];
                     compiledSector.WallPortal = -1;
-                    compiledSector.StepSound = (int)GetTextureSound(room, x, z);
+                    compiledSector.StepSound = (int)SectorFootstep.Of(room, x, z);
                     compiledSector.BoxIndex = -1;
                     compiledSector.TriggerIndex = -1;
 
