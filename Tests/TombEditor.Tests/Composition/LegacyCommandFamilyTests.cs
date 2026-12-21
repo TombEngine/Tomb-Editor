@@ -16,7 +16,8 @@ public class LegacyCommandFamilyTests
     public static IEnumerable<object[]> Families
         =>
         [
-            [CommandType.Objects, "Commands/Objects/ObjectLegacyCommands.cs"]
+            [CommandType.Objects, "Commands/Objects/ObjectLegacyCommands.cs"],
+            [CommandType.Lighting, "Commands/Lights/LightLegacyCommands.cs"]
         ];
 
     [TestMethod]

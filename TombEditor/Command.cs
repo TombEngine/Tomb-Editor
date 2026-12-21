@@ -10,6 +10,7 @@ using System.Diagnostics;
 using System.Linq;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Commands.Lights;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Texturing;
 using TombEditor.Features.ColorEditing;
@@ -1040,35 +1041,7 @@ namespace TombEditor
                 EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, args.Window);
             });
 
-            AddCommand("AddPointLight", "Add point light", CommandType.Lighting, delegate (CommandArgs args)
-            {
-                EditorActions.PlaceLight(LightType.Point);
-            });
-
-            AddCommand("AddShadow", "Add shadow", CommandType.Lighting, delegate (CommandArgs args)
-            {
-                EditorActions.PlaceLight(LightType.Shadow);
-            });
-
-            AddCommand("AddSunLight", "Add sun light", CommandType.Lighting, delegate (CommandArgs args)
-            {
-                EditorActions.PlaceLight(LightType.Sun);
-            });
-
-            AddCommand("AddSpotLight", "Add directional (spot) light", CommandType.Lighting, delegate (CommandArgs args)
-            {
-                EditorActions.PlaceLight(LightType.Spot);
-            });
-
-            AddCommand("AddEffectLight", "Add effect light", CommandType.Lighting, delegate (CommandArgs args)
-            {
-                EditorActions.PlaceLight(LightType.Effect);
-            });
-
-            AddCommand("AddFogBulb", "Add fog bulb", CommandType.Lighting, delegate (CommandArgs args)
-            {
-                EditorActions.PlaceLight(LightType.FogBulb);
-            });
+            LightLegacyCommands.AddTo(table);
 
             AddCommand("SetFloor", "Set floor", CommandType.Sectors, args => SectorLegacyCommands.SetKind(args, SectorKind.Floor));
             AddCommand("SetCeiling", "Set ceiling", CommandType.Sectors, args => SectorLegacyCommands.SetKind(args, SectorKind.Ceiling));
