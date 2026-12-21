@@ -837,8 +837,7 @@ do not regenerate any.
   level with the golden's order, the undo event included.
 - TombEditor.Tests: `TombEditorAgentRulesTests` (the run of `geometry.join-halves` detaches the floor halves of its area
   first), `SurfaceParityTests` (the old menu gives the four Detach/Join halves items the rule of the sector commands),
-  `SectorGroupTests` (`AStepHeightOfZeroIsRefused_...`, two tests: a step height of zero is refused, the commands do
-  what they do without the write), `LegacyCommandContributorTests.DisposingTheContainerDoesNotDisposeTheEditor`,
+  `LegacyCommandContributorTests.DisposingTheContainerDoesNotDisposeTheEditor`,
   `SurfaceTriggerTests.AClickOnAnItemWhoseRuleChangedWithoutANoticeDoesNotRunTheCommand`,
   `TexturingCommandTests.ReplaceMovesTheFacesOfATileToAnother_...` and
   `ObjectsCommandTests.TheEditOfAnObjectIsReadBackByGet_...`.
