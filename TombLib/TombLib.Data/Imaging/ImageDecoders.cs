@@ -21,9 +21,9 @@ namespace TombLib.Imaging;
 /// <see cref="BmpDecoder"/>, which keeps the alpha of a bitmap only where its header states an alpha mask.
 /// </para>
 /// <para>
-/// The formats that a native library reads, JPEG and GIF, come from the image layer of TombLib, which adds its decoders with <see cref="Add"/>
-/// before any code of the TombLib assembly runs. The decoders with a signature are tried first; PCX and TGA, which are told by a few header values
-/// only, are tried last, after the added ones.
+/// The formats that a native library reads, JPEG and GIF, come from the image layer in the TombLib assembly, which adds its decoders with
+/// <see cref="Add"/> before any of its code runs; a program that uses this library alone does not read them. The decoders with a signature are tried
+/// first; PCX and TGA, which are told by a few header values only, are tried last, after the added ones.
 /// </para>
 /// </remarks>
 public static class ImageDecoders
