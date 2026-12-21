@@ -9,6 +9,7 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using WadTool.Documents;
+using WadTool.Features.Dialogs;
 using WadTool.History;
 using WadTool.Notifications;
 using WadTool.Operations;
@@ -225,11 +226,11 @@ public sealed class WadToolShell : IDisposable
     /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
     /// </remarks>
     public void EditObject()
-        => RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _settings.Configuration, _referenceLevel, _notifications, _dialogs.Owner));
+        => RunUnrecorded("BarrierEditObject", () => EditorLaunch.EditObject(_tool, _settings.Configuration, _referenceLevel, _notifications, _dialogs.Owner));
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
     public void EditSkeleton()
-        => RunUnrecorded("BarrierEditSkeleton", () => WadActions.EditSkeleton(_tool, _settings.Configuration, _dialogs.Owner));
+        => RunUnrecorded("BarrierEditSkeleton", () => EditorLaunch.EditSkeleton(_tool, _settings.Configuration, _dialogs.Owner));
 
     /// <summary>Opens the Lua properties of the destination wad.</summary>
     /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
@@ -237,7 +238,7 @@ public sealed class WadToolShell : IDisposable
     {
         var focus = focusSelected ? _workspace.Destination?.Wad.TryGet(_workspace.MainSelection?.Id)?.Id : null;
 
-        RunUnrecorded("BarrierEditProperties", () => WadActions.EditLuaProperties(_tool, _notifications, _dialogs.Owner, focus));
+        RunUnrecorded("BarrierEditProperties", () => EditorLaunch.EditLuaProperties(_tool, _notifications, _dialogs.Owner, focus));
     }
 
     /// <summary>Opens the mesh editor on the selected object.</summary>

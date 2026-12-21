@@ -16,7 +16,7 @@ using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
-using WadTool.Features.Dialogs.MeshEditor;
+using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.Options;
 using WadTool.Features.Dialogs.SelectSlot;
 using WadTool.Settings;
@@ -156,14 +156,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
 
     /// <inheritdoc />
     public void ShowMeshEditor(IWadObjectId? focusObjectId)
-    {
-        if (_tool.DestinationWad is null)
-            return;
-
-        var viewModel = new MeshEditorWindowViewModel(_tool, _settings.Configuration, _tool.DestinationWad, focusObjectId: focusObjectId);
-
-        DialogHost.Show(viewModel, _slot.Window?.Window);
-    }
+        => EditorLaunch.ShowMeshEditor(_tool, _settings.Configuration, _slot.Window?.Window, focusObjectId);
 
     private sealed class NoOwner : IWindowOwner
     {

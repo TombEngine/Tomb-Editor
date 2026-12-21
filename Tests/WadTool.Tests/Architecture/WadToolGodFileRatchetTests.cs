@@ -34,8 +34,8 @@ public sealed class WadToolGodFileRatchetTests
     {
         ["WadTool/WadToolClass.cs: lines"] = 314,
         ["WadTool/WadToolClass.cs: nested event types"] = 15,
-        ["WadTool/WadActions.cs: lines"] = 986,
-        ["WadTool/WadActions.cs: methods"] = 19,
+        ["WadTool/WadActions.cs: lines"] = 911,
+        ["WadTool/WadActions.cs: methods"] = 16,
         ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 1560,
         // Raised by 3 in WT-GOD-3: the view model takes the reference level service, which loads the level when playback asks for sound.
         ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2636,
