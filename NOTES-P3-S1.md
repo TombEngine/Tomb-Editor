@@ -56,6 +56,24 @@ Commits, in order:
      `Tools/CloudSession/linux-test-baseline.txt` because `new Configuration()` needs user32.
    - `docs/editor-state.md`: status line, `Open` replaces `Replace`, and the rule for test rigs (below).
 
+4. `Fix the review findings of the level session item` (review of the three commits above)
+   - `SurfaceRig` builds its container first and the editor over the container's `ILevelSessionHost` and
+     `IMessenger` (scope validation on), so the editor, the main window and the 3D view share one session, as in the
+     program. Before, the 3D view of the rig (and the Vulkan `LevelViewportTests`, which take the rig's host) read a
+     host with no session, and a click on a spatial object never made it the last selection there. The rig disposes
+     the editor before the container.
+   - `Panel3DMouseDown` no longer skips `NoteObjectSelected` silently when the host has no session: a picked object
+     means the editor has a level, so a missing session is a wiring error and throws `InvalidOperationException`
+     with a message that says so. The file gains `#nullable enable`; its two warnings are fixed (`Room? newRoom`,
+     and the gizmo branch uses the matched `PickingResultGizmo` and `_gizmo?.`, as the gizmo picking comes only from
+     an existing gizmo).
+   - `Editor.Forwarding.cs`: the editor takes the selection service of a session that its host already has (an
+     editor built over a host whose current session is for the same level gets no `LevelSessionChangedMessage`);
+     the registrations are wrapped; the bridge raises through `RaiseBridgedEvent`, which in Debug counts the depth of
+     nested message-to-event chains and logs (NLog, Debug level) a chain deeper than 4 (design bus rule 5). The
+     counter is debug-only state of the bridge that the design asks for, not new editor state.
+   - `docs/editor-state.md` section 4: the `Level` setter calls `Open(value)` (no `Replace` any more).
+
 ## Behavior changes (intended)
 
 - Replacing the level no longer raises a `SelectedSectorsChangedEvent` (selection -> None) before
@@ -71,7 +89,12 @@ Commits, in order:
 - `TombEditor.Tests`: full run; the only failures outside the baseline were the 8 new `EditorForwardingTests` results
   (TypeInitializationException in `KeyboardLayoutDetector`, user32), now listed in the baseline.
 - `TombLib.Tests`: not affected by this change (no TombLib file touched).
-- Full solution build: 0 errors; no new warnings in touched files.
+- Full solution build: 0 errors; no new warnings in touched files (rechecked after the review fixes).
+- After the review fixes: `TombEditor.Core.Tests` again 32 passed, 45 skipped; `TombEditor.Tests` fails exactly the
+  same 1295 results (all WPF or user32 loads) as at the commit before the fixes, compared result by result from trx.
+- `SurfaceRig` and `Panel3DMouseDown` changes of commit 4 need Windows (WPF, and Vulkan for `LevelViewportTests`):
+  run `Surfaces/*` and `Controls/Panel3D/LevelViewportTests` there; a click on an already selected spatial object
+  must now make it the last selection in the rig.
 
 ## Check by hand on Windows
 
@@ -88,8 +111,8 @@ Commits, in order:
 
 - App-wide entry points still read the selection through the Editor forwarders (`EditorAccessor` command groups,
   `LegacyCommandStates`, `SectorCommandWrappers`, `NavigationServices.cs`, `CommandStateRelay`, the agent commands).
-  Moving them to `ILevelSessionHost` needs the test rigs to share one host with their editor: `GroupHostRig`,
-  `SurfaceRig`, `HostRuns`, `FixtureEditor` and the tests that build `new XServices(new EditorAccessor(() => editor))`
+  Moving them to `ILevelSessionHost` needs the test rigs to share one host with their editor: `SurfaceRig` does now
+  (its 3D view reads the host), but `GroupHostRig`, `HostRuns`, `FixtureEditor` and the tests that build `new XServices(new EditorAccessor(() => editor))`
   create the editor with its own small container, so a command group that read the container's host would see no
   session there. The rule is now in docs/editor-state.md section 4; do the rig change together with the first such
   consumer (the selection mask item reworks these readers anyway).

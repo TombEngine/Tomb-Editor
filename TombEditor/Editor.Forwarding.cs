@@ -37,8 +37,46 @@ public partial class Editor
 
     private void RegisterSessionMessages()
     {
-        _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, message) => editor._sectors = message.Current.Services.GetRequiredService<ISectorSelectionService>());
-        _messenger.Register<Editor, SectorSelectionChangedMessage>(this, static (editor, message) => editor.RaiseEvent(new SelectedSectorsChangedEvent { Previous = message.Previous, Current = message.Current }));
-        _messenger.Register<Editor, SectorHighlightChangedMessage>(this, static (editor, message) => editor.RaiseEvent(new HighlightedSectorChangedEvent { Previous = message.Previous, Current = message.Current }));
+        _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, message)
+            => editor._sectors = message.Current.Services.GetRequiredService<ISectorSelectionService>());
+
+        _messenger.Register<Editor, SectorSelectionChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new SelectedSectorsChangedEvent { Previous = message.Previous, Current = message.Current }));
+
+        _messenger.Register<Editor, SectorHighlightChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new HighlightedSectorChangedEvent { Previous = message.Previous, Current = message.Current }));
+
+        // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the service of that
+        // session now.
+        _sectors = _sessions.Current?.Services.GetRequiredService<ISectorSelectionService>();
+    }
+
+#if DEBUG
+    // Chains deeper than this are logged: a subscriber of a raised event changed state through a service, whose message came back here, and so on (rule 5 of the bus in
+    // docs/editor-state.md). Setters keep their equality check, so a chain ends; a deep one is worth reading.
+    private const int DeepBridgeChain = 4;
+
+    private int _bridgeDepth;
+#endif
+
+    private void RaiseBridgedEvent(IEditorEvent eventObj)
+    {
+#if DEBUG
+        _bridgeDepth++;
+
+        try
+        {
+            if (_bridgeDepth > DeepBridgeChain)
+                logger.Debug("The message-to-event bridge of the editor is {Depth} events deep at {Event}.", _bridgeDepth, eventObj.GetType().Name);
+
+            RaiseEvent(eventObj);
+        }
+        finally
+        {
+            _bridgeDepth--;
+        }
+#else
+        RaiseEvent(eventObj);
+#endif
     }
 }

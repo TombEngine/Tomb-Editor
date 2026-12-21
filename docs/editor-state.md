@@ -214,7 +214,7 @@ Rules:
   Such an editor holds its level in a host of its own: a test that pairs it with a container (`AddTombEditor(() =>
   editor)`) and runs app-wide code that reads the session from that container must build the editor over the
   container's `ILevelSessionHost` and `IMessenger` instead, as the program does.
-  The `Level` setter becomes `Replace(new session)` followed by its remaining legacy resets and events; `Level` and
+  The `Level` setter calls `Open(value)`, followed by its remaining legacy resets and events; `Level` and
   every moved member read `Current`. Each moved slice deletes its manual reset from the setter, because a new scope
   starts clean.
 - Linux tests: `new ServiceCollection().AddTombEditorMessenger().AddLevelSessionServices()`, build with scope
