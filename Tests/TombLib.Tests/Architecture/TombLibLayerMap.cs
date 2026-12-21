@@ -31,7 +31,8 @@ internal static class TombLibLayerMap
         ("Imaging/", TargetLibrary.Core),
         ("Imaging/SkiaImageDecoder.cs", TargetLibrary.TombLib),
 
-        // The SharpDX-free cameras, the spline and the material data sit with the renderer but need no device.
+        // The cameras, the spline, the material data and the triangles grouped by material sit with the renderer but need no device; imported
+        // geometry and the geometry formats hold materials and submeshes as plain data.
         ("Graphics/", TargetLibrary.TombLib),
         ("Graphics/ArcBallCamera.cs", TargetLibrary.Core),
         ("Graphics/Camera.cs", TargetLibrary.Core),
@@ -39,6 +40,7 @@ internal static class TombLibLayerMap
         ("Graphics/IRenderableObject.cs", TargetLibrary.Core),
         ("Graphics/Material.cs", TargetLibrary.Core),
         ("Graphics/Spline.cs", TargetLibrary.Core),
+        ("Graphics/Submesh.cs", TargetLibrary.Core),
 
         ("Wad/", TargetLibrary.Wad),
         ("Wad/Catalog/", TargetLibrary.Core),
