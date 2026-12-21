@@ -6,6 +6,7 @@ using TestSupport;
 using TombEditor.AutoSave;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -41,6 +42,23 @@ public sealed class EditorForwardingTests
 {
     private static readonly SectorSelection s_area = new() { Start = new VectorInt2(1, 1), End = new VectorInt2(2, 3) };
     private static readonly SectorSelection s_otherArea = new() { Start = new VectorInt2(3, 3), End = new VectorInt2(3, 4) };
+
+    [TestMethod]
+    public void TheEventsOfTheEditorAreTheEventsOfTheHub_InBothDirections()
+    {
+        using var rig = new Rig();
+        var hub = rig.Services.GetRequiredService<IEditorEvents>();
+        var heardOnHub = new List<IEditorEvent>();
+        var init = new Editor.InitEvent();
+        var palette = new Editor.ResetPaletteEvent();
+
+        hub.Raised += heardOnHub.Add;
+        rig.Editor.RaiseEvent(init);
+        hub.Raise(palette);
+
+        CollectionAssert.AreEqual(new IEditorEvent[] { init, palette }, heardOnHub);
+        CollectionAssert.AreEqual(new IEditorEvent[] { init, palette }, rig.Events.ToArray());
+    }
 
     [TestMethod]
     public void TheSelectionSetOnTheEditorIsTheSelectionOfTheSession_AndRaisesTheLegacyEventOnce()
@@ -223,6 +241,36 @@ public sealed class EditorForwardingTests
         Assert.IsNull(rig.Picks.Bookmark);
         CollectionAssert.AreEqual(new[] { typeof(Editor.SelectedObjectChangedEvent), typeof(Editor.BookmarkedObjectChanged), typeof(Editor.ObjectChangedEvent) },
             rig.EventTypes().Where(static type => type != typeof(Editor.HasUnsavedChangesChangedEvent)).ToArray());
+    }
+
+    [TestMethod]
+    public void ARoomThatLeftTheLevelLeavesTheSelection_AndTheSubscribersHearTheNewRoomAndTheCameraBeforeTheRoomList()
+    {
+        using var rig = new Rig();
+        Room first = rig.Editor.SelectedRoom;
+        Room other = rig.AddRoom();
+
+        rig.Editor.SelectedRooms = [other, first];
+        rig.Events.Clear();
+        rig.Editor.Level.Rooms[1] = null;
+        rig.Editor.RoomListChange();
+
+        CollectionAssert.AreEqual(new[] { first }, rig.Editor.SelectedRooms.ToArray());
+        CollectionAssert.AreEqual(new[] { typeof(Editor.SelectedRoomChangedEvent), typeof(Editor.ResetCameraEvent), typeof(Editor.RoomListChangedEvent) },
+            rig.EventTypes().Where(static type => type != typeof(Editor.HasUnsavedChangesChangedEvent)).ToArray());
+    }
+
+    [TestMethod]
+    public void AChangeOfTheConfigurationSelectsTheToolThatTheSettingsKeep_BeforeTheSubscribersHearOfTheConfiguration()
+    {
+        using var rig = new Rig();
+
+        _ = rig.Editor.Settings.SetAsync(UiStateSettings.LastGeometryTool, ToolState.From(new EditorTool { Tool = EditorToolType.Smooth })).Result;
+        rig.Events.Clear();
+        rig.Editor.ConfigurationChange();
+
+        Assert.AreEqual(EditorToolType.Smooth, rig.Editor.Tool.Tool);
+        CollectionAssert.AreEqual(new[] { typeof(Editor.ToolChangedEvent), typeof(Editor.ConfigurationChangedEvent) }, rig.EventTypes());
     }
 
     [TestMethod]

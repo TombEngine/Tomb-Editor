@@ -14,7 +14,7 @@ namespace TombEditor.Modes;
 /// The mode, the tool, the action and the highlighted split of the editor, kept as one immutable state that a change replaces, so a reader on another thread always sees values
 /// that belong together.
 /// </summary>
-public sealed class ModeService : IModeService
+public sealed class ModeService : IModeService, IDisposable
 {
     private readonly IMessenger _messenger;
     private readonly ISettings _settings;
@@ -27,7 +27,7 @@ public sealed class ModeService : IModeService
     /// <summary>
     /// Initializes a new instance of the <see cref="ModeService"/> class in the geometry mode, with the tool that the geometry mode used last, no action and no split.
     /// </summary>
-    /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
+    /// <param name="messenger">The messenger of the editor, on which the changes are announced and an apply of the settings is heard.</param>
     /// <param name="settings">The settings, which keep the tool of each mode and tell whether a switch of the mode discards the selected sectors.</param>
     /// <param name="notifications">The notifications, whose message a switch between the 2D map and a 3D mode clears.</param>
     /// <param name="sessions">The level sessions, whose current selection a switch of the mode and a change of the tool change.</param>
@@ -39,6 +39,8 @@ public sealed class ModeService : IModeService
         _sessions = sessions;
         _lastTools = new LastToolPerMode(settings);
         _state = new State(EditorMode.Geometry, _lastTools.For(EditorMode.Geometry), null, 0);
+
+        _messenger.Register<ModeService, SettingsAppliedMessage>(this, static (service, _) => service.RestoreToolOfSettings());
     }
 
     /// <inheritdoc/>
@@ -96,6 +98,10 @@ public sealed class ModeService : IModeService
     public void RestoreTool(EditorMode mode)
         => SelectTool(_lastTools.For(mode));
 
+    /// <summary>Stops hearing the settings; the service ends with the program.</summary>
+    public void Dispose()
+        => _messenger.UnregisterAll(this);
+
     /// <inheritdoc/>
     public void SetAction(IEditorAction? action)
     {
@@ -122,6 +128,10 @@ public sealed class ModeService : IModeService
         Volatile.Write(ref _state, previous with { HighlightedSplit = split });
         _messenger.Send(new HighlightedSplitChangedMessage(previous.HighlightedSplit, split));
     }
+
+    // Applied settings may keep another tool: the geometry mode takes the tool that they keep for it, and every other mode the one that they keep for the texturing modes.
+    private void RestoreToolOfSettings()
+        => RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
 
     // A sector stays highlighted until the pointer moves again, so a change of the mode or the tool, which changes what the pointer would do, ends it.
     private void EndSectorHighlight()

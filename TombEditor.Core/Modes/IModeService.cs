@@ -13,7 +13,8 @@ namespace TombEditor.Modes;
 /// A switch of the mode and a change of the tool react before they are announced, so a recipient of the message sees the result. A switch between the 2D map and a 3D mode
 /// clears the message shown to the user; a switch discards the selected sectors of the current level when
 /// <see cref="Settings.InterfaceSettings.DiscardSelectionOnModeSwitch"/> is on, and selects the tool that the new mode used last; a change of the tool is remembered for the mode;
-/// and both end the highlight of the sectors of the current level.
+/// and both end the highlight of the sectors of the current level. When settings are applied (<see cref="Settings.SettingsAppliedMessage"/>), the tool that they keep is
+/// selected again: the one of the geometry mode in the geometry mode, the one of the texturing modes in every other mode.
 /// </para>
 /// <para>
 /// The values can be read on any thread; the changes are made on the UI thread, and the recipients run on it.

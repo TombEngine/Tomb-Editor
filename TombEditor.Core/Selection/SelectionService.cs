@@ -33,6 +33,8 @@ public sealed class SelectionService : ISelectionService, IDisposable
         _messenger = messenger;
         _level = session.Level;
         _state = State.Initial with { Rooms = FindStartRoom(_level) is { } room ? Array.AsReadOnly(new[] { room }) : s_noRooms };
+
+        KeepStartRoom(_state.Rooms);
     }
 
     /// <inheritdoc/>
@@ -40,6 +42,9 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
     /// <inheritdoc/>
     public Room? Room => Volatile.Read(ref _state).Rooms.FirstOrDefault();
+
+    /// <inheritdoc/>
+    public Room? PreviousRoom => _level.Rooms[Volatile.Read(ref _state).PreviousRoomIndex];
 
     /// <inheritdoc/>
     public ObjectInstance? Object => Volatile.Read(ref _state).Object;
@@ -73,9 +78,12 @@ public sealed class SelectionService : ISelectionService, IDisposable
         if (previous.Rooms.SequenceEqual(rooms))
             return;
 
-        State current = previous with { Rooms = Array.AsReadOnly(rooms.ToArray()), Sectors = SectorSelection.None };
+        // The room selected before is kept by its place in the level, not as the room: the room of a place that was emptied would linger after a few deletions in a row.
+        int previousRoomIndex = previous.Rooms.Count > 0 ? Math.Max(Array.IndexOf(_level.Rooms, previous.Rooms[0]), 0) : 0;
+        State current = previous with { Rooms = Array.AsReadOnly(rooms.ToArray()), Sectors = SectorSelection.None, PreviousRoomIndex = previousRoomIndex };
 
         Volatile.Write(ref _state, current);
+        KeepStartRoom(current.Rooms);
         _messenger.Send(new RoomSelectionChangedMessage(previous.Rooms, current.Rooms));
 
         if (previous.Sectors != SectorSelection.None)
@@ -182,6 +190,13 @@ public sealed class SelectionService : ISelectionService, IDisposable
     public void Dispose()
         => _isDisposed = true;
 
+    // The settings of the level keep the selected room, so that the level opens with it the next time.
+    private void KeepStartRoom(IReadOnlyList<Room> rooms)
+    {
+        if (rooms.Count > 0)
+            _level.Settings.LastSelectedRoom = Array.IndexOf(_level.Rooms, rooms[0]);
+    }
+
     // The room that the level keeps as the last selected one when it is still there, else the first room.
     private static Room? FindStartRoom(Level level)
     {
@@ -193,8 +208,14 @@ public sealed class SelectionService : ISelectionService, IDisposable
         return level.Rooms.FirstOrDefault(static room => room is not null);
     }
 
-    private sealed record State(IReadOnlyList<Room> Rooms, ObjectInstance? Object, SectorSelection Sectors, SectorSelection HighlightedSectors, LastSelectionType LastKind)
+    private sealed record State(
+        IReadOnlyList<Room> Rooms,
+        int PreviousRoomIndex,
+        ObjectInstance? Object,
+        SectorSelection Sectors,
+        SectorSelection HighlightedSectors,
+        LastSelectionType LastKind)
     {
-        public static State Initial { get; } = new(s_noRooms, null, SectorSelection.None, SectorSelection.None, LastSelectionType.None);
+        public static State Initial { get; } = new(s_noRooms, 0, null, SectorSelection.None, SectorSelection.None, LastSelectionType.None);
     }
 }

@@ -8,6 +8,7 @@ using System.Linq;
 using TombEditor.AutoSave;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.FileWatching;
 using TombEditor.Lighting;
 using TombEditor.Modes;
@@ -29,13 +30,15 @@ using TombLib.Wad;
 
 namespace TombEditor;
 
-// The state and the notices that moved out of the editor into services: the ones of the level session (the level document with the change notices of the level, the watcher of
-// the level files, the selection, the picks, the undo history, the statistics and the lighting of the rooms), and the opener of levels, the notifications, the mode and tool,
-// the state of the 3D view and the autosave of the program; and the requests to the 3D view and the main window, which the views carry out through request services. The
-// members here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the
-// services are raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here,
-// never the other way, so no change comes back as an echo. A request made through the editor is also raised as its legacy event, for the subscribers that still hear it there;
-// a request made on its service is not.
+// The state, the notices and the events that moved out of the editor into services: the ones of the level session (the level document with the change notices of the level,
+// the watcher of the level files, the selection with its repair, the picks, the undo history, the statistics and the lighting of the rooms), and the opener of levels, the hub
+// of the legacy events, the notifications, the mode and tool, the state of the 3D view and the autosave of the program; and the requests to the 3D view and the main window,
+// which the views carry out through request services. The editor holds no state of its own: its fields are the services that it was given and the services of the session
+// that it took. The members here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the
+// messages of the services are raised again as the events of the hub for the subscribers that listen there. A message type is either raised from the messenger as an event
+// here or sent from an event (a change of the configuration, a compile), never both, so no change comes back as an echo. A request to the main window, and a flight or a
+// preview of the camera, made through the editor is also raised as its legacy event, for the subscribers that still hear it there; made on its service it is not. A reset of
+// the camera is announced by its service, so it is raised as its legacy event wherever it was asked for.
 public partial class Editor
 {
     private ILevelDocument? _document;
@@ -46,14 +49,32 @@ public partial class Editor
     private ILevelStatistics? _statistics;
     private ILevelLighting? _lighting;
 
-    // The index, not the room: the room object of a deleted room would linger after a few deletions in a row on the 2D map.
-    private int _previousRoom;
-
     /// <summary>Gets or sets the selected sectors of the selected room, as <see cref="ISelectionService.Sectors"/> of the current level session holds them.</summary>
     public SectorSelection SelectedSectors
     {
         get => Selection.Sectors;
         set => Selection.SelectSectors(value);
+    }
+
+    /// <summary>Occurs when an event is raised on the hub of the legacy events (<see cref="IEditorEvents.Raised"/>), which every subscriber of the editor shares.</summary>
+    public event Action<IEditorEvent> EditorEventRaised
+    {
+        add => _events.Raised += value;
+        remove => _events.Raised -= value;
+    }
+
+    /// <summary>
+    /// Raises an event on the hub of the legacy events (<see cref="IEditorEvents.Raise"/>), on the thread of the editor. An event that the services hear as a message (a change
+    /// of the configuration, a compile) is sent as that message first.
+    /// </summary>
+    /// <param name="eventObj">The event.</param>
+    public void RaiseEvent(IEditorEvent eventObj)
+    {
+        SynchronizationContext.Send(_ =>
+        {
+            SendMessageOf(eventObj);
+            _events.Raise(eventObj);
+        }, null);
     }
 
     /// <summary>Gets or sets the sectors that the pointer highlights, as <see cref="ISelectionService.HighlightedSectors"/> of the current level session holds them.</summary>
@@ -132,9 +153,9 @@ public partial class Editor
         }
     }
 
-    /// <summary>Gets the room that was selected before the selected one, or the first room of the level when that room is gone.</summary>
+    /// <summary>Gets the room that was selected before the selected one (<see cref="ISelectionService.PreviousRoom"/> of the current level session).</summary>
     public Room PreviousRoom
-        => Level?.Rooms?[_previousRoom];
+        => _selection?.PreviousRoom;
 
     /// <summary>Gets or sets the selected object of the current level session (<see cref="ISelectionService.Object"/>); it is inside a room of the level.</summary>
     /// <exception cref="ArgumentException">The object is not inside a room of the level.</exception>
@@ -271,14 +292,14 @@ public partial class Editor
     public Camera? ViewportCamera
         => _camera.ViewCamera;
 
-    /// <summary>Frames a room with the camera of the 3D view (<see cref="ICameraRequests.ResetCamera"/>), then raises <see cref="ResetCameraEvent"/>.</summary>
+    /// <summary>
+    /// Frames a room with the camera of the 3D view (<see cref="ICameraRequests.ResetCamera"/>), whose announcement (<see cref="CameraResetMessage"/>) raises
+    /// <see cref="ResetCameraEvent"/>.
+    /// </summary>
     /// <param name="newCamera"><see langword="true"/> to jump with a new camera at the default angles.</param>
     /// <param name="room">The room, or <see langword="null"/> for the selected room.</param>
     public void ResetCamera(bool newCamera = false, Room? room = null)
-    {
-        _camera.ResetCamera(newCamera, room);
-        RaiseEvent(new ResetCameraEvent { NewCamera = newCamera, Room = room });
-    }
+        => _camera.ResetCamera(newCamera, room);
 
     /// <summary>Points the camera of the 3D view at a sector of the selected room (<see cref="ICameraRequests.MoveCameraToSector"/>).</summary>
     /// <param name="sector">The sector, in the coordinates of the selected room.</param>
@@ -465,12 +486,12 @@ public partial class Editor
         _messenger.Register<Editor, LevelOpenedMessage>(this, static (editor, message) => editor.RaiseLevelOpenedEvents(message));
 
         _messenger.Register<Editor, UnsavedChangesChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new HasUnsavedChangesChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new HasUnsavedChangesChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, LevelSettingsAppliedMessage>(this, static (editor, message) => editor.RaiseLevelSettingsAppliedEvents(message));
 
         _messenger.Register<Editor, LevelSettingsReplacedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new LevelSettingsReplacedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new LevelSettingsReplacedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, LevelFileReloadedMessage>(this, static (editor, message) => editor.RaiseLevelFileReloadedEvent(message.Kind));
 
@@ -479,55 +500,57 @@ public partial class Editor
         _messenger.Register<Editor, RoomSelectionChangedMessage>(this, static (editor, message) => editor.RaiseRoomSelectionEvent(message.Previous, message.Current));
 
         _messenger.Register<Editor, ObjectSelectionChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new SelectedObjectChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new SelectedObjectChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, SectorSelectionChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new SelectedSectorsChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new SelectedSectorsChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, SectorHighlightChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new HighlightedSectorChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new HighlightedSectorChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, SelectedTextureChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new SelectedTexturesChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new SelectedTexturesChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, ChosenItemsChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new ChosenItemsChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new ChosenItemsChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, BookmarkChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new BookmarkedObjectChanged { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new BookmarkedObjectChanged { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, ModeChangedMessage>(this, static (editor, message) => editor.RaiseModeEvent(message.Previous, message.Current));
 
         _messenger.Register<Editor, ToolChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new ToolChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new ToolChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, ActionChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new ActionChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new ActionChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, HighlightedSplitChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new HighlightedSplitChangedEvent { Previous = message.Previous, Current = message.Current }));
+            => editor.RaiseEvent(new HighlightedSplitChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, SelectionHiddenChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new HideSelectionEvent { HideSelection = message.Current }));
+            => editor.RaiseEvent(new HideSelectionEvent { HideSelection = message.Current }));
 
-        _messenger.Register<Editor, SectorColoringChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new SectorColoringManager.ChangeSectorColoringInfoEvent()));
+        _messenger.Register<Editor, CameraResetMessage>(this, static (editor, message) => editor.RaiseEvent(new ResetCameraEvent { NewCamera = message.NewCamera, Room = message.Room }));
 
-        _messenger.Register<Editor, ShellActivatedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new EditorFocusedEvent()));
+        _messenger.Register<Editor, SectorColoringChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new SectorColoringManager.ChangeSectorColoringInfoEvent()));
+
+        _messenger.Register<Editor, ShellActivatedMessage>(this, static (editor, _) => editor.RaiseEvent(new EditorFocusedEvent()));
 
         _messenger.Register<Editor, NotificationPostedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new MessageEvent { Message = message.Text, Type = message.Type, ForceInMainWindow = message.ShowWhileInactive }));
+            => editor.RaiseEvent(new MessageEvent { Message = message.Text, Type = message.Type, ForceInMainWindow = message.ShowWhileInactive }));
 
         _messenger.Register<Editor, NotificationsClearedMessage>(this, static (editor, _)
-            => editor.RaiseBridgedEvent(new MessageEvent { Message = string.Empty, Type = PopupType.None }));
+            => editor.RaiseEvent(new MessageEvent { Message = string.Empty, Type = PopupType.None }));
 
         _messenger.Register<Editor, UndoStackChangedMessage>(this, static (editor, message) => editor.RaiseUndoStackEvent(message));
 
         _messenger.Register<Editor, RoomsRelitMessage>(this, static (editor, message) => editor.RaiseRoomsRelitEvents(message.Rooms));
 
-        _messenger.Register<Editor, LevelStatisticsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new StatisticsChangedEvent()));
+        _messenger.Register<Editor, LevelStatisticsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new StatisticsChangedEvent()));
 
         _messenger.Register<Editor, AutoSaveCompletedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new AutosaveEvent { Exception = message.Error, FileName = message.FileName, Time = message.Time }));
+            => editor.RaiseEvent(new AutosaveEvent { Exception = message.Error, FileName = message.FileName, Time = message.Time }));
 
         // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the services of that
         // session now.
@@ -538,39 +561,39 @@ public partial class Editor
     // The changes of the level that the level document announces, raised as their legacy events. The services of the session heard each of them on its channel before.
     private void RegisterChangeMessages()
     {
-        _messenger.Register<Editor, RoomGeometryChangedMessage>(this, static (editor, message) => editor.RaiseBridgedEvent(new RoomGeometryChangedEvent { Room = message.Room }));
-        _messenger.Register<Editor, RoomTextureChangedMessage>(this, static (editor, message) => editor.RaiseBridgedEvent(new RoomTextureChangedEvent { Room = message.Room }));
-        _messenger.Register<Editor, RoomPositionChangedMessage>(this, static (editor, message) => editor.RaiseBridgedEvent(new RoomPositionChangedEvent { Room = message.Room }));
-        _messenger.Register<Editor, RoomPropertiesChangedMessage>(this, static (editor, message) => editor.RaiseBridgedEvent(new RoomPropertiesChangedEvent { Room = message.Room }));
+        _messenger.Register<Editor, RoomGeometryChangedMessage>(this, static (editor, message) => editor.RaiseEvent(new RoomGeometryChangedEvent { Room = message.Room }));
+        _messenger.Register<Editor, RoomTextureChangedMessage>(this, static (editor, message) => editor.RaiseEvent(new RoomTextureChangedEvent { Room = message.Room }));
+        _messenger.Register<Editor, RoomPositionChangedMessage>(this, static (editor, message) => editor.RaiseEvent(new RoomPositionChangedEvent { Room = message.Room }));
+        _messenger.Register<Editor, RoomPropertiesChangedMessage>(this, static (editor, message) => editor.RaiseEvent(new RoomPropertiesChangedEvent { Room = message.Room }));
 
         _messenger.Register<Editor, RoomSectorPropertiesChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new RoomSectorPropertiesChangedEvent { Room = message.Room }));
+            => editor.RaiseEvent(new RoomSectorPropertiesChangedEvent { Room = message.Room }));
 
-        _messenger.Register<Editor, RoomListChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new RoomListChangedEvent()));
+        _messenger.Register<Editor, RoomListChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new RoomListChangedEvent()));
 
         _messenger.Register<Editor, ObjectChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new ObjectChangedEvent { Room = message.Room, Object = message.Object, ChangeType = message.ChangeType }));
+            => editor.RaiseEvent(new ObjectChangedEvent { Room = message.Room, Object = message.Object, ChangeType = message.ChangeType }));
 
-        _messenger.Register<Editor, LoadedWadsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new LoadedWadsChangedEvent()));
-        _messenger.Register<Editor, LoadedSoundCatalogsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new LoadedSoundsCatalogsChangedEvent()));
+        _messenger.Register<Editor, LoadedWadsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new LoadedWadsChangedEvent()));
+        _messenger.Register<Editor, LoadedSoundCatalogsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new LoadedSoundsCatalogsChangedEvent()));
 
         _messenger.Register<Editor, LoadedTexturesChangedMessage>(this, static (editor, message)
-            => editor.RaiseBridgedEvent(new LoadedTexturesChangedEvent { NewToSelect = message.TextureToSelect }));
+            => editor.RaiseEvent(new LoadedTexturesChangedEvent { NewToSelect = message.TextureToSelect }));
 
-        _messenger.Register<Editor, LoadedImportedGeometriesChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new LoadedImportedGeometriesChangedEvent()));
-        _messenger.Register<Editor, LoadedScriptsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new LoadedScriptsChangedEvent()));
-        _messenger.Register<Editor, AnimatedTexturesChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new AnimatedTexturesChangedEvent()));
-        _messenger.Register<Editor, EventSetsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new EventSetsChangedEvent()));
-        _messenger.Register<Editor, MergedStaticsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new MergedStaticsChangedEvent()));
-        _messenger.Register<Editor, TextureSoundsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new TextureSoundsChangedEvent()));
-        _messenger.Register<Editor, BumpmapsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new BumpmapsChangedEvent()));
-        _messenger.Register<Editor, GameVersionChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new GameVersionChangedEvent()));
+        _messenger.Register<Editor, LoadedImportedGeometriesChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new LoadedImportedGeometriesChangedEvent()));
+        _messenger.Register<Editor, LoadedScriptsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new LoadedScriptsChangedEvent()));
+        _messenger.Register<Editor, AnimatedTexturesChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new AnimatedTexturesChangedEvent()));
+        _messenger.Register<Editor, EventSetsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new EventSetsChangedEvent()));
+        _messenger.Register<Editor, MergedStaticsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new MergedStaticsChangedEvent()));
+        _messenger.Register<Editor, TextureSoundsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new TextureSoundsChangedEvent()));
+        _messenger.Register<Editor, BumpmapsChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new BumpmapsChangedEvent()));
+        _messenger.Register<Editor, GameVersionChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new GameVersionChangedEvent()));
     }
 
     // Binds the forwarders to the services of the session, and raises the legacy events of the object and the picks that differ from those of the previous session, and then the
     // one of the undo history of the new session, as the editor did when it reset them for a new level. The level and the rooms are announced when the level was opened, after the
-    // previous session ended. The watcher of the level files starts to watch the files of the new level. The undo history announces what it restored through the change notices of
-    // the editor, which the editor binds to the session before the history is made.
+    // previous session ended. The repair of the selection starts to follow the changes of the new level, and the watcher of the level files starts to watch its files. The undo
+    // history announces what it restored through the change notices of the editor, which the editor binds to the session before the history is made.
     private void TakeSession(LevelSession session)
     {
         ISelectionService? previousSelection = _selection;
@@ -580,6 +603,7 @@ public partial class Editor
 
         session.Services.GetRequiredService<EditorChangesSlot>().Bind(this);
 
+        _ = session.Services.GetRequiredService<SelectionRepair>();
         _document = session.Services.GetRequiredService<ILevelDocument>();
         _files = session.Services.GetRequiredService<LevelFileWatcher>();
         _selection = selection;
@@ -589,19 +613,19 @@ public partial class Editor
         _lighting = session.Services.GetRequiredService<ILevelLighting>();
 
         if (previousSelection is not null && !ReferenceEquals(previousSelection.Object, selection.Object))
-            RaiseBridgedEvent(new SelectedObjectChangedEvent { Previous = previousSelection.Object, Current = selection.Object });
+            RaiseEvent(new SelectedObjectChangedEvent { Previous = previousSelection.Object, Current = selection.Object });
 
         if (previousPicks is null)
             return;
 
         if (!previousPicks.ChosenItems.SequenceEqual(picks.ChosenItems))
-            RaiseBridgedEvent(new ChosenItemsChangedEvent { Previous = previousPicks.ChosenItems, Current = picks.ChosenItems });
+            RaiseEvent(new ChosenItemsChangedEvent { Previous = previousPicks.ChosenItems, Current = picks.ChosenItems });
 
         if (previousPicks.Texture != picks.Texture)
-            RaiseBridgedEvent(new SelectedTexturesChangedEvent { Previous = previousPicks.Texture, Current = picks.Texture });
+            RaiseEvent(new SelectedTexturesChangedEvent { Previous = previousPicks.Texture, Current = picks.Texture });
 
         if (!ReferenceEquals(previousPicks.Bookmark, picks.Bookmark))
-            RaiseBridgedEvent(new BookmarkedObjectChanged { Previous = previousPicks.Bookmark, Current = picks.Bookmark });
+            RaiseEvent(new BookmarkedObjectChanged { Previous = previousPicks.Bookmark, Current = picks.Bookmark });
 
         // The history of the new level is empty, as the clear of the history of the old level left it.
         RaiseUndoStackEvent(_undo.CreateStackMessage());
@@ -612,7 +636,7 @@ public partial class Editor
     // list and the resource lists are announced as changes through the document of the new level, which the opener marks as saved after them.
     private void RaiseLevelOpenedEvents(LevelOpenedMessage message)
     {
-        EditorEventRaised?.Invoke(new LevelChangedEvent { Previous = message.PreviousLevel, Current = message.Session.Level });
+        _events.Raise(new LevelChangedEvent { Previous = message.PreviousLevel, Current = message.Session.Level });
         RaiseRoomSelectionEvent(message.PreviousRooms, SelectedRooms);
         RoomListChange();
         ResetCamera(true);
@@ -682,28 +706,26 @@ public partial class Editor
         }
     }
 
-    // Asks the statistics of the session to count again after a legacy event that is no message of the level: a change of the configuration (which shows the statistics bar)
-    // counts the whole level, and a compile brings what it made. The statistics follow the changes of the level and the selected rooms themselves.
-    private void RecountStatistics(IEditorEvent change)
+    // The legacy events that services hear as messages, sent before the hub delivers the event, so those services follow before the subscribers of the event hear it: applied
+    // settings (the mode service selects the tool that they keep, the statistics count again, as the statistics bar may have been turned on) and a compile (the statistics take
+    // what it made). These messages are never raised as legacy events, so nothing comes back as an echo.
+    private void SendMessageOf(IEditorEvent eventObj)
     {
-        if (_statistics is not { } statistics)
-            return;
-
-        switch (change)
+        switch (eventObj)
         {
-            case LevelCompilationCompletedEvent compiled:
-                statistics.CompilationCompleted(new CompiledLevelCounts(compiled.BoxCount, compiled.OverlapCount, compiled.TextureCount));
+            case ConfigurationChangedEvent configuration:
+                _messenger.Send(new SettingsAppliedMessage(configuration.UpdateKeyboardShortcuts, configuration.UpdateLayout, configuration.UpdateToolbarLayout));
                 break;
 
-            case ConfigurationChangedEvent:
-                statistics.Recount();
+            case LevelCompilationCompletedEvent compiled:
+                _messenger.Send(new LevelCompiledMessage(new CompiledLevelCounts(compiled.BoxCount, compiled.OverlapCount, compiled.TextureCount)));
                 break;
         }
     }
 
     private void RaiseUndoStackEvent(UndoStackChangedMessage stack)
     {
-        RaiseBridgedEvent(new UndoStackChangedEvent
+        RaiseEvent(new UndoStackChangedEvent
         {
             UndoPossible = stack.UndoPossible,
             RedoPossible = stack.RedoPossible,
@@ -712,22 +734,15 @@ public partial class Editor
         });
     }
 
-    // Raises the legacy event of a change of the selected rooms: SelectedRoomChangedEvent when the selected room changed, else SelectedRoomsChangedEvent. The room selected
-    // before is kept by its index, and the level settings keep the selected room for the next time the level is opened.
+    // Raises the legacy event of a change of the selected rooms: SelectedRoomChangedEvent when the selected room changed, else SelectedRoomsChangedEvent.
     private void RaiseRoomSelectionEvent(IReadOnlyList<Room>? previous, IReadOnlyList<Room> current)
     {
-        Level? level = Level;
         IReadOnlyList<Room>? legacyPrevious = previous is { Count: > 0 } ? previous : null;
 
-        _previousRoom = legacyPrevious is not null && level is not null ? Math.Max(Array.IndexOf(level.Rooms, legacyPrevious[0]), 0) : 0;
-
         if (legacyPrevious is null || legacyPrevious[0] != current[0])
-            RaiseBridgedEvent(new SelectedRoomChangedEvent(legacyPrevious, current));
+            RaiseEvent(new SelectedRoomChangedEvent(legacyPrevious, current));
         else
-            RaiseBridgedEvent(new SelectedRoomsChangedEvent { Previous = legacyPrevious, Current = current });
-
-        if (level is not null)
-            level.Settings.LastSelectedRoom = Array.IndexOf(level.Rooms, current[0]);
+            RaiseEvent(new SelectedRoomsChangedEvent { Previous = legacyPrevious, Current = current });
     }
 
     // Raises the legacy event of a switch of the mode. A switch to the lighting mode first relights the rooms whose lighting waits for it (the lighting of the session announces
@@ -737,7 +752,7 @@ public partial class Editor
         if (current == EditorMode.Lighting)
             _lighting?.RelightPending();
 
-        RaiseBridgedEvent(new ModeChangedEvent { Previous = previous, Current = current });
+        RaiseEvent(new ModeChangedEvent { Previous = previous, Current = current });
     }
 
     // Raises the legacy event of a change of the lighting for each room that the lighting of the session lit, in its order.
@@ -745,34 +760,5 @@ public partial class Editor
     {
         foreach (Room room in rooms)
             RoomLightingChange(room);
-    }
-
-#if DEBUG
-    // Chains deeper than this are logged: a subscriber of a raised event changed state through a service, whose message came back here, and so on (rule 5 of the bus in
-    // docs/editor-state.md). Setters keep their equality check, so a chain ends; a deep one is worth reading.
-    private const int DeepBridgeChain = 4;
-
-    private int _bridgeDepth;
-#endif
-
-    private void RaiseBridgedEvent(IEditorEvent eventObj)
-    {
-#if DEBUG
-        _bridgeDepth++;
-
-        try
-        {
-            if (_bridgeDepth > DeepBridgeChain)
-                logger.Debug("The message-to-event bridge of the editor is {Depth} events deep at {Event}.", _bridgeDepth, eventObj.GetType().Name);
-
-            RaiseEvent(eventObj);
-        }
-        finally
-        {
-            _bridgeDepth--;
-        }
-#else
-        RaiseEvent(eventObj);
-#endif
     }
 }

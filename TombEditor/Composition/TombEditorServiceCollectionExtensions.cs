@@ -115,8 +115,9 @@ public static class TombEditorServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the services that hold the state which moved out of <see cref="Editor"/> and the ones that carry its requests to the views: everything that
-    /// <see cref="EditorServices.From"/> reads, and the level document, the watcher of the level files (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
+    /// Registers the services that hold the state which moved out of <see cref="Editor"/> and the ones that carry its requests and its events to the views: everything that
+    /// <see cref="EditorServices.From"/> reads, and the repair of the selection (<c>AddTombEditorSelectionRepair</c>), the level document, the watcher of the level files
+    /// (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
     /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>) and the lighting of the rooms
     /// (<c>AddTombEditorLighting</c>) of each level session, which the editor resolves in the scope of each session it takes. <see cref="AddTombEditor"/> registers them for
     /// the program, and an editor made without them makes a small container of its own with them.
@@ -127,12 +128,14 @@ public static class TombEditorServiceCollectionExtensions
     {
         return services
             .AddTombEditorMessenger()
+            .AddTombEditorEvents()
             .AddTombEditorNotifications()
             .AddLevelSessionServices()
             .AddTombEditorModes()
             .AddTombEditorViewport()
             .AddTombEditorSectorColoring()
             .AddTombEditorShell()
+            .AddTombEditorSelectionRepair()
             .AddTombEditorDocuments()
             .AddTombEditorLevelFileWatcher()
             .AddTombEditorUndo()

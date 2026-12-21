@@ -1,19 +1,16 @@
 #nullable enable
 
-using System;
 using System.Collections.Generic;
 using TombLib.LevelData;
 
 namespace TombEditor.Services;
 
 /// <summary>
-/// The side of the editor that tells the views what changed: the editor events and the methods that raise them after a command changed the level.
+/// The side of the editor that tells the views what changed: the methods that raise the editor events after a command changed the level. The subscribers hear the events on the
+/// hub of the legacy events (<c>IEditorEvents</c>).
 /// </summary>
 public interface IEditorChanges
 {
-    /// <summary>Occurs when the editor raises an event; the views listen to it.</summary>
-    event Action<IEditorEvent> EditorEventRaised;
-
     /// <summary>Raises an event now, on the thread of the editor.</summary>
     /// <param name="eventObj">The event.</param>
     void RaiseEvent(IEditorEvent eventObj);

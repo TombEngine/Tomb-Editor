@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using TombLib;
 using TombLib.Graphics;
@@ -6,9 +7,11 @@ using TombLib.LevelData;
 namespace TombEditor.Viewport;
 
 /// <summary>
-/// The camera requests of the program (one instance): they reach the 3D view that is attached, the last one to attach, and do nothing while none is.
+/// The camera requests of the program (one instance): they reach the 3D view that is attached, the last one to attach, and do nothing while none is. A reset of the camera is
+/// announced (<see cref="CameraResetMessage"/>) after the view did it, whether a view is attached or not.
 /// </summary>
-public sealed class CameraRequests : ICameraRequests
+/// <param name="messenger">The messenger of the editor, on which a reset of the camera is announced.</param>
+public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
 {
     private readonly RequestTarget<ICameraRequests> _view = new();
 
@@ -23,7 +26,10 @@ public sealed class CameraRequests : ICameraRequests
 
     /// <inheritdoc/>
     public void ResetCamera(bool newCamera = false, Room? room = null)
-        => _view.Current?.ResetCamera(newCamera, room);
+    {
+        _view.Current?.ResetCamera(newCamera, room);
+        messenger.Send(new CameraResetMessage(newCamera, room));
+    }
 
     /// <inheritdoc/>
     public void MoveCameraToSector(VectorInt2 sector)

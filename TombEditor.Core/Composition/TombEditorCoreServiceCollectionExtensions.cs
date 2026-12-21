@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -38,6 +39,19 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddTombEditorMessenger(this IServiceCollection services)
     {
         services.TryAddSingleton<IMessenger>(static _ => new StrongReferenceMessenger());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the hub of the legacy events of the editor (<see cref="IEditorEvents"/>, one for the program): the subscribers that still listen to the events hear them there,
+    /// and the editor raises its events on it.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorEvents(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IEditorEvents, EditorEventHub>();
 
         return services;
     }
@@ -112,6 +126,22 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.AddSessionSlot<LevelSession>();
         services.TryAddScoped<ISelectionService, SelectionService>();
         services.TryAddScoped<IPickService, PickService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the repair of the selection of a level (<see cref="SelectionRepair"/>, one per level session): it follows the changes of the level of its session, so the code
+    /// that takes a session resolves it once to start it.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the requests to the 3D view of <see cref="AddTombEditorMessenger"/>,
+    /// <see cref="AddLevelSessionServices"/> and <see cref="AddTombEditorViewport"/>.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorSelectionRepair(this IServiceCollection services)
+    {
+        services.TryAddScoped<SelectionRepair>();
 
         return services;
     }

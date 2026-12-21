@@ -4,8 +4,9 @@ using TombLib.LevelData;
 namespace TombEditor.Selection;
 
 /// <summary>
-/// What the user selected in one level: the rooms, the object, the sectors of the selected room, the sectors that the pointer highlights, and whether sectors or a spatial object
-/// were selected last. One instance belongs to one level session; it starts with the room that the level opens with and nothing else selected.
+/// What the user selected in one level: the rooms, the object, the sectors of the selected room, the sectors that the pointer highlights, the room selected before, and whether
+/// sectors or a spatial object were selected last. One instance belongs to one level session; it starts with the room that the level opens with and nothing else selected, and
+/// the settings of the level keep that room as the one to open with.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,6 +27,12 @@ public interface ISelectionService
     /// <summary>Gets the selected room (the first of <see cref="Rooms"/>), or <see langword="null"/> for a level without rooms.</summary>
     Room? Room { get; }
 
+    /// <summary>
+    /// Gets the room that was selected before the selected room, by its place in the rooms of the level: the room that is at that place now, which is <see langword="null"/>
+    /// when the place is empty. Before another room was selected, and when the room selected before is no longer in the level, it is the first place of the level.
+    /// </summary>
+    Room? PreviousRoom { get; }
+
     /// <summary>Gets the selected object, or <see langword="null"/> for none.</summary>
     ObjectInstance? Object { get; }
 
@@ -39,8 +46,8 @@ public interface ISelectionService
     LastSelectionType LastKind { get; }
 
     /// <summary>
-    /// Selects rooms. Another list of rooms (other rooms, or the same rooms in another order) also selects no sectors, since the sectors belong to the room that was selected;
-    /// the same list again changes nothing.
+    /// Selects rooms. Another list of rooms (other rooms, or the same rooms in another order) also selects no sectors, since the sectors belong to the room that was selected,
+    /// and the settings of the level keep the new selected room as the one to open with; the same list again changes nothing.
     /// </summary>
     /// <param name="rooms">The rooms, the selected room first: at least one, none twice, none <see langword="null"/>.</param>
     /// <exception cref="System.ArgumentException">The list is empty, holds <see langword="null"/>, or holds a room twice.</exception>

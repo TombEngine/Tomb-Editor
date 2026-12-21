@@ -86,6 +86,28 @@ public sealed class ModeServiceTests
     }
 
     [TestMethod]
+    public void AppliedSettingsSelectTheToolThatTheyKeep_TheOneOfTheTexturingModesInEveryModeButTheGeometryMode()
+    {
+        using var rig = new Rig();
+        List<ToolChangedMessage> changes = rig.Record<ToolChangedMessage>();
+
+        rig.Modes.SwitchMode(EditorMode.ObjectPlacement);
+        _ = rig.Settings.SetAsync(UiStateSettings.LastTexturingTool, ToolState.From(new EditorTool { Tool = EditorToolType.Fill })).Result;
+        _ = rig.Settings.SetAsync(UiStateSettings.LastGeometryTool, ToolState.From(new EditorTool { Tool = EditorToolType.Smooth })).Result;
+        changes.Clear();
+        rig.Messenger.Send(new SettingsAppliedMessage(UpdateKeyboardShortcuts: false, UpdateLayout: false, UpdateToolbarLayout: false));
+
+        Assert.AreEqual(EditorToolType.Fill, rig.Modes.Tool.Tool);
+        Assert.AreEqual(1, changes.Count);
+
+        rig.Modes.SwitchMode(EditorMode.Geometry);
+        _ = rig.Settings.SetAsync(UiStateSettings.LastGeometryTool, ToolState.From(new EditorTool { Tool = EditorToolType.Flatten })).Result;
+        rig.Messenger.Send(new SettingsAppliedMessage(UpdateKeyboardShortcuts: false, UpdateLayout: false, UpdateToolbarLayout: false));
+
+        Assert.AreEqual(EditorToolType.Flatten, rig.Modes.Tool.Tool);
+    }
+
+    [TestMethod]
     public void ASwitchBetweenTheMapAndThe3DView_DiscardsTheSectorsWhenTheSettingsSay_TakesTheToolOfTheMode_AndEndsTheHighlight_BeforeItIsAnnounced()
     {
         using var rig = new Rig(discardSelection: true);
