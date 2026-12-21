@@ -314,7 +314,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         if (changed.Count == 0)
             return changed;
 
-        // The step of the Toggle opacity commands: the opacity, the effect and the reflections, and a rebuild of the room when the faces change.
+        // The step of the Toggle opacity commands and the portal window: the opacity, the effect and the reflections, and a rebuild of the room when the faces change.
         editor.UndoManager.PushPortalPropertiesChanged(portal);
 
         portal.Opacity = arguments.Opacity ?? portal.Opacity;

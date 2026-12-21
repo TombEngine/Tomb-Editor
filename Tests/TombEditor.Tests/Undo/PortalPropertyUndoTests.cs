@@ -1,4 +1,3 @@
-using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
@@ -11,7 +10,7 @@ public class PortalPropertyUndoTests
     public void OpacityUndoesAndRedoes()
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var portal = CreateSelectedPortal(editor);
+        var portal = UndoTestSupport.CreateSelectedPortal(editor);
 
         EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, UndoTestSupport.Owner);
 
@@ -35,7 +34,7 @@ public class PortalPropertyUndoTests
     public void SettingTheSameOpacityPushesNothing()
     {
         using var editor = UndoTestSupport.CreateEditor();
-        CreateSelectedPortal(editor);
+        UndoTestSupport.CreateSelectedPortal(editor);
 
         EditorActions.SetPortalOpacity(PortalOpacity.None, UndoTestSupport.Owner);
 
@@ -46,7 +45,7 @@ public class PortalPropertyUndoTests
     public void ClassicMirrorToggleUndoesAndRedoes()
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var portal = CreateSelectedPortal(editor);
+        var portal = UndoTestSupport.CreateSelectedPortal(editor);
 
         EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner);
 
@@ -68,7 +67,7 @@ public class PortalPropertyUndoTests
     public void UndoIsIgnoredWhenThePortalLeftItsRoom()
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var portal = CreateSelectedPortal(editor);
+        var portal = UndoTestSupport.CreateSelectedPortal(editor);
 
         var messages = new List<string>();
 
@@ -86,23 +85,5 @@ public class PortalPropertyUndoTests
         Assert.IsFalse(editor.UndoManager.UndoPossible);
         Assert.AreEqual(1, messages.Count);
         StringAssert.Contains(messages[0], "ignored");
-    }
-
-    private static PortalInstance CreateSelectedPortal(Editor editor)
-    {
-        var level = editor.Level;
-        var room = level.Rooms[0];
-        var below = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, level.Settings.DefaultAmbientLight, "Room 1")
-        {
-            Position = new VectorInt3(0, -Room.DefaultHeight / Level.FullClickHeight, 0)
-        };
-
-        level.Rooms[1] = below;
-
-        var portal = new PortalInstance(new RectangleInt2(2, 2, 5, 5), PortalDirection.Floor, below);
-        room.AddObject(level, portal);
-        editor.SelectedObject = portal;
-
-        return portal;
     }
 }

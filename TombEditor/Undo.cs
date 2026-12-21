@@ -22,6 +22,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor
@@ -677,6 +678,15 @@ namespace TombEditor
         /// </summary>
         public LegacyRunMark CaptureRun() => Bridge.CaptureRun();
 
+        /// <summary>
+        /// Opens a step named after a window that no command opened: every push until the returned scope is disposed joins one step with that name. Inside a command run the
+        /// pushes join the run and its name, as every push does.
+        /// </summary>
+        /// <param name="title">The name of the step, such as the title of the window; <see langword="null"/> or empty names it "Edit".</param>
+        /// <returns>The scope, which records the step when it is disposed; or <see langword="null"/> when the pushes join an open run, or while a step plays.</returns>
+        public IDisposable? BeginNamedStep(string? title)
+            => Bridge.BeginRun(title ?? string.Empty, AgentRunOrigin.UndoAuthor);
+
         internal void RaiseStackChanged() => RaiseUndoStackChanged();
         internal void RaiseWarning(string message) => RaiseMessageSent(message);
 
@@ -791,7 +801,7 @@ namespace TombEditor
         public void PushRoomNameChanged(Room room) => Push(new RoomNameUndoInstance(this, room));
 
         /// <summary>
-        /// Snapshots the opacity and effect of a portal and pushes them as one undo step. Call it before they change.
+        /// Snapshots the opacity, the effect and the reflections of the mirror of a portal and pushes them as one undo step. Call it before they change.
         /// </summary>
         public void PushPortalPropertiesChanged(PortalInstance portal) => Push(new PortalPropertyUndoInstance(this, portal));
 
