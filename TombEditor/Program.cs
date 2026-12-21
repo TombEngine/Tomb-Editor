@@ -88,7 +88,7 @@ public static class Program
         // the XML once and leaves it as it is.
         var settingsFiles = TombEditorSettingsFiles.ForUser();
         using var settingsHost = StartSettings(settingsFiles, initialEvents);
-        using var settingsWatcher = new SettingsFileWatcher(settingsHost.Settings, settingsFiles, PostToApplication);
+        using var settingsWatcher = new SettingsFileWatcher(settingsHost, settingsFiles, PostToApplication);
         string legacyConfigurationFile = settingsFiles.LegacyConfigurationFile;
 
         // The keys of the XML configuration move to the file of the key bindings once. From here on that file is the only store of the keys: nothing reads or writes

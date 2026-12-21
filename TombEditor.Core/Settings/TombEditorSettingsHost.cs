@@ -26,7 +26,7 @@ namespace TombEditor.Settings;
 /// <para>
 /// <see cref="StartAsync"/> reads the files and imports the old configuration before the typed access is handed out, so the first read already sees the values of the
 /// user. The change notices of <see cref="ISettings"/> run where the <c>post</c> hook puts them (the UI thread of the program), and <see cref="Changed"/> follows the
-/// notices of one change. A change of a file on disk is read when <see cref="ISettings.ReloadAsync"/> is called, which the program does when it sees the file change.
+/// notices of one change. A change of a file on disk is read when <see cref="ReloadAsync"/> is called, which the program does when it sees the file change.
 /// </para>
 /// </remarks>
 public sealed class TombEditorSettingsHost : IDisposable
@@ -152,6 +152,21 @@ public sealed class TombEditorSettingsHost : IDisposable
         => _store?.FlushAsync() ?? Task.FromResult(new SettingsWriteResult(SettingsWriteOutcome.Saved));
 
     /// <summary>
+    /// Reads the files again, which picks up a change made outside the editor (a hand edit, another instance), and tells whether that changed a setting.
+    /// </summary>
+    /// <remarks>
+    /// The files also change after every write of the editor itself, when the write behind it reaches the disk; reading them then finds the values in force and
+    /// changes nothing, so the caller can tell its own writes from a change made outside. A write of the editor made while the files are read is not counted.
+    /// </remarks>
+    /// <param name="cancellationToken">A token that cancels the reload.</param>
+    /// <returns>
+    /// <see langword="true"/> when a setting changed; its notices and <see cref="Changed"/> were then posted before the task completed, so an action that the caller
+    /// posts after it runs after them.
+    /// </returns>
+    public Task<bool> ReloadAsync(CancellationToken cancellationToken = default)
+        => _batch.ReloadAsync(_settings, cancellationToken);
+
+    /// <summary>
     /// Writes what waits and stops listening to the files; the settings are not used afterwards. A write that fails here is logged by the store; call
     /// <see cref="FlushAsync"/> first to learn how it ended.
     /// </summary>
@@ -209,14 +224,28 @@ public sealed class TombEditorSettingsHost : IDisposable
         => Changed?.Invoke(this, new SettingsBatchEventArgs(ids));
 
     // The settings raise one notice per setting, all of one change inside one call of their post hook; the hook collects the ids of the call and tells the host when the
-    // notices are done.
+    // notices are done. The settings call the hook on the flow that made the change, so a reload marks its own flow and learns from the hook whether it changed anything.
     private sealed class ChangeBatch(Action<Action>? post)
     {
+        private readonly AsyncLocal<ReloadMark?> _reload = new();
         private List<string>? _ids;
         private TombEditorSettingsHost? _host;
 
+        public async Task<bool> ReloadAsync(ISettings settings, CancellationToken cancellationToken)
+        {
+            var mark = new ReloadMark();
+            _reload.Value = mark;
+
+            await settings.ReloadAsync(cancellationToken).ConfigureAwait(false);
+
+            return mark.Changed;
+        }
+
         public void Post(Action raise)
         {
+            if (_reload.Value is { } mark)
+                mark.Changed = true;
+
             if (post is null)
                 Raise(raise);
             else
@@ -255,6 +284,11 @@ public sealed class TombEditorSettingsHost : IDisposable
 
             if (ids.Count > 0)
                 _host?.OnBatch(ids);
+        }
+
+        private sealed class ReloadMark
+        {
+            public bool Changed { get; set; }
         }
     }
 }

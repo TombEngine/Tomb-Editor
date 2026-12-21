@@ -52,6 +52,43 @@ public sealed class TombEditorSettingsHostTests
     }
 
     [TestMethod]
+    public async Task AReloadAfterAWriteOfTheEditor_ChangesNothingAndAnnouncesNothing()
+    {
+        using var folder = new SettingsFolder();
+        using TombEditorSettingsHost host = await folder.StartAsync();
+        var batches = new List<IReadOnlyList<string>>();
+
+        await host.Settings.SetAsync(ViewportSettings.ShowHorizon, true);
+        Assert.IsTrue((await host.FlushAsync()).Succeeded);
+        host.Changed += (_, e) => batches.Add(e.Ids);
+
+        Assert.IsFalse(await host.ReloadAsync(), "The file holds what the editor wrote; reading it again changes no setting.");
+        Assert.AreEqual(0, batches.Count);
+    }
+
+    [TestMethod]
+    public async Task AReloadAfterAnEditOutsideTheEditor_ChangesTheSetting_AndAnnouncesItOnce()
+    {
+        using var folder = new SettingsFolder();
+        using TombEditorSettingsHost host = await folder.StartAsync();
+        var batches = new List<IReadOnlyList<string>>();
+
+        // Another instance of the editor writes the same files.
+        using (TombEditorSettingsHost other = await folder.StartAsync())
+        {
+            await other.Settings.SetAsync(GeneralSettings.UndoDepth, 44);
+            Assert.IsTrue((await other.FlushAsync()).Succeeded);
+        }
+
+        host.Changed += (_, e) => batches.Add(e.Ids);
+
+        Assert.IsTrue(await host.ReloadAsync());
+        Assert.AreEqual(44, host.Settings.Get(GeneralSettings.UndoDepth));
+        Assert.AreEqual(1, batches.Count);
+        CollectionAssert.AreEqual(new[] { "editor.undoDepth" }, batches[0].ToArray());
+    }
+
+    [TestMethod]
     public async Task TheRegistration_GivesTheSettingsOfTheHost()
     {
         using var folder = new SettingsFolder();
