@@ -22,8 +22,9 @@ namespace TombEditor;
 /// <see cref="AutoSaveCompletedMessage"/>. One for the program: the timer outlives a level and saves the level that is open when it fires.
 /// </summary>
 /// <remarks>
-/// The timer runs on the UI thread that made the service, and each backup is written on a thread of its own. The service hears the change notices and the configuration
-/// of the editor that it is attached to (<see cref="Attach"/>), which also tells whether the level has unsaved changes; with no editor attached it saves nothing.
+/// The timer runs on the UI thread that made the service, and each backup is written on a thread of its own. The service follows the two settings of the autosave
+/// (<see cref="ISettings.Subscribe{T}"/>), so another change of the configuration keeps the wait of the timer. It hears the unsaved-change notices of the editor that it is
+/// attached to (<see cref="Attach"/>), which also tells whether the level has unsaved changes; with no editor attached it saves nothing.
 /// </remarks>
 internal sealed class LevelAutoSave : IDisposable
 {
@@ -33,6 +34,8 @@ internal sealed class LevelAutoSave : IDisposable
     private readonly ISettings _settings;
     private readonly IMessenger _messenger;
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Background);
+    private readonly IDisposable _enabledSubscription;
+    private readonly IDisposable _intervalSubscription;
     private ILevelContext? _document;
     private volatile bool _saving;
     private volatile bool _isDisposed;
@@ -49,11 +52,15 @@ internal sealed class LevelAutoSave : IDisposable
         _settings = settings;
         _messenger = messenger;
         _timer.Tick += OnTick;
+
+        // The settings apply when one of the autosave changes; the change notices of the settings run on the UI thread, where the timer is.
+        _enabledSubscription = settings.Subscribe(GeneralSettings.AutoSaveEnabled, _ => ApplySettings());
+        _intervalSubscription = settings.Subscribe(GeneralSettings.AutoSaveIntervalSeconds, _ => ApplySettings());
     }
 
     /// <summary>
-    /// Attaches the editor whose changes start the timer: the settings are applied at each change of its configuration, the timer starts at each change of its level, and
-    /// a backup is written only while its level has unsaved changes. The editor has opened its first level when it is attached, which starts the timer as a change does.
+    /// Attaches the editor whose changes start the timer: the timer starts at each change of its level that leaves unsaved changes, and a backup is written only while its
+    /// level has unsaved changes. The editor has opened its first level when it is attached, which starts the timer as a change does.
     /// </summary>
     /// <typeparam name="TEditor">The type of the editor.</typeparam>
     /// <param name="editor">The editor, as the hub of its change notices and as the holder of the unsaved flag of its level.</param>
@@ -73,6 +80,8 @@ internal sealed class LevelAutoSave : IDisposable
     {
         _isDisposed = true;
         _document = null;
+        _enabledSubscription.Dispose();
+        _intervalSubscription.Dispose();
         _timer.Stop();
         _timer.Tick -= OnTick;
     }
@@ -84,11 +93,9 @@ internal sealed class LevelAutoSave : IDisposable
         _timer.Stop();
     }
 
+    // The unsaved-change notices are the legacy events of slice J until it sends its message of the unsaved flag (docs/editor-state.md, section 5, step 8).
     private void OnEditorEvent(IEditorEvent change)
     {
-        if (change is Editor.ConfigurationChangedEvent)
-            ApplySettings();
-
         if (change is IEditorEventCausesUnsavedChanges)
             LevelChanged();
     }

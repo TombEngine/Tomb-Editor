@@ -41,9 +41,11 @@ Autosave:
   level beyond the count: the code that was inside the old timer thread, unchanged).
 - `TombEditor/LevelAutoSave.cs` is an app-wide service: `LevelAutoSave(ILevelSessionHost, ISettings, IMessenger)`,
   registered by `AddTombEditorAutoSave()` (`TryAddSingleton`, called by `AddTombEditor`). It saves the level of the
-  current session. `Attach(editor)` (the editor as `IEditorChanges` and `ILevelContext`) subscribes to the legacy hub:
-  `ConfigurationChangedEvent` applies the settings and `IEditorEventCausesUnsavedChanges` starts the timer, as the
-  internal handler did; the unsaved flag is read through `ILevelContext.HasUnsavedChanges`. `Program` attaches it right
+  current session. It follows its two settings (`GeneralSettings.AutoSaveEnabled` and `AutoSaveIntervalSeconds`)
+  through `ISettings.Subscribe`, as `EditorUndoManager` follows the undo depth; the change notices of the settings run
+  on the UI thread (the `post` hook of the settings host). `Attach(editor)` (the editor as `IEditorChanges` and
+  `ILevelContext`) subscribes to the legacy hub for the unsaved-change notices only: `IEditorEventCausesUnsavedChanges`
+  starts the timer, as the internal handler did; the unsaved flag is read through `ILevelContext.HasUnsavedChanges`. `Program` attaches it right
   after it makes the editor and detaches it before the editor is disposed. The finished backup is announced on the UI
   thread with `AutoSaveCompletedMessage` (the backup thread waits for it, as `RaiseEvent` made it wait).
 
@@ -84,6 +86,10 @@ Editor:
 - The autosave timer starts when the program attaches the editor, which it does right after the editor is made; it
   used to start from the change notices of the first level inside the editor's constructor. An editor made without the
   program (tests, Tools/ViewRender) has no autosave and makes no timer.
+- The autosave applies its settings only when one of its two settings changes. It used to apply them at every
+  `ConfigurationChangedEvent` (a layout or toolbar change, a view option, any setting), and applying them sets the
+  interval of the timer, which starts its wait again: a user who kept changing view options could put the backup off
+  for ever. Now only a change of the switch or of the interval starts the wait again.
 - No golden changes: the characterization fixtures use `TestSettings.Quiet()` (statistics bar hidden, autosave off) and
   no golden holds `StatisticsChangedEvent` or `AutosaveEvent`.
 
@@ -118,12 +124,34 @@ Tools: Git and the .NET 10 SDK x64; a GPU driver with Vulkan 1.1 to start the ed
   `Surfaces/CommandStateRelayTests`, `Theming/StatusBarViewThemeTests` and `BatchBuild/*`.
 - By hand: docs/windows-checks.md, "Statistics and autosave off the editor (P35-L)".
 
+## Review fixes
+
+- Review finding (should): the autosave heard `ConfigurationChangedEvent` on the legacy hub to apply its settings,
+  which section 6 of docs/editor-state.md forbids for new code and which restarted the wait at every configuration
+  notice. Fixed: it follows its two settings through `ISettings.Subscribe` (the per-setting form of the
+  `SettingChanged` that `SectorColoringManager` filters; the one `EditorUndoManager` uses for the undo depth) and the
+  `ConfigurationChangedEvent` branch is gone. The unsaved-change notice stays on the hub: its message belongs to the J
+  lane (`agents/P35-J1` defines `UnsavedChangesChangedMessage` in `TombEditor.Documents`, sent by its
+  `ILevelDocument`), and defining a second message for the same notice here would give two messages for one change
+  once both lanes merge. When J is merged, the autosave registers for that message and `Attach` goes (see "What is
+  left").
+- Review nit: the test rig `TemporaryFolder` of `AutoSaveBackupsTests` is one more copy of a temporary-folder helper.
+  Not unified here (it touches five test projects, outside this item); the copies, for a later cleanup that moves one
+  helper into `Tests/Shared/` and links it: `Tests/TombLib.Theming.Wpf.Tests/Support/TempFolder.cs`, and private ones
+  in `Tests/TombEditor.Core.Tests/AutoSave/AutoSaveBackupsTests.cs`, `Tests/TombIDE.Tests/Hosting/IdeSettingsThemeStoreTests.cs`,
+  `Tests/WadTool.Tests/WadToolSettingsTests.cs`, `WadToolAgentSwitchTests.cs`, `WadToolUndoSafetyTests.cs`,
+  `WadToolKeyBindingTests.cs` and `Tests/SoundTool.Tests/SoundToolSettingsTests.cs`.
+- No test for the settings follow of `LevelAutoSave`: the class lives in the WPF project with a `DispatcherTimer` and
+  shows no state, so it could only be checked on Windows through a pumped dispatcher and the user data folder; it is
+  a hand check in docs/windows-checks.md (P35-L) instead.
+
 ## What is left
 
 - The statistics and the autosave still hear the change notices of slice J on the legacy hub (the statistics through
-  `RecountStatistics` in the internal handler, the autosave through `Attach`), and the autosave reads the unsaved flag
-  through `ILevelContext`. When J sends messages for the change notices and the unsaved flag, both subscribe to them,
-  `RecountStatistics` goes, and the autosave needs no attach.
+  `RecountStatistics` in the internal handler, the autosave, for the unsaved-change notices only, through `Attach`),
+  and the autosave reads the unsaved flag through `ILevelContext`. When J sends messages for the change notices and
+  the unsaved flag (`UnsavedChangesChangedMessage` on `agents/P35-J1`), both subscribe to them, `RecountStatistics`
+  goes, and the autosave needs no attach.
 - `Editor.Stats` is a forwarder for the statistics bar, which still takes the editor (`new
   StatisticsBarViewModel(Editor.Instance)` in its view); it goes when the bar gets its view model from a session
   factory. `StatisticsChangedEvent` and `AutosaveEvent` stay as bridged legacy events for the status bars, the main

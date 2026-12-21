@@ -648,4 +648,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   with cleanup on, only the newest backups of that level are kept; an untitled level backs up to the Autosave folder of
   the Tomb Editor user data; save the level: no backup while it has no unsaved changes; make the folder read-only:
   "Autosave failed!" in the status bar and the failure message in the main window. Switch autosave off: no more
-  backups. Open another level and edit it: its backups are written beside its own file.
+  backups. Open another level and edit it: its backups are written beside its own file. With an interval of about
+  30 seconds, edit, then keep toggling a view option (for example a layout or a toolbar) for the whole interval: the
+  backup still comes on time (only the two autosave settings restart the wait). Change the interval in the options
+  while a level has unsaved changes: the next backup comes one new interval after the change.
