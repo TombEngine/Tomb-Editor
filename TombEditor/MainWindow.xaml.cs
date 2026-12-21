@@ -23,6 +23,7 @@ using TombEditor.Features.DockableViews;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
+using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombLib.Input;
 using TombLib.LevelData;
@@ -54,6 +55,7 @@ public partial class MainWindow : Window
 
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
+    private readonly INotificationService _notifications;
 
     private readonly CommandPaletteLauncher _commandPalette;
     private readonly CommandPaletteBar _commandPaletteBar;
@@ -96,6 +98,7 @@ public partial class MainWindow : Window
         _editor = editor;
         _messageService = ServiceLocator.ResolveService<IMessageService>();
         _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
+        _notifications = ServiceLocator.ResolveService<INotificationService>();
 
         // The menu and the buttons run commands through the host, so a failure of one reaches the user from the first click, not only once the keys are loaded.
         _ = ServiceLocator.ResolveService<CommandFailureReporter>();
@@ -322,8 +325,8 @@ public partial class MainWindow : Window
 
         if (obj is Editor.AutosaveEvent { Exception: not null } autosave)
         {
-            _editor.SendMessage("Autosave failed. Error: " + autosave.Exception.Message +
-                                "\nRestart Tomb Editor and continue from last valid version.", PopupType.Warning);
+            _notifications.Notify("Autosave failed. Error: " + autosave.Exception.Message +
+                                  "\nRestart Tomb Editor and continue from last valid version.", PopupType.Warning);
         }
 
         if (obj is Editor.LevelChangedEvent)
@@ -697,7 +700,7 @@ public partial class MainWindow : Window
     #endregion
 
     private async void CheckForUpdatesMenu_Click(object sender, RoutedEventArgs e)
-        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _editor, CloseForUpdate);
+        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _notifications, CloseForUpdate);
 
     private void AboutMenu_Click(object sender, RoutedEventArgs e)
     {

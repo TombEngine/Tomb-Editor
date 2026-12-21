@@ -1,13 +1,14 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.Notifications;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 
 namespace TombEditor.Composition;
 
 /// <summary>
-/// Registers the parts of Tomb Editor that need no user interface: the messenger and the level session with the state that belongs to it.
+/// Registers the parts of Tomb Editor that need no user interface: the messenger, the services of the whole program, and the level session with the state that belongs to it.
 /// </summary>
 /// <remarks>
 /// Every registration uses TryAdd, so a caller (a test) can register its own first. The state of a level is scoped: it is resolved from <see cref="LevelSession.Services"/>, never from
@@ -24,6 +25,19 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddTombEditorMessenger(this IServiceCollection services)
     {
         services.TryAddSingleton<IMessenger>(static _ => new StrongReferenceMessenger());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the notifications (one for the program): the messages for the user belong to no level, and the parts of the program that post them outlive a level or run before
+    /// the first one.
+    /// </summary>
+    /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorNotifications(this IServiceCollection services)
+    {
+        services.TryAddSingleton<INotificationService, NotificationService>();
 
         return services;
     }

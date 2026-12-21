@@ -19,6 +19,7 @@ using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
+using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.NG;
@@ -126,7 +127,8 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            using var editor = new Editor(synchronizationContext, configuration, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>());
+            using var editor = new Editor(synchronizationContext, configuration, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>(),
+                ServiceLocator.ResolveService<INotificationService>());
 
             if (batchFile is not null && batchReport is not null)
             {

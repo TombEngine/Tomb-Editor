@@ -3,8 +3,9 @@
 Scope: `TombEditor/Editor.cs` (1,775 lines), the god object reached through `Editor.Instance`. Paths are relative to
 the repository root; line numbers are from when this was written. Counts are non-test `.cs` files (not `Tests/`, not
 `.claude/`), matched as `editor.X`, `_editor.X`, `Editor.Instance.X` or `_editor.Current.X`, so they are rough.
-Status: the level session (section 4, `TombEditor.Core/Sessions`) and the sector selection slice (A, section 3,
-`TombEditor.Core/Selection`, forwarded by `TombEditor/Editor.Forwarding.cs`) are built; the other slices are design.
+Status: the level session (section 4, `TombEditor.Core/Sessions`), the sector selection slice (A, section 3,
+`TombEditor.Core/Selection`) and the notifications (G, `TombEditor.Core/Notifications`, app-wide) are built, all forwarded
+by `TombEditor/Editor.Forwarding.cs`; the other slices are design.
 Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
 state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
 
@@ -12,9 +13,9 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 
 - Narrow interfaces that `Editor` implements (Editor.cs:69) in `TombEditor/Services/`: `ILevelContext`, `ISelection`,
   `IEditorMode` (mode, tool, action, fly mode, camera requests), `IEditorConfiguration`, `IUndoService`,
-  `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser + `SendMessage`). They are views of the god object,
-  live in the WPF project and mix slices (`ISelection.SelectRoomsAndResetCamera` is a camera request). They are the
-  facade during the move, not the target.
+  `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser; `SendMessage` left it for `INotificationService`).
+  They are views of the god object, live in the WPF project and mix slices (`ISelection.SelectRoomsAndResetCamera` is a
+  camera request). They are the facade during the move, not the target.
 - Composition root: `AddTombEditor` (TombEditor/Composition/TombEditorServiceCollectionExtensions.cs), built in
   Program.cs:99-105 before the single-instance check; `new Editor(...)` comes later (Program.cs:119). `EditorAccessor`
   hands services the editor lazily; the root's remarks say the editor is deliberately not registered.
@@ -40,7 +41,7 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 | D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251 | Mode 50/14, Tool 182/27, Action 19/8 |
 | E. View and camera | `ResetCamera`, `MoveCameraToSector`, fly mode, camera preview, `SelectedFlybySequence`, `GetViewportCamera` (set by Panel3D.cs:178), hidden selection, `SelectTextureAndCenterView`, `SectorColoringManager` 981 (783-897) | CameraPreviewMode 30/13, FlyMode 13/6 |
 | F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616) | few each |
-| G. Notifications | `SendMessage` -> `MessageEvent` 898-908 | 92/29 |
+| G. Notifications | `SendMessage` -> `MessageEvent` 898-908; moved: `INotificationService` (`Notify`, `Clear`) sends `NotificationPostedMessage` / `NotificationsClearedMessage`, Editor forwards and bridges to `MessageEvent` | 92/29 |
 | H. Configuration | `Configuration` 440-460, `ConfigurationChange` 983, config file watcher 1224-1254 | 317/76 |
 | I. Undo | `UndoManager` 965 (`new EditorUndoManager(this, ...)` in the ctor), `UndoStackChanged` 974, `UpdateLevelSettingsWithUndo` 1161, `BeginResourceChange` 1204 | 125/26 |
 | J. Level document, change notices | `Level` 92-133, `HasUnsavedChanges` 497, `UpdateLevelSettings` 1091, `Loaded*Change`, `Room*Change`, `ObjectChange` 509-770, level settings watcher, `IncrementReference`/`ShouldRelight` 1768-1773 | Level 425/83, ObjectChange 72/21, RoomSectorPropertiesChange 38/8 |
