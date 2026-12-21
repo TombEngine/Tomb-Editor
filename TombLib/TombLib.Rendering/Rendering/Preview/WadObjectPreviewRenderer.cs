@@ -258,7 +258,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private readonly Dictionary<WadMesh, PerObject> _skinCache = new(ReferenceEqualityComparer.Instance);
     private readonly BufferHandle   _viewCb;
     private readonly List<BufferHandle> _additionalViews = [];
-    private BufferHandle            _dynamicInstanceVb;
+    private BufferHandle _previewInstances;
+    private BufferHandle _dynamicInstanceVb;
     private int                     _dynamicInstanceCapacity;
     private byte[]                  _batchCpu = new byte[InstanceStride * 16];
     private readonly List<(PerObject Mesh, int InstanceOffset)> _pendingDraws = new();
@@ -381,15 +382,23 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         _sampler = device.CreateSampler(new SamplerDesc(
             FilterMode.Linear, AddressMode.Clamp, maxAnisotropy: 1));
+    }
 
-        _dynamicInstanceCapacity = 16;
-        _dynamicInstanceVb = device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: _dynamicInstanceCapacity * InstanceStride,
-                usage:     BufferUsage.DynamicVertex,
-                bindFlags: BufferBindFlags.Vertex,
-                debugName: "PreviewDynamicInstance"),
-            ReadOnlySpan<byte>.Empty);
+    private BufferHandle GetPreviewInstances()
+    {
+        if (_previewInstances.IsValid)
+            return _previewInstances;
+
+        // A single Vulkan submission can contain both unlit WAD previews and vertex-colored imported models.
+        ReadOnlySpan<InstanceData> instances =
+        [
+            new() { Model = Matrix4x4.Identity, Tint = Vector4.One },
+            new() { Model = Matrix4x4.Identity, Tint = new Vector4(Vector3.One, 0.0f) }
+        ];
+        var bytes = MemoryMarshal.AsBytes(instances);
+        _previewInstances = _device.CreateBuffer(new BufferDesc(bytes.Length, BufferUsage.Immutable,
+            BufferBindFlags.Vertex, debugName: "PreviewInstances"), bytes);
+        return _previewInstances;
     }
 
     private void EnsureBatchCapacity(int instanceCount)
@@ -400,7 +409,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         if (_dynamicInstanceCapacity >= instanceCount)
             return;
-        int newCap = _dynamicInstanceCapacity;
+        int newCap = Math.Max(16, _dynamicInstanceCapacity);
         while (newCap < instanceCount) newCap *= 2;
         if (_dynamicInstanceVb.IsValid) _device.Destroy(_dynamicInstanceVb);
         _dynamicInstanceCapacity = newCap;
@@ -609,11 +618,6 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (per is null || per.VertexCount == 0)
             return;
 
-        QueueInstance(per, model, tint);
-    }
-
-    private void QueueInstance(PerObject per, Matrix4x4 model, Vector4 tint)
-    {
         int instanceIndex = _pendingInstanceCount;
         EnsureBatchCapacity(instanceIndex + 1);
 
@@ -633,6 +637,26 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (_pendingInstanceCount == 0 || !_atlasArray.IsValid)
             return;
 
+        cl.UpdateBuffer(_dynamicInstanceVb, 0,
+            new ReadOnlySpan<byte>(_batchCpu, 0, _pendingInstanceCount * InstanceStride));
+
+        BindView(cl, viewProjection, viewIndex);
+        int activePipeline = -1;
+
+        foreach (var (mesh, instanceOffset) in _pendingDraws)
+        {
+            _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
+            _scratchVbs[1] = new VertexBufferBinding(_dynamicInstanceVb, instanceOffset);
+
+            DrawRanges(cl, mesh, false, ref activePipeline);
+        }
+
+        _pendingDraws.Clear();
+        _pendingInstanceCount = 0;
+    }
+
+    private void BindView(ICommandList cl, Matrix4x4 viewProjection, int viewIndex)
+    {
         // Distinct camera constants must survive until all frames in the batch are submitted.
         while (_additionalViews.Count < viewIndex)
         {
@@ -653,22 +677,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             cl.UpdateBuffer(view, 0, span);
         }
 
-        cl.UpdateBuffer(_dynamicInstanceVb, 0,
-            new ReadOnlySpan<byte>(_batchCpu, 0, _pendingInstanceCount * InstanceStride));
-
         BindMeshResources(cl, view);
-        int activePipeline = -1;
-
-        foreach (var (mesh, instanceOffset) in _pendingDraws)
-        {
-            _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
-            _scratchVbs[1] = new VertexBufferBinding(_dynamicInstanceVb, instanceOffset);
-
-            DrawRanges(cl, mesh, false, ref activePipeline);
-        }
-
-        _pendingDraws.Clear();
-        _pendingInstanceCount = 0;
     }
 
     private void BindMeshResources(ICommandList commands, BufferHandle constants)
@@ -924,12 +933,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (per is null || per.VertexCount == 0)
             return;
 
-        BeginMeshBatch();
-
-        // WAD browser previews display the texture without baked lighting. Imported models retain vertex colors.
-        var tint = obj is ImportedGeometry ? new Vector4(Vector3.One, 0.0f) : Vector4.One;
-        QueueInstance(per, Matrix4x4.Identity, tint);
-        FlushMeshBatch(cl, viewProjection, viewIndex);
+        BindView(cl, viewProjection, viewIndex);
+        _scratchVbs[0] = new VertexBufferBinding(per.Vb, 0);
+        _scratchVbs[1] = new VertexBufferBinding(GetPreviewInstances(), obj is ImportedGeometry ? InstanceStride : 0);
+        int active = -1;
+        DrawRanges(cl, per, false, ref active);
     }
 
     // ==================================================== Shared atlas state
@@ -1279,7 +1287,12 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             _device.Destroy(_pointSampler);
 
         if (_sampler.IsValid)            _device.Destroy(_sampler);
-        if (_dynamicInstanceVb.IsValid)  _device.Destroy(_dynamicInstanceVb);
+        if (_previewInstances.IsValid)
+            _device.Destroy(_previewInstances);
+
+        if (_dynamicInstanceVb.IsValid)
+            _device.Destroy(_dynamicInstanceVb);
+
         foreach (var view in _additionalViews)
             _device.Destroy(view);
 

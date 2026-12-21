@@ -1572,6 +1572,51 @@ public sealed class LevelRendererTests
         Assert.AreEqual((double)previewRed, levelRed, 12.0);
     }
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void MixedThumbnailBatchPreservesEachObjectsVertexColorMode()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateMesh();
+        mesh.VertexColors = [Vector3.UnitY, Vector3.UnitY, Vector3.UnitY];
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var geometry = ImportTriangle(Level.CreateSimpleLevel(), ImageC.Red);
+        Assert.IsNotNull(geometry.DirectXModel);
+        var importedMesh = geometry.DirectXModel.Meshes.Single();
+        importedMesh.HasVertexColors = true;
+
+        for (int i = 0; i < importedMesh.Vertices.Count; i++)
+        {
+            var vertex = importedMesh.Vertices[i];
+            vertex.Color = Vector3.UnitY;
+            importedMesh.Vertices[i] = vertex;
+        }
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new WadObjectPreviewRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65, antialias: false);
+        var projection = Matrix4x4.CreateScale(1.0f / 512.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        IWadObject[] items = [item, geometry];
+        var references = items.Select(obj => surface.Draw(Vector4.Zero, commands => renderer.Render(commands, obj, projection))).ToArray();
+        const int center = (32 * 65 + 32) * 4;
+        Assert.AreEqual(0xFFFF0000u, BitConverter.ToUInt32(references[0], center));
+        Assert.AreEqual(0xFF000000u, BitConverter.ToUInt32(references[1], center));
+
+        int stride = references[0].Length;
+        var pixels = new byte[2 * stride];
+
+        for (int order = 0; order < 2; order++)
+        {
+            surface.DrawBatch(Vector4.Zero, 2, (commands, index) =>
+                renderer.Render(commands, items[index ^ order], projection, index), pixels);
+
+            for (int i = 0; i < 2; i++)
+                CollectionAssert.AreEqual(references[i ^ order], pixels.AsSpan(i * stride, stride).ToArray());
+        }
+    }
+
     private static WadMesh CreateMesh()
     {
         var mesh = new WadMesh { LightingType = WadMeshLightingType.Normals };
