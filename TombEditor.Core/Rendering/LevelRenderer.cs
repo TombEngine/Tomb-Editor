@@ -353,6 +353,9 @@ public sealed class LevelRenderer : IDisposable
                 cl.Draw(mesh.OpaqueVertexCount, firstInstance: firstInstance);
             }
 
+            // Objects must establish depth and color before room faces blend over them.
+            _objects?.Render(cl, visibleRooms, scene, _atlas);
+
             if (_transparentRooms.Count > 0)
                 cl.SetPipeline(_roomTransparentPipeline);
 
@@ -363,8 +366,6 @@ public sealed class LevelRenderer : IDisposable
                 cl.SetVertexBuffers(_scratchVb);
                 cl.Draw(transparentCount, 1, mesh.OpaqueVertexCount, firstInstance);
             }
-
-            _objects?.Render(cl, visibleRooms, scene, _atlas);
 
             // Service objects (lights / cameras / sinks / sounds / memos / placeholders).
             // Billboards are alpha-blended + depth-tested so they read on top of
