@@ -1244,5 +1244,9 @@ docs/windows-report-4.md. Short run: only what the fixes touch.
    opens the file dialog; the texture panel shows the whole message at once. Reload a texture whose file has just gone and
    cancel the file dialog: the message stays.
 5. WadTool, static editor: the "Rotation:" line shows all three angles.
-6. `TombEditorPostedKeyTests`, `WpfTextureMapViewTests`, `ContentBrowserViewTests`, `ImportedGeometryBrowserViewTests`
-   (with `TOMBEDITOR_VK_VALIDATION=1`) and `PortalWindowViewModelTests`, each project once.
+6. By hand, Tomb Editor: undock a panel. Its title bar has the height, the icons and the colors of a docked one, also while
+   the pointer is over a button. The whole bar moves the window, the top edge still resizes it, and maximize, restore,
+   the menu and close work.
+7. `TombEditorPostedKeyTests`, `WpfTextureMapViewTests`, `ContentBrowserViewTests`, `ImportedGeometryBrowserViewTests`
+   (with `TOMBEDITOR_VK_VALIDATION=1`), `PortalWindowViewModelTests`, `DockCaptionTests`
+   and `WadToolKeyBindingTests`, each project once.
