@@ -69,14 +69,43 @@ jobs:
             sleep 0.1
           done
           test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-          xvfb-run -a dotnet test Tests/TombLib.Rendering.Graphics.Tests -c Release --logger trx --results-directory TestResults
+          xvfb-run -a dotnet test Tests/TombLib.Rendering.Graphics.Tests -c Release --filter "TestCategory!=Metal" --logger "trx;LogFileName=graphics.trx" --results-directory TestResults
 
       - name: Test graphics and WAD previews on Metal
         if: runner.os == 'macOS'
-        run: dotnet test Tests/TombLib.Rendering.Graphics.Tests -c Release --logger trx --results-directory TestResults
+        run: dotnet test Tests/TombLib.Rendering.Graphics.Tests -c Release --filter "FullyQualifiedName!~LinuxSurfaceTests" --logger "trx;LogFileName=graphics.trx" --results-directory TestResults
 
       - name: Test level rendering
-        run: dotnet test Tests/TombEditor.Core.Tests -c Release --logger trx --results-directory TestResults
+        run: dotnet test Tests/TombEditor.Core.Tests -c Release --logger "trx;LogFileName=level.trx" --results-directory TestResults
+
+      - name: Require native presentation and rendering tests to run
+        shell: pwsh
+        run: |
+          foreach ($suite in 'graphics', 'level') {
+            [xml]$report = Get-Content "TestResults/$suite.trx" -Raw
+            $results = @($report.TestRun.Results.UnitTestResult)
+            $incomplete = @($results | Where-Object outcome -ne 'Passed')
+
+            if (!$report.TestRun.Results.UnitTestResult -or $incomplete.Count) {
+              throw "Incomplete $suite suite. Check the TRX report for skipped or failed tests. $($incomplete.testName -join ', ')"
+            }
+
+            if ($suite -eq 'graphics') {
+              $required = if ($IsMacOS) {
+                'PresentsAndResizesAnAppleMetalLayer'
+              } else {
+                'PresentsAndResizesAnX11Window'
+                'PresentsAndResizesAWaylandSurface (True)'
+                'PresentsAndResizesAWaylandSurface (False)'
+              }
+
+              foreach ($name in $required) {
+                if ($name -notin $results.testName) {
+                  throw "Missing native presentation test $name"
+                }
+              }
+            }
+          }
 
       - name: Collect rendering test results
         if: always()
