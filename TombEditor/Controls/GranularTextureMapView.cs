@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
 using TombLib.LevelData;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF;
 
