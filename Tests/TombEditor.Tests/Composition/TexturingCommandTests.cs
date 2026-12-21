@@ -7,15 +7,17 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Texturing;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Texturing command group: the table of the cores, the pictures that the previews attach, the faces that a rule textures and the one undo step of a run, the refusals of the engine and
+/// The Texturing command group: the claim of the Textures commands, the table of the cores, the pictures that the previews attach, the faces that a rule textures and the one undo step of a run, the refusals of the engine and
 /// of a stale fingerprint, and one completing run of each core for the tests of the list of an agent.
 /// </summary>
 [TestClass]
@@ -37,17 +39,52 @@ public class TexturingCommandTests
         new(TexturingCommandIds.RemoveAnimatedSet, CommandKind.Action, "Texturing.RemoveAnimatedSet")
     ];
 
+    private static readonly string[] s_portalOpacityCommands = ["ToggleNoOpacity", "ToggleOpacity", "ToggleOpacity2"];
+
     private static readonly Lazy<string> s_loadableTexture = new(CreateLoadableTexture);
 
     [TestMethod]
-    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null, localized: true);
 
             GroupCommandRow.Verify(rig.Host, s_rows);
-            Assert.AreEqual(0, rig.Services.GetServices<ICommandGroup>().OfType<TexturingCommandContributor>().Single().ClaimedIds.Count);
+        });
+    }
+
+    [TestMethod]
+    public void TheGroupClaimsTheTexturesCommands_AndLeavesThePortalOpacityToTheLegacyContributor()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var rig = GroupHostRig.Create(editor);
+
+            string[] expected = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Textures).Select(static command => command.Name).Except(s_portalOpacityCommands)];
+
+            var group = rig.Services.GetServices<ICommandGroup>().OfType<TexturingCommandContributor>().Single();
+            var legacy = rig.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
+            string[] declaredByLegacy = [.. legacy.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id)];
+
+            Assert.IsTrue(expected.Length > 20, "The group holds the whole Textures section of the menu and the keys.");
+            CollectionAssert.AreEquivalent(expected, group.ClaimedIds.ToArray());
+
+            foreach (string id in expected)
+            {
+                Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
+                Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
+                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, id + ": a legacy id stays Interactive.");
+                Assert.AreEqual(CommandHandler.GetCommand(id).FriendlyName, descriptor.Title, id);
+                CollectionAssert.DoesNotContain(declaredByLegacy, id);
+            }
+
+            foreach (string id in s_portalOpacityCommands)
+            {
+                CollectionAssert.Contains(declaredByLegacy, id);
+                Assert.AreEqual(CommandType.Textures, CommandHandler.GetCommand(id).Type, id);
+            }
         });
     }
 

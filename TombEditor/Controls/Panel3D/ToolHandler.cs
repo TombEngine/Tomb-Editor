@@ -3,6 +3,7 @@
 using System;
 using System.Drawing;
 using System.Linq;
+using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -285,7 +286,8 @@ namespace TombEditor.Controls.Panel3D
                             break;
                     }
 
-                    var face = EditorActions.GetFaces(ReferenceRoom, ReferencePicking.Pos, direction, SectorFaceType.Wall).First(item => item.Key == ReferencePicking.Face);
+                    var faces = FaceTexturing.GetFaces(ReferenceRoom, ReferencePicking.Pos, direction, SectorFaceType.Wall) ?? throw new InvalidOperationException("The picked sector is outside its room.");
+                    var face = faces.First(item => item.Key == ReferencePicking.Face);
 
                     if (face.Value[0] - ReferencePicking.VerticalCoord > ReferencePicking.VerticalCoord - face.Value[1])
                         switch (ReferenceSector.Floor.DiagonalSplit)

@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -74,7 +75,8 @@ public partial class TexturePanelViewModel : ObservableObject
                 return;
             if (_suppressEditorSync)
                 return;
-            EditorActions.SetSelectionTileSize(value);
+            _editor.Configuration.TextureMap_TileSelectionSize = TileSelectionSize.Wrap(value);
+            _editor.ConfigurationChange();
         }
     }
 
@@ -343,7 +345,7 @@ public partial class TexturePanelViewModel : ObservableObject
     private void DeleteSelected()
     {
         if (SelectedTexture is { } tex)
-            EditorActions.RemoveTexture(WPFUtils.GetWindowOwner(), tex);
+            new LevelTextureFiles(_editor).Remove(WPFUtils.GetWindowOwner(), tex);
     }
 
     private void BrowseSelected()

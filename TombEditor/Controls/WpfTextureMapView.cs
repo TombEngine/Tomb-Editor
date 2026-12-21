@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Windows.Input;
+using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -58,7 +59,7 @@ public class WpfTextureMapView : TextureMapBase
             if (current is not null)
                 EditorActions.ReloadResource(owner, _editor.Level.Settings, current);
             else
-                EditorActions.AddTexture(owner);
+                new LevelTextureFiles(_editor).Add(owner);
 
             return;
         }
