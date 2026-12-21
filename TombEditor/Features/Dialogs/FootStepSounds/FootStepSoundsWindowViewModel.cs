@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
@@ -15,9 +16,14 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.FootStepSounds;
 
+/// <summary>
+/// The Texture sounds window: assigns footstep sounds to the squares of the textures of the level, which the level shows at once. The changes of one opening of the
+/// window are one undo step, pushed when the window closes, whatever the way, and only when they changed anything.
+/// </summary>
 public partial class FootStepSoundsWindowViewModel : DialogViewModel
 {
     private readonly Editor _editor;
+    private readonly TextureTileMapsUndoStep _undoStep;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAssign))]
@@ -45,6 +51,7 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
         ILocalizationService? localizationService = null)
     {
         _editor = editor ?? Editor.Instance;
+        _undoStep = new TextureTileMapsUndoStep(_editor.UndoManager);
         _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         SoundTypes = TextureFootStep.GetNames(_editor.Level.Settings).ToList();
@@ -73,6 +80,7 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
 
         var sound = (TextureFootStep.Type)SelectedSoundIndex;
 
+        _undoStep.BeforeChange(texture);
         TextureTileMaps.SetFootStepSounds(texture, TextureTileRange.Of(selected, LevelTexture.FootStepSoundGranularity), sound);
 
         RequestInvalidate?.Invoke(this, EventArgs.Empty);
@@ -84,4 +92,8 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
     {
         RequestClose(true);
     }
+
+    /// <inheritdoc/>
+    public override void OnClosed()
+        => _undoStep.Push(Title);
 }

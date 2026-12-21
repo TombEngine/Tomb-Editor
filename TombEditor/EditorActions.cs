@@ -850,7 +850,7 @@ namespace TombEditor
                 if (!VersionCheck(_editor.Level.IsTombEngine, "Portal properties"))
                     return;
 
-                var portalViewModel = new PortalWindowViewModel(portalInstance);
+                var portalViewModel = new PortalWindowViewModel(portalInstance, _editor.UndoManager);
 
                 DialogHost.Show(portalViewModel, owner);
 

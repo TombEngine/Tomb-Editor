@@ -1758,7 +1758,7 @@ Crops a room to an area of sectors, with its border wall sectors, at least 3 by 
 | `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
-| `useFloor` | boolean | no | `false` | Whether the new vertical extent follows the floor instead of the ceiling when the room has to grow or shrink. |
+| `useFloor` | boolean | no | `false` | Whether border wall sectors that end up inside the cropped room become floor sectors (true) or walls (false, the default), as useFloor of rooms.resize fills new sectors. The area lies within the room, so the old border walls on its edges stay border walls; only border wall sectors inside the area change. |
 | `removeOutside` | boolean | no | `false` | Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then. |
 
 **Answer**

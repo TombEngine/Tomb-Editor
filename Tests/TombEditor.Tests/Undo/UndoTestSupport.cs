@@ -1,4 +1,5 @@
 using TombEditor.Tests.Infrastructure;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Workbench.Settings;
@@ -25,6 +26,27 @@ internal static class UndoTestSupport
     /// </summary>
     public static Editor CreateEditor(ISettings settings, TRVersion.Game version = TRVersion.Game.TombEngine)
         => new(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(version));
+
+    /// <summary>
+    /// Adds a room under the first room of the level, joins them with a floor portal and selects the portal.
+    /// </summary>
+    public static PortalInstance CreateSelectedPortal(Editor editor)
+    {
+        var level = editor.Level;
+        var room = level.Rooms[0];
+        var below = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, level.Settings.DefaultAmbientLight, "Room 1")
+        {
+            Position = new VectorInt3(0, -Room.DefaultHeight / Level.FullClickHeight, 0)
+        };
+
+        level.Rooms[1] = below;
+
+        var portal = new PortalInstance(new RectangleInt2(2, 2, 5, 5), PortalDirection.Floor, below);
+        room.AddObject(level, portal);
+        editor.SelectedObject = portal;
+
+        return portal;
+    }
 
     /// <summary>
     /// An owner for actions that take one but never show a window.

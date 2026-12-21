@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
@@ -17,9 +18,14 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.BumpMaps;
 
+/// <summary>
+/// The Bump maps window: assigns bump mapping levels to the squares of the textures of the level, or a custom bump file to a texture, which the level shows at
+/// once. The changes of one opening of the window are one undo step, pushed when the window closes, whatever the way, and only when they changed anything.
+/// </summary>
 public partial class BumpMapsWindowViewModel : DialogViewModel
 {
     private readonly Editor _editor;
+    private readonly TextureTileMapsUndoStep _undoStep;
     private readonly IDialogService _dialogService;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
@@ -61,6 +67,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         ILocalizationService? localizationService = null)
     {
         _editor = editor ?? Editor.Instance;
+        _undoStep = new TextureTileMapsUndoStep(_editor.UndoManager);
         _dialogService = ServiceLocator.ResolveService(dialogService);
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -84,44 +91,42 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         if (SelectedTexture is not { } texture)
             return;
 
-        if (IsCustomMapped)
-        {
-            texture.BumpPath = null;
-        }
-        else
-        {
-            var options = OpenFilePickerOptions.Default with
-            {
-                Title = _localizationService["BrowseCustomTitle"],
-                Filters = FilePickerFilter.Parse(ImageC.FileExtensions.GetFilter()),
-                InitialFolderPath = string.IsNullOrWhiteSpace(texture.Path) ? null : _editor.Level.Settings.MakeAbsolute(texture.Path) ?? texture.Path
-            };
+        string bumpPath = IsCustomMapped ? string.Empty : await PickCustomFileAsync(texture);
 
-            var picked = await _dialogService.PickOpenFilesAsync(this, options);
+        // No file before and none picked: nothing changes, so the window makes no undo step for it.
+        if (bumpPath.Length == 0 && string.IsNullOrEmpty(texture.BumpPath))
+            return;
 
-            if (picked.FirstPath is not { } fileName)
-            {
-                texture.BumpPath = null;
-            }
-            else
-            {
-                var tempImage = ImageC.FromFile(fileName);
-
-                if (tempImage.Size != texture.Image.Size)
-                {
-                    _messageService.ShowError(_localizationService["WrongImageSize"]);
-                    texture.BumpPath = null;
-                }
-                else
-                {
-                    texture.BumpPath = _editor.Level?.Settings?.MakeRelative(fileName, VariableType.LevelDirectory);
-                }
-            }
-        }
+        _undoStep.BeforeChange(texture);
+        texture.BumpPath = bumpPath;
 
         OnPropertyChanged(nameof(IsCustomMapped));
         OnPropertyChanged(nameof(CustomPathText));
         OnPropertyChanged(nameof(IsAssignEnabled));
+    }
+
+    // The path of the picked file, relative to the level where it can be; empty when the user picks none or the image does not have the size of the texture.
+    private async Task<string> PickCustomFileAsync(LevelTexture texture)
+    {
+        var options = OpenFilePickerOptions.Default with
+        {
+            Title = _localizationService["BrowseCustomTitle"],
+            Filters = FilePickerFilter.Parse(ImageC.FileExtensions.GetFilter()),
+            InitialFolderPath = string.IsNullOrWhiteSpace(texture.Path) ? null : _editor.Level.Settings.MakeAbsolute(texture.Path) ?? texture.Path
+        };
+
+        var picked = await _dialogService.PickOpenFilesAsync(this, options);
+
+        if (picked.FirstPath is not { } fileName)
+            return string.Empty;
+
+        if (ImageC.FromFile(fileName).Size != texture.Image.Size)
+        {
+            _messageService.ShowError(_localizationService["WrongImageSize"]);
+            return string.Empty;
+        }
+
+        return _editor.Level.Settings.MakeRelative(fileName, VariableType.LevelDirectory);
     }
 
     [RelayCommand]
@@ -134,6 +139,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         if (selected.TextureIsInvisible)
             return;
 
+        _undoStep.BeforeChange(texture);
         TextureTileMaps.SetBumpMappingLevels(texture, TextureTileRange.Of(selected, LevelTexture.BumpMappingGranularity), SelectedLevel);
 
         RequestInvalidate?.Invoke(this, EventArgs.Empty);
@@ -145,4 +151,8 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
     {
         RequestClose(true);
     }
+
+    /// <inheritdoc/>
+    public override void OnClosed()
+        => _undoStep.Push(Title);
 }

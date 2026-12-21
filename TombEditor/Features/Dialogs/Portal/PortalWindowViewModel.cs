@@ -14,9 +14,14 @@ namespace TombEditor.Features.Dialogs.Portal;
 
 public sealed record PortalEffectItem(PortalEffectType Effect, string DisplayName);
 
+/// <summary>
+/// The portal window of Tomb Engine levels: the effect of a portal and what its mirror reflects. OK with a change is one undo step, the step that the Toggle opacity
+/// commands and <c>objects.edit</c> make; OK without a change and Cancel make none.
+/// </summary>
 public partial class PortalWindowViewModel : DialogViewModel
 {
     private readonly PortalInstance _instance;
+    private readonly EditorUndoManager _undo;
     private readonly ILocalizationService _localizationService;
 
     [ObservableProperty]
@@ -32,9 +37,10 @@ public partial class PortalWindowViewModel : DialogViewModel
 
     public bool IsClassicMirror => SelectedEffect.Effect == PortalEffectType.ClassicMirror;
 
-    public PortalWindowViewModel(PortalInstance instance, ILocalizationService? localizationService = null)
+    public PortalWindowViewModel(PortalInstance instance, EditorUndoManager undo, ILocalizationService? localizationService = null)
     {
         _instance = instance;
+        _undo = undo;
         _localizationService = ServiceLocator.ResolveService(localizationService)
             .WithKeysFor(this);
 
@@ -49,9 +55,26 @@ public partial class PortalWindowViewModel : DialogViewModel
         _reflectLights = instance.Properties.ReflectLights;
     }
 
+    private bool HasChanges()
+    {
+        PortalProperties properties = _instance.Properties;
+
+        return SelectedEffect.Effect != _instance.Effect
+               || ReflectMoveables != properties.ReflectMoveables
+               || ReflectStatics != properties.ReflectStatics
+               || ReflectSprites != properties.ReflectSprites
+               || ReflectLights != properties.ReflectLights;
+    }
+
     [RelayCommand]
     private void Confirm()
     {
+        if (HasChanges())
+        {
+            using (_undo.BeginNamedStep(Title))
+                _undo.PushPortalPropertiesChanged(_instance);
+        }
+
         _instance.Effect = SelectedEffect.Effect;
         _instance.Properties.ReflectMoveables = ReflectMoveables;
         _instance.Properties.ReflectStatics = ReflectStatics;

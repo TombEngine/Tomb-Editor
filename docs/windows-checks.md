@@ -645,7 +645,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   rules moved to `RoomResize`).
 - Texture sounds and Bump maps windows: Assign on a selection, the custom sounds offered per version (Custom3 to
   Custom8 only in TEN), the bump window disabled for a texture with a custom bump file, as before (the loops moved to
-  `TextureTileMaps`). The windows still change the squares without an undo step.
+  `TextureTileMaps`). Their undo step is checked in the UNDO-GAPS section below.
 - Item properties panel, the Lua properties of the material editor and of WadTool: the properties of a TEN enemy
   (HitPoints) and of a TRX object list, edit, reset and save as before (the catalog lookup moved to
   `ItemLuaProperties`; the default chain and the rule that a value equal to its default is not stored moved to
@@ -1010,3 +1010,24 @@ do not regenerate any.
 - By hand, "Select previous room" (Ctrl+Tab) after switching between two rooms, and after deleting the previous room
   (the command says that the previous room was deleted); save and reopen a level: it opens with the room that was
   selected.
+
+## Undo steps of the portal, Texture sounds and Bump maps windows (UNDO-GAPS)
+- NOTES-UNDO-GAPS.md, "Check on Windows". The portal window makes one undo step on OK when it changed the effect or a
+  reflection (the step of the Toggle opacity commands and `objects.edit`); the Texture sounds and Bump maps windows make
+  one undo step of the level settings per opening, pushed when the window closes, with the old squares and the old
+  custom bump file of every texture they changed.
+- Run in `TombEditor.Tests`: `PortalWindowViewModelTests`, `FootStepSoundsWindowViewModelTests`,
+  `BumpMapsWindowViewModelTests` (new, Windows only), and `PortalPropertyUndoTests`, `LevelSettingsUndoTests`,
+  `TexturingCommandTests`, `TombEditorAgentRulesTests` (the `useFloor` text of `rooms.crop` in the committed
+  `AgentCommands.txt` was edited on Linux to the description of the catalog).
+- By hand in Tomb Editor (Debug), on a Tomb Engine level:
+  - Portal window: double-click a portal, change the effect and two reflections, OK: one step named "Edit portal"
+    (from the Edit object command it carries the name of the command); Ctrl+Z puts all back, Ctrl+Y applies all
+    again. OK without a change and Cancel leave the undo list as it was. Toggle opacity, then the window, then Ctrl+Z
+    twice: the first undo takes back only the window, the second only the opacity.
+  - Texture sounds window (texture panel): assign two sounds to two selections, close with OK: one step named "Texture
+    sounds"; Ctrl+Z restores both selections, Ctrl+Y applies both. Closing with the title bar button does the same
+    (the window has no Cancel; Esc is OK). Opening and closing without a change adds no step.
+  - Bump maps window (TR4, TRNG or TEN): assign levels, then pick a custom bump file for another texture, close: one
+    step named "Bumpmaps"; Ctrl+Z restores the levels and removes the file, Ctrl+Y applies both. Remove a custom file:
+    Ctrl+Z brings it back. Open the file picker on a texture without a file and cancel it: no step.

@@ -73,7 +73,7 @@ namespace TombLib.LevelData
                 return false;
             if (!(Path == null && other.Path == null) && !Path.Equals(other?.Path, StringComparison.InvariantCultureIgnoreCase))
                 return false;
-            if (!(BumpPath == null && other.BumpPath == null) && !BumpPath.Equals(other?.BumpPath, StringComparison.InvariantCultureIgnoreCase))
+            if (!string.Equals(BumpPath, other.BumpPath, StringComparison.InvariantCultureIgnoreCase))
                 return false;
             if (Convert512PixelsToDoubleRows != other.Convert512PixelsToDoubleRows)
                 return false;
