@@ -128,15 +128,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
             }
         }
 
-        public class TexturePage
-        {
-            public int Atlas { get; set; }
-            public VectorInt2 Position { get; set; }
-            public ImageC ColorMap { get; set; }
-            public ImageC NormalMap { get; set; }
-            public bool HasNormalMap;
-        }
-
         // ParentTextureArea is a texture area which contains all other texture areas which are
         // completely inside current one. Bumpmapping parameter define that parent is different,
         // hence two TextureAreas with same UV coordinates but with different BumpLevel will be 
@@ -321,69 +312,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Fallback to GetHashCode comparison (it shouldn't happen for most of the situations however)
                 return t1.GetHashCode() == t2.GetHashCode();
-            }
-
-            // Compare raw bitmap data of given area with incoming texture
-            public TextureArea? TextureSimilar(TextureArea texture)
-            {
-                // Only scan if:
-                //  - Parent is room texture
-                //  - Parent's texture isn't the same as incoming texture
-                //  - Incoming texture is either from imported geometry or wad
-
-                if (Texture != texture.Texture && Texture is LevelTexture &&
-                   (texture.Texture is ImportedGeometryTexture || texture.Texture is WadTexture))
-                {
-                    var rr = texture.GetRect();
-
-                    // Precompute hash
-                    var hash1 = texture.Texture.Image.GetHashOfAreaFast(rr);
-
-                    var pp0 = texture.Texture.Image.GetPixel((int)rr.TopLeft.X, (int)rr.TopLeft.Y);
-                    var pp1 = texture.Texture.Image.GetPixel((int)rr.TopRight.X - 1, (int)rr.TopRight.Y);
-                    var pp2 = texture.Texture.Image.GetPixel((int)rr.BottomRight.X - 1, (int)rr.BottomRight.Y - 1);
-                    var pp3 = texture.Texture.Image.GetPixel((int)rr.BottomLeft.X, (int)rr.BottomLeft.Y - 1);
-                    var pp4 = texture.Texture.Image.GetPixel((int)rr.Width / 2, (int)rr.Height / 2);
-
-                    foreach (var child in Children)
-                    {
-                        // Compare size. If no match, it's not similar texture
-                        var r = child.GetRect();
-                        if (r.Width != rr.Width || r.Height != rr.Height)
-                            continue;
-
-                        // Compare 4 corner pixels and center to quickly filter out wrong results
-                        var p0 = Texture.Image.GetPixel((int)r.TopLeft.X, (int)r.TopLeft.Y);
-                        var p1 = Texture.Image.GetPixel((int)r.TopRight.X - 1, (int)r.TopRight.Y);
-                        var p2 = Texture.Image.GetPixel((int)r.BottomRight.X - 1, (int)r.BottomRight.Y - 1);
-                        var p3 = Texture.Image.GetPixel((int)r.BottomLeft.X, (int)r.BottomLeft.Y - 1);
-                        var p4 = texture.Texture.Image.GetPixel((int)r.Width / 2, (int)r.Height / 2);
-                        if (p0 != pp0 || p1 != pp1 || p2 != pp2 || p3 != pp3 || p4 != pp4)
-                            continue;
-
-                        // All pixels match. Now compare all raw data
-                        var hash2 = Texture.Image.GetHashOfAreaFast(r);
-
-                        if (hash1 == hash2)
-                        {
-                            // Replace texture set with found one and substitute texture coordinates
-                            var newtex = texture;
-                            var shift = r.TopLeft - rr.TopLeft;
-                            newtex.Texture = Texture;
-                            newtex.TexCoord0 += shift;
-                            newtex.TexCoord1 += shift;
-                            newtex.TexCoord2 += shift;
-                            if (child.AbsCoord.Length > 3)
-                                newtex.TexCoord3 += shift;
-                            else
-                                newtex.TexCoord3 = newtex.TexCoord2;
-
-                            return newtex;
-                        }
-                    }
-                }
-
-                return null;
             }
 
             // Check if bumpmapping could be assigned to parent.

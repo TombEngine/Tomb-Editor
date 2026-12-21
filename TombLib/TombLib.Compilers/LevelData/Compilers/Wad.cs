@@ -13,7 +13,6 @@ namespace TombLib.LevelData.Compilers
 {
     public partial class LevelCompilerClassicTR
     {
-        private static readonly bool _writeDbgWadTxt = false;
         private readonly Dictionary<Hash, int> _meshPointerLookup = new Dictionary<Hash, int>();
         private int _totalMeshSize = 0;
         private List<int> _finalSelectedSoundsList;
@@ -487,8 +486,6 @@ namespace TombLib.LevelData.Compilers
                 }
 
                 var meshTrees = new List<tr_meshtree>();
-                var usedMeshes = new List<WadMesh>();
-                usedMeshes.Add(oldMoveable.Bones[0].Mesh);
 
                 for (int b = 1; b < oldMoveable.Bones.Count; b++)
                 {
@@ -503,7 +500,6 @@ namespace TombLib.LevelData.Compilers
                     tree.Y = (int)-bone.Translation.Y;
                     tree.Z = (int) bone.Translation.Z;
 
-                    usedMeshes.Add(oldMoveable.Bones[b].Mesh);
                     meshTrees.Add(tree);
                 }
 
@@ -596,143 +592,6 @@ namespace TombLib.LevelData.Compilers
                 _progressReporter.ReportInfo("    Number of statics merged with room geometry: " + convertedStaticsCount);
             else
                 _progressReporter.ReportInfo("    No statics to merge into room geometry.");
-
-            if (_writeDbgWadTxt)
-                using (var fileStream = new FileStream("Wad.txt", FileMode.Create, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(fileStream))
-                {
-                    int n = 0;
-                    foreach (var anim in _animations)
-                    {
-                        writer.WriteLine("Anim #" + n);
-                        writer.WriteLine("    KeyframeOffset: " + anim.FrameOffset);
-                        writer.WriteLine("    FrameRate: " + anim.FrameRate);
-                        writer.WriteLine("    KeyFrameSize: " + anim.FrameSize);
-                        writer.WriteLine("    FrameStart: " + anim.FrameStart);
-                        writer.WriteLine("    FrameEnd: " + anim.FrameEnd);
-                        writer.WriteLine("    StateChangeOffset: " + anim.StateChangeOffset);
-                        writer.WriteLine("    NumStateChanges: " + anim.NumStateChanges);
-                        writer.WriteLine("    AnimCommand: " + anim.AnimCommand);
-                        writer.WriteLine("    NumAnimCommands: " + anim.NumAnimCommands);
-                        writer.WriteLine("    NextAnimation: " + anim.NextAnimation);
-                        writer.WriteLine("    NextFrame: " + anim.NextFrame);
-                        writer.WriteLine("    StateID: " + anim.StateID);
-                        writer.WriteLine("    Speed: " + anim.Speed.ToString("X"));
-                        writer.WriteLine("    Accel: " + anim.Accel.ToString("X"));
-                        writer.WriteLine("    SpeedLateral: " + anim.SpeedLateral.ToString("X"));
-                        writer.WriteLine("    AccelLateral: " + anim.AccelLateral.ToString("X"));
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    foreach (var dispatch in _animDispatches)
-                    {
-                        writer.WriteLine("AnimDispatch #" + n);
-                        writer.WriteLine("    In: " + dispatch.Low);
-                        writer.WriteLine("    Out: " + dispatch.High);
-                        writer.WriteLine("    NextAnimation: " + dispatch.NextAnimation);
-                        writer.WriteLine("    NextFrame: " + dispatch.NextFrame);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    for (int jj = 0; jj < _meshTrees.Count; jj += 4)
-                    {
-                        writer.WriteLine("MeshTree #" + jj);
-                        writer.WriteLine("    Op: " + _meshTrees[jj + 0]);
-                        writer.WriteLine("    X: " + _meshTrees[jj + 1]);
-                        writer.WriteLine("    Y: " + _meshTrees[jj + 2]);
-                        writer.WriteLine("    Z: " + _meshTrees[jj + 3]);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    for (int jj = 0; jj < _meshPointers.Count; jj++)
-                    {
-                        writer.WriteLine("MeshPointer #" + jj + ": " + _meshPointers[jj]);
-
-                        n++;
-                    }
-
-                    n = 0;
-                    foreach (var mesh in _meshes)
-                    {
-                        writer.WriteLine("Mesh #" + n);
-                        writer.WriteLine("    Vertices: " + mesh.NumVertices);
-                        writer.WriteLine("    Normals: " + mesh.NumNormals);
-                        writer.WriteLine("    Polygons: " + (mesh.NumTexturedQuads + mesh.NumTexturedTriangles));
-                        writer.WriteLine("    MeshPointer: " + mesh.MeshPointer);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    foreach (var mov in _moveables)
-                    {
-                        writer.WriteLine("Moveable #" + n);
-                        writer.WriteLine("    MeshTree: " + mov.MeshTree);
-                        writer.WriteLine("    MeshPointer: " + mov.StartingMesh);
-                        writer.WriteLine("    AnimationIndex: " + mov.Animation);
-                        writer.WriteLine("    NumMeshes: " + mov.NumMeshes);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    foreach (var sc in _stateChanges)
-                    {
-                        writer.WriteLine("StateChange #" + n);
-                        writer.WriteLine("    StateID: " + sc.StateID);
-                        writer.WriteLine("    NumAnimDispatches: " + sc.NumAnimDispatches);
-                        writer.WriteLine("    AnimDispatch: " + sc.AnimDispatch);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-                }
-        }
-
-        private void BuildMeshTree(WadBone bone, List<tr_meshtree> meshTrees, List<WadMesh> usedMeshes)
-        {
-            tr_meshtree tree = new tr_meshtree();
-            tree.X = (int)bone.Translation.X;
-            tree.Y = (int)-bone.Translation.Y;
-            tree.Z = (int)bone.Translation.Z;
-            
-
-            if (bone.Parent == null)
-                tree.Opcode = 2;
-            else
-            {
-                if (bone.Parent.Children.Count == 1)
-                    tree.Opcode = 0;
-                else
-                {
-                    int childrenCount = bone.Parent.Children.Count;
-                    if (bone.Parent.Children.IndexOf(bone) == 0)
-                        tree.Opcode = 2;
-                    else if (bone.Parent.Children.IndexOf(bone) == childrenCount - 1)
-                        tree.Opcode = 1;
-                    else
-                        tree.Opcode = 3;
-                }
-            }
-
-            if (bone.Parent != null)
-                meshTrees.Add(tree);
-
-            usedMeshes.Add(bone.Mesh);
-
-            for (int i = 0; i < bone.Children.Count; i++)
-                BuildMeshTree(bone.Children[i], meshTrees, usedMeshes);
         }
 
         private void PrepareSoundsData()
