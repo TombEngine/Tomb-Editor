@@ -252,6 +252,37 @@ public class RenderSurfaceTests
     [TestCategory("Graphics")]
     [DataRow(RhiBackendKind.DirectX11)]
     [DataRow(RhiBackendKind.OpenGL)]
+    public void ThumbnailBatchReadsEveryRowOfEachResolvedFrame(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
+
+        using IRhiDevice device = backend == RhiBackendKind.DirectX11 ? new Dx11Device() : new GLDevice();
+        using var surface = new OffscreenSurface(device, 65, 33);
+        using var triangles = new TrianglePrimitiveRenderer(device);
+
+        void Draw(ICommandList commands, int index)
+        {
+            triangles.Begin();
+            uint color = index == 0 ? 0xFF0000FFu : 0xFF00FF00u;
+            triangles.AddTriangle(new(-1, -1, 0.5f), new(1, -1, 0.5f), new(0, 1, 0.5f), color, color, color);
+            triangles.Flush(commands, Matrix4x4.Identity);
+        }
+
+        var first = surface.Draw(Vector4.Zero, commands => Draw(commands, 0));
+        var second = surface.Draw(Vector4.Zero, commands => Draw(commands, 1));
+        CollectionAssert.AreNotEqual(first, second);
+
+        var frames = new byte[first.Length + second.Length];
+        surface.DrawBatch(Vector4.Zero, 2, Draw, frames);
+        CollectionAssert.AreEqual(first, frames[..first.Length]);
+        CollectionAssert.AreEqual(second, frames[first.Length..]);
+    }
+
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
     public void ClearingNewAtlasLayersPreservesInitialPixels(RhiBackendKind backend)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

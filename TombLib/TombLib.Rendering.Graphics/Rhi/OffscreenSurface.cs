@@ -23,6 +23,8 @@ public sealed class OffscreenSurface : IDisposable
         int samples = antialias ? device.SampleCount : 1;
         var pass = new PassDesc
         {
+            ViewportWidth = width,
+            ViewportHeight = height,
             ColorAttachments = new TextureHandle[1],
             ColorLoadOps = [LoadOp.Clear],
             ColorStoreOps = [StoreOp.Store],
