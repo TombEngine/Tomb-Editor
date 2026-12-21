@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Commands;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -132,7 +133,7 @@ namespace TombEditor.Controls.Panel3D
                                         (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
                                         ? _editor.IncrementReference : -_editor.IncrementReference;
 
-                                    EditorActions.EditSectorGeometry(_editor.SelectedRoom,
+                                    SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
                                         new RectangleInt2(pos, pos),
                                         ArrowType.EntireFace,
                                         belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,

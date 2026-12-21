@@ -33,7 +33,7 @@ Status: design proposal for after the agent work (see [agents.md](agents.md)). P
 - **Editing today:**
   - `Room.RaiseSector(..., diagonalStep)` (Room.cs:1924-1960) raises either the apex alone or the other three corners.
   - `RaiseSectorStepWise` (Room.cs:1962-1993) keeps the floor step half at or below the main half: Y cannot raise the apex past the main half's diagonal corner, and A cannot lower the main half below it. With auto-switch (mouse drag only) it rotates the split instead.
-  - `SetDiagonalFloorSplit` (TombEditor/EditorActions.cs:2788-2860) flattens: it sets both diagonal corners to the highest corner.
+  - `SectorShapeEdits.SetDiagonalSplit` (TombEditor.Core/SectorEditing/SectorShapeEdits.cs) flattens: it sets both diagonal corners to the highest corner.
 
 ## 3. PRJ2 today and the new chunk
 
@@ -67,7 +67,7 @@ Counts below are from grep over TombLib, TombEditor and Tests, excluding `.claud
 | Diagonal wall | RoomExtensionMethods.cs:827-1000 (`startMinY/endMinY` and the `IsAnyWall` variants) | step-half heights per end |
 | Cardinal walls | RoomExtensionMethods.cs 127-166, 323-361, 519-557, 715-753 | replace the "apex at both ends" blocks with an edge-aware accessor (net code removal) |
 | Sector ops | Sector.cs `Transform` (333-536), `FixHeight` (545-593), triangle normals/slopes (596-743) | rotate the values; clamp; per-triangle planes |
-| Editing | Room.cs 1869-1993, EditorActions.cs:124-380 (arrows), 2788-3090 (set/clear split), ToolHandler.cs:40-130 | route to a half (section 8) |
+| Editing | Room.cs 1869-1993, SectorRegionRaise.cs (arrows), SectorShapeEdits.cs (set/clear split), ToolHandler.cs:40-130 | route to a half (section 8) |
 | TEN compiler | Compilers/TombEngine/FloorData.cs:378-604; portal planes TombEngine/Rooms.cs:1471-1510 | explicit per-triangle planes |
 | Classic compiler | Compilers/FloorData.cs:815-1121; portal planes Compilers/Rooms.cs:1602-1630 | encode a constant step, warn otherwise |
 | Pathfinding | Compilers/Pathfinding/PathfindingGenerator.cs:405-450 (`GetHeight`, shared by classic and TEN) and 532 (`IsSteep`) | read heights per triangle (unverified how deep) |
@@ -212,7 +212,7 @@ Options for the feature:
 - The clipboard format (SectorsClipboardData.cs:41-128) adds the flag and 2 ints. It is short-lived, so no versioning is needed.
 
 **Set and clear commands:**
-- `SetDiagonalFloorStep`/`Ceiling`/`Wall` and "remove split" (EditorActions.cs:2788-3090) reset `StepHalfDetached` when they create or remove a split.
+- `SetDiagonalSplit`, `SetDiagonalWall` and "remove split" (`SetSurface`, SectorShapeEdits.cs) reset `StepHalfDetached` when they create or remove a split.
 - New **"Detach diagonal halves"** command:
   - On a surface with no split, the step half is the triangle at the selected corner arrow (`stepCorner` for the agent), else the lower triangle of a floor (the higher of a ceiling), as section 8 item 2 says. The surface is cut along the diagonal it is drawn with.
   - It sets `DiagonalSplit` to the opposite corner and copies the current diagonal heights into the step half. A split surface keeps its split, and its step half takes the apex at both diagonal corners. The geometry does not change, and later edits move the halves apart.
@@ -235,7 +235,7 @@ What exists today:
   - **Y/H = floor diagonal step, U/J = ceiling diagonal step** (Command.cs:571-610, `Raise(..., true)` -> `RaiseSectorStepWise(diagonalStep: true)`).
   - On a sector with no split, Y/H/U/J currently do nothing: `RaiseSector`'s switch has no `None` case (Room.cs:1929-1945).
 - Arrows: clicking inside the selection cycles edge arrows N->E->S->W->whole face; Ctrl+click cycles corners NW->NE->SE->SW->whole face (Panel3DMouseUp.cs:44-75).
-  - `EditSectorGeometry` (EditorActions.cs:124-380) turns the arrow into corners.
+  - `SectorRegionRaise.Apply` (TombEditor.Core/SectorEditing/SectorRegionRaise.cs) turns the arrow into corners.
   - For split floors and ceilings it currently **skips edge arrows** (345-346) and limits corner arrows (350-361).
 - Mouse drag in 3D picks the half from the clicked face: `ReferenceIsOppositeDiagonalStep` (ToolHandler.cs:41-125) maps Floor or Floor_Triangle2 and the side walls to "step half".
 - Ghost blocks have per-corner control cubes. They are picked in Panel3DPicking.cs:140-172 (`SelectedCorner`, GhostBlockInstance.cs:13) and moved with the gizmo (Gizmo.cs:155-201).
@@ -252,7 +252,7 @@ Proposal (no new keys):
 4. **Showing what will move:**
    - In 3D, while a corner or edge arrow is active on split sectors, outline the step half and draw small corner markers (like the ghost-block cubes) on the points that Q/A vs Y/H would move.
    - In the 2D grid, tint the step half (SectorColoringInfo already knows the split).
-5. Smooth editing (Alt) keeps skipping split surfaces (EditorActions.cs:202-203).
+5. Smooth editing (Alt) keeps skipping split surfaces (`SectorRegionRaise.Apply`).
 6. The future per-vertex drag can reuse the ghost-block marker, picking and gizmo path with the (surface, corner, half) handle from section 4. It is not designed here.
 
 ## 9. Tests (Linux)
@@ -301,10 +301,10 @@ Total: about 13-21 days.
 
 ### Today
 
-- **Call path.** Q/A, W/S, E/D and R/F call `SectorCommandWrappers.Raise` (TombEditor/Commands/SectorCommandWrappers.cs:60-87). That goes through `SectorServices.Raise` (TombEditor/Commands/SectorServices.cs:89-99) to `EditSectorGeometry`, with the selection's arrow and `oppositeDiagonal = false`.
+- **Call path.** Q/A, W/S, E/D and R/F call `GeometryLegacyCommands.Raise` (TombEditor/Commands/GeometryLegacyCommands.cs). That goes through `SectorServices.Raise` and `SectorServices.EditGeometry` (TombEditor/Commands/SectorServices.cs) to `SectorRegionRaise.Apply` (TombEditor.Core/SectorEditing), with the selection's arrow and `oppositeDiagonal = false`.
   - Y/H and U/J pass `true` (Command.cs:571-610).
   - Keys never pass `autoSwitchDiagonals`. Only the mouse drag does (Panel3DMouseMove.cs:158-164).
-- **Whole-face edit of QA/WS on each sector** (EditorActions.cs:290-301). It calls `RaiseSectorStepWise` (Room.cs:1962-1993), which calls `RaiseSector` (1924-1960).
+- **Whole-face edit of QA/WS on each sector** (`SectorRegionRaise.Apply`). It calls `RaiseSectorStepWise` (Room.cs:1962-1993), which calls `RaiseSector` (1924-1960).
   - On a split sector, Q/A move only the main half's three corners. The step half stays at its apex (Y/H move the apex only).
   - Q/A always skip the apex, whatever the step heights.
   - When the two halves meet at the diagonal, A does nothing on that sector: the step rule (Room.cs:1968-1975) refuses and keys have no auto-switch. Floors keep the step half at or below the main half. W/S and U/J mirror this on ceilings.
@@ -339,7 +339,7 @@ It applies to whole-face QA/WS edits on selections larger than 1x1.
 - **Works on today's data:** the step half's edge is the apex at both ends. It can ship before the 6-height feature.
 - **With independent halves:** read edge heights with `GetEdgeHeight`, and "move the step half" moves the apex and both diagonal copies. The rule itself does not change.
 - **Setting:** "Raise connected diagonal halves with the selection", **default on**, because it matches what users mean. Turning it off gives the old per-sector behaviour.
-- **Undo:** `EditSectorGeometry` already pushes one geometry undo for the edit (EditorActions.cs:126-137), so the plan is part of that one step.
+- **Undo:** `SectorServices.EditGeometry` already pushes one geometry undo for the edit, so the plan is part of that one step.
 
 ### Tests and effort
 

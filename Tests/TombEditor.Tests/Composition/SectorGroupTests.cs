@@ -137,17 +137,17 @@ public class SectorGroupTests
     }
 
     [TestMethod]
-    public void TheBodyOfEveryLegacyCommandOfTheGroupsIsOneCallOfTheWrappers()
+    public void TheEntryOfEveryLegacyCommandOfTheGroupsIsOneCallOfItsLegacyCommands()
     {
         string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
 
         foreach (CommandObj command in CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors))
         {
-            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\",[^\n]*\n\\s*\\{\n(?<body>.*?)\n\\s*\\}\\);", RegexOptions.Singleline);
+            string legacyCommands = command.Type == CommandType.Geometry ? nameof(GeometryLegacyCommands) : nameof(SectorLegacyCommands);
+            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\." + command.Type + ", args => (?<body>[^\n]*)\\);\n");
 
-            Assert.IsTrue(match.Success, command.Name);
-            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "SectorCommandWrappers.For(args.Editor).", command.Name);
-            Assert.AreEqual(1, match.Groups["body"].Value.Trim().Split('\n').Length, command.Name + ": a few lines, and here one.");
+            Assert.IsTrue(match.Success, command.Name + ": one line in the table.");
+            StringAssert.StartsWith(match.Groups["body"].Value, legacyCommands + ".", command.Name);
         }
     }
 
@@ -425,7 +425,7 @@ public class SectorGroupTests
 
     private sealed record ChooserRun(bool Offered, bool Changed, bool PortalToTwin, int Steps, int Toasts);
 
-    // The wrapper that the menu runs, over two candidates, with the answer of the chooser given by the test (the dialog needs a window of the application, which no test has).
+    // The legacy command that the menu runs, over two candidates, with the answer of the chooser given by the test (the dialog needs a window of the application, which no test has).
     private static ChooserRun RunTheWrapperWithTwoCandidates(Func<Room, Room?> answer)
     {
         bool offered = false;
@@ -441,7 +441,8 @@ public class SectorGroupTests
             {
                 Room twin = editor.Level.Rooms[TwinSlot];
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-                var wrappers = new SectorCommandWrappers(
+                GeometryLegacyCommands.AddPortal(
+                    new CommandArgs { Editor = editor, Window = null },
                     new SectorServices(new EditorAccessor(() => editor)),
                     (candidates, window) =>
                     {
@@ -449,8 +450,6 @@ public class SectorGroupTests
 
                         return answer(twin);
                     });
-
-                wrappers.AddPortal(new CommandArgs { Editor = editor, Window = null });
 
                 steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
                 portalToTwin = editor.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == twin);
@@ -497,7 +496,7 @@ public class SectorGroupTests
 
             try
             {
-                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                GeometryLegacyCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
             }
             catch (Exception exception)
             {
@@ -529,7 +528,7 @@ public class SectorGroupTests
                 editor.Configuration.Editor_RaiseConnectedDiagonalHalves = option;
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                GeometryLegacyCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
 
                 apex = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 2].Floor.XpZn;
                 steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
@@ -545,17 +544,17 @@ public class SectorGroupTests
     [TestMethod]
     public void TheCommandsThatTakeTheStepHeightOfTheEditorDoNothingForAStepHeightOfZero_NoStepNoToastAndNoException()
     {
-        // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the wrappers skip the change as the raise does.
-        (string Name, Action<SectorCommandWrappers, CommandArgs> Run)[] commands =
+        // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the legacy commands skip the change as the raise does.
+        (string Name, Action<CommandArgs> Run)[] commands =
         [
-            ("randomize", static (wrappers, args) => wrappers.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
-            ("realign", static (wrappers, args) => wrappers.Realign(args, SectorLayer.Floor)),
-            ("convert to quads", static (wrappers, args) => wrappers.ConvertToQuads(args, SectorLayer.Floor)),
-            ("smooth", static (wrappers, args) => wrappers.Smooth(args, SectorLayer.Floor)),
-            ("average", static (wrappers, args) => wrappers.Average(args, SectorLayer.Floor))
+            ("randomize", static args => GeometryLegacyCommands.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
+            ("realign", static args => GeometryLegacyCommands.Realign(args, SectorLayer.Floor)),
+            ("convert to quads", static args => GeometryLegacyCommands.ConvertToQuads(args, SectorLayer.Floor)),
+            ("smooth", static args => GeometryLegacyCommands.Smooth(args, SectorLayer.Floor)),
+            ("average", static args => GeometryLegacyCommands.Average(args, SectorLayer.Floor))
         ];
 
-        foreach ((string name, Action<SectorCommandWrappers, CommandArgs> run) in commands)
+        foreach ((string name, Action<CommandArgs> run) in commands)
         {
             int steps = -1;
             Exception? thrown = null;
@@ -568,7 +567,7 @@ public class SectorGroupTests
 
                 try
                 {
-                    run(SectorCommandWrappers.For(editor), new CommandArgs { Editor = editor, Window = null });
+                    run(new CommandArgs { Editor = editor, Window = null });
                 }
                 catch (Exception exception)
                 {
@@ -632,7 +631,7 @@ public class SectorGroupTests
         }
     }
 
-    // The legacy command calls the same core, so this compares the core with the wrapper over the same core: it proves how the selection and the clicks become arguments. That the
+    // The legacy command calls the same core, so this compares the core with the legacy command over the same core: it proves how the selection and the clicks become arguments. That the
     // legacy body still does what it did before the move is the business of the characterization goldens, which run through both drivers.
     [TestMethod]
     [DynamicData(nameof(Pairs), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]

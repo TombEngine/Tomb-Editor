@@ -103,7 +103,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
 
         // The editor has its own test of where a portal fits (the heights of both rooms over the area); the block takes only what the editor takes.
         if (from.CornerSelected(plan.Area))
-            throw new CommandRefusedException(EditorActions.PortalCornerMessage, PopupType.Warning);
+            throw new CommandRefusedException(SectorServices.PortalCornerMessage, PopupType.Warning);
 
         if (!PortalCandidates.Find(Level, from, plan.Area).Any(candidate => candidate.Item1 == plan.Direction && candidate.Item2 == to))
         {
