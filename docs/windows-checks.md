@@ -151,5 +151,6 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
 - By hand: select rooms with sectors selected (status bar, trigger list, sector panel show no stale area); delete the
   selected object and an item of a Ctrl-click group; bookmark an object, delete it, "Select bookmarked object"; New
   and Open level with an object, a texture, a chosen item and a bookmark set (panels show the new level, no
-  exception); undo/redo a room deletion; Alt-click an item; place a light after picking a palette color (a new level
-  starts with white lights).
+  exception); undo/redo a room deletion; Alt-click an item; place a light after picking a palette color (it takes the color); pick a
+  palette cell, New/Open level, place a light (it takes the color of the cell the palette panel shows selected); New
+  level with a light placement armed (cursor resets, no exception).

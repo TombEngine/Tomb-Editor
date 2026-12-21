@@ -103,7 +103,10 @@ namespace TombEditor
                     value.Rooms[0] = new Room(value, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions,
                                               Level.Settings.DefaultAmbientLight, "Room 0");
 
+                // Reset the state of the editor that was related to the old level, before the session changes, so the subscribers of the action still see the old level.
                 _levelSettingsWatcher?.StopReloading();
+                Action = null;
+                UndoManager?.ClearAll();
 
                 // The new level gets a session of its own, whose state (the selection and the picks) starts clean with the room that the level opens with, and the session
                 // of the old level ends. The bridge raises the legacy events of the picks and the object that changed with the session; the one of the rooms follows the
@@ -111,10 +114,6 @@ namespace TombEditor
                 var previousLevel = Level;
                 var previousRooms = SelectedRooms;
                 _sessions.Open(value);
-
-                // Reset the state of the editor that was related to the old level.
-                Action = null;
-                UndoManager?.ClearAll();
 
                 EditorEventRaised?.Invoke(new LevelChangedEvent { Previous = previousLevel, Current = value });
                 RaiseRoomSelectionEvent(previousRooms, SelectedRooms);
