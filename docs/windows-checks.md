@@ -467,3 +467,24 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   menu commands for files, the reference project and MAIN.SFX still ask as before. In TombIDE, rename the launcher,
   change its icon and set a splash picture through an agent while the Game page is open: the page and the list of
   projects follow; and the Rename Level dialog still offers the script entries when the studio answers.
+
+## Objects commands out of Command.cs
+- GF-03 (NOTES-GF-03.md, "Check on Windows"): the bodies of the Objects commands moved to `ObjectLegacyCommands`, and
+  the LevelSetup group claims `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`. Ids, titles, table order, keys
+  and cores are unchanged.
+- Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,
+  `DialogSkippedCommandTests`, `HotkeyLoaderTests` and `KeyBindings/*`.
+- Run `ObjectsCommandTests`, `LevelDataCommandTests`, `CommandGroupSeamTests`, `LegacyCommandContributorTests` and
+  `TombEditorAgentRulesTests`.
+- Keyboard layout dialog: the Objects commands are listed in the same order, with the same titles and keys.
+- By hand, the keys: T and Shift+T (add trigger, with the bookmarked object), N (rename), O (properties), Ctrl+T
+  (transform), Shift+arrows (rotate), Ctrl+R and Ctrl+Shift+R (rotate 5 and 45 degrees), Ctrl+arrows, Ctrl+PageUp and
+  Ctrl+PageDown (move), Ctrl+B (stamp), Ctrl+M (move Lara), Alt+O (split a sector object), V (box volume in the
+  selected area, TombEngine only), and the placement keys Alt+C, Alt+M, Alt+K, Alt+X, Alt+I, Alt+V and Shift+V.
+- By hand, the menus: Edit > Stamp object, Bookmark object, Select bookmarked object, Edit object properties; Items >
+  Add wad, Remove all wads, Reload all wads, Reload all sound catalogs, Add item > each kind, Add trigger, Locate item,
+  Move Lara here, Select all objects in selected area, Select floor below current object, Split sector based object on
+  selection, both static mesh color commands, Make quick itemgroup (TRNG), Copy object statistics
+  into clipboard (paste it), Generate Lua names for unnamed objects; the object color of the palette panel and the
+  ghost blocks of the sector options panel.
