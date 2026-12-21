@@ -1,7 +1,6 @@
 #nullable enable
 
-using System;
-using TombLib.LevelData.Analysis.Placeables;
+using TombLib.LevelData.Analysis.Playability;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Triggers;
@@ -34,15 +33,8 @@ public static class TriggerTypeDefaults
         return null;
     }
 
-    // The names of the classic slots vary ("Lock 1", "Slot 1 empty", "KEY_HOLE1"), so a hole is known by the name of the Tomb Engine slot that the catalog of its engine
-    // maps it to. A filled puzzle hole (PUZZLE_DONE) is not one: it takes no item.
+    // The names of the classic slots vary ("Lock 1", "Slot 1 empty", "KEY_HOLE1"), so a hole is known the way the quest analysis knows it, by the Tomb Engine slot that the
+    // catalog of its engine maps it to. A filled puzzle hole (PUZZLE_DONE) is not one: it takes no item.
     private static bool IsKeyOrPuzzleHole(TRVersion.Game version, uint typeId)
-    {
-        string? slot = version.Native() == TRVersion.Game.TombEngine
-            ? TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, typeId)
-            : PlaceableCategories.TombEngineSlotOf(version, typeId);
-
-        return slot is not null
-            && (slot.StartsWith("KEY_HOLE", StringComparison.OrdinalIgnoreCase) || slot.StartsWith("PUZZLE_HOLE", StringComparison.OrdinalIgnoreCase));
-    }
+        => QuestItem.Of(version, typeId) is { Role: QuestRole.Hole };
 }

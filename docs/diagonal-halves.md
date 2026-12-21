@@ -70,9 +70,9 @@ Counts below are from grep over TombLib, TombEditor and Tests, excluding `.claud
 | Editing | Room.cs 1869-1993, EditorActions.cs:124-380 (arrows), 2788-3090 (set/clear split), ToolHandler.cs:40-130 | route to a half (section 8) |
 | TEN compiler | Compilers/TombEngine/FloorData.cs:378-604; portal planes TombEngine/Rooms.cs:1471-1510 | explicit per-triangle planes |
 | Classic compiler | Compilers/FloorData.cs:815-1121; portal planes Compilers/Rooms.cs:1602-1630 | encode a constant step, warn otherwise |
-| Pathfinding | TombEngine/PathfindingDecompiled.cs:652-655; PathfindingDecompiled.cs:310-313, 854-857 | read heights per triangle (unverified how deep) |
+| Pathfinding | Compilers/Pathfinding/PathfindingGenerator.cs:405-450 (`GetHeight`, shared by classic and TEN) and 532 (`IsSteep`) | read heights per triangle (unverified how deep) |
 | IO/clipboard | Prj2Writer/Loader, TombEditor/SectorsClipboardData.cs:41-128 | new chunk, 2 values + flag |
-| Agent/analysis | Analysis/Spatial/SurfaceShape.cs:23-114 (`Of`, `HeightAt`, `IsSteep`, `WithGhost`), Commands/SectorCommandArguments.cs:245-258 `SurfaceHeights`, SectorReport | add the step half |
+| Agent/analysis | Analysis/SurfaceShape.cs (`Of`, `HeightAt`, `IsSteep`, `WithGhost`), Commands/SectorCommandArguments.cs:245-258 `SurfaceHeights`, SectorReport | add the step half |
 
 Proposed API (on `SectorSurface`; the "half" is a semantic name, not a face):
 
@@ -100,10 +100,9 @@ SurfaceHalf HalfOf(SectorFace face);                   // Floor/Floor_Triangle2 
 - Height queries use the plane of the triangle the point is in (floordata.cpp:199-214). So a step along the diagonal is native, at any height.
 - A step is detected by the triangles' planes differing in height at the sector centre (floordata.cpp:107-130). The code has a TODO: this misses steps whose two halves cross ("criss-cross") along the diagonal. It feeds the deflection off diagonal steps (lara_collide.cpp:54-59).
 - The collision mesh builds the step wall from per-triangle vertices (TEN Game/room.cpp ~399-430).
-- What Tomb Editor writes today (Compilers/TombEngine/FloorData.cs:492-604): two planes from three points each. For a diagonal step, `RoomSectorShape` (443-481) adds one constant `DiagonalStep` to the step half.
-  - The step half's collision plane is therefore a parallel copy of the main half's diagonal edge. It is flat only when the main half's two diagonal corners are equal.
-  - **This is an existing render/collision mismatch** for steps on sloped sectors.
-  - The new design writes the step half's real three corners. That fixes the mismatch and supports the feature, with no runtime or format change.
+- What Tomb Editor writes today (Compilers/TombEngine/FloorData.cs:549-645): two planes from three points each. For a diagonal step, `RoomSectorShape` (385-546) raises the step half by `DiagonalStepAtXn` and `DiagonalStepAtXp`, one for each corner on the diagonal.
+  - The step half's collision plane is therefore flat at the height of its apex, as the editor draws it, also on sloped sectors.
+  - The new design writes the step half's real three corners. That supports the feature, with no runtime or format change.
 
 ### TR3, TR4, TR5, TRNG (and TRX targets): supported within a range
 
@@ -123,9 +122,9 @@ SurfaceHalf HalfOf(SectorFace face);                   // Floor/Floor_Triangle2 
 - Supported cases:
   - **Supported:** a step that is the same height at both diagonal corners. Each half may slope away from the diagonal.
   - **Supported:** a diagonal wall whose floor half is sloped. The wall half's plane does not matter, so the shared diagonal values can be the floor half's.
-  - **Range:** offsets from -16 to +15 clicks, corner values from 0 to 15 clicks, both per sector. Past these the compiler already clamps and warns (`TriangleCollisionGetSigned`, 937-946).
+  - **Range:** offsets from -16 to +15 clicks, corner values from 0 to 15 clicks, both per sector. Past these the compiler already clamps and warns (`TriangleCollisionGetSigned` and `TriangleCollisionGetUnsigned`, FloorData.cs:995-1017).
   - **Not representable:** a step whose height differs between the two ends (a twisted step). Compile the closest constant step (the rounded average) and warn per sector. The render still shows the true shape.
-- Existing bug, unrelated to the feature: `TriangleCollisionGetUnsigned` (FloorData.cs:954) clamps with `Math.Max(Math.Min(Value, 0), 15)`, which always gives 15. It should be `Math.Clamp(Value, 0, 15)`.
+- `TriangleCollisionGetUnsigned` (FloorData.cs:1009) clamps the corner values with `Math.Clamp(Value, 0, 15)` and warns.
 - TRX: `SupportsSplits()` compares raw enum values (`ver >= Game.TR3`, Enumerations.cs:75-76). TR1X = 11 and TR2X = 12 therefore also get triangle entries, which TRX's shared code reads (floor_data.c:466-481).
 
 ### TR1/TR2 (original): not supported
@@ -291,7 +290,7 @@ Total: about 13-21 days.
 
 - The classic "constant step" conclusion is derived from the encoder (FloorData.cs) and the TRX decoder (floor_data.c, geometry.c). It was not tested in a TR3/TR4 engine. TRNG/TR5 were not checked; the owner says they behave the same.
 - TEN step detection (`IsSurfaceDiagonalStep`) uses the plane heights at the sector centre. A variable-height step will still be detected, because the invariant keeps the step on one side. Lara's deflection angle on steep or twisted steps was not tested.
-- The pathfinding emulation (`PathfindingDecompiled`, classic and TEN) was not traced in depth. It may need per-triangle heights for correct box heights near detached halves.
+- The pathfinding emulation (`PathfindingGenerator`, shared by classic and TEN) was not traced in depth. It may need per-triangle heights for correct box heights near detached halves.
 - All memory figures are estimates from field layouts, not profiler measurements. Texture and sound costs were not measured.
 - Today's compilers already produce a tilted collision plane for a "flat" step on a sloped sector (section 5). This was found by reading the code, not by running it. It is worth confirming in-game, since the new code changes TEN behaviour for such existing levels (for the better).
 - UX item 2 (Y/H on a sector with no split now detaching) changes what an old key does on plain sectors. It should be opt-in or confirmed.

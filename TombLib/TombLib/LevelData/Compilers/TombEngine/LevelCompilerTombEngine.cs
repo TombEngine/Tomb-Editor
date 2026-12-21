@@ -7,7 +7,6 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
-using TombLib.LevelData.SectorEnums;
 using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -419,23 +418,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
                 GetAllReachableRoomsDown(baseRoom, p.AdjoiningRoom);
             }
-        }
-
-        private void FindBottomFloor(ref Room room, ref int x, ref int z)
-        {
-            while (room.GetFloorRoomConnectionInfo(new VectorInt2(x, z)).TraversableType == Room.RoomConnectionType.FullPortal)
-            {
-                var sector = room.Sectors[x, z];
-                x += room.Position.X - sector.FloorPortal.AdjoiningRoom.Position.X;
-                z += room.Position.Z - sector.FloorPortal.AdjoiningRoom.Position.Z;
-                room = sector.FloorPortal.AdjoiningRoom;
-            }
-        }
-
-        private bool FindMonkeyFloor(Room room, int x, int z)
-        {
-            FindBottomFloor(ref room, ref x, ref z);
-            return room.Sectors[x, z].HasFlag(SectorFlags.Monkey);
         }
 
         private void PrepareItems()

@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
-using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.Checks;
 
@@ -36,8 +35,7 @@ public sealed class ReachabilityCheck : ILevelCheck
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
     {
-        Room? laraRoom = level.ExistingRooms.SelectMany(static room => room.Objects).OfType<MoveableInstance>()
-            .FirstOrDefault(static moveable => moveable.WadObjectId == WadMoveableId.Lara)?.Room;
+        Room? laraRoom = LaraStart.Of(level)?.Room;
 
         if (laraRoom is null)
             return [];

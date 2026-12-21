@@ -4,6 +4,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
@@ -305,6 +306,16 @@ public class PlayabilityAnalysisTests
             new[] { new RoomSector(level.West.Room, 7, 2), new RoomSector(level.East.Room, 0, 2) },
             DoorBlock.SectorsOf(door).ToArray(),
             "The portal sector behind the door, and the sector under the door in the room beyond, which is that room's portal back.");
+    }
+
+    [TestMethod]
+    public void TheAngleThatTurnsADoorToASideShutsThatSide()
+    {
+        foreach (Direction side in new[] { Direction.NegativeZ, Direction.NegativeX, Direction.PositiveZ, Direction.PositiveX })
+        {
+            Assert.AreEqual(side, DoorBlock.SideOf(DoorBlock.RotationOf(side)), side.ToString());
+            Assert.AreEqual(LevelSpace.OffsetOf(side), DoorBlock.OffsetOf(DoorBlock.RotationOf(side)), side.ToString());
+        }
     }
 
     [TestMethod]

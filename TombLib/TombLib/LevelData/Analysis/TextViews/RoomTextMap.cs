@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Wad;
 
@@ -292,7 +293,7 @@ public static class RoomTextMap
             return symbol switch
             {
                 'T' => sector.Triggers.Count > 0,
-                'D' => sector.HasFlag(SectorFlags.DeathFire) || sector.HasFlag(SectorFlags.DeathLava) || sector.HasFlag(SectorFlags.DeathElectricity),
+                'D' => MovementRules.IsDeadly(sector),
                 'M' => sector.HasFlag(SectorFlags.Monkey),
                 'C' => (sector.Flags & SectorFlags.ClimbAny) != SectorFlags.None,
                 'B' => sector.HasFlag(SectorFlags.Box),

@@ -52,24 +52,11 @@ public readonly record struct SurfaceShape(int XnZp, int XpZp, int XpZn, int XnZ
         => Math.Max(Math.Max(XnZp, XpZp), Math.Max(XpZn, XnZn));
 
     /// <summary>
-    /// Gets whether the surface is steep enough for Lara to slide on: it rises more than two clicks across the sector (or across the sloped triangle of a
-    /// diagonal step), the rule of <see cref="SectorSurface.HasSlope"/>.
+    /// Gets whether the surface is steep enough for Lara to slide on: a triangle of it tilts by more than two clicks along X or along Z (the flat triangle
+    /// of a diagonal step does not tilt), the rule of <see cref="SectorSurface.IsSlide"/>.
     /// </summary>
     public bool IsSteep
-    {
-        get
-        {
-            const int steepRise = 2 * Level.FullClickHeight;
-
-            if (DiagonalSplit == DiagonalSplit.None)
-                return Max - Min > steepRise;
-
-            SectorEdge corner = CornerOf(DiagonalSplit);
-            (SectorEdge first, SectorEdge second) = corner is SectorEdge.XnZp or SectorEdge.XpZn ? (SectorEdge.XnZn, SectorEdge.XpZp) : (SectorEdge.XnZp, SectorEdge.XpZn);
-
-            return Math.Abs(HeightOf(corner) - Math.Min(HeightOf(first), HeightOf(second))) > steepRise;
-        }
-    }
+        => SectorSurface.IsSlide(XnZp, XpZp, XpZn, XnZn, DiagonalSplit, SplitXEqualsZ, 2 * Level.FullClickHeight);
 
     /// <summary>Gets the height of a corner.</summary>
     /// <param name="corner">The corner.</param>

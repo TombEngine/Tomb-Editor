@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.Analysis.Playability;
 
@@ -57,16 +58,34 @@ public static class DoorBlock
     /// <param name="rotationY">The angle of the door, in degrees.</param>
     /// <returns>The step on X and Z, in sectors.</returns>
     public static VectorInt2 OffsetOf(float rotationY)
+        => LevelSpace.OffsetOf(SideOf(rotationY));
+
+    /// <summary>Gets the side of its sector that a door shuts, for its angle about the vertical axis.</summary>
+    /// <param name="rotationY">The angle of the door, in degrees.</param>
+    /// <returns>The side: negative Z at 0 degrees, negative X at 90, positive Z at 180 and positive X at any other angle.</returns>
+    public static Direction SideOf(float rotationY)
     {
         double angle = Math.Round(rotationY * (65536.0 / 360.0));
         int units = (int)Math.Max(0.0, Math.Min(ushort.MaxValue, angle));
 
         return units switch
         {
-            0 => new VectorInt2(0, -1),
-            32768 => new VectorInt2(0, 1),
-            16384 => new VectorInt2(-1, 0),
-            _ => new VectorInt2(1, 0)
+            0 => Direction.NegativeZ,
+            32768 => Direction.PositiveZ,
+            16384 => Direction.NegativeX,
+            _ => Direction.PositiveX
         };
     }
+
+    /// <summary>Gets the angle that turns a door to shut a side of its sector, the inverse of <see cref="SideOf"/>.</summary>
+    /// <param name="side">The side, one of the four axis directions.</param>
+    /// <returns>The angle about the vertical axis, in degrees.</returns>
+    public static float RotationOf(Direction side) => side switch
+    {
+        Direction.NegativeZ => 0.0f,
+        Direction.NegativeX => 90.0f,
+        Direction.PositiveZ => 180.0f,
+        Direction.PositiveX => 270.0f,
+        _ => throw new ArgumentOutOfRangeException(nameof(side), side, "A door shuts one of the four sides of its sector.")
+    };
 }

@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Linq;
 using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.Checks;
@@ -28,7 +27,7 @@ public sealed class LaraCheck : ILevelCheck
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
     {
-        MoveableInstance[] laras = [.. level.ExistingRooms.SelectMany(static room => room.Objects).OfType<MoveableInstance>().Where(static moveable => moveable.WadObjectId == WadMoveableId.Lara)];
+        MoveableInstance[] laras = [.. LaraStart.PlacedLaras(level)];
 
         if (laras.Length == 0)
         {

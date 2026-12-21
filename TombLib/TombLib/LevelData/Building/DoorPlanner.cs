@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Placeables;
+using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
 
@@ -69,7 +70,7 @@ public static class DoorPlanner
         if (clearance < profile.Headroom)
             notes.Add($"The doorway is {clearance} units high, so Lara crawls through it.");
 
-        return new DoorPlan(sector, blocks, DoorRotation(blocks), blocked, portal, clearance, notes);
+        return new DoorPlan(sector, blocks, DoorBlock.RotationOf(blocks), blocked, portal, clearance, notes);
     }
 
     /// <summary>Plans an object that hangs on a wall, such as a switch or a key hole.</summary>
@@ -131,16 +132,6 @@ public static class DoorPlanner
             throw new BuildRefusedException($"The moveable {id} is no {role}: the catalogs make it {category}, not {wanted}. placeables.list names the moveables of each category.");
         }
     }
-
-    // A door closes the sector its rotation points to: 0 negative Z, 90 negative X, 180 positive Z, 270 positive X.
-    private static float DoorRotation(Direction blocks) => blocks switch
-    {
-        Direction.NegativeZ => 0.0f,
-        Direction.NegativeX => 90.0f,
-        Direction.PositiveZ => 180.0f,
-        Direction.PositiveX => 270.0f,
-        _ => throw new ArgumentOutOfRangeException(nameof(blocks), blocks, "A door closes one of the four sides of its sector.")
-    };
 
     // An object on a wall faces the way Lara faces it: 0 positive Z, 90 positive X, 180 negative Z, 270 negative X.
     private static float FixtureRotation(Direction wall) => wall switch
