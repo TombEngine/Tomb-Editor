@@ -41,9 +41,10 @@ Every other call runs without a prompt.
 
 Every call of Tomb Editor that edits the level, `wads.add` among them, is one undo step named after its command
 ("Agent: " and the title of the command), so the user can take the work back step by step. `level.new` starts a new
-undo history. A query only reads, so it makes no step, and neither do `lights.relight`, `level.save` and
-`level.compile`: the baked lighting is not part of the undo history, and a save or a compile writes files and leaves
-the level as it was.
+undo history. A query only reads, so it makes no step, and neither do `lights.relight` and `level.save`: the baked
+lighting is not part of the undo history, and a save writes a file and leaves the level as it was. `level.compile`
+makes a step only when it fills in what the level settings lack (a sound catalog, the sounds, the stock samples or
+the TombEngine executable path, as Build level does); the game files that it writes are not part of the undo history.
 
 ## Start a level
 
