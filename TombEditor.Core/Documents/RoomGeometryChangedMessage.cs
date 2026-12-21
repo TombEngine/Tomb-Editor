@@ -7,4 +7,4 @@ namespace TombEditor.Documents;
 /// raised, lowered or reshaped. The textures, the properties and the objects of a room have messages of their own.
 /// </summary>
 /// <param name="Room">The room.</param>
-public sealed record RoomGeometryChangedMessage(Room Room);
+public sealed record RoomGeometryChangedMessage(Room Room) : ILevelChange;

@@ -10,4 +10,4 @@ namespace TombEditor.Documents;
 /// <param name="Room">The room of the object; for a removed object, the room that it was removed from.</param>
 /// <param name="Object">The object.</param>
 /// <param name="ChangeType">What happened to the object.</param>
-public sealed record ObjectChangedMessage(Room Room, ObjectInstance Object, ObjectChangeType ChangeType);
+public sealed record ObjectChangedMessage(Room Room, ObjectInstance Object, ObjectChangeType ChangeType) : ILevelChange;

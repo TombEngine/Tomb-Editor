@@ -37,11 +37,11 @@ public interface ILevelDocument
     /// among them (<see cref="LevelSessionChannel"/>).
     /// </summary>
     /// <typeparam name="TChange">
-    /// The type of the message, such as <see cref="RoomGeometryChangedMessage"/> or <see cref="ObjectChangedMessage"/>; the messenger delivers it to the recipients of that exact
-    /// type.
+    /// The type of the message, a change of the level (<see cref="ILevelChange"/>) such as <see cref="RoomGeometryChangedMessage"/> or <see cref="ObjectChangedMessage"/>; the
+    /// messenger delivers it to the recipients of that exact type.
     /// </typeparam>
     /// <param name="change">The message of the change.</param>
-    void Announce<TChange>(TChange change) where TChange : class;
+    void Announce<TChange>(TChange change) where TChange : class, ILevelChange;
 
     /// <summary>
     /// Applies new settings to the level. It sends <see cref="LevelSettingsAppliedMessage"/> with what the new settings changed, then marks the level as changed, then sends

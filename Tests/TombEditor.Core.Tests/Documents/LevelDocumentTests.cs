@@ -73,6 +73,30 @@ public sealed class LevelDocumentTests
     }
 
     [TestMethod]
+    public void OnlyTheChangeNoticesOfTheLevelCanBeAnnounced_SoAMessageAboutTheDocumentOrTheStatisticsMarksNothing()
+    {
+        string[] changes = typeof(ILevelChange).Assembly.GetTypes()
+            .Where(type => type.IsClass && typeof(ILevelChange).IsAssignableFrom(type))
+            .Select(type => type.Name)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        CollectionAssert.AreEqual(new[]
+        {
+            "AnimatedTexturesChangedMessage", "BumpmapsChangedMessage", "EventSetsChangedMessage", "GameVersionChangedMessage",
+            "LoadedImportedGeometriesChangedMessage", "LoadedScriptsChangedMessage", "LoadedSoundCatalogsChangedMessage", "LoadedTexturesChangedMessage",
+            "LoadedWadsChangedMessage", "MergedStaticsChangedMessage", "ObjectChangedMessage", "RoomGeometryChangedMessage", "RoomListChangedMessage",
+            "RoomPositionChangedMessage", "RoomPropertiesChangedMessage", "RoomSectorPropertiesChangedMessage", "RoomTextureChangedMessage", "TextureSoundsChangedMessage",
+        }, changes);
+
+        Type change = typeof(ILevelDocument).GetMethod(nameof(ILevelDocument.Announce))!.GetGenericArguments()[0];
+
+        CollectionAssert.Contains(change.GetGenericParameterConstraints(), typeof(ILevelChange), "Announce takes only a change of the level.");
+        Assert.IsFalse(typeof(ILevelChange).IsAssignableFrom(typeof(UnsavedChangesChangedMessage)));
+        Assert.IsFalse(typeof(ILevelChange).IsAssignableFrom(typeof(TombEditor.Statistics.LevelStatisticsChangedMessage)));
+    }
+
+    [TestMethod]
     public void AnApplyAnnouncesWhatChanged_ThenMarksTheLevel_ThenAnnouncesTheReplacedSettingsLast()
     {
         using var rig = new DocumentsRig();

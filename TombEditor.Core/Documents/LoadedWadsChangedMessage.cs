@@ -6,4 +6,4 @@ namespace TombEditor.Documents;
 /// </summary>
 /// <param name="WatchFiles">Whether the watcher of the level files watches the files of the new list; <see langword="false"/> when the files are watched already, as after a reload
 /// of one of them.</param>
-public sealed record LoadedWadsChangedMessage(bool WatchFiles);
+public sealed record LoadedWadsChangedMessage(bool WatchFiles) : ILevelChange;

@@ -57,7 +57,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         => SetUnsavedChanges(false);
 
     /// <inheritdoc/>
-    public void Announce<TChange>(TChange change) where TChange : class
+    public void Announce<TChange>(TChange change) where TChange : class, ILevelChange
     {
         if (_isDisposed)
             return;

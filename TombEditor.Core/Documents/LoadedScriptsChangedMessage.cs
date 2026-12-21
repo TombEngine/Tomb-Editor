@@ -3,4 +3,4 @@ namespace TombEditor.Documents;
 /// <summary>
 /// Sent by the level document of the current level session (<see cref="ILevelDocument.Announce{TChange}"/>) after the script of the level changed.
 /// </summary>
-public sealed record LoadedScriptsChangedMessage;
+public sealed record LoadedScriptsChangedMessage : ILevelChange;

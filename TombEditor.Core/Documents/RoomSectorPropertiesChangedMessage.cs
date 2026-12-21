@@ -7,4 +7,4 @@ namespace TombEditor.Documents;
 /// a flag such as monkey swing or climbing, or the kind of a sector.
 /// </summary>
 /// <param name="Room">The room.</param>
-public sealed record RoomSectorPropertiesChangedMessage(Room Room);
+public sealed record RoomSectorPropertiesChangedMessage(Room Room) : ILevelChange;

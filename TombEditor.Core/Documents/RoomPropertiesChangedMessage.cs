@@ -7,4 +7,4 @@ namespace TombEditor.Documents;
 /// reverberation, its alternate room or another setting of the room as a whole.
 /// </summary>
 /// <param name="Room">The room.</param>
-public sealed record RoomPropertiesChangedMessage(Room Room);
+public sealed record RoomPropertiesChangedMessage(Room Room) : ILevelChange;
