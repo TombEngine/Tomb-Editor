@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -191,7 +192,7 @@ namespace WadTool
         public bool SaveChanges(IWindowOwner? owner = null)  // No owner - no confirmation!
         {
             if (owner is not null && UserDialogs.Show(owner, "Do you really want to save changes to animations?", "Save changes",
-                                    DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return false;
 
             // Clear the old animations

@@ -1,6 +1,7 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using System.Text.RegularExpressions;
 using TestSupport;
@@ -662,7 +663,7 @@ public class RoomGroupTests
     public void MovingALockedRoomWithTheOldCommand_FollowsTheSettingAndTheAnswerOfTheQuestion()
     {
         // The small message: a toast, no question, nothing moves.
-        (string[] smallToasts, int smallQuestions, bool smallMoved, bool smallLocked) = RunLockedMove(small: true, answer: DialogChoice.Yes);
+        (string[] smallToasts, int smallQuestions, bool smallMoved, bool smallLocked) = RunLockedMove(small: true, answer: MessageBoxOutcome.Yes);
 
         Assert.IsTrue(smallToasts.Any(static toast => toast.Contains("Can't move rooms because some rooms are locked", StringComparison.Ordinal)), string.Join("; ", smallToasts));
         Assert.AreEqual(0, smallQuestions);
@@ -670,7 +671,7 @@ public class RoomGroupTests
         Assert.IsTrue(smallLocked);
 
         // The question answered with No: nothing moves, the room stays locked.
-        (string[] noToasts, int noQuestions, bool noMoved, bool noLocked) = RunLockedMove(small: false, answer: DialogChoice.No);
+        (string[] noToasts, int noQuestions, bool noMoved, bool noLocked) = RunLockedMove(small: false, answer: MessageBoxOutcome.No);
 
         Assert.AreEqual(0, noToasts.Length, string.Join("; ", noToasts));
         Assert.AreEqual(1, noQuestions);
@@ -678,7 +679,7 @@ public class RoomGroupTests
         Assert.IsTrue(noLocked);
 
         // The question answered with Yes: the room is unlocked and the command ends, as it always did; the next move goes.
-        (string[] yesToasts, int yesQuestions, bool yesMoved, bool yesLocked) = RunLockedMove(small: false, answer: DialogChoice.Yes);
+        (string[] yesToasts, int yesQuestions, bool yesMoved, bool yesLocked) = RunLockedMove(small: false, answer: MessageBoxOutcome.Yes);
 
         Assert.AreEqual(0, yesToasts.Length, string.Join("; ", yesToasts));
         Assert.AreEqual(1, yesQuestions);
@@ -777,7 +778,7 @@ public class RoomGroupTests
         return (toasts, roomsAfter - roomsBefore, failure);
     }
 
-    private static (string[] Toasts, int Questions, bool Moved, bool Locked) RunLockedMove(bool small, DialogChoice answer)
+    private static (string[] Toasts, int Questions, bool Moved, bool Locked) RunLockedMove(bool small, MessageBoxOutcome answer)
     {
         int questions = 0;
         bool moved = false;

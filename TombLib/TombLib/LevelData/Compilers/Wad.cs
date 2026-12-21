@@ -272,7 +272,7 @@ namespace TombLib.LevelData.Compilers
 			
 			// First thing build frames
 			ReportProgress(5, "Building meshes and animations");
-            var animationDictionary = new Dictionary<WadAnimation, AnimationTr4HelperData>(new ReferenceEqualityComparer<WadAnimation>());
+            var animationDictionary = new Dictionary<WadAnimation, AnimationTr4HelperData>(ReferenceEqualityComparer.Instance);
             foreach (WadMoveable moveable in moveables.Values)
                 foreach (var animation in moveable.Animations)
                 {

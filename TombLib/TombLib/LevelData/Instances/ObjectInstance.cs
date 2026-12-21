@@ -582,27 +582,15 @@ namespace TombLib.LevelData
         {
             return obj.RotationY * (float)(Math.PI / 180.0);
         }
-        public static void SetRotationYRadians(this IRotateableY obj, float value)
-        {
-            obj.RotationY = value * (float)(180.0 / Math.PI);
-        }
 
         public static float GetRotationXRadians(this IRotateableYX obj)
         {
             return obj.RotationX * (float)(Math.PI / 180.0);
         }
-        public static void SetRotationXRadians(this IRotateableYX obj, float value)
-        {
-            obj.RotationX = value * (float)(180.0 / Math.PI);
-        }
 
         public static float GetRotationRollRadians(this IRotateableYXRoll obj)
         {
             return obj.Roll * (float)(Math.PI / 180.0);
-        }
-        public static void SetRotationRollRadians(this IRotateableYXRoll obj, float value)
-        {
-            obj.Roll = value * (float)(180.0 / Math.PI);
         }
 
         public static Vector3 GetDirection(this IRotateableYX obj)

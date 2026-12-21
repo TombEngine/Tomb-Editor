@@ -2,6 +2,7 @@
 
 using Clipboard = System.Windows.Clipboard;
 using Keys = TombLib.Input.EditorKey;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -797,7 +798,7 @@ namespace TombEditor
                 var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room));
 
                 if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
-                                       "Delete all missing objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
+                                       "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
                 {
                     foreach (var room in args.Editor.Level.ExistingRooms)
                     {
@@ -818,7 +819,7 @@ namespace TombEditor
             {
                 // The command deletes no room, so the triggers of the selected rooms that point at a deleted object go too, and the question says so.
                 if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
-                                       "Delete all objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
+                                       "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
                 {
 
                     foreach (var room in args.Editor.SelectedRooms)
@@ -838,7 +839,7 @@ namespace TombEditor
             AddCommand("DeleteAllTriggers", "Delete triggers in selected rooms", CommandType.Edit, delegate (CommandArgs args)
             {
                 if (UserDialogs.Show(args.Window, "Do you want to delete all triggers in selected rooms? This action can't be undone.",
-                                       "Delete all triggers", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
+                                       "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
                 {
                     foreach (var room in args.Editor.SelectedRooms)
                     {
@@ -1227,7 +1228,7 @@ namespace TombEditor
                     {
                         if (UserDialogs.Show(args.Window,
                                 "There is already a file at \"" + pngFilePath + "\". Continue and overwrite the file?",
-                                "File already exists", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
+                                "File already exists", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != MessageBoxOutcome.Yes)
                             return;
                     }
 
@@ -2021,7 +2022,7 @@ namespace TombEditor
             AddCommand("DeleteAllLights", "Delete lights in selected rooms", CommandType.Edit, delegate (CommandArgs args)
             {
                 if (UserDialogs.Show(args.Window, "Do you want to delete all lights in level? This action can't be undone.",
-                                   "Delete all lights", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                                   "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
                     return;
 
                 foreach (var room in args.Editor.SelectedRooms)

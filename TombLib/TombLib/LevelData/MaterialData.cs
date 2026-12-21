@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Globalization;
 using System.IO;
-using System.Numerics;
 using System.Xml.Serialization;
 using TombLib.Utils;
 
@@ -184,29 +183,12 @@ namespace TombLib.LevelData
 			return MaterialCatalog.GetDefinition(Type);
 		}
 
-		public Vector4 GetPropertyVector(int index)
-		{
-			var property = GetPropertyDefinition(index);
-			if (property == null || property.Type == MaterialPropertyType.None)
-				return Vector4.Zero;
-
-			return MaterialCatalog.UnboxValue(property.Type, Properties[index]);
-		}
-
 		public MaterialPropertyDefinition GetPropertyDefinition(int index)
 		{
 			if (index < 0 || index >= PropertyCount)
 				return null;
 
 			return GetMaterialDefinition().Properties[index];
-		}
-
-		public void SetPropertyValue(int index, string value)
-		{
-			if (index < 0 || index >= PropertyCount)
-				return;
-
-			Properties[index] = value ?? string.Empty;
 		}
 
 		public void Normalize()

@@ -45,11 +45,6 @@ namespace TombLib.LevelData.Compilers.Util
         {
             public ushort OutputTextureID;
             public VectorInt2 Pos;
-            public void TransformTexCoord(ref ushort TexCoordX, ref ushort TexCoordY)
-            {
-                TexCoordX += (ushort)(256 * Pos.X);
-                TexCoordY += (ushort)(256 * Pos.Y);
-            }
         }
 
         private struct TextureComparer : IComparer<int>

@@ -68,7 +68,6 @@ internal static class TombLibLayerExceptions
         new(PlatformApi.MicrosoftWin32, "Reads the install locations of the legacy tools from the registry.", "Utils/LegacyInstallLocator.cs"),
 
         new(PlatformApi.NativeInterop, "Hands the command line to a running instance through a window message.", "Utils/SingleInstanceManagement.cs"),
-        new(PlatformApi.NativeInterop, "Drives the taskbar progress and flashes the window through user32 and COM.", "Utils/TaskbarProgress.cs"),
     ];
 
     /// <summary>
@@ -82,9 +81,9 @@ internal static class TombLibLayerExceptions
         "Utils/Hash.cs", "Utils/IDialogDescription.cs", "Utils/IProgressReporter.cs", "Utils/ImageC.cs", "Utils/ImageQuantizer.cs", "Utils/LZ4.cs",
         "Utils/LegacyInstallLocator.cs", "Utils/Levenshtein.cs", "Utils/Logging.cs", "Utils/MathC.cs", "Utils/NaturalComparer.cs",
         "Utils/OldInstallScanner.cs", "Utils/PathC.cs", "Utils/PngWriter.cs", "Utils/PopupEnums.cs", "Utils/RecentFileList.cs", "Utils/RectPacker.cs",
-        "Utils/RectPackerTree.cs", "Utils/RectTransformation.cs", "Utils/ReferenceEqualityComparer.cs", "Utils/ScriptingUtils.cs", "Utils/ShellLauncher.cs",
-        "Utils/SingleInstanceManagement.cs", "Utils/SuiteDataMigration.cs", "Utils/SuiteUserData.cs", "Utils/Swap.cs", "Utils/TaskbarProgress.cs",
-        "Utils/TextExtensions.cs", "Utils/Texture.cs", "Utils/Undo.cs", "Utils/Vector3SimdMath.cs", "Utils/VertexNormalAverageHelper.cs",
+        "Utils/RectPackerTree.cs", "Utils/RectTransformation.cs", "Utils/ScriptingUtils.cs", "Utils/ShellLauncher.cs",
+        "Utils/SingleInstanceManagement.cs", "Utils/SuiteDataMigration.cs", "Utils/SuiteUserData.cs", "Utils/Swap.cs",
+        "Utils/TextExtensions.cs", "Utils/Texture.cs", "Utils/Undo.cs", "Utils/VertexNormalAverageHelper.cs",
         "Utils/XmlUtils.cs", "Utils/ZLib.cs",
     };
 }

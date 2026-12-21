@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
 using TombLib.Services;
 using TombLib.Wad;
@@ -20,8 +21,8 @@ public interface IWadToolDialogs
     IWindowOwner Owner { get; }
 
     /// <summary>Asks whether the changes of the destination should be saved before the wad is replaced or the program closes.</summary>
-    /// <returns><see cref="DialogChoice.Yes"/> to save, <see cref="DialogChoice.No"/> to discard and <see cref="DialogChoice.Cancel"/> to stop.</returns>
-    DialogChoice AskToSaveChanges();
+    /// <returns><see cref="MessageBoxOutcome.Yes"/> to save, <see cref="MessageBoxOutcome.No"/> to discard and <see cref="MessageBoxOutcome.Cancel"/> to stop.</returns>
+    MessageBoxOutcome AskToSaveChanges();
 
     /// <summary>Asks whether the selected objects should be deleted.</summary>
     /// <returns><see langword="true"/> when the user agrees.</returns>
@@ -48,8 +49,8 @@ public interface IWadToolDialogs
 
     /// <summary>Asks whether an occupied slot of the destination should be replaced by the object that is copied into it.</summary>
     /// <param name="question">The text of the question, which names the slot.</param>
-    /// <returns><see cref="DialogChoice.Yes"/> to replace, <see cref="DialogChoice.No"/> to choose another slot and <see cref="DialogChoice.Cancel"/> to stop.</returns>
-    DialogChoice AskReplaceOccupiedSlot(string question);
+    /// <returns><see cref="MessageBoxOutcome.Yes"/> to replace, <see cref="MessageBoxOutcome.No"/> to choose another slot and <see cref="MessageBoxOutcome.Cancel"/> to stop.</returns>
+    MessageBoxOutcome AskReplaceOccupiedSlot(string question);
 
     /// <summary>Asks whether the character object of a legacy wad, which the newer engine cannot use, should be replaced by the one of the reference wad when it is copied.</summary>
     /// <returns><see langword="true"/> to replace it.</returns>

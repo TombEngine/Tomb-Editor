@@ -324,7 +324,7 @@ public sealed class RoomStructureSnapshot
     /// Describes how the snapshot treats each instance field of a type, including fields of its base types,
     /// as sorted lines of the form <c>Type.Field: Kind</c>. Used by the guard test, so that a new field is a deliberate decision.
     /// </summary>
-    public static IReadOnlyList<string> DescribeFields(Type type)
+    internal static IReadOnlyList<string> DescribeFields(Type type)
         => GetLayout(type)
             .Select(field => $"{field.Info.DeclaringType?.Name}.{field.Name}: {field.Kind}")
             .OrderBy(line => line, StringComparer.Ordinal)

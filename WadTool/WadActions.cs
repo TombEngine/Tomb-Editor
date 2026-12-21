@@ -2,6 +2,7 @@
 
 using LevelFileDialog = TombLib.WPF.Services.LevelFileDialog;
 using Microsoft.Win32;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -535,7 +536,7 @@ namespace WadTool
                 // Ask for the new slot
                 do
                 {
-                    DialogChoice dialogResult;
+                    MessageBoxOutcome dialogResult;
                     if (askConfirm)
                     {
                         string question = "The id " + newIds[i].ToString(destinationWad.GameVersion) + " is already occupied in the destination wad.\n" +
@@ -545,17 +546,17 @@ namespace WadTool
                     }
                     else
                     {
-                        dialogResult = DialogChoice.No;
+                        dialogResult = MessageBoxOutcome.No;
                     }
 
                     // From this time, always ask for confirm
                     askConfirm = true;
 
-                    if (dialogResult == DialogChoice.Cancel)
+                    if (dialogResult == MessageBoxOutcome.Cancel)
                     {
                         return null;
                     }
-                    else if (dialogResult == DialogChoice.No)
+                    else if (dialogResult == MessageBoxOutcome.No)
                     {
                         IEnumerable<uint>? allowedSlots = null;
                         if (newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out filteredSlots))

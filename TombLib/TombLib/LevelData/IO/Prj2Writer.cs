@@ -124,8 +124,8 @@ namespace TombLib.LevelData.IO
             {
                 _settings = settings;
                 ImportedGeometries = new Dictionary<ImportedGeometry, int>(new ImportedGeometryComparer(_settings));
-                LevelTextures = new Dictionary<LevelTexture, int>(new ReferenceEqualityComparer<LevelTexture>());
-                VolumeEventSets = new Dictionary<VolumeEventSet, int>(new ReferenceEqualityComparer<VolumeEventSet>());
+                LevelTextures = new Dictionary<LevelTexture, int>(ReferenceEqualityComparer.Instance);
+                VolumeEventSets = new Dictionary<VolumeEventSet, int>(ReferenceEqualityComparer.Instance);
             }
 
             public Dictionary<ImportedGeometry, int> ImportedGeometries { get; private set; }

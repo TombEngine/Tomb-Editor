@@ -42,7 +42,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             }
         }
 
-        private readonly Dictionary<Room, TombEngineRoom> _tempRooms = new Dictionary<Room, TombEngineRoom>(new ReferenceEqualityComparer<Room>());
+        private readonly Dictionary<Room, TombEngineRoom> _tempRooms = new Dictionary<Room, TombEngineRoom>(ReferenceEqualityComparer.Instance);
 
         private readonly ScriptIdTable<IHasScriptID> _scriptingIdsTable;
         private readonly List<ushort> _floorData = new List<ushort>();
@@ -168,7 +168,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             ReportProgress(40, "Building sound sources");
 
-            _soundSourcesTable = new Dictionary<SoundSourceInstance, int>(new ReferenceEqualityComparer<SoundSourceInstance>());
+            _soundSourcesTable = new Dictionary<SoundSourceInstance, int>(ReferenceEqualityComparer.Instance);
 
             foreach (var room in _level.ExistingRooms)
                 foreach (var obj in room.Objects.OfType<SoundSourceInstance>())
@@ -231,9 +231,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 int camID = 0;
                 int flybyID = 0;
 
-                _cameraTable = new Dictionary<CameraInstance, int>(new ReferenceEqualityComparer<CameraInstance>());
-                _sinkTable = new Dictionary<SinkInstance, int>(new ReferenceEqualityComparer<SinkInstance>());
-                _flybyTable = new Dictionary<FlybyCameraInstance, int>(new ReferenceEqualityComparer<FlybyCameraInstance>());
+                _cameraTable = new Dictionary<CameraInstance, int>(ReferenceEqualityComparer.Instance);
+                _sinkTable = new Dictionary<SinkInstance, int>(ReferenceEqualityComparer.Instance);
+                _flybyTable = new Dictionary<FlybyCameraInstance, int>(ReferenceEqualityComparer.Instance);
 
                 foreach (var room in _level.ExistingRooms)
                 {
@@ -424,8 +424,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             ReportProgress(42, "Building items table");
 
-            _moveablesTable = new Dictionary<MoveableInstance, int>(new ReferenceEqualityComparer<MoveableInstance>());
-            _aiObjectsTable = new Dictionary<MoveableInstance, int>(new ReferenceEqualityComparer<MoveableInstance>());
+            _moveablesTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
+            _aiObjectsTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
 
             bool laraPlaced = false;
 

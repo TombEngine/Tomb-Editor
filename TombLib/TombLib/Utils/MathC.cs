@@ -59,9 +59,6 @@ namespace TombLib
         public static Vector4 Ceiling(Vector4 v) => new Vector4((float)Math.Ceiling(v.X), (float)Math.Ceiling(v.Y), (float)Math.Ceiling(v.Z), (float)Math.Ceiling(v.W));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Vector2 RoundToHalf(Vector2 v) => Round(v * 2.0f) / 2.0f;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float NormalizeAngle(float a) => a < 0 ? (a % 360.0f) + 360.0f : (a >= 360.0f ? a % 360.0f : a);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2 NormalizeAngle(Vector2 v) => new Vector2(NormalizeAngle(v.X), NormalizeAngle(v.Y));
@@ -152,17 +149,6 @@ namespace TombLib
         }
 
         /// <summary>
-        /// Determines whether the specified value is close to one (1.0f).
-        /// </summary>
-        /// <param name="a">The floating value.</param>
-        /// <returns><c>true</c> if the specified value is close to one (1.0f); otherwise, <c>false</c>.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool IsOne(float a)
-        {
-            return IsZero(a - 1.0f);
-        }
-
-        /// <summary>
         /// Determines if value is power of two or not.
         /// </summary>
         /// <param name="x">The value.</param>
@@ -173,26 +159,6 @@ namespace TombLib
             var intX = (int)x;
             if (x != intX) return false;
             return (intX != 0) && ((intX & (intX - 1)) == 0);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int NextPowerOf2(int x)
-        {
-            if (x < 2)
-            {
-                return 1;
-            }
-            return (int)Math.Pow(2, (int)Math.Log(x - 1, 2) + 1);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int PrevPowerOf2(int x)
-        {
-            if (x < 1)
-            {
-                return 1;
-            }
-            return (int)Math.Pow(2, (int)Math.Log(x, 2));
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -258,33 +224,9 @@ namespace TombLib
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Matrix4x4 Matrix4x4CreateOrthographicLH(float width, float height, float zNearPlane, float zFarPlane)
-        {
-            return Matrix4x4ChangeHandedness(Matrix4x4.CreateOrthographic(width, height, zNearPlane, zFarPlane));
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Matrix4x4 Matrix4x4CreateOrthographicOffCenterLH(float left, float right, float bottom, float top, float zNearPlane, float zFarPlane)
-        {
-            return Matrix4x4ChangeHandedness(Matrix4x4.CreateOrthographicOffCenter(left, right, bottom, top, zNearPlane, zFarPlane));
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Matrix4x4 Matrix4x4CreatePerspectiveLH(float width, float height, float nearPlaneDistance, float farPlaneDistance)
-        {
-            return Matrix4x4ChangeHandedness(Matrix4x4.CreatePerspective(width, height, nearPlaneDistance, farPlaneDistance));
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix4x4 Matrix4x4CreatePerspectiveFieldOfViewLH(float fieldOfView, float aspectRatio, float nearPlaneDistance, float farPlaneDistance)
         {
             return Matrix4x4ChangeHandedness(Matrix4x4.CreatePerspectiveFieldOfView(fieldOfView, aspectRatio, nearPlaneDistance, farPlaneDistance));
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Matrix4x4 Matrix4x4CreatePerspectiveOffCenterLH(float left, float right, float bottom, float top, float nearPlaneDistance, float farPlaneDistance)
-        {
-            return Matrix4x4ChangeHandedness(Matrix4x4.CreatePerspectiveOffCenter(left, right, bottom, top, nearPlaneDistance, farPlaneDistance));
         }
 
         // Code taken from Wikipedia:
@@ -327,65 +269,6 @@ namespace TombLib
             double yaw = Math.Atan2(siny, cosy);
 
             return new Vector3((float)pitch, (float)yaw, (float)roll);
-        }
-
-        // Alternative version of quat2euler by EPopov (from TRViewer source)
-        public static Vector3 QuaternionToEulerAlternative(Quaternion Quat)
-        {
-            double fX = Quat.X;
-            double fY = Quat.Y;
-            double fZ = Quat.Z;
-            double fW = Quat.W;
-
-            Vector3 result;
-
-            double fR00 = (double)(1.0d - 2.0d * fY * fY - 2.0d * fZ * fZ);
-            double fR01 = (double)(2.0d * fX * fY + 2.0d * fW * fZ);
-            double fR02 = (double)(2.0d * fX * fZ - 2.0d * fW * fY);
-            double fR10 = (double)(2.0d * fX * fY - 2.0d * fW * fZ);
-            double fR11 = (double)(1.0d - 2.0d * fX * fX - 2.0d * fZ * fZ);
-            double fR12 = (double)(2.0d * fY * fZ + 2.0d * fW * fX);
-            double fR20 = (double)(2.0d * fX * fZ + 2.0d * fW * fY);
-            double fR21 = (double)(2.0d * fY * fZ - 2.0d * fW * fX);
-            double fR22 = (double)(1.0d - 2.0d * fX * fX - 2.0d * fY * fY);
-
-            result.X = -(float)Math.Asin(fR21);
-
-            if (result.X < Math.PI / 2.0)
-            {
-                if (result.X > -Math.PI / 2.0)
-                {
-                    result.Z = (float)Math.Atan2(fR01, fR11);
-                    result.Y = (float)Math.Atan2(fR20, fR22);
-                }
-                else
-                {
-                    result.Z = -(float)Math.Atan2(-fR02, fR00);
-                    result.Y = 0.0f;
-                }
-            }
-            else
-            {
-                result.Z = (float)Math.Atan2(fR02, fR00);
-                result.Y = 0.0f;
-            }
-
-            return result;
-        }
-
-        // A replica of phd_GetVectorAngles. Needed for cine frames calculation and maybe
-        // some other operations in TE.
-        public static Vector3 GetVectorAngles(Vector3 v1, Vector3 v2)
-        {
-            var dirVector = v1 - v2;
-            var angle = (float)Math.Atan2(dirVector.X, dirVector.Z);
-            var matrix = Matrix4x4.CreateRotationY(-angle);
-            var transformedVector = Vector3.Transform(dirVector, matrix);
-
-            var xRot = RadToDeg(angle);
-            var yRot = RadToDeg((float)-Math.Atan2(dirVector.Y, transformedVector.Z));
-
-            return new Vector3(xRot, yRot, 0); // Roll is null in phd math
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -23,7 +23,7 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
 
     public int Calls { get; private set; }
 
-    public DialogChoice SaveAnswer { get; set; } = DialogChoice.No;
+    public MessageBoxOutcome SaveAnswer { get; set; } = MessageBoxOutcome.No;
 
     public string? OpenPath { get; set; }
 
@@ -40,7 +40,7 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
     public Queue<IWadObjectId?> SlotAnswers { get; } = new();
 
     /// <summary>Gets the answers to the question about an occupied slot, in order; an empty queue cancels.</summary>
-    public Queue<DialogChoice> ReplaceAnswers { get; } = new();
+    public Queue<MessageBoxOutcome> ReplaceAnswers { get; } = new();
 
     /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
     public Action? OnShowMeshEditor { get; set; }
@@ -51,7 +51,7 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
 
     public IWindowOwner Owner { get; } = new NoOwner();
 
-    public DialogChoice AskToSaveChanges()
+    public MessageBoxOutcome AskToSaveChanges()
     {
         Count(nameof(AskToSaveChanges));
 
@@ -86,11 +86,11 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
         return SlotAnswers.Count == 0 ? null : SlotAnswers.Dequeue();
     }
 
-    public DialogChoice AskReplaceOccupiedSlot(string question)
+    public MessageBoxOutcome AskReplaceOccupiedSlot(string question)
     {
         Count(nameof(AskReplaceOccupiedSlot));
 
-        return ReplaceAnswers.Count == 0 ? DialogChoice.Cancel : ReplaceAnswers.Dequeue();
+        return ReplaceAnswers.Count == 0 ? MessageBoxOutcome.Cancel : ReplaceAnswers.Dequeue();
     }
 
     public bool AskReplaceIncompatibleLara()

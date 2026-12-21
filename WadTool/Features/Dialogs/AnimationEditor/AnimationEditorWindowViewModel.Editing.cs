@@ -1,9 +1,9 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using TombLib.Graphics;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
@@ -140,7 +140,7 @@ public partial class AnimationEditorWindowViewModel
         if (prompt &&
             UserDialogs.Show(Owner, "Do you really want to delete frame" +
                 (_timeline.SelectionSize == 1 ? " " + _timeline.Value : "s " + _timeline.Selection.X + "-" + _timeline.Selection.Y) + "?",
-                "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
 
         if (undo) _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
@@ -273,7 +273,7 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.CurrentAnim is null) return;
         if (UserDialogs.Show(Owner, "Do you really want to delete '" + _editor.CurrentAnim.WadAnimation.Name + "'?",
-                "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
         DeleteAnimationCore(_editor.CurrentAnim);
     }

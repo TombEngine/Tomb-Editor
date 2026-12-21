@@ -5,6 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.UserPipes;
 using System;
 using System.IO;
@@ -16,7 +17,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using TestSupport;
-using TombLib.Services;
 using TombLib.Theming.Wpf;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
@@ -466,7 +466,7 @@ public class WadToolAgentSwitchTests
 
             host.Tool.DestinationWad = wad;
             host.Tool.ToggleUnsavedChanges(true);
-            host.Dialogs.SaveAnswer = DialogChoice.No;
+            host.Dialogs.SaveAnswer = MessageBoxOutcome.No;
             host.Dialogs.OnAsked = request =>
             {
                 if (request == nameof(IWadToolDialogs.AskToSaveChanges))
@@ -498,7 +498,7 @@ public class WadToolAgentSwitchTests
             host.Tool.SourceWad = source;
             host.Tool.ToggleUnsavedChanges(false);
             host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(37)]);
-            host.Dialogs.ReplaceAnswers.Enqueue(DialogChoice.Yes);
+            host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
             host.Dialogs.OnAsked = request =>
             {
                 if (request == nameof(IWadToolDialogs.AskReplaceOccupiedSlot))

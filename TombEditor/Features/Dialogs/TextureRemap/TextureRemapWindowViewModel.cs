@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -11,7 +12,6 @@ using System.Threading.Tasks;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -240,7 +240,7 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
     {
         if (SourceTexture is null || DestinationTexture is null)
         {
-            UserDialogs.Show(_localizationService["MissingTextureMessage"], _localizationService["MissingTextureTitle"], icon: DialogIcon.Warning);
+            UserDialogs.Show(_localizationService["MissingTextureMessage"], _localizationService["MissingTextureTitle"], icon: MessageBoxIcon.Warning);
             return;
         }
 

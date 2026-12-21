@@ -137,24 +137,9 @@ namespace TombLib.IO
             return LEB128.ReadInt(_reader);
         }
 
-        public uint ReadChunkUInt(long length)
-        {
-            return LEB128.ReadUInt(_reader);
-        }
-
         public short ReadChunkShort(long length)
         {
             return LEB128.ReadShort(_reader);
-        }
-
-        public ushort ReadChunkUshort(long length)
-        {
-            return LEB128.ReadUShort(_reader);
-        }
-
-        public sbyte ReadChunkSByte(long length)
-        {
-            return LEB128.ReadSByte(_reader);
         }
 
         public byte ReadChunkByte(long length)
@@ -176,14 +161,6 @@ namespace TombLib.IO
                 return _reader.ReadSingle();
             else
                 return (float)_reader.ReadDouble();
-        }
-
-        public double ReadChunkDouble(long length)
-        {
-            if (length < 8)
-                return _reader.ReadSingle();
-            else
-                return _reader.ReadDouble();
         }
 
         public Vector2 ReadChunkVector2(long length)

@@ -347,31 +347,6 @@ namespace TombLib.Wad
             0x64, 0x61, 0x74, 0x61, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
         });
 
-        public static WadSample ReadSound(string soundName, bool ignoreMissingSounds, string wadPath, List<string> wadSoundPaths)
-        {
-            string path = LookupSound(soundName, ignoreMissingSounds, wadPath, wadSoundPaths);
-            if (string.IsNullOrEmpty(path))
-                return NullSample;
-
-            // Try opening sound
-            try
-            {
-                using (var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                {
-                    byte[] result = new byte[checked((int)fileStream.Length)];
-                    fileStream.Read(result, 0, result.GetLength(0));
-                    return new WadSample(path, result);
-                }
-            }
-            catch (Exception exc)
-            {
-                logger.Warn(exc, "Unable to load sound '" + soundName + "'.");
-                if (ignoreMissingSounds)
-                    return NullSample;
-                throw;
-            }
-        }
-
         public static SortedDictionary<int, WadSample> CompileSamples(List<WadSoundInfo> soundMap, LevelSettings settings, bool onlyIndexed, IProgressReporter reporter)
         {
             bool temp;

@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -50,12 +51,12 @@ public sealed class WadToolDialogs : IWadToolDialogs
         => _slot.Window?.Window.GetWin32Window() ?? NoOwner.Instance;
 
     /// <inheritdoc />
-    public DialogChoice AskToSaveChanges()
-        => UserDialogs.Show(Owner, "You have unsaved changes. Do you want to save changes?", "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+    public MessageBoxOutcome AskToSaveChanges()
+        => UserDialogs.Show(Owner, "You have unsaved changes. Do you want to save changes?", "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
 
     /// <inheritdoc />
     public bool ConfirmDeleteObjects()
-        => UserDialogs.Show(Owner, "Do you really want to delete selected objects?", "Delete objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes;
+        => UserDialogs.Show(Owner, "Do you really want to delete selected objects?", "Delete objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes;
 
     /// <inheritdoc />
     public string? PickWadToOpen(string? previousPath, bool destination)
@@ -76,8 +77,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
     }
 
     /// <inheritdoc />
-    public DialogChoice AskReplaceOccupiedSlot(string question)
-        => UserDialogs.Show(Owner, question, "Occupied slot", DialogButtons.YesNoCancel, DialogIcon.Question);
+    public MessageBoxOutcome AskReplaceOccupiedSlot(string question)
+        => UserDialogs.Show(Owner, question, "Occupied slot", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
 
     /// <inheritdoc />
     public bool AskReplaceIncompatibleLara()
@@ -85,8 +86,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
             Owner,
             "You are trying to copy incompatible Lara object from legacy wad to TEN wad. \nReplace it with compatible Lara object from reference wad?",
             "Incompatible Lara object",
-            DialogButtons.YesNo,
-            DialogIcon.Question) == DialogChoice.Yes;
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question) == MessageBoxOutcome.Yes;
 
     /// <inheritdoc />
     public void WarnReferenceWadMissing()
@@ -94,8 +95,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
             Owner,
             "Reference wad can't be loaded.\nCopying original Lara object which is incompatible with TEN.",
             "Incompatible Lara object",
-            DialogButtons.OK,
-            DialogIcon.Warning);
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
 
     /// <inheritdoc />
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)

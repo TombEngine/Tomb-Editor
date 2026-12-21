@@ -36,14 +36,15 @@ public class BrowseFolderDialog : IDisposable
     /// <summary>
     /// Shows the native folder picker with the specified owner.
     /// </summary>
-    public DialogChoice ShowDialog(IWindowOwner? owner)
+    /// <returns>True when a folder was picked; <see cref="Folder"/> then holds its path.</returns>
+    public bool ShowDialog(IWindowOwner? owner)
     {
         var dialog = (NativeMethods.IFileDialog)new NativeMethods.FileOpenDialogRCW();
 
         try
         {
             Configure(dialog);
-            return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK ? ReadSelection(dialog) : DialogChoice.Cancel;
+            return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK && ReadSelection(dialog);
         }
         finally
         {
@@ -85,15 +86,15 @@ public class BrowseFolderDialog : IDisposable
         }
     }
 
-    private DialogChoice ReadSelection(NativeMethods.IFileDialog dialog)
+    private bool ReadSelection(NativeMethods.IFileDialog dialog)
     {
         if (dialog.GetResult(out var folder) != NativeMethods.S_OK)
-            return DialogChoice.Cancel;
+            return false;
 
         try
         {
             if (folder.GetDisplayName(NativeMethods.SIGDN_FILESYSPATH, out var path) != NativeMethods.S_OK || path == IntPtr.Zero)
-                return DialogChoice.Cancel;
+                return false;
 
             return ReadPath(path);
         }
@@ -103,17 +104,17 @@ public class BrowseFolderDialog : IDisposable
         }
     }
 
-    private DialogChoice ReadPath(IntPtr path)
+    private bool ReadPath(IntPtr path)
     {
         try
         {
             var selectedPath = Marshal.PtrToStringUni(path);
 
             if (selectedPath is null)
-                return DialogChoice.Cancel;
+                return false;
 
             Folder = selectedPath;
-            return DialogChoice.OK;
+            return true;
         }
         finally
         {

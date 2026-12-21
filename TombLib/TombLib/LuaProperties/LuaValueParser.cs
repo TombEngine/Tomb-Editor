@@ -418,17 +418,6 @@ namespace TombLib.LuaProperties
             return source;
         }
 
-        /// <summary>
-        /// Splits a comma-separated value string into trimmed components.
-        /// Reused by both ArgumentEditor and property grid system.
-        /// </summary>
-        public static float[] SplitAndParseFloats(string source)
-        {
-            return source.Split(new string[] { LuaSyntax.Separator }, StringSplitOptions.None)
-                         .Select(x => ParseFloat(x.Trim()))
-                         .ToArray();
-        }
-
         private static string[] SplitComponents(string source)
         {
             return source.Split(new string[] { LuaSyntax.Separator }, StringSplitOptions.None)

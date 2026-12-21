@@ -1454,16 +1454,6 @@ namespace TombLib.Utils.ImageQuantizer
         }
 
         /// <summary>
-        /// Gets the color count.
-        /// </summary>
-        /// <returns></returns>
-        public Int32 GetColorCount()
-        {
-            // calculates the number of leaves, by parsing the whole tree
-            return Leaves.Count();
-        }
-
-        /// <summary>
         /// Clears this instance.
         /// </summary>
         public void Clear()

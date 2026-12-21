@@ -28,7 +28,6 @@ internal static class TombLibLayerMap
         ("Utils/SingleInstanceManagement.cs", TargetLibrary.TombLib),
         ("Utils/SuiteDataMigration.cs", TargetLibrary.TombLib),
         ("Utils/SuiteUserData.cs", TargetLibrary.TombLib),
-        ("Utils/TaskbarProgress.cs", TargetLibrary.TombLib),
         ("Utils/Undo.cs", TargetLibrary.TombLib),
 
         // The SharpDX-free cameras, the spline and the material data sit with the renderer but need no device.

@@ -362,20 +362,6 @@ namespace TombLib.Wad.Catalog
             return game.Sounds[id].Name;
         }
 
-        public static int TryGetSoundInfoIdByDescription(TRVersion.Game version, string name)
-        {
-            SortedList<uint, ItemSound> sounds = Games[version.Native()].Sounds;
-            foreach (KeyValuePair<uint, ItemSound> pair in sounds)
-            {
-                if (pair.Value.Description.Equals(name, StringComparison.InvariantCultureIgnoreCase))
-                {
-                    return (int)pair.Key;
-                }
-            }
-
-            return -1;
-        }
-
         public static string GetSpriteSequenceName(TRVersion.Game version, uint id)
         {
             Game game;
@@ -387,19 +373,6 @@ namespace TombLib.Wad.Catalog
                 return "Sprite sequence #" + id;
 
             return game.SpriteSequences[id].Names.LastOrDefault();
-        }
-
-        public static bool IsSoundFixedByDefault(TRVersion.Game version, uint id)
-        {
-            Game game;
-            if (!Games.TryGetValue(version.Native(), out game))
-                return false;
-
-            ItemSound entry;
-            if (!game.Sounds.TryGetValue(id, out entry))
-                return false;
-
-            return game.Sounds[id].FixedByDefault;
         }
 
         public static string GetAnimationName(TRVersion.Game version, uint objectId, uint animId)
@@ -559,37 +532,6 @@ namespace TombLib.Wad.Catalog
             return Games[version.Native()].Sounds
                 .DicWhere(sound => sound.Value.FixedByDefault)
                 .DicSelect(item => item.Value.Name);
-        }
-
-        public static string GetVersionString(TRVersion.Game version)
-        {
-            switch (version)
-            {
-                case TRVersion.Game.TR1:
-                    return "Tomb Raider";
-                case TRVersion.Game.TR1X:
-                    return "Tomb Raider (TR1X)";
-                case TRVersion.Game.TR2:
-                    return "Tomb Raider 2";
-                case TRVersion.Game.TR2X:
-                    return "Tomb Raider 2 (TR2X)";
-                case TRVersion.Game.TR3:
-                    return "Tomb Raider 3";
-                case TRVersion.Game.TR3X:
-                    return "Tomb Raider 3 (TR3X)";
-                case TRVersion.Game.TR4:
-                    return "Tomb Raider 4";
-                case TRVersion.Game.TRNG:
-                    return "TRNG";
-                case TRVersion.Game.TRNGCE:
-                    return "TRNG Community Edition";
-                case TRVersion.Game.TR5:
-                    return "Tomb Raider 5";
-                case TRVersion.Game.TombEngine:
-                    return "TombEngine";
-                default:
-                    throw new ArgumentOutOfRangeException();
-            }
         }
 
         private static XmlDocument CombineCatalogs(string rootFolder)
