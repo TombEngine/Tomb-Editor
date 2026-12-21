@@ -38,7 +38,10 @@ public sealed class RenderSurface : IDisposable
         if (Width == width && Height == height)
             return;
 
-        _device.ResizeSwapchain(_pass.Swapchain, width, height);
+        // A minimized viewport has no drawable area. Keep the existing attachments until it returns.
+        if (width > 0 && height > 0)
+            _device.ResizeSwapchain(_pass.Swapchain, width, height);
+
         Width = width;
         Height = height;
     }

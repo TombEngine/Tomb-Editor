@@ -50,14 +50,28 @@ public partial class RenderingPanel : HwndHost
         }
     }
 
+    // Keep an empty native extent for presentation even when WPF still reports the previous layout.
+    private Size SurfaceSize
+    {
+        get
+        {
+            if (_windowHandle == IntPtr.Zero || !GetClientRect(_windowHandle, out var rect))
+                return Size.Empty;
+
+            return new Size(rect.Right, rect.Bottom);
+        }
+    }
+
     /// <summary>Gets the client area in device pixels, as the native child window reports it.</summary>
     public Size ClientSize
     {
         get
         {
             // The native window is the authority: DPI arithmetic on a not yet fully hosted element can lag behind it.
-            if (_windowHandle != IntPtr.Zero && GetClientRect(_windowHandle, out var rect) && rect.Right > 0 && rect.Bottom > 0)
-                return new Size(rect.Right, rect.Bottom);
+            var size = SurfaceSize;
+
+            if (size.Width > 0 && size.Height > 0)
+                return size;
 
             var dpi = VisualTreeHelper.GetDpi(this);
             return new Size(Math.Max(1, (int)Math.Round(ActualWidth * dpi.DpiScaleX)), Math.Max(1, (int)Math.Round(ActualHeight * dpi.DpiScaleY)));
@@ -124,7 +138,11 @@ public partial class RenderingPanel : HwndHost
         if (_windowHandle == IntPtr.Zero || _surface is not null || _graphicsDevice is null)
             return;
 
-        var size = ClientSize;
+        var size = SurfaceSize;
+
+        if (size.Width <= 0 || size.Height <= 0)
+            return;
+
         _surfaceSamples = RequestedSamples;
         var description = new SwapchainDesc(_windowHandle, GetModuleHandle(null), size.Width, size.Height,
             Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt, samples: _surfaceSamples);
@@ -238,16 +256,25 @@ public partial class RenderingPanel : HwndHost
 
     protected virtual void OnResize(EventArgs e)
     {
-        if (_surface is null || RenderingError is not null)
+        if (_disposing || _graphicsDevice is null || RenderingError is not null)
             return;
 
         try
         {
-            var size = ClientSize;
+            var size = SurfaceSize;
 
-            if (_surface.Width != size.Width || _surface.Height != size.Height)
+            if (size.Width <= 0 || size.Height <= 0)
             {
-                _surface.Resize(size.Width, size.Height);
+                _surface?.Resize(size.Width, size.Height);
+                return;
+            }
+
+            if (_surface is null || _surface.Width != size.Width || _surface.Height != size.Height)
+            {
+                if (_surface is null)
+                    CreateSwapChain();
+                else
+                    _surface.Resize(size.Width, size.Height);
 
                 // Draw the new size synchronously, so the resized area never shows stale or cleared content for a frame.
                 RenderFrame();

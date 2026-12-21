@@ -115,6 +115,51 @@ public class NativeRenderingPanelTests
     }
 
     [TestMethod]
+    public void ZeroWidthChildSuspendsPresentationUntilItsNativeSizeReturns()
+    {
+        StaTest.Run(() =>
+        {
+            using var panel = new RenderingPanel();
+            using var source = CreateSource();
+            source.RootVisual = panel;
+            panel.Measure(new WpfSize(160, 120));
+            panel.Arrange(new Rect(0, 0, 160, 120));
+            var device = new Mock<IRhiDevice>();
+            var commands = new Mock<ICommandList>();
+            commands.Setup(list => list.TryBeginPass(in It.Ref<PassDesc>.IsAny)).Returns(true);
+            device.Setup(api => api.BeginCommandList()).Returns(commands.Object);
+            device.Setup(api => api.Present(It.IsAny<SwapchainHandle>())).Returns(true);
+
+            // Skip WM_WINDOWPOSCHANGING so HwndHost cannot restore the WPF layout size.
+            void ResizeChild(int width)
+            {
+                const uint flags = 0x0400 | 0x0010 | 0x0004; // NOSENDCHANGING, NOACTIVATE, NOZORDER.
+                Assert.IsTrue(SetWindowPos(panel.Handle, IntPtr.Zero, 0, 0, width, 120, flags));
+            }
+
+            int draws = 0;
+            ResizeChild(0);
+            panel.InitializeSurface(device.Object, _ => draws++);
+            device.Verify(api => api.CreateSwapchain(in It.Ref<SwapchainDesc>.IsAny), Times.Never);
+
+            ResizeChild(192);
+            Assert.AreEqual(1, draws);
+            ResizeChild(0);
+            Assert.AreEqual(1, draws);
+            device.Verify(api => api.ResizeSwapchain(It.IsAny<SwapchainHandle>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+
+            ResizeChild(224);
+            Assert.AreEqual(2, draws);
+            Assert.IsNull(panel.RenderingError);
+            device.Verify(api => api.ResizeSwapchain(It.IsAny<SwapchainHandle>(), 224, 120), Times.Once);
+        });
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    [TestMethod]
     public void ResumingAfterASuspendedFramePresentsTheLatestChangesWithoutInput()
     {
         StaTest.Run(() =>

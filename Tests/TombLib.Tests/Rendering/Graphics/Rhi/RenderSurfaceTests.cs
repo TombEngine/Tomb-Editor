@@ -249,9 +249,13 @@ public class RenderSurfaceTests
             {
                 using (var other = CreateSurface(device, second.Handle, module.BaseAddress, device.SampleCount))
                 {
-                    other.Draw(Vector4.Zero, Draw);
+                    Assert.IsTrue(other.Draw(Vector4.Zero, Draw));
+                    other.Resize(0, 0);
+                    Assert.IsFalse(other.Draw(Vector4.Zero, _ => Assert.Fail("A minimized viewport must skip drawing.")));
+                    Assert.IsTrue(persistent.Draw(Vector4.Zero, Draw));
+
                     other.Resize(192, 128);
-                    other.Draw(Vector4.Zero, Draw);
+                    Assert.IsTrue(other.Draw(Vector4.Zero, Draw));
                 }
 
                 persistent.Draw(Vector4.Zero, Draw);
