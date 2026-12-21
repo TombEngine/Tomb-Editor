@@ -2,12 +2,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using TestSupport;
 using TombLib.Workbench.Wpf.Commands;
 using WadTool.Commands;
+using WadTool.Controls;
+using WadTool.Services;
 using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
@@ -18,6 +21,34 @@ namespace WadTool.Tests;
 public class WadToolWindowBindingTests
 {
     // The tests do not close the window: closing it ends the application, as the program wants, and the application belongs to every test of the run.
+    [TestMethod]
+    public void ApplyingPreviewOptionsChangesProjectionWithoutLosingNavigation()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var preview = (PanelRenderingMainPreview)((Border)window.FindName("panel3DHost")).Child;
+            var camera = preview.Camera;
+            camera.MoveCameraLinear(new Vector3(100, 200, 300));
+            camera.Rotate(0.25f, 0.1f);
+            camera.Zoom(100.0f);
+            var position = camera.GetPosition();
+            var target = camera.GetTarget();
+            var projection = camera.GetViewProjectionMatrix(320, 240);
+
+            host.Tool.Configuration.RenderingItem_FieldOfView = 90.0f;
+            host.Tool.Configuration.RenderingItem_Animate = false;
+            ((IWadToolWindow)window).ApplyOptions();
+
+            Assert.AreNotEqual(projection, preview.Camera.GetViewProjectionMatrix(320, 240));
+            Assert.AreEqual(MathF.PI / 2.0f, preview.Camera.FieldOfView, 0.0001f);
+            Assert.AreEqual(position, preview.Camera.GetPosition());
+            Assert.AreEqual(target, preview.Camera.GetTarget());
+            Assert.IsFalse(preview.AnimatePreview);
+        });
+    }
+
     [TestMethod]
     public void EveryMenuItemAndButtonThatHasACommandIsACommandOfTheHost_AndTheShortcutsAreThereAfterTheKeysAreAttached()
     {

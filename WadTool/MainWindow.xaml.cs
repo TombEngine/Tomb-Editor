@@ -126,6 +126,7 @@ public partial class MainWindow : Window, IWadToolWindow
     /// <inheritdoc />
     void IWadToolWindow.ApplyOptions()
     {
+        _panel3D.Camera.FieldOfView = float.DegreesToRadians(_panel3D.FieldOfView);
         _panel3D.AnimatePreview = _tool.Configuration.RenderingItem_Animate;
         _panel3D.Invalidate();
     }
