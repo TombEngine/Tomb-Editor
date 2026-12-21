@@ -16,13 +16,13 @@ public class InteractiveCommandFamilyTests
     public static IEnumerable<object[]> Families
         =>
         [
-            [CommandType.Objects, "Commands/Objects/ObjectLegacyCommands.cs"],
-            [CommandType.Lighting, "Commands/Lights/LightLegacyCommands.cs"],
-            [CommandType.File, "Commands/LevelFiles/LevelFileLegacyCommands.cs"],
-            [CommandType.Edit, "Commands/Objects/EditLegacyCommands.cs"],
-            [CommandType.Geometry, "Commands/GeometryLegacyCommands.cs"],
-            [CommandType.Sectors, "Commands/SectorLegacyCommands.cs"],
-            [CommandType.Textures, "Commands/Texturing/TexturingLegacyCommands.cs"]
+            [CommandType.Objects, "Commands/Objects/ObjectInteractiveCommands.cs"],
+            [CommandType.Lighting, "Commands/Lights/LightInteractiveCommands.cs"],
+            [CommandType.File, "Commands/LevelFiles/LevelFileInteractiveCommands.cs"],
+            [CommandType.Edit, "Commands/Objects/EditInteractiveCommands.cs"],
+            [CommandType.Geometry, "Commands/GeometryInteractiveCommands.cs"],
+            [CommandType.Sectors, "Commands/SectorInteractiveCommands.cs"],
+            [CommandType.Textures, "Commands/Texturing/TexturingInteractiveCommands.cs"]
         ];
 
     [TestMethod]

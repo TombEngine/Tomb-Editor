@@ -182,7 +182,7 @@ public class RoomGroupTests
     [TestMethod]
     public void TheEntryOfEveryInteractiveCommandOfTheTypeIsOneLineOfTheRoomsBlock_AndAWrappedOneIsOneCallOfTheWrappers()
     {
-        string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "RoomLegacyCommands.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "RoomInteractiveCommands.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
 
         foreach (CommandObj command in CommandHandler.Commands.Where(static command => command.Type == CommandType.Rooms))
         {

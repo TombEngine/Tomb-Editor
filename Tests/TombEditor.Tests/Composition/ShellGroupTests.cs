@@ -34,7 +34,7 @@ public class ShellGroupTests
     [TestMethod]
     public void TheEntryOfEveryInteractiveCommandOfTheTypeWindowsIsOneLineOfItsBlock_AndTheTableHoldsALayoutSwitchForEachSavedLayout()
     {
-        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.Windows, "Commands", "Shell", "WindowLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.Windows, "Commands", "Shell", "WindowInteractiveCommands.cs");
         string[] windows = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Windows).Select(static command => command.Name)];
         string[] layoutSwitches = [.. Enumerable.Range(1, UiStateSettings.MaxSavedLayouts).Select(static index => LayoutSwitch + index)];
 
@@ -46,7 +46,7 @@ public class ShellGroupTests
     [TestMethod]
     public void TheEntryOfEveryInteractiveCommandOfTheTypeSettingsIsOneLineOfItsBlock_AndCallsItsBody()
     {
-        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.Settings, "Commands", "Shell", "SettingsLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.Settings, "Commands", "Shell", "SettingsInteractiveCommands.cs");
         string[] settings = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Settings).Select(static command => command.Name)];
 
         CollectionAssert.AreEquivalent(settings, entries.Keys.ToArray(), "Every command of the type is one line of the block.");

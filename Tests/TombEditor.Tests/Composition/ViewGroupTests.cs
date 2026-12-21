@@ -29,7 +29,7 @@ public class ViewGroupTests
     [TestMethod]
     public void TheEntryOfEveryInteractiveCommandOfTheTypeIsOneLineOfTheViewBlock_AndCallsItsBody()
     {
-        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.View, "Commands", "View", "ViewLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.View, "Commands", "View", "ViewInteractiveCommands.cs");
         string[] view = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.View).Select(static command => command.Name)];
 
         CollectionAssert.AreEquivalent(view, entries.Keys.ToArray(), "Every command of the type is one line of the block.");

@@ -39,9 +39,9 @@ public class ModesGroupTests
     [TestMethod]
     public void TheEntryOfEveryInteractiveCommandOfTheTypeIsOneLineOfTheGeneralBlock_AndCallsItsBody()
     {
-        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.General, "Commands", "Modes", "GeneralLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.General, "Commands", "Modes", "GeneralInteractiveCommands.cs");
         string[] general = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.General).Select(static command => command.Name)];
-        string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "Modes", "GeneralLegacyCommands.cs"));
+        string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "Modes", "GeneralInteractiveCommands.cs"));
 
         // The command palette is declared under the name that its key and the palette share, a constant, so the block names it by that constant.
         CollectionAssert.AreEquivalent(general.Where(static name => name != CommandPaletteCommand.Name).ToArray(), entries.Keys.ToArray(), "Every command of the type is one line of the block.");
